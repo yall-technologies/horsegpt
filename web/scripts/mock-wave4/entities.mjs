@@ -38,8 +38,11 @@ export function registry(name, body) {
       { role: "rider", slug: "c0ffee000010", name: "TESSA QUILLAN", n: 40, first_date: "2018-05-01", last_date: "2024-05-04" },
       { role: "breeder", slug: "c0ffee000011", name: "PAT BREEDER", n: 1, first_date: null, last_date: null }] : [] };
     case "horsegpt_entity_sales": return { code: 200, body: s === "c0ffee000001" ? [{ sale_name: "Sample Barrel Prospect Sale", sale_date: "2016-10-08", hip: "12", price: 9500, currency: "USD", status: "sold", source_label: "Sale catalog", source_url: "https://sales.example.test/12" }] : [] };
-    case "horsegpt_entity_person": return { code: 200, body: P[s] ? [P[s]] : [] };
+    case "horsegpt_entity_person": return { code: 200, body: P[s] ? [P[s]] : s === "c0ffee000012" ? [P.c0ffee000010] : [] }; // a joined name answers with its main page
     case "horsegpt_entity_person_horses": return { code: 200, body: s === "c0ffee000010" ? [{ role: "rider", slug: "c0ffee000001", name: "SAMPLE QUICK DASH", sex: "G", foal_year: 2014, sire_name: "SAMPLE RUSTY DRIFTER", n: 40, results: 217, money: 10237 }] : [] };
+    case "horsegpt_entity_names": return { code: 200, body: s === "c0ffee000010" ? [
+      { what: "name", slug: "c0ffee000012", name: "TESSA QUILLAN-SAMPLE", reason: "Maiden and married name", horses: 1, checks: 12, first_year: 2019, last_year: 2023 },
+      { what: "listed_with", slug: "c0ffee000011", name: "PAT BREEDER", reason: null, horses: null, checks: null, first_year: null, last_year: null }] : [] };
     default: return { code: 404, body: {} };
   }
 }

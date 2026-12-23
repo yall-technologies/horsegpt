@@ -23,6 +23,7 @@ undo: UNDO_20261223_names.sql
 before:
   - full backup, and counts of ent_person, ent_horse, ent_maybe_same by status
 after:
+  - run the wpra_events loader (scripts/loads/wpra_events) so every WPRA event has its own name, producer, arena and ground rules
   - set statement_timeout = 0; select horsegpt_read.names_run();
   - select horsegpt_read.refresh_summaries();
   - run names_run() again; "changed" must be 0

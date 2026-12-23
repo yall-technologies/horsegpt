@@ -13,7 +13,7 @@ export async function MaybeSameSection({ kind, slug }: { kind: "person" | "horse
   const what = kind === "person" ? "person" : "horse";
   return (
     <Section id="same-h" title={`Possibly the same ${what}`}>
-      <p className="text-[15px] text-muted">These pages have a very similar name. They stay separate because we can't prove it yet; their results and money are not added together.</p>
+      <p className="text-[15px] text-muted">These pages have a very similar name. They stay separate because we can&apos;t prove it yet; their results and money are not added together.</p>
       <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
         {r.rows.map((m) => (
           <li key={m.slug}>

@@ -63,3 +63,25 @@ test("Find results also shows horse and people pages; empty state when not insta
   await page.goto("/horse?q=sample");
   await expect(page.getByText("can't be searched right now")).toBeVisible();
 });
+
+test("a person listed under several names has one page, and every result opens its event, producer and town", async ({ page }) => {
+  await signUpMember(page, "ent-names");
+  await page.goto("/person/c0ffee000012"); // the joined name
+  await expect(page).toHaveURL(/\/person\/c0ffee000010$/);
+  await expect(page.getByTestId("other-names").getByText("TESSA QUILLAN-SAMPLE")).toBeVisible();
+  await expect(page.getByText(/12 identical checks in PRCA and WPRA records, 2019 to 2023/)).toBeVisible();
+  await checkA11y(page, "person with other names");
+  await page.getByRole("link", { name: "Barrel Race - Open 4D" }).first().click();
+  await expect(page).toHaveURL(/\/results\/event\/barrel\/962$/);
+  const details = page.getByTestId("event-page");
+  await expect(details.getByRole("link", { name: "Sample Arena" })).toBeVisible();
+  await details.getByText("Entry details and instructions").click();
+  await expect(details.getByText("Office fee $15. No dogs in the arena.")).toBeVisible();
+  await checkA11y(page, "event with details");
+  await details.getByRole("link", { name: "Sample Barrels LLC" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sample Barrels LLC" })).toBeVisible();
+  await expect(page.getByTestId("events-at").getByRole("link", { name: /SGP Barrel Race/ })).toBeVisible();
+  const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(w).toBeLessThanOrEqual(1);
+  await checkA11y(page, "events of one producer");
+});

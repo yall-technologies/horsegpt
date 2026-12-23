@@ -20,6 +20,12 @@
     { "src": "barrel", "ref": "962", "name": "SGP Barrel Race", "start_date": "2024-05-04", "end_date": null, "city": null, "state": null, "discipline": "Barrel racing", "results": 240, "money": 9100, "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326" },
     { "src": "prca", "ref": "13855", "name": "PRCA rodeo 13855", "start_date": "2024-07-20", "end_date": null, "city": null, "state": null, "discipline": "Rodeo (PRCA)", "results": null, "money": null, "source_url": null }
   ],
+  "event_details": [
+    { "producer": "Sample Barrels LLC", "stock_contractor": null, "venue": "Sample Arena", "address": "1 Sample St", "end_date": "2024-05-05", "details": [["Entry fee", "$65"], ["Ground rules", "Office fee $15. No dogs in the arena."]], "files": [{ "name": "Ground rules", "url": "https://events.example.test/962.pdf" }], "source_url": "https://events.example.test/962", "pulled_at": "2026-12-23T00:00:00Z" }
+  ],
+  "events_at": [
+    { "src": "barrel", "ref": "962", "name": "SGP Barrel Race", "start_date": "2024-05-04", "city": "Sampleton", "state": "TX", "venue": "Sample Arena", "producer": "Sample Barrels LLC", "results": 240, "money": 9100, "total": 1 }
+  ],
   "placings_barrel": [
     { "class_name": "Barrel Race - Open 4D", "go_round": null, "place": "1", "place_n": 1, "horse": "SAMPLE QUICK DASH", "horse_ref": "sample quick dash", "rider": "TESSA QUILLAN", "rider_ref": "tessa quillan", "time_sec": 14.873, "score": null, "money": 562, "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326&categ=14811" },
     { "class_name": "Barrel Race - Senior 3D", "go_round": null, "place": "1", "place_n": 1, "horse": "SAMPLE QUICK DASH", "horse_ref": "sample quick dash", "rider": "TESSA QUILLAN", "rider_ref": "tessa quillan", "time_sec": 14.873, "score": null, "money": 203, "source_url": "https://www.sgpevents.net/?page=mainres&evt=2326&categ=14818" }

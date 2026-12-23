@@ -1,0 +1,25 @@
+# Runbook: WPRA's own event pages, so every WPRA result opens its real event with name, producer, arena and ground rules.
+slug: wpra_events
+name: WPRA event pages
+url: https://wpra.com
+login: none
+steps:
+  - Read WPRA's schedule page for every month ("All Events"), last year through next year. The first run starts at 2014.
+  - Each event block carries WPRA's event number, the same number its results use.
+  - Write one JSON file; load.py adds new events to raw.wpra_events and brings changed ones up to date.
+  - After the load, horsegpt_read.names_events() puts the name, producer and arena on the event pages.
+pull:
+  script: pull.py
+  args: ["{last_year}", "{next_year}"]
+  resumable: false
+  max_minutes: 40
+records: rows.*
+expected_fields: [wpra_id, name, start_date, city, state, venue]
+normal:
+  min_rows: 1000
+markers:
+  sign_in: []
+  blocked: ["access denied", "captcha"]
+fix_login: ""
+after_load:
+  - sql: "select horsegpt_read.names_events();"

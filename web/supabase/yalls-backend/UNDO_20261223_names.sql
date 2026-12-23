@@ -26,5 +26,7 @@ drop function horsegpt_read.names_run(), horsegpt_read.names_events(), horsegpt_
 drop table horsegpt_read.ent_join, horsegpt_read.ent_join_log, horsegpt_read.ent_pair_proof, horsegpt_read.ent_part, horsegpt_read.ent_placeholder,
   horsegpt_read.ent_event, horsegpt_read.ent_wpra_class, raw.wpra_events, horsegpt_read.ent_word, horsegpt_read.ent_fn_before;
 alter table horsegpt_read.ent_maybe_same drop column ai_says, drop column ai_why, drop column ai_at;
+delete from pipeline.load_runs where source_slug = 'wpra_events';
+delete from pipeline.sources where slug = 'wpra_events';
 delete from pipeline.settings where key like 'names\_%';
 commit;

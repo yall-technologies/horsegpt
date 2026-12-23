@@ -109,3 +109,10 @@ end $do$;
 
 -- 09:50 UTC, after the 09:30 refresh
 select cron.schedule('horsegpt-names', '50 9 * * *', 'set statement_timeout = 0; select horsegpt_read.names_run()');
+
+-- WPRA's own event pages, read again every week by scripts/loads/wpra_events (schedule and on/off are this row)
+insert into pipeline.sources (slug, name, url, kind, login, rank, repull_every, enabled, fields_wanted, client_module, note)
+values ('wpra_events', 'WPRA event pages', 'https://wpra.com', 'event schedule with name, producer, arena and ground rules',
+        'none', 12, '7 days', true, 'name, dates, town, arena, producer, stock contractor, classes, ground rules', 'wpra_events',
+        'Every event WPRA lists since 2014, by the same event number its results use.')
+on conflict (slug) do nothing;

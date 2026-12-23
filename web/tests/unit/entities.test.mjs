@@ -32,6 +32,7 @@ test("resultRefs picks only sources the results function knows, capped", () => {
   assert.deepEqual(resultRefs(s), [{ src: "barrel", ref: "a" }, { src: "barrel", ref: "b" }, { src: "equine", ref: "c" }, { src: "prca", ref: "d" }]);
   assert.deepEqual(resultRefs(s, ["equine"]), [{ src: "equine", ref: "c" }]);
   assert.equal(resultRefs(s, ["barrel", "equine", "prca"], 2).length, 2);
+  assert.equal(resultRefs({ barrel: "abcdefghij".split("") }).length, 8);
   assert.deepEqual(resultRefs(null), []);
   assert.deepEqual(resultRefs({ barrel: "x" }), []);
   assert.deepEqual(resultRefs({ barrel: [1, "", null] }), []);
