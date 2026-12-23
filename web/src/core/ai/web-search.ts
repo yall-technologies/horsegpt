@@ -7,7 +7,8 @@ import { reportAccount, searchAccounts, type SearchAccount } from "./pool";
 
 // Web lookups for the chat, like Perplexity: several search phrasings at once, fresh results, many sites.
 //   1. Ollama web search, with keys from the admin AI accounts pool (ollama.com accounts; Admin > AI accounts):
-//      every phrasing searched at once. A failing account reports to the circuit breaker and the next one is tried.
+//      or the platform keys while the pool is empty; every phrasing searched at once.
+//      A failing account reports to the circuit breaker and the next one is tried.
 //   2. Wikipedia (free, no key) for background.
 //   3. Perplexity Search through the AI Gateway, only when SEARCH_PERPLEXITY=1.
 // Results are trimmed so the model reads only what it needs.
@@ -92,10 +93,10 @@ async function ollamaOne(accounts: SearchAccount[], query: string, limit: number
     }).catch((e) => { lastErr = String(e); return null; });
     if (!res || !res.ok) {
       if (res) lastErr = `HTTP ${res.status}`;
-      await reportAccount(account, false, `web search: ${lastErr}`);
+      if (account) await reportAccount(account, false, `web search: ${lastErr}`);
       continue;
     }
-    await reportAccount(account, true);
+    if (account) await reportAccount(account, true);
     const rows = ((await res.json())?.results ?? []) as { title?: string; url: string; content?: string }[];
     return rows.map((r) => ({ title: r.title || r.url, url: r.url, text: trimAround(r.content ?? "", query) }));
   }

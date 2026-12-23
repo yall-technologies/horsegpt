@@ -11,11 +11,12 @@ export type KeyChecks = {
   resendDomains: () => Promise<{ status: number; name?: string }>; // GET https://api.resend.com/domains
   stripeWebhooks: () => Promise<WebhookRow[] | null>;        // test-mode list of webhook addresses
   aiKeys: () => Promise<AiKeyRow[] | null>;                  // one tiny question per model and AI key
+  webSearch: () => Promise<readonly string[] | null>;        // one web lookup, as chat runs it: who answered
 };
 
 export type KeyHealth = {
   stripe: boolean; supabase_secret: boolean; resend: boolean; resend_status: number; smtp: "n/a";
-  stripe_webhook: PlanWebhook; ai: boolean; ai_keys: AiKeyRow[];
+  stripe_webhook: PlanWebhook; ai: boolean; web_search: boolean; ai_keys: AiKeyRow[];
 };
 
 const PLAN_WEBHOOK_PATH = "/api/stripe/webhook";
@@ -54,9 +55,9 @@ async function attempt<T>(f: () => Promise<T>): Promise<T | null> {
 }
 
 export async function keyHealth(checks: KeyChecks): Promise<KeyHealth> {
-  const [price, count, resend, hooks, aiKeys] = await Promise.all([
+  const [price, count, resend, hooks, aiKeys, searchers] = await Promise.all([
     attempt(checks.stripePrice), attempt(checks.plansCount), attempt(checks.resendDomains),
-    attempt(checks.stripeWebhooks), attempt(checks.aiKeys),
+    attempt(checks.stripeWebhooks), attempt(checks.aiKeys), attempt(checks.webSearch),
   ]);
   return {
     stripe: price !== null && price.livemode === false,
@@ -66,6 +67,7 @@ export async function keyHealth(checks: KeyChecks): Promise<KeyHealth> {
     smtp: "n/a",
     stripe_webhook: planWebhook(hooks),
     ai: aiKeys?.some((k) => k.result === "ok") ?? false,
+    web_search: searchers?.includes("ollama") ?? false,
     ai_keys: aiKeys ?? [],
   };
 }
