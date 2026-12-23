@@ -13,7 +13,7 @@ import { intentAction, parseIntent } from "@/lib/market/intent";
 import { tidyCitations } from "../domain/citations";
 import { memberLabel } from "@core/ai/model-route";
 import { presetLabels } from "@core/ai";
-import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE } from "@core/ai";
+import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, applyAiSafetyGuards } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
 import { memberRecordsFor } from "@features/uploads-documents/server";
@@ -198,7 +198,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   // The real model id is in ai_usage (admin) and the logs.
   const label = memberLabel(choice, await presetLabels());
   async function save(raw: string, modelId: string | null) {
-    const { text, citations: used } = tidyCitations(raw, citations);
+    const guarded = await applyAiSafetyGuards({ tenantId: me?.userId ?? "anonymous", query: message, outputText: raw, modelId, route: "/api/chat", latencyMs: Date.now() - t0 }).catch(() => raw);
+    const { text, citations: used } = tidyCitations(guarded, citations);
     await rpc("chat_add_message", {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
       p_citations: used, p_actions: actions, p_model: modelId ? label : null,
