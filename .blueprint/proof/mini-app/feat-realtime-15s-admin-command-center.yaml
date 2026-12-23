@@ -50,7 +50,6 @@ steps:
   MA-10:
     status: na
     why: "the PR has no database change file"
-    why: the PR has no database change file (0 DB migrations)
   MA-11:
     status: done
     evidence:

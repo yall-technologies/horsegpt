@@ -176,11 +176,7 @@ async function fetchDbBackedTelemetry(): Promise<{
     for (const row of rows as SettingRecord[]) map.set(row.key, row.value);
   }
 
-  let migrationCount = asNumber(map.get("db_migration_count"));
-  if (migrationCount === null && !pingError) {
-    const mig = await sb.from("schema_migrations").select("version", { count: "exact", head: true });
-    if (!mig.error && typeof mig.count === "number") migrationCount = mig.count;
-  }
+  const migrationCount = asNumber(map.get("db_migration_count"));
 
   const database: CommandCenterDatabaseSnapshot = pingError
     ? { status: "degraded", migrationCount, latencyMs, note: "Supabase health query returned an error." }
