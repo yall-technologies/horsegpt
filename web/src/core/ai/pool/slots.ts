@@ -1,7 +1,7 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import { liveNumbers } from "@core/policy/live";
-import { makeProvider, type BillingSource, type ChatModel } from "../port";
+import { makeProvider, type BillingSource, type ChatModel, type ProviderKind } from "../port";
 import { orderPool } from "./order";
 import { platformPicks, type FallbackRoute } from "./platform-default";
 
@@ -10,7 +10,7 @@ import { platformPicks, type FallbackRoute } from "./platform-default";
 // When the pool has no usable account at all, the platform default (server environment keys) answers instead, so chat
 // stays up until an admin adds accounts. Each use of it is logged.
 export type Slot = { label: string; model: ChatModel; billing: BillingSource; account?: string };
-type Row = { account_id: string; account_label: string; kind: "ollama"; base_url: string; share_of_traffic: number; model_id: string; priority: number; api_key: string };
+type Row = { account_id: string; account_label: string; kind: ProviderKind; base_url: string; share_of_traffic: number; model_id: string; priority: number; api_key: string };
 
 export class NoModelAvailable extends Error {}
 

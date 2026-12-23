@@ -6,9 +6,12 @@ import { recordUsage } from "./usage";
 import { NoModelAvailable, charsIn, slots, FIRST_CHUNK_MS } from "./models";
 import { routeOf, toolsStopAt, type AnswerOpts } from "./answer-opts";
 import { liveDials } from "./live-dials";
-import { BACKUP_BADGE, nextProvider } from "./failover";
+import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./failover";
 
 const BARE_120 = 120;
+const ERROR_CHARS = 200;
+const TOTAL_STREAM_MS = 100_000;
+
 export type AnswerEvent =
   | { type: "step" } // a new model step starts: text from earlier steps was only thinking out loud
   | { type: "text"; text: string }
@@ -22,10 +25,13 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
   const errors: string[] = [];
   const dials = await liveDials();
   const route = routeOf(opts, dials);
+  const allSlots = await slots(route);
+  const allLabels = allSlots.map((s) => s.label);
   let failedProvider: string | null = null;
-  for (const slot of await slots(route)) {
-    const kind = slot.label.split("/")[0] ?? slot.label;
-    if (failedProvider && nextProvider(failedProvider) && kind === failedProvider) continue;
+  for (const slot of allSlots) {
+    const kind = providerOf(slot.label);
+    const otherProvider = hasOtherProvider(allLabels, failedProvider);
+    if (failedProvider && nextProvider(failedProvider) && otherProvider && kind === failedProvider) continue;
     let wrote = false, outLen = 0;
     const trace: string[] = [];
     const t0 = Date.now();
@@ -40,7 +46,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         stopWhen: isStepCount(dials.maxSteps),
         prepareStep: ({ stepNumber }) => (stepNumber >= toolsStopAt(dials) ? { toolChoice: "none" as const } : undefined),
         maxRetries: 0,
-        timeout: { totalMs: 100_000, firstChunkMs: FIRST_CHUNK_MS },
+        timeout: { totalMs: TOTAL_STREAM_MS, firstChunkMs: FIRST_CHUNK_MS },
         abortSignal: opts.signal,
         onError: () => {}, // errors arrive in the stream below
       });
@@ -66,8 +72,8 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(result ? await used(result) : {}), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
       if (stopped || wrote) throw e;
       failedProvider = kind;
-      errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
-      console.error("model failed, trying next", slot.label, (e as Error).message.slice(0, 200));
+      errors.push(`${slot.label}: ${(e as Error).message.slice(0, ERROR_CHARS)}`);
+      console.error("model failed, trying next", slot.label, (e as Error).message.slice(0, ERROR_CHARS));
     }
   }
   throw new NoModelAvailable(errors.join(" | "));
