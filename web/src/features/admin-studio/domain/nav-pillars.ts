@@ -1,0 +1,129 @@
+export type FounderNavItem = {
+  href: string;
+  label: string;
+  keywords: string;
+};
+
+export type FounderPillar = {
+  id: string;
+  title: string;
+  items: readonly FounderNavItem[];
+};
+
+// Unified 6-Pillar Founder OS navigation. Surfaces all 8 previously hidden studio screens
+// (ingestion, knowledge, match, moderation, open-ag, proactive, slo, view-as), consolidates
+// the 4 duplicate routes (audit, ingestion, knowledge, settings), and adds Full AI Chats.
+export const FOUNDER_PILLARS: readonly FounderPillar[] = [
+  {
+    id: "command",
+    title: "Command",
+    items: [
+      { href: "/admin", label: "Founder Home", keywords: "health overview telemetry mission control" },
+      { href: "/admin/evening", label: "Evening Digest", keywords: "daily report summary" },
+      { href: "/admin/slo", label: "SLO & Health", keywords: "uptime latency error budget" },
+      { href: "/admin/roadmap", label: "Roadmap", keywords: "stories phases plan" },
+      { href: "/admin/asks", label: "Asks", keywords: "requests queue triage" },
+      { href: "/admin/builder", label: "Builder", keywords: "runs agent queue" },
+      { href: "/admin/proof", label: "Proof", keywords: "playbooks verification ci" },
+      { href: "/admin/starter", label: "Starter", keywords: "keys setup bootstrap" },
+    ],
+  },
+  {
+    id: "ai-chats",
+    title: "AI & Chats",
+    items: [
+      { href: "/admin/ai-chats", label: "Full AI Chats", keywords: "transcripts messages 503 errors inspector" },
+      { href: "/admin/ai", label: "AI & Cost", keywords: "usage tokens spend cap" },
+      { href: "/admin/ai-accounts", label: "AI Accounts", keywords: "pool keys providers failover" },
+      { href: "/admin/specialists", label: "Specialists", keywords: "router agents prompts" },
+      { href: "/admin/proactive", label: "Proactive AI", keywords: "triggers nudges" },
+      { href: "/admin/answer-test", label: "Answer Test", keywords: "eval benchmark qa" },
+      { href: "/admin/knowledge", label: "Knowledge Vaults", keywords: "sources rulebooks rag" },
+      { href: "/admin/rulebook", label: "Rulebook", keywords: "associations watch pages" },
+      { href: "/admin/tools", label: "AI Tools", keywords: "registry capabilities" },
+    ],
+  },
+  {
+    id: "graph-pages",
+    title: "Graph & Pages",
+    items: [
+      { href: "/admin/registry", label: "Registry", keywords: "uuid things entities" },
+      { href: "/admin/ingestion", label: "Ingestion", keywords: "imports equistat papers feeds" },
+      { href: "/admin/match", label: "Match Queue", keywords: "candidates dedupe merge" },
+      { href: "/admin/pathways", label: "Pathways", keywords: "graph edges 47 apps" },
+      { href: "/admin/fields", label: "Dynamic Fields", keywords: "metafields custom schema" },
+      { href: "/admin/open-ag", label: "Open Ag Network", keywords: "api partners public" },
+      { href: "/admin/wiki", label: "Wiki Corrections", keywords: "facts edits crowd" },
+      { href: "/admin/sport-results", label: "Sport Results", keywords: "shows payouts leaderboards" },
+      { href: "/admin/business", label: "Business", keywords: "farms ranches pages" },
+      { href: "/admin/directory", label: "Directory", keywords: "listings businesses" },
+      { href: "/admin/same-names", label: "Same Names", keywords: "aliases barn registered" },
+    ],
+  },
+  {
+    id: "commerce-cash",
+    title: "Commerce & Cash",
+    items: [
+      { href: "/admin/plans", label: "Plans & Billing", keywords: "stripe subscriptions pricing" },
+      { href: "/admin/invites", label: "Invites & Affiliates", keywords: "referrals downline codes" },
+      { href: "/admin/members", label: "Members", keywords: "users accounts profiles" },
+      { href: "/admin/phone-countries", label: "Phone Countries", keywords: "sms otp allowlist 10dlc" },
+    ],
+  },
+  {
+    id: "trust-legal",
+    title: "Trust & Legal",
+    items: [
+      { href: "/admin/moderation", label: "Moderation", keywords: "safety flags content review" },
+      { href: "/admin/reports", label: "Reports", keywords: "abuse complaints" },
+      { href: "/admin/claims", label: "Page Claims", keywords: "ownership verification" },
+      { href: "/admin/support", label: "Support Inbox", keywords: "tickets helpdesk" },
+      { href: "/admin/support-replies", label: "Support Replies", keywords: "macros templates" },
+      { href: "/admin/data-requests", label: "Data Requests", keywords: "gdpr ccpa export delete" },
+      { href: "/admin/visibility", label: "Visibility", keywords: "privacy public hidden" },
+      { href: "/admin/view-as", label: "View-As", keywords: "impersonate preview member" },
+    ],
+  },
+  {
+    id: "ops-telemetry",
+    title: "Ops & Telemetry",
+    items: [
+      { href: "/admin/controls", label: "Studio Controls", keywords: "kill switches runtime" },
+      { href: "/admin/editor", label: "Config Editor", keywords: "live json settings" },
+      { href: "/admin/switches", label: "Feature Switches", keywords: "flags toggles" },
+      { href: "/admin/locks", label: "Policy Locks", keywords: "3-state hooks guard" },
+      { href: "/admin/rules", label: "Rules", keywords: "block warn guardrails" },
+      { href: "/admin/dlq", label: "Event DLQ", keywords: "outbox webhooks retries" },
+      { href: "/admin/settings", label: "Settings", keywords: "limits quotas thresholds" },
+      { href: "/admin/audit", label: "Audit Log", keywords: "history trail actions" },
+    ],
+  },
+] as const;
+
+export const STUDIO_SECTIONS: readonly FounderNavItem[] = FOUNDER_PILLARS.flatMap((pillar) => pillar.items);
+
+export function normalizeStudioPath(path: string): string {
+  return path.startsWith("/studio") ? path.replace(/^\/studio/, "/admin") : path;
+}
+
+export function activeStudioHref(path: string): string {
+  const normalized = normalizeStudioPath(path);
+  const match = [...STUDIO_SECTIONS]
+    .reverse()
+    .find((s) => normalized === s.href || (s.href !== "/admin" && normalized.startsWith(`${s.href}/`)));
+  return match?.href ?? "/admin";
+}
+
+export type CommandMatch = FounderNavItem & { pillar: string };
+
+export function filterNavItems(query: string): CommandMatch[] {
+  const needle = query.trim().toLowerCase();
+  const all: CommandMatch[] = FOUNDER_PILLARS.flatMap((pillar) =>
+    pillar.items.map((item) => ({ ...item, pillar: pillar.title })),
+  );
+  if (!needle) return all;
+  return all.filter((item) => {
+    const haystack = `${item.label} ${item.pillar} ${item.href} ${item.keywords}`.toLowerCase();
+    return haystack.includes(needle);
+  });
+}

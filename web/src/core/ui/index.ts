@@ -19,3 +19,5 @@ export { RecordPicker, type PickRow } from "@core/ui/record-picker";
 export { EntityChip } from "@core/ui/entity-chip";
 export { DynamicFields } from "@core/ui/dynamic-fields";
 export { EntityShell } from "@core/ui/entity-shell";
+export { PageFollowActions, type FollowMode } from "@core/ui/page-follow-actions";
+export { PageShell, PAGE_SHELL_TABS, parsePageShellTab, type PageShellTabKey } from "@core/ui/page-shell";

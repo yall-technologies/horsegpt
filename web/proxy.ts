@@ -1,8 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { gateConfig, testerGate } from "@features/accounts-signin";
-import { ADMIN_HOST, PROD_HOSTS, adminHostAllows, memberHostBlocksStudio, pathForHost, studioPathForHost, verticalPackForHost } from "@core/hosts";
+import {
+  ADMIN_HOST,
+  PROD_HOSTS,
+  adminHostAllows,
+  adminHostRedirectForMemberHost,
+  memberHostBlocksStudio,
+  pathForHost,
+  studioPathForHost,
+  verticalPackForHost,
+} from "@core/hosts";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
+import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
 const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/claim\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
@@ -19,17 +29,24 @@ export async function proxy(request: NextRequest) {
   const pack = verticalPackForHost(host);
   const path = pathForHost(host, request.nextUrl.pathname);
   const studioRewrite = studioPathForHost(host, request.nextUrl.pathname);
-  const productAdmin = /^\/admin\/(members|invites|reports|claims|same-names|support|support-replies|data-requests|business|directory|wiki|sport-results|visibility|knowledge|answer-test|ai|ai-accounts|plans|phone-countries)(\/|$)/;
-  if (host === ADMIN_HOST && productAdmin.test(path)) {
-    const to = request.nextUrl.clone();
-    to.host = "horsegpt.com";
-    to.protocol = "https:";
+  const atHandleRewrite = studioRewrite ? null : rewriteAtHandlePath(request.nextUrl.pathname);
+  const redirectEnabled = process.env.VERCEL_ENV === "production" || process.env.ADMIN_HOST_REDIRECT === "1";
+  const memberToAdmin = adminHostRedirectForMemberHost(host, request.nextUrl.pathname, redirectEnabled);
+  if (memberToAdmin) {
+    const to = new URL(memberToAdmin);
+    to.search = request.nextUrl.search;
     return NextResponse.redirect(to);
   }
   if (memberHostBlocksStudio(host, request.nextUrl.pathname)) {
     const to = request.nextUrl.clone();
-    to.pathname = "/admin";
-    to.search = "";
+    if (redirectEnabled) {
+      to.host = ADMIN_HOST;
+      to.protocol = "https:";
+      to.pathname = request.nextUrl.pathname.replace(/^\/studio/, "/admin");
+    } else {
+      to.pathname = "/admin";
+      to.search = "";
+    }
     return NextResponse.redirect(to);
   }
   // Member pages and member /api/* routes must not render or answer on the admin host.
@@ -43,9 +60,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(to);
   }
   const cookieOptions = authCookieOptions(host);
+  const rewriteTarget = studioRewrite ?? atHandleRewrite;
   const pass = () => {
-    if (!studioRewrite) return NextResponse.next({ request });
-    const to = new URL(studioRewrite, request.url);
+    if (!rewriteTarget) return NextResponse.next({ request });
+    const to = new URL(rewriteTarget, request.url);
     to.search = request.nextUrl.search;
     return NextResponse.rewrite(to, { request });
   };
@@ -87,7 +105,7 @@ export async function proxy(request: NextRequest) {
     to.pathname = "/invite-only";
     to.search = "";
     const out = NextResponse.redirect(to);
-    for (const c of response.cookies.getAll()) out.cookies.set(c);
+    for (const cookie of response.cookies.getAll()) out.cookies.set(cookie);
     return out;
   }
   response.headers.set("x-horsegpt-pack", pack);

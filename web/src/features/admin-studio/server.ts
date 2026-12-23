@@ -17,5 +17,8 @@ export { ToolsPage, toolsMetadata } from "./components/tools-page";
 export { ControlsPage, controlsMetadata } from "./components/controls-page";
 export { EveningPage, eveningMetadata } from "./components/evening-page";
 export { ViewAsPage, viewAsMetadata } from "./components/view-as-page";
+export { AiChatsPage, aiChatsMetadata } from "./components/ai-chats-page";
+export { readStudioTelemetry } from "./server/telemetry";
+export { readAdminAiChats } from "./server/read-ai-chats";
 export { requireStudioAdmin, isStudioAdminNow } from "./server/require-studio-admin";
 export { isStudioRequest } from "./server/admin-host";

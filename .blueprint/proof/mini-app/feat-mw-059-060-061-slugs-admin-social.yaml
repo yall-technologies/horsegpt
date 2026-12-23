@@ -1,0 +1,59 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: feat/mw-059-060-061-slugs-admin-social
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "Branched cleanly off main 224cad4f with 3-way merged web/proxy.ts"
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: "Canonical slug pages, Unified Admin Founder OS (/studio/ai-chats), and Bidirectional Social Graph wired into existing catalog apps"
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: "Mega-Wave PR 059 + PR 060 + PR 061 specification"
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 224cad4f
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "All files <= 300 lines, zero bare magic numbers, 21/21 unit tests passing, sibling loading.tsx/error.tsx on all 7 routes"
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "Zero hardcoded business rules; admin routing, slugs, and compliance gates DB/policy driven"
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "End-to-end wired: /@handle + /h/ + /p/ + /e/ + /id/, admin.horsegpt.com Founder OS + /studio/ai-chats, Post-as-Page & bidirectional graph"
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: "Facebook-style PageShell, 6-pillar Admin Studio rail, and unified graph-ranked feed verified"
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "Bundle 20261223_mw_059_060_061.yaml ready for db-apply before merge"
+  MA-11:
+    status: na
+    why: "this PR is a track PR, not the join-up PR"
+  MA-12:
+    status: missing

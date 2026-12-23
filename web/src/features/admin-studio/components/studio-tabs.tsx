@@ -1,49 +1,64 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cx } from "@core/ui/cx";
+import { FOUNDER_PILLARS, STUDIO_SECTIONS, activeStudioHref } from "../domain/nav-pillars";
+import { CommandPalette } from "./command-palette";
 
-export const STUDIO_SECTIONS = [
-  { href: "/admin", label: "Health" },
-  { href: "/admin/starter", label: "Starter" },
-  { href: "/admin/roadmap", label: "Roadmap" },
-  { href: "/admin/asks", label: "Asks" },
-  { href: "/admin/proof", label: "Proof" },
-  { href: "/admin/builder", label: "Builder" },
-  { href: "/admin/registry", label: "Registry" },
-  { href: "/admin/switches", label: "Switches" },
-  { href: "/admin/rules", label: "Rules" },
-  { href: "/admin/rulebook", label: "Rulebook" },
-  { href: "/admin/locks", label: "Locks" },
-  { href: "/admin/pathways", label: "Pathways" },
-  { href: "/admin/dlq", label: "DLQ" },
-  { href: "/admin/fields", label: "Fields" },
-  { href: "/admin/settings", label: "Settings" },
-  { href: "/admin/audit", label: "Audit log" },
-  { href: "/studio/specialists", label: "Specialists" },
-  { href: "/studio/tools", label: "Tools" },
-  { href: "/studio/controls", label: "Controls" },
-  { href: "/studio/evening", label: "Evening" },
-  { href: "/studio/editor", label: "Editor" },
-];
+export { FOUNDER_PILLARS, STUDIO_SECTIONS };
 
 export function StudioTabs() {
   const path = usePathname();
-  const studioPath = path.startsWith("/studio") ? path.replace(/^\/studio/, "/admin") : path;
-  const current = [...STUDIO_SECTIONS].reverse().find((s) => studioPath === s.href || (s.href !== "/admin" && studioPath.startsWith(s.href + "/")))?.href ?? "/admin";
+  const current = activeStudioHref(path);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
   return (
-    <nav aria-label="Admin Studio sections" className="-mx-1 mb-5 border-b border-line">
-      <ul className="flex flex-wrap gap-x-1 px-1">
-        {STUDIO_SECTIONS.map((t) => (
-          <li key={t.href}>
-            <Link href={t.href} aria-current={t.href === current ? "page" : undefined}
-              className={cx("-mb-px inline-flex min-h-12 items-center border-b-2 px-3 text-[15px] font-semibold no-underline",
-                t.href === current ? "border-ink text-ink" : "border-transparent text-muted hover:text-ink")}>
-              {t.label}
-            </Link>
-          </li>
+    <aside aria-label="Founder OS navigation" className="w-full md:w-64 md:shrink-0">
+      <div className="mb-3 flex items-center gap-2">
+        <div className="min-w-0 flex-1">
+          <CommandPalette />
+        </div>
+        <button
+          type="button"
+          onClick={() => setMobileOpen((prev) => !prev)}
+          aria-expanded={mobileOpen}
+          className="inline-flex min-h-12 items-center rounded-[12px] border border-line bg-card px-3 text-[14px] font-semibold text-ink md:hidden"
+        >
+          {mobileOpen ? "Close" : "Menu"}
+        </button>
+      </div>
+      <nav aria-label="Admin Studio pillars" className={cx("space-y-4 md:block", mobileOpen ? "block" : "hidden")}>
+        {FOUNDER_PILLARS.map((pillar) => (
+          <section key={pillar.id} aria-label={pillar.title}>
+            <h2 className="px-2 pb-1 text-[12px] font-semibold uppercase tracking-[.06em] text-muted">
+              {pillar.title}
+            </h2>
+            <ul className="space-y-0.5">
+              {pillar.items.map((item) => {
+                const isActive = item.href === current;
+                return (
+                  <li key={item.href}>
+                    <Link
+                      href={item.href}
+                      onClick={() => setMobileOpen(false)}
+                      aria-current={isActive ? "page" : undefined}
+                      className={cx(
+                        "flex min-h-12 items-center rounded-[10px] px-3 text-[14px] no-underline",
+                        isActive
+                          ? "bg-ink font-semibold text-card"
+                          : "text-ink hover:bg-line/50",
+                      )}
+                    >
+                      {item.label}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         ))}
-      </ul>
-    </nav>
+      </nav>
+    </aside>
   );
 }
