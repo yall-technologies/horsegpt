@@ -98,13 +98,15 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
       <div className="flex shrink-0 items-center gap-1">
         <Link
           href="/notifications"
-          aria-label={unread > 0 ? `Notifications (${unread} unread)` : "Notifications"}
           title="Notifications"
           className="relative grid h-10 w-10 place-items-center rounded-full text-ink no-underline hover:bg-soft hover:text-ink"
         >
           <Icon name="bell" size={ACTION_ICON_SIZE} />
+          <span className="sr-only">
+            {unread > 0 ? `Notifications (${unread} unread)` : "Notifications"}
+          </span>
           {unread > 0 && (
-            <span aria-hidden="true" className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-teal px-1 text-[10px] font-bold leading-none text-white">
+            <span className="absolute right-1 top-1 grid h-4 min-w-4 place-items-center rounded-full bg-teal px-1 text-[10px] font-bold leading-none text-white">
               {unread > MAX_BADGE_COUNT ? "99+" : unread}
             </span>
           )}
