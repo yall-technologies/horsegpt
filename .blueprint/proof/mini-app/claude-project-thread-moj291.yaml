@@ -1,0 +1,59 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/project-thread-moj291
+roadmap_item: S-5-01-06
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: web/src/features/admin-support/manifest.ts
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: "Kinnon, Dec 23 2026: duplicate people and placeholder horses fixed across the platform; card answer 'Build it, join only proven ones' (22:20 UTC)"
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: claude/project-thread-moj291
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: person, event, producer and same-names screens opened on phone and laptop with sample data; empty, loading and error screens present
+  MA-9:
+    status: missing
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: "web/supabase/undo/UNDO_20261223086000_horsegpt_names_review_prompt.sql, web/supabase/yalls-backend/UNDO_20261223_names.sql"
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

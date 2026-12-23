@@ -1,0 +1,36 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/project-thread-moj291
+roadmap_item: S-5-01-06
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: "Kinnon, Dec 23 2026: duplicate people and placeholder horses fixed across the platform; card answer 'Build it, join only proven ones' (22:20 UTC)"
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223086000_horsegpt_names_review_prompt.sql
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: "apply, undo, redo on a local Postgres 16: names_test.py 18 of 18 pass for yalls-backend; the prompt row goes 1, 0, 1 in the app database"
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: "web/supabase/bundles/20261223_names_review_prompt.yaml and web/supabase/yalls-backend/bundle_20261223_names.yaml"
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "deadends check: 354, at the ceiling, none added"
+  DB-6:
+    status: missing
