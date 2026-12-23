@@ -50,6 +50,10 @@ steps:
   MA-10:
     status: done
     evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223030100_horsegpt_canonical_slugs_and_page_uuid.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223030200_horsegpt_bidirectional_graph_and_compliance.sql
     - kind: gate_log
       ref: "Bundle 20261223_mw_059_060_061.yaml ready for db-apply before merge"
   MA-11:
