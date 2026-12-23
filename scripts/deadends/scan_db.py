@@ -1,6 +1,7 @@
 """Database dead ends: functions nothing calls, tables nothing reads, switches with no Admin Studio editor, and
 mini-apps with no screen yet. A call counts from app code, server functions, loaders, schedules, triggers, row rules
-and other database functions; a table's own set-up statements (create, index, grant, row rule, seed or fill rows) do not."""
+and other database functions; a table's own set-up statements (create, index, grant, row rule, seed or fill rows)
+do not."""
 
 import re
 
