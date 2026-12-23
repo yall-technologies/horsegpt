@@ -5,7 +5,6 @@ import { Avatar, initialsOf } from "@core/ui/avatar";
 import { Badge } from "@core/ui/badge";
 import { DynamicFields } from "@core/ui/dynamic-fields";
 import { EntityChip } from "@core/ui/entity-chip";
-import { PageFollowActions } from "@core/ui/page-follow-actions";
 import { Tabs } from "@core/ui/tabs";
 import type { EntityChipRole } from "@core/graph/entity-types";
 
@@ -45,7 +44,7 @@ export function PageShell({
   claimToken,
   coverUrl,
   avatarUrl,
-  followerCount = 0,
+  followerCount,
   memberCount,
   canonicalHref,
   activeTab = "wall",
@@ -157,13 +156,12 @@ export function PageShell({
             </div>
 
             <div className="flex flex-wrap items-center gap-3">
-              {followSlot ?? (
-                <PageFollowActions
-                  entityUuid={entityUuid}
-                  entityTitle={title}
-                  initialFollowers={followerCount}
-                />
-              )}
+              {followSlot}
+              {followerCount != null ? (
+                <span className="text-[14px] text-muted num">
+                  {followerCount.toLocaleString()} {followerCount === 1 ? "follower" : "followers"}
+                </span>
+              ) : null}
               {memberCount != null ? (
                 <span className="text-[14px] text-muted num">
                   {memberCount.toLocaleString()} {memberCount === 1 ? "member" : "members"}

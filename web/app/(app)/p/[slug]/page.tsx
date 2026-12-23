@@ -4,8 +4,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { canonicalPathFor, isValidSlug, normalizeSlug } from "@core/graph/canonical-slugs";
 import { resolveCanonicalSlug } from "@core/graph/resolve-canonical-slug";
 import { supabaseServer } from "@core/supabase/server";
-import { Card, EmptyState, PageShell, parsePageShellTab } from "@core/ui";
-import { getPageFollowCount } from "@/lib/data/profiles";
+import { ButtonLink, Card, EmptyState, PageShell, parsePageShellTab } from "@core/ui";
+import { FollowButton } from "@/components/profiles/follow-button";
+import { getFollowing, getPageFollowCount } from "@/lib/data/profiles";
 
 export const metadata: Metadata = { title: "Page" };
 
@@ -58,7 +59,7 @@ export default async function CanonicalEntityPage({
 
   const profile = profileData as ProfileRow | null;
   if (profile) {
-    const followers = await getPageFollowCount(profile.id);
+    const [followers, follow] = await Promise.all([getPageFollowCount(profile.id), getFollowing(profile.id)]);
     const location = [profile.city, profile.state].filter(Boolean).join(", ");
     const entityUuid = decision.action === "render" ? decision.thingUuid : profile.id;
     const isClaimed = Boolean(profile.owner_id);
@@ -76,6 +77,7 @@ export default async function CanonicalEntityPage({
         followerCount={followers ?? undefined}
         canonicalHref={canonicalHref}
         activeTab={tab}
+        followSlot={follow.open ? <FollowButton profileId={profile.id} following={follow.following} label={profile.name} /> : null}
         aboutContent={
           <Card>
             <p className="text-[15px] text-ink">{profile.about || "No bio added yet."}</p>
@@ -120,6 +122,7 @@ export default async function CanonicalEntityPage({
       verified={listing.claim_status === "claimed"}
       canonicalHref={canonicalHref}
       activeTab={tab}
+      followSlot={<ButtonLink href="/crm/follow" variant="primary">Follow or subscribe</ButtonLink>}
       aboutContent={
         <EmptyState
           icon="profiles"

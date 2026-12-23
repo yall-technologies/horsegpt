@@ -4,8 +4,10 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { canonicalPathFor, normalizeSlug } from "@core/graph/canonical-slugs";
 import { resolveCanonicalSlug } from "@core/graph/resolve-canonical-slug";
 import { Card, EmptyState, PageShell, parsePageShellTab } from "@core/ui";
+import { FollowMemberButton } from "@/components/social/toggle-forms";
+import { getMe } from "@core/supabase/server";
 import { resolveMemberRef } from "@/lib/data/handles";
-import { getMemberProfile, listMemberPosts } from "@/lib/data/social";
+import { getMemberProfile, getRelation, listMemberPosts } from "@/lib/data/social";
 
 export const metadata: Metadata = { title: "Person" };
 
@@ -31,7 +33,9 @@ export default async function CanonicalPersonPage({
   const userId = await resolveMemberRef(activeHandle);
   if (!userId) notFound();
 
-  const [prof, posts] = await Promise.all([getMemberProfile(userId), listMemberPosts(userId)]);
+  const me = await getMe();
+  const self = me?.userId === userId;
+  const [prof, posts, rel] = await Promise.all([getMemberProfile(userId), listMemberPosts(userId), self ? null : getRelation(userId)]);
   const member = prof.rows[0];
   if (!member) notFound();
 
@@ -51,6 +55,9 @@ export default async function CanonicalPersonPage({
       followerCount={member.followers ?? 0}
       canonicalHref={canonicalHref}
       activeTab={tab}
+      followSlot={rel && !rel.blocked
+        ? <FollowMemberButton userId={userId} following={rel.i_follow} name={member.display_name} back={`/u/${activeHandle}`} />
+        : null}
       wallContent={
         posts.rows.length > 0 ? (
           <ul className="grid gap-3">

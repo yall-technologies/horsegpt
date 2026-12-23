@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getHorse, horseOffspring, horsePeople, horseSales } from "@/lib/data/entities";
 import { groupBy, isSlug, resultRefs, roleLabel, sexLabel } from "@/lib/entity-core";
-import { canonicalPathFor, normalizeSlug } from "@core/graph/canonical-slugs";
 import { Badge } from "@core/ui/badge";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -36,7 +35,6 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
   const refs = resultRefs(x.sources, ["barrel", "equine"]);
   const byRole = groupBy(people.rows, (p) => p.role);
   const paid = sales.rows.filter((s) => s.price != null);
-  const canonicalHorseHref = canonicalPathFor("horse", normalizeSlug(x.slug || x.name));
 
   return (
     <div className="mx-auto grid max-w-[1000px] gap-5">
@@ -61,8 +59,8 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
         </dl>
         {(x.is_sire || x.sire_name) && (
           <ul className="grid gap-2 sm:grid-cols-2">
-            {x.is_sire && <li><Link href={`${canonicalHorseHref}?tab=about`} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line bg-card px-4 text-ink no-underline hover:bg-side hover:text-ink"><Icon name="horse" className="text-teal" /><span className="flex-1 font-semibold">Stallion page: programs and fees</span><Icon name="chevronRight" className="text-muted" /></Link></li>}
-            {x.is_sire && <li><Link href={`${canonicalHorseHref}?tab=records`} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line bg-card px-4 text-ink no-underline hover:bg-side hover:text-ink"><Icon name="ribbon" className="text-teal" /><span className="flex-1 font-semibold">Offspring results (sire page)</span><Icon name="chevronRight" className="text-muted" /></Link></li>}
+            {x.is_sire && <li><Link href={`/stallions/${encodeURIComponent(x.name)}`} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line bg-card px-4 text-ink no-underline hover:bg-side hover:text-ink"><Icon name="horse" className="text-teal" /><span className="flex-1 font-semibold">Stallion page: programs and fees</span><Icon name="chevronRight" className="text-muted" /></Link></li>}
+            {x.is_sire && <li><Link href={`/sires/${encodeURIComponent(x.name)}`} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line bg-card px-4 text-ink no-underline hover:bg-side hover:text-ink"><Icon name="ribbon" className="text-teal" /><span className="flex-1 font-semibold">Offspring results (sire page)</span><Icon name="chevronRight" className="text-muted" /></Link></li>}
           </ul>
         )}
       </Collapsible>

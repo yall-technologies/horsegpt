@@ -3,7 +3,6 @@ import { Avatar, initialsOf } from "@core/ui/avatar";
 import { Badge } from "@core/ui/badge";
 import { DynamicFields } from "@core/ui/dynamic-fields";
 import { EntityChip } from "@core/ui/entity-chip";
-import { PageFollowActions } from "@core/ui/page-follow-actions";
 import type { EntityChipRole } from "@core/graph/entity-types";
 
 const COMPACT_AVATAR_PX = 52;
@@ -26,7 +25,6 @@ export function EntityShell({
   avatarUrl,
   followerCount,
   memberCount,
-  showFollow = false,
   children,
 }: {
   entityType: string;
@@ -41,7 +39,6 @@ export function EntityShell({
   avatarUrl?: string | null;
   followerCount?: number;
   memberCount?: number | null;
-  showFollow?: boolean;
   children?: ReactNode;
 }) {
   return (
@@ -59,13 +56,7 @@ export function EntityShell({
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-3">
-          {showFollow ? (
-            <PageFollowActions
-              entityUuid={entityUuid}
-              entityTitle={title}
-              initialFollowers={followerCount ?? 0}
-            />
-          ) : followerCount != null ? (
+          {followerCount != null ? (
             <span className="text-[14px] text-muted num">
               {followerCount.toLocaleString()} {followerCount === 1 ? "follower" : "followers"}
             </span>

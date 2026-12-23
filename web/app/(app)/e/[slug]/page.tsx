@@ -6,6 +6,8 @@ import { canonicalPathFor,
 import { resolveCanonicalSlug } from "@core/graph/resolve-canonical-slug";
 import { supabaseServer } from "@core/supabase/server";
 import { Card, EmptyState, PageShell, parsePageShellTab } from "@core/ui";
+import { FollowMemberButton } from "@/components/social/toggle-forms";
+import { getFollowing } from "@/lib/data/profiles";
 import { day } from "@/components/results/format";
 
 export const metadata: Metadata = { title: "Event" };
@@ -52,6 +54,7 @@ export default async function CanonicalEventPage({
   const ev = data as EventRow | null;
   if (!ev) notFound();
 
+  const follow = await getFollowing(ev.id, "event");
   const location = [ev.city, ev.state].filter(Boolean).join(", ");
   const dates = [ev.starts_on ? day(ev.starts_on) : null, ev.ends_on ? day(ev.ends_on) : null]
     .filter(Boolean)
@@ -72,6 +75,9 @@ export default async function CanonicalEventPage({
       verified={isClaimed}
       canonicalHref={canonicalHref}
       activeTab={tab}
+      followSlot={follow.open
+        ? <FollowMemberButton kind="event" userId={ev.id} following={follow.following} name={ev.name} back={`/e/${activeSlug}`} />
+        : null}
       aboutContent={
         <Card>
           <p className="text-[15px] text-ink">{ev.about || "No event overview posted yet."}</p>

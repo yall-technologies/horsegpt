@@ -16,11 +16,11 @@ export async function getProfilePeople(profileId: string): Promise<Loaded<Person
 }
 
 // Am I following this page?
-export async function getFollowing(profileId: string): Promise<{ following: boolean; open: boolean }> {
+export async function getFollowing(targetId: string, kind: "profile" | "event" = "profile"): Promise<{ following: boolean; open: boolean }> {
   const me = await getMe();
   if (!me) return { following: false, open: false };
   const sb = await supabaseServer();
-  const res = await loadRows<{ id: string }>(sb.from("follows").select("id").eq("follower", me.userId).eq("target_kind", "profile").eq("target_id", profileId).limit(1));
+  const res = await loadRows<{ id: string }>(sb.from("follows").select("id").eq("follower", me.userId).eq("target_kind", kind).eq("target_id", targetId).limit(1));
   return { following: res.rows.length > 0, open: res.state === "ok" };
 }
 

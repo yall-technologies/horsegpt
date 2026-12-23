@@ -4,9 +4,9 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { canonicalPathFor, normalizeSlug } from "@core/graph/canonical-slugs";
 import { resolveCanonicalSlug } from "@core/graph/resolve-canonical-slug";
 import { supabaseServer } from "@core/supabase/server";
-import { Card, EmptyState, PageShell, parsePageShellTab } from "@core/ui";
+import { ButtonLink, Card, EmptyState, PageShell, parsePageShellTab } from "@core/ui";
 import { getHorse, horseOffspring, horsePeople, horseSales } from "@/lib/data/entities";
-import { isSlug, roleLabel, sexLabel } from "@/lib/entity-core";
+import { entityHref, isSlug, roleLabel, sexLabel } from "@/lib/entity-core";
 import { claimState } from "@/components/entities/claim-panel";
 import { count, day, usd } from "@/components/results/format";
 
@@ -68,6 +68,12 @@ export default async function CanonicalHorsePage({
                 <div><dt className="text-[14px] font-semibold text-muted">Breeder</dt><dd>{horse.breeder_name ?? "Not listed"}</dd></div>
                 <div><dt className="text-[14px] font-semibold text-muted">Published results</dt><dd className="num">{count(horse.results ?? 0)}</dd></div>
               </dl>
+              {horse.is_sire ? (
+                <p className="mt-4 flex flex-wrap gap-3">
+                  <ButtonLink href={`/stallions/${encodeURIComponent(horse.name)}`}>Programs and fees</ButtonLink>
+                  <ButtonLink href={`/sires/${encodeURIComponent(horse.name)}`}>Offspring results</ButtonLink>
+                </p>
+              ) : null}
             </Card>
           }
           connectionsContent={
@@ -75,7 +81,7 @@ export default async function CanonicalHorsePage({
               <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
                 {people.rows.map((p) => (
                   <li key={`${p.role}-${p.slug}`} className="flex items-center justify-between gap-3 px-4 py-3">
-                    <Link href={canonicalPathFor("person", p.slug)} className="font-semibold underline">{p.name}</Link>
+                    <Link href={entityHref("person", p.slug)} className="font-semibold underline">{p.name}</Link>
                     <span className="text-[14px] text-muted">{roleLabel(p.role)}</span>
                   </li>
                 ))}
@@ -127,6 +133,7 @@ export default async function CanonicalHorsePage({
       claimed={row.claim_status === "claimed"}
       canonicalHref={canonicalHref}
       activeTab={tab}
+      followSlot={<ButtonLink href="/crm/follow" variant="primary">Follow or subscribe</ButtonLink>}
     />
   );
 }
