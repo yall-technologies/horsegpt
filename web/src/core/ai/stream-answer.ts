@@ -3,8 +3,9 @@ import { streamText, isStepCount } from "ai";
 import { memberLabel } from "./model-route";
 import { presetLabels } from "./pool/presets";
 import { recordUsage } from "./usage";
-import { NoModelAvailable, charsIn, slots, FIRST_CHUNK_MS } from "./models";
-import { routeOf, toolsStopAt, type AnswerOpts } from "./answer-opts";
+import { NoModelAvailable, charsIn, FIRST_CHUNK_MS } from "./models";
+import { routeOf, stepTools, type AnswerOpts } from "./answer-opts";
+import { trySlots } from "./try-slots";
 import { liveDials } from "./live-dials";
 import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./failover";
 
@@ -25,12 +26,10 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
   const errors: string[] = [];
   const dials = await liveDials();
   const route = routeOf(opts, dials);
-  const allSlots = await slots(route);
-  const allLabels = allSlots.map((s) => s.label);
   let failedProvider: string | null = null;
-  for (const slot of allSlots) {
+  for await (const { slot, labels } of trySlots(route)) {
     const kind = providerOf(slot.label);
-    const otherProvider = hasOtherProvider(allLabels, failedProvider);
+    const otherProvider = hasOtherProvider(labels, failedProvider);
     if (failedProvider && nextProvider(failedProvider) && otherProvider && kind === failedProvider) continue;
     let wrote = false, outLen = 0;
     const trace: string[] = [];
@@ -44,7 +43,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         messages: opts.messages,
         tools: opts.tools,
         stopWhen: isStepCount(dials.maxSteps),
-        prepareStep: ({ stepNumber }) => (stepNumber >= toolsStopAt(dials) ? { toolChoice: "none" as const } : undefined),
+        prepareStep: stepTools(dials),
         maxRetries: 0,
         timeout: { totalMs: TOTAL_STREAM_MS, firstChunkMs: FIRST_CHUNK_MS },
         abortSignal: opts.signal,
@@ -71,6 +70,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       const stopped = opts.signal.aborted;
       await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(result ? await used(result) : {}), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
       if (stopped || wrote) throw e;
+      slot.failed?.(e);
       failedProvider = kind;
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, ERROR_CHARS)}`);
       console.error("model failed, trying next", slot.label, (e as Error).message.slice(0, ERROR_CHARS));

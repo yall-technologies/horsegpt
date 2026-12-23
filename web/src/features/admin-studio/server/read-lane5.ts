@@ -14,8 +14,8 @@ export async function listSpecialists() {
 
 export async function listAiTools() {
   const sb = await supabaseServer();
-  return loadRows<{ tool_key: string; app_id: string; risk_tier: string; enabled: boolean }>(
-    sb.from("ai_tool_registry").select("tool_key, app_id, risk_tier, enabled").limit(PAGE),
+  return loadRows<{ tool_key: string; app_id: string; risk_tier: string; enabled: boolean; always_on: boolean; ai_tools: string[]; words: string[]; pages: string[] }>(
+    sb.from("ai_tool_registry").select("tool_key, app_id, risk_tier, enabled, always_on, ai_tools, words, pages").order("tool_key").limit(PAGE),
   );
 }
 

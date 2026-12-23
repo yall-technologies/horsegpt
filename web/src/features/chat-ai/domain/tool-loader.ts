@@ -2,62 +2,33 @@ import { GRAPH_AI_TOOLS } from "../../../core/ai/tool-registry.ts";
 import { TOOL_LOADER_APP_MAX } from "./lane5-limits.ts";
 import { HOT_PATH_KEYS } from "./hot-paths.ts";
 
-export type ToolManifestRow = { tool_key: string; app_id: string; enabled: boolean; risk_tier: string };
-
-const PAGE_APPS: readonly (readonly [string, string])[] = [
-  ["/horses", "my-horses"],
-  ["/ride", "my-horses"],
-  ["/goals", "my-horses"],
-  ["/stock", "my-horses"],
-  ["/barn", "horse-health"],
-  ["/health", "horse-health"],
-  ["/reminders", "today-reminders"],
-  ["/calendar", "today-reminders"],
-  ["/money", "money"],
-  ["/market", "money"],
-  ["/events", "events-entries"],
-  ["/programs", "events-entries"],
-  ["/rules", "knowledge-vaults"],
-];
-
-const APP_HINTS: Record<string, readonly string[]> = {
-  "events-entries": [
-    "show", "entry", "enter", "draw", "order", "barrel", "race", "bash",
-    "1d", "2d", "3d", "4d", "5d", "volunteer", "shift", "nominat", "futurit",
-    "pattern", "nrha", "pole", "event", "rodeo",
-  ],
-  "my-horses": [
-    "horse", "stable", "status", "gelding", "mare", "stallion", "color",
-    "ride", "goal", "plan", "stock", "steer", "cattle", "roping",
-  ],
-  "horse-health": ["care", "feed", "coggins", "vet", "farrier", "trim", "temp", "vital", "pulse", "barn", "health"],
-  "today-reminders": ["remind", "today", "daysheet", "calendar", "move", "done"],
-  money: ["expense", "split", "money", "bill", "spent", "market", "listing", "ad", "sold", "saddle", "pad"],
-  "invites-affiliates": ["invite", "share"],
-  "knowledge-vaults": ["rule", "rulebook", "notebook", "pattern", "nrha"],
-  "chat-ai": ["search", "graph", "open"],
+// One row of horsegpt.ai_tool_registry. The words, pages, tool lists and "every question" switch are data that Admin
+// edits (Admin > AI tools), so nothing here names an app, a word or a tool.
+export type ToolManifestRow = {
+  tool_key: string; app_id: string; enabled: boolean; risk_tier: string;
+  always_on?: boolean; ai_tools?: readonly string[]; words?: readonly string[]; pages?: readonly string[];
 };
 
-function pageApp(page?: string): string | null {
-  if (!page) return null;
-  const hit = PAGE_APPS.find(([prefix]) => page === prefix || page.startsWith(`${prefix}/`));
-  return hit ? hit[1] : null;
-}
+const FALLBACK_APP = "chat-ai";
 
-export function pickApps(utterance: string, maxApps = TOOL_LOADER_APP_MAX, page?: string): string[] {
-  const text = utterance.toLowerCase();
-  const fromPage = pageApp(page);
-  const hits = Object.entries(APP_HINTS)
-    .filter(([, words]) => words.some((w) => text.includes(w)))
-    .map(([app]) => app);
-  const ordered = fromPage ? [fromPage, ...hits.filter((a) => a !== fromPage)] : hits;
-  const picked = ordered.slice(0, maxApps);
-  return picked.length ? picked : ["chat-ai"];
+const onPage = (row: ToolManifestRow, page?: string) =>
+  Boolean(page) && (row.pages ?? []).some((prefix) => page === prefix || page?.startsWith(`${prefix}/`));
+
+/** The apps a question is about: the page it was asked on first, then the apps with the most matching words. */
+export function pickApps(utterance: string, registry: readonly ToolManifestRow[], maxApps = TOOL_LOADER_APP_MAX, page?: string): string[] {
+  const text = ` ${utterance.toLowerCase().replace(/[^a-z0-9]+/g, " ")}`;
+  const score = new Map<string, number>();
+  for (const row of registry) {
+    const hits = (row.words ?? []).filter((w) => text.includes(` ${w}`)).length + (onPage(row, page) ? Infinity : 0);
+    if (hits > 0) score.set(row.app_id, (score.get(row.app_id) ?? 0) + hits);
+  }
+  const picked = [...score].sort((x, y) => (y[1] === x[1] ? x[0].localeCompare(y[0]) : y[1] - x[1])).slice(0, maxApps).map(([app]) => app);
+  return picked.length ? picked : [FALLBACK_APP];
 }
 
 export function loadAppTools(apps: readonly string[], registry: readonly ToolManifestRow[]): ToolManifestRow[] {
   const allow = new Set(apps);
-  return registry.filter((row) => row.enabled && allow.has(row.app_id));
+  return registry.filter((row) => row.enabled && (row.always_on || allow.has(row.app_id)));
 }
 
 export function twoStepLoad(
@@ -66,7 +37,7 @@ export function twoStepLoad(
   maxApps = TOOL_LOADER_APP_MAX,
   page?: string,
 ) {
-  const apps = pickApps(utterance, maxApps, page);
+  const apps = pickApps(utterance, registry, maxApps, page);
   const tools = loadAppTools(apps, registry);
   return { step: maxApps, apps, tools, graph: GRAPH_AI_TOOLS, hotPaths: HOT_PATH_KEYS };
 }

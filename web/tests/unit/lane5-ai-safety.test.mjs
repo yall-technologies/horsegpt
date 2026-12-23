@@ -36,11 +36,15 @@ test("Admin Studio tool kill switch disables a tool immediately", () => {
 
 test("2-step loader picks at most 2 apps and 8 hot paths exist", () => {
   assert.equal(HOT_PATH_KEYS.length, 8);
-  assert.equal(pickApps("log feed for this horse").length <= 2, true);
-  const loaded = twoStepLoad("search the graph", [
-    { tool_key: "search_graph", app_id: "chat-ai", enabled: true, risk_tier: "read" },
-    { tool_key: "add_reminder", app_id: "today-reminders", enabled: true, risk_tier: "safe_write" },
-  ]);
+  const rows = [
+    { tool_key: "check_horse_status", app_id: "my-horses", enabled: true, risk_tier: "read", words: ["horse"] },
+    { tool_key: "log_care_or_feed", app_id: "horse-health", enabled: true, risk_tier: "safe_write", words: ["feed", "care"] },
+    { tool_key: "add_expense_or_split", app_id: "money", enabled: true, risk_tier: "high_risk_write", words: ["bill"] },
+    { tool_key: "search_graph", app_id: "chat-ai", enabled: true, risk_tier: "read", words: ["search", "graph"] },
+  ];
+  assert.deepEqual(pickApps("log feed and care for this horse and bill it", rows), ["horse-health", "money"]);
+  assert.deepEqual(pickApps("hello", rows, 2, "/money"), ["chat-ai"]);
+  const loaded = twoStepLoad("search the graph", rows);
   assert.equal(loaded.tools.every((t) => loaded.apps.includes(t.app_id)), true);
 });
 

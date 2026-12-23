@@ -40,6 +40,7 @@ export const SETTINGS = {
   // Admin AI accounts pool (change file 20261219042400; Kinnon, Dec 19): circuit breaker and tries.
   ai_account_cooldown_seconds: { table: S, kind: "integer", owner: "admin-support", min: 5, max: 3600 },
   ai_account_failures_to_trip: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
+  ai_platform_first_key: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 2 },
   ai_max_tries: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
   ai_model_list_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 2, max: 25 },
   audit_reason_min: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 40 },

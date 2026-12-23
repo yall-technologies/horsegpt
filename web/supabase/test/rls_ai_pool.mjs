@@ -220,6 +220,23 @@ await check("admin AI chats: an admin lists and opens a member's chat and it is 
   expect((await n(`select count(*)::int n from horsegpt.audit_log where actor = $1 and action = 'ai_chat.open'`, [boss])) === 1, "opening not logged once");
 });
 
+await check("AI tools: an admin changes what loads a tool and it is logged; members and anon can't", async () => {
+  const save = "select horsegpt.ai_save_tool($1, $2, $3, $4, $5, $6)";
+  const args = ["add_reminder", true, ["add_reminder"], ["nudge"], ["/reminders"], R];
+  const [a, boss] = [await member(), await admin()];
+  await as("authenticated", a);
+  await mustFail(save, args, /Only an admin/);
+  await as("anon");
+  await mustFail(save, args, /permission denied/);
+  await as("authenticated", boss);
+  await mustFail(save, ["no_such_tool", ...args.slice(1)], /No such AI tool/);
+  await db.query(save, args);
+  const row = (await db.query(`select always_on, ai_tools, words, pages from horsegpt.ai_tool_registry where tool_key = 'add_reminder'`)).rows[0];
+  expect(row.always_on && row.words.join() === "nudge" && row.ai_tools.join() === "add_reminder", "the change was not saved");
+  await asOwner();
+  expect((await n(`select count(*)::int n from horsegpt.audit_log where actor = $1 and action = 'ai.tool'`, [boss])) === 1, "change not logged once");
+});
+
 await db.end();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) process.exit(1);
