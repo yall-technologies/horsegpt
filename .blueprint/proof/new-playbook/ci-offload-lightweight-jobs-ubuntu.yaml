@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: ci/offload-lightweight-jobs-ubuntu
+roadmap_item: S-0-06-01
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: SAAS-199 PR 057 offload lightweight required CI workflows (gate, process-proof, secrets-scan/backend-ci, uuid-graph-guard, three-way-match) from self-hosted to ubuntu-latest so self-hosted runner is 100% dedicated to web-ci
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: playbooks unchanged; all 5 workflows + proof YAML parse cleanly, <= 300 lines/file, zero .md files, exact job names preserved for Branch Protection, gitleaks dynamically resolves x86_64/arm64
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: ci/offload-lightweight-jobs-ubuntu
+    - kind: gate_log
+      ref: lock.yaml unchanged; live new-playbook hash d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6 verified against main 07afb2ab
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing
