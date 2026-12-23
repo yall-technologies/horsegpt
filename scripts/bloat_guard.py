@@ -32,7 +32,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "starter"))
-from policy_db import PolicyError, number  # noqa: E402
+from policy_db import PolicyError, number
 
 TEXT_LIMIT_BYTES = 100 * 1024
 JSON_SINGLE_LINE_LIMIT = 2000
