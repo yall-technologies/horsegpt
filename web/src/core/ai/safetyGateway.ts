@@ -32,7 +32,7 @@ export async function applyAiSafetyGuards(input: AiSafetyCheckInput): Promise<st
   const leak = scanOutputForPiiLeak(input.outputText);
 
   const safeText = leak.severity === "block" ? leak.sanitizedText : input.outputText;
-  const outcome = !tenantCheck.allowed || !toolCheck.allowed || injection.blocked
+  const outcome = !tenantCheck.allowed || !toolCheck.allowed || !injection.allowed
     ? "blocked_injection"
     : leak.severity === "block"
       ? "blocked_pii"

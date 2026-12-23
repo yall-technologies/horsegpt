@@ -2,7 +2,7 @@
 """Unit tests for the dynamic YAML-driven SaaS Department Audit Gate.
 
 Proves:
-  (a) ops/saas_departments.yaml loads all 20 dynamic enterprise departments cleanly.
+  (a) scripts/saas_departments.yaml loads all 20 dynamic enterprise departments cleanly.
   (b) Adding a synthetic Department #21 rule to a temp YAML automatically triggers
       a violation with zero Python code changes.
   (c) Clean files pass with exit code 0.
@@ -41,9 +41,9 @@ gate = _load_gate_module()
 class TestDynamicSaasDeptGate(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = Path(tempfile.mkdtemp(prefix="saas_dept_gate_test_"))
-        self.registry_src = ROOT / "ops" / "saas_departments.yaml"
+        self.registry_src = ROOT / "scripts" / "saas_departments.yaml"
         (self.tmp / "ops").mkdir(parents=True, exist_ok=True)
-        shutil.copy2(self.registry_src, self.tmp / "ops" / "saas_departments.yaml")
+        shutil.copy2(self.registry_src, self.tmp / "scripts" / "saas_departments.yaml")
 
     def tearDown(self) -> None:
         shutil.rmtree(self.tmp, ignore_errors=True)
