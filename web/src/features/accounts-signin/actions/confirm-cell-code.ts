@@ -2,11 +2,12 @@
 import { revalidatePath } from "next/cache";
 import { supabaseServer } from "@core/supabase/server";
 import { cleanCode, isE164 } from "../domain/phone";
-import { CellState, off, on } from "../domain/cell-actions-shared";
+import { CellState, off } from "../domain/cell-actions-shared";
+import { phoneSignInOn } from "./phone-sign-in-on";
 
 const BARE_6 = 6;
 export async function confirmCellCode(_: CellState, f: FormData): Promise<CellState> {
-  if (!on()) return off();
+  if (!(await phoneSignInOn())) return off();
   const phone = String(f.get("sent") ?? "");
   const code = cleanCode(String(f.get("code") ?? ""));
   const keep = { sent: phone, sentAt: Number(f.get("sentAt") ?? 0) || undefined };

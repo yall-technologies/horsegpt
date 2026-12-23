@@ -8,7 +8,7 @@ import { CodeEntry } from "./code-entry";
 import { Button } from "@core/ui";
 import { formatPhone, lastFour, type Country } from "../domain/phone";
 
-// Account page, "Cell number" (PHONE_SIGNIN=1): add a number or change it. A code is texted to the new number first.
+// Account page, "Cell number" (Admin switch phone_signin): add a number or change it. A code is texted to the new number first.
 export function CellNumber({ current, countries }: { current: string | null; countries: readonly Country[] }) {
   const [s, send, sending] = useActionState<CellState, FormData>(sendCellCode, {});
   const [c, confirm, checking] = useActionState<CellState, FormData>(confirmCellCode, {});

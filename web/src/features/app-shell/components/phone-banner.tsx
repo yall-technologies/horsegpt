@@ -7,7 +7,7 @@ const listeners = new Set<() => void>();
 const subscribe = (cb: () => void) => { listeners.add(cb); return () => { listeners.delete(cb); }; };
 const read = () => { try { return localStorage.getItem(KEY) === "1"; } catch { return false; } };
 
-// Members who joined with an email only (PHONE_SIGNIN=1): a small, dismissible nudge to add a cell number.
+// Members who joined with an email only (Admin switch phone_signin): a small, dismissible nudge to add a cell number.
 export function PhoneBanner() {
   const hidden = useSyncExternalStore(subscribe, read, () => true);
   if (hidden) return null;

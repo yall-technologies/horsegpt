@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { checkA11y } from "./helpers";
 
-// Phone-first sign-up (PHONE_SIGNIN=1): invite by phone, join with a number and code, finish a half-done sign-up,
+// Phone-first sign-up (Admin switch phone_signin): invite by phone, join with a number and code, finish a half-done sign-up,
 // add or change the number on your account, the backup-email step and the "add your number" banner.
 // Runs against the dev mocks (see private-test.spec.ts for how to start them); the mock stands in for Supabase and the
 // text-message provider, so none of this is tested against the real database.
