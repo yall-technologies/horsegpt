@@ -28,7 +28,7 @@ export function StudioTabs() {
           {mobileOpen ? "Close" : "Menu"}
         </button>
       </div>
-      <nav aria-label="Admin Studio pillars" className={cx("space-y-4 md:block", mobileOpen ? "block" : "hidden")}>
+      <nav aria-label="Admin Studio sections" className={cx("space-y-4 md:block", mobileOpen ? "block" : "hidden")}>
         {FOUNDER_PILLARS.map((pillar) => (
           <section key={pillar.id} aria-label={pillar.title}>
             <h2 className="px-2 pb-1 text-[12px] font-semibold uppercase tracking-[.06em] text-muted">

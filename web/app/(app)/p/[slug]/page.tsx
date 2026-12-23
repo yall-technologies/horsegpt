@@ -123,7 +123,7 @@ export default async function CanonicalEntityPage({
       aboutContent={
         <EmptyState
           icon="profiles"
-          title={listing.title}
+          title="About this page"
           body={listing.town ? `Based in ${listing.town}.` : "Details will appear here once updated by the page owner."}
         />
       }
