@@ -95,5 +95,6 @@ export const SETTINGS = {
   graph_max_hops: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 12 },
   graph_page_size: { table: S, kind: "integer", owner: "admin-studio", min: 5, max: 100 },
   graph_health_alert_drift: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 1000 },
+  upload_reader_batch: { table: S, kind: "integer", owner: "uploads-documents", min: 0, max: 50 },
   graph_claim_invite_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
 } as const satisfies Record<string, PolicySpec>;

@@ -13,6 +13,7 @@ import { storeFile } from "./store-file";
 import { matchContext } from "./match-context";
 import { readUploadedFile } from "./read-uploaded-file";
 import { unreadableRead } from "./unreadable-read";
+import { readQueueLater } from "./read-queue-later";
 import { getSwitches } from "@core/switches/get-switches";
 import { isVideoFile } from "@core/switches/switches-core";
 import { FIELD, FILE } from "../config/limits";
@@ -26,7 +27,7 @@ const Stored = z.array(z.object({ path: z.string().max(400), name: z.string().ma
 // POST multipart form: uploadId (uuid made by the phone), note (what the member typed; kept on the upload), file (one or more),
 // stored (JSON: files over 4 MB the phone already put in the member's private folder).
 // Stores each file in the member's private folder and registers it (upload_create, batch = uploadId; the backend
-// queues it for its own reader too), reads it with the model, matches what it read against the registry and the
+// queues it, and read-queue.ts files what was read once the answer is sent), reads it with the model, matches what it read against the registry and the
 // member's records, and returns the review. Nothing else is saved until they answer. The review is also kept with the
 // files (upload_set_review) so it can be reopened from Uploads; the phone sends it back with the answers (app/api/uploads/[id]).
 export async function uploadsPost(req: Request) {
@@ -76,6 +77,7 @@ export async function uploadsPost(req: Request) {
 
   // 2. Read each file.
   const reads = await Promise.all(saved.map(async (s) => ({ s, r: await readUploadedFile(s.file, s.bytes) })));
+  await readQueueLater(reads.map((x) => ({ path: x.s.file.path, read: x.r.read })));
   const unread = reads.filter((x) => !x.r.read).map((x) => x.s.file.name);
   if (unread.length) console.error("[uploads] not read:", reads.filter((x) => !x.r.read).map((x) => `${x.s.file.name}: ${x.r.error}`).join(" | "));
   if (unread.length === reads.length) {

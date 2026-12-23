@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { listUploads } from "../services/list-uploads";
 import { linksFor } from "../services/links-for";
+import { readQueueLater } from "../services/read-queue-later";
 import { db } from "@core/data/db";
 import type { LinkRef } from "../domain/links";
 import { LinkEditor } from "./links/link-picker";
@@ -24,6 +25,7 @@ export async function UploadsPage() {
   const header = <PageHeader title="Uploads" sub="Papers, reports, photos and videos you added, and what each one made." action={<ButtonLink href="/chat?attach=1" variant="primary" icon="plus" size="sm">Add files</ButtonLink>} />;
   if (!r.ok) return <>{header}<ErrorState title={r.missing ? "Uploads aren't switched on yet" : "Uploads can't be read right now"} body={r.error} /></>;
   if (!r.data.length) return <>{header}<EmptyState icon="doc" title="Nothing added yet" body="Add papers, photos or videos and I'll file them." action={{ label: "Add files in chat", href: "/chat?attach=1" }} /></>;
+  if (r.data.some((u) => u.status === "reading" || u.status === "failed")) await readQueueLater();
   const links = await linksFor("upload", r.data.map((u) => u.id));
   // The horse a saved upload was filed to (uploads.animal_id), by name, so each file says where it went.
   const horseIds = [...new Set(r.data.map((u) => u.record_id).filter((x): x is string => Boolean(x)))];
