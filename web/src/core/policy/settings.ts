@@ -92,6 +92,7 @@ export const SETTINGS = {
   answer_reward_ai_credits: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 100 },
   wave_rollout_throttle: { table: S, kind: "integer", owner: "admin-studio", min: 0, max: 100 },
   turnstile_on: { table: S, kind: "boolean", owner: "accounts-signin" },
+  delete_closed_accounts: { table: S, kind: "boolean", owner: "accounts-signin" },
   graph_max_hops: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 12 },
   graph_page_size: { table: S, kind: "integer", owner: "admin-studio", min: 5, max: 100 },
   graph_health_alert_drift: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 1000 },

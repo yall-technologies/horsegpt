@@ -42,7 +42,7 @@ test("notification categories cover every notification_prefs category", () => {
 test("messaging rule in plain words", () => {
   assert.equal(messageBlockedReason("ok", "Dana"), null);
   assert.equal(messageBlockedReason(undefined, "Dana"), null);
-  assert.match(messageBlockedReason("youth_rule", "Morgan"), /under 18.*follow.*farm or team/);
+  assert.match(messageBlockedReason("youth_rule", "Morgan"), /under 18.*follow.*farm or team.*parent linked/);
   assert.match(messageBlockedReason("youth_rule", "Morgan"), /Morgan/);
   assert.match(messageBlockedReason("unavailable", "Dana"), /can't message Dana/);
   assert.match(messageBlockedReason("self", "Dana"), /That's you/);
