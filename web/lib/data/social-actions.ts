@@ -87,8 +87,9 @@ export async function deleteMessageAction(form: FormData) {
 // ---- follow, mute and notes on a member page ----
 export async function followMemberAction(form: FormData) {
   const id = String(form.get("user") ?? "");
+  const kind = form.get("kind") === "event" ? "event" : "member";
   const on = form.get("on") === "1";
-  if (isUuid(id)) await setFollowRow("member", id, on);
+  if (isUuid(id)) await setFollowRow(kind, id, on);
   revalidatePath("/members", "layout");
   revalidatePath("/feed", "layout");
   redirect(safeBack(form.get("back"), "/feed"));

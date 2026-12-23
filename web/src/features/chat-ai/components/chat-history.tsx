@@ -40,7 +40,7 @@ export function ChatHistory({ chats, onNavigate, limit }: { chats: ChatSummary[]
   const shown = limit && !all ? chats.slice(0, limit) : chats;
   const groups = mounted ? groupChats(shown, new Date()) : [{ label: "Recent chats", items: shown }];
   if (chats.length === 0) {
-    return <p className="px-3 py-2 text-[14px] text-muted">Your chats show up here. Only you can see them.</p>;
+    return <p className="px-3 py-2 text-[14px] text-muted">Your chats show up here. Other members can’t see them. The HorseGPT team can read them to fix problems and keep people safe.</p>;
   }
   return (
     <div>

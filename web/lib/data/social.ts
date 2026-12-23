@@ -267,7 +267,7 @@ export async function reactToPost(postId: string, reaction: Reaction | null): Pr
 }
 export const readAllNotifications = () => { forgetCached("unread:"); return run((sb) => sb.rpc("notifications_mark_read", { p_ids: null })); };
 
-export async function setFollowRow(kind: "member" | "profile" | "animal", id: string, on: boolean): Promise<Done> {
+export async function setFollowRow(kind: "member" | "profile" | "animal" | "event", id: string, on: boolean): Promise<Done> {
   if (!on) return run<null>((sb) => sb.from("follows").delete().eq("target_kind", kind).eq("target_id", id));
   const r = await run<null>((sb) => sb.from("follows").insert({ target_kind: kind, target_id: id }), "You've followed a lot today. Try again tomorrow.");
   if (!r.ok && !r.missing) {
