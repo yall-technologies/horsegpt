@@ -6,6 +6,7 @@ import { ConfirmButton } from "@core/ui/confirm-button";
 import { PartyMark } from "./party-mark";
 import { FrozenBanner } from "./people-lists";
 import { SectionLabel } from "./sub-page";
+import { getSwitches } from "@core/switches/get-switches";
 import { SendInvite } from "@features/invites-affiliates";
 
 const SOURCE: Record<string, string> = {
@@ -14,7 +15,7 @@ const SOURCE: Record<string, string> = {
 };
 
 // One person or business on a page: what they can do, Primary contact, and removing them (R4, R7, R9).
-export function LineManage({ line: l, state, here, back, what, to }: { line: Line | undefined; state: PageState; here: string; back: string; what: string; to?: string }) {
+export async function LineManage({ line: l, state, here, back, what, to }: { line: Line | undefined; state: PageState; here: string; back: string; what: string; to?: string }) {
   if (!l) {
     return (
       <EmptyState icon="profiles" title="This person isn't on the list anymore"
@@ -23,6 +24,7 @@ export function LineManage({ line: l, state, here, back, what, to }: { line: Lin
       </EmptyState>
     );
   }
+  const { phoneSignIn: phoneOn } = await getSwitches();
   const owner = state.my_access === "Full owner";
   const tag = statusTag(l);
   const levels = accessFor(l.role);
@@ -44,7 +46,7 @@ export function LineManage({ line: l, state, here, back, what, to }: { line: Lin
       </Card>
 
       {!l.on_horsegpt && !state.frozen && (owner || state.my_access === "Can edit") && (
-        <SendInvite who={l.name} what={what} startEmail={to && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) ? to : ""} phoneOn={process.env.PHONE_SIGNIN === "1"} />
+        <SendInvite who={l.name} what={what} startEmail={to && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(to) ? to : ""} phoneOn={phoneOn} />
       )}
 
       {l.status === "invited" && (

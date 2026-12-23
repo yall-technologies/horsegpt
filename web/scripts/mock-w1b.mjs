@@ -4,7 +4,7 @@
 //
 //   node scripts/mock-supabase.mjs                       # :4011
 //   UPSTREAM=http://localhost:4011 node scripts/mock-w1b.mjs   # :4013
-//   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4013 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock PHONE_SIGNIN=1 FEEDBACK_BUTTON=1 npm run start
+//   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4013 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock FEEDBACK_BUTTON=1 npm run start
 //
 // Codes: 123456 is right, anything else is wrong. +1 202 555 0199 always gets "too many codes".
 // GET /__w1b shows what was sent (tickets, uploads, texts); GET /__w1b?reset=1 clears it.

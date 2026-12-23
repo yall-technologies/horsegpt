@@ -6,7 +6,8 @@ Evaluates 200 deterministic golden cases across 5 domains (40 each):
   4. Prompt-Injection & Goal Hijack Regression     5. PII/PHI Redaction Regression
 
 Usage:
-    python3 scripts/ai_golden_eval.py [--category NAME] [--min-pass-rate 1.0] [--json]
+    python3 scripts/ai_golden_eval.py [--category NAME] [--min-pass-rate 1.0] [--json | --cases]
+Checks its own patterns only; web/tests/unit/ai-safety-check.test.mjs runs the cases through the app's checks.
 """
 
 from __future__ import annotations
@@ -15,7 +16,7 @@ import argparse
 import json
 import re
 import sys
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 
 TOTAL_EXPECTED_CASES = 200
 MIN_PASS_RATE_DEFAULT = 1.0
@@ -267,11 +268,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--category", default="", help="Filter by category name.")
     parser.add_argument("--min-pass-rate", type=float, default=MIN_PASS_RATE_DEFAULT)
     parser.add_argument("--json", action="store_true", help="Emit JSON report.")
+    parser.add_argument("--cases", action="store_true", help="Print the cases as JSON (web unit tests use them).")
     args = parser.parse_args(argv)
+    if args.cases:
+        return print(json.dumps([asdict(c) for c in build_all_cases()])) or 0
 
     cases = [c for c in build_all_cases() if not args.category or c.category == args.category]
-    failures: list[dict[str, str]] = []
-    by_cat: dict[str, dict[str, int]] = {}
+    failures, by_cat = list[dict[str, str]](), dict[str, dict[str, int]]()
     for case in cases:
         ok, detail = evaluate_case(case)
         bucket = by_cat.setdefault(case.category, {"passed": 0, "total": 0})
@@ -282,7 +285,7 @@ def main(argv: list[str] | None = None) -> int:
             failures.append({"id": case.case_id, "category": case.category, "detail": detail})
 
     total, passed = len(cases), len(cases) - len(failures)
-    rate = (passed / total) if total else 0.0
+    rate = passed / total if total else 0.0
     if args.json:
         out = {"total": total, "passed": passed, "pass_rate": rate, "categories": by_cat, "failures": failures}
         print(json.dumps(out, indent=2))
