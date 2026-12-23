@@ -19,7 +19,7 @@ steps:
     status: done
     evidence:
     - kind: spec_link
-      ref: Dec 23 audit finding: the AI safety check ran after the answer was shown, blocked nothing and saved nothing
+      ref: 'Dec 23 audit finding: the AI safety check ran after the answer was shown, blocked nothing and saved nothing'
   MA-4:
     status: done
     evidence:
