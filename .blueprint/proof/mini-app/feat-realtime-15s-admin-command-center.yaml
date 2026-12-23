@@ -49,7 +49,7 @@ steps:
     status: missing
   MA-10:
     status: na
-    reason: the PR has no database change file
+    why: "the PR has no database change file"
     why: the PR has no database change file (0 DB migrations)
   MA-11:
     status: done
