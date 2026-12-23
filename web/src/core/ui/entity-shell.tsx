@@ -51,7 +51,7 @@ export function EntityShell({
           <Avatar initials={initialsFromTitle(title)} src={avatarUrl} size={COMPACT_AVATAR_PX} />
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
-              <h2 className="text-[18px] font-bold text-ink long-text">{title}</h2>
+              <p className="text-[18px] font-bold text-ink long-text">{title}</p>
               <Badge tone="teal">{role}</Badge>
               {verified ? <Badge tone="ok">Verified</Badge> : null}
             </div>

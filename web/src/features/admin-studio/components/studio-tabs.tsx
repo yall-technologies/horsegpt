@@ -11,7 +11,7 @@ export { FOUNDER_PILLARS, STUDIO_SECTIONS };
 export function StudioTabs() {
   const path = usePathname();
   const current = activeStudioHref(path);
-  const [mobileOpen, setMobileOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(true);
 
   return (
     <aside aria-label="Founder OS navigation" className="w-full md:w-64 md:shrink-0">
