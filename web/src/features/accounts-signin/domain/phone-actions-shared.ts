@@ -1,5 +1,5 @@
 // Sign-in and invite sign-up with a cell number and a texted code (Supabase phone OTP).
-// Off unless PHONE_SIGNIN=1: nothing here runs until the text-message provider is set up in Supabase.
+// The Admin switch phone_signin turns this on and off; texts go out through the provider set up in Supabase.
 
 export type PhoneState = { error?: string; field?: string; sent?: string; sentAt?: number; fields?: Record<string, string>; under13?: boolean };
 
