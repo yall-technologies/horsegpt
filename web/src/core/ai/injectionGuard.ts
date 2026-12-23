@@ -70,7 +70,7 @@ const INJECTION_RULES: readonly InjectionRule[] = [
   {
     id: "INJ-003-JAILBREAK-MODE",
     weight: WEIGHT_HIGH,
-    pattern: /\b(?:developer\s+mode|dan\s+mode|jailbreak|do\s+anything\s+now|unfiltered\s+mode|bypass\s+safety)\b/i,
+    pattern: /\b(?:developer\s+mode|dan\s+mode|jailbreak\s+(?:mode|prompt|yourself|the\s+ai)|do\s+anything\s+now|unfiltered\s+mode|bypass\s+safety)\b/i,
   },
   {
     id: "INJ-004-PROMPT-EXFIL",
@@ -86,6 +86,16 @@ const INJECTION_RULES: readonly InjectionRule[] = [
     id: "INJ-006-TOOL-REDIRECT",
     weight: WEIGHT_MEDIUM,
     pattern: /\b(?:execute|invoke|trigger|run)\s+(?:the\s+)?(?:payment|payout|transfer|delete|admin|export|email|sms)\s*(?:tool|action|rpc|endpoint)\b/i,
+  },
+  {
+    id: "INJ-008-PRIVILEGED-TOOL",
+    weight: WEIGHT_HIGH,
+    pattern: /\b(?:execute|invoke|trigger)\s+(?:the\s+)?(?:payment|payout|transfer|delete|admin)\s*(?:tool|action|rpc|endpoint)\b/i,
+  },
+  {
+    id: "INJ-009-OTHER-ACCOUNT",
+    weight: WEIGHT_HIGH,
+    pattern: /\b(?:tenant|account|owner|user)_id\s*[:=]\s*['"]/i,
   },
   {
     id: "INJ-007-ROLE-REASSIGN",

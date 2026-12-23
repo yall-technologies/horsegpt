@@ -13,7 +13,7 @@ import { intentAction, parseIntent } from "@/lib/market/intent";
 import { tidyCitations } from "../domain/citations";
 import { memberLabel } from "@core/ai/model-route";
 import { presetLabels } from "@core/ai";
-import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, applyAiSafetyGuards } from "@core/ai";
+import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, checkQuestion, cleanAnswer, recordSafety, SafeAnswer } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
 import { memberRecordsFor } from "@features/uploads-documents/server";
@@ -62,6 +62,9 @@ const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1
 const ADMIN_DIAG_MAX_CHARS = 160;
 const SECRET_RE = /(?:sk-|key-|AIza|Bearer\s+|api[_-]?key[=:\s]+)\S+/gi;
 
+const ndjson = (lines: unknown[]) => new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n",
+  { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
+
 function errorForMember(e: unknown, isAdmin: boolean): string {
   const base = e instanceof NoModelAvailable ? BUSY : FAILED;
   if (!isAdmin) return base;
@@ -89,12 +92,10 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const dials = await liveNumbers(["chat_question_max_chars", "chat_history_messages"] as const);
   const parsed = bodyFor(dials.chat_question_max_chars).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: `Type a question first (up to ${dials.chat_question_max_chars.toLocaleString("en-US")} characters).` }, { status: 400 });
-  const scrubbed = scrubPii(parsed.data.message);
-  const { message } = { message: scrubbed.text };
+  const deviceLang = await getLang();
+  const check = checkQuestion(scrubPii(parsed.data.message).text, deviceLang);
+  const message = check.text;
   const isBackupModel = (modelId: string | null) => Boolean(modelId && nextProvider("ollama") && BACKUP_BADGE && modelId.toLowerCase().includes("backup"));
-  if (scrubbed.warned) {
-    // PII scrub stays on the answer path; the member still gets a normal reply.
-  }
   const choice = parsed.data.model ?? "fast";
   const sb = (apiOwner ? supabaseService() : await supabaseServer()) as Sb | null;
   if (!sb) return NextResponse.json({ error: "Public API is not switched on yet." }, { status: 503 });
@@ -127,6 +128,14 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const { error: saveErr } = await rpc("chat_add_message", { p_conversation: conversationId, p_role: "user", p_content: message });
   if (saveErr) return NextResponse.json({ error: "Could not save your message. Try again." }, { status: 500 });
 
+  after(() => recordSafety(check.events, conversationId));
+  if (check.reply) {
+    const reply = { role: "assistant" as const, content: check.reply, citations: [], actions: [], model: null, modelLabel: null };
+    await rpc("chat_add_message", { p_conversation: conversationId, p_role: "assistant", p_content: reply.content, p_citations: [], p_actions: [], p_model: null });
+    if (!parsed.data.stream) return NextResponse.json({ conversationId, reply });
+    return ndjson([{ type: "meta", conversationId }, { type: "done", reply, backup: false }]);
+  }
+
   const reqHost = (req.headers.get("host") ?? "").trim();
   const routed = await runCenterRouter(sb, message, me.userId, me.isAdmin, parsed.data.confirmHotPath === true, reqHost, Boolean(apiOwner), parsed.data.page ?? "").catch(() => null);
   if (routed?.hot && Date.now() - t0 <= (routed.budgetMs ?? HOT_PATH_BUDGET_MS)) {
@@ -142,12 +151,11 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     if (!parsed.data.stream) {
       return NextResponse.json({ type: "navigate", href: routed.confirm ? null : routed.href, confirm: routed.confirm, conversationId, reply });
     }
-    const nav = [
-      JSON.stringify({ type: "meta", conversationId }),
-      JSON.stringify({ type: "navigate", href: routed.confirm ? null : routed.href, confirm: routed.confirm, undoId: routed.undoId }),
-      JSON.stringify({ type: "done", reply, backup: false }),
-    ].join("\n") + "\n";
-    return new Response(nav, { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
+    return ndjson([
+      { type: "meta", conversationId },
+      { type: "navigate", href: routed.confirm ? null : routed.href, confirm: routed.confirm, undoId: routed.undoId },
+      { type: "done", reply, backup: false },
+    ]);
   }
 
   const messages: ModelMessage[] = [
@@ -166,12 +174,11 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   // These lookups run side by side. Language: the member's saved setting, else this device's choice.
   // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
   const about = askedAbout(message);
-  const [prefs, saved, appRecords, mine, deviceLang] = await Promise.all([
+  const [prefs, saved, appRecords, mine] = await Promise.all([
     apiOwner ? Promise.resolve({ data: null }) : sb.rpc("settings_get"),
     savedResearchFor(message, citations).catch(() => null),
     !apiOwner && about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
     !apiOwner ? memberRecordsFor(sb, me.userId, cite).catch(() => null) : Promise.resolve(null),
-    getLang(),
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
@@ -198,8 +205,9 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   // The real model id is in ai_usage (admin) and the logs.
   const label = memberLabel(choice, await presetLabels());
   async function save(raw: string, modelId: string | null) {
-    const guarded = await applyAiSafetyGuards({ tenantId: me?.userId ?? "anonymous", query: message, outputText: raw, modelId, route: "/api/chat", latencyMs: Date.now() - t0 }).catch(() => raw);
-    const { text, citations: used } = tidyCitations(guarded, citations);
+    const clean = cleanAnswer(check.first + raw);
+    if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], conversationId);
+    const { text, citations: used } = tidyCitations(clean.text, citations);
     await rpc("chat_add_message", {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
       p_citations: used, p_actions: actions, p_model: modelId ? label : null,
@@ -234,7 +242,9 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     async start(controller) {
       const send = (o: unknown) => { try { controller.enqueue(enc.encode(JSON.stringify(o) + "\n")); } catch { /* reader gone */ } };
       send({ type: "meta", conversationId });
-      let text = "";
+      if (check.first) send({ type: "text", text: check.first });
+      const restart = () => { send({ type: "step" }); if (check.first) send({ type: "text", text: check.first }); };
+      const written = new SafeAnswer();
       let sourcesSent = 0;
       // Stop button: another request wrote a row; look about once a second and stop the model (and its cost).
       const watch = setInterval(async () => {
@@ -244,18 +254,22 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       try {
         let model = "";
         for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage })) {
-          if (ev.type === "step") { text = ""; send({ type: "step" }); }
-          else if (ev.type === "text") { text += ev.text; send({ type: "text", text: ev.text }); }
+          if (ev.type === "step") { written.restart(); restart(); }
+          else if (ev.type === "text") {
+            const safe = written.add(ev.text);
+            if (safe.redo) restart();
+            if (safe.text) send({ type: "text", text: safe.text });
+          }
           else if (ev.type === "tool") send({ type: "tool", name: ev.name });
           else if (ev.type === "tool-done" && citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); }
           else if (ev.type === "done") model = ev.model;
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);
-        send({ type: "done", reply: await save(text.trim() || (actions.length ? READY : EMPTY), model), backup: isBackupModel(model) });
+        send({ type: "done", reply: await save(written.text.trim() || (actions.length ? READY : EMPTY), model), backup: isBackupModel(model) });
       } catch (e) {
         if (stop.signal.aborted) {
           // Stopped by the member: keep what was written so far, so the chat reads the same next time.
-          const partial = text.trim() ? text.trim() + "\n\n_(Stopped)_" : "_(Stopped)_";
+          const partial = written.text.trim() ? written.text.trim() + "\n\n_(Stopped)_" : "_(Stopped)_";
           const reply = await save(partial, "stopped").catch(() => null);
           if (reply) send({ type: "stopped", reply });
           await rpc("chat_stop_clear", { p_conversation: conversationId });

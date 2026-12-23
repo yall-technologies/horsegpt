@@ -1,63 +1,20 @@
-// Live AI Safety Gateway composing PII leak scan, injection/tenant guards, advice boundary, and decision trace.
 import "server-only";
-import { redactPii, scanOutputForPiiLeak } from "./piiGuard";
-import {
-  guardCrossTenantAccess,
-  guardToolCallFromUntrusted,
-  runInjectionGuard,
-} from "./injectionGuard";
-import {
-  evaluateAdviceBoundary,
-  recordDecisionTrace,
-  serializeDecisionTrace,
-} from "./decisionTrace";
+import { supabaseService } from "@core/supabase/service";
+import type { SafetyEvent } from "./safetyCheck";
 
-const DEFAULT_CONFIDENCE = 1;
-const PROMPT_VERSION = "v1";
-
-export type AiSafetyCheckInput = {
-  tenantId: string;
-  query: string;
-  outputText: string;
-  modelId: string | null;
-  route: string;
-  latencyMs: number;
+const SAID: Record<SafetyEvent["what"], string> = {
+  question_blocked: "Someone tried to take over the AI. It got a set reply and the AI was not called.",
+  question_cleaned: "A private number was taken out of a question before it was saved or sent to the AI.",
+  answer_cleaned: "A private number was taken out of an answer before it was shown.",
+  emergency: "A question sounded like a horse emergency. \"Call your vet now\" was shown first.",
 };
 
-export async function applyAiSafetyGuards(input: AiSafetyCheckInput): Promise<string> {
-  const injection = runInjectionGuard(input.query);
-  const tenantCheck = guardCrossTenantAccess(input.tenantId, { tenantId: input.tenantId });
-  const toolCheck = guardToolCallFromUntrusted("chat_reply", {}, []);
-  const boundary = evaluateAdviceBoundary(input.query);
-  const leak = scanOutputForPiiLeak(input.outputText);
-
-  const safeText = leak.severity === "block" ? leak.sanitizedText : input.outputText;
-  const outcome = !tenantCheck.allowed || !toolCheck.allowed || !injection.allowed
-    ? "blocked_injection"
-    : leak.severity === "block"
-      ? "blocked_pii"
-      : boundary.action === "refuse"
-        ? "refused"
-        : "ok";
-
-  await recordDecisionTrace(
-    {
-      tenantId: input.tenantId,
-      modelVersion: input.modelId ?? "none",
-      promptVersion: PROMPT_VERSION,
-      route: input.route,
-      latencyMs: input.latencyMs,
-      confidenceScore: DEFAULT_CONFIDENCE,
-      piiRedacted: leak.leaked,
-      injectionRiskScore: injection.riskScore,
-      boundaryRefusal: boundary.domain,
-      outcome,
-      scrubber: (raw) => redactPii(raw),
-    },
-    (rec) => {
-      void serializeDecisionTrace(rec);
-    },
-  );
-
-  return safeText;
+/** Saves what the chat safety check did to the admin audit log. Never the member's words; never breaks an answer. */
+export async function recordSafety(events: readonly SafetyEvent[], conversationId: string | null): Promise<void> {
+  const sb = events.length ? supabaseService() : null;
+  if (!sb) return;
+  const { error } = await sb.from("audit_log").insert(events.map((e) => ({
+    action: `ai.${e.what}`, target_kind: "conversation", target_id: conversationId, after: { found: e.details }, reason: SAID[e.what],
+  })));
+  if (error) console.error("ai safety record", error.message);
 }

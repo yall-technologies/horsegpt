@@ -16,8 +16,10 @@ const ACTION: Record<string, string> = {
   "admin.insert": "Added an admin", "admin.update": "Changed an admin", "admin.delete": "Removed an admin",
   "refund.request": "Asked for a refund", "plan.update": "Changed a plan", "plan.feature": "Changed what a plan includes",
   "setting.update": "Changed a setting", "impersonation.start": "Opened a member's view", "impersonation.end": "Closed a member's view",
+  "ai.question_blocked": "AI: blocked a takeover try", "ai.question_cleaned": "AI: took a private number out of a question",
+  "ai.answer_cleaned": "AI: took a private number out of an answer", "ai.emergency": "AI: said call your vet first",
 };
-const FILTERS = [["all", "Everything"], ["report", "Reports"], ["member", "Accounts"], ["inviter", "Invites"], ["data", "Data requests"]] as const;
+const FILTERS = [["all", "Everything"], ["report", "Reports"], ["member", "Accounts"], ["inviter", "Invites"], ["data", "Data requests"], ["ai", "AI safety"]] as const;
 const show = (v: unknown) => (v == null ? "—" : typeof v === "string" ? v : JSON.stringify(v));
 
 export async function AuditLog({ searchParams }: { searchParams: Promise<{ action?: string }> }) {
