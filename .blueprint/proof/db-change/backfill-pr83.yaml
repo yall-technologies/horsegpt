@@ -29,7 +29,7 @@ steps:
     status: done
     evidence:
     - kind: test_log
-      ref: 'Local Postgres 16: apply, undo, re-apply gave the same schema; 62 of 63 database test files passed. rls_lane4_cascade also fails there without this change, because that copy is not owned by postgres'
+      ref: 'Local Postgres 16: apply, undo, re-apply gave the same schema; 60 of 61 database test files passed. rls_lane4_cascade also fails there without this change, because that copy is not owned by postgres'
   DB-4:
     status: done
     evidence:
