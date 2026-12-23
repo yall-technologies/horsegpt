@@ -108,7 +108,9 @@ await check("register privacy: a private horse and its owner link are hidden fro
   await as("authenticated", a);
   same(await sees(hidden), "1,1,1", "owner sees own private horse");
   await as("anon", null);
-  same(await sees(open), "0,0,0", "signed-out visitor, members horse");
+  // Signed-out visitors read the views only; whether they may call graph_traverse at all is a separate grant.
+  same((await one("select count(*)::int n from horsegpt.things where thing_uuid = $1", [open])).n, 0, "signed-out visitor, members horse");
+  same((await one("select count(*)::int n from horsegpt.graph_edges where from_uuid = $1", [open])).n, 0, "signed-out visitor, members horse links");
   await db.query("select count(*) from horsegpt.field_values");
   await db.query("select count(*) from core.slug_history");
   await db.query("reset role");
