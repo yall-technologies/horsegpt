@@ -3,7 +3,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_profiles_social_3.mjs
 // Part 3 of 4.
 import { check, db, as, asOwner, mustFail, finish } from "./harness/rls-harness.mjs";
-import { assert, one, count, member, admin, birthDate, page } from "./harness/profiles_social-helpers.mjs";
+import { assert, one, count, member, admin, birthDate, page, linkParent } from "./harness/profiles_social-helpers.mjs";
 
 await check("posts: audience everyone / followers / team; hidden-by-block both ways; media must be own folder; 30 a day", async () => {
   await asOwner();
@@ -149,7 +149,7 @@ await check("messages: two members talk; a third can't read; block stops new mes
   await as("anon", null);
   await mustFail(`select horsegpt.dm_open($1)`, [b], /permission denied/);
 });
-await check("messages youth rule: an adult can't message a teen who doesn't follow them; teen-follows-adult or same team allows it", async () => {
+await check("messages youth rule: an adult can't message a teen until the teen follows them and a linked parent can see it", async () => {
   await asOwner();
   const adult = await member();
   const teen = await member({ is_18_plus: false, birth_date: birthDate(16) });
@@ -159,6 +159,10 @@ await check("messages youth rule: an adult can't message a teen who doesn't foll
   await as("authenticated", teen);
   await mustFail(`select horsegpt.dm_open($1)`, [adult], /youth_rule/);
   await db.query(`insert into horsegpt.follows (target_kind, target_id) values ('member', $1)`, [adult]);
+  await mustFail(`select horsegpt.dm_open($1)`, [adult], /youth_rule/);
+  await asOwner();
+  await linkParent(await member(), teen);
+  await as("authenticated", teen);
   const t = (await one(`select horsegpt.dm_open($1) t`, [adult])).t;
   await as("authenticated", adult);
   await db.query(`select horsegpt.dm_send($1, 'see you at the jackpot', '[]', null)`, [t]);

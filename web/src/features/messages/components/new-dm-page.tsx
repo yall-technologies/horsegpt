@@ -7,7 +7,7 @@ import { openDm } from "../actions/open-dm";
 
 const QUERY_MAX = 80;
 
-export async function NewDmPage({ searchParams }: { searchParams: Promise<{ q?: string; to?: string; member?: string; profile?: string }> }) {
+export async function NewDmPage({ searchParams }: { searchParams: Promise<{ q?: string; to?: string; member?: string; profile?: string; note?: string }> }) {
   const sp = await searchParams;
   const q = (sp.q ?? "").trim().slice(0, QUERY_MAX);
   const by = { userId: isUuid(sp.to) ? sp.to : undefined, memberNo: sp.member, profileSlug: sp.profile?.slice(0, QUERY_MAX) };
@@ -23,10 +23,13 @@ export async function NewDmPage({ searchParams }: { searchParams: Promise<{ q?: 
           <Link href="/messages/new" className="font-semibold">Change</Link>
         </div>
         {stop ? <p role="status">{stop}</p> : <StartMessage to={picked.user_id} name={picked.display_name} />}
-        <form action={openDm}>
-          <input type="hidden" name="other_id" value={picked.user_id} />
-          <Button type="submit" variant="secondary">Open BarnLine chat</Button>
-        </form>
+        {sp.note === "not-opened" && !stop && <p role="alert">That chat didn&apos;t open. Try again.</p>}
+        {!stop && (
+          <form action={openDm}>
+            <input type="hidden" name="other_id" value={picked.user_id} />
+            <Button type="submit" variant="secondary">Open BarnLine chat</Button>
+          </form>
+        )}
       </div>
     );
   }

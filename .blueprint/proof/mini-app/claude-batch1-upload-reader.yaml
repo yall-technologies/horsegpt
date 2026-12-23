@@ -1,0 +1,53 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/batch1-upload-reader
+roadmap_item: S-2-02-07
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: web/src/features/uploads-documents/manifest.ts
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Dec 23 audit finding: 18 uploads queued, 0 fields read; roadmap S-2-02-07'
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: claude/batch1-upload-reader
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-8:
+    status: missing
+  MA-9:
+    status: missing
+  MA-10:
+    status: missing
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing

@@ -26,7 +26,7 @@ export default async function VoicePage() {
       <LearnTabs current="voice" />
       <p className="mb-5 text-[15px] text-muted">
         These are recorded notes, not a live call. Live two-way talking while you ride isn&rsquo;t part of HorseGPT yet.
-        Riders under 18 only get notes from people they follow or share a farm or team with.
+        Riders under 18 only get voice notes from their own parent, or from friends under 18.
       </p>
       {notes.state === "missing" ? <NotOnYet what="Voice notes" />
         : notes.state === "error" ? <LoadFailed what="voice notes" href="/learn/voice" />

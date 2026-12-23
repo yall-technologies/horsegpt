@@ -1,6 +1,6 @@
 import { ReportBlock, PageHeader, Button, EmptyState } from "@core/ui";
 import { getThread, listMessages, markRead } from "@/lib/data/messages";
-import { isUuid } from "@/lib/social-core";
+import { isUuid, YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { MessageComposer } from "@/components/social/composers";
 import { deleteMessageAction } from "@/lib/data/social-actions";
 import { getMe } from "@core/supabase/server";
@@ -8,8 +8,13 @@ import { loadThread } from "../services/load-thread";
 import { sendDm } from "../actions/send-dm";
 import { scrubDm } from "../domain/scrub-dm";
 
-export async function ThreadPage({ params }: { params: Promise<{ id: string }> }) {
-  const { id } = await params;
+const NOT_SENT: Record<string, string> = {
+  youth: `Not sent. ${YOUTH_RULE_TEXT}`,
+  "not-sent": "Not sent. You may not be able to message this member any more. Check your signal and try again.",
+};
+
+export async function ThreadPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ note?: string }> }) {
+  const [{ id }, { note }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) return <PageHeader title="Conversation" sub="That chat link is not valid." />;
   const me = await getMe();
   const barn = await loadThread(id);
@@ -29,6 +34,7 @@ export async function ThreadPage({ params }: { params: Promise<{ id: string }> }
             );
           })}
         </ol>
+        {note && NOT_SENT[note] && <p role="alert">{NOT_SENT[note]}</p>}
         <form action={sendDm} className="grid gap-2">
           <input type="hidden" name="thread_id" value={id} />
           <label htmlFor="body">Message</label>
