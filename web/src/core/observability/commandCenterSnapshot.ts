@@ -1,0 +1,248 @@
+export const REFRESH_INTERVAL_MS = 15_000;
+export const REFRESH_INTERVAL_SECONDS = 15;
+export const HEARTBEAT_ONLINE_MAX_AGE_S = 120;
+export const HEARTBEAT_STALE_MAX_AGE_S = 600;
+export const MS_PER_SECOND = 1_000;
+export const DEFAULT_ACTIVE_DEPARTMENTS = 15;
+export const WAVE_1_CHECKLIST_URL =
+  "https://docs.google.com/spreadsheets/d/1eT0clrDKSzz733vIWiwTCdvKmu-yGj2ks0GfZC47lUU/edit";
+
+export type RunnerHeartbeatStatus = "online" | "stale" | "offline";
+export type CiState = "passing" | "pending" | "failing" | "unknown";
+export type RepoSourceStatus = "live" | "unconfigured" | "degraded";
+export type DatabaseHealthStatus = "healthy" | "degraded" | "unavailable";
+export type AuditReadinessStatus = "passing" | "attention" | "unknown";
+
+export type CommandCenterPrItem = {
+  number: number;
+  title: string;
+  branch: string;
+  url: string;
+  ciStatus: CiState;
+  updatedAtIso: string | null;
+  draft: boolean;
+};
+
+export type CommandCenterRepoSnapshot = {
+  status: RepoSourceStatus;
+  owner: string;
+  name: string;
+  defaultBranch: string;
+  latestCommitSha: string | null;
+  latestCommitMessage: string | null;
+  latestCommitAtIso: string | null;
+  openPrCount: number;
+  openPrs: CommandCenterPrItem[];
+  note: string | null;
+};
+
+export type CommandCenterDatabaseSnapshot = {
+  status: DatabaseHealthStatus;
+  migrationCount: number | null;
+  latencyMs: number | null;
+  note: string | null;
+};
+
+export type CommandCenterRunnerSnapshot = {
+  status: RunnerHeartbeatStatus;
+  host: string;
+  version: string;
+  lastHeartbeatIso: string | null;
+  ageSeconds: number | null;
+  note: string | null;
+};
+
+export type CommandCenterScorecardsSnapshot = {
+  buildProgressPct: number | null;
+  completedMilestones: number | null;
+  totalMilestones: number | null;
+  activeDepartments: number;
+  departmentAuditStatus: AuditReadinessStatus;
+  checklistUrl: string;
+  summary: string;
+};
+
+export type CommandCenterSnapshot = {
+  syncedAtIso: string;
+  refreshIntervalMs: number;
+  repo: CommandCenterRepoSnapshot;
+  database: CommandCenterDatabaseSnapshot;
+  runner: CommandCenterRunnerSnapshot;
+  scorecards: CommandCenterScorecardsSnapshot;
+  warnings: string[];
+};
+
+export type HeartbeatEvaluation = {
+  status: RunnerHeartbeatStatus;
+  ageSeconds: number | null;
+};
+
+export type SnapshotAggregateInput = {
+  repo?: CommandCenterRepoSnapshot | Error | null;
+  database?: CommandCenterDatabaseSnapshot | Error | null;
+  runner?: CommandCenterRunnerSnapshot | Error | null;
+  scorecards?: CommandCenterScorecardsSnapshot | Error | null;
+  warnings?: string[];
+};
+
+const PASSING_CI_STATES = new Set([
+  "success",
+  "passed",
+  "passing",
+  "green",
+  "neutral",
+  "skipped",
+]);
+
+const PENDING_CI_STATES = new Set([
+  "pending",
+  "queued",
+  "in_progress",
+  "running",
+  "requested",
+  "waiting",
+  "expected",
+]);
+
+const FAILING_CI_STATES = new Set([
+  "failure",
+  "failed",
+  "failing",
+  "error",
+  "timed_out",
+  "cancelled",
+  "action_required",
+  "startup_failure",
+  "stale",
+]);
+
+export function evaluateHeartbeatStatus(
+  lastHeartbeatIso: string | null | undefined,
+  nowMs: number = Date.now(),
+): HeartbeatEvaluation {
+  if (!lastHeartbeatIso || typeof lastHeartbeatIso !== "string") {
+    return { status: "offline", ageSeconds: null };
+  }
+  const parsedMs = Date.parse(lastHeartbeatIso);
+  if (!Number.isFinite(parsedMs) || !Number.isFinite(nowMs)) {
+    return { status: "offline", ageSeconds: null };
+  }
+  const rawAgeSeconds = Math.floor((nowMs - parsedMs) / MS_PER_SECOND);
+  const ageSeconds = rawAgeSeconds < 0 ? 0 : rawAgeSeconds;
+  if (ageSeconds <= HEARTBEAT_ONLINE_MAX_AGE_S) {
+    return { status: "online", ageSeconds };
+  }
+  if (ageSeconds <= HEARTBEAT_STALE_MAX_AGE_S) {
+    return { status: "stale", ageSeconds };
+  }
+  return { status: "offline", ageSeconds };
+}
+
+export function normalizeCiStatus(raw: string | null | undefined): CiState {
+  if (!raw || typeof raw !== "string") return "unknown";
+  const normalized = raw.trim().toLowerCase();
+  if (PASSING_CI_STATES.has(normalized)) return "passing";
+  if (PENDING_CI_STATES.has(normalized)) return "pending";
+  if (FAILING_CI_STATES.has(normalized)) return "failing";
+  return "unknown";
+}
+
+function defaultRepoSnapshot(note: string): CommandCenterRepoSnapshot {
+  return {
+    status: "degraded",
+    owner: "yall-technologies",
+    name: "horsegpt",
+    defaultBranch: "main",
+    latestCommitSha: null,
+    latestCommitMessage: null,
+    latestCommitAtIso: null,
+    openPrCount: 0,
+    openPrs: [],
+    note,
+  };
+}
+
+function defaultDatabaseSnapshot(note: string): CommandCenterDatabaseSnapshot {
+  return {
+    status: "unavailable",
+    migrationCount: null,
+    latencyMs: null,
+    note,
+  };
+}
+
+function defaultRunnerSnapshot(note: string): CommandCenterRunnerSnapshot {
+  return {
+    status: "offline",
+    host: "Andys-Mac-Studio",
+    version: "unknown",
+    lastHeartbeatIso: null,
+    ageSeconds: null,
+    note,
+  };
+}
+
+function defaultScorecardsSnapshot(): CommandCenterScorecardsSnapshot {
+  return {
+    buildProgressPct: null,
+    completedMilestones: null,
+    totalMilestones: null,
+    activeDepartments: DEFAULT_ACTIVE_DEPARTMENTS,
+    departmentAuditStatus: "unknown",
+    checklistUrl: WAVE_1_CHECKLIST_URL,
+    summary: "Open the Wave 1 checklist for full milestone and department audit details.",
+  };
+}
+
+export function aggregateCommandCenterSnapshot(
+  input: SnapshotAggregateInput,
+  nowIso: string = new Date().toISOString(),
+): CommandCenterSnapshot {
+  const warnings: string[] = [...(input.warnings ?? [])];
+
+  let repo: CommandCenterRepoSnapshot;
+  if (!input.repo || input.repo instanceof Error) {
+    const note = input.repo instanceof Error ? input.repo.message : "Repository telemetry unavailable.";
+    warnings.push(`repo: ${note}`);
+    repo = defaultRepoSnapshot(note);
+  } else {
+    repo = input.repo;
+  }
+
+  let database: CommandCenterDatabaseSnapshot;
+  if (!input.database || input.database instanceof Error) {
+    const note = input.database instanceof Error ? input.database.message : "Database telemetry unavailable.";
+    warnings.push(`database: ${note}`);
+    database = defaultDatabaseSnapshot(note);
+  } else {
+    database = input.database;
+  }
+
+  let runner: CommandCenterRunnerSnapshot;
+  if (!input.runner || input.runner instanceof Error) {
+    const note = input.runner instanceof Error ? input.runner.message : "Runner heartbeat unavailable.";
+    warnings.push(`runner: ${note}`);
+    runner = defaultRunnerSnapshot(note);
+  } else {
+    runner = input.runner;
+  }
+
+  let scorecards: CommandCenterScorecardsSnapshot;
+  if (!input.scorecards || input.scorecards instanceof Error) {
+    const note = input.scorecards instanceof Error ? input.scorecards.message : "Scorecards unavailable.";
+    warnings.push(`scorecards: ${note}`);
+    scorecards = defaultScorecardsSnapshot();
+  } else {
+    scorecards = input.scorecards;
+  }
+
+  return {
+    syncedAtIso: nowIso,
+    refreshIntervalMs: REFRESH_INTERVAL_MS,
+    repo,
+    database,
+    runner,
+    scorecards,
+    warnings,
+  };
+}

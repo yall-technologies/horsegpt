@@ -59,6 +59,17 @@ const FAILED = "Something went wrong answering. Send it again.";
 const STOPPED = "HorseGPT's AI is paused right now. Your chats and records are still here. Try again a little later.";
 const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1st. Thanks for your patience.";
 
+const ADMIN_DIAG_MAX_CHARS = 160;
+const SECRET_RE = /(?:sk-|key-|AIza|Bearer\s+|api[_-]?key[=:\s]+)\S+/gi;
+
+function errorForMember(e: unknown, isAdmin: boolean): string {
+  const base = e instanceof NoModelAvailable ? BUSY : FAILED;
+  if (!isAdmin) return base;
+  const raw = e instanceof Error ? e.message : String(e ?? "");
+  const clean = raw.replace(SECRET_RE, "[redacted]").replace(/\s+/g, " ").trim().slice(0, ADMIN_DIAG_MAX_CHARS);
+  return clean ? `${base} [${clean}]` : base;
+}
+
 // Lines sent while streaming:
 //   {type:"meta", conversationId}          first line
 //   {type:"step"}                          new model step: drop text shown so far
@@ -206,7 +217,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     } catch (e) {
       console.error("chat failed", (e as Error).message);
       if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
-      return NextResponse.json({ conversationId, error: e instanceof NoModelAvailable ? BUSY : FAILED }, { status: 503 });
+      return NextResponse.json({ conversationId, error: errorForMember(e, me.isAdmin) }, { status: 503 });
     }
   }
 
@@ -256,7 +267,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
             send({ type: "done", reply: await save(HERE, null) });
             return;
           }
-          send({ type: "error", error: e instanceof NoModelAvailable ? BUSY : FAILED });
+          send({ type: "error", error: errorForMember(e, me.isAdmin) });
         }
       } finally {
         clearInterval(watch);

@@ -1,0 +1,57 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: fix/ai-chat-failover-and-voice-bar
+roadmap_item: S-3-01-01
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "Based on origin/main 4ec052df; audited stream-answer.ts, answer.ts, slots.ts, chat-route.ts, voice-mode.tsx, chat-view.tsx"
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: "chat-ai catalog row wired in web/src/features/catalog.ts under roadmap item S-3-01-01"
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: "P0 hotfix PR 062 specification for AI failover, multi-provider slot typing, admin chat diagnostics, and compact VoiceModeBar"
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: "4ec052df"
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "All touched files <= 300 non-blank/non-comment lines, no any/@ts-ignore/eslint-disable, no bare magic numbers, no .md files"
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "AI accounts, presets, and limits remain DB-driven; Row.kind widened to ProviderKind so Admin AI accounts route cleanly"
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "hasOtherProvider and providerOf exported from failover.ts and called by both stream-answer.ts and answer.ts; zero dead ends"
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: "VoiceModeBar collapsed to compact min-h-9 toggle pill by default on mobile; expands full voice controls on tap"
+  MA-9:
+    status: missing
+  MA-10:
+    status: na
+    why: "the PR has no database change file"
+  MA-11:
+    status: na
+    why: "this PR is a track PR, not the join-up PR"
+  MA-12:
+    status: missing
