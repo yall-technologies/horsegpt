@@ -180,6 +180,14 @@ function applyPattern(
   });
 }
 
+const CARD_FIRST_DIGITS = /^(?:3[47]\d{13}|[2456]\d{12}|[2456]\d{15}|[2456]\d{18})$/;
+
+/** A payment card number: right length and first digits for a card, and the check digit works. Horse microchips have 15
+ *  digits too, and one in ten passes the check digit alone, so the first digits matter. */
+export function isCardNumber(raw: string): boolean {
+  return CARD_FIRST_DIGITS.test(raw.replace(/\D/g, "")) && isValidLuhn(raw);
+}
+
 /** Pre-LLM PII/PHI redactor for prompts, RAG chunks, and tool arguments. */
 export function redactPii(input: string, options: PiiGuardOptions = {}): PiiRedactionResult {
   const findings: PiiFinding[] = [];
@@ -190,7 +198,7 @@ export function redactPii(input: string, options: PiiGuardOptions = {}): PiiReda
   text = applyPattern(text, SSN_DASHED_RE, "ssn", findings, counts);
   text = applyPattern(text, EIN_LABELED_RE, "ein", findings, counts, undefined, 1);
   text = applyPattern(text, EIN_BARE_RE, "ein", findings, counts);
-  text = applyPattern(text, CARD_CANDIDATE_RE, "credit_card", findings, counts, isValidLuhn);
+  text = applyPattern(text, CARD_CANDIDATE_RE, "credit_card", findings, counts, isCardNumber);
   text = applyPattern(
     text,
     ROUTING_LABELED_RE,
