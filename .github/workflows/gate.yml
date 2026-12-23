@@ -62,3 +62,7 @@ jobs:
           VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
           SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
         run: bash scripts/gate.sh
+      - name: 15-Department SaaS Audit Gate & AI Golden Eval
+        run: |
+          python3 scripts/saas_dept_gate.py --base "origin/${{ github.base_ref || 'main' }}"
+          python3 scripts/ai_golden_eval.py

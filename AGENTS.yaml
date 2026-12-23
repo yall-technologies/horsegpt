@@ -2,7 +2,7 @@
 # This repository enforces scripts/no_md.py (zero .md/.mdx/.markdown files), so this SOP
 # lives at AGENTS.yaml alongside README.yaml. Every AI builder and reviewer MUST follow it.
 
-version: 1
+version: 2
 repo: yall-technologies/horsegpt
 readme: README.yaml
 preflight_command: python3 scripts/preflight.py
@@ -12,7 +12,7 @@ markdown_policy:
   replacement: Use typed .yaml or .ts files in git; human docs live in Google Docs and Sheets.
 
 stage_0_preflight:
-  description: Run all 8 deterministic checks before committing or pushing any PR.
+  description: Run all 9 deterministic checks before committing or pushing any PR.
   single_command: python3 scripts/preflight.py
   checks:
     - id: PF-1
@@ -47,6 +47,39 @@ stage_0_preflight:
       name: Repo hygiene & process proof
       command: python3 scripts/no_md.py && python3 scripts/bloat_guard.py && python3 scripts/playbook/proof_check.py --stage pr
       rule: Zero .md files, text files <= 100 KB, valid .blueprint/proof/<playbook>/<branch-slug>.yaml with live lock.yaml hash.
+    - id: PF-9
+      name: Dynamic Multi-Department SaaS Audit Gate & AI Safety Controls
+      command: python3 scripts/saas_dept_gate.py && python3 scripts/saas_dept_gate_test.py && python3 scripts/ai_golden_eval.py
+      rule: Dynamically load all enterprise departments and declarative rules from scripts/playbook/saas_departments.yaml (never fixed at 15) plus 200-case golden AI eval green.
+
+living_saas_operating_loop:
+  description: Living Multi-Perspective SaaS Operating Loop — departments and rules are dynamically data-driven in scripts/playbook/saas_departments.yaml, never fixed at 15.
+  registry: scripts/playbook/saas_departments.yaml
+  verifier: scripts/saas_dept_gate.py
+  verifier_tests: scripts/saas_dept_gate_test.py
+  ai_golden_eval: scripts/ai_golden_eval.py
+  stages:
+    - stage: 1_inspect_live_state
+      action: Audit live repo code, migrations, CI logs, production telemetry, and open user reports rather than stale docs.
+    - stage: 2_benchmark_real_companies
+      action: Compare every department against category-leading companies listed in scripts/playbook/saas_departments.yaml (Apple, X, xAI, XPay, Stripe, Cloudflare, Linear, etc.).
+    - stage: 3_adversarial_red_team
+      action: Red-team each PR and surface for newly emerging risk vectors (hardware/edge/IoT drops, App Store billing rejection, escrow/fraud disputes, equine data provenance/licensing, telemetry PII leaks).
+    - stage: 4_self_expand_registry
+      action: Add newly discovered departments or declarative static rules directly to scripts/playbook/saas_departments.yaml with zero Python edits; GitHub Branch Protection (gate.yml) enforces them immediately.
+    - stage: 5_close_feedback_loop
+      action: Verify via scripts/saas_dept_gate_test.py, scripts/preflight.py, and continuous customer telemetry before marking PASS.
+  ai_safety_modules:
+    - web/src/core/ai/piiGuard.ts        # SAAS-155 (P0): pre-LLM PII/PHI redaction & post-LLM leak scanner
+    - web/src/core/ai/injectionGuard.ts  # SAAS-023/151 (P0): inert RAG tagging, tool-hijack & cross-tenant ID defense
+    - web/src/core/ai/decisionTrace.ts   # SAAS-156/157 (P1): immutable decision trace & vet/legal/financial boundary refusal
+  baseline_blocking_rules:
+    - SAAS-GATE-A: No raw PII/PHI identifiers in console.log or logger calls without redactPii/scrubPii.
+    - SAAS-GATE-B: Zero "Coming soon" or "Not implemented" dead-end stubs in web/src or web/app.
+    - SAAS-GATE-C: Payment, wallet, payout, and ledger mutations must require an idempotencyKey parameter.
+    - SAAS-GATE-D: New/changed app routes must render <MiniAppFrame /> or ship sibling loading.tsx and error.tsx.
+    - SAAS-GATE-E: AI model calls outside web/src/core/ai/ must route through @core/ai (piiGuard + injectionGuard).
+    - SAAS-GATE-F: Minor/under-18/COPPA display code must use a minor-safe name formatter (never expose raw full contact).
 
 stage_5_postflight:
   description: Mandatory verification before merging any PR into main.
