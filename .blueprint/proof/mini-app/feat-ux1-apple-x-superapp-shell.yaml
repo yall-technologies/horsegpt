@@ -2,7 +2,7 @@ playbook: mini-app
 playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
 subject:
   kind: pr
-  ref: feat/ux1-apple-x-superapp-shell
+  ref: "392dcd59"
 roadmap_item: S-1-01-01
 steps:
   MA-1:
@@ -51,7 +51,11 @@ steps:
     status: na
     why: the PR has no database change file
   MA-11:
-    status: na
-    why: this PR is a track PR, not the join-up PR
+    status: done
+    evidence:
+    - kind: commit
+      ref: "392dcd59"
+    - kind: gate_log
+      ref: "PR-UX-1 Apple+X SuperApp Shell verified against gate.sh and web-ci"
   MA-12:
     status: missing

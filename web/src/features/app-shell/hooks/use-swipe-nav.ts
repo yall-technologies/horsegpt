@@ -69,6 +69,7 @@ export function useSwipeNav() {
       return;
     }
     const touch = e.touches[0];
+    if (!touch) return;
     trackRef.current = {
       startX: touch.clientX,
       startY: touch.clientY,
@@ -83,6 +84,7 @@ export function useSwipeNav() {
     const track = trackRef.current;
     if (!track || track.cancelled || e.touches.length !== 1) return;
     const touch = e.touches[0];
+    if (!touch) return;
     track.lastX = touch.clientX;
     track.lastY = touch.clientY;
     const dx = Math.abs(track.lastX - track.startX);
@@ -107,7 +109,8 @@ export function useSwipeNav() {
     if (currentIdx === -1) return;
     const nextIdx = dx < 0 ? currentIdx + 1 : currentIdx - 1;
     if (nextIdx < 0 || nextIdx >= SWIPE_ROUTES.length) return;
-    router.push(SWIPE_ROUTES[nextIdx]);
+    const nextRoute = SWIPE_ROUTES[nextIdx];
+    if (nextRoute) router.push(nextRoute);
   }, [path, router]);
 
   return { onTouchStart, onTouchMove, onTouchEnd };
