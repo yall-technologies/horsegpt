@@ -37,7 +37,7 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
   const initials = initialsOf(user?.firstName, user?.lastName);
 
   return (
-    <header className="sticky top-0 z-20 flex h-[60px] shrink-0 items-center gap-2 border-b border-line bg-main/95 px-2.5 backdrop-blur-md md:h-16 md:gap-3 md:px-5">
+    <header className="sticky top-0 z-20 flex h-[60px] shrink-0 items-center gap-2 border-b border-line bg-main px-2.5 md:h-16 md:gap-3 md:px-5">
       <div className="flex shrink-0 items-center gap-1">
         {sidebarCollapsed && (
           <button
