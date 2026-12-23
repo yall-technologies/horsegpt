@@ -27,7 +27,7 @@ export default async function DiseasePage({ params }: { params: Promise<{ slug: 
       <p className="mt-1"><Link href="/health/diseases">All diseases</Link> · <Link href="/health/alerts">Outbreak alerts</Link></p>
       <PageHeader title={d.name} sub={d.also} />
       <div className="grid max-w-3xl gap-6">
-        <p role="note" className="rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4 font-semibold">{d.vetNow}</p>
+        <p role="note" className="rounded-[16px] border border-error-line bg-error-soft p-4 font-semibold">{d.vetNow}</p>
         <Block id="d-signs" title="Signs" items={d.signs} />
         <Block id="d-spread" title="How it spreads" items={d.spread} />
         <Block id="d-vax" title="Vaccine" items={d.vaccine} />

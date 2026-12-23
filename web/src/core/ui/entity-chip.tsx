@@ -1,10 +1,7 @@
 "use client";
 import { useState } from "react";
-import { cx } from "@core/ui/cx";
 import type { EntityChipRole } from "@core/graph/entity-types";
 
-const CLAIMED = "bg-card border-teal text-teal-ink";
-const UNCLAIMED = "bg-soft border-dashed border-line text-muted";
 
 export function EntityChip({
   role, label, claimed, claimToken,
@@ -25,12 +22,13 @@ export function EntityChip({
   }
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
-      <span className={cx("inline-flex min-h-12 items-center rounded-full border-[1.5px] px-4 text-[15px] font-semibold", claimed ? CLAIMED : UNCLAIMED)}>
-        {role}: {label} · {claimed ? "Claimed" : "Unclaimed"}
+      <span className="text-[15px]">
+        <span className="text-muted">{role} </span><span className="font-semibold">{label}</span>
+        <span className="sr-only">{claimed ? "Claimed" : "Unclaimed"}</span>
       </span>
       {!claimed && claimToken ? (
-        <button type="button" className="inline-flex min-h-12 items-center font-semibold underline" onClick={() => void invite()}>
-          Know them? Text invite link
+        <button type="button" className="inline-flex min-h-11 items-center text-[15px] font-semibold text-teal-ink" onClick={() => void invite()}>
+          Invite them
         </button>
       ) : null}
       {note ? <span className="text-[14px] text-muted">{note}</span> : null}

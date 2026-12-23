@@ -47,7 +47,7 @@ export default async function MedicinePage() {
           : med.horses.length === 0 ? <EmptyState icon="horse" title="Add a horse first" body="Medicine plans belong to a horse. Add one on the horses page." />
           : (
             <>
-              {med.failed && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">Some doses didn&apos;t load. Reload the page to try again.</p>}
+              {med.failed && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft p-3">Some doses didn&apos;t load. Reload the page to try again.</p>}
               <section aria-labelledby="h-active" className="grid gap-3">
                 <h2 id="h-active">Plans in progress</h2>
                 {active.length === 0 ? <EmptyState icon="bell" title="No plans in progress" body="Start a plan, or pick a named series like Adequan to fill in the label dose. Each dose goes on the calendar." />

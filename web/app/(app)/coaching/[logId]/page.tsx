@@ -37,8 +37,8 @@ export default async function CoachingLogPage({ params, searchParams }: { params
       <div>{back}
         <PageHeader title={title} sub={`${day(log.on_date)}${log.horse_name ? ` · ${log.horse_name}` : ""}${rider ? "" : ` · ${log.rider_name ?? "Rider"}'s ride`}`} />
       </div>
-      {ai && rider && !shared && <p role="status" className="rounded-[14px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 text-ok">Saved. Tap Get AI feedback below when you are ready.</p>}
-      {shared && rider && <p role="status" className="rounded-[14px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 text-ok">Shared. Your coach gets a notice, and their comments show up here.</p>}
+      {ai && rider && !shared && <p role="status" className="rounded-[14px] border border-ok-line bg-ok-soft px-4 py-3 text-ok">Saved. Tap Get AI feedback below when you are ready.</p>}
+      {shared && rider && <p role="status" className="rounded-[14px] border border-ok-line bg-ok-soft px-4 py-3 text-ok">Shared. Your coach gets a notice, and their comments show up here.</p>}
       {log.share_note && (
         <p className="rounded-[14px] border border-line bg-side px-4 py-3 text-[15.5px]"><span className="font-semibold">{rider ? "Your note to the coach: " : "Note from the rider: "}</span>{log.share_note}</p>
       )}

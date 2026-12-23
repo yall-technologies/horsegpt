@@ -6,12 +6,7 @@ import { LIST } from "../config/limits";
 export async function ConflictBoard() {
   const me = await getMe();
   if (!me) {
-    return (
-      <Card>
-        <p>Second Checker</p>
-        <p>No paper conflicts on file.</p>
-      </Card>
-    );
+    return null;
   }
   const sb = await supabaseServer();
   const [fieldsRes, checksRes] = await Promise.all([
@@ -20,7 +15,7 @@ export async function ConflictBoard() {
   ]);
   const readError = fieldsRes.error || checksRes.error;
   if (readError) {
-    return <ErrorState title="Could not load Second Checker" body={readError.message} />;
+    return <ErrorState title="Paper checks didn't load" body="Check your signal and try again." />;
   }
   const rows = (fieldsRes.data ?? []) as { field_key: string; quote: string | null; animal_id: string | null }[];
   const byAnimal = new Map<string, Record<string, string>[]>();
@@ -38,11 +33,11 @@ export async function ConflictBoard() {
     return secondCheck(papers[0] ?? {}, papers[1] ?? {});
   });
   const stored = (checksRes.data ?? []) as { question: string; left_quote: string; right_quote: string; status: string }[];
+  if (found.length === 0 && stored.length === 0) return null;
   return (
     <Card>
-      <p>Second Checker</p>
-      {found.length === 0 && stored.length === 0 ? <p>No paper conflicts on file.</p> : null}
-      <ul>
+      <h2 className="text-[18px]">Your papers disagree</h2>
+      <ul className="mt-2 grid gap-2">
         {found.map((item) => <li key={item.question}>{item.question}</li>)}
         {stored.map((item) => <li key={item.question}>{item.question} ({item.status})</li>)}
       </ul>

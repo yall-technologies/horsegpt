@@ -12,15 +12,15 @@ export async function InviteClubPage() {
   const path = username ? `/join/@${username}` : "/invite";
   return (
     <div className="mx-auto grid max-w-[880px] gap-8">
-      <PageHeader title="InviteClub" sub="Share your locked /join/@username link or QR. One tap opens the phone share sheet." />
+      <PageHeader title="InviteClub" sub="Your own link. Anyone who joins from it counts as yours." />
       {username ? (
-        <section className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
+        <section className="grid justify-items-center gap-4 rounded-[20px] bg-card p-6 text-center">
           <JoinQr text={path} label={`QR for ${path}`} />
-          <p className="font-semibold">{path}</p>
+          <p className="text-[18px] font-semibold long-text">@{username}</p>
           <ShareJoinLink path={path} />
         </section>
       ) : null}
-      <InvitePage />
+      <InvitePage nested />
     </div>
   );
 }

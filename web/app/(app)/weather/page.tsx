@@ -18,7 +18,6 @@ export default async function WeatherPage() {
   return (
     <>
       <PageHeader title="Weather at the barn" sub={s.barn ? <>For {s.barn.label}. <Link href="/settings#barn">Change</Link></> : "Current conditions, the next 3 days, and heat or cold warnings with horse-care tips."} />
-      <RanchSkyPage />
       {s.state === "missing" ? <NotSwitchedOn what="Weather at the barn" /> : (
         <div className="grid max-w-3xl gap-5">
           <WeatherView barn={s.barn} result={result} units={s.units} />
@@ -26,6 +25,7 @@ export default async function WeatherPage() {
           <p className="text-[14.5px] text-muted">From the US National Weather Service (US barns only), updated about every 15 minutes. Care tips are general advice; your vet knows your horse best.</p>
         </div>
       )}
+      <div className="mt-8"><RanchSkyPage /></div>
     </>
   );
 }

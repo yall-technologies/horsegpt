@@ -90,7 +90,7 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
 
       <button type="button" data-tap="1" onClick={tap} disabled={done}
         className={cx("grid min-h-[44vh] w-full select-none place-items-center rounded-[20px] border-2 p-6 text-center touch-manipulation md:min-h-[360px]",
-          done ? "border-line bg-side" : running ? "border-teal bg-teal-soft active:bg-[#cfe8e3]" : "border-teal bg-card hover:bg-soft")}>
+          done ? "border-line bg-side" : running ? "border-teal bg-teal-soft active:bg-soft" : "border-teal bg-card hover:bg-soft")}>
         <span className="grid gap-3">
           <span className="num block text-[64px] font-bold leading-none tracking-tight md:text-[88px]" data-testid="timer-display" aria-live="off">{formatMs(elapsed, 2)}</span>
           <span className="block text-[20px] font-bold text-teal-dark">{done ? "Done" : nextLabel}</span>

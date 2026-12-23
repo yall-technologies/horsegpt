@@ -1,39 +1,11 @@
 "use client";
-import { useState } from "react";
-import { Card } from "@core/ui";
+import { Field, SaveForm } from "@core/ui";
 import { saveRecordAction } from "../actions/save-record";
 
 export function RecordForm() {
-  const [status, setStatus] = useState("");
-
-  async function handleSubmit(formEl: HTMLFormElement) {
-    try {
-      const res = await saveRecordAction(new FormData(formEl));
-      if (res?.ok) {
-        formEl.reset();
-        setStatus("Place saved.");
-      } else {
-        setStatus(res?.error || "Could not save place.");
-      }
-    } catch {
-      setStatus("Could not save place.");
-    }
-  }
-
   return (
-    <Card>
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          void handleSubmit(e.currentTarget);
-        }}
-        className="grid gap-2"
-      >
-        <p>Place</p>
-        <label className="grid gap-1">Place<input className="input min-h-12" name="place_label" required /></label>
-        <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Save</button>
-        {status ? <p role="status">{status}</p> : null}
-      </form>
-    </Card>
+    <SaveForm title="Add a place" action={saveRecordAction} saved="Place saved." failed="That place didn't save. Try again.">
+      <Field label="Place"><input className="input" name="place_label" placeholder="Hay barn, well house" required /></Field>
+    </SaveForm>
   );
 }

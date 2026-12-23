@@ -1,7 +1,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { FEED_PAGE, listFeed } from "@/lib/data/social";
-import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
+import { ButtonLink, EmptyState, Icon, PageHeader, Tabs } from "@core/ui";
 import { PostCard } from "@/components/social/post-card";
 import { LoadFailed } from "@/components/social/states";
 
@@ -16,11 +16,12 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   const base = scope === "everyone" ? "/feed?show=everyone" : "/feed";
   const last = feed.rows.at(-1);
   return (
-    <div className="mx-auto grid max-w-[680px] gap-1">
-      <PageHeader title="Feed" sub="Rides, results, horses and barn news from who you follow."
-        action={<ButtonLink href="/feed/new" variant="primary" icon="plus" className="max-md:hidden">New post</ButtonLink>} />
-      <ButtonLink href="/feed/new" variant="primary" icon="plus" className="mb-2 w-full md:hidden">New post</ButtonLink>
-      <Link href="/people" className="mb-2 inline-flex min-h-12 items-center gap-1 justify-self-start font-semibold underline">Find people to follow</Link>
+    <div className="mx-auto grid max-w-[620px]">
+      <PageHeader title="Feed" action={<ButtonLink href="/people" size="sm" icon="invite">Find people</ButtonLink>} />
+      <Link href="/feed/new" aria-label="New post: What happened at the barn?"
+        className="mb-1 flex min-h-14 items-center gap-3 rounded-full bg-card px-4 text-[16px] text-muted no-underline hover:text-ink">
+        <span className="min-w-0 flex-1 truncate">What happened at the barn?</span><Icon name="photo" size={22} />
+      </Link>
       <Tabs label="Which posts" current={scope} items={[
         { key: "following", label: "Following", href: "/feed" },
         { key: "everyone", label: "Everyone", href: "/feed?show=everyone" },
@@ -36,8 +37,8 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
           <EmptyState icon="newsfeed" title="No older posts" body="You've seen everything." action={{ label: "Back to the newest", href: base }} />
         ) : scope === "following" ? (
           <EmptyState icon="newsfeed" title="Nothing here yet"
-            body="Follow riders, farms, horses and events to see their posts here. Or share your first ride or result."
-            action={{ label: "Find people and farms to follow", href: "/profiles" }}>
+            body="Follow riders, farms and events to fill your feed."
+            action={{ label: "Find people to follow", href: "/people" }}>
             <Link href="/feed/new" className="inline-flex min-h-12 items-center font-semibold">Write your first post</Link>
           </EmptyState>
         ) : (
@@ -46,12 +47,12 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       ) : (
         <>
           {before && <Link href={base} className="mb-2 inline-flex min-h-12 items-center font-semibold">Back to the newest posts</Link>}
-          <ul className="grid gap-4">
+          <ul className="-mx-4 grid divide-y divide-line overflow-hidden bg-card md:mx-0 md:rounded-[16px]">
             {feed.rows.map((p) => <li key={p.id}><PostCard post={p} now={now} /></li>)}
           </ul>
           {feed.rows.length >= FEED_PAGE && last && (
             <Link href={`${base}${base.includes("?") ? "&" : "?"}before=${encodeURIComponent(last.created_at)}`}
-              className="mt-4 inline-flex min-h-12 items-center justify-center rounded-[12px] border-[1.5px] border-line font-semibold text-ink no-underline hover:bg-soft">
+              className="mt-4 inline-flex min-h-11 items-center justify-center rounded-full bg-soft font-semibold text-ink no-underline hover:bg-line">
               Show older posts
             </Link>
           )}

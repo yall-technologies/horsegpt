@@ -56,7 +56,7 @@ export default async function Race({ params, searchParams }: { params: Promise<{
         sub={<>{longDate(card.race_date)} · {[card.distance, SURFACE[card.surface], card.race_type].filter(Boolean).join(" · ")} · {entries.length} {entries.length === 1 ? "horse" : "horses"}</>}
         action={<Badge tone={open ? "teal" : card.status === "official" ? "ok" : "neutral"}>{open ? "Picks open" : card.status === "official" ? "Results in" : "Picks closed"}</Badge>} />
       <NoBets />
-      {sp.added && <p role="status" className="mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Race saved. Post your pick below.</p>}
+      {sp.added && <p role="status" className="mt-3 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2">Race saved. Post your pick below.</p>}
 
       <section aria-labelledby="field-h" className="mt-6 grid gap-3">
         <h2 id="field-h" className="text-[19px]">The field</h2>

@@ -171,7 +171,7 @@ export function Scorer({ eventId, classId, runs }: { eventId: string; classId: s
           const s = current(r);
           const l = local[r.entryId];
           return (
-            <li key={r.entryId} className={cx("grid gap-2 rounded-[16px] border bg-card p-3 md:p-4", s && l?.state !== "error" ? "border-[#B9D8BF]" : "border-line", nextOpen?.entryId === r.entryId && "ring-2 ring-teal")}>
+            <li key={r.entryId} className={cx("grid gap-2 rounded-[16px] border bg-card p-3 md:p-4", s && l?.state !== "error" ? "border-ok-line" : "border-line", nextOpen?.entryId === r.entryId && "ring-2 ring-teal")}>
               {r.dragBefore && <p className="text-[14px] font-semibold text-gold-ink">Drag before this run</p>}
               <div className="flex flex-wrap items-baseline gap-x-3">
                 <span className="text-[22px] font-bold num">#{r.draw}</span>
@@ -181,7 +181,7 @@ export function Scorer({ eventId, classId, runs }: { eventId: string; classId: s
                   {s ? <>{l?.state === "sending" ? "Sending… " : l?.state === "queued" ? "Kept on phone: " : l?.state === "error" ? "" : "Saved: "}<strong className="num">{shown(s)}</strong></> : <span className="text-muted">No run yet</span>}
                 </span>
               </div>
-              {l?.state === "error" && l.message && <p role="alert" className="rounded-[10px] border border-[#E7B8B1] bg-error-soft px-3 py-1.5 text-[15px] font-semibold">{l.message}</p>}
+              {l?.state === "error" && l.message && <p role="alert" className="rounded-[10px] border border-error-line bg-error-soft px-3 py-1.5 text-[15px] font-semibold">{l.message}</p>}
               <div className="flex flex-wrap items-end gap-2">
                 <div className="grid min-w-[9rem] flex-1 gap-1">
                   <label htmlFor={`t-${r.entryId}`} className="text-[14px] text-muted">{mode === "time" ? "Time" : "Score"} for draw {r.draw}</label>

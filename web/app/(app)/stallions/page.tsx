@@ -6,6 +6,7 @@ import { buttonClass } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
+import { FilterFold, SearchRow } from "@core/ui/filter-fold";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { myHorses, isMareLike } from "@/lib/data/breeding";
@@ -47,7 +48,7 @@ export default async function StallionsPage({ searchParams }: { searchParams: Pr
 
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4">
-      <PageHeader title="Stallions" sub="Stallions standing with members, and every stallion enrolled in an incentive program. Open one for programs, fees and offspring sale prices." />
+      <PageHeader title="Stallions" sub="Standing with members or enrolled in a program" />
 
       {mareName && (
         <p role="status" className="rounded-[12px] border border-line bg-side px-3.5 py-3">
@@ -55,10 +56,11 @@ export default async function StallionsPage({ searchParams }: { searchParams: Pr
           The list isn&apos;t ranked: tap <span className="font-semibold">Plan this cross</span> on any stallion to see shared ancestors and the foal&apos;s inbreeding.
         </p>
       )}
-      {r.state !== "missing" && <form method="get" role="search" aria-label="Find a stallion" className="grid grid-cols-2 gap-3 rounded-[16px] border border-line bg-side p-3.5 md:grid-cols-[2fr_2fr_1fr] lg:grid-cols-[1.5fr_1.6fr_128px_1.3fr_128px_auto] lg:items-end">
+      {r.state !== "missing" && <form method="get" role="search" aria-label="Find a stallion" className="grid gap-3">
         {mareName && <input type="hidden" name="mare" value={mareName} />}
-        <Field label="Stallion name" htmlFor="st-q" className="col-span-2 md:col-span-1"><TextInput id="st-q" name="q" defaultValue={f.q} autoComplete="off" placeholder="Registered name" /></Field>
-        <Field label="Incentive program" htmlFor="st-p" className="col-span-2 md:col-span-1">
+        <SearchRow id="st-q" label="Stallion name" placeholder="Stallion name" defaultValue={f.q} />
+        <FilterFold on={[f.program, f.year, f.method, f.state].filter(Boolean).length}>
+        <Field label="Incentive program" htmlFor="st-p">
           <Select id="st-p" name="program" defaultValue={f.program}>
             <option value="">Any program</option>
             {progs.rows.map((p) => <option key={p.program_slug} value={p.program}>{p.program}</option>)}
@@ -82,7 +84,7 @@ export default async function StallionsPage({ searchParams }: { searchParams: Pr
             {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
           </Select>
         </Field>
-        <button type="submit" className={buttonClass("primary", "md", "w-full lg:w-auto")}><Icon name="search" size={20} />Find</button>
+        </FilterFold>
       </form>}
       {filtered && <p className="-mt-1 text-[15px]"><Link href={mareName ? `/stallions?mare=${encodeURIComponent(mareName)}` : "/stallions"}>Clear filters</Link></p>}
       {(f.method || f.state) && <p className="-mt-2 text-[15px] text-muted">Breeding method and state only cover stallions standing with members, so registry-only stallions are hidden.</p>}

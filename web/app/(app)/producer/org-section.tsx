@@ -61,7 +61,7 @@ export function OrgSection({ app, org, season, year }: { app: { app: ProducerApp
 
 function ApprovalCard({ app, isProducer }: { app: ProducerApp | null; isProducer: boolean }) {
   if (isProducer) {
-    return <p className="flex items-center gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold"><Icon name="shield" className="text-ok" />{app?.org_name ? `${app.org_name} is an approved producer.` : "You're an approved producer."} You can publish events.</p>;
+    return <p className="flex items-center gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold"><Icon name="shield" className="text-ok" />{app?.org_name ? `${app.org_name} is an approved producer.` : "You're an approved producer."} You can publish events.</p>;
   }
   if (app?.status === "pending") {
     return (

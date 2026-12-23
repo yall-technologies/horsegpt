@@ -3,11 +3,8 @@ import { EnquiryForm } from "@/components/business/forms";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { Icon, type IconName } from "@core/ui/icons";
-import { PageHeader } from "@core/ui/page-header";
 import { longDate } from "@/lib/care-dates";
 import { ORG_TYPES, SIZES, STATUSES, WANTS, myEnquiries } from "@/lib/data/business";
-import { EntityShell } from "@core/ui";
-import { getMe } from "@core/supabase/server";
 import { BusinessHomePage } from "@features/business-studio/server";
 
 export const metadata: Metadata = { title: "HorseGPT for your business" };
@@ -24,15 +21,11 @@ const OFFERS: [IconName, string, string][] = [
 // For associations, show producers and breed registries: what we can set up, and an enquiry form.
 export default async function Business() {
   const mine = await myEnquiries();
-  const me = await getMe();
   return (
     <>
-      <PageHeader title="HorseGPT for your business" sub="For associations, show and event producers, breed registries and clubs." />
-      {me ? <EntityShell entityType="organization" entityUuid={me.userId} title={me.firstName} role="Producer" claimed /> : null}
       <BusinessHomePage />
-      <p><a className="tap-link" href="/business/studio">Open Owner Studio</a></p>
-      <section aria-labelledby="what-h" className="grid gap-3">
-        <h2 id="what-h" className="text-[19px]">What we can set up</h2>
+      <section aria-labelledby="what-h" className="mt-8 grid gap-3">
+        <h2 id="what-h" className="text-[19px]">For associations, producers and registries</h2>
         <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {OFFERS.map(([icon, t, b]) => (
             <li key={t}><Card className="flex h-full gap-3">

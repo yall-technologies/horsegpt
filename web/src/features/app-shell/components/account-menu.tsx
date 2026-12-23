@@ -27,7 +27,7 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
     </Link>
   );
   return (
-    <div ref={box} className="relative mt-2 border-t border-line pt-2">
+    <div ref={box} className="relative mt-1 pt-1">
       {open && (
         <div role="menu" aria-label={t("account.menuLabel")}
           className="absolute bottom-full left-0 right-0 z-30 mb-2 rounded-[14px] border border-line bg-card p-1.5 shadow-[var(--shadow-pop)]">
@@ -55,10 +55,10 @@ export function AccountMenu({ me, onNavigate }: { me: ShellMe; onNavigate?: () =
         </div>
       )}
       <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} aria-haspopup="menu"
-        className="flex w-full items-center gap-3 rounded-[12px] p-2.5 text-left hover:bg-soft">
+        className="flex w-full items-center gap-3 rounded-full p-2 text-left hover:bg-soft">
         <Avatar initials={initialsOf(me.firstName, me.lastName)} />
         <span className="min-w-0 flex-1 leading-[1.3]">
-          <span className="block truncate text-[15px] font-bold">{me.firstName} {me.lastName}</span>
+          <span className="block truncate text-[15px] font-semibold">{me.firstName} {me.lastName}</span>
           <span className="block text-[13.5px] text-muted">{me.planName ? t("account.namedPlan", { name: me.planName }) : t("account.freePlan")}</span>
         </span>
         <Icon name="settings" className="text-muted" />

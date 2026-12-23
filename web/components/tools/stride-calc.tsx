@@ -50,7 +50,7 @@ export function StrideCalc({ units }: { units: Units }) {
         </Field>
       </div>
       <div role="status" aria-live="polite" data-testid="stride-answer"
-        className={cx("rounded-[14px] border p-4", !r ? "border-line bg-side text-muted" : r.fit === "right" ? "border-[#B9D8BF] bg-ok-soft" : r.fit === "too_close" || r.fit === "too_far" ? "border-[#E7B8B1] bg-error-soft" : "border-gold-line bg-gold-soft")}>
+        className={cx("rounded-[14px] border p-4", !r ? "border-line bg-side text-muted" : r.fit === "right" ? "border-ok-line bg-ok-soft" : r.fit === "too_close" || r.fit === "too_far" ? "border-error-line bg-error-soft" : "border-gold-line bg-gold-soft")}>
         {!r ? "Type the distance to see how many strides it rides." : (
           <>
             <p className="num text-[26px] font-bold">{r.strides > 0 && r.fit !== "too_far" ? `${r.strides} ${r.strides === 1 ? "stride" : "strides"}` : "Check this line"}</p>

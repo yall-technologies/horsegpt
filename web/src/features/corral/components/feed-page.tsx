@@ -22,16 +22,14 @@ export async function FeedPage({ searchParams }: FeedPageProps = {}) {
     <div className="mx-auto grid max-w-[680px] gap-3">
       <PageHeader
         title="Corral"
-        sub="Unified graph-ranked feed across follows, 2nd-degree connections, and tagged pages."
-        action={<ButtonLink href="/corral/new" variant="primary">New post</ButtonLink>}
+        action={<ButtonLink href="/corral/new" variant="primary" size="sm">New post</ButtonLink>}
       />
-      <p className="flex flex-wrap gap-3">
-        <ButtonLink href="/corral/groups">Groups</ButtonLink>
-        <ButtonLink href="/corral/live">Live and Meet</ButtonLink>
-        <ButtonLink href="/corral">Refresh</ButtonLink>
+      <p className="flex gap-2">
+        <ButtonLink href="/corral/groups" size="sm">Groups</ButtonLink>
+        <ButtonLink href="/corral/live" size="sm">Live and Meet</ButtonLink>
       </p>
       <Tabs
-        label="Feed ranking view"
+        label="Which posts"
         current={tab}
         items={[
           { key: "all", label: "All", href: "/corral" },
@@ -42,7 +40,7 @@ export async function FeedPage({ searchParams }: FeedPageProps = {}) {
       {posts.length === ZERO_POSTS ? (
         <EmptyState
           title="No posts yet"
-          body="Share a photo, a video, or a barn note as yourself or one of your managed pages."
+          body="Share a photo, a video or a barn note."
           action={{ label: "Write a post", href: "/corral/new" }}
         />
       ) : (
@@ -50,22 +48,10 @@ export async function FeedPage({ searchParams }: FeedPageProps = {}) {
           {posts.map((post) => {
             const taggedCount = (post.tagged_entity_uuids ?? []).length;
             return (
-              <li key={post.id} className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
-                <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-muted">
-                  {post.posted_as_kind ? (
-                    <span className="rounded-full border border-line bg-soft px-2 py-0.5 text-ink">
-                      Posted as {post.posted_as_kind}
-                    </span>
-                  ) : null}
-                  {post.explainChip ? (
-                    <span className="rounded-full border border-line px-2 py-0.5">
-                      {post.explainChip}
-                    </span>
-                  ) : null}
-                  {taggedCount > ZERO_POSTS ? (
-                    <span>Tagged {taggedCount}</span>
-                  ) : null}
-                </div>
+              <li key={post.id} className="grid gap-2 rounded-[16px] bg-card p-4">
+                <p className="text-[13px] text-muted">
+                  {[post.posted_as_kind && `Posted by a ${post.posted_as_kind}`, taggedCount > ZERO_POSTS && `${taggedCount} tagged`].filter(Boolean).join(" · ")}
+                </p>
                 <p>{post.body}</p>
                 <ReportBlock targetHref={`/corral#${post.id}`} />
               </li>

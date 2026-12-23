@@ -14,7 +14,7 @@ export default async function ImportPage({ searchParams }: { searchParams: Promi
     <div className="mx-auto grid max-w-[720px] gap-5">
       <nav aria-label="Breadcrumb" className="text-[15px]"><Link href="/events" className="font-semibold text-teal-dark underline underline-offset-4">Events</Link></nav>
       <PageHeader title="Add an event from a flyer" sub="Snap the flyer or add the prize list PDF. I read the dates, place, classes and fees into a draft event only you can see. You check it and fix anything I got wrong." />
-      {error && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-4 py-3 font-semibold">{error.slice(0, 200)}</p>}
+      {error && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-4 py-3 font-semibold">{error.slice(0, 200)}</p>}
       <Card>
         <BusyForm action="/api/events/flyer" submit="Read the flyer" busyText="Reading the flyer…">
           <Field label="Flyer photo or PDF" htmlFor="flyer" hint="JPG, PNG, WebP or PDF, up to 4 MB. A straight-on photo in good light reads best.">

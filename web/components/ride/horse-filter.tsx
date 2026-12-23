@@ -11,7 +11,7 @@ export function HorseFilter({ horses, current, path, label = "Show" }: { horses:
     <form method="get" action={path} className="flex flex-wrap items-end gap-2">
       <div className="field">
         <label htmlFor={id}>{label}</label>
-        <select id={id} name="horse" defaultValue={current} className="input min-h-12 appearance-auto pr-3"
+        <select id={id} name="horse" defaultValue={current} className="input min-h-12"
           onChange={(e) => router.push(e.target.value ? `${path}?horse=${e.target.value}` : path)}>
           <option value="">All horses</option>
           {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}

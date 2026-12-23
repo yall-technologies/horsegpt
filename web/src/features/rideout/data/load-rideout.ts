@@ -12,10 +12,8 @@ export async function loadRideOut() {
   const horses = await listHorses();
   const horse = horses.rows[0] ?? null;
   const rides = await loadRows<TrailRow>(
-    sb.from("lane2_trail_rides").select("id,horse_uuid,miles_tenths,gps_json").eq("status", "saved").order("id", { ascending: false }).limit(1),
+    sb.from("lane2_trail_rides").select("id,horse_uuid,miles_tenths,gps_json").eq("status", "saved"),
   );
-  const last = rides.rows[0] ?? null;
-  const points = last?.gps_json?.points ?? [];
-  const tenths = last?.miles_tenths || trailMilesTenths(points);
-  return { me, horse, horseName: horse ? callName(horse) : "Horse", last, tenths, failed: rides.state === "error" };
+  const tenths = rides.rows.reduce((sum, r) => sum + (r.miles_tenths || trailMilesTenths(r.gps_json?.points ?? [])), 0);
+  return { me, horse, horseName: horse ? callName(horse) : "Horse", count: rides.rows.length, tenths, failed: rides.state === "error" };
 }

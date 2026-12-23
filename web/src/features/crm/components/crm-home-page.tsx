@@ -10,19 +10,19 @@ export async function CrmHomePage() {
   const rows = (data ?? []) as { id: string; target_uuid: string; target_kind: string; follow_state: string }[];
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
-      <PageHeader title="Follow to CRM" sub="Follow a person, group, barn or horse. Horse follows roll up to the owner CRM."
+      <PageHeader title="Followers"
         action={<ButtonLink href="/crm/follow" variant="primary">Follow</ButtonLink>} />
       <FollowPushPrompt />
-      {rows.length === 0 ? <EmptyState title="No follows yet" body="Follow a page to open the subscribe sheet." /> : (
+      {rows.length === 0 ? <EmptyState title="No follows yet" body="Follow a person, barn, group or horse and it shows here." /> : (
         <ul className="grid gap-2">
           {rows.map((r) => (
-            <li key={r.id} className="rounded-[16px] border border-line bg-card p-4">
+            <li key={r.id} className="rounded-[16px] bg-card p-4 first-letter:uppercase">
               {r.target_kind} · {r.follow_state}
             </li>
           ))}
         </ul>
       )}
-      <ButtonLink href="/crm/export">Export audience</ButtonLink>
+      <ButtonLink href="/crm/export">Download my followers</ButtonLink>
     </div>
   );
 }

@@ -87,11 +87,10 @@ for (const size of SIZES) {
       await page.context().addCookies([{ name: c.name, value: c.value, url: baseURL! }]);
       await page.goto("/today");
       if (size.use.isMobile) {
-        await page.getByRole("button", { name: "Send feedback" }).click();
-      } else {
-        await page.getByRole("button", { name: "Account menu" }).click();
-        await page.getByRole("menuitem", { name: "Send feedback" }).click();
+        await page.getByRole("button", { name: "Open menu" }).click();
       }
+      await page.getByRole("button", { name: "Account menu" }).click();
+      await page.getByRole("menuitem", { name: "Send feedback" }).click();
       const sheet = page.getByRole("dialog", { name: "Send feedback" });
       await expect(sheet).toBeVisible();
       await expect(sheet.getByText("/today")).toBeVisible();

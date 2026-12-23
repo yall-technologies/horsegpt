@@ -1,6 +1,6 @@
 import { test, expect, type Browser, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
-import { checkA11y, pageAlert, signUpMember, sql } from "./helpers";
+import { checkA11y, openFilterFold, pageAlert, signUpMember, sql } from "./helpers";
 
 // Wave 5 content flows on the real database: find a vet or farrier and message them, the jobs board (post, answer by
 // message), remote coaching on a ride video, the done-for-you entry service request, plus news and sponsors.
@@ -44,10 +44,11 @@ test("find a farrier in the directory, save them to my pros, and message them", 
   await signUpMember(page, "needfarrier");
   await page.goto("/directory");
   await checkA11y(page, "directory");
+  await openFilterFold(page);
   await page.getByLabel("Kind").selectOption("farrier");
   await page.getByLabel("State").selectOption("UT");
   await page.getByLabel("Name or what you need").fill(tag);
-  await page.getByRole("button", { name: "Search", exact: true }).click();
+  await page.getByRole("main").getByRole("button", { name: "Search", exact: true }).click();
   await expect(page).toHaveURL(/kind=farrier/);
   const card = page.getByRole("article", { name });
   await expect(card).toBeVisible();

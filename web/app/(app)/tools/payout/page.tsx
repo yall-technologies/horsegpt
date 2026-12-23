@@ -57,7 +57,7 @@ export default async function PayoutPage({ searchParams }: { searchParams: Promi
         </form>
       </Card>
 
-      {problem && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-4 py-3 font-semibold">{problem}</p>}
+      {problem && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-4 py-3 font-semibold">{problem}</p>}
       {r && !r.ok && <ErrorState title="The calculator isn't answering right now" body={r.error} />}
       {r?.ok && (
         <section aria-labelledby="pc-res" className="grid gap-4">
@@ -68,7 +68,7 @@ export default async function PayoutPage({ searchParams }: { searchParams: Promi
             ))}
           </dl>
           {r.data.nbha == null ? null : r.data.nbha
-            ? <p className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold">Meets the NBHA payout rule.</p>
+            ? <p className="rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold">Meets the NBHA payout rule.</p>
             : <p className="rounded-[12px] border border-gold-line bg-gold-soft px-4 py-3 font-semibold">Outside the NBHA payout rule: at least 75% of each fee to the jackpot and at most 25% office, or 70/30 with $1,000 or more added.</p>}
           <div className="grid gap-3 md:grid-cols-2">
             {shares.map((s, i) => (

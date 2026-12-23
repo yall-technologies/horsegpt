@@ -160,7 +160,7 @@ async function Visit({ id, name, mapPath, tz, paid, canRun }: { id: string; name
   const stripeOn = stripeTestReady(process.env.STRIPE_SECRET_KEY);
   return (
     <>
-    {note && <p role="status" className="mb-5 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 font-semibold">{note} <Link href="/event/tickets" className="underline">See My tickets</Link></p>}
+    {note && <p role="status" className="mb-5 rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold">{note} <Link href="/event/tickets" className="underline">See My tickets</Link></p>}
     <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr]">
       
       <div className="grid content-start gap-6 lg:col-start-1 lg:row-start-1">

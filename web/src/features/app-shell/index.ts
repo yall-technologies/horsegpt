@@ -10,5 +10,5 @@ export { DomTranslate } from "./components/dom-translate";
 export { OfflineMember, ServiceWorkerRegister, forgetOfflinePages } from "./components/sw-register";
 export { NAV, NAV_GROUPS, isActive, titleFor, type NavGroup, type NavItem } from "./config/nav";
 export { useSwipeNav, SWIPE_ROUTES } from "./hooks/use-swipe-nav";
-export { AppsPicker, type AppPickerRow } from "./components/apps-picker";
+export { AppLibrary } from "./components/app-library";
 export { manifest } from "./manifest";

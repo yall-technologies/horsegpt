@@ -60,7 +60,7 @@ export function ChipSearch({ horses }: { horses: HorseOption[] }) {
         </div>
         {scanNote && <p role="status" className="text-[15px]">{scanNote}</p>}
         {state && (
-          <div role="status" aria-live="polite" className={`grid gap-2 rounded-[12px] border px-3 py-2 ${state.ok ? "border-line bg-card" : "border-[#E7B8B1] bg-error-soft"}`}>
+          <div role="status" aria-live="polite" className={`grid gap-2 rounded-[12px] border px-3 py-2 ${state.ok ? "border-line bg-card" : "border-error-line bg-error-soft"}`}>
             <p className="font-semibold">{state.message}</p>
             {state.hits.length > 0 && (
               <ul className="grid gap-1">

@@ -71,7 +71,7 @@ export function LessonBoard({ lessons, uses, horses, today }: { lessons: LessonH
                 </div>
                 {w.reasons.length > 0 && (
                   <div role={w.level === "over" || w.level === "at" ? "alert" : undefined}>
-                    <ul className={cx("grid gap-1 rounded-[12px] border p-3 text-[15px]", w.level === "near" ? "border-gold-line bg-gold-soft" : "border-[#E7B8B1] bg-error-soft")}>
+                    <ul className={cx("grid gap-1 rounded-[12px] border p-3 text-[15px]", w.level === "near" ? "border-gold-line bg-gold-soft" : "border-error-line bg-error-soft")}>
                       {w.reasons.map((r) => <li key={r} className="flex items-start gap-2"><Icon name="alert" size={18} className="mt-0.5 shrink-0" />{r}</li>)}
                     </ul>
                   </div>
@@ -141,7 +141,7 @@ function UseForm({ today, limits, uses, onLog }: { today: string; limits: Limits
       </Field>
       <Field label="Rider or class (optional)" htmlFor={`${id}-r`} hint="A first name or class name is enough, for example: Beginner group"><TextInput id={`${id}-r`} maxLength={80} value={rider} onChange={(e) => setRider(e.target.value)} /></Field>
       {warn && (
-        <p role="alert" className="flex items-start gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">
+        <p role="alert" className="flex items-start gap-2 rounded-[12px] border border-error-line bg-error-soft p-3">
           <Icon name="alert" className="mt-0.5 shrink-0 text-error" /><span><b>This puts the horse over its limit.</b> {warn.replace("Over the limit: ", "After this ride: ")}.{sure ? " Tap again to log it anyway." : ""}</span>
         </p>
       )}

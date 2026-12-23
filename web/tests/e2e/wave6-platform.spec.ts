@@ -20,8 +20,8 @@ async function addHorse(email: string, name: string) {
 
 const look = (page: Page) => page.locator("html").getAttribute("data-look");
 const pageBg = (page: Page) => page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-const DARK_BG = "rgb(17, 23, 22)";
-const LIGHT_BG = "rgb(255, 255, 255)";
+const DARK_BG = "rgb(0, 0, 0)";
+const LIGHT_BG = "rgb(246, 245, 242)";
 
 async function openMenuIfPhone(page: Page, info: TestInfo) {
   if (info.project.name === "phone") await page.getByRole("button", { name: /Open menu|Abrir menú/ }).click();

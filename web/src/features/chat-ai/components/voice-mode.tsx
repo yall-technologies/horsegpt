@@ -25,8 +25,8 @@ function stopPlayback(setSpeaking: (v: boolean) => void) {
   setSpeaking(false);
 }
 
-export function VoiceModeBar({ onTranscript, reply }: { onTranscript: (text: string) => void; reply?: string }) {
-  const [open, setOpen] = useState(false);
+// Hands-free talking, opened from the chat's + menu.
+export function VoiceModeBar({ onTranscript, reply, onClose }: { onTranscript: (text: string) => void; reply?: string; onClose: () => void }) {
   const [mode, setMode] = useState<VoiceMode>("push_to_talk");
   const [listening, setListening] = useState(false);
   const [speaking, setSpeaking] = useState(false);
@@ -99,24 +99,8 @@ export function VoiceModeBar({ onTranscript, reply }: { onTranscript: (text: str
     }
   }
 
-  if (!open) {
-    return (
-      <div className="mb-1.5 flex items-center">
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={false}
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-full border border-line bg-card px-3 py-1.5 text-[13px] font-medium text-ink hover:bg-soft"
-        >
-          <Icon name="mic" size={MIC_ICON_SIZE} />
-          <span>Voice mode</span>
-        </button>
-      </div>
-    );
-  }
-
   return (
-    <div className="mb-2 rounded-[12px] border border-line bg-card p-3">
+    <div className="mb-2 rounded-[20px] bg-side p-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
           <Button type="button" size="sm" onClick={() => setMode("push_to_talk")}>Push to talk</Button>
@@ -128,7 +112,7 @@ export function VoiceModeBar({ onTranscript, reply }: { onTranscript: (text: str
             {speaking ? "Stop speaking" : "Play reply"}
           </Button>
         </div>
-        <Button type="button" size="sm" variant="ghost" aria-label="Collapse voice mode" onClick={() => setOpen(false)}>
+        <Button type="button" size="sm" variant="ghost" aria-label="Collapse voice mode" onClick={onClose}>
           <Icon name="close" size={MIC_ICON_SIZE} />
         </Button>
       </div>
@@ -137,7 +121,7 @@ export function VoiceModeBar({ onTranscript, reply }: { onTranscript: (text: str
           <span key={i} className="w-1 rounded-sm bg-teal" style={{ height: listening ? "80%" : "30%" }} />
         ))}
       </div>
-      <p className="mt-1 text-[13px] text-muted">{mode === "hands_free" ? "Hands-free" : "Push-to-talk"} · queued {queue.length}</p>
+      <p className="mt-1 text-[13px] text-muted">{mode === "hands_free" ? "Hands-free" : "Push to talk"}{queue.length ? ` · ${queue.length} waiting for signal` : ""}</p>
       {note && <p role="status" className="mt-1 text-[13px] text-muted">{note}</p>}
     </div>
   );

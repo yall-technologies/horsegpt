@@ -10,7 +10,7 @@ const SWIPE_MAX_DURATION_MS = 600;
 const SCROLL_SLOP_PX = 4;
 
 // Ordered primary thumb-bar surfaces for horizontal mobile swipe navigation.
-export const SWIPE_ROUTES = ["/corral", "/horses", "/chat", "/wallet"] as const;
+export const SWIPE_ROUTES = ["/feed", "/horses", "/chat", "/wallet"] as const;
 
 type SwipeTrack = {
   startX: number;
@@ -22,7 +22,7 @@ type SwipeTrack = {
 };
 
 function matchesRoute(path: string, route: string): boolean {
-  if (route === "/corral" && (path === "/feed" || path.startsWith("/feed/"))) return true;
+  if (route === "/feed" && (path === "/corral" || path.startsWith("/corral/"))) return true;
   if (route === "/wallet" && (path === "/money" || path.startsWith("/money/"))) return true;
   return path === route || path.startsWith(`${route}/`);
 }

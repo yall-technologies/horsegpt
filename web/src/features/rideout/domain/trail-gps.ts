@@ -1,5 +1,7 @@
 export type GpsPoint = { lat: number; lng: number };
 
+const HALF_TURN = 180;
+
 export function trailMilesTenths(points: readonly GpsPoint[]): number {
   if (points.length < 2) return 0;
   let sum = 0;
@@ -8,7 +10,7 @@ export function trailMilesTenths(points: readonly GpsPoint[]): number {
     const b = points[i];
     if (!a || !b) continue;
     const dLat = b.lat - a.lat;
-    const dLng = b.lng - a.lng;
+    const dLng = (b.lng - a.lng) * Math.cos((a.lat * Math.PI) / HALF_TURN);
     sum += Math.sqrt(dLat * dLat + dLng * dLng);
   }
   const TENTHS = 10;

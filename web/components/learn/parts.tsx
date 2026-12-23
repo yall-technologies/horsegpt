@@ -59,7 +59,7 @@ export function CourseCard({ c, price }: { c: CourseRow; price?: PriceTag }) {
   const started = c.done_count > 0 || Boolean(c.last_opened_at);
   return (
     <Link href={courseHref(c.slug)}
-      className="grid h-full gap-2 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:border-[#D6CBB4] hover:bg-side hover:text-ink md:p-5">
+      className="grid h-full gap-2 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:border-line-strong hover:bg-side hover:text-ink md:p-5">
       <span className="flex flex-wrap items-center gap-2 text-[13.5px] font-semibold text-muted">
         <LearnIcon name="book" size={18} className="text-teal" />{topicLabel(c.topic)} · {levelLabel(c.level)}
         {c.status !== "published" && <StatusBadge status={c.status} />}

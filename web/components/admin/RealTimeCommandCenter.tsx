@@ -107,7 +107,7 @@ export function RealTimeCommandCenter() {
               href={checklistUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex min-h-12 items-center justify-center rounded-[12px] border-[1.5px] border-[#F2C14E] bg-[#F2C14E] px-4 text-[15px] font-semibold text-ink no-underline transition-colors hover:brightness-95"
+              className="inline-flex min-h-12 items-center justify-center rounded-[12px] border-[1.5px] border-gold bg-gold px-4 text-[15px] font-semibold text-ink no-underline transition-colors hover:brightness-95"
             >
               HorseGPT wave 1 checklist
             </a>
@@ -128,7 +128,7 @@ export function RealTimeCommandCenter() {
               aria-hidden="true"
               className={cx(
                 "inline-block h-2.5 w-2.5 rounded-full",
-                isLive ? "animate-pulse bg-[#0B6E66]" : "bg-muted",
+                isLive ? "animate-pulse bg-teal" : "bg-muted",
               )}
             />
             {isFetching ? "Syncing..." : isLive ? "Live 15s polling" : "Live polling paused"}
@@ -176,7 +176,7 @@ export function RealTimeCommandCenter() {
       )}
 
       {snapshot && snapshot.warnings.length > 0 && (
-        <Card tone="cream" className="border-[#F2C14E]">
+        <Card tone="cream" className="border-gold">
           <p className="text-[14px] font-semibold text-ink">Telemetry notices</p>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-[14px] text-muted">
             {snapshot.warnings.map((w) => (
@@ -194,7 +194,7 @@ export function RealTimeCommandCenter() {
               {snapshot?.repo.status ?? "loading"}
             </Badge>
           </div>
-          <p className="mt-2 font-mono text-2xl font-bold text-[#0B6E66]">
+          <p className="mt-2 font-mono text-2xl font-bold text-teal">
             {snapshot?.repo.latestCommitSha ?? "No SHA"}
           </p>
           <p className="mt-1 text-[14px] text-ink">
@@ -215,7 +215,7 @@ export function RealTimeCommandCenter() {
           <p className="mt-2 text-2xl font-bold text-ink">
             {migCount !== null && migCount !== undefined ? `${migCount.toLocaleString("en-US")} applied` : "Live ping"}
           </p>
-          <p className="mt-1 text-[15px] font-semibold text-[#0B6E66]">
+          <p className="mt-1 text-[15px] font-semibold text-teal">
             {dbLatency !== null && dbLatency !== undefined ? `${dbLatency} ms round-trip` : "Latency pending"}
           </p>
           {snapshot?.database.note && <p className="mt-2 text-[13px] text-muted">{snapshot.database.note}</p>}
@@ -273,7 +273,7 @@ export function RealTimeCommandCenter() {
                     href={pr.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[15px] font-semibold text-[#0B6E66] underline-offset-2 hover:underline"
+                    className="text-[15px] font-semibold text-teal underline-offset-2 hover:underline"
                   >
                     #{pr.number} {pr.title}
                   </a>

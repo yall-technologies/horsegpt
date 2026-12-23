@@ -94,6 +94,7 @@ test("find an event: closing soon, text + state search, map, past results", asyn
   const closing = page.getByRole("status").filter({ hasText: "Entries closing soon" });
   await expect(closing.getByRole("link", { name: `${w.tag} Spring Classic` })).toBeVisible();
   await expect(closing).toContainText(`${w.tag} Sooner Futurity Trials (race)`);
+  await page.getByText("State, dates and distance").click();
   await page.getByLabel("State").selectOption("TX");
   await page.getByRole("button", { name: "Find events" }).click();
   await expect(page).toHaveURL(/state=TX/);

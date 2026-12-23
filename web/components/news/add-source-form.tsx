@@ -13,7 +13,7 @@ export function AddSourceForm() {
     <form ref={form} action={run} className="grid gap-4 rounded-[16px] border border-line bg-card p-4 md:p-5">
       <h3 className="text-[17px]">Add a feed</h3>
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
-      {s.done && <p role="status" className="rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 text-ok">{s.done}</p>}
+      {s.done && <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 text-ok">{s.done}</p>}
       <div className="field">
         <label htmlFor="src-name">Name</label>
         <input id="src-name" name="name" className="input" required maxLength={120} placeholder="Magazine or podcast name" />

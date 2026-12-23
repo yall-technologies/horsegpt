@@ -40,7 +40,7 @@ export default async function AuctionPage({ params, searchParams }: { params: Pr
         </span>
       } />
       {sp.hosted === "1" && isHost && (
-        <p role="status" className="flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2.5 font-semibold"><Icon name="check" className="mt-0.5 shrink-0 text-ok" />Your sale is published. Share this page with buyers.</p>
+        <p role="status" className="flex items-start gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2.5 font-semibold"><Icon name="check" className="mt-0.5 shrink-0 text-ok" />Your sale is published. Share this page with buyers.</p>
       )}
       {sp.reserves === "0" && isHost && (
         <p className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2">Reserve prices couldn&apos;t be saved yet, so these lots have no reserve. Withdraw a lot before it sells if the price is too low.</p>

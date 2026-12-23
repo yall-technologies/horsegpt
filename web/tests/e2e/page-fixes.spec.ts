@@ -33,7 +33,7 @@ test("menu: past chats under New chat, labelled groups, distinct names, unread b
   await page.goto("/notifications");
   await expect(page.getByRole("link", { name: /^Unread \(3\)/ })).toBeVisible();
   const m = await menu(page, info);
-  // groups start folded except Today (and the current page's group); the toggle opens them all
+  // every group starts folded; the toggle opens them all
   await expect(m.locator('[data-nav-group="community"]')).toHaveAttribute("data-open", "false");
   await m.getByRole("button", { name: "Show all places" }).click();
   await expect(m.locator('[data-nav-group="community"]')).toHaveAttribute("data-open", "true");
@@ -65,7 +65,9 @@ test("menu names match page titles", async ({ page }, info) => {
     await expect(page.getByRole("heading", { level: 1, name: title, exact: true })).toBeVisible();
     await expect(page).toHaveTitle(new RegExp(title));
     const m = await menu(page, info);
-    await expect(m.getByRole("link", { name: title, exact: true })).toBeVisible();
+    const all = m.getByRole("button", { name: "Show all places" });
+    if (await all.isVisible()) await all.click();
+    await expect(m.getByRole("navigation", { name: "Main" }).getByRole("link", { name: title, exact: true })).toBeVisible();
     if (isPhone(info)) await page.keyboard.press("Escape");
   }
 });

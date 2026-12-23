@@ -66,7 +66,7 @@ export function DivisionCalc({ myBestMs }: { myBestMs: number | null }) {
           </Select>
         </Field>
       </div>
-      <div role="status" aria-live="polite" className={cx("rounded-[14px] border p-4", bands ? "border-[#B9D8BF] bg-ok-soft" : "border-line bg-side text-muted")}>
+      <div role="status" aria-live="polite" className={cx("rounded-[14px] border p-4", bands ? "border-ok-line bg-ok-soft" : "border-line bg-side text-muted")}>
         {!bands ? "Type the fastest time of the class to see each division's times." : (
           <>
             {m !== null && <p className="mb-2 text-[20px] font-bold">{d ? `${formatMs(m)} s lands in the ${d}D.` : `${formatMs(m)} s is faster than the fastest time you typed.`}</p>}

@@ -10,7 +10,7 @@ export function ReportJob({ jobId, reported }: { jobId: string; reported: boolea
   const [reason, setReason] = useState("");
   const [armed, setArmed] = useState(false);
   if (s.sent || reported) {
-    return <p role="status" className="rounded-[14px] border border-[#B9D8BF] bg-ok-soft px-4 py-3 text-ok">Thanks. You reported this post. A person reviews it.</p>;
+    return <p role="status" className="rounded-[14px] border border-ok-line bg-ok-soft px-4 py-3 text-ok">Thanks. You reported this post. A person reviews it.</p>;
   }
   return (
     <details className="rounded-[14px] border border-line bg-card">

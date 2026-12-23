@@ -12,7 +12,7 @@ export async function RosterShare() {
     .eq("owner_id", me.userId)
     .limit(LIST.rows);
   if (error) {
-    return <ErrorState title="Could not load haul roster" body={error.message} />;
+    return <ErrorState title="Could not load haul roster" body="Check your signal and try again." />;
   }
   const rows = ((data ?? []) as {
     animal_id: string; feed_notes: string | null; pickup_notes: string | null;
@@ -28,11 +28,11 @@ export async function RosterShare() {
   const shared = person ? shareRoster(rows, person) : rows;
   return (
     <Card>
-      <p>Feed and pickup shared with the assigned hauler or companion</p>
+      <h2 className="text-[18px]">What your hauler sees</h2>
       {shared.length === 0 ? (
-        <p className="mt-2 text-muted">No haul roster entries shared yet.</p>
+        <p className="mt-2 text-muted">Feed and pickup notes show here once a trip has a hauler.</p>
       ) : (
-        <ul>
+        <ul className="mt-2 grid gap-2">
           {shared.map((row) => (
             <li key={row.animalId}>{row.feedNotes || "Feed on file"} · {row.pickupNotes || "Pickup on file"}</li>
           ))}

@@ -98,12 +98,12 @@ export function PayIntentForm() {
 
   return (
     <div className="grid gap-3">
-      <label className="grid gap-1 text-[15px]">
-        Amount (USD)
-        <div className="relative flex items-center">
-          <span className="pointer-events-none absolute left-3 text-muted" aria-hidden="true">$</span>
+      <label className="grid justify-items-center gap-1 text-[15px] text-muted">
+        Amount
+        <div className="flex items-center text-[44px] font-bold tracking-[-.03em] text-ink">
+          <span aria-hidden="true">$</span>
           <input
-            className="input min-h-12 w-full pl-7"
+            className="num w-[5ch] min-w-0 bg-transparent outline-offset-4"
             inputMode="decimal"
             placeholder="0.00"
             value={dollars}
@@ -118,9 +118,9 @@ export function PayIntentForm() {
         <p className="text-muted" role="alert">{state.message}</p>
       ) : null}
       {state.kind === "started" ? (
-        <div className="grid gap-1 rounded border p-3 text-[15px]" role="status">
+        <div className="grid gap-1 rounded-[14px] bg-side p-3 text-[15px]" role="status">
           <p className="font-semibold">
-            {state.replayed ? "Payment already recorded" : "Payment intent ready"} · {state.formattedAmount}
+            {state.replayed ? "Payment already recorded" : "Payment started"} · {state.formattedAmount}
           </p>
           {state.intentId ? <p className="text-muted">Reference: {state.intentId}</p> : null}
           <div className="flex flex-wrap gap-3 pt-1">

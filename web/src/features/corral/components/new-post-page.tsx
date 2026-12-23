@@ -8,23 +8,13 @@ export async function NewPostPage() {
   return (
     <div className="mx-auto grid max-w-[680px] gap-4">
       <PageHeader
-        title="New Corral post"
-        sub="Post as yourself or a managed Farm, Business, Club, or Horse page."
+        title="New post"
       />
       <form action={createPost} className="grid gap-3">
-        <PostAsSwitcher
-          managedPages={managedPages}
-          connectedEntities={connectedEntities}
-        />
-        <label htmlFor="body">Post</label>
-        <textarea id="body" name="body" required className="input min-h-12" />
-        <label htmlFor="media_kind">Media</label>
-        <select id="media_kind" name="media_kind" className="input min-h-12">
-          <option value="none">Text only</option>
-          <option value="photo">Photo</option>
-          <option value="video">Video</option>
-        </select>
-        <Button type="submit" variant="primary">Share</Button>
+        <label htmlFor="body" className="sr-only">Post</label>
+        <textarea id="body" name="body" required className="input min-h-40" placeholder="What happened at the barn?" />
+        <PostAsSwitcher managedPages={managedPages} connectedEntities={connectedEntities} />
+        <Button type="submit" variant="primary">Post</Button>
       </form>
     </div>
   );

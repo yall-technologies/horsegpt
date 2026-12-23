@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, openFilterFold, signUpMember, sql } from "./helpers";
 
 // Business directory: listings show everything the list has (Kinnon 2026-12-16), claim by confirmed phone, riders link and wait for a yes.
 // The directory itself comes from the test stand-in (scripts/mock-services.mjs), like the horse registry.
@@ -23,11 +23,12 @@ test("directory search, business page shows contact details, phone needed to cla
              order by created_at limit 1`);
   await page.goto("/businesses");
   await expect(page.getByRole("heading", { name: "Business directory" })).toBeVisible();
+  await openFilterFold(page);
   await expect(page.getByLabel("Service", { exact: true })).toBeVisible();
   await expect(page.getByLabel("Sort by", { exact: true })).toBeVisible();
   await checkA11y(page, "directory");
   await page.getByLabel("Business name or town").fill("double");
-  await page.getByRole("button", { name: "Search" }).click();
+  await page.getByRole("main").getByRole("button", { name: "Search", exact: true }).click();
   await page.getByRole("link", { name: /Double M Stables/ }).click();
   await expect(page.getByRole("heading", { name: "Double M Stables" })).toBeVisible();
   await expect(page.getByText("Dallas, Texas").first()).toBeVisible();

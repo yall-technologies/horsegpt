@@ -13,6 +13,9 @@ function openDb(): Promise<IDBDatabase> {
   });
 }
 
+const CENTS_PER_DOLLAR = 100;
+const usd = (cents: number) => (cents / CENTS_PER_DOLLAR).toLocaleString("en-US", { style: "currency", currency: "USD" });
+
 export function CounterTopBooth() {
   const [ticket, setTicket] = useState<PosTicket | null>(null);
   const [amount, setAmount] = useState("");
@@ -27,7 +30,7 @@ export function CounterTopBooth() {
     }).catch(() => undefined);
   }, []);
   async function quote() {
-    const quoteCents = Number(amount);
+    const quoteCents = Math.round(Number(amount.replace(/[$,\s]/g, "")) * CENTS_PER_DOLLAR);
     if (!Number.isFinite(quoteCents) || quoteCents <= 0) { setNote("Enter an amount."); return; }
     const next: PosTicket = { offlineKey: crypto.randomUUID(), quoteCents, status: "quoted" };
     const db = await openDb();
@@ -41,20 +44,19 @@ export function CounterTopBooth() {
       headers: { "content-type": "application/json", "idempotency-key": ticket.offlineKey },
       body: JSON.stringify({ kind: "checkout", amount_cents: ticket.quoteCents }),
     });
-    setNote(res.ok ? "Quote sent to Yalls Pay." : "Quote could not pay.");
+    setNote(res.ok ? "Payment started." : "That payment didn't start. Your sale is still saved.");
   }
   return (
     <Card>
-      <p className="mb-3">Booth POS works offline. Quotes stay in IndexedDB until quote-to-pay.</p>
-      <label className="mb-3 grid gap-1 text-[15px]">Amount in cents
-        <input className="input min-h-12" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      <label className="mb-4 grid gap-1.5 text-center text-[15px] text-muted">Amount
+        <input className="num w-full bg-transparent text-center text-[52px] font-bold leading-tight tracking-[-.04em] text-ink outline-none placeholder:text-muted" inputMode="decimal" placeholder="$0" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" onClick={() => void quote()}>Save quote</Button>
-        <YallsPayButton disabled={!ticket || !quoteToPayReady(ticket)} onPay={() => void pay()} label="Quote to pay" />
+      <div className="grid gap-2">
+        <Button type="button" onClick={() => void quote()}>Save for later</Button>
+        <YallsPayButton disabled={!ticket || !quoteToPayReady(ticket)} onPay={() => void pay()} label="Take payment" />
       </div>
-      {ticket ? <p className="mt-2 text-muted">Ticket {ticket.offlineKey}</p> : null}
-      {note ? <p className="text-muted">{note}</p> : null}
+      {ticket ? <p className="mt-3 text-center text-[15px] text-muted">{usd(ticket.quoteCents)} saved on this phone, even with no signal.</p> : null}
+      {note ? <p role="status" className="mt-2 text-center text-[15px]">{note}</p> : null}
     </Card>
   );
 }

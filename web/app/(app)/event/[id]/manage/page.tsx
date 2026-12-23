@@ -42,7 +42,7 @@ export default async function ManageEventPage({ params, searchParams }: { params
     <>
       <PageHeader title={e.name} sub={<>Producer tools · <Link href={`/event/${e.id}`}>See it as visitors do</Link></>}
         action={<Badge tone={e.status === "draft" ? "warn" : "ok"}>{e.status === "draft" ? "Draft" : "Published"}</Badge>} />
-      {sp.made === "1" && <p role="status" className="mb-4 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-4 py-3">Event made as a draft. Add tickets, a map and video, then publish it.</p>}
+      {sp.made === "1" && <p role="status" className="mb-4 rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3">Event made as a draft. Add tickets, a map and video, then publish it.</p>}
       <Tabs label="Producer tools" current={tab} items={[
         { key: "details", label: "Details", href: base },
         { key: "tickets", label: "Tickets and visit", href: `${base}?tab=tickets` },

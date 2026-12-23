@@ -44,7 +44,7 @@ export async function ClaimPanel({ kind, slug, name, state, msg, wrong }: {
 
   return (
     <Card tone="cream" className="grid gap-3" id="claim">
-      {m && <p role="status" className={`rounded-[12px] border px-3 py-2 font-semibold ${m.tone === "bad" ? "border-red-300 bg-red-50" : m.tone === "warn" ? "border-amber-300 bg-amber-50" : "border-teal/40 bg-white"}`}>{m.text}</p>}
+      {m && <p role="status" className={`rounded-[12px] border px-3 py-2 font-semibold ${m.tone === "bad" ? "border-error-line bg-error-soft" : m.tone === "warn" ? "border-gold-line bg-gold-soft" : "border-teal-line bg-card"}`}>{m.text}</p>}
       {members.length ? (
         <div className="grid gap-1">
           <p className="flex items-start gap-2"><Icon name="shield" className="mt-0.5 shrink-0 text-teal" />

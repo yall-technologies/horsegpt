@@ -3,7 +3,7 @@ import { useActionState } from "react";
 import { addOwnReminderAction } from "../actions/add-own-reminder";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
-import { Button } from "@core/ui";
+import { Button, ButtonLink } from "@core/ui";
 
 export function AddDateForm({ horses, today, startOpen }: { horses: { id: string; name: string }[]; today: string; startOpen?: boolean }) {
   const [r, action, pending] = useActionState(addOwnReminderAction, null);
@@ -33,5 +33,5 @@ export function AddDateForm({ horses, today, startOpen }: { horses: { id: string
 }
 
 function ButtonLinkLike() {
-  return <a href="/calendar?add=1" className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-teal bg-teal px-4 font-semibold text-white no-underline">Add a date</a>;
+  return <ButtonLink href="/calendar?add=1" variant="primary" size="sm">Add a date</ButtonLink>;
 }

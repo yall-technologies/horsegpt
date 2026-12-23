@@ -89,7 +89,7 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn }: { lists: R
             return (
               <li key={i.key}>
                 <button type="button" role="checkbox" aria-checked={s.done} onClick={() => toggle(l, i.key, !s.done)}
-                  className={cx("flex min-h-14 w-full items-center gap-3 rounded-[12px] border-[1.5px] px-3.5 text-left text-[16.5px] font-semibold transition-colors", s.done ? "border-[#B9D8BF] bg-ok-soft" : "border-line bg-card hover:bg-soft")}>
+                  className={cx("flex min-h-14 w-full items-center gap-3 rounded-[12px] border-[1.5px] px-3.5 text-left text-[16.5px] font-semibold transition-colors", s.done ? "border-ok-line bg-ok-soft" : "border-line bg-card hover:bg-soft")}>
                   <span aria-hidden="true" className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-[8px] border-2", s.done ? "border-ok bg-ok text-white" : "border-line bg-white")}>{s.done && <Icon name="check" size={18} />}</span>
                   <span className={cx("min-w-0 flex-1 long-text", s.done && "text-muted line-through")}>{i.label}</span>
                 </button>
@@ -158,7 +158,7 @@ function PerHorse({ list, item, state, horses, dayTicks, barn, onNote }: { list:
     if (r.ok) { setWrong(null); setWords(""); setPhoto(false); }
   });
   return (
-    <li className={cx("rounded-[12px] border-[1.5px]", state.done ? "border-[#B9D8BF] bg-ok-soft" : "border-line bg-card")}>
+    <li className={cx("rounded-[12px] border-[1.5px]", state.done ? "border-ok-line bg-ok-soft" : "border-line bg-card")}>
       <button type="button" aria-expanded={open} onClick={() => setOpen(!open)} className="flex min-h-14 w-full items-center gap-3 px-3.5 text-left text-[16.5px] font-semibold">
         <span aria-hidden="true" className={cx("grid h-7 w-7 shrink-0 place-items-center rounded-[8px] border-2", state.done ? "border-ok bg-ok text-white" : "border-line bg-white")}>{state.done && <Icon name="check" size={18} />}</span>
         <span className="min-w-0 flex-1 long-text">{item.label}<span className="block text-[14.5px] font-normal text-muted">Tick each horse: {state.ticked} of {state.of} done{state.problems.length ? `, ${state.problems.length} with a problem` : ""}</span></span>
@@ -169,7 +169,7 @@ function PerHorse({ list, item, state, horses, dayTicks, barn, onNote }: { list:
           {horses.map((h) => {
             const t = tickOf(h);
             return (
-              <li key={h.id} className="grid gap-2 rounded-[10px] border border-line bg-white p-2.5">
+              <li key={h.id} className="grid gap-2 rounded-[10px] border border-line bg-card p-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 font-semibold long-text">{h.name}</span>
                   {t ? (

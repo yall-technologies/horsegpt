@@ -73,7 +73,7 @@ export function HostForm({ listings, times, tzLabel }: { listings: MyListing[]; 
         </label>
       </section>
 
-      {state && !state.ok && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{state.message}</p>}
+      {state && !state.ok && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{state.message}</p>}
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="primary" disabled={pending} aria-busy={pending}>{pending ? "Publishing…" : `Publish sale${picked.length ? ` with ${picked.length} ${picked.length === 1 ? "lot" : "lots"}` : ""}`}</Button>
       </div>

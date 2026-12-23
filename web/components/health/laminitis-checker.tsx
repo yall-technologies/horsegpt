@@ -12,10 +12,10 @@ import { DISCLAIMER, OBEL, RISKS, SIGNS, laminitisCheck, type Item, type Level }
 
 import { need } from "@core/data/need";
 const TONE: Record<Level, { box: string; badge: "ok" | "warn" | "danger" | "teal"; word: string }> = {
-  low: { box: "border-[#B9D8BF] bg-ok-soft", badge: "ok", word: "Low" },
+  low: { box: "border-ok-line bg-ok-soft", badge: "ok", word: "Low" },
   watch: { box: "border-gold-line bg-gold-soft", badge: "warn", word: "Watch" },
   high: { box: "border-gold-line bg-gold-soft", badge: "warn", word: "Call today" },
-  now: { box: "border-[#E7B8B1] bg-error-soft", badge: "danger", word: "Call now" },
+  now: { box: "border-error-line bg-error-soft", badge: "danger", word: "Call now" },
 };
 
 function Group({ title, hint, items, on, toggle }: { title: string; hint: string; items: Item[]; on: Set<string>; toggle: (id: string) => void }) {

@@ -6,11 +6,11 @@ import { InviteList } from "./invite-list";
 import { InviteMaker } from "./invite-maker";
 
 /** The "Invite someone" screen (route: /invite). */
-export async function InvitePage() {
+export async function InvitePage({ nested = false }: { nested?: boolean }) {
   const p = await loadInvitePage();
   return (
     <div className="mx-auto grid max-w-[880px] gap-8">
-      <PageHeader title="Invite someone" sub={`HorseGPT is invite-only. Each link is for one ${p.phoneOn ? "cell number or email" : "email"} and works once. Riders under 18 can join too.`} />
+      {nested ? <h2 className="text-[20px]">Invite one person</h2> : <PageHeader title="Invite someone" sub={`Each link is for one ${p.phoneOn ? "cell number or email" : "email"} and works once.`} />}
       <InviteMaker phoneOn={p.phoneOn} />
       <InviteCounts counts={p.counts} />
       <InviteList invites={p.invites} failed={p.invitesFailed} phoneOn={p.phoneOn} />

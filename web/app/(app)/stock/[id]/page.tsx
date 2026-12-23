@@ -46,7 +46,7 @@ export default async function StockPage({ params, searchParams }: { params: Prom
       <PageHeader title={`Tag ${s.tag}`}
         sub={[labelOf(STOCK_SEXES, s.sex) ?? kindText(s.kind, s.kind_other), s.color, labelOf(STOCK_USES, s.use_for), ageText(s.born_on, today), s.weight_lb ? `${s.weight_lb} lb` : null].filter(Boolean).join(" · ")}
         action={<span className="flex gap-2">{s.status !== "active" && <Badge>{labelOf(STOCK_STATUSES, s.status)}{s.status_on ? ` ${longDate(s.status_on)}` : ""}</Badge>}{s.for_sale && <Badge tone="gold">For sale</Badge>}</span>} />
-      {sp.added && <p role="status" className="mb-4 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Added. Log its runs below.</p>}
+      {sp.added && <p role="status" className="mb-4 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2">Added. Log its runs below.</p>}
       {r.state === "error" && <div className="mb-4"><ErrorState title="Some of its records didn't load." body="Reload the page to try again." /></div>}
       <Tabs label="Animal" current={tab} items={[
         { key: "use", label: "Use and rest", href: base },
@@ -64,7 +64,7 @@ export default async function StockPage({ params, searchParams }: { params: Prom
           {warn.length > 0 && (
             <div role="status"><ul className="grid gap-2">
               {warn.map((w) => (
-                <li key={w.text} className={`flex items-start gap-2 rounded-[12px] border px-3 py-2 font-semibold ${w.level === "near" ? "border-gold-line bg-gold-soft text-gold-ink" : "border-[#E7B8B1] bg-error-soft text-error"}`}>
+                <li key={w.text} className={`flex items-start gap-2 rounded-[12px] border px-3 py-2 font-semibold ${w.level === "near" ? "border-gold-line bg-gold-soft text-gold-ink" : "border-error-line bg-error-soft text-error"}`}>
                   <Icon name="alert" className="mt-0.5 shrink-0" />{w.text}
                 </li>
               ))}

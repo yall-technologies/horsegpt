@@ -51,7 +51,7 @@ export function RationForm({ horses, unit }: { horses: Horse[]; unit: WeightUnit
       {weight.trim() === "" ? (
         <p className="rounded-[16px] border border-line bg-side p-4 text-muted">Enter the horse&apos;s weight to see the daily ranges.</p>
       ) : r && !r.ok ? (
-        <p role="alert" className="flex items-start gap-2 rounded-[16px] border border-[#E7B8B1] bg-error-soft p-4"><Icon name="alert" className="mt-0.5 text-error" />{r.error}</p>
+        <p role="alert" className="flex items-start gap-2 rounded-[16px] border border-error-line bg-error-soft p-4"><Icon name="alert" className="mt-0.5 text-error" />{r.error}</p>
       ) : r && r.ok && (
         <section aria-label="Daily ranges" className="grid gap-4 rounded-[16px] border border-line bg-card p-4 md:p-6">
           <h2>Daily ranges</h2>

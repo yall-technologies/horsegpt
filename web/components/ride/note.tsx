@@ -4,7 +4,7 @@ import { cx } from "@core/ui/cx";
 export function SentNote({ result }: { result: { ok: boolean; message: string } | null }) {
   return (
     <p role="status" aria-live="assertive" className={cx(!result && "sr-only",
-      result && (result.ok ? "rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2" : "rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2"))}>
+      result && (result.ok ? "rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2" : "rounded-[12px] border border-error-line bg-error-soft px-3 py-2"))}>
       {result ? <><span className="font-semibold">{result.ok ? "Sent. " : "Not sent. "}</span>{result.message}</> : ""}
     </p>
   );

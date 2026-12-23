@@ -20,20 +20,22 @@ export function WalletGateActions({ canRelease, isAdmin, ownerId }: { canRelease
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ tx_id: txId, reason: "admin ledger reverse" }),
     });
-    setNote(res.ok ? "Ledger reversed." : "Ledger reverse failed.");
+    setNote(res.ok ? "Reversed." : "That didn't reverse.");
   }
   return (
     <div className="mt-4 grid gap-2">
-      <label className="grid gap-1 text-[15px]">Payout id
-        <input className="input min-h-12" value={payoutId} onChange={(e) => setPayoutId(e.target.value)} />
-      </label>
+      {isAdmin ? (
+        <label className="grid gap-1 text-[15px]">Payout number
+          <input className="input min-h-12" value={payoutId} onChange={(e) => setPayoutId(e.target.value)} />
+        </label>
+      ) : null}
       <Button type="button" disabled={!canRelease} onClick={() => void release()}>Release payout</Button>
       {isAdmin ? (
         <>
-          <label className="grid gap-1 text-[15px]">Ledger tx id
+          <label className="grid gap-1 text-[15px]">Transaction number
             <input className="input min-h-12" value={txId} onChange={(e) => setTxId(e.target.value)} />
           </label>
-          <Button type="button" variant="danger" onClick={() => void reverse()}>Reverse ledger</Button>
+          <Button type="button" variant="danger" onClick={() => void reverse()}>Reverse it</Button>
         </>
       ) : null}
       {note ? <p className="text-muted">{note}</p> : null}

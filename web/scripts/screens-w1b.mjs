@@ -21,8 +21,9 @@ const sendCode = async (p, number = "512 555 0123") => {
   await p.getByRole("button", { name: "Text me a code" }).click();
 };
 const openSheet = async (p, size) => {
-  if (size === "phone") await p.getByRole("button", { name: "Send feedback" }).click();
-  else { await p.getByRole("button", { name: "Account menu" }).click(); await p.getByRole("menuitem", { name: "Send feedback" }).click(); }
+  if (size === "phone") await p.getByRole("button", { name: "Open menu" }).click();
+  await p.getByRole("button", { name: "Account menu" }).click();
+  await p.getByRole("menuitem", { name: "Send feedback" }).click();
   await p.getByRole("dialog", { name: "Send feedback" }).waitFor();
 };
 const SCREENS = [

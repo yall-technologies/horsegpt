@@ -12,8 +12,8 @@ import { need } from "@core/data/need";
 function Said({ r }: { r: Done }) {
   return (
     <p role="status" aria-live="polite" className={cx(!r && "sr-only", r && (r.ok
-      ? "flex items-start gap-2 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2 text-[15px] font-semibold"
-      : "rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 text-[15px] font-semibold"))}>
+      ? "flex items-start gap-2 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2 text-[15px] font-semibold"
+      : "rounded-[12px] border border-error-line bg-error-soft px-3 py-2 text-[15px] font-semibold"))}>
       {r?.ok && <Icon name="check" className="mt-0.5 shrink-0 text-ok" />}{r?.message ?? ""}
     </p>
   );
@@ -142,11 +142,11 @@ export function ReplyForm({ id }: { id: string }) {
 
 export function Collapse({ summary, children }: { summary: ReactNode; children: ReactNode }) {
   return (
-    <details className="group rounded-[12px] border border-line bg-card">
-      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-3 font-semibold">
+    <details className="group rounded-[16px] bg-card">
+      <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2 px-4 text-[15px] font-semibold [&::-webkit-details-marker]:hidden">
         {summary}<Icon name="chevronDown" className="ml-auto transition-transform group-open:rotate-180" />
       </summary>
-      <div className="border-t border-line p-3">{children}</div>
+      <div className="px-4 pb-4">{children}</div>
     </details>
   );
 }

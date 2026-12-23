@@ -33,7 +33,7 @@ export function EventForm({ action, submit, variant = "primary", size = "md", hi
       </Button>
       {result && (
         <p role={result.ok ? "status" : "alert"} className={cx("flex items-start gap-2 rounded-[12px] border px-3 py-2 text-[15.5px] font-semibold",
-          result.ok ? "border-[#B9D8BF] bg-ok-soft" : "border-[#E7B8B1] bg-error-soft", inline && "basis-full")}>
+          result.ok ? "border-ok-line bg-ok-soft" : "border-error-line bg-error-soft", inline && "basis-full")}>
           <Icon name={result.ok ? "check" : "alert"} className={cx("mt-0.5 shrink-0", result.ok ? "text-ok" : "text-error")} />{result.message}
         </p>
       )}

@@ -57,7 +57,7 @@ async function readPendingJobs(): Promise<OutboxJob[]> {
 }
 
 export function OutboxBoard() {
-  const [note, setNote] = useState("Outbox idle");
+  const [note, setNote] = useState("");
   const [vocabStatus, setVocabStatus] = useState("");
   const [feedNote, setFeedNote] = useState("");
   const [lang, setLang] = useState<"en" | "es">("en");
@@ -157,10 +157,11 @@ export function OutboxBoard() {
   return (
     <div className="grid gap-3">
       <Card>
-        <p>{lang === "es" ? "Tablero de alimento" : "Feed board"}</p>
+        <h2 className="text-[18px]">{lang === "es" ? "Alimento" : "Log feed"}</h2>
         <div className="mt-2 grid gap-2">
           <input
-            className="input min-h-12"
+            className="input"
+            aria-label={lang === "es" ? "Nota de alimento" : "Feed note"}
             value={feedNote}
             onChange={(e) => setFeedNote(e.target.value)}
             placeholder={lang === "es" ? "Ej. 2 medidas de grano, heno AM" : "e.g. 2 scoops grain, AM hay"}
@@ -173,7 +174,7 @@ export function OutboxBoard() {
             </Button>
           </div>
         </div>
-        <p role="status">{note}</p>
+        {note ? <p role="status" className="mt-2 text-[15px] text-muted">{note}</p> : null}
       </Card>
       <Card>
         <form
@@ -183,17 +184,15 @@ export function OutboxBoard() {
           }}
           className="grid gap-2"
         >
-          <p>{lang === "es" ? "Escribe alimento, raza, disciplina o meta con tus palabras. BarnBoss lo pasa a la lista del establo." : "Type a feed, breed, discipline or goal in your own words. BarnBoss maps it to the barn list."}</p>
-          <select className="input min-h-12" name="kind" defaultValue="feed" required>
+          <h2 className="text-[18px]">{lang === "es" ? "Tus palabras del establo" : "Your barn words"}</h2>
+          <select className="input" aria-label={lang === "es" ? "Tipo" : "Kind"} name="kind" defaultValue="feed" required>
             <option value="feed">{lang === "es" ? "Alimento" : "Feed"}</option>
             <option value="breed">{lang === "es" ? "Raza" : "Breed"}</option>
             <option value="discipline">{lang === "es" ? "Disciplina" : "Discipline"}</option>
             <option value="goal">{lang === "es" ? "Meta" : "Goal"}</option>
           </select>
-          <input className="input min-h-12" name="raw" required />
-          <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">
-            {lang === "es" ? "Guardar" : "Save words"}
-          </button>
+          <input className="input" name="raw" aria-label={lang === "es" ? "Palabra" : "Word"} placeholder={lang === "es" ? "Como lo dices tú" : "How you say it"} required />
+          <Button type="submit" variant="primary">{lang === "es" ? "Guardar" : "Save word"}</Button>
           {vocabStatus ? <p role="status">{vocabStatus}</p> : null}
         </form>
       </Card>

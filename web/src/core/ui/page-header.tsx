@@ -1,15 +1,15 @@
 import type { ReactNode } from "react";
 
-// Page title block: big title, one line of context, and the page's one main action on the right.
+// Page title block: big title with the page's one main action beside it, and at most one line of context.
 export function PageHeader({ title, sub, action, children }: { title: string; sub?: ReactNode; action?: ReactNode; children?: ReactNode }) {
   return (
-    <div className="mb-5 mt-1 flex flex-wrap items-end gap-4">
-      <div className="min-w-0 flex-1 basis-64">
-        <h1>{title}</h1>
-        {sub && <div className="mt-1 text-[15px] text-muted md:text-base">{sub}</div>}
-        {children}
+    <div className="mb-3 mt-1">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <h1 className="min-w-0 flex-1 basis-36 long-text">{title}</h1>
+        {action && <div className="shrink-0">{action}</div>}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {sub && <div className="mt-1 text-[15px] text-muted">{sub}</div>}
+      {children}
     </div>
   );
 }

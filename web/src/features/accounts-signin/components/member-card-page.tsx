@@ -24,7 +24,7 @@ export async function MemberCardPage() {
         <p className="text-[14px] font-semibold uppercase tracking-wide text-teal-dark">HorseGPT member</p>
         <p className="text-[26px] font-bold leading-tight">{name}</p>
         <p className="num text-[18px]">Member no. {me.memberNo}</p>
-        <p className="text-muted">@{me.handle}</p>
+        {me.handle ? <p className="text-muted">@{me.handle}</p> : null}
         <QrCode text={url} label={`QR code for ${name}'s member page`} size={220} />
         <p className="text-[14px] text-muted">Valid while your account is active. Only signed-in members can open the page it links to.</p>
       </section>

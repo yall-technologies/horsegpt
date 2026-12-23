@@ -13,11 +13,11 @@ export function ResolveForm({ dispute, proposed, action }: { dispute: string; pr
       <input type="hidden" name="dispute" value={dispute} />
       <label className="grid gap-1">
         <span className="font-semibold">Corrected value</span>
-        <input name="value" defaultValue={proposed ?? ""} maxLength={1000} className="min-h-12 rounded-[10px] border border-line bg-card px-3" />
+        <input name="value" defaultValue={proposed ?? ""} maxLength={1000} className="input" />
       </label>
       <label className="grid gap-1">
         <span className="font-semibold">Note <span className="font-normal text-muted">(shown with the fact)</span></span>
-        <input name="note" maxLength={1000} className="min-h-12 rounded-[10px] border border-line bg-card px-3" />
+        <input name="note" maxLength={1000} className="input" />
       </label>
       {result && !result.ok && <p role="alert" className="font-semibold text-error">{result.message}</p>}
       <div className="flex flex-wrap gap-2">

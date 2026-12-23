@@ -15,7 +15,7 @@ export function LiveSection({ page, tz, follow, classById }: { page: EventPage; 
   return (
     <Section id="live" title="Live" sub={e.status === "live" ? "Updates every 30 seconds while the show runs." : "Draws and results posted by the show office."}>
       {e.arena_status && (
-        <p role="status" className="flex items-center gap-2 rounded-[12px] border border-[#BFDDD8] bg-teal-soft px-4 py-3 font-semibold">
+        <p role="status" className="flex items-center gap-2 rounded-[12px] border border-teal-line bg-teal-soft px-4 py-3 font-semibold">
           <Icon name="flag" className="text-teal" />Arena: {ARENA_STATUS[e.arena_status] ?? e.arena_status}{e.arena_note ? `. ${e.arena_note}` : ""}
           {e.arena_status_at && <span className="ml-auto text-[14px] font-normal text-muted">as of {clock(e.arena_status_at, tz)}</span>}
         </p>
