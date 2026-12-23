@@ -38,6 +38,20 @@ test("search every horse and person, open a horse and follow pedigree, people an
   await checkA11y(page, "person page");
 });
 
+test("horse pages link to the real stallion, sire and person pages", async ({ page }) => {
+  await signUpMember(page, "ent-links");
+  const sire = encodeURIComponent("SAMPLE RUSTY DRIFTER");
+  await page.goto("/horse/c0ffee000002");
+  await expect(page.getByRole("link", { name: /Stallion page: programs and fees/ })).toHaveAttribute("href", `/stallions/${sire}`);
+  await expect(page.getByRole("link", { name: /Offspring results/ })).toHaveAttribute("href", `/sires/${sire}`);
+  await page.goto("/h/c0ffee000002?tab=about");
+  await expect(page.getByRole("link", { name: "Programs and fees" })).toHaveAttribute("href", `/stallions/${sire}`);
+  await page.goto("/h/c0ffee000001?tab=connections");
+  await page.getByRole("link", { name: "TESSA QUILLAN" }).first().click();
+  await expect(page).toHaveURL(/\/person\/c0ffee000010$/);
+  await expect(page.getByRole("heading", { level: 1, name: "TESSA QUILLAN" })).toBeVisible();
+});
+
 test("Find results also shows horse and people pages; empty state when not installed", async ({ page }) => {
   await signUpMember(page, "ent-missing");
   await page.goto("/results/find?q=sample q");
