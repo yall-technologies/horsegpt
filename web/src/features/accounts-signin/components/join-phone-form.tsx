@@ -10,7 +10,7 @@ import { Button } from "@core/ui";
 import { AGE_GROUPS } from "@features/trust-safety";
 import { TurnstileField } from "./turnstile-field";
 
-// Invite sign-up with a cell number (PHONE_SIGNIN=1). The number is the account's ID: one account per number.
+// Invite sign-up with a cell number (Admin switch phone_signin). The number is the account's ID: one account per number.
 // Email is optional. Riders under 18 are welcome; under 13, a parent sets the account up.
 export function JoinPhoneForm({ code, phoneHint, countries, siteKey = "" }: { code: string; phoneHint: string | null; countries: readonly Country[]; siteKey?: string }) {
   const [s, send, pending] = useActionState<PhoneState, FormData>(sendJoinCode, {});

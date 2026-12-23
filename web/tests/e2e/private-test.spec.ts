@@ -1,11 +1,11 @@
 import { expect, test } from "@playwright/test";
 import { checkA11y } from "./helpers";
 
-// Private-test screens: phone sign-in (PHONE_SIGNIN=1) and the Send feedback sheet (FEEDBACK_BUTTON=1 or TESTER_MODE=1).
+// Private-test screens: phone sign-in (Admin switch phone_signin) and the Send feedback sheet (FEEDBACK_BUTTON=1 or TESTER_MODE=1).
 // Runs against the dev mocks, not the local Supabase stack (it has no text-message provider):
 //   node scripts/mock-supabase.mjs & UPSTREAM=http://localhost:4011 node scripts/mock-w1b.mjs &
 //   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4013 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock npm run build
-//   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4013 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock PHONE_SIGNIN=1 FEEDBACK_BUTTON=1 npm run start &
+//   NEXT_PUBLIC_SUPABASE_URL=http://localhost:4013 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=mock FEEDBACK_BUTTON=1 npm run start &
 //   MOCK_W1B=http://localhost:4013 npx playwright test private-test --project=laptop
 const MOCK = process.env.MOCK_W1B;
 if (process.env.CHROME) test.use({ launchOptions: { executablePath: process.env.CHROME } });

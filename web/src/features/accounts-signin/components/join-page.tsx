@@ -35,7 +35,7 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
     preview.phoneHint = await smartLinkHint(safe, safe, "phone");
     preview.emailHint = await smartLinkHint(safe, safe, "email");
   }
-  // PHONE_SIGNIN=1: a cell number is the main ID. An invite sent to an email still opens the email form.
+  // Admin switch phone_signin on: a cell number is the main ID. An invite sent to an email still opens the email form.
   const phoneOn = await phoneSignInOn();
   const siteKey = turnstileSiteKey();
   const phone = phoneOn && method !== "email" && !preview.emailHint;
