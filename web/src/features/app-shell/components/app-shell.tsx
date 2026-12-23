@@ -81,7 +81,7 @@ export function AppShell({
 
   return (
     <ShellContext.Provider value={ctx}>
-      <div className="flex h-[var(--app-h,100dvh)] overflow-hidden bg-main">
+      <div className="relative flex h-[var(--app-h,100dvh)] overflow-hidden bg-main">
         {!collapsed && (
           <aside aria-label={t("shell.sidebar")} className="hidden w-[288px] shrink-0 border-r border-line md:block">
             <Sidebar me={me} chats={chats} />

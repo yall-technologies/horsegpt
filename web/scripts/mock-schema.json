@@ -59,7 +59,8 @@
    "created_at",
    "remind_at",
    "reminded_at",
-   "done_at"
+   "done_at",
+   "row_uuid"
   ],
   "admin_alerts": [
    "id",
@@ -85,7 +86,8 @@
    "role",
    "refund_limit_cents",
    "granted_by",
-   "granted_at"
+   "granted_at",
+   "row_uuid"
   ],
   "affiliate_downline": [
    "id",
@@ -227,7 +229,8 @@
   "ai_preset_models": [
    "preset_slug",
    "model_id",
-   "priority"
+   "priority",
+   "row_uuid"
   ],
   "ai_presets": [
    "slug",
@@ -364,7 +367,8 @@
    "source_ref",
    "created_by",
    "created_at",
-   "trust_level"
+   "trust_level",
+   "row_uuid"
   ],
   "animal_photos": [
    "id",
@@ -530,7 +534,8 @@
    "passed",
    "model",
    "ms",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "answer_test_runs": [
    "id",
@@ -591,7 +596,8 @@
    "suggestion_id",
    "voter_id",
    "value",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "area_suggestions": [
    "id",
@@ -704,7 +710,8 @@
    "added_by",
    "started_on",
    "ended_on",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "barn_members": [
    "id",
@@ -858,12 +865,14 @@
    "subscription_id",
    "kind",
    "due_at",
-   "sent_at"
+   "sent_at",
+   "row_uuid"
   ],
   "blocks": [
    "blocker",
    "blocked",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "bloodline_watches": [
    "id",
@@ -1034,7 +1043,8 @@
   "calendar_event_animals": [
    "event_id",
    "animal_id",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "calendar_events": [
    "id",
@@ -1143,7 +1153,8 @@
    "email",
    "text_msg",
    "default_before_minutes",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "care_notifications": [
    "id",
@@ -1224,7 +1235,8 @@
   ],
   "chat_stops": [
    "conversation_id",
-   "requested_at"
+   "requested_at",
+   "row_uuid"
   ],
   "checklist_ticks": [
    "id",
@@ -1360,7 +1372,8 @@
   "contact_optouts": [
    "user_id",
    "all_businesses",
-   "opted_out_at"
+   "opted_out_at",
+   "row_uuid"
   ],
   "corral_groups": [
    "id",
@@ -1611,7 +1624,8 @@
    "owner_id",
    "delegate_id",
    "scope",
-   "granted_at"
+   "granted_at",
+   "row_uuid"
   ],
   "directory_claim_invites": [
    "id",
@@ -1751,7 +1765,8 @@
    "user_id",
    "status",
    "guests",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "event_sanctions": [
    "id",
@@ -1767,7 +1782,8 @@
   "event_saves": [
    "event_id",
    "user_id",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "event_schedule": [
    "id",
@@ -1793,7 +1809,8 @@
    "user_id",
    "role",
    "added_by",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "event_streams": [
    "id",
@@ -1854,7 +1871,8 @@
    "gates",
    "getting_there",
    "accessibility",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "events": [
    "id",
@@ -1895,7 +1913,8 @@
   "expense_splits": [
    "expense_id",
    "animal_id",
-   "amount_cents"
+   "amount_cents",
+   "row_uuid"
   ],
   "expenses": [
    "id",
@@ -1981,7 +2000,8 @@
    "voter",
    "vote",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "facts": [
    "id",
@@ -2011,7 +2031,8 @@
    "class_id",
    "score",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "fantasy_picks": [
    "id",
@@ -2134,7 +2155,8 @@
    "user_id",
    "field",
    "audience",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "field_values": [
    "id",
@@ -2276,7 +2298,8 @@
    "request_note",
    "chat_read_at",
    "created_at",
-   "joined_at"
+   "joined_at",
+   "row_uuid"
   ],
   "group_posts": [
    "id",
@@ -2423,7 +2446,8 @@
    "group_key",
    "audience",
    "set_by",
-   "set_at"
+   "set_at",
+   "row_uuid"
   ],
   "horse_limits": [
    "animal_id",
@@ -2434,7 +2458,8 @@
    "max_minutes_week",
    "note",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "horse_links": [
    "id",
@@ -2485,7 +2510,8 @@
    "created_at",
    "expires_at",
    "revoked_at",
-   "health_areas"
+   "health_areas",
+   "row_uuid"
   ],
   "horse_uses": [
    "id",
@@ -2589,7 +2615,8 @@
    "opens",
    "invites_made",
    "disabled_at",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "invite_waitlist": [
    "id",
@@ -2613,7 +2640,8 @@
    "invited_by",
    "member_no",
    "closed_at",
-   "deleted_at"
+   "deleted_at",
+   "row_uuid"
   ],
   "invoice_lines": [
    "id",
@@ -2650,7 +2678,8 @@
   "job_contacts": [
    "job_id",
    "user_id",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "job_posts": [
    "id",
@@ -2678,7 +2707,8 @@
    "reporter",
    "reason",
    "note",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "kill_switch_stepup": [
    "id",
@@ -2769,7 +2799,8 @@
    "fact_id",
    "source_id",
    "quote",
-   "first_seen_at"
+   "first_seen_at",
+   "row_uuid"
   ],
   "known_facts": [
    "id",
@@ -3177,7 +3208,8 @@
    "monthly_cents",
    "blurb",
    "active",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "learn_lessons": [
    "id",
@@ -3235,14 +3267,16 @@
    "access",
    "price_cents",
    "currency",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "learn_progress": [
    "user_id",
    "lesson_id",
    "course_id",
    "opened_at",
-   "done_at"
+   "done_at",
+   "row_uuid"
   ],
   "learn_purchases": [
    "id",
@@ -3380,7 +3414,8 @@
   "listing_saves": [
    "user_id",
    "listing_id",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "listings": [
    "id",
@@ -3483,7 +3518,8 @@
    "chooser",
    "target",
    "choice",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "meet_profiles": [
    "user_id",
@@ -3495,7 +3531,8 @@
    "created_at",
    "updated_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "row_uuid"
   ],
   "member_match_suggestions": [
    "id",
@@ -3519,7 +3556,8 @@
    "updated_at",
    "recurring_bills",
    "budgets",
-   "first_aid_kit"
+   "first_aid_kit",
+   "row_uuid"
   ],
   "memberships": [
    "id",
@@ -3536,13 +3574,15 @@
    "muter",
    "target_kind",
    "target_id",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "news_follows": [
    "user_id",
    "kind",
    "target",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "news_items": [
    "id",
@@ -3579,7 +3619,8 @@
    "category",
    "in_app",
    "email",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "notifications": [
    "id",
@@ -3656,7 +3697,8 @@
    "role",
    "status",
    "added_by",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "outbound_events": [
    "id",
@@ -3704,7 +3746,8 @@
    "joint_no_split",
    "must_sign",
    "decision",
-   "decided_at"
+   "decided_at",
+   "row_uuid"
   ],
   "ownership_changes": [
    "id",
@@ -3893,7 +3936,8 @@
    "reason",
    "granted_by",
    "granted_at",
-   "expires_at"
+   "expires_at",
+   "row_uuid"
   ],
   "plan_limits": [
    "plan_code",
@@ -3985,12 +4029,14 @@
    "post_id",
    "user_id",
    "kind",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "post_tags": [
    "post_id",
    "tag_kind",
-   "tag_id"
+   "tag_id",
+   "row_uuid"
   ],
   "posts": [
    "id",
@@ -4188,7 +4234,8 @@
    "animal_id",
    "is_primary",
    "created_by",
-   "created_at"
+   "created_at",
+   "row_uuid"
   ],
   "providers": [
    "id",
@@ -4304,7 +4351,8 @@
    "name",
    "expense_note",
    "updated_by",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "ranchsky_notes": [
    "id",
@@ -4359,7 +4407,8 @@
    "withdrawn",
    "votes",
    "appeal_banned_until",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "record_types": [
    "code",
@@ -4375,7 +4424,8 @@
    "note",
    "weight",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "refresh_rules": [
    "refresh_class",
@@ -4959,7 +5009,8 @@
    "answer",
    "skipped",
    "session_id",
-   "answered_at"
+   "answered_at",
+   "row_uuid"
   ],
   "setup_lists": [
    "name",
@@ -4974,7 +5025,8 @@
    "estimated_total",
    "started_at",
    "updated_at",
-   "finished_at"
+   "finished_at",
+   "row_uuid"
   ],
   "setup_questions": [
    "id",
@@ -5221,7 +5273,8 @@
    "season",
    "incentives",
    "accepting_bookings",
-   "updated_at"
+   "updated_at",
+   "row_uuid"
   ],
   "stallion_semen_log": [
    "id",
@@ -6794,6 +6847,28 @@
     ]
    }
   ],
+  "admin_find_nodes": [
+   {
+    "args": [
+     "p_query",
+     "p_limit"
+    ],
+    "required": [
+     "p_query",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "thing_uuid",
+     "entity_type",
+     "kind",
+     "label",
+     "home_table",
+     "claim_status"
+    ]
+   }
+  ],
   "admin_hide_event": [
    {
     "args": [
@@ -6873,6 +6948,30 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "admin_node_links": [
+   {
+    "args": [
+     "p_node",
+     "p_limit"
+    ],
+    "required": [
+     "p_node",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "edge_uuid",
+     "relation",
+     "other_uuid",
+     "other_label",
+     "other_kind",
+     "other_table",
+     "active",
+     "since"
+    ]
    }
   ],
   "admin_plan_counts": [

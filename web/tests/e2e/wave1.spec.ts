@@ -128,7 +128,7 @@ test("members invite by email; admin sees all invites and downloads them", async
   await page.goto("/invite");
   await checkA11y(page, "invite");
   const friend = uniqueEmail("friend");
-  await page.getByLabel("Their email").fill(friend);
+  await page.getByLabel("Their cell number or email").fill(friend);
   await page.getByRole("button", { name: "Make invite link" }).click();
   await expect(page.getByText(`Invite link for ${friend} is ready.`)).toBeVisible();
   const link = await page.getByTestId("invite-link").innerText();
