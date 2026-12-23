@@ -59,7 +59,7 @@ export function FeedBoard({ rows, hasPlans, info }: { rows: BoardRow[]; hasPlans
               {list.map((r) => (
                 <li key={r.planId}>
                   <button type="button" role="checkbox" aria-checked={r.ticked} aria-label={`${r.name}, ${TIME_LABEL[t]}`} onClick={() => toggle(r, !r.ticked)}
-                    className={cx("flex min-h-16 w-full items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-2 text-left transition-colors", r.ticked ? "border-ok-line bg-ok-soft" : info?.late.includes(r.planId) ? "border-error-line bg-error-soft hover:bg-[#F8E1DF]" : "border-line bg-card hover:bg-soft")}>
+                    className={cx("flex min-h-16 w-full items-center gap-3 rounded-[14px] border-[1.5px] px-3.5 py-2 text-left transition-colors", r.ticked ? "border-ok-line bg-ok-soft" : info?.late.includes(r.planId) ? "border-error-line bg-error-soft" : "border-line bg-card hover:bg-soft")}>
                     <span aria-hidden="true" className={cx("grid h-8 w-8 shrink-0 place-items-center rounded-[9px] border-2", r.ticked ? "border-ok bg-ok text-white" : "border-line bg-white")}>{r.ticked && <Icon name="check" size={20} />}</span>
                     <span className="min-w-0 flex-1">
                       <span className={cx("block text-[17px] font-semibold long-text", r.ticked && "text-muted")}>{r.name}</span>

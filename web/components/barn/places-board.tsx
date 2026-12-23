@@ -110,7 +110,7 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
         <h2 id="h-turnout" className="mb-2.5">Turnout groups</h2>
         {turnout.length > 0 && <div className="mb-3"><TurnoutTimeline groups={turnout} placeName={placeName} today={dow} /></div>}
         {conflicts.length > 0 && (
-          <div role="status" aria-label="Turnout warnings" className="mb-3 grid gap-1 rounded-[16px] border-[1.5px] border-[#E3C98A] bg-gold-soft p-4">
+          <div role="status" aria-label="Turnout warnings" className="mb-3 grid gap-1 rounded-[16px] border-[1.5px] border-gold-line bg-gold-soft p-4">
             <h3 className="flex items-center gap-2 text-[17px]"><Icon name="alert" size={20} />{conflicts.length} {conflicts.length === 1 ? "thing" : "things"} to check before turnout</h3>
             <ul className="list-disc pl-6 text-[15.5px]">{conflicts.map((c, i) => <li key={i} className="long-text">{c.text}</li>)}</ul>
           </div>

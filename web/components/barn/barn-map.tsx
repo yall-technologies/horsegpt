@@ -8,7 +8,7 @@ import { MAP_MAX, autoLayout, barSpan, clampRect, groupsOn, type Group, type Pla
 import { DAY_NAMES } from "@/lib/barn-shared";
 
 const hm = (t: string | null) => { if (!t) return ""; const [h = 0, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
-const KIND_TONE: Record<string, string> = { stall: "bg-[#EFE8D8] border-[#C9BB98]", paddock: "bg-[#E4EFD9] border-[#A9C98F]", pasture: "bg-[#DCEBD0] border-[#8FBF73]", arena: "bg-[#F1E3CF] border-[#D3B07F]", round_pen: "bg-[#F1E3CF] border-[#D3B07F]", wash_rack: "bg-[#DDEAF1] border-[#9CC1D6]", other: "bg-soft border-line" };
+const KIND_TONE: Record<string, string> = { stall: "bg-soft border-line-strong", paddock: "bg-ok-soft border-ok-line", pasture: "bg-teal-soft border-teal-line", arena: "bg-gold-soft border-gold-line", round_pen: "bg-gold-soft border-gold-line", wash_rack: "bg-info-soft border-info-line", other: "bg-soft border-line" };
 
 /** The barn map: places as boxes. Drag one on a laptop (or move with the arrow keys) and the spot is saved. Phones use the list below. */
 export function BarnMap({ places, here, onNote }: { places: PlaceGeo[]; here: Record<string, string[]>; onNote: (r: ActionResult) => void }) {
@@ -42,7 +42,7 @@ export function BarnMap({ places, here, onNote }: { places: PlaceGeo[]; here: Re
   };
   return (
     <div className="grid gap-2">
-      <div ref={box} data-testid="barn-map" role="group" aria-label="Barn map" className="relative aspect-[16/9] w-full touch-none overflow-hidden rounded-[16px] border-[1.5px] border-line bg-[#F6F3EA]"
+      <div ref={box} data-testid="barn-map" role="group" aria-label="Barn map" className="relative aspect-[16/9] w-full touch-none overflow-hidden rounded-[16px] border-[1.5px] border-line bg-card"
         style={{ backgroundImage: "linear-gradient(#0000000d 1px, transparent 1px), linear-gradient(90deg, #0000000d 1px, transparent 1px)", backgroundSize: "10% 10%" }}>
         {places.map((p) => {
           const r = rectOf(p.id);

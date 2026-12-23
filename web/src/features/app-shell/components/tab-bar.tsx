@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Icon, type IconName } from "@core/ui/icons";
+import { Icon, navStroke, type IconName } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
 import { isActive } from "../config/nav";
 import { useShell } from "@core/ui/shell-context";
@@ -38,7 +38,7 @@ export function TabBar() {
               className={cx(TAB, on ? "bg-soft text-teal-ink hover:text-teal-ink" : "text-muted hover:text-ink")}>
               {center
                 ? <span className="grid h-7 w-10 place-items-center rounded-full bg-teal text-white"><Icon name={s.icon} size={18} /></span>
-                : <Icon name={s.icon} size={24} strokeWidth={on ? 2.3 : 1.8} />}
+                : <Icon name={s.icon} size={24} strokeWidth={navStroke(on)} />}
               <span>{navLabel(lang, s.label)}</span>
             </Link>
           );

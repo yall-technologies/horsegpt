@@ -169,7 +169,7 @@ function PerHorse({ list, item, state, horses, dayTicks, barn, onNote }: { list:
           {horses.map((h) => {
             const t = tickOf(h);
             return (
-              <li key={h.id} className="grid gap-2 rounded-[10px] border border-line bg-white p-2.5">
+              <li key={h.id} className="grid gap-2 rounded-[10px] border border-line bg-card p-2.5">
                 <div className="flex flex-wrap items-center gap-2">
                   <span className="min-w-0 flex-1 font-semibold long-text">{h.name}</span>
                   {t ? (

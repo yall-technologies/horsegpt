@@ -9,7 +9,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'local run: tsc, eslint, boundaries, client doors, dead ends 354, 960 unit tests pass; the 3 policy-row checks need the CI database'
+      ref: 'local run: tsc, eslint, boundaries, client doors, dead ends 354, bare numbers 0, 965 unit tests pass; mock and contract checks pass on a local Postgres'
   MA-2:
     status: done
     evidence:
@@ -29,19 +29,22 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'local run: tsc, eslint, boundaries, client doors, dead ends 354, 960 unit tests pass; the 3 policy-row checks need the CI database'
+      ref: 'local run: tsc, eslint, boundaries, client doors, dead ends 354, bare numbers 0, 965 unit tests pass; mock and contract checks pass on a local Postgres'
   MA-6:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'local run: tsc, eslint, boundaries, client doors, dead ends 354, 960 unit tests pass; the 3 policy-row checks need the CI database'
+      ref: 'local run: tsc, eslint, boundaries, client doors, dead ends 354, bare numbers 0, 965 unit tests pass; mock and contract checks pass on a local Postgres'
   MA-7:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'local run: tsc, eslint, boundaries, client doors, dead ends 354, 960 unit tests pass; the 3 policy-row checks need the CI database'
+      ref: 'local run: tsc, eslint, boundaries, client doors, dead ends 354, bare numbers 0, 965 unit tests pass; mock and contract checks pass on a local Postgres'
   MA-8:
-    status: missing
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'local run on sample data: 247 member pages opened at phone size in light and dark, 0 axe problems; 24 main pages pictured on phone and laptop'
   MA-9:
     status: missing
   MA-10:

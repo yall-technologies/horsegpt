@@ -18,7 +18,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   return (
     <div className="mx-auto grid max-w-[620px]">
       <PageHeader title="Feed" action={<ButtonLink href="/people" size="sm" icon="invite">Find people</ButtonLink>} />
-      <Link href="/feed/new" aria-label="New post"
+      <Link href="/feed/new" aria-label="New post: What happened at the barn?"
         className="mb-1 flex min-h-14 items-center gap-3 rounded-full bg-card px-4 text-[16px] text-muted no-underline hover:text-ink">
         <span className="min-w-0 flex-1 truncate">What happened at the barn?</span><Icon name="photo" size={22} />
       </Link>
