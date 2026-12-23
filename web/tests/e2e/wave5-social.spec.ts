@@ -61,6 +61,40 @@ test("follow a page: its post shows in your feed with the reason", async ({ page
   await checkA11y(page, "feed-following");
 });
 
+test("Follow on the /u, /p and /e pages is saved, survives a reload, and can be undone", async ({ page }) => {
+  const owner = await seedMember("Followed");
+  const farm = await seedPage(owner.id, "Sample Saved Farm");
+  const eventSlug = `sample-${randomUUID().slice(0, 8)}`;
+  await sql(`insert into horsegpt.producer_applications (user_id, org_name, status, reviewed_at) values ($1, 'Sample Producer', 'approved', now())`, [owner.id]);
+  // Publishing is checked against the signed-in member, so this one statement runs as the owner.
+  const [event] = await sql<{ id: string }>(
+    `with signed_in as materialized (select set_config('request.jwt.claims', json_build_object('sub', $1::uuid, 'role', 'authenticated')::text, true) c)
+     insert into horsegpt.events (owner_id, name, slug, starts_on, status)
+     select $1::uuid, 'Sample Saved Classic', $2, current_date + 5, 'published' from signed_in where c is not null returning id`, [owner.id, eventSlug]);
+  const fan = await me(await signUpMember(page, "savedfan"));
+  const saved = async (kind: string, id: string) =>
+    (await sql(`select 1 from horsegpt.follows where follower = $1 and target_kind = $2 and target_id = $3`, [fan.id, kind, id])).length;
+
+  for (const t of [
+    { path: `/u/${owner.handle}`, kind: "member", id: owner.id },
+    { path: `/p/${farm.slug}`, kind: "profile", id: farm.id },
+    { path: `/e/${eventSlug}`, kind: "event", id: event.id },
+  ]) {
+    await page.goto(t.path);
+    await page.getByRole("button", { name: /^Follow / }).click();
+    await expect(page.getByRole("button", { name: /^Following/ })).toBeVisible();
+    await expect.poll(() => saved(t.kind, t.id)).toBe(1);
+    await page.reload();
+    await page.getByRole("button", { name: /^Following/ }).click();
+    await expect(page.getByRole("button", { name: /^Follow / })).toBeVisible();
+    await expect.poll(() => saved(t.kind, t.id)).toBe(0);
+  }
+  await checkA11y(page, "event page follow");
+  await page.goto(`/u/${fan.handle}`);
+  await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Follow/ })).toHaveCount(0);
+});
+
 test("post with a photo to followers: a follower sees it, a non-follower doesn't", async ({ page, browser }) => {
   const author = await signUpMember(page, "poster");
   const a = await me(author);

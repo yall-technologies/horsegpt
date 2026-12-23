@@ -4,7 +4,7 @@ import { requireAdmin } from "../server/admin";
 import { AdminTabs } from "./admin-tabs";
 import { ReasonMinProvider } from "./reason-min";
 
-// Product admin on the member site. Admin Studio lives in the separate (studio) tree.
+// Unified Founder OS layout shared by product-admin screens on admin.horsegpt.com.
 export async function AdminLayout({ children }: { children: ReactNode }) {
   await requireAdmin();
   let reasonMin: number;
@@ -15,9 +15,9 @@ export async function AdminLayout({ children }: { children: ReactNode }) {
   }
   return (
     <ReasonMinProvider value={reasonMin}>
-      <div>
+      <div className="flex flex-col gap-6 md:flex-row md:items-start">
         <AdminTabs />
-        {children}
+        <div className="min-w-0 flex-1">{children}</div>
       </div>
     </ReasonMinProvider>
   );
