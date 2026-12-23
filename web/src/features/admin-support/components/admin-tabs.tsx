@@ -6,6 +6,7 @@ import { cx } from "@core/ui/cx";
 // Admin sections as underlined tabs. Each is its own address, so Back works. The row wraps onto more lines so no tab is cut off.
 export const ADMIN_SECTIONS = [
   { href: "/admin", label: "Overview" },
+  { href: "/admin/command-center", label: "Command center" },
   { href: "/admin/members", label: "Members" },
   { href: "/admin/invites", label: "Invites" },
   { href: "/admin/reports", label: "Reports" },
