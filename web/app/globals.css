@@ -244,3 +244,7 @@ html[data-kb] dialog[open] {
   margin-top: 0 !important; margin-bottom: 0 !important;
   max-height: var(--vv-h, 100dvh) !important; border-radius: 0 0 20px 20px;
 }
+
+/* Strips this browser already closed (core/ui/dismissed-script.ts sets html[data-off]) never flash up while the page loads. */
+html[data-off~="phone-banner"] [data-dismiss="phone-banner"],
+html[data-off~="cookie-notice"] [data-dismiss="cookie-notice"] { display: none; }

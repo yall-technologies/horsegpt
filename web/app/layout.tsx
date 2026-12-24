@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { DISMISSED_SCRIPT } from "@core/ui/dismissed-script";
 import { KeyboardFit } from "@core/ui/keyboard-fit";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -37,7 +38,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={lang} data-look={look} className={inter.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: `${PREFS_SCRIPT};${DISMISSED_SCRIPT}` }} />
       </head>
       <body className="min-h-dvh">
         <LangProvider lang={lang}>
