@@ -2,13 +2,13 @@
 # Not run live. Waits for Kinnon's go by name.
 bundle: 20261224_batch_1_kids_privacy
 branch: claude/batch-1-kids-privacy
-after_live_entry: "20261223084000"
+after_live_entry: "20261223086500"
 apply_in_order:
   - file: migrations/20261224121000_horsegpt_group_chat_parent_rule.sql
-    does: With only two people in a group or barn team chat, an adult and a teen can write only under the parent rule; a linked parent also sees the group and barn messages their teen gets. Changes no member data.
+    does: With only two people in a group or barn team chat, an adult and a teen can write only under the parent rule, and neither sees what the other wrote there alone before they joined; a linked parent also sees the group and barn messages their teen gets. Changes no member data.
     undo: undo/UNDO_20261224121000_horsegpt_group_chat_parent_rule.sql
   - file: migrations/20261224122000_horsegpt_under13_payout.sql
-    does: Every earning names who is paid. For an under-13 that is their approved parent; with none linked the money waits.
+    does: Every earning names who is paid. For an under-13 that is their approved parent; with none linked the money waits, and it follows the parent link when that changes.
     undo: undo/UNDO_20261224122000_horsegpt_under13_payout.sql
   - file: migrations/20261224123000_horsegpt_renewed_child_invite.sql
     does: Replaces one function. Changes no saved row.

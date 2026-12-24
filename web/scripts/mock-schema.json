@@ -8726,6 +8726,20 @@
     "type": "boolean"
    }
   ],
+  "barn_chat_shows": [
+   {
+    "args": [
+     "p_barn",
+     "p_written"
+    ],
+    "required": [
+     "p_barn",
+     "p_written"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "barn_member_remove": [
    {
     "args": [
@@ -12836,6 +12850,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "group_shows": [
+   {
+    "args": [
+     "p_group",
+     "p_written"
+    ],
+    "required": [
+     "p_group",
+     "p_written"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "group_slug_for": [
@@ -19134,6 +19162,14 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "refresh_payee": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "refund_ticket_order": [

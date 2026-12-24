@@ -35,7 +35,7 @@ export function InviteReady({ s }: { s: InviteState }) {
   if (!s.link) return null;
   return (
     <div className="grid max-w-xl gap-3 rounded-[16px] border border-line bg-side p-4" role="status">
-      <p className="font-semibold long-text">Invite link for {who} is ready.</p>
+      <p className="font-semibold long-text">{who ? `Invite link for ${who} is ready.` : "Your invite link is ready."}</p>
       {s.emailed && <p className="long-text">We emailed it to {s.email}.</p>}
       {s.phone && <p className="long-text">We don&rsquo;t text it for you. Tap &ldquo;Send by text&rdquo; to send it from your own phone.</p>}
       {s.emailFailed && <p role="alert" className="font-semibold text-error long-text">The email didn&rsquo;t send. Copy the link or send it by text instead.</p>}

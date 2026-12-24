@@ -2,6 +2,7 @@
 drop trigger if exists affiliate_ledger_payee on horsegpt.affiliate_ledger;
 drop trigger if exists creator_earnings_payee on horsegpt.creator_earnings;
 drop trigger if exists learn_affiliate_earnings_payee on horsegpt.learn_affiliate_earnings;
+drop trigger if exists guardian_links_payee on horsegpt_lockbox.guardian_links;
 drop policy if exists affiliate_ledger_payee_read on horsegpt.affiliate_ledger;
 drop policy if exists creator_earnings_payee_read on horsegpt.creator_earnings;
 drop policy if exists learn_affiliate_earnings_payee_read on horsegpt.learn_affiliate_earnings;
@@ -64,3 +65,4 @@ $$;
 
 drop function if exists horsegpt.set_payee();
 drop function if exists horsegpt.payout_person(uuid);
+drop function if exists horsegpt.refresh_payee();

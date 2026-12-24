@@ -22,7 +22,8 @@ export function stripJpeg(b: Uint8Array): { bytes: Uint8Array<ArrayBuffer>; stri
     if (b[at + 1] === JPEG.app1) {
       stripped = true;
       if (startsWith(b, EXIF_HEAD, at + JPEG.headBytes)) orientation = orientationOf(b.subarray(at + JPEG.headBytes + EXIF_HEAD.length, next));
-    } else parts.push(b.subarray(at, next));
+    } else if (b[at + 1] === JPEG.app13) stripped = true; // older photo programs write the town here
+    else parts.push(b.subarray(at, next));
     at = next;
   }
   parts.push(b.subarray(Math.min(at, b.length)));

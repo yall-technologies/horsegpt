@@ -1,6 +1,6 @@
 -- The parent rule (Decision log D-44, "the same in every message system") also covers shared chats: group chat, group
 -- posts and the barn team chat. With only two people in one it is a private chat, so an adult and a teen need the same
--- follow or team, and a linked parent. A linked parent also sees the group and barn team messages their teen gets.
+-- follow or team, and a linked parent, and what one wrote there alone before the other joined stays unseen. A linked parent also sees the group and barn team messages their teen gets.
 -- Chats with three or more people work as before. Changes no member data.
 -- Undo: web/supabase/undo/UNDO_20261224121000_horsegpt_group_chat_parent_rule.sql
 
@@ -8,9 +8,8 @@ create or replace function horsegpt.pair_chat_rule(p_people uuid[]) returns text
     language sql stable security definer
     set search_path to ''
     as $$
-  select case when count(*) = 1 then min(horsegpt.youth_message_rule((select auth.uid()), u.id)) else 'ok' end
-    from (select distinct x as id from unnest(p_people) x) u
-   where u.id <> (select auth.uid()) and horsegpt.account_active(u.id);
+  select case when count(*) = 1 then horsegpt.youth_message_rule((select auth.uid()), min(u.id::text)::uuid) else 'ok' end
+    from (select distinct x as id from unnest(p_people) x where x <> (select auth.uid()) and horsegpt.account_active(x) limit 2) u;
 $$;
 comment on function horsegpt.pair_chat_rule(uuid[]) is
   'The parent rule for a shared chat: ok, or youth_rule when the caller is alone in it with one person they may not message.';
@@ -167,3 +166,95 @@ begin
         from horsegpt.barn_messages m where m.to_user_id is not null and p_teen in (m.sender_id, m.to_user_id)
     ) x order by 2 desc limit v_n;
 end $function$;
+
+-- Someone alone in a group can write there. If an adult does, and a teen then joins (or the other way round), those words would be a
+-- private message that skipped the rule. So while the rule keeps the two apart, each sees nothing the other wrote before they joined.
+create or replace function horsegpt.group_shows(p_group uuid, p_written timestamptz) returns boolean
+    language sql stable security definer
+    set search_path to ''
+    as $$
+  select case when p_written >= coalesce((select coalesce(m.joined_at, m.created_at) from horsegpt.group_members m
+                                           where m.group_id = p_group and m.user_id = (select auth.uid()) and m.status = 'active'), '-infinity'::timestamptz) then true
+              else horsegpt.pair_chat_rule(array(select m.user_id from horsegpt.group_members m where m.group_id = p_group and m.status = 'active')) = 'ok' end;
+$$;
+comment on function horsegpt.group_shows(uuid, timestamptz) is 'Whether the caller sees what someone else wrote in a group at that time: yes, unless it is from before they joined and the parent rule keeps the only two members apart.';
+revoke all on function horsegpt.group_shows(uuid, timestamptz) from public, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION horsegpt.group_chat_messages(p_group uuid, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50)
+ RETURNS TABLE(id uuid, sender uuid, sender_name text, mine boolean, body text, created_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select d.id, horsegpt.user_of_link(d.sender_link), horsegpt.safe_name(horsegpt.user_of_link(d.sender_link)),
+         d.sender_link = horsegpt_lockbox.my_link(), d.body, d.created_at
+  from horsegpt_lockbox.group_messages d
+  where d.group_id = p_group and horsegpt.in_group(p_group)
+    and (d.hidden_at is null or d.sender_link = horsegpt_lockbox.my_link())
+    and horsegpt.account_active(horsegpt.user_of_link(d.sender_link))
+    and not horsegpt.blocked_either(horsegpt.user_of_link(d.sender_link))
+    and (d.sender_link = horsegpt_lockbox.my_link() or horsegpt.group_shows(p_group, d.created_at))
+    and d.created_at < coalesce(p_before, 'infinity'::timestamptz)
+  order by d.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 50), 200));
+$function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.group_post_list(p_group uuid, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 20)
+ RETURNS TABLE(id uuid, author uuid, author_name text, body text, share_kind text, share_snapshot jsonb, created_at timestamp with time zone, mine boolean, can_delete boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select p.id, p.author, horsegpt.safe_name(p.author), p.body, p.share_kind, p.share_snapshot, p.created_at,
+         p.author = (select auth.uid()), p.author = (select auth.uid()) or horsegpt.group_admin(p.group_id)
+  from horsegpt.group_posts p
+  where p.group_id = p_group and (horsegpt.in_group(p_group) or horsegpt.is_admin())
+    and p.hidden_at is null and horsegpt.account_active(p.author) and not horsegpt.blocked_either(p.author)
+    and (p.author = (select auth.uid()) or horsegpt.group_shows(p_group, p.created_at))
+    and p.created_at < coalesce(p_before, 'infinity'::timestamptz)
+  order by p.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 20), 100));
+$function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.my_groups()
+ RETURNS TABLE(id uuid, slug text, name text, kind text, member_count integer, my_role text, my_status text, last_activity timestamp with time zone, unread integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select g.id, g.slug, g.name, g.kind,
+         (select count(*)::int from horsegpt.group_members x where x.group_id = g.id and x.status = 'active'),
+         m.role, m.status,
+         greatest(g.created_at,
+                  (select max(p.created_at) from horsegpt.group_posts p where p.group_id = g.id and p.hidden_at is null),
+                  (select max(gm.created_at) from horsegpt_lockbox.group_messages gm where gm.group_id = g.id and gm.hidden_at is null)),
+         case when m.status = 'active' then
+           (select count(*)::int from horsegpt_lockbox.group_messages gm
+             where gm.group_id = g.id and gm.hidden_at is null and gm.sender_link <> horsegpt_lockbox.my_link()
+               and gm.created_at > coalesce(m.chat_read_at, m.joined_at, '-infinity'::timestamptz)
+               and horsegpt.group_shows(g.id, gm.created_at)
+               and not horsegpt.blocked_either(horsegpt.user_of_link(gm.sender_link))) else 0 end
+  from horsegpt.group_members m join horsegpt.groups g on g.id = m.group_id
+  where m.user_id = (select auth.uid()) and horsegpt.is_member() and horsegpt.group_visible(g.id)
+  order by (m.status = 'invited') desc, 8 desc nulls last
+  limit 200;
+$function$;
+
+-- The same for a barn team chat. The table's read rule calls this, so members may run it; it only ever answers about the caller.
+create or replace function horsegpt.barn_chat_shows(p_barn uuid, p_written timestamptz) returns boolean
+    language sql stable security definer
+    set search_path to ''
+    as $$
+  select case when p_written >= coalesce((select m.accepted_at from horsegpt.barn_members m
+                                           where m.barn_id = p_barn and m.user_id = (select auth.uid()) and m.removed_at is null), '-infinity'::timestamptz) then true
+              else horsegpt.pair_chat_rule(array(
+                select x.u from (select p.owner_id as u from horsegpt.profiles p where p.id = p_barn
+                                 union select m.user_id from horsegpt.barn_members m where m.barn_id = p_barn) x
+                 where horsegpt._barn_access(x.u, p_barn, 'team'))) = 'ok' end;
+$$;
+comment on function horsegpt.barn_chat_shows(uuid, timestamptz) is 'Whether the caller sees what someone else wrote in a barn team chat at that time: yes, unless it is from before they joined and the parent rule keeps the only two people apart.';
+revoke all on function horsegpt.barn_chat_shows(uuid, timestamptz) from public, anon;
+grant execute on function horsegpt.barn_chat_shows(uuid, timestamptz) to authenticated;
+alter policy barn_messages_select on horsegpt.barn_messages
+  using (horsegpt.is_member() and (sender_id = (select auth.uid()) or to_user_id = (select auth.uid())
+         or (to_user_id is null and horsegpt.barn_can(barn_id, 'team') and horsegpt.barn_chat_shows(barn_id, created_at))));

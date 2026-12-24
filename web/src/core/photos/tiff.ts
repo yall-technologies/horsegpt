@@ -1,5 +1,5 @@
 import { ascii, find, join, startsWith, view } from "./bytes.ts";
-import { EXIF_HEAD, TIFF, TIFF_TYPE_BYTES } from "./formats.ts";
+import { TIFF, TIFF_TYPE_BYTES } from "./formats.ts";
 
 type Entry = { at: number; type: number; count: number };
 type List = { at: number; entries: Entry[]; little: boolean };
@@ -64,11 +64,11 @@ function blankGps(b: Uint8Array): boolean {
   return true;
 }
 
-/** Wipes the location from every details block in the file, wherever the format keeps it. */
+/** Wipes the location from every details block in the file, wherever the format keeps it and whatever stands in front of it. */
 export function blankEveryGps(b: Uint8Array): boolean {
   let wiped = false;
-  for (let at = find(b, EXIF_HEAD); at !== -1; at = find(b, EXIF_HEAD, at + 1)) {
-    if (blankGps(b.subarray(at + EXIF_HEAD.length))) wiped = true;
+  for (const start of [TIFF.bigEndian, TIFF.littleEndian]) {
+    for (let at = find(b, start); at !== -1; at = find(b, start, at + 1)) if (blankGps(b.subarray(at))) wiped = true;
   }
   return wiped;
 }

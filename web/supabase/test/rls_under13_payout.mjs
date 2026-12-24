@@ -86,4 +86,58 @@ await check("Learn earnings name the parent too, and can't be marked paid while 
   assert(!(await one(`select id from horsegpt.creator_earnings where id = $1`, [e.id])), "someone else can see it");
 });
 
+const endLink = (parent) => db.query(`update horsegpt_lockbox.guardian_links set ended_at = now()
+  where guardian_link = (select link_id from horsegpt_lockbox.links where user_id = $1)`, [parent]);
+
+await check("when a parent link ends, the former parent stops seeing the child's earnings and the next parent is owed them", async () => {
+  await asOwner();
+  const [kid, first, next, buyer] = [await child(), await member(), await member(), await member()];
+  await linkParent(first, kid);
+  const s = await share(kid);
+  await db.query("alter table horsegpt.creator_earnings drop constraint creator_earnings_purchase_id_fkey");
+  await db.query(`select horsegpt.learn_add_earning($1, 'sale', 'course', gen_random_uuid(), null, $2, 'Course', 1000, $3, false)`, [kid, buyer, `u13b-${kid}`]);
+  const sees = async (who) => {
+    await as("authenticated", who);
+    const r = await one(`select (select count(*)::int from horsegpt.affiliate_ledger where recipient_id = $1) + (select count(*)::int from horsegpt.creator_earnings where creator_id = $1) n`, [kid]);
+    await asOwner();
+    return r.n;
+  };
+  assert(await sees(first) === 2, "setup: the linked parent can't see them");
+  await endLink(first);
+  assert(await sees(first) === 0, "the former parent still sees them");
+  assert((await shareNow(s.id)).payee_id === null, "the money didn't wait");
+  await linkParent(next, kid);
+  assert(await sees(next) === 2, "the new parent can't see them");
+  assert(await release(next) === "released", "the new parent couldn't release");
+  const after = await shareNow(s.id);
+  assert(after.status === "payable" && after.payee_id === next, JSON.stringify(after));
+});
+
+await check("a share cleared for a parent whose link then ends goes back to held; one already paid stays theirs", async () => {
+  await asOwner();
+  const [kid, parent] = [await child(), await member()];
+  await linkParent(parent, kid);
+  const [open, paid] = [await share(kid), await share(kid)];
+  assert(await release(parent) === "released", "setup: the release didn't run");
+  await db.query(`update horsegpt.affiliate_ledger set status = 'paid' where id = $1`, [paid.id]);
+  await endLink(parent);
+  const [a, b] = [await shareNow(open.id), await shareNow(paid.id)];
+  assert(a.status === "held" && a.payee_id === null, JSON.stringify(a));
+  assert(b.status === "paid" && b.payee_id === parent, JSON.stringify(b));
+});
+
+await check("a second parent is owed the money once the first one's account is closed", async () => {
+  await asOwner();
+  const [kid, first, second] = [await child(), await member(), await member()];
+  await linkParent(first, kid);
+  await linkParent(second, kid);
+  const s = await share(kid);
+  await db.query("set local session_replication_role = replica");
+  await db.query(`update horsegpt.accounts set status = 'closed' where user_id = $1`, [first]);
+  await db.query("set local session_replication_role = origin");
+  assert(await release(second) === "released", "the second parent couldn't release");
+  const after = await shareNow(s.id);
+  assert(after.status === "payable" && after.payee_id === second, JSON.stringify(after));
+});
+
 await finish();

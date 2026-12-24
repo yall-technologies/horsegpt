@@ -30,7 +30,10 @@ const png = Buffer.concat([text("\x89PNG\r\n\x1a\n"), frame("IHDR", Buffer.alloc
   frame("iTXt", Buffer.concat([text("XML:com.adobe.xmp\0\0\0\0\0"), xmp])), frame("tEXt", text("Title\0Dusty")), frame("IDAT", text("PICTURE")), frame("IEND", Buffer.alloc(0))]);
 const heic = Buffer.concat([u32(24), text("ftypheic\0\0\0\0mif1heic"), text("....Exif\0\0"), exif, xmp, text("PICTURE")]);
 
-for (const [name, file] of Object.entries({ jpeg: jpeg(), webp, png, heic })) {
+// Some phones write the details with nothing in front of them.
+const heicBare = Buffer.concat([u32(24), text("ftypheic\0\0\0\0mif1heic"), u32(0), exif, xmp, text("PICTURE")]);
+
+for (const [name, file] of Object.entries({ jpeg: jpeg(), webp, png, heic, "heic with bare details": heicBare })) {
   test(`${name}: the place is gone and the picture stays`, () => {
     assert.ok(has(file, secret) && has(file, "33,12.45N") && has(file, "Weatherford"), "the sample must hold a place first");
     const out = stripLocation(new Uint8Array(file));
@@ -60,9 +63,57 @@ test("a full-size photo is cleaned, not refused", () => {
 });
 
 test("a video's recorded place becomes zeros", () => {
-  const mov = Buffer.concat([u32(20), text("ftypqt  \0\0\0\0qt  "), text("....moov....\xa9xyz\0\x12\x15\xc7+32.7592-097.7972+280.0/")]);
+  const mov = Buffer.concat([u32(20), text("ftypqt  \0\0\0\0qt  "), text("\0\0\0\x3cmoov....\xa9xyz\0\x12\x15\xc7+32.7592-097.7972+280.0/")]);
   const out = stripLocation(new Uint8Array(mov));
   assert.ok(out.stripped && has(out.bytes, "+00.0000-000.0000+000.0/"));
+});
+
+const box = (name, body) => Buffer.concat([u32(body.length + 8), text(name), body]);
+const ftyp = box("ftyp", text("isom\0\0\0\0isom"));
+const written = (place) => box("moov", box("udta", box("\xa9xyz", Buffer.concat([u16(place.length), u16(0), text(place)]))));
+const loci = box("moov", box("udta", box("loci", Buffer.concat([u32(0), u16(0x15c7), text("Barn lane\0"), Buffer.from([0]), u32(0xff9e34d6), u32(0x0020c24d), u32(0), text("earth\0\0")]))));
+
+test("the town in a photo's older notes is dropped", () => {
+  const old = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xed]), u16(33), text("Photoshop 3.0\x008BIM\x04\x04Weatherford".slice(0, 31)), Buffer.from([0xff, 0xda, 0, 2]), text("PICTURE")]);
+  const out = stripLocation(new Uint8Array(old));
+  assert.ok(out.stripped && !has(out.bytes, "Photoshop") && !has(out.bytes, "Weather") && has(out.bytes, "PICTURE"));
+});
+
+test("a short video tucked behind a photo loses its place", () => {
+  const out = stripLocation(new Uint8Array(jpeg(Buffer.concat([ftyp, written("+32.7592-097.7972/")]))));
+  assert.ok(!has(out.bytes, "32.7592") && has(out.bytes, "+00.0000-000.0000/"));
+});
+
+for (const [name, video, place] of [
+  ["whole degrees", Buffer.concat([ftyp, written("+32-097/")]), "+32-097"],
+  ["a MOV with nothing in front", written("+32.7592-097.7972+280.0/"), "32.7592"],
+  ["an Android 3GP place box", Buffer.concat([ftyp, loci]), "Barn lane"],
+  ["details after the pictures", Buffer.concat([ftyp, box("mdat", text("PICTURES")), written("+32.7592-097.7972/")]), "32.7592"],
+]) {
+  test(`a video's place is gone: ${name}`, async () => {
+    assert.ok(has(video, place), "the sample must hold a place first");
+    const whole = stripLocation(new Uint8Array(video)).bytes;
+    const sent = new Uint8Array(await (await withoutLocation(new File([video], "ride.mov", { type: "video/quicktime" }))).arrayBuffer());
+    for (const out of [whole, sent]) assert.ok(!has(out, place) && out.length === video.length);
+    assert.equal(has(sent, "PICTURES"), has(video, "PICTURES"));
+  });
+}
+
+test("a long video is never read whole", async () => {
+  const video = Buffer.concat([ftyp, box("mdat", Buffer.alloc(3_000_000, 7)), written("+32.7592-097.7972/")]);
+  const file = new File([video], "ride.mp4", { type: "video/mp4" });
+  let most = 0;
+  const slice = file.slice.bind(file);
+  file.arrayBuffer = () => assert.fail("the whole video was read");
+  file.slice = (from, to) => {
+    const part = slice(from, to);
+    const read = part.arrayBuffer.bind(part);
+    part.arrayBuffer = () => { most = Math.max(most, part.size); return read(); };
+    return part;
+  };
+  const out = await withoutLocation(file);
+  assert.ok(most < 1000, `${most} bytes read at once`);
+  assert.equal(out.size, video.length);
 });
 
 test("damaged and other files come back as they were", () => {
@@ -87,5 +138,10 @@ test("every place that sends a file to storage takes the location out first", ()
   // A spreadsheet of care dates is made by the app itself, not picked from a phone.
   const missed = senders.filter(([, sent]) => !/withoutLocation\(|stripLocation\(|new TextEncoder\(\)/.test(sent)).map(([f]) => f);
   assert.deepEqual(missed.sort(), ["src/features/uploads-documents/components/uploads/upload-session.tsx", "src/features/uploads-documents/services/store-file.ts"]);
+  // Ride videos go up with a progress bar, by hand instead of through the storage helper.
+  const byHand = ["app", "components", "lib", "src"].flatMap((top) => readdirSync(new URL(top, web), { recursive: true }).map((f) => `${top}/${f}`))
+    .filter((f) => /\.tsx?$/.test(f) && /\.send\(|\/storage\/v1\//.test(readFileSync(new URL(f, web), "utf8")) && /XMLHttpRequest/.test(readFileSync(new URL(f, web), "utf8")));
+  assert.deepEqual(byHand.sort(), ["components/coaching/video-upload.ts", "components/video/media.ts"]);
+  for (const f of byHand) assert.match(readFileSync(new URL(f, web), "utf8"), /const clean = await withoutLocation\(file\);[^]*xhr\.send\(clean\)/, f);
   for (const f of missed) assert.match(readFileSync(new URL(f, web), "utf8"), /(?:f|bytes) = (?:await withoutLocation|stripExifGps)\(/, f);
 });

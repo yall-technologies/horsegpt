@@ -1,4 +1,4 @@
--- Undo for 20261224121000_horsegpt_group_chat_parent_rule.sql: puts the four functions back as they were and removes the helper.
+-- Undo for 20261224121000_horsegpt_group_chat_parent_rule.sql: puts the seven functions and the barn chat read rule back as they were and removes the helpers.
 
 CREATE OR REPLACE FUNCTION horsegpt.group_chat_send(p_group uuid, p_body text)
  RETURNS uuid
@@ -123,4 +123,66 @@ begin
     ) x order by 2 desc limit v_n;
 end $function$;
 
+CREATE OR REPLACE FUNCTION horsegpt.group_chat_messages(p_group uuid, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50)
+ RETURNS TABLE(id uuid, sender uuid, sender_name text, mine boolean, body text, created_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select d.id, horsegpt.user_of_link(d.sender_link), horsegpt.safe_name(horsegpt.user_of_link(d.sender_link)),
+         d.sender_link = horsegpt_lockbox.my_link(), d.body, d.created_at
+  from horsegpt_lockbox.group_messages d
+  where d.group_id = p_group and horsegpt.in_group(p_group)
+    and (d.hidden_at is null or d.sender_link = horsegpt_lockbox.my_link())
+    and horsegpt.account_active(horsegpt.user_of_link(d.sender_link))
+    and not horsegpt.blocked_either(horsegpt.user_of_link(d.sender_link))
+    and d.created_at < coalesce(p_before, 'infinity'::timestamptz)
+  order by d.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 50), 200));
+$function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.group_post_list(p_group uuid, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 20)
+ RETURNS TABLE(id uuid, author uuid, author_name text, body text, share_kind text, share_snapshot jsonb, created_at timestamp with time zone, mine boolean, can_delete boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select p.id, p.author, horsegpt.safe_name(p.author), p.body, p.share_kind, p.share_snapshot, p.created_at,
+         p.author = (select auth.uid()), p.author = (select auth.uid()) or horsegpt.group_admin(p.group_id)
+  from horsegpt.group_posts p
+  where p.group_id = p_group and (horsegpt.in_group(p_group) or horsegpt.is_admin())
+    and p.hidden_at is null and horsegpt.account_active(p.author) and not horsegpt.blocked_either(p.author)
+    and p.created_at < coalesce(p_before, 'infinity'::timestamptz)
+  order by p.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 20), 100));
+$function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.my_groups()
+ RETURNS TABLE(id uuid, slug text, name text, kind text, member_count integer, my_role text, my_status text, last_activity timestamp with time zone, unread integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select g.id, g.slug, g.name, g.kind,
+         (select count(*)::int from horsegpt.group_members x where x.group_id = g.id and x.status = 'active'),
+         m.role, m.status,
+         greatest(g.created_at,
+                  (select max(p.created_at) from horsegpt.group_posts p where p.group_id = g.id and p.hidden_at is null),
+                  (select max(gm.created_at) from horsegpt_lockbox.group_messages gm where gm.group_id = g.id and gm.hidden_at is null)),
+         case when m.status = 'active' then
+           (select count(*)::int from horsegpt_lockbox.group_messages gm
+             where gm.group_id = g.id and gm.hidden_at is null and gm.sender_link <> horsegpt_lockbox.my_link()
+               and gm.created_at > coalesce(m.chat_read_at, m.joined_at, '-infinity'::timestamptz)
+               and not horsegpt.blocked_either(horsegpt.user_of_link(gm.sender_link))) else 0 end
+  from horsegpt.group_members m join horsegpt.groups g on g.id = m.group_id
+  where m.user_id = (select auth.uid()) and horsegpt.is_member() and horsegpt.group_visible(g.id)
+  order by (m.status = 'invited') desc, 8 desc nulls last
+  limit 200;
+$function$;
+
+alter policy barn_messages_select on horsegpt.barn_messages
+  using (horsegpt.is_member() and (sender_id = (select auth.uid()) or to_user_id = (select auth.uid())
+         or (to_user_id is null and horsegpt.barn_can(barn_id, 'team'))));
+drop function if exists horsegpt.barn_chat_shows(uuid, timestamptz);
+drop function if exists horsegpt.group_shows(uuid, timestamptz);
 drop function if exists horsegpt.pair_chat_rule(uuid[]);

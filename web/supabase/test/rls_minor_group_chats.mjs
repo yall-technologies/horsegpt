@@ -114,4 +114,55 @@ await check("the linked parent sees group chat, group posts and barn team messag
   await mustFail(`select horsegpt.pair_chat_rule(array[$1::uuid])`, [teen], /permission denied/);
 });
 
+// Everything in one test shares one clock, so the words are dated an hour back, before the teen joined.
+const hourBack = async (table, column, words) => {
+  await asOwner();
+  await db.query(`set local session_replication_role = replica`);
+  await db.query(`update ${table} set created_at = now() - interval '1 hour' where ${column} = $1`, [words]);
+  await db.query(`set local session_replication_role = origin`);
+};
+
+await check("words written while alone in a group stay unseen by the one who joins, until a parent is linked", async () => {
+  await asOwner();
+  const [adult, teen] = [await member(), await teenAccount()];
+  const group = (await makeGroup(adult)).id;
+  await as("authenticated", adult);
+  await db.query(CHAT, [group, "alone chat"]);
+  await db.query(POST, [group, "alone post"]);
+  await hourBack("horsegpt_lockbox.group_messages", "body", "alone chat");
+  await hourBack("horsegpt.group_posts", "body", "alone post");
+  await joinActive(group, teen);
+  const seen = async (who) => {
+    await as("authenticated", who);
+    const [chat, posts, mine] = [await db.query(`select body from horsegpt.group_chat_messages($1)`, [group]), await db.query(`select body from horsegpt.group_post_list($1)`, [group]),
+      await one(`select unread from horsegpt.my_groups() where id = $1`, [group])];
+    return { chat: chat.rows.length, posts: posts.rows.length, unread: mine.unread };
+  };
+  const before = await seen(teen);
+  assert(before.chat === 0 && before.posts === 0 && before.unread === 0, `the teen saw ${JSON.stringify(before)}`);
+  const own = await seen(adult);
+  assert(own.chat === 1 && own.posts === 1, "the writer lost their own words");
+  await asOwner();
+  const parent = await member();
+  await linkParent(parent, teen);
+  await follow(teen, adult);
+  const after = await seen(teen);
+  assert(after.chat === 1 && after.posts === 1, `with a parent: ${JSON.stringify(after)}`);
+});
+
+await check("the same in a barn team chat; an adult who joins sees the old words", async () => {
+  for (const [who, expected] of [[teenAccount, 0], [member, 1]]) {
+    await asOwner();
+    const [adult, joins] = [await member(), await who()];
+    const barn = await page(adult);
+    await as("authenticated", adult);
+    await db.query(BARN, [barn, "alone barn"]);
+    await hourBack("horsegpt.barn_messages", "body", "alone barn");
+    await db.query(`insert into horsegpt.barn_members (barn_id, user_id, role, invited_by, accepted_at) values ($1, $2, 'staff', $3, now())`, [barn, joins, adult]);
+    await as("authenticated", joins);
+    const got = (await db.query(`select body from horsegpt.barn_messages where barn_id = $1`, [barn])).rows.length;
+    assert(got === expected, `${got} seen, ${expected} expected`);
+  }
+});
+
 await finish();

@@ -60,6 +60,25 @@ update horsegpt.affiliate_ledger set payee_id = horsegpt.payout_person(recipient
 update horsegpt.creator_earnings set payee_id = horsegpt.payout_person(creator_id) where payee_id is null and paid_out_at is null;
 update horsegpt.learn_affiliate_earnings set payee_id = horsegpt.payout_person(affiliate_id) where payee_id is null and paid_out_at is null;
 
+-- Money not sent yet follows the parent link: when a link is approved or ends, who is owed is worked out again. A share that was
+-- cleared for the earlier parent goes back to held, because the checks on it were that parent's own.
+create or replace function horsegpt.refresh_payee()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_child uuid := horsegpt.user_of_link(new.minor_link); v_payee uuid;
+begin
+  if v_child is null then return new; end if;
+  v_payee := horsegpt.payout_person(v_child);
+  update horsegpt.affiliate_ledger set payee_id = v_payee, status = 'held'
+   where recipient_id = v_child and status in ('held', 'payable') and payee_id is distinct from v_payee;
+  update horsegpt.creator_earnings set payee_id = v_payee where creator_id = v_child and paid_out_at is null and payee_id is distinct from v_payee;
+  update horsegpt.learn_affiliate_earnings set payee_id = v_payee where affiliate_id = v_child and paid_out_at is null and payee_id is distinct from v_payee;
+  return new;
+end $$;
+revoke all on function horsegpt.refresh_payee() from public, anon, authenticated;
+drop trigger if exists guardian_links_payee on horsegpt_lockbox.guardian_links;
+create trigger guardian_links_payee after insert or update of approved_at, ended_at, guardian_link, minor_link on horsegpt_lockbox.guardian_links
+  for each row execute function horsegpt.refresh_payee();
+
 -- The person being paid can see what they are being paid for.
 drop policy if exists affiliate_ledger_payee_read on horsegpt.affiliate_ledger;
 create policy affiliate_ledger_payee_read on horsegpt.affiliate_ledger for select to authenticated using (payee_id = (select auth.uid()));
@@ -85,9 +104,11 @@ begin
   v_need := coalesce(horsegpt.commerce_rule_int('payout_dual_key_count'), 2);
   select count(*) into v_sigs from horsegpt.payout_signatures where payout_id = p_payout;
   if v_sigs < v_need then return 'held'; end if;
-  -- A birthday or a new parent link since the sale changes who is owed.
+  -- A birthday or a parent's closed account since the sale changes who is owed; so the children linked to p_owner are looked at too.
   update horsegpt.affiliate_ledger set payee_id = horsegpt.payout_person(recipient_id)
-   where status = 'held' and (payee_id is null or p_owner in (recipient_id, payee_id));
+   where status = 'held' and (payee_id is null or p_owner in (recipient_id, payee_id) or recipient_id in (
+     select horsegpt.user_of_link(g.minor_link) from horsegpt_lockbox.guardian_links g join horsegpt_lockbox.links l on l.link_id = g.guardian_link
+      where l.user_id = p_owner and g.minor_link is not null and g.approved_at is not null and g.ended_at is null));
   update horsegpt.affiliate_gate2 set stage = 'released' where owner_id = p_owner;
   update horsegpt.affiliate_ledger set status = 'payable'
    where payee_id = p_owner and status = 'held' and hold_until <= now();
