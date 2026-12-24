@@ -2,6 +2,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_ad_chip_match.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";
+import { readPhoto } from "./harness/read-photo.mjs";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
@@ -50,6 +51,8 @@ async function admin() {
 
 
 async function horseAd(seller, chip, status = "active") {
+  await asOwner();
+  await readPhoto(db, `${seller}/1.jpg`);
   await as(seller);
   const animal = (await one(`insert into horsegpt.animals (owner_id, name) values ($1, 'Sample horse') returning id`, [seller])).id;
   if (chip) await db.query(`select horsegpt.animal_identifier_add($1, 'microchip', $2)`, [animal, chip]);
