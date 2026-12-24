@@ -2,15 +2,15 @@ playbook: db-change
 playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
 subject:
   kind: pr
-  ref: pr-86
+  ref: claude/ai-answers-from-our-records
 roadmap_item: S-2-01-07
 steps:
   DB-1:
     status: done
     evidence:
     - kind: spec_link
-      ref: 'Kinnon, Dec 23 23:37 and 23:40 UTC: every question must use our data and the web, follow the same rules
-        whatever the model, and nothing may be hard-coded. Cross-check findings on PRs 73, 75 and 79, Dec 23'
+      ref: 'Kinnon, Dec 23 23:37 and 23:40 UTC: every question must use our data and the web, follow the same rules whatever the model, and nothing may be hard-coded.
+        Moved from pull request 86 with Kinnon''s yes, Dec 24 04:22 UTC'
   DB-2:
     status: done
     evidence:
@@ -24,8 +24,9 @@ steps:
     status: done
     evidence:
     - kind: test_log
-      ref: 'Postgres 17 copy, Dec 24: apply, undo, re-apply of both files, 0 differences. rls_ai_pool 11 of 11, rls_records_nodes 13 of 13,
-        rls_short_links_and_tags 4 of 4'
+      ref: 'Fresh Postgres 16 copy, 2026-12-24 04:25 UTC, all change files on main then these two: apply, undo, re-apply. The schema dump had 0 differences after
+        the undo and 0 between the first and second apply. Every rls_*.mjs file ran green, among them rls_ai_pool, rls_records_nodes 13 of 13 and rls_short_links_and_tags
+        5 of 5'
   DB-4:
     status: done
     evidence:
@@ -35,6 +36,6 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: Dead ends 351 of 351
+      ref: Dead ends 351 of 351 on 2026-12-24
   DB-6:
     status: missing

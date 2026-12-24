@@ -1,0 +1,22 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: claude/ai-answers-from-our-records
+roadmap_item: S-2-01-07
+steps:
+  AI-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Kinnon, Dec 23 23:37 and 23:40 UTC: every question must use our data and the web, follow the same rules whatever the model, and nothing may be hard-coded.
+        Moved from pull request 86 with Kinnon''s yes, Dec 24 04:22 UTC'
+  AI-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: horsegpt.ai_tool_registry and system_settings hold the rules; Admin edits them; code keeps the connector
+  AI-3:
+    status: missing
+  AI-5:
+    status: missing
