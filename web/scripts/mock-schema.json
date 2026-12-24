@@ -3411,6 +3411,17 @@
    "created_at",
    "updated_at"
   ],
+  "listing_photo_hashes": [
+   "id",
+   "path",
+   "listing_id",
+   "owner_id",
+   "phash",
+   "plain",
+   "matched_listing_id",
+   "review",
+   "created_at"
+  ],
   "listing_saves": [
    "user_id",
    "listing_id",
@@ -6371,6 +6382,73 @@
     "type": "trigger"
    }
   ],
+  "ad_photo_check_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ad_photo_hold": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "ad_photo_locked": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ad_photo_match": [
+   {
+    "args": [
+     "p_path",
+     "p_seller",
+     "p_profile",
+     "p_animal"
+    ],
+    "required": [
+     "p_path",
+     "p_seller",
+     "p_profile",
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "ad_photos_unread": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "path",
+     "listing_id",
+     "owner_id"
+    ]
+   }
+  ],
   "add_business_days": [
    {
     "args": [
@@ -6972,6 +7050,22 @@
      "active",
      "since"
     ]
+   }
+  ],
+  "admin_photo_match_decide": [
+   {
+    "args": [
+     "p_listing",
+     "p_action",
+     "p_reason"
+    ],
+    "required": [
+     "p_listing",
+     "p_action",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "admin_plan_counts": [
@@ -12894,6 +12988,14 @@
    }
   ],
   "guard_account_fields": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_ad_photos": [
    {
     "args": [],
     "required": [],

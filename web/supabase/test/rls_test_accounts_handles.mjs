@@ -4,6 +4,7 @@
 import pg from "pg";
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { readPhoto } from "./harness/read-photo.mjs";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
@@ -40,6 +41,8 @@ const testMember = () => member({}, `admin+hgtest-barrel-${randomUUID().slice(0,
 async function admin() { const id = await member(); await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [id]); return id; }
 async function follow(a, b) { await as("authenticated", a); await db.query(`insert into horsegpt.follows (target_kind, target_id) values ('member', $1)`, [b]); }
 async function ad(seller, title) {
+  await asOwner();
+  await readPhoto(db, `${seller}/x.jpg`);
   await as("authenticated", seller);
   const photos = JSON.stringify([{ path: `${seller}/x.jpg` }]);
   return (await one(`insert into horsegpt.listings (kind, status, title, price_cents, breed, photos) values ('horse_sale', 'active', $1, 1200000, 'Quarter Horse', $2) returning id`, [title, photos])).id;

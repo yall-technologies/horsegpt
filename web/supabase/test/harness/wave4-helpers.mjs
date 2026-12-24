@@ -1,6 +1,7 @@
 // Shared seeding helpers for the wave4 database tests (rls_wave4_*.mjs).
 import { randomUUID } from "node:crypto";
 import { db, as, asOwner } from "./rls-harness.mjs";
+import { readPhoto } from "./read-photo.mjs";
 
 export function assert(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -34,9 +35,11 @@ export async function memberNo(uid) {
 }
 // An ad as the seller. Active ads need a photo in the seller's own folder.
 export async function ad(seller, extra = {}) {
-  await as("authenticated", seller);
   const f = { kind: "horse_sale", status: "active", title: "Sorrel mare", price_cents: 1500000, ...extra };
   const photos = f.photos ?? (f.status === "active" ? [{ path: `${seller}/${randomUUID()}.jpg`, alt: "side view" }] : []);
+  await asOwner();
+  for (const p of photos) await readPhoto(db, p.path);
+  await as("authenticated", seller);
   const r = await one(
     `insert into horsegpt.listings (kind, status, title, price_cents, profile_id, breed, photos)
      values ($1, $2, $3, $4, $5, $6, $7) returning id`,
