@@ -110,4 +110,5 @@ end $function$;
 grant execute on function horsegpt.lane1_crm_contact_allowed(uuid, uuid) to authenticated;
 grant execute on function horsegpt.lane4_require_idempotency(text, text, uuid) to authenticated;
 grant execute on function horsegpt.lane4_coowner_splits(uuid, date) to authenticated;
+grant execute on function horsegpt.lane4_share_verified_records(uuid, uuid) to authenticated;
 drop function if exists horsegpt.is_self_or_admin(uuid);

@@ -144,3 +144,5 @@ revoke execute on function horsegpt.lane4_require_idempotency(text, text, uuid) 
 
 -- Who owns how much of a horse is kept to its owners everywhere else. No screen asks this.
 revoke execute on function horsegpt.lane4_coowner_splits(uuid, date) from authenticated;
+-- Sharing a horse's records never asked whose horse it is, so a member could share someone else's to themselves. No screen uses it.
+revoke execute on function horsegpt.lane4_share_verified_records(uuid, uuid) from authenticated;

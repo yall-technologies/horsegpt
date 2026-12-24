@@ -144,6 +144,7 @@ await check("members can't run the helpers only the database uses", async () => 
   assert(/permission denied/.test(await refusal(`select horsegpt.lane4_require_idempotency('k', 'r', $1)`, [other]) ?? ""), "saved a key for another member");
   assert(/permission denied/.test(await refusal(`select * from horsegpt.lane4_coowner_splits($1, current_date)`, [other]) ?? ""), "read a horse's shares");
   assert(/permission denied/.test(await refusal(`select horsegpt.lane1_crm_contact_allowed($1, $1)`, [other]) ?? ""), "asked whether a member can be contacted");
+  assert(/permission denied/.test(await refusal(`select horsegpt.lane4_share_verified_records($1, $2)`, [randomUUID(), other]) ?? ""), "shared a horse's records without owning it");
   await db.query(`select horsegpt.lane4_cash_transfer('send', 100, null, $1)`, [randomUUID()]);
 });
 
