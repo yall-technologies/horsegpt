@@ -19,3 +19,777 @@ steps:
   AI-3: &id001
     status: missing
   AI-5: *id001
+saas_commit: 257b1830c3e89c2eb7d122cdd04508795d2b9250
+saas_people:
+  built_by: session_01VXTDa22De1rPzKHAJQ93Py
+  reviewed_by: null
+saas_checks:
+  SAAS-001:
+    status: fail
+    why: 'Not green on this code: gate.'
+  SAAS-002:
+    status: fail
+    why: 'Not green on this code: gate.'
+  SAAS-003:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-004:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: This PR adds more database reads per question. Slow reads aren't proven to stop at 5 seconds.
+  SAAS-005:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-006:
+    status: fail
+    why: 'Not green on this code: process proof.'
+  SAAS-007:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: Row security passes for HorseGPT. The other Yalls apps weren't tested.
+  SAAS-008:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-009:
+    status: fail
+    why: No speed test. The saved-facts index is only proven on a copy. Needs a look by someone who didn't build it.
+  SAAS-010:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: The partner chat address uses this AI code and was not tested with a real answer.
+  SAAS-011:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+    why: Both changed screens fit at 375 and 390 wide, and the full phone click-through passes. Not tried on real phones.
+  SAAS-012:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+    why: A failed post keeps its words but isn't queued to send later without signal.
+  SAAS-013:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+    why: The two changed screens pass in light and dark on a local copy. The rest of the app wasn't checked in dark.
+  SAAS-014:
+    status: fail
+    why: Page speed not measured. Needs a look by someone who didn't build it.
+  SAAS-015:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+    why: Spanish added for the changed screens and seen on the post and Admin screens. One Admin message (the short-reason one) is still English.
+  SAAS-016:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-017:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-018:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+    why: Two changed screens gave no console errors. Not every screen and button was tried.
+  SAAS-019:
+    status: fail
+    why: The post form keeps your words. Undo and empty states weren't checked on other screens. Needs a look by someone who didn't build it.
+  SAAS-020:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-021:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: No real AI answer with the new lookups.
+  SAAS-022:
+    status: fail
+    why: 'Not green on this code: gate.'
+  SAAS-023:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-024:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: No real answer checked for sources.
+  SAAS-025:
+    status: fail
+    why: Not re-counted. The last count was 10 of 351 actions. Needs a look by someone who didn't build it.
+  SAAS-026:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-027:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-028:
+    status: fail
+    why: Voice uses the same AI answers and the changed camera and microphone rule. Not tried on a real iPhone. Needs a look by someone who didn't build it.
+  SAAS-029:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-030:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: The switch to the backup is only simulated. The Admin account pool was empty on Dec 23.
+  SAAS-031:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-032:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-033:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-034:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-035:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-036:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: No usage events for the new Admin tool form or failed posts.
+  SAAS-037:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: Not checked on a real answer.
+  SAAS-038:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-039:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-040:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-041:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-042:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-043:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-044:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: The key check now reads Stripe's address list. No real Stripe message has ever arrived.
+  SAAS-045:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-046:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-047:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-048:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-049:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-050:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-051:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-052:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-053:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-054:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-055:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-056:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-057:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-058:
+    status: fail
+    why: The added cost per question from more lookups isn't measured. Needs a look by someone who didn't build it.
+  SAAS-059:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-060:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-061:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-062:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-063:
+    status: fail
+    why: Touched by this change. See the tracker's row for this check. Needs a look by someone who didn't build it.
+  SAAS-064:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-065:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-066:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-067:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477438480/job/159081479252
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-068:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-069:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-070:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-071:
+    status: fail
+    why: The text-code wording changed. The text message registration has no lawyer answer. Needs a look by someone who didn't build it.
+  SAAS-072:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-073:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-074:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-075:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-076:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-077:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-078:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-079:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: The 'call your vet first' wording has no lawyer sign-off.
+  SAAS-080:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-081:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-082:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-083:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-084:
+    status: fail
+    why: The GitHub click-through runs take longer than 5 minutes. Needs a look by someone who didn't build it.
+  SAAS-085:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-086:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-087:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-088:
+    status: fail
+    why: 'Not green on this code: dry run, apply, record.'
+  SAAS-089:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-090:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-091:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+    why: Phone and laptop click-throughs pass on GitHub. They cover the main journeys, not every one.
+  SAAS-092:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: This PR's two files pass apply, undo, re-apply on Postgres 17. Older files weren't re-run.
+  SAAS-093:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: 'Closest to a pass: 981 unit tests pass, and every function and table the app uses exists in the change files. Not compared with the live database.'
+  SAAS-094:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: Bad tags, lost signal and double taps are tested on the post form only.
+  SAAS-095:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Turning an AI tool off is tested in code, not in the live Admin screen.
+  SAAS-096:
+    status: fail
+    why: Not tried on a real iPhone or Android. Needs a look by someone who didn't build it.
+  SAAS-097:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-098:
+    status: fail
+    why: Tested in Chrome only, not in Safari or on Android. Needs a look by someone who didn't build it.
+  SAAS-099:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-100:
+    status: fail
+    why: Not live, so no live test. Needs a look by someone who didn't build it.
+  SAAS-101:
+    status: fail
+    why: 'Not green on this code: process proof.'
+  SAAS-102:
+    status: fail
+    why: Only the two changed screens were looked at. Needs a look by someone who didn't build it.
+  SAAS-103:
+    status: fail
+    why: Sign-in and first answer both change. Nobody timed it. Needs a look by someone who didn't build it.
+  SAAS-104:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-105:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+  SAAS-106:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-107:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-108:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-109:
+    status: fail
+    why: The AI's tool loader changed. No second brand has run on it. Needs a look by someone who didn't build it.
+  SAAS-110:
+    status: fail
+    why: Kinnon has not tried it on a phone. Needs a look by someone who didn't build it.
+  SAAS-111:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-112:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+  SAAS-113:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Short links changed. Search engines are still blocked and there is no sitemap.
+  SAAS-114:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-115:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-116:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-117:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-118:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-119:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-120:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-121:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-122:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-123:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+  SAAS-124:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-125:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+  SAAS-126:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-127:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-128:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: The partner chat address runs on this AI code. It was not tested with a partner key.
+  SAAS-129:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-130:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-131:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-132:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-133:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-134:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-135:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-136:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-137:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-138:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-139:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-140:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-141:
+    status: fail
+    why: One tracker is used, but the three roadmap copies still disagree. Needs a look by someone who didn't build it.
+  SAAS-142:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-143:
+    status: fail
+    why: This PR's decision is row D-45. Older entries weren't checked. Needs a look by someone who didn't build it.
+  SAAS-144:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-145:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-146:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+  SAAS-147:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083136026
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159083135937
+  SAAS-148:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-149:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-150:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-151:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-152:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-153:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-154:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-155:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-156:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: The AI step log is still not saved.
+  SAAS-157:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Not tested with the real AI.
+  SAAS-158:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: Words and tools change without a release. No one-tap way back to the last version.
+  SAAS-159:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-160:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-161:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-162:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+  SAAS-163:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-164:
+    status: fail
+    why: The key check now says if Stripe would reach the live site. Billing, tax and renewals weren't tested. Needs a look by someone who didn't build it.
+  SAAS-165:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-166:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-167:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: AI account failure is simulated. Supabase and the other vendors aren't.
+  SAAS-168:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-169:
+    status: fail
+    why: The new error lines have no request number to trace. Needs a look by someone who didn't build it.
+  SAAS-170:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-171:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-172:
+    status: fail
+    why: Touched by this change. See the tracker's row for this check. Needs a look by someone who didn't build it.
+  SAAS-173:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-174:
+    status: fail
+    why: The Colorado AI law review isn't done. Needs a look by someone who didn't build it.
+  SAAS-175:
+    status: fail
+    why: No public list of outside companies, and web search sends questions to one. Needs a look by someone who didn't build it.
+  SAAS-176:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-177:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-178:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-179:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-180:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-181:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+  SAAS-182:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-183:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-184:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-185:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-186:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-187:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-188:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-189:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-190:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-191:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-192:
+    status: fail
+    why: Touched by this change. See the tracker's row for this check. Needs a look by someone who didn't build it.
+  SAAS-193:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-194:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-195:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509835
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-196:
+    status: fail
+    why: Missed questions don't make a weekly report. Needs a look by someone who didn't build it.
+  SAAS-197:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-198:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-199:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-200:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-201:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: The backup answered once live at 23:35 UTC on Dec 23, and the next question failed.
+  SAAS-202:
+    status: fail
+    why: The camera fix is in this PR and tested in code. The live site still blocks the camera. Needs a look by someone who didn't build it.
+  SAAS-203:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: The AI tools screen changed. Not opened on admin.horsegpt.com.
+  SAAS-204:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-205:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: ID links changed. Not walked both ways on live records.
+  SAAS-206:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51477447768/job/159081509373
+    why: Touched by this change. See the tracker's row for this check.
+  SAAS-207:
+    status: fail
+    why: The post form was rebuilt. The native look isn't proven across the app. Needs a look by someone who didn't build it.
+  SAAS-208:
+    status: fail
+    why: The post screen offers Photo and Video but has no way to attach one. It was like that before this PR. Needs a look by someone who didn't build it.
+  SAAS-209:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-210:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-211:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-212:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-213:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-214:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-215:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  SAAS-216:
+    status: fail
+    why: Needs a look by someone who didn't build it.
+  STEP-01:
+    status: fail
+    why: Kinnon's newest words, the corrections, decisions and handoffs were read, but nobody who didn't build this has checked it.
+  STEP-02:
+    status: fail
+    why: The live code, site and database were read on Dec 24. Nobody who didn't build this has checked it.
+  STEP-03:
+    status: fail
+    why: Said back in the thread. Nobody who didn't build this has checked it.
+  STEP-04:
+    status: fail
+    why: Holder is in the tracker's Handoffs tab. Nobody who didn't build this has checked it.
+  STEP-05:
+    status: fail
+    why: Not every department was compared with the best companies for this change.
+  STEP-06:
+    status: fail
+    why: Kinnon asked for the work but has not said go for it to be live.
+  STEP-07:
+    status: fail
+    why: 'Not green on this code: gate.'
+  STEP-08:
+    status: fail
+    why: Handoffs rows exist from Dec 23. Nobody who didn't build this has checked them.
+  STEP-09:
+    status: fail
+    why: 'Not green on this code: gate.'
+  STEP-10:
+    status: fail
+    why: A pre-check that failed was explained in the thread. Nobody who didn't build this has checked it.
+  STEP-11:
+    status: fail
+    why: 'Not green on this code: gate.'
+  STEP-12:
+    status: fail
+    why: The two changed screens were looked at by the builder only.
+  STEP-13:
+    status: fail
+    why: No one who didn't build it has reviewed the newest code.
+  STEP-14:
+    status: fail
+    why: 'Not green on this code: process proof.'
+  STEP-15:
+    status: fail
+    why: Kinnon has not been asked for the yes, because this isn't ready.
+
