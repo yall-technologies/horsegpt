@@ -13,7 +13,7 @@ export async function IngestionPage() {
   const scrapers = await listScrapers();
   return (
     <>
-      <PageHeader title="Ingestion workers" sub="Kill, cadence, and rate live in Admin Studio. Empty queues exit as no-work." />
+      <PageHeader title="Imports" sub="Jobs that bring in records, and whether each one is on." />
       {scrapers.rows.length === 0
         ? <EmptyState icon="clock" title="No scrapers configured" body="Run the Lane 5 ingestion change file to register workers." />
         : (

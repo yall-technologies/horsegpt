@@ -12,7 +12,7 @@ export async function DlqPage() {
   const rows = await listDlq();
   return (
     <>
-      <PageHeader title="Dead-letter queue" sub="Replay a failed graph event after you write a reason." />
+      <PageHeader title="Failed jobs" sub="Run a failed job again after you write a reason." />
       {rows.rows.length === 0 ? <EmptyState icon="clock" title="Queue is empty" body="Failed graph events land here for one-tap replay." />
         : rows.rows.map((r) => (
           <div key={r.dlq_uuid} className="rounded-[12px] border border-line p-4">

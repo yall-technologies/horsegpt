@@ -7,7 +7,7 @@ import { requireStudioAdmin } from "@features/admin-studio/server";
 import { signOut } from "@features/accounts-signin";
 import { ReasonMinProvider } from "@features/admin-support";
 
-// Unified Founder OS shell on admin.horsegpt.com. Never loads the member HorseGPT shell.
+// The admin shell on admin.horsegpt.com. Never loads the member HorseGPT shell.
 export default async function StudioLayout({ children }: { children: ReactNode }) {
   const me = await getMe();
   if (!me) redirect("/sign-in?next=/admin");
@@ -23,8 +23,8 @@ export default async function StudioLayout({ children }: { children: ReactNode }
       <div className="mx-auto w-full min-w-0 max-w-7xl px-4 py-6 md:px-8">
         <header className="mb-5 flex items-center justify-between gap-3 border-b border-line pb-3">
           <div>
-            <p className="text-[16px] font-semibold text-ink">HorseGPT Founder OS</p>
-            <p className="text-[12px] text-muted">admin.horsegpt.com · Unified Command &amp; Operations</p>
+            <p className="text-[16px] font-semibold text-ink">HorseGPT Admin</p>
+            <p className="text-[12px] text-muted">admin.horsegpt.com</p>
           </div>
           <form action={signOut}>
             <button type="submit" className="inline-flex min-h-12 items-center font-semibold text-ink">

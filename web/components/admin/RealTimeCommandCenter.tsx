@@ -68,7 +68,7 @@ export function RealTimeCommandCenter() {
       setFetchError(null);
       setSecondsLeft(REFRESH_INTERVAL_SECONDS);
     } catch {
-      setFetchError("Unable to reach Command Center API. Will retry automatically.");
+      setFetchError("The live numbers didn't load. Trying again by itself.");
     } finally {
       setIsFetching(false);
     }
@@ -99,8 +99,8 @@ export function RealTimeCommandCenter() {
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="Founder Command Center"
-        sub="Live 15-second mission control across GitHub main, Supabase migrations, Mac Studio runner, and SaaS readiness."
+        title="Live numbers"
+        sub="How the code, database, Mac Studio and launch list stand right now. Updates every 15 seconds."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <a
@@ -131,7 +131,7 @@ export function RealTimeCommandCenter() {
                 isLive ? "animate-pulse bg-[#0B6E66]" : "bg-muted",
               )}
             />
-            {isFetching ? "Syncing..." : isLive ? "Live 15s polling" : "Live polling paused"}
+            {isFetching ? "Syncing..." : isLive ? "Updating every 15 seconds" : "Updates paused"}
           </Badge>
           <span className="text-[15px] font-medium text-ink" aria-live="polite">
             {isLive ? `Next refresh in ${secondsLeft}s...` : "Auto-refresh paused"}
