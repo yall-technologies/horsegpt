@@ -42,7 +42,11 @@ steps:
     - kind: gate_log
       ref: Every new setting has an Admin editor and a reader; dead ends 351 of 351
   MA-8:
-    status: missing
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: 'Project files, gate-logs/2026-12-24-pr90: the post form refused and with no signal, the AI tools page and the sign-in code step, phone and laptop size.
+        The fields these screens add have no voice button of their own'
   MA-9:
     status: missing
   MA-10:
