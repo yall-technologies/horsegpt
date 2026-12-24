@@ -4,6 +4,10 @@ import type { PolicySpec } from "./types";
 const S = "system_settings" as const;
 
 export const SETTINGS = {
+  sensor_quiet_minutes: { table: S, kind: "integer", owner: "ranchwatch", min: 2, max: 1440 },
+  sensor_crew_minutes: { table: S, kind: "integer", owner: "ranchwatch", min: 1, max: 1440 },
+  sensor_battery_low_pct: { table: S, kind: "integer", owner: "ranchwatch", min: 1, max: 90 },
+  sensor_battery_ok_pct: { table: S, kind: "integer", owner: "ranchwatch", min: 2, max: 100 },
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },

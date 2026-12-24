@@ -12,7 +12,7 @@ export const connectMetadata: Metadata = { title: "Connections" };
 
 const LINKS: { href: string; icon: IconName; title: string; body: string }[] = [
   { href: "/connect/import", icon: "database", title: "Import rides, horses and health records", body: "GPX files from Equilab, Strava, Garmin and most watches, and CSV files from a spreadsheet or another app." },
-  { href: "/connect/cameras", icon: "camera", title: "Barn cameras", body: "Watch your stall and barn cameras here. Your barn team can watch them too." },
+  { href: "/connect/cameras", icon: "camera", title: "Barn cameras and sensors", body: "Watch your stall and barn cameras here, and hear from your gate, water and trailer sensors. Your barn team sees them too." },
   { href: "/support/data/export", icon: "file", title: "Download your data", body: "A copy of everything you've saved in HorseGPT, to keep or move." },
 ];
 

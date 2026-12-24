@@ -5,6 +5,7 @@ import { Badge, Card, EmptyState, Icon, PageHeader } from "@core/ui";
 import { callName, listHorses } from "@/lib/data/care";
 import { listCameras } from "../services/list-cameras";
 import { myBarns } from "../services/my-barns";
+import { SensorPanel } from "@features/ranchwatch/server";
 
 export const camerasMetadata: Metadata = { title: "Barn cameras" };
 
@@ -35,6 +36,7 @@ export async function CamerasPage() {
             </ul>
           )}
       </section>
+      <SensorPanel />
       <section aria-labelledby="add-h" className="grid gap-3">
         <h2 id="add-h" className="text-[20px]">Add a camera</h2>
         <Card><CameraForm barns={barns} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} /></Card>

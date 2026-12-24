@@ -27,6 +27,7 @@ const PUBLIC = new Set([
   "app/api/cron/reminders/route.ts",
   "app/api/calendar-feed/[token]/route.ts",
   "app/api/care-share/[token]/route.ts",
+  "app/api/sensors/route.ts", // the sensor's own key, checked in sensor_report()
   "app/auth/callback/route.ts",
   "app/(app)/id/[uuid]/route.ts",
 ]);

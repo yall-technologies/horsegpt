@@ -1,0 +1,10 @@
+# Barn sensors: alerts replayed in order after a lost signal, and a warning when one goes quiet or runs low.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_barn_sensors
+branch: claude/fix-barn-sensors
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224197000_horsegpt_barn_sensors.sql
+    does: Adds two tables, four settings, five functions and one job that runs every minute. Changes no saved row.
+    undo: undo/UNDO_20261224197000_horsegpt_barn_sensors.sql
+undo_in_order: [20261224197000]

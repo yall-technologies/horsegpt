@@ -753,6 +753,31 @@
    "created_by",
    "created_at"
   ],
+  "barn_sensor_alerts": [
+   "id",
+   "sensor_id",
+   "seq",
+   "title",
+   "happened_at",
+   "received_at"
+  ],
+  "barn_sensors": [
+   "id",
+   "created_by",
+   "barn_id",
+   "name",
+   "watches",
+   "key_hash",
+   "state",
+   "battery_pct",
+   "battery_low",
+   "last_seen_at",
+   "quiet_since",
+   "taken_by",
+   "crew_told_at",
+   "created_at",
+   "removed_at"
+  ],
   "barnboss_chores": [
    "id",
    "owner_id",
@@ -19986,6 +20011,80 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "sensor_add": [
+   {
+    "args": [
+     "p_barn",
+     "p_name",
+     "p_watches"
+    ],
+    "required": [
+     "p_barn",
+     "p_name",
+     "p_watches"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "sensor_report": [
+   {
+    "args": [
+     "p_key",
+     "p_battery",
+     "p_alerts"
+    ],
+    "required": [
+     "p_key",
+     "p_battery",
+     "p_alerts"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "sensor_set": [
+   {
+    "args": [
+     "p_sensor",
+     "p_do"
+    ],
+    "required": [
+     "p_sensor",
+     "p_do"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "sensor_tell": [
+   {
+    "args": [
+     "p_sensor",
+     "p_crew",
+     "p_kind",
+     "p_title",
+     "p_body"
+    ],
+    "required": [
+     "p_sensor",
+     "p_crew",
+     "p_kind",
+     "p_title",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "sensor_watch": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "service_affiliate_events_since": [
