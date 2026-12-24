@@ -6,8 +6,6 @@ import { PAIRS_PER_PAGE, nameJoins, namePairs, type NameJoin, type NamePair, typ
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { count } from "@/components/results/format";
-import { askAiAboutPairs } from "../services/ask-ai-about-pairs-action";
-import { AdminActionForm } from "./directory-forms";
 import { NameJoinList } from "./name-join-list";
 import { NamePairCard, STATUSES } from "./name-pair-card";
 
@@ -74,12 +72,6 @@ async function renderSameNames(searchParams: SameNamesProps["searchParams"], bas
         : (
           <>
             <p className="text-[15px] text-muted">{count(total)} {tab === "joined" ? (total === 1 ? "joined name" : "joined names") : total === 1 ? "pair" : "pairs"}</p>
-            {tab === "open" && kind === "person" && (
-              <AdminActionForm action={askAiAboutPairs} submit="Ask the AI about these" variant="secondary">
-                <input type="hidden" name="page" value={page} />
-                <p className="text-[14.5px] text-muted">It reads the proof and leaves a note on each pair. It never joins anyone.</p>
-              </AdminActionForm>
-            )}
             {tab === "joined" ? <NameJoinList rows={joins} /> : (
               <ul className="grid gap-3">{pairs.map((r) => <NamePairCard key={`${r.kind}-${r.slug_a}-${r.slug_b}`} r={r} back={href({ page })} />)}</ul>
             )}

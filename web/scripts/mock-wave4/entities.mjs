@@ -16,7 +16,7 @@ const P = {
 };
 const PAIRS = [{ kind: "person", slug_a: "c0ffee000010", name_a: "TESSA QUILLAN", results_a: 217, money_a: 10237, slug_b: "c0ffee000013", name_b: "T QUILLAN", results_b: 14, money_b: 310,
   reason: "Same last name and first letter", score: 0.7, status: "open", decided_by: null, decided_at: null, horses: 0, checks: 3, horse_names: null, held_back: "Fewer than 10 of the same checks",
-  ai_says: "unsure", ai_why: "Three checks match, but no horse does.", total: 1 }];
+  total: 1 }];
 const JOINS = [{ slug: "c0ffee000012", name: "TESSA QUILLAN-SAMPLE", main_slug: "c0ffee000010", main_name: "TESSA QUILLAN", reason: "Maiden and married name", horses: 1, checks: 12,
   changed_by: "nightly", changed_at: "2026-12-23T09:50:00Z", total: 1 }];
 const hit = (h) => ({ kind: h.is_sire ? "stallion" : "horse", slug: h.slug, name: h.name, detail: [h.breed, h.foal_year].filter(Boolean).join(" · "), results: h.results, money: h.money });
