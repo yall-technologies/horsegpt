@@ -1,13 +1,14 @@
 // Sits between the app and a service it depends on, and breaks it on purpose. Test copies only: it listens on
 // this computer and refuses to stand in front of anything that isn't on this computer.
 import http from "node:http";
+import https from "node:https";
 
 const LOCAL = new Set(["127.0.0.1", "localhost"]);
 const LOST = 502;
 export const FAULTS = ["ok", "down", "errors", "slow", "stuck"];
 
 /** down: nothing answers. errors: every answer is a 500. slow: right answers, late. stuck: takes the question, never answers. */
-export async function faultProxy({ port, target, slowMs }) {
+export async function faultProxy({ port, target, slowMs, tls }) {
   const to = new URL(target);
   if (!LOCAL.has(to.hostname)) throw new Error("The failure drill only runs against a test copy on this computer.");
   const state = { fault: "ok", only: null, seen: 0 };
@@ -20,7 +21,7 @@ export async function faultProxy({ port, target, slowMs }) {
     out.on("error", () => res.destroy());
     req.pipe(out);
   };
-  const server = http.createServer((req, res) => {
+  const answer = (req, res) => {
     const hit = state.fault !== "ok" && (!state.only || state.only.test(req.url));
     if (!hit) return forward(req, res);
     state.seen += 1;
@@ -32,7 +33,8 @@ export async function faultProxy({ port, target, slowMs }) {
     if (state.fault === "slow") return void setTimeout(() => forward(req, res), slowMs);
     waiting.add(req.socket);
     req.socket.on("close", () => waiting.delete(req.socket));
-  });
+  };
+  const server = tls ? https.createServer(tls, answer) : http.createServer(answer);
   await new Promise((ready) => server.listen(port, "127.0.0.1", ready));
   return {
     set(fault, only = null) {

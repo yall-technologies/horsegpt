@@ -1,6 +1,7 @@
 import "server-only";
 import { createClient } from "@supabase/supabase-js";
 import { supabaseConfig } from "@core/config/env";
+import { serverFetch } from "./patient-fetch";
 
 // Server-only Supabase client with the project's secret key, for the billing doors that are granted to
 // service_role only (horsegpt.stripe_apply_event, svc_checkout_context, svc_customer_for, svc_link_customer,
@@ -12,6 +13,7 @@ export function supabaseService() {
   const { url } = supabaseConfig();
   return createClient(url, key, {
     db: { schema: "horsegpt" },
+    global: { fetch: serverFetch },
     auth: { persistSession: false, autoRefreshToken: false },
   });
 }
