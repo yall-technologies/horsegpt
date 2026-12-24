@@ -16,6 +16,7 @@ import sys
 import tempfile
 from pathlib import Path
 
+from db_guard_seal import seal
 from db_apply_catalog import CHECK, NO_UNDO, SNAPSHOT
 
 MIG_DIR = Path(os.environ.get("MIG_DIR", "web/supabase/migrations"))
@@ -80,7 +81,8 @@ RULES = [
      "a role or privilege-default change"),
     (re.compile(r"\balter\s+(?:system|database)\b|\b(?:create|alter)\s+extension\b|\blo_unlink\b", re.IGNORECASE),
      "a database-wide setting, extension or large-object change"),
-    (re.compile(r"_dbapply|dbapply\.snap", re.IGNORECASE), "the pipeline's own check"),
+    (re.compile(r"_dbapply|dbapply\.snap|\b(?:supabase|schema)_migrations\b", re.IGNORECASE),
+     "the pipeline's own check or list"),
     (re.compile(r"\bconstraint\s+trigger\b|\bset\s+constraints\b", re.IGNORECASE),
      "a deferred trigger or SET CONSTRAINTS"),
     (re.compile(r"\bcron\b|\bnet\s*\.|pg_background", re.IGNORECASE),
@@ -259,7 +261,9 @@ def body(p: Path) -> str:
         quote(v),
         ", ",
         quote(name),
-        ", '{}');\n",
+        ", array[",
+        ", ".join(quote(part) for part in seal(p, UNDO_DIR)),
+        "]);\n",
     ))
     return "\\echo applying " + p.name + "\n" + unwrap(p) + "\n" + insert
 
