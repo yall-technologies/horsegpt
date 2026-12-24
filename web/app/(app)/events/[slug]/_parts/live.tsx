@@ -1,4 +1,4 @@
-import { type EventPage, type Live } from "@/lib/data/events";
+import type { Entry, Live, LiveNow } from "@/lib/data/events-types";
 import { ARENA_STATUS, clock } from "@/lib/events-core";
 import { buttonClass } from "@core/ui/button";
 import { Card } from "@core/ui/card";
@@ -7,41 +7,42 @@ import { Field, TextInput } from "@/components/care/fields";
 
 import { Section } from "./section";
 
-export function LiveSection({ page, tz, follow, classById }: { page: EventPage; tz: string; follow: string; classById: Map<string, EventPage["classes"][number]> }) {
-  const e = page.event;
+export type LiveSectionProps = { now: LiveNow; entries: Entry[]; classNames: Record<string, string>; onAir: boolean; tz: string; follow: string };
+
+export function LiveSection({ now, entries, classNames, onAir, tz, follow }: LiveSectionProps) {
   const f = follow.toLowerCase();
   const hit = (a: string | null, b: string | null) => Boolean(f) && [a, b].some((x) => x?.toLowerCase().includes(f));
-  const mine = page.entries.filter((x) => x.draw_position != null && x.status !== "scratched");
+  const mine = entries.filter((x) => x.draw_position != null && x.status !== "scratched");
   return (
-    <Section id="live" title="Live" sub={e.status === "live" ? "Updates every 30 seconds while the show runs." : "Draws and results posted by the show office."}>
-      {e.arena_status && (
+    <Section id="live" title="Live" sub={onAir ? "Updates every 30 seconds while the show runs." : "Draws and results posted by the show office."}>
+      {now.arena_status && (
         <p role="status" className="flex items-center gap-2 rounded-[12px] border border-[#BFDDD8] bg-teal-soft px-4 py-3 font-semibold">
-          <Icon name="flag" className="text-teal" />Arena: {ARENA_STATUS[e.arena_status] ?? e.arena_status}{e.arena_note ? `. ${e.arena_note}` : ""}
-          {e.arena_status_at && <span className="ml-auto text-[14px] font-normal text-muted">as of {clock(e.arena_status_at, tz)}</span>}
+          <Icon name="flag" className="text-teal" />Arena: {ARENA_STATUS[now.arena_status] ?? now.arena_status}{now.arena_note ? `. ${now.arena_note}` : ""}
+          {now.arena_status_at && <span className="ml-auto text-[14px] font-normal text-muted">as of {clock(now.arena_status_at, tz)}</span>}
         </p>
       )}
-      {page.updates.length > 0 && (
+      {now.updates.length > 0 && (
         <ul className="grid gap-1" aria-label="Latest from the office">
-          {page.updates.slice(0, 5).map((u) => (
-            <li key={u.id} className="text-[15.5px]"><span className="text-muted num">{clock(u.created_at, tz)}</span> · {ARENA_STATUS[u.kind] ?? u.kind}{u.message ? `: ${u.message}` : ""}{u.class_id && classById.get(u.class_id) ? ` (${classById.get(u.class_id)!.name})` : ""}</li>
+          {now.updates.slice(0, 5).map((u) => (
+            <li key={u.id} className="text-[15.5px]"><span className="text-muted num">{clock(u.created_at, tz)}</span> · {ARENA_STATUS[u.kind] ?? u.kind}{u.message ? `: ${u.message}` : ""}{u.class_id && classNames[u.class_id] ? ` (${classNames[u.class_id]})` : ""}</li>
           ))}
         </ul>
       )}
       {mine.length > 0 && (
-        <p className="rounded-[12px] border border-line bg-card px-4 py-3">Your draw: {mine.map((x) => `${classById.get(x.class_id)?.name ?? "Class"} #${x.draw_position}${x.ride_at ? ` (${clock(x.ride_at, tz)})` : ""}`).join(" · ")}</p>
+        <p className="rounded-[12px] border border-line bg-card px-4 py-3">Your draw: {mine.map((x) => `${classNames[x.class_id] ?? "Class"} #${x.draw_position}${x.ride_at ? ` (${clock(x.ride_at, tz)})` : ""}`).join(" · ")}</p>
       )}
       <form method="get" role="search" aria-label="Find in the live board" className="flex flex-wrap items-end gap-2">
         <Field label="Follow a rider or horse" htmlFor="follow" className="min-w-0 flex-1"><TextInput id="follow" name="follow" defaultValue={follow} placeholder="Rider or horse name" autoComplete="off" /></Field>
         <button type="submit" className={buttonClass("secondary", "md")}>Follow</button>
       </form>
-      {page.live.length === 0 && <p className="rounded-[12px] border border-line bg-card px-4 py-3">No draw posted yet. It shows here as soon as the office draws a class.</p>}
-      {page.live.map((l: Live) => {
-        const c = classById.get(l.classId);
+      {now.live.length === 0 && <p className="rounded-[12px] border border-line bg-card px-4 py-3">No draw posted yet. It shows here as soon as the office draws a class.</p>}
+      {now.live.map((l: Live) => {
+        const name = classNames[l.classId] ?? "Class";
         const results = (l.board ?? []).filter((b) => b.slot === "result");
         const upNext = (l.board ?? []).filter((b) => b.slot !== "result");
         return (
           <Card key={l.classId} className="grid gap-3">
-            <h3 className="long-text">{c?.name ?? "Class"}</h3>
+            <h3 className="long-text">{name}</h3>
             {upNext.length > 0 && (
               <ul className="grid gap-2 md:grid-cols-3" aria-label="Up now, on deck, in the hole">
                 {upNext.map((b) => (
@@ -56,7 +57,7 @@ export function LiveSection({ page, tz, follow, classById }: { page: EventPage; 
             {results.length > 0 && (
               <div className="overflow-x-auto">
                 <table className="w-full text-left text-[15.5px]">
-                  <caption className="sr-only">Results so far in {c?.name}</caption>
+                  <caption className="sr-only">Results so far in {name}</caption>
                   <thead><tr className="border-b border-line text-[14px] text-muted"><th scope="col" className="py-2 pr-3">Place</th><th scope="col" className="pr-3">Rider and horse</th><th scope="col" className="pr-3">Time</th><th scope="col">Back of leader</th></tr></thead>
                   <tbody>
                     {results.map((b, i) => (

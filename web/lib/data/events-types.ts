@@ -38,8 +38,12 @@ export type BoardRow = {
   time_seconds: number | null; time_text: string | null; no_time_code: string | null; gap_seconds: number | null; time_to_beat: number | null;
 };
 export type Live = { classId: string; draw: DrawRow[]; board: BoardRow[] | null };
+/** The part of an event that changes while the show runs. */
+export type LiveNow = Pick<EventFull, "arena_status" | "arena_note" | "arena_status_at"> & { updates: UpdateRow[]; live: Live[] };
 
 export type EventPage = {
+  /** The live board's mark when this was read; null when the show isn't live. */
+  stamp: string | null;
   event: EventFull; mine: boolean; classes: ClassRow[]; divisions: Division[]; extras: Extra[]; schedule: ScheduleRow[]; updates: UpdateRow[];
   sponsors: Sponsor[]; shifts: Shift[]; entries: Entry[]; entryExtras: EntryExtra[]; stalls: StallBooking[]; total: Total | null; rsvp: Rsvp | null;
   watching: boolean; plans: Plan[]; live: Live[]; failed: boolean; userId: string;

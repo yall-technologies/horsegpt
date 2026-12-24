@@ -1,4 +1,6 @@
 import "server-only";
+import { drawnBoards } from "./event-board";
+import { eventStamp } from "./event-stamp";
 import { randomUUID } from "node:crypto";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { forgetCached, shortCached } from "@core/data/user-cache";
@@ -6,7 +8,7 @@ import { slugify, type PaperRecord, type PlanStep } from "@/lib/events-core";
 import type { DraftFromFlyer } from "@features/uploads-documents";
 import { myHorsesRpc } from "./horses";
 import { err, eventFileUrl } from "./events-shared";
-import { EVENT_COLS, type BoardRow, type ClassRow, type DrawRow, type Division, type Entry, type EntryExtra, type EventFull, type EventPage, type Extra, type Live, type Plan, type Rsvp, type ScheduleRow, type Shift, type Sponsor, type StallBooking, type Total, type UpdateRow } from "./events-types";
+import { EVENT_COLS, type ClassRow, type Division, type Entry, type EntryExtra, type EventFull, type EventPage, type Extra, type Plan, type Rsvp, type ScheduleRow, type Shift, type Sponsor, type StallBooking, type Total, type UpdateRow } from "./events-types";
 
 export * from "./events-types";
 export { eventFileUrl } from "./events-shared";
@@ -88,6 +90,8 @@ export async function getEventPage(slug: string): Promise<{ page: EventPage | nu
   if (!ev.data) return { page: null, failed: false };
   const event = { ...(ev.data as EventFull), lat: num(ev.data.lat), lng: num(ev.data.lng), added_money_cents: Number(ev.data.added_money_cents) };
   const id = event.id;
+  // Taken before the rest is read, so a change made meanwhile shows up as a new mark at the next check.
+  const stamp = event.status === "live" ? (await eventStamp(id))?.stamp ?? null : null;
   const [classes, extras, schedule, updates, sponsors, shifts, entries, entryExtras, stalls, total, rsvp, watch, plans] = await Promise.all([
     sb.from("classes").select("id,name,discipline,kind,division_count,entry_fee_cents,office_fee_cents,added_money_cents,payback_pct,places_paid,go_rounds,sort,starts_at,status,show_on_horsegpt,max_horses_per_rider")
       .eq("event_id", id).is("revoked_at", null).order("sort").order("name").limit(300),
@@ -110,18 +114,7 @@ export async function getEventPage(slug: string): Promise<{ page: EventPage | nu
   const divs = classIds.length
     ? await sb.from("class_divisions").select("id,class_id,division,sort,purse_cents,payout_pcts").in("class_id", classIds).order("sort")
     : { data: [], error: null };
-  const live: Live[] = [];
-  const drawn = cl.rows.filter((c) => ["drawn", "running", "results_in", "final"].includes(c.status));
-  await Promise.all(drawn.map(async (c) => {
-    const [draw, board] = await Promise.all([
-      sb.rpc("event_draw_list", { p_class: c.id }),
-      c.show_on_horsegpt ? sb.rpc("live_class_board", { p_class: c.id }) : Promise.resolve({ data: null, error: null }),
-    ]);
-    live.push({
-      classId: c.id, draw: draw.error ? [] : (draw.data ?? []) as DrawRow[],
-      board: board.error || !board.data ? null : (board.data as BoardRow[]).map((b) => ({ ...b, time_seconds: num(b.time_seconds), gap_seconds: num(b.gap_seconds), time_to_beat: num(b.time_to_beat) })),
-    });
-  }));
+  const live = await drawnBoards(sb, cl.rows);
   const parts = [cl, loaded(extras.data as Extra[] | null, extras.error, "extras"), loaded(schedule.data as ScheduleRow[] | null, schedule.error, "schedule"),
     loaded(updates.data as UpdateRow[] | null, updates.error, "updates"), loaded(sponsors.data as Sponsor[] | null, sponsors.error, "sponsors"),
     loaded(shifts.data as Shift[] | null, shifts.error, "shifts"), loaded(entries.data as Entry[] | null, entries.error, "entries"),
@@ -130,7 +123,7 @@ export async function getEventPage(slug: string): Promise<{ page: EventPage | nu
   return {
     failed: false,
     page: {
-      event, mine: event.owner_id === userId, userId,
+      event, stamp, mine: event.owner_id === userId, userId,
       classes: cl.rows.map((c) => ({ ...c, entry_fee_cents: Number(c.entry_fee_cents), office_fee_cents: Number(c.office_fee_cents), added_money_cents: Number(c.added_money_cents), payback_pct: num(c.payback_pct) })),
       divisions: ((divs.data ?? []) as Division[]).map((d) => ({ ...d, purse_cents: num(d.purse_cents), payout_pcts: (d.payout_pcts ?? []).map(Number) })),
       extras: ((extras.data ?? []) as Extra[]).map((x) => ({ ...x, price_cents: Number(x.price_cents) })),
@@ -141,7 +134,7 @@ export async function getEventPage(slug: string): Promise<{ page: EventPage | nu
       stalls: (stalls.data ?? []) as StallBooking[],
       total: t ? { entries_cents: Number(t.entries_cents), extras_cents: Number(t.extras_cents), stalls_cents: Number(t.stalls_cents), total_cents: Number(t.total_cents) } : null,
       rsvp: (rsvp.data as Rsvp | null) ?? null, watching: Boolean(watch.data), plans: (plans.data ?? []) as Plan[],
-      live: classIds.length ? live.sort((a, b) => classIds.indexOf(a.classId) - classIds.indexOf(b.classId)) : [],
+      live,
       failed: parts.some((p) => p.failed),
     },
   };

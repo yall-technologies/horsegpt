@@ -11574,6 +11574,18 @@
     ]
    }
   ],
+  "event_live_stamp": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "event_search": [
    {
     "args": [

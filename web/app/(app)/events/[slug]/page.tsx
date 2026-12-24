@@ -15,11 +15,10 @@ import { ErrorState } from "@core/ui/error-state";
 import { DynamicFields } from "@core/ui/dynamic-fields";
 import { Icon } from "@core/ui/icons";
 import { EventForm } from "@/components/events/event-form";
-import { LiveRefresh } from "@/components/events/live-refresh";
 import { watchAction } from "../actions";
 
 import { EnterSection } from "./_parts/enter";
-import { LiveSection } from "./_parts/live";
+import { LiveNowSection } from "./_parts/live-now";
 import { OweSection } from "./_parts/owe";
 import { PapersSection } from "./_parts/papers";
 import { PlanSection, SpectatorSection, VolunteerSection } from "./_parts/plan";
@@ -49,6 +48,7 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
   const checkHorses = horses.rows.filter((h) => enteredHorseIds.includes(h.id)).concat(horses.rows.filter((h) => !enteredHorseIds.includes(h.id))).slice(0, 8);
   const papers = await papersFor(checkHorses.map((h) => h.id));
   const open = e.status === "published" || e.status === "live";
+  const onAir = e.status === "live" && eventPhase({ startsOn: e.starts_on, endsOn: e.ends_on }) === "live";
   const isLive = e.status === "live" || page.live.length > 0;
   const activeEntries = page.entries.filter((x) => x.status !== "scratched" && x.status !== "cancelled");
   const hidden = { slug: e.slug, event: e.id };
@@ -56,7 +56,6 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
 
   return (
     <div className="mx-auto grid max-w-[1000px] gap-6">
-      {e.status === "live" && eventPhase({ startsOn: e.starts_on, endsOn: e.ends_on }) === "live" && <LiveRefresh />}
       <nav aria-label="Breadcrumb" className="text-[15px]"><Link href="/events" className="font-semibold text-teal-dark underline underline-offset-4">Events</Link> <span aria-hidden="true">/</span> <span>{e.name}</span></nav>
       {e.status === "draft" && (
         <Card tone="cream" className="flex flex-wrap items-center gap-3">
@@ -67,7 +66,7 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
       <header className="grid gap-2">
         <div className="flex flex-wrap gap-1.5">
           <Badge>{KIND_LABEL[e.kind as keyof typeof KIND_LABEL] ?? e.kind}</Badge>
-          {e.status === "live" && eventPhase({ startsOn: e.starts_on, endsOn: e.ends_on }) === "live" && <Badge tone="teal">Live now</Badge>}
+          {onAir && <Badge tone="teal">Live now</Badge>}
           {e.status === "live" && eventPhase({ startsOn: e.starts_on, endsOn: e.ends_on }) === "upcoming" && <Badge>Coming up</Badge>}
           {e.status === "cancelled" && <Badge tone="danger">Cancelled</Badge>}
           {(e.status === "results_in" || e.status === "final") && <Badge tone="ok">{e.status === "final" ? "Final results" : "Results in"}</Badge>}
@@ -95,7 +94,8 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
         </ul>
       </nav>
 
-      {isLive && <LiveSection page={page} tz={tz} follow={follow.trim().slice(0, 60)} classById={classById} />}
+      {isLive && <LiveNowSection eventId={e.id} stamp={page.stamp} onAir={onAir} entries={page.entries} tz={tz} follow={follow.trim().slice(0, 60)} classNames={Object.fromEntries(page.classes.map((c) => [c.id, c.name]))}
+        now={{ arena_status: e.arena_status, arena_note: e.arena_note, arena_status_at: e.arena_status_at, updates: page.updates, live: page.live }} />}
 
       {(e.about || e.contact || flyerUrl || e.added_money_cents > 0) && (
         <section aria-labelledby="about-h" className="grid gap-2">
