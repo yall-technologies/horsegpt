@@ -10,8 +10,11 @@ const SEXES = [["", "Not set"], ["mare", "Mare"], ["gelding", "Gelding"], ["stal
 
 const STATUSES = [["not_for_sale", "Mine, not for sale"], ["for_sale", "For sale"], ["for_lease", "For lease"], ["sold", "Sold (past horse)"], ["leased", "Leased out"]];
 
-export function HorseEditForm({ back, values: v }: { back: string; values: Values }) {
+export function HorseEditForm({ back, values }: { back: string; values: Values }) {
   const [s, action, pending] = useActionState<EditState, FormData>(updateHorse, {});
+  const { id: horseId, ...opened } = values;
+  // After "not saved", the boxes keep what was typed.
+  const v = { ...values, ...s.typed };
   const box = "input min-h-14 md:min-h-12";
   const text = (id: keyof Values, label: string, opt?: { max?: number; hint?: string; mode?: "numeric"; list?: string }) => (
     <div className="field">
@@ -20,8 +23,9 @@ export function HorseEditForm({ back, values: v }: { back: string; values: Value
     </div>
   );
   return (
-    <form action={action} className="grid gap-4" noValidate data-testid="horse-edit-form">
-      <input type="hidden" name="animal" value={v.id} />
+    <form key={s.turn ?? 0} action={action} className="grid gap-4" noValidate data-testid="horse-edit-form">
+      <input type="hidden" name="animal" value={horseId} />
+      <input type="hidden" name="was" value={JSON.stringify(s.was ?? opened)} />
       <input type="hidden" name="back" value={back} />
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       {s.saved && <p role="status" className="notice">Saved. <a href={back} className="font-semibold underline">Back to the horse</a></p>}

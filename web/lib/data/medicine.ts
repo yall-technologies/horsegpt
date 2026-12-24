@@ -1,5 +1,6 @@
 import "server-only";
 import { doseRecordDetails } from "@/lib/med-schedule";
+import type { DoubleDose } from "@/lib/double-dose-words";
 import { db, savedError, type Saved } from "@core/data/db";
 import { createPlan, type NewPlan, type Plan } from "./health";
 import { takeDoseFromStock } from "./inventory";
@@ -38,24 +39,25 @@ export async function createPlansForHorses(horseIds: string[], base: Omit<NewPla
 
 export type GiveIn = {
   eventId: string; originalAt: string; planId: string; doseNo: number; drug: string; dose: number | null; unit: string | null;
-  givenBy: string | null; givenAtIso: string; note: string | null; takeFromStock: boolean;
+  givenBy: string | null; givenAtIso: string; note: string | null; takeFromStock: boolean; clientRef?: string;
 };
 
 /** Tick one dose as given: who, when and a note go on the care record; matching stock goes down. */
-export async function giveDose(g: GiveIn): Promise<Saved<{ stock: string | null }>> {
+export async function giveDose(g: GiveIn): Promise<Saved<{ stock: string | null; double: DoubleDose | null }>> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const details = doseRecordDetails({ planId: g.planId, doseNo: g.doseNo, drug: g.drug, dose: g.dose, unit: g.unit, givenBy: g.givenBy, givenAt: g.givenAtIso, note: g.note });
-  const { data, error } = await sb.rpc("calendar_complete", { p_event: g.eventId, p_occurs_at: g.originalAt, p_action: "done", p_note: g.note, p_details: details });
+  const { data, error } = await sb.rpc("calendar_complete", { p_event: g.eventId, p_occurs_at: g.originalAt, p_action: "done", p_note: g.note, p_details: details, p_client_ref: g.clientRef });
   if (error) return savedError(error, "giveDose");
   // A dose that was already ticked answers "done" again without a second record: do not take stock twice.
-  const rec = (data as { record_id?: string | null } | null)?.record_id;
+  const saved = data as { record_id?: string | null; double?: DoubleDose | null } | null;
+  const rec = saved?.record_id;
   let stock: string | null = null;
   if (g.takeFromStock && rec) {
     const t = await takeDoseFromStock(g.drug, { amount: g.dose, unit: g.unit });
     stock = t?.words ?? null;
   }
-  return { ok: true, id: { stock } };
+  return { ok: true, id: { stock, double: saved?.double ?? null } };
 }
 
 export type GivenRecord = { horseId: string; on: string; drug: string };

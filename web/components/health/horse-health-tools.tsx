@@ -1,3 +1,5 @@
+import { DoubleDoses } from "./double-doses";
+import { listDoubleDoses } from "@/lib/data/double-doses";
 import Link from "next/link";
 import { VitalsCharts } from "@/components/health/vitals-charts";
 import { PlanForm, Plans, WithdrawalNote } from "@/components/health/meds-panel";
@@ -25,7 +27,7 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
   const tz = await getTz();
   const today = todayIn(tz);
   const name = callName(horse);
-  const [read, medicine, units, me] = await Promise.all([listReadings(horse.id), planViews(horse.id), getUnits(), myName()]);
+  const [read, medicine, units, me, doubles] = await Promise.all([listReadings(horse.id), planViews(horse.id), getUnits(), myName(), listDoubleDoses([horse.id])]);
   const plans = medicine.plans;
   const age = ageGroupFor(horse.foalYear, Number(today.slice(0, 4)), read.rows[0]?.ageGroup && read.rows[0].ageGroup === "newborn" ? "newborn" : undefined);
   const newest = read.rows.length ? [...read.rows].sort((a, b) => b.date.localeCompare(a.date))[0] : null;
@@ -107,6 +109,8 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
             <PlanForm horses={medicine.horses} defaultHorseId={horse.id} today={today} />
           </Sheet>
         </div>
+        {doubles.failed && <p role="alert" className="error-box mb-3">The double dose check didn&apos;t load. Reload the page before you give anything.</p>}
+        <DoubleDoses rows={doubles.rows} />
         {medicine.state === "missing" ? <NotSwitchedOn what="Medicine plans" />
           : medicine.state === "error" ? <ErrorState title="Medicine plans didn't load." body="It may be a weak signal. Reload the page to try again." />
           : plans.length === 0 ? (

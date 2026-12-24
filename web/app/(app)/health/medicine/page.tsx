@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { Sheet } from "@/components/care/sheet";
+import { DoubleDoses } from "@/components/health/double-doses";
 import { PlanForm, Plans, WithdrawalNote } from "@/components/health/meds-panel";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { Badge } from "@core/ui/badge";
@@ -12,6 +13,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { myName, recentGiven } from "@/lib/data/medicine";
+import { listDoubleDoses } from "@/lib/data/double-doses";
 import { planViews } from "@/lib/data/medicine-view";
 import { MED_TEMPLATES, FOLLOW_VET, sourcesFor } from "@/lib/med-templates";
 import { WITHDRAWAL_SOURCES, clearance } from "@/lib/withdrawal";
@@ -27,6 +29,7 @@ export default async function MedicinePage() {
   const today = todayIn(tz);
   const [med, me, recent, horses] = await Promise.all([planViews(null), myName(), recentGiven(120), listHorses()]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
+  const doubles = await listDoubleDoses(horses.rows.map((h) => h.id));
   const active = med.plans.filter((p) => !p.finished);
   const finished = med.plans.filter((p) => p.finished);
   // Last day each drug was given to each horse.
@@ -47,6 +50,8 @@ export default async function MedicinePage() {
           : med.horses.length === 0 ? <EmptyState icon="horse" title="Add a horse first" body="Medicine plans belong to a horse. Add one on the horses page." />
           : (
             <>
+              {doubles.failed && <p role="alert" className="error-box">The double dose check didn&apos;t load. Reload the page before you give anything.</p>}
+              <DoubleDoses rows={doubles.rows} names={Object.fromEntries(names)} />
               {med.failed && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">Some doses didn&apos;t load. Reload the page to try again.</p>}
               <section aria-labelledby="h-active" className="grid gap-3">
                 <h2 id="h-active">Plans in progress</h2>

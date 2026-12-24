@@ -1,6 +1,9 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { addDays, isYmd, todayIn, zonedToUtc } from "@/lib/care-dates";
+import { addDays, isYmd, timeIn, todayIn, zonedToUtc } from "@/lib/care-dates";
+import type { DoseInput } from "@/lib/dose-input";
+import { doubleDoseWords } from "@/lib/double-dose-words";
+import { getMe } from "@core/supabase/server";
 import { addCareRecord, callName, getHorse, listHorses } from "@/lib/data/care";
 import { createPlansForHorses, giveDose, myName } from "@/lib/data/medicine";
 import { db } from "@core/data/db";
@@ -53,18 +56,26 @@ export async function startMedicineAction(_: Result, f: FormData): Promise<Resul
   } catch { return { ok: false, message: OFFLINE }; }
 }
 
-export async function giveDoseAction(p: { eventId: string; originalAt: string; planId: string; doseNo: number; drug: string; dose: number | null; unit: string | null; givenBy: string; givenAt: string; note: string; takeFromStock: boolean; horseId: string }): Promise<Result> {
+/** Saves one dose. `retry` means the server had no answer, so the phone keeps the dose and sends it again; clientRef stops a second copy. */
+export async function giveDoseAction(p: DoseInput & { clientRef: string; member: string }): Promise<{ ok: boolean; message: string; retry?: boolean; warn?: boolean }> {
   try {
     if (!isUuid(p.eventId) || !isUuid(p.planId) || Number.isNaN(Date.parse(p.originalAt))) return { ok: false, message: "That dose is gone." };
+    if (!isUuid(p.clientRef)) return { ok: false, message: "That dose is gone." };
+    const me = await getMe();
+    if (!me) return { ok: false, message: "Sign in again, then it can be sent." };
+    if (p.member && p.member !== String(me.memberNo)) return { ok: false, message: "Someone else saved this dose. It sends when they sign in on this phone." };
     const t = Date.parse(p.givenAt);
     const at = Number.isFinite(t) && Math.abs(t - Date.now()) < 14 * 86_400_000 ? new Date(t).toISOString() : new Date().toISOString();
     const by = p.givenBy.trim().slice(0, 60) || (await myName());
     const r = await giveDose({ eventId: p.eventId, originalAt: p.originalAt, planId: p.planId, doseNo: Math.floor(p.doseNo), drug: p.drug.slice(0, 120), dose: p.dose, unit: p.unit,
-      givenBy: by, givenAtIso: at, note: p.note.trim().slice(0, 500) || null, takeFromStock: p.takeFromStock });
+      givenBy: by, givenAtIso: at, note: p.note.trim().slice(0, 500) || null, takeFromStock: p.takeFromStock, clientRef: p.clientRef });
     if (!r.ok) return { ok: false, message: r.error };
     refresh(); revalidatePath(`/care/${p.horseId}`);
-    return { ok: true, message: `Dose ${p.doseNo} marked given${by ? ` by ${by}` : ""}.${r.id.stock ? ` ${r.id.stock}` : ""}` };
-  } catch { return { ok: false, message: OFFLINE }; }
+    const done = `Dose ${p.doseNo} marked given${by ? ` by ${by}` : ""}.${r.id.stock ? ` ${r.id.stock}` : ""}`;
+    if (!r.id.double) return { ok: true, message: done };
+    const tz = await getTz();
+    return { ok: true, warn: true, message: `${done} ${doubleDoseWords(r.id.double, (iso) => timeIn(iso, tz))}` };
+  } catch { return { ok: false, retry: true, message: OFFLINE }; }
 }
 
 // ---- vaccines, deworming, fecal counts, Coggins ---------------------------------------------------

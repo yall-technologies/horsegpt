@@ -10,6 +10,7 @@ import { OfflineMember } from "@features/app-shell";
 import { myClosedAccount } from "@features/accounts-signin/server";
 import { getMyPlanRow } from "@features/plans-billing/server";
 import { accountPlanName } from "@features/plans-billing";
+import { DoseSender } from "@/components/health/dose-sender";
 import { shortCached } from "@core/data/user-cache";
 import { getSwitches } from "@core/switches/get-switches";
 
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppShell me={{ firstName: me.firstName, lastName: me.lastName, handle: me.handle, isAdmin: me.isAdmin, isPro: me.isAdmin || pro, unread, planName }} chats={chats} feedback={feedback} phoneBanner={switches.phoneSignIn && !me.phone}>
       <OfflineMember id={me.memberNo} />
+      <DoseSender />
       {children}
     </AppShell>
   );
