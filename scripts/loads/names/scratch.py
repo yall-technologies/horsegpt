@@ -20,6 +20,7 @@ KEEP = "20261224_names_9_keep_decisions.sql"
 UNDO_KEEP = ROOT / f"yalls-backend/UNDO_{KEEP}"
 UNDO_CLAIMS = ROOT / "yalls-backend/UNDO_20261224_names_10_claims_see_joins.sql"
 UNDO_APART = ROOT / "yalls-backend/UNDO_20261224_names_11_apart.sql"
+UNDO_PAGES = ROOT / "yalls-backend/UNDO_20261224_names_13_placeholder_pages.sql"
 UNDO = ROOT / "yalls-backend/UNDO_20261223_names.sql"
 RESULTS = "20261216_horsegpt_results_read.sql"
 ENTITIES = "20261216h_horsegpt_entities.sql"
@@ -43,6 +44,7 @@ LIVE = {
     "horsegpt_event_results": (RESULTS, "e9affd3f86821de8b1b41731ef3ee7e7"),
     "ent_norm": (ENTITIES, "a9c409a14a59847a2c43e5a546f1bbed"),
     "horsegpt_entity_horse": (ENTITIES, "0ebe7ce0b8667871ddde654e76a6d7ab"),
+    "horsegpt_entity_offspring": (ENTITIES, "acb63be15c9456dbbf3932cce04c9313"),
     "horsegpt_entity_horse_people": (ENTITIES, "c681dcfd7f0540849cc0abca3a4c3a02"),
     "horsegpt_entity_person": (ENTITIES, "24c8a24ec342ecdfcd54e1dd451f53cf"),
     "horsegpt_entity_person_horses": (ENTITIES, "d63205db9dc9c5090f2fd34f95583656"),

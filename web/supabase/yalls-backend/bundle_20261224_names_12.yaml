@@ -5,7 +5,7 @@ files:
   - file: 20261224_names_12_search_speed.sql
     does: changes one line of horsegpt_entity_search() so it reads a person's own rows and not every person. Changes no saved record
   - file: 20261224_names_13_placeholder_pages.sql
-    does: widens the rule in names_placeholders() and runs it once, so placeholder pages are hidden even when a site listed a sire. Updates the hidden list in ent_placeholder; deletes no horse and no result
+    does: widens the rule in names_placeholders() and runs it once, so placeholder pages are hidden even when a site listed a sire, and leaves them out of their parents' offspring lists and numbers. Updates the hidden list in ent_placeholder; deletes no horse and no result
 undo: [UNDO_20261224_names_13_placeholder_pages.sql, UNDO_20261224_names_12_search_speed.sql]
 before:
   - full backup

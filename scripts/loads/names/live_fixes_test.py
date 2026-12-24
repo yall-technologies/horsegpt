@@ -15,7 +15,10 @@ LIMIT = 3.0  # seconds: the live site's own time limit for a visitor's lookup
 HIDDEN = "select string_agg(s, ' ' order by s) from horsegpt_read.ent_placeholder, unnest(slugs) s where s like 'p%'"
 BODY = "select md5(string_agg(pg_get_functiondef(p::regprocedure), '')) from unnest(array[{}]) p"
 SEARCH = "'public.horsegpt_entity_search(text,text,text,integer,integer)'"
-RULE = "'horsegpt_read.names_placeholders()'"
+RULE = (
+    "'horsegpt_read.names_placeholders()', 'public.horsegpt_entity_offspring(text,text,integer)', "
+    "'public.horsegpt_entity_horse(text,text)'"
+)
 
 
 def file(name: str) -> str:
@@ -54,13 +57,18 @@ class LiveFixesTest(unittest.TestCase):
         horses = "select md5(string_agg(h::text, '' order by slug)) from horsegpt_read.ent_horse h"
         rows, old, shown = sql(horses), sql(BODY.format(RULE)), sql(HIDDEN)
         self.assertNotEqual(call("horsegpt_entity_horse", "k", "p1"), [])  # the fault
-        sql(file(PAGES))
-        self.assertEqual(sql(HIDDEN), "p1 p2 p6")
+        self.assertEqual(len(call("horsegpt_entity_offspring", "k", "p7")), 2)
+        for _ in range(2):  # a second run changes nothing
+            sql(file(PAGES))
+            self.assertEqual(sql(HIDDEN), "p1 p2 p6")
         for slug in ("p1", "p2", "p6"):
             self.assertEqual(call("horsegpt_entity_horse", "k", slug), [], slug)
         for slug in ("p3", "p4", "p5", "m07"):  # a parent, a real name, a page no barrel run fed, Colt 45
             self.assertEqual(one("horsegpt_entity_horse", "k", slug)["slug"], slug)
         self.assertEqual([h["slug"] for h in call("horsegpt_entity_search", "k", "horse 1")], [])
+        for parent in ("p7", "p8"):  # no link to the hidden page, and the number agrees with the list
+            self.assertEqual([k["slug"] for k in call("horsegpt_entity_offspring", "k", parent)], ["p4"])
+            self.assertEqual(one("horsegpt_entity_horse", "k", parent)["offspring"], 1)
         ridden = {h["name"] for h in call("horsegpt_entity_person_horses", "k", "a01")}
         self.assertEqual(ridden, {"Colt 45", "Mock Horse Dancer"})
         self.assertEqual(sql(horses), rows, "no horse row changes")
