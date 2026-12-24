@@ -1,0 +1,29 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: pr-81
+roadmap_item: S-1-03-03
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/81
+title: 'feat(accounts): closed accounts are kept, not deleted'
+merged: true
+head_commit: 435b4902f4af0254dbbc4031b1957b917be615ed
+merge_commit: c91415d67879ec7297ab6c54b25496855f9b89cd
+changed_files: 12
+steps:
+  ST-1:
+    status: done
+    evidence:
+    - kind: commit
+      ref: claude/batch1-keep-accounts
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  ST-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  ST-4:
+    status: missing
+    why: Kinnon has not had this merge inspected; it merged on 2026-12-23 with process proof red

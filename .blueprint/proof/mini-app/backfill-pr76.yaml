@@ -1,0 +1,80 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-76
+roadmap_item: S-5-02-09
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/76
+title: 'fix(security): only paid orders settle; close two functions that worked signed out'
+merged: true
+head_commit: f84cf53b85edbd270804d008c1ed0ca4aaf9779a
+merge_commit: f123785ba80f5f2b37a7ea51b5da89ae71312439
+changed_files: 12
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: web/src/features/marketplace/manifest.ts
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Dec 23 audit findings: unpaid orders settle; graph_traverse and yallsify_ask run signed out'
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: claude/batch1-money-signed-out
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-8:
+    status: missing
+    why: Not checked before the merge. The sale settle form and the member site question page opened on a test copy with sample data, phone and laptop, on 2026-12-24. The settle form says Settlement is not configured on the test copy, asks for a raw order ID and has internal wording. Voice input, offline state and 48px buttons not checked
+  MA-9:
+    status: done
+    evidence:
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51453117702/job/159003893406
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51453117633/job/159001401017
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51453117633/job/159001400929
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51453117633/job/158999303655
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51453117633/job/158999303114
+    - kind: test_log
+      ref: GitHub ran the unit, access and click-through tests on f84cf53b before the merge; all green
+    - kind: gate_log
+      ref: The gate job in the links above. process proof was red
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223082000_horsegpt_paid_settle_signed_out.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing
+    why: Kinnon has not had this merge inspected; it merged on 2026-12-23 with process proof red

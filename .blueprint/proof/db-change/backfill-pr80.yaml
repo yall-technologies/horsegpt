@@ -1,0 +1,42 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: pr-80
+roadmap_item: S-2-02-07
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/80
+title: 'feat(uploads): the background reader works through the waiting files'
+merged: true
+head_commit: c7929f5e4fdcfba07cf260c09c5666fe5683bba2
+merge_commit: 20bfa97998266623f7a32042e3465fbef74300fe
+changed_files: 17
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Dec 23 audit finding: 18 uploads queued, 0 fields read; roadmap S-2-02-07'
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223083000_horsegpt_upload_reader.sql
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: apply, undo, redo on a local Postgres 16 gave identical function fingerprints; upload suites pass
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: web/supabase/bundles/20261223_upload_reader.yaml
+  DB-5:
+    status: missing
+    why: No screen shows the lines the upload reader finds
+  DB-6:
+    status: missing
+    why: Kinnon has not had this merge inspected; it merged on 2026-12-23 with process proof red

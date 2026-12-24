@@ -1,0 +1,80 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-81
+roadmap_item: S-1-03-03
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/81
+title: 'feat(accounts): closed accounts are kept, not deleted'
+merged: true
+head_commit: 435b4902f4af0254dbbc4031b1957b917be615ed
+merge_commit: c91415d67879ec7297ab6c54b25496855f9b89cd
+changed_files: 12
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: web/src/features/accounts-signin/manifest.ts
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Kinnon, Dec 23 2026, rule DATA-1: names, phones and emails are never deleted, also after an account closes'
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: claude/batch1-keep-accounts
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-8:
+    status: missing
+    why: Not checked before the merge. The closed account page inside and after the window, and the Your data page opened on a test copy with sample data, phone and laptop, on 2026-12-24. The Your data page still says deleting removes everything and can't be undone, which is not what closing does now. Voice input, offline state and 48px buttons not checked
+  MA-9:
+    status: done
+    evidence:
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51444267058/job/158973117988
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51444269311/job/158971572464
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51444269311/job/158971572368
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51444269311/job/158969301135
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51444269311/job/158969300539
+    - kind: test_log
+      ref: GitHub ran the unit, access and click-through tests on 435b4902 before the merge; all green
+    - kind: gate_log
+      ref: The gate job in the links above. process proof was red
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223080000_horsegpt_keep_closed_accounts.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing
+    why: Kinnon has not had this merge inspected; it merged on 2026-12-23 with process proof red

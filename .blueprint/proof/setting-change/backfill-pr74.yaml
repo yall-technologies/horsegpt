@@ -1,0 +1,29 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: pr-74
+roadmap_item: S-0-06-05
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/74
+title: Handover rules, and a check that stops old copies wiping out newer work
+merged: true
+head_commit: 3421f97e868b9febc41f772f48d0ee39b6c25c37
+merge_commit: 141b18349488ce5ce9209c1837995276316c69a6
+changed_files: 14
+steps:
+  ST-1:
+    status: done
+    evidence:
+    - kind: commit
+      ref: claude/project-thread-mer6gu
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  ST-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  ST-4:
+    status: missing
+    why: Kinnon has not had this merge inspected; it merged on 2026-12-23 with process proof red

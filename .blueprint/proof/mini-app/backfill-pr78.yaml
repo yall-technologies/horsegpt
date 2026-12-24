@@ -1,0 +1,78 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-78
+roadmap_item: S-1-03-03
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/78
+title: 'fix(sign-in): let members add a cell number again'
+merged: true
+head_commit: 316d7caa10fe085970bff6f5acde772df40a5eac
+merge_commit: cbf2e6100bc488e98e97efb99a67c954f09416f4
+changed_files: 25
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: web/src/features/accounts-signin/manifest.ts
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Dec 23 audit finding: sign-in reads the Admin switch phone_signin, adding a cell read an unset environment setting'
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: claude/batch1-add-cell
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-8:
+    status: missing
+    why: 'Not checked before the merge. Add a cell number in the profile: a bad number, then the code step; and the backup email page. The code itself was not received or typed opened on a test copy with sample data, phone and laptop, on 2026-12-24. A real text code was never received through this box. Voice input, offline state and 48px buttons not checked'
+  MA-9:
+    status: done
+    evidence:
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51434963949/job/158938658632
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51434963949/job/158938658571
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51434964228/job/158937273340
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51434963949/job/158937271911
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51434963949/job/158937270794
+    - kind: test_log
+      ref: GitHub ran the unit, access and click-through tests on 316d7caa before the merge; all green
+    - kind: gate_log
+      ref: The gate job in the links above. process proof was red
+  MA-10:
+    status: na
+    why: the PR has no database change file
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing
+    why: Kinnon has not had this merge inspected; it merged on 2026-12-23 with process proof red

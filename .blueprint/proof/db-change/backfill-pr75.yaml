@@ -1,0 +1,44 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: pr-75
+roadmap_item: S-8-02-02
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/75
+title: 'fix(messages): adults message 13 to 17 only with a linked parent (D-44)'
+merged: true
+head_commit: 16bef1425f304321eea6da7ae5c62869be730dc8
+merge_commit: b53a294ef2a7d2d2ff73f6210264a2c795382d95
+changed_files: 29
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Decision log D-44 (Kinnon, Dec 23 07:59 UTC), the parent rule on private messages
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223081000_horsegpt_minor_message_parent_rule.sql
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: apply, undo, redo on a local Postgres 16 gave identical function fingerprints; rls_minor_messages.mjs 10 of 10
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: web/supabase/bundles/20261223_minor_messages.yaml
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: The new and changed functions are called by the access rules, the message screens and the parent page; rls_minor_messages.mjs 10 of 10
+  DB-6:
+    status: missing
+    why: Kinnon has not had this merge inspected; it merged on 2026-12-23 with process proof red

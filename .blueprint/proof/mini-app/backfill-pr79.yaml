@@ -1,0 +1,78 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-79
+roadmap_item: S-0-06-02
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/79
+title: 'fix(chat): run the AI safety check before the answer shows, and save what it does'
+merged: true
+head_commit: 312cf3a472bc37a0a803ee4f16feef2144d33864
+merge_commit: cf7c19fb7789a143e857a9b53a7897da4f184030
+changed_files: 13
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: web/src/features/chat-ai/manifest.ts
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Dec 23 audit finding: the AI safety check ran after the answer was shown, blocked nothing and saved nothing'
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: claude/batch1-ai-safety
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-8:
+    status: missing
+    why: Not checked before the merge. The admin audit log filtered to AI safety, with sample rows opened on a test copy with sample data, phone and laptop, on 2026-12-24. The phone view opens on the admin menu, so the log itself is below it. Voice input, offline state and 48px buttons not checked
+  MA-9:
+    status: done
+    evidence:
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51427430455/job/158913178974
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51427430455/job/158913178957
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51427430455/job/158911285570
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51427430455/job/158911284946
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51427430385/job/158911284446
+    - kind: test_log
+      ref: GitHub ran the unit, access and click-through tests on 312cf3a4 before the merge; all green
+    - kind: gate_log
+      ref: The gate job in the links above. process proof was red
+  MA-10:
+    status: na
+    why: the PR has no database change file
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing
+    why: Kinnon has not had this merge inspected; it merged on 2026-12-23 with process proof red

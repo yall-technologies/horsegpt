@@ -1,0 +1,80 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-80
+roadmap_item: S-2-02-07
+status: backfill
+pr: https://github.com/yall-technologies/horsegpt/pull/80
+title: 'feat(uploads): the background reader works through the waiting files'
+merged: true
+head_commit: c7929f5e4fdcfba07cf260c09c5666fe5683bba2
+merge_commit: 20bfa97998266623f7a32042e3465fbef74300fe
+changed_files: 17
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: web/src/features/uploads-documents/manifest.ts
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'Dec 23 audit finding: 18 uploads queued, 0 fields read; roadmap S-2-02-07'
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: claude/batch1-upload-reader
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+  MA-8:
+    status: missing
+    why: The uploads page changed and was not opened on phone or laptop before the merge, or since
+  MA-9:
+    status: done
+    evidence:
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51457056361/job/159016921698
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51457056418/job/159015728221
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51457056418/job/159015728089
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51457056418/job/159012651420
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51457056418/job/159012650925
+    - kind: test_log
+      ref: GitHub ran the unit, access and click-through tests on c7929f5e before the merge; all green
+    - kind: gate_log
+      ref: The gate job in the links above. process proof was red
+  MA-10:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223083000_horsegpt_upload_reader.sql
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-12:
+    status: missing
+    why: Kinnon has not had this merge inspected; it merged on 2026-12-23 with process proof red
