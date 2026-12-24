@@ -1,0 +1,10 @@
+# A bid needs a card hold; bidders tied to the seller are flagged; prices go live at once. Merge the code first or together: without it nobody can make the hold.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_auction_bid_guards
+branch: claude/fix-bid-card
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224104000_horsegpt_auction_bid_guards.sql
+    does: Asks for a card hold before a bid, flags bidders tied to the seller for staff, and sends new prices to open pages. Changes no sale or bid.
+    undo: undo/UNDO_20261224104000_horsegpt_auction_bid_guards.sql
+undo_in_order: [20261224104000]

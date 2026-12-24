@@ -9,6 +9,8 @@ import { invoiceExtras } from "./invoice-extras";
 import { isBarnInvoiceSession, type PaidSession } from "@/lib/invoices";
 import { handleLearnEvent } from "./handle-learn-event";
 import { handleTicketEvent } from "./handle-ticket-event";
+import { isHoldSession, type HoldSession } from "../domain/card-hold";
+import { confirmCardHold } from "./confirm-card-hold";
 import { rememberIdempotency } from "@core/idempotency";
 
 const BARE_1000 = 1000;
@@ -21,6 +23,7 @@ type StripeEvent = { id: string; type: string; livemode: boolean; created: numbe
 //  2a. card ticket sales (metadata kind=event_ticket) and their full refunds go to handle-ticket-event.ts and stop there;
 //  2b. Learn payments, memberships, refunds and disputes go to handle-learn-event.ts and stop there;
 //  2c. a Checkout for a barn invoice (metadata kind=barn_invoice) goes to apply-barn-invoice-payment.ts instead;
+//  2d. a card hold for an online sale (metadata kind=auction_hold) is recorded by confirm-card-hold.ts and stops there;
 //  3. hand it to horsegpt.stripe_apply_event, which records it once (duplicates answer "duplicate"),
 //     refuses live mode, mirrors the subscription and keeps the member's plan and daily cap in step.
 // A non-2xx answer makes Stripe retry, so database failures answer 500.
@@ -57,6 +60,9 @@ export async function stripeWebhookRoute(req: Request) {
     if (event.type === "checkout.session.completed" && isBarnInvoiceSession(event.data.object as PaidSession)) {
       const result = await applyBarnInvoicePayment(svc, event.data.object as PaidSession, new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(event.created * BARE_1000)));
       return NextResponse.json({ received: true, result });
+    }
+    if (event.type === "checkout.session.completed" && isHoldSession(event.data.object as HoldSession)) {
+      return NextResponse.json({ received: true, result: (await confirmCardHold(String(event.data.object.id))) ? "auction_hold" : "auction_hold_not_held" });
     }
     const extra = isInvoiceEvent(event.type) ? await invoiceExtras(event.data.object) : {};
     const { data, error } = await svc.rpc("stripe_apply_event", { p_event: event, p_extra: extra });
