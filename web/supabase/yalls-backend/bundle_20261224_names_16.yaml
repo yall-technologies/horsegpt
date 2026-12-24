@@ -1,0 +1,11 @@
+# Bundle: riders are asked "is this the same horse?" (yalls-backend), Dec 24, 2026.
+# Goes after bundle_20261224_names_14.yaml. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_names_16_same_horse.sql
+    does: adds the table ent_same_answer, three settings, the riders' question list and answer, and puts the pairs on the existing Same names list. The nightly split then keeps horses together that both riders or Admin say are one. Deletes no result, person or horse
+undo: [UNDO_20261224_names_16_same_horse.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/same_horse_test.py

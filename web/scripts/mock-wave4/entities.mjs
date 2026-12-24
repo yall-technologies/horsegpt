@@ -19,6 +19,8 @@ const PAIRS = [{ kind: "person", slug_a: "c0ffee000010", name_a: "TESSA QUILLAN"
   total: 1 }];
 const JOINS = [{ slug: "c0ffee000012", name: "TESSA QUILLAN-SAMPLE", main_slug: "c0ffee000010", main_name: "TESSA QUILLAN", reason: "Maiden and married name", horses: 1, checks: 12,
   changed_by: "nightly", changed_at: "2026-12-23T09:50:00Z", total: 1 }];
+const ASK = { mine: "c0ffee000001", other: "c0ffee000003", name: "SAMPLE QUICK DASH", my_results: 217, other_results: 9, other_riders: "WREN SAMPLETON", first_year: 2019, last_year: 2021, score: 0.77 };
+const RIDES = { c0ffee000001: "c0ffee000010" };
 const hit = (h) => ({ kind: h.is_sire ? "stallion" : "horse", slug: h.slug, name: h.name, detail: [h.breed, h.foal_year].filter(Boolean).join(" · "), results: h.results, money: h.money });
 const phit = (p) => ({ kind: "person", slug: p.slug, name: p.name, detail: [p.roles.join(", "), p.state].filter(Boolean).join(" · "), results: p.results, money: p.money });
 
@@ -51,6 +53,11 @@ export function registry(name, body) {
       { what: "name", slug: "c0ffee000012", name: "TESSA QUILLAN-SAMPLE", reason: "Maiden and married name", horses: 1, checks: 12, first_year: 2019, last_year: 2023 },
       { what: "listed_with", slug: "c0ffee000011", name: "PAT BREEDER", reason: null, horses: null, checks: null, first_year: null, last_year: null }] : [] };
     case "horsegpt_entity_pairs": return { code: 200, body: PAIRS.filter((p) => p.status === (body.p_status ?? "open") && (!body.p_kind || p.kind === body.p_kind)) };
+    case "horsegpt_entity_same_queue": return { code: 200, body: (body.p_people ?? []).includes(RIDES[ASK.mine]) ? [ASK] : [] };
+    case "horsegpt_entity_same_answer": {
+      if (!(body.p_people ?? []).includes(RIDES[body.p_mine])) return { code: 403, body: { message: "NOT_YOUR_HORSE" } };
+      return { code: 200, body: body.p_answer === "same" ? "waiting" : "different" };
+    }
     case "horsegpt_entity_joins": return { code: 200, body: JOINS.filter((j) => !body.p_q || `${j.name} ${j.main_name}`.toLowerCase().includes(String(body.p_q).toLowerCase())) };
     default: return { code: 404, body: {} };
   }
