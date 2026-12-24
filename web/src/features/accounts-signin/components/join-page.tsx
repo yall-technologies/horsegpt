@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { supabaseServer } from "@core/supabase/server";
+import { TrackOnView } from "@features/admin-support";
 import { getInvitePreview } from "@features/invites-affiliates/server";
 import { SetupFrame } from "./setup-frame";
 import { JoinForm } from "./join-form";
@@ -46,6 +47,7 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
   );
   return (
     <SetupFrame step={1} footer={status === "ok" && !error ? footer : undefined}>
+      <TrackOnView event="invite_opened" props={{ outcome: error ? "failed" : MESSAGES[String(status)] || status === "ok" ? String(status) : "unknown" }} />
       {error ? (
         <div className="grid gap-4">
           <h1>We couldn&rsquo;t check this invite</h1>

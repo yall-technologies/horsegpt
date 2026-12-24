@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button, EmptyState, EntityChip, PageHeader } from "@core/ui";
+import { TrackOnView, trackAttrs } from "@features/admin-support";
 import { loadClaimCards } from "../services/load-claim-cards";
 import { claimHorse } from "../actions/claim-horse";
 import { claimAfterOtp } from "../actions/claim-after-otp";
@@ -15,6 +16,7 @@ export async function ClaimHorsesPage() {
         <ul className="grid gap-3">
           {cards.map((card) => (
             <li key={card.animal_id} className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
+              {card.claim_status === "claimed" ? <TrackOnView event="claim_finished" once={`claim:${card.animal_id}`} props={{ kind: "horse" }} /> : null}
               <EntityChip
                 role="Horse"
                 label={card.horse_name}
@@ -28,7 +30,7 @@ export async function ClaimHorsesPage() {
               ) : card.route === "probabilistic" ? (
                 <p>Is this yours? Confirm within the member window.</p>
               ) : null}
-              <form action={claimHorse}>
+              <form action={claimHorse} {...trackAttrs("claim_started", { kind: "horse" })}>
                 <input type="hidden" name="animal_id" value={card.animal_id} />
                 <input type="hidden" name="barn_name" value={card.barn_name ?? card.horse_name} />
                 <Button type="submit" variant="primary">Claim Your Horses & Barn</Button>

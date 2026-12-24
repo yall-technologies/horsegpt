@@ -1,4 +1,5 @@
 import { Button } from "@core/ui";
+import { trackAttrs } from "@features/admin-support";
 import { resolveSmartLink } from "../services/resolve-smart-link";
 import { smartLinkHint } from "../services/smart-link-hint";
 import { claimByToken } from "../actions/claim-by-token";
@@ -14,7 +15,7 @@ export async function ClaimLinkPage({ params }: { params: Promise<{ token: strin
       <div className="grid gap-4">
         <h1>{open ? "Claim this profile" : "This claim link is closed"}</h1>
         {open ? (
-          <form action={claimByToken} className="grid gap-3">
+          <form action={claimByToken} className="grid gap-3" {...trackAttrs("claim_started", { kind: "profile" })}>
             <p>
               This signed claim link opens a matched record. Continue with your invite to bind it.
               {phoneHint ? ` Phone ends in ${phoneHint}.` : ""}

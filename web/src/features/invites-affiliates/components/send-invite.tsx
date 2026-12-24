@@ -1,7 +1,8 @@
 "use client";
 import { useActionState, useState } from "react";
 import { makeInvite } from "../actions/make-invite";
-import { markSent } from "../actions/mark-sent";
+import { noteSent } from "../services/note-sent";
+import { TrackOnView } from "@features/admin-support";
 import { inviteMessage } from "../domain/invite-message";
 import type { InviteState } from "../domain/types";
 import { Button, Icon, buttonClass } from "@core/ui";
@@ -31,11 +32,11 @@ export function SendInvite({ who, what, startEmail = "", phoneOn = false }: { wh
   const big = "input min-h-14 text-[17px] md:min-h-12 md:text-base";
 
   async function copy() {
-    try { await navigator.clipboard.writeText(full); setCopied(true); if (s.id) await markSent(s.id, "copy"); setSentBy("copied"); }
+    try { await navigator.clipboard.writeText(full); setCopied(true); await noteSent(s.id, "copy"); setSentBy("copied"); }
     catch { setCopied(false); }
   }
   async function share() {
-    try { await navigator.share({ title: "Your HorseGPT invite", text: message }); if (s.id) await markSent(s.id, "other"); setSentBy("shared"); }
+    try { await navigator.share({ title: "Your HorseGPT invite", text: message }); await noteSent(s.id, "other"); setSentBy("shared"); }
     catch { /* closed the share sheet */ }
   }
 
@@ -66,6 +67,7 @@ export function SendInvite({ who, what, startEmail = "", phoneOn = false }: { wh
       )}
       {s.link && (
         <div className="grid gap-3" role="status">
+          {s.emailed && <TrackOnView event="invite_sent" props={{ action: "horsegpt_email" }} />}
           {s.emailed && <p className="notice long-text" data-testid="invite-emailed">Emailed to {s.email}. That counts as sent.</p>}
           {s.emailFailed && <p role="alert" className="error-box long-text">The email did not go out, so nothing was sent yet. Text or copy the link below instead.</p>}
           {!s.emailed && !s.emailFailed && !sentBy && <p className="long-text">The link is ready but <span className="font-semibold">not sent yet</span>. Text it, email it or copy it below.</p>}
@@ -73,11 +75,11 @@ export function SendInvite({ who, what, startEmail = "", phoneOn = false }: { wh
           <p data-testid="invite-link" className="long-text rounded-[12px] border border-line bg-side p-3 text-[15px] tabular-nums">{full}</p>
           <div className="flex flex-wrap gap-2">
             <a className={buttonClass("primary")} href={`sms:${textTo}?&body=${encodeURIComponent(message)}`}
-              onClick={() => { if (s.id) void markSent(s.id, "text"); setSentBy("texted from your phone"); }} data-testid="invite-text">
+              onClick={() => { void noteSent(s.id, "text"); setSentBy("texted from your phone"); }} data-testid="invite-text">
               <Icon name="chat" />{textTo ? `Text it to ${formatPhone(textTo)}` : "Text it"}</a>
             <Button variant="secondary" icon={copied ? "check" : "copy"} onClick={copy}>{copied ? "Copied" : "Copy link"}</Button>
             {!s.phone && <a className={buttonClass("secondary")} href={`mailto:${s.email}?subject=${encodeURIComponent("Your HorseGPT invite")}&body=${encodeURIComponent(message)}`}
-              onClick={() => { if (s.id) void markSent(s.id, "email"); setSentBy("emailed from your own email"); }}><Icon name="envelope" />Email from my email</a>}
+              onClick={() => { void noteSent(s.id, "email"); setSentBy("emailed from your own email"); }}><Icon name="envelope" />Email from my email</a>}
             {canShare && <Button variant="secondary" icon="share" onClick={share}>Share</Button>}
           </div>
           <p className="text-[14.5px] text-muted">&ldquo;Text it&rdquo; and &ldquo;Email from my email&rdquo; open your own phone&rsquo;s apps. HorseGPT never texts for you.</p>
