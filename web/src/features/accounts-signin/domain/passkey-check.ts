@@ -1,7 +1,9 @@
 // Checks a device's Face ID, Touch ID or passkey answer (WebAuthn). Pure, so the unit tests run it with real keys.
 import { createHash, createPublicKey, timingSafeEqual, verify } from "node:crypto";
 
-export const PASSKEY_ALGORITHMS = [-7, -257] as const; // ES256, RS256
+const ES256 = -7;
+const RS256 = -257;
+export const PASSKEY_ALGORITHMS = [ES256, RS256] as const;
 const SITE_ID = "horsegpt.com";
 const HASH_BYTES = 32;
 const COUNTER_AT = 33;

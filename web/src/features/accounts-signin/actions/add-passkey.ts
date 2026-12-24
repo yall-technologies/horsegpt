@@ -3,13 +3,13 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { getMe } from "@core/supabase/server";
 import { PASSKEY_ALGORITHMS, clientDataOk, deviceCounter } from "../domain/passkey-check";
+import { deviceLabel, passkeyPart as part } from "../domain/passkey-input";
 import type { NewPasskey, PasskeyResult } from "../domain/passkey-types";
 import { mayChangeDevices, passkeyDb, requestHostName, takeChallenge } from "../server/passkey-store";
 
-const part = z.string().min(16).max(4096);
 const Body = z.object({
   challenge: part, credentialId: part, publicKey: part, clientDataJSON: part, authenticatorData: part,
-  algorithm: z.number().refine((n) => (PASSKEY_ALGORITHMS as readonly number[]).includes(n)), label: z.string().trim().min(1).max(80),
+  algorithm: z.number().refine((n) => (PASSKEY_ALGORITHMS as readonly number[]).includes(n)), label: deviceLabel,
 });
 
 /** Links this device after checking its answer. */

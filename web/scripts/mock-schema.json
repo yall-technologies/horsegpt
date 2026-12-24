@@ -3846,6 +3846,16 @@
    "status",
    "created_at"
   ],
+  "passkey_challenges": [
+   "id",
+   "user_id",
+   "purpose",
+   "challenge",
+   "created_at",
+   "answered_at",
+   "proven_at",
+   "spent_at"
+  ],
   "pay_accounts": [
    "id",
    "owner_id",
@@ -5841,6 +5851,17 @@
    "context_json",
    "status",
    "updated_at"
+  ],
+  "user_passkeys": [
+   "id",
+   "user_id",
+   "credential_id",
+   "public_key_spki",
+   "algorithm",
+   "counter",
+   "device_label",
+   "created_at",
+   "last_used_at"
   ],
   "user_scope_roles": [
    "id",
@@ -13053,6 +13074,14 @@
     "type": "trigger"
    }
   ],
+  "guard_payout_face_id": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_people_freeze": [
    {
     "args": [],
@@ -17857,6 +17886,18 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "passkey_proof_use": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "paying_upline": [

@@ -2,10 +2,10 @@
 import { z } from "zod";
 import { getMe } from "@core/supabase/server";
 import { clientDataOk, counterOk, deviceCounter, signatureOk } from "../domain/passkey-check";
+import { passkeyPart as part } from "../domain/passkey-input";
 import type { PasskeyAnswer, PasskeyResult } from "../domain/passkey-types";
 import { passkeyDb, requestHostName, takeChallenge } from "../server/passkey-store";
 
-const part = z.string().min(16).max(4096);
 const Body = z.object({ challenge: part, credentialId: part, clientDataJSON: part, authenticatorData: part, signature: part });
 const NO = { ok: false, message: "Face ID didn't match. Try again." } as const;
 

@@ -1,5 +1,7 @@
 // Small helpers the Face ID screens run on the phone.
-export const PASSKEY_ALGORITHM_IDS = [-7, -257] as const;
+const ES256 = -7;
+const RS256 = -257;
+export const PASSKEY_ALGORITHM_IDS = [ES256, RS256] as const;
 
 export const toUrl64 = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 
