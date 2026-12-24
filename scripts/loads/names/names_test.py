@@ -7,7 +7,7 @@ import json
 import os
 import unittest
 
-from scratch import KEEP, LIVE, UNDO, UNDO_CLAIMS, UNDO_KEEP, apply, build, call, functions, one, seed, sql
+from scratch import KEEP, LIVE, UNDO, UNDO_APART, UNDO_CLAIMS, UNDO_KEEP, apply, build, call, functions, one, seed, sql
 
 RUN = "select horsegpt_read.names_run()"
 JOINED = "select json_object_agg(slug, main_slug) from horsegpt_read.ent_join where status = 'joined'"
@@ -119,7 +119,7 @@ class NamesTest(unittest.TestCase):
         sql(UNDO_KEEP.read_text())
         build()
         seed()
-        old = apply(skip=KEEP) or sql(prove)
+        old = apply(before=KEEP) or sql(prove)
         sql((UNDO.parent / KEEP).read_text())
         self.assertEqual(sql(prove), fixed)
         sql(UNDO_KEEP.read_text())
@@ -204,7 +204,7 @@ class NamesTest(unittest.TestCase):
 
     def test_undo_puts_everything_back(self):
         people = sql(PEOPLE)
-        for undo in (UNDO_CLAIMS, UNDO_KEEP, UNDO):  # newest first
+        for undo in (UNDO_APART, UNDO_CLAIMS, UNDO_KEEP, UNDO):  # newest first
             sql(undo.read_text())
         self.assertEqual((functions(), sql(ADDED), sql(PEOPLE)), (self.before, "0", people))
         apply()

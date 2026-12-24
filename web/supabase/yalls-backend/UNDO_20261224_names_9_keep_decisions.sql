@@ -7,5 +7,6 @@ begin
     execute regexp_replace(pg_get_functiondef(fn::regprocedure), '/\*kd\*/.*?/\*kd-end\*/', '', 'g');
   end loop;
 end $do$;
+alter table horsegpt_read.ent_join drop column if exists own_main;
 grant execute on function public.horsegpt_entity_names(text, text) to public;
 commit;

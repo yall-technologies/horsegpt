@@ -7,14 +7,19 @@ import json
 import os
 import re
 import subprocess
+from itertools import takewhile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2] / "web/supabase"
-CHANGE = sorted((ROOT / "yalls-backend").glob("202612*_names_*.sql"))
+CHANGE = sorted(
+    (ROOT / "yalls-backend").glob("202612*_names_*.sql"),
+    key=lambda f: int(f.name.split("_")[2]),  # 9 before 10, as the bundles run them
+)
 KEEP = "20261224_names_9_keep_decisions.sql"
 UNDO_KEEP = ROOT / f"yalls-backend/UNDO_{KEEP}"
 UNDO_CLAIMS = ROOT / "yalls-backend/UNDO_20261224_names_10_claims_see_joins.sql"
+UNDO_APART = ROOT / "yalls-backend/UNDO_20261224_names_11_apart.sql"
 UNDO = ROOT / "yalls-backend/UNDO_20261223_names.sql"
 RESULTS = "20261216_horsegpt_results_read.sql"
 ENTITIES = "20261216h_horsegpt_entities.sql"
@@ -127,7 +132,7 @@ def build() -> None:
     sql("set check_function_bodies = off;\n" + "\n".join(body(n, f) for n, (f, _) in LIVE.items()))
 
 
-def apply(skip: str = "") -> None:
-    """Each change file in its own transaction, as the bundles run them."""
-    for file in (f for f in CHANGE if f.name != skip):
+def apply(before: str = "") -> None:
+    """Each change file in its own transaction, as the bundles run them, stopping at `before`."""
+    for file in takewhile(lambda f: f.name != before, CHANGE):
         sql("begin;\n" + file.read_text() + "\ncommit;")
