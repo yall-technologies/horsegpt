@@ -92,7 +92,8 @@ await check("an inviter can only be the person who really invited you, and only 
   await db.query(`update horsegpt.accounts set invited_by = $2 where user_id = $1`, [me, inviter]);
   await db.query("set local session_replication_role = origin");
   await as(me);
-  assert(/HG_FORBIDDEN/.test(await refusal(BIND, [other, me]) ?? ""), "made themselves someone's inviter");
+  assert(/only your own invite/.test(await refusal(BIND, [other, me]) ?? ""), "made themselves someone's inviter");
+  assert(/only your own invite/.test(await refusal(BIND, [other, null]) ?? ""), "filled in someone else's place with no inviter");
   assert(/HG_FORBIDDEN/.test(await refusal(BIND, [me, other]) ?? ""), "picked their own inviter");
   await db.query(BIND, [me, inviter]);
 });
@@ -131,6 +132,10 @@ await check("a payout is released only to the member it was made for, and a sign
   assert(await release(mine) === "held" && await HOW_MANY(PNL, [me]) === 0, "a sign-in with no member passed as the server");
   await as(me);
   assert(await release(mine) === "released", "their own payout stayed held");
+  await asOwner();
+  await db.query(`insert into horsegpt.payout_screens (payout_id, owner_id, ofac_status, created_at) values ($1, $2, 'hit', now() + interval '1 minute')`, [mine, owner]);
+  await as(me);
+  assert(await release(mine) === "held", "an older clear screen hid a newer hit");
 });
 
 await check("members can't run the helpers only the database uses", async () => {
@@ -138,6 +143,7 @@ await check("members can't run the helpers only the database uses", async () => 
   await as(await member());
   assert(/permission denied/.test(await refusal(`select horsegpt.lane4_require_idempotency('k', 'r', $1)`, [other]) ?? ""), "saved a key for another member");
   assert(/permission denied/.test(await refusal(`select * from horsegpt.lane4_coowner_splits($1, current_date)`, [other]) ?? ""), "read a horse's shares");
+  assert(/permission denied/.test(await refusal(`select horsegpt.lane1_crm_contact_allowed($1, $1)`, [other]) ?? ""), "asked whether a member can be contacted");
   await db.query(`select horsegpt.lane4_cash_transfer('send', 100, null, $1)`, [randomUUID()]);
 });
 
