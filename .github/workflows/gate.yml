@@ -62,11 +62,11 @@ jobs:
           BASE: ${{ github.base_ref || 'main' }}
         run: |
           python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
-          python3 scripts/playbook/saas_checks_test.py
           git fetch -q origin "$BASE" && git worktree add -q --detach "$RUNNER_TEMP/base" "origin/$BASE"
           judge="$RUNNER_TEMP/base/scripts/playbook/saas_checks.py"  # main's copy judges, not this branch's
           [ -f "$judge" ] || judge=scripts/playbook/saas_checks.py  # only until the check is on main
           PLAYBOOK_ROOT="$PWD" python3 "$judge" --base "origin/$BASE" --branch "$HEAD"
+          python3 scripts/playbook/saas_checks_test.py
       - name: No newer work is wiped out by an old copy
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres

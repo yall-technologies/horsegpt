@@ -8,8 +8,8 @@
   saas_people: { built_by: session_..., reviewed_by: session_... }
   saas_commit: the commit the answers were made on; code changed after it makes them all stale
 tested needs a green GitHub job of the kind that covers the check, run on this branch's current code. looked is for
-checks no job covers: what was seen, and a proof file added here or a link to the exact page. untouched is refused when
-the changed files are ones the check's job covers. fail blocks. No answer is called a pass, and looked is not Verified.
+checks no job covers: a proof file added here must say, on that check's own line, what was seen. untouched is refused
+when the changed files are ones the check covers. fail blocks. No answer is called a pass, and looked is not Verified.
 This repository is public: never write how a protection can be got past. Put that in the tracker and name its row.
 Usage: python3 scripts/playbook/saas_checks.py [--base origin/main] [--branch NAME] [--list]"""
 
@@ -26,10 +26,9 @@ import yaml
 
 from common import ROOT, load_yaml, slug
 from proof_check import PROOF_ONLY, git, names
-from saas_proof import RULES, commit_problem, fetch, job_facts, load_strict, look_problem, people_problem
+from saas_proof import commit_problem, fetch, job_facts, load_strict, look_problem, people_problem
 
 REGISTRY = Path(__file__).with_name("saas_departments.yaml")  # main's copy judges, never the one being checked
-RULE_FILES = ("scripts/playbook/", ".github/workflows/")
 BY_JOB = ("full", "part")
 THIS_JOB = "gate"
 SELF_JOBS = ("gate", "plan")  # plan is the database pipeline: gate can only be green after its change is applied
@@ -45,14 +44,17 @@ def kind_of(check: dict, registry: dict) -> dict:
     return registry["proof_jobs"].get(str(check.get("by") or "").split(" ")[0].rstrip(":;,")) or {}
 
 
-def proof_problem(check: dict, kind: dict, proof, changed: set[str], on_branch, get=fetch) -> str | None:
+def proof_problem(check: dict, kind: dict, proof, mixed: bool, on_branch, get=fetch) -> str | None:
     """Why a tested answer doesn't count. Where every job of a kind is needed, proof is a list of links."""
     if check["enforced"] not in BY_JOB:
         return "no job covers this; use looked, with what was seen"
     jobs, shown = kind.get("jobs") or {}, set()
     if list(jobs) == [THIS_JOB] and proof == "this job" and os.environ.get("GITHUB_JOB") in SELF_JOBS:
         return None  # GitHub needs the whole gate job green to merge, so these can't merge red
-    for link in proof if isinstance(proof, list) else [proof]:
+    links = proof if isinstance(proof, list) else [proof]
+    if not links:
+        return "tested needs a job link"
+    for link in links:
         try:
             got, why = job_facts(str(link or "").strip(), get)
         except (urllib.error.URLError, TimeoutError, OSError) as err:
@@ -62,8 +64,8 @@ def proof_problem(check: dict, kind: dict, proof, changed: set[str], on_branch, 
         file = f".github/workflows/{jobs.get(got.get('name'))}"
         if got["path"] != file:
             return f"the job '{got.get('name')}' in {got['path']} doesn't cover this check (needs {', '.join(jobs)})"
-        if file in changed and any(not f.startswith(RULES) for f in changed):
-            return f"{file} is changed here, so its jobs can't prove this pull request's other work"
+        if mixed:
+            return "the checks are changed here too, so their jobs can't prove this pull request's other work"
         if why := on_branch(str(got.get("head_sha"))):
             return why
         shown.add(got["name"])
@@ -71,8 +73,8 @@ def proof_problem(check: dict, kind: dict, proof, changed: set[str], on_branch, 
     return f"also needs {', '.join(sorted(missing))}" if missing else None
 
 
-def state_problems(registry: dict) -> list[str]:
-    """Whole-app states: proven only with a link, and unfinished ones block unless Kinnon allows them."""
+def state_problems(registry: dict, files: set[str]) -> list[str]:
+    """Whole-app states: proven only with a proof file, and unfinished ones block unless Kinnon allows them."""
     out = []
     for c in registry["checks"]:
         if c["dept"] == STEPS:
@@ -80,8 +82,8 @@ def state_problems(registry: dict) -> list[str]:
         state = c.get("state")
         if state not in STATES:
             out.append(f"{c['id']} {c['name']}: state must be one of {', '.join(STATES)}")
-        elif state == "proven" and not re.fullmatch(r"https://\S+\.\S+", str(c.get("proof") or "")):
-            out.append(f"{c['id']} {c['name']}: proven needs a proof link")
+        elif state == "proven" and (bad := look_problem(c["id"], str(c.get("proof") or ""), files)):
+            out.append(f"{c['id']} {c['name']}: proven {bad}")
         elif state != "proven" and not registry.get("allow_unfinished"):
             out.append(f"{c['id']} {c['name']}: {state} across the app")
     return out
@@ -101,14 +103,18 @@ def own_record(branch: str, base: str) -> tuple[dict, str | None]:
     return found[0], None
 
 
+def tracked() -> set[str]:
+    return set(git("ls-files", "-z").stdout.split("\0")) - {""}
+
+
 def added_files(base: str) -> set[str]:
     return names("--diff-filter=A", f"{base}...HEAD") or set()
 
 
-def rule_problem(changed: set[str]) -> str | None:
+def rule_problem(changed: set[str], rules: tuple[str, ...]) -> str | None:
     """The checks can't be edited in the same pull request as the work they judge."""
-    ours = {f for f in changed if f.startswith(RULE_FILES)}
-    other = {f for f in changed if not f.startswith(RULES)}
+    ours = {f for f in changed if f.startswith(rules)}
+    other = {f for f in changed - ours if not f.startswith(".blueprint/")}
     return f"{', '.join(sorted(ours))}: a change to these checks needs its own pull request" if ours and other else None
 
 
@@ -118,16 +124,19 @@ def answer_problem(check: dict, got: dict, ctx: dict) -> str | None:
     if status == "fail":
         return f"FAIL {why}"
     if status == "tested":
-        return proof_problem(check, kind, got.get("proof"), ctx["changed"], ctx["on_branch"], ctx["get"])
+        return proof_problem(check, kind, got.get("proof"), ctx["mixed"], ctx["on_branch"], ctx["get"])
     if len(why) < MIN_WHY:
         return f"{status} needs a real reason"
     if status == "looked":
         if check["enforced"] in BY_JOB:
             return "a GitHub job covers this, so looking is not enough"
-        return look_problem(str(got.get("proof") or "").strip(), ctx["added"], ctx["registry"]["look_hosts"])
-    covers = tuple(kind.get("covers") or ()) if check["enforced"] in BY_JOB else ()
+        return look_problem(check["id"], str(got.get("proof") or "").strip(), ctx["added"])
+    covers = tuple(check.get("covers") or (kind.get("covers") if check["enforced"] in BY_JOB
+                                           else ctx["registry"]["dept_covers"].get(check["dept"])) or ())
+    if check["dept"] == STEPS and not covers:
+        return "a step can't be untouched"
     if hit := sorted(f for f in ctx["changed"] if covers and f.startswith(covers)):
-        return f"untouched is wrong: {hit[0]} is covered by its job; give the job as proof"
+        return f"untouched is wrong: {hit[0]} is covered by this check"
     return None
 
 
@@ -136,13 +145,16 @@ def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
     changed = {f for f in changed if not f.startswith(PROOF_ONLY)}
     checks = {c["id"]: c for c in registry["checks"]}
     on_branch = cache(lambda sha: commit_problem(sha, base))
-    out = state_problems(registry) + [f"{i}: not a check in the registry" for i in answers if i not in checks]
-    whole = (rule_problem(changed), people_problem(record.get("saas_people") or {}))
+    rules = rule_problem(changed, tuple(registry["rule_files"]))
+    out = state_problems(registry, tracked())
+    out += [f"{i}: not a check in the registry" for i in answers if i not in checks]
+    whole = (rules, people_problem(record.get("saas_people") or {}))
     out += [w for w in whole if w]
     if stale := on_branch(str(record.get("saas_commit") or "")):
         out.append(f"saas_commit, the commit these answers were made on: {stale}")
-    ctx = {"registry": registry, "changed": changed, "added": added_files(base), "on_branch": on_branch,
-           "get": cache(get)}  # many checks share one job: ask GitHub once
+    ctx = {"registry": registry, "changed": changed, "mixed": bool(rules),
+           "added": added_files(base),
+           "on_branch": on_branch, "get": cache(get)}  # many checks share one job: ask GitHub once
     reasons: dict[str, set[str]] = defaultdict(set)
     for cid, check in checks.items():
         if check["enforced"] == AFTER:

@@ -41,7 +41,7 @@ class Attacks(unittest.TestCase):
         self.git("checkout", "-qb", "work")
         self.sha = self.commit("a.txt", "2")
         self.made_on, self.job = self.sha, {"conclusion": "success"}
-        self.commit(SHOWN, "seen: yes")
+        self.commit(SHOWN, "\n".join(f"{c['id']}: opened the page for this and it holds" for c in BEFORE))
 
     def git(self, *args: str) -> str:
         cmd = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args]
@@ -124,7 +124,7 @@ class Attacks(unittest.TestCase):
         self.assertIn("looking is not enough", self.found(a)[0])
 
     def test_looking_with_nothing_to_show(self) -> None:
-        for proof in ("", "I checked", "no/such/file.png", "http://x", "https://a.b", "https://github.com/", "a.txt"):
+        for proof in ("", "I checked", "no/such/file.png", "http://x", "https://github.com/not/a-page", "a.txt"):
             a = self.answers()
             a["SAAS-014"]["proof"] = proof
             self.assertIn("needs a proof file", self.found(a)[0])
@@ -160,7 +160,35 @@ class Attacks(unittest.TestCase):
 
     def test_untouched_where_the_gate_covers_every_file(self) -> None:
         covered = [c for c in BEFORE if c["enforced"] in sc.BY_JOB and "" in sc.kind_of(c, REG)["covers"]]
-        self.assertEqual(len(self.found(self.untouched())), len(covered))
+        steps = [c for c in BEFORE if c["dept"] == sc.STEPS and c not in covered and not c.get("covers")]
+        self.assertEqual(len(self.found(self.untouched())), len(covered) + len(steps))
+
+    def test_untouched_look_checks_on_a_new_screen(self) -> None:
+        self.made_on = self.commit("web/app/page.tsx", "x")
+        found = " ".join(self.found(self.untouched()))
+        for cid in ("SAAS-014", "SAAS-207", "STEP-12", "STEP-13", "STEP-15"):
+            self.assertIn(cid, found)
+
+    def test_every_path_in_the_registry_exists(self) -> None:
+        here = Path(__file__).resolve().parents[2]
+        files = subprocess.run(["git", "ls-files"], cwd=here, capture_output=True, text=True, check=True).stdout.split()
+        folders = [*REG["rule_files"], *(p for v in REG["dept_covers"].values() for p in v)]
+        self.assertEqual([p for p in folders if not any(f.startswith(p) for f in files)], [])
+
+    def test_empty_list_of_jobs(self) -> None:
+        a = self.answers()
+        a["SAAS-003"]["proof"] = []
+        self.assertIn("needs a job link", self.found(a)[0])
+
+    def test_one_look_file_that_says_nothing_about_the_check(self) -> None:
+        self.commit(".blueprint/proof/mini-app/x.yaml", "SAAS-014: ok")
+        a = self.answers()
+        a["SAAS-014"]["proof"] = a["SAAS-035"]["proof"] = ".blueprint/proof/mini-app/x.yaml"
+        self.assertEqual(len([p for p in self.found(a) if "doesn't say what was seen" in p]), 2)
+
+    def test_editing_the_gate_or_the_checks_with_other_work(self) -> None:
+        for rule, work in (("scripts/gate.sh", "web/app/a.tsx"), ("scripts/playbook/x.py", "scripts/load_x.py")):
+            self.assertIn("own pull request", sc.rule_problem({rule, work}, tuple(REG["rule_files"])))
 
     def test_job_of_the_same_name_from_another_workflow(self) -> None:
         self.job["path"] = ".github/workflows/fake.yml"
@@ -192,11 +220,13 @@ class Attacks(unittest.TestCase):
 
     def test_calling_a_check_proven_without_a_link(self) -> None:
         checks = [{**REG["checks"][0], "state": "proven"}, *REG["checks"][1:]]
-        self.assertIn("proven needs a proof link", sc.state_problems({**REG, "checks": checks})[0])
+        for proof in ("", "https://a.b", "a.txt"):
+            checks[0]["proof"] = proof
+            self.assertIn("proven needs a proof file", sc.state_problems({**REG, "checks": checks}, {"a.txt"})[0])
 
     def test_unfinished_checks_block_unless_allowed(self) -> None:
         unfinished = [c for c in REG["checks"] if c["dept"] != sc.STEPS and c["state"] != "proven"]
-        self.assertEqual(len(sc.state_problems({**REG, "allow_unfinished": False})), len(unfinished))
+        self.assertEqual(len(sc.state_problems({**REG, "allow_unfinished": False}, set())), len(unfinished))
 
     def test_old_record_of_a_reused_branch(self) -> None:
         self.git("checkout", "-q", "main")

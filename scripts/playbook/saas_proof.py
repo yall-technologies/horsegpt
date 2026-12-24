@@ -15,8 +15,8 @@ SITE = "https://github.com/yall-technologies/horsegpt"
 API = "repos/yall-technologies/horsegpt"
 JOB_URL = re.compile(re.escape(SITE) + r"/actions/runs/(\d+)/job/(\d+)")
 SESSION = re.compile(r"session_[A-Za-z0-9]{20,}")
-RULES = ("scripts/", ".github/", ".blueprint/")  # the checks themselves
 TIMEOUT_SEC = 20
+MIN_SEEN = 20
 
 
 class OneKey(yaml.SafeLoader):
@@ -76,13 +76,12 @@ def commit_problem(sha: str, base: str) -> str | None:
     return None
 
 
-def look_problem(proof: str, added: set[str], hosts: list[str]) -> str | None:
-    """A look needs a file this pull request adds to the proof folder, or a page on a known site."""
-    if proof in added and proof.startswith(PROOF_ONLY) and (ROOT / proof).stat().st_size:
-        return None
-    if any(re.fullmatch(rf"https://{re.escape(h)}/\S{{8,}}", proof) for h in hosts):
-        return None
-    return "looked needs a proof file added here, or a link to the exact page on a known site"
+def look_problem(cid: str, proof: str, files: set[str]) -> str | None:
+    """A look needs its own line, naming the check and what was seen, in a file of the proof folder."""
+    if proof not in files or not proof.startswith(PROOF_ONLY):
+        return "needs a proof file"
+    said = re.search(rf"\b{re.escape(cid)}\b(.*)", (ROOT / proof).read_text(errors="replace"))
+    return None if said and len(said[1].strip(" :-'\"")) >= MIN_SEEN else f"{proof} doesn't say what was seen for {cid}"
 
 
 def people_problem(people: dict) -> str | None:

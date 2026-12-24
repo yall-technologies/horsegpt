@@ -259,7 +259,22 @@ departments:
 # enforced: full = a required GitHub check covers it; part = a check covers some of it; read = a person or AI must look;
 # owner = needs Kinnon, an attorney, an outside account or a real phone; after = done once the change is live.
 allow_unfinished: true  # a change may merge while other checks are unfinished; they are counted (Kinnon, 2026-12-24)
-look_hosts: [github.com, horsegpt.com, docs.google.com]  # where a link that shows a look may point
+rule_files:  # the checks themselves: changed in their own pull request, never with other work
+  [scripts/playbook/, scripts/deadends/, scripts/starter/, scripts/hooks/, .github/, scripts/gate.sh, scripts/preflight.py,
+   scripts/bloat_guard.py, scripts/saas_dept_gate.py, scripts/db_guard, scripts/uuid_graph_guard.py, scripts/client_door.py,
+   scripts/events_check.py, scripts/language_law.py, scripts/line_law.py, web/scripts/magic-numbers.mjs, scripts/no_md.py,
+   scripts/manifest_check.py, scripts/pinned_apps_guard.py, scripts/policy_check.py, scripts/shard_check.py,
+   scripts/three_way_match.py]
+dept_covers:  # a change here means someone must look at that department's checks; untouched is refused
+  DEPT-01: [web/app/api/, web/supabase/migrations/]
+  DEPT-02: &ui [web/app/, web/components/, web/public/]
+  DEPT-03: [web/src/core/ai/, web/app/api/chat/]
+  DEPT-04: [web/supabase/migrations/, scripts/loads/]
+  DEPT-05: &money ["web/app/(app)/wallet/", web/app/api/billing/, web/app/api/stripe/, web/app/api/webhooks/,
+    web/components/billing/, web/src/features/plans-billing/, web/src/features/money/, web/src/features/marketplace/]
+  DEPT-06: *money
+  DEPT-07: [web/supabase/migrations/, web/app/auth/, web/proxy.ts]
+  DEPT-11: *ui
 proof_jobs:  # by the word a check's "by" starts with: the GitHub jobs that prove it, their file, what they cover
   unit: { jobs: { "lint, typecheck, build": web-ci.yml }, covers: [web/] }
   db: &rows { jobs: { "row security tests (signed-in user)": web-ci.yml }, covers: [web/supabase/] }
@@ -516,7 +531,7 @@ checks:
   - { id: STEP-09, dept: STEPS, enforced: part, by: "gate bare-numbers, weakening-scan", also: "PF-4", name: "Nothing hard-coded, no check weakened" }
   - { id: STEP-10, dept: STEPS, enforced: read, name: "Stopped and told Kinnon if the same check failed twice" }
   - { id: STEP-11, dept: STEPS, enforced: part, by: "gate", also: "PF-1, PF-2, PF-3, PF-5, PF-6, PF-7, PF-8, PF-9", name: "Every pre-check run and its real output kept" }
-  - { id: STEP-12, dept: STEPS, enforced: read, also: "MA-8", name: "Every changed screen looked at on a phone and a laptop" }
+  - { id: STEP-12, dept: STEPS, enforced: read, covers: [web/app/, web/src/, web/components/, web/lib/, web/public/], also: "MA-8", name: "Every changed screen looked at on a phone and a laptop" }
   - { id: STEP-13, dept: STEPS, enforced: read, also: "MA-12, NP-4", name: "Reviewed by someone who did not build it" }
   - { id: STEP-14, dept: STEPS, enforced: part, by: "every workflow", also: "web-ci, gate, process-proof, uuid-graph-guard, three-way-match, secrets-scan", name: "All 6 GitHub workflows green on the exact commit" }
   - { id: STEP-15, dept: STEPS, enforced: read, also: "NP-5", name: "Kinnon shown the change, the undo and the gaps, and said yes to this item" }
