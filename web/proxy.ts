@@ -3,6 +3,7 @@ import { createServerClient } from "@supabase/ssr";
 import { gateConfig, testerGate } from "@features/accounts-signin";
 import {
   ADMIN_HOST,
+  MEMBER_HOSTS,
   PROD_HOSTS,
   adminHostAllows,
   isProductAdminPath,
@@ -13,6 +14,8 @@ import {
   verticalPackForHost,
 } from "@core/hosts";
 import { movedTo } from "@core/config/moved-screens";
+import { NO_SEARCH, isSearchPage } from "@core/config/search-pages";
+import { readLiveFlag } from "@core/policy/live-flag";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
 import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
 
@@ -70,11 +73,14 @@ export async function proxy(request: NextRequest) {
   }
   const cookieOptions = authCookieOptions(host);
   const rewriteTarget = studioRewrite ?? atHandleRewrite;
+  // Search engines stay out of every page, except the public ones once an admin turns the switch on.
+  const listed = MEMBER_HOSTS.has(host) && isSearchPage(path) && (await readLiveFlag("seo_indexing_enabled"));
   const pass = () => {
-    if (!rewriteTarget) return NextResponse.next({ request });
-    const to = new URL(rewriteTarget, request.url);
-    to.search = request.nextUrl.search;
-    return NextResponse.rewrite(to, { request });
+    const to = new URL(rewriteTarget ?? request.url, request.url);
+    if (rewriteTarget) to.search = request.nextUrl.search;
+    const out = rewriteTarget ? NextResponse.rewrite(to, { request }) : NextResponse.next({ request });
+    if (!listed) out.headers.set("x-robots-tag", NO_SEARCH);
+    return out;
   };
   let response = pass();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
@@ -122,5 +128,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/((?!_next/static|_next/image|favicon|logo-|apple-touch-icon|manifest|robots|sw\\.js|\\.well-known/).*)"],
+  matcher: ["/((?!_next/static|_next/image|favicon|logo-|apple-touch-icon|manifest|robots|sitemap\\.xml|sw\\.js|\\.well-known/).*)"],
 };
