@@ -1,0 +1,14 @@
+# Bundle: find one horse registered with two associations (yalls-backend), Dec 24, 2026. Runs only on the owner's yes by name.
+# Adds two small tables, four functions and a nightly job. No horse, name, result or registration number is changed or removed.
+project: yalls-backend
+files:
+  - file: 20261224_horse_registries.sql
+    does: compares horse pages every night at 10:20 UTC and puts likely pairs on the Admin list "Same person, same horse"
+undo: UNDO_20261224_horse_registries.sql
+before:
+  - full backup, and counts of ent_maybe_same by kind and status
+after:
+  - set statement_timeout = 0; select horsegpt_read.horse_registries();
+  - run it again; "added_or_changed" and "left_the_list" must be 0
+proof:
+  local_test: python3 scripts/loads/names/horse_registries_test.py (made-up horses on a scratch Postgres; 500 registered twice, 500 look-alikes)
