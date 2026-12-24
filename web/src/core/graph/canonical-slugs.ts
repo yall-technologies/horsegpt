@@ -49,14 +49,6 @@ export function canonicalPathFor(namespace: CanonicalNamespace, slug: string): s
   return `/p/${clean}`;
 }
 
-export function namespaceForEntityType(entityType: string | null | undefined): CanonicalNamespace {
-  const kind = (entityType ?? "").trim().toLowerCase();
-  if (kind === "person") return "person";
-  if (kind === "animal" || kind === "horse" || kind === "herd_or_lot") return "horse";
-  if (kind === "event_show" || kind === "event") return "event";
-  return "page";
-}
-
 export type CanonicalSlugRow = {
   thing_uuid: string;
   canonical_slug: string;

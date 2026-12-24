@@ -10,13 +10,13 @@ import {
   type RankedCorralPost,
   type SecondDegreeContext,
 } from "../domain/graph-feed-ranker";
+import { thingNames } from "./thing-names";
 
 export type CorralPost = RankedCorralPost;
 export type FeedTab = "following" | "discover" | "all";
 
 const FIRST_HOP = 1;
-const UUID_SLICE_START = 0;
-const SHORT_UUID_CHARS = 8;
+const NO_NAME = "someone in your network";
 
 type FollowRow = {
   target_uuid: string;
@@ -64,14 +64,16 @@ export async function loadFeed(tab: FeedTab = "all"): Promise<CorralPost[]> {
       directFollowUuids.add(row.target_uuid);
     }
 
-    for (const row of (graphRows ?? []) as BidirectionalRow[]) {
+    const edges = (graphRows ?? []) as BidirectionalRow[];
+    const bridgeOf = (row: BidirectionalRow) => (row.from_uuid === row.connected_uuid ? row.to_uuid : row.from_uuid);
+    const names = await thingNames(edges.filter((row) => row.hop > FIRST_HOP).map(bridgeOf));
+    for (const row of edges) {
       if (row.hop === FIRST_HOP) {
         directFollowUuids.add(row.connected_uuid);
       } else if (!directFollowUuids.has(row.connected_uuid) && !secondDegreeMap.has(row.connected_uuid)) {
-        const bridgeUuid = row.from_uuid === row.connected_uuid ? row.to_uuid : row.from_uuid;
         secondDegreeMap.set(row.connected_uuid, {
           entityUuid: row.connected_uuid,
-          viaLabel: `connection #${bridgeUuid.slice(UUID_SLICE_START, SHORT_UUID_CHARS)}`,
+          viaLabel: names.get(bridgeOf(row)) ?? NO_NAME,
           relation: row.inverse_relation,
           hop: row.hop,
         });

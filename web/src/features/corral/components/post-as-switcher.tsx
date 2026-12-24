@@ -42,7 +42,7 @@ export function PostAsSwitcher({
   return (
     <fieldset className="grid gap-3 rounded-[14px] border border-line bg-card p-3">
       <legend className="px-1 text-sm font-semibold text-ink">
-        Post identity &amp; wall fan-out
+        Who is posting
       </legend>
 
       <div className="grid gap-1">
@@ -73,7 +73,7 @@ export function PostAsSwitcher({
       {connectedEntities.length > ZERO_COUNT ? (
         <div className="grid gap-2">
           <span className="text-sm font-medium text-ink">
-            Tag connected horses, farms, or events (fans out to their walls)
+            Tag horses, farms or events
           </span>
           <div className="flex flex-wrap gap-2">
             {connectedEntities.map((entity) => {

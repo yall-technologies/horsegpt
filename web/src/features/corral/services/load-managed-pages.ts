@@ -2,10 +2,9 @@ import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import type { ManagedPageOption, TaggableEntityOption } from "../components/post-as-switcher";
 import { MAX_FEED_DEPTH } from "../domain/graph-feed-ranker";
+import { thingNames } from "./thing-names";
 
 const MAX_TAGGABLE_ITEMS = 12;
-const UUID_SLICE_START = 0;
-const SHORT_ID_LENGTH = 8;
 
 type ThingRow = {
   thing_uuid: string;
@@ -30,9 +29,8 @@ function mapEntityKind(entityType: string): ManagedPageOption["kind"] {
   return "club";
 }
 
-function formatShortLabel(prefix: string, uuid: string): string {
-  return `${prefix} #${uuid.slice(UUID_SLICE_START, SHORT_ID_LENGTH)}`;
-}
+/** "ridden_by" reads as "ridden by". */
+const plainRelation = (relation: string): string => relation.replaceAll("_", " ");
 
 export async function loadManagedPages(): Promise<{
   managedPages: ManagedPageOption[];
@@ -60,6 +58,10 @@ export async function loadManagedPages(): Promise<{
     }),
   ]);
 
+  const roles = (delegatedRoles ?? []) as RoleRow[];
+  const edges = (graphRows ?? []) as TraversalRow[];
+  const names = await thingNames([...roles.map((r) => r.business_id), ...edges.map((e) => e.connected_uuid)]);
+
   const seenPages = new Set<string>();
   const managedPages: ManagedPageOption[] = [];
 
@@ -67,29 +69,30 @@ export async function loadManagedPages(): Promise<{
     if (seenPages.has(row.thing_uuid)) continue;
     seenPages.add(row.thing_uuid);
     const kind = mapEntityKind(row.entity_type);
-    const label = row.label ?? formatShortLabel(kind, row.thing_uuid);
+    const label = row.label ?? `Unnamed ${kind}`;
     managedPages.push({ thingUuid: row.thing_uuid, label, kind });
   }
 
-  for (const role of (delegatedRoles ?? []) as RoleRow[]) {
+  for (const role of roles) {
     if (seenPages.has(role.business_id)) continue;
     seenPages.add(role.business_id);
     managedPages.push({
       thingUuid: role.business_id,
-      label: formatShortLabel("Team page", role.business_id),
+      label: names.get(role.business_id) ?? "Team page",
       kind: "business",
     });
   }
 
   const seenConnected = new Set<string>();
   const connectedEntities: TaggableEntityOption[] = [];
-  for (const edge of (graphRows ?? []) as TraversalRow[]) {
-    if (seenConnected.has(edge.connected_uuid)) continue;
+  for (const edge of edges) {
+    const label = names.get(edge.connected_uuid);
+    if (!label || seenConnected.has(edge.connected_uuid)) continue;
     seenConnected.add(edge.connected_uuid);
     connectedEntities.push({
       thingUuid: edge.connected_uuid,
-      label: formatShortLabel("Connected", edge.connected_uuid),
-      relation: edge.inverse_relation,
+      label,
+      relation: plainRelation(edge.inverse_relation),
     });
     if (connectedEntities.length >= MAX_TAGGABLE_ITEMS) break;
   }
