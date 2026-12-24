@@ -25,6 +25,8 @@ export async function member() {
   const id = randomUUID();
   const meta = { invite_code: await makeInvite(email), first_name: "Test", last_name: "Rider", residence_state: "UT", is_18_plus: true };
   await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`, [id, email, meta]);
+  // Sellers in these tests have a confirmed cell, which a high-price ad needs.
+  await db.query(`update auth.users set phone = $2, phone_confirmed_at = now() where id = $1`, [id, `1801${String(Math.floor(Math.random() * 9_000_000) + 1_000_000)}`]);
   return id;
 }
 // The label a member gets in the market: "Member " + the first 6 characters of their public handle (never the member number).

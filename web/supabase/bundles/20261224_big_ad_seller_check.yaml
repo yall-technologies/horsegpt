@@ -1,0 +1,10 @@
+# High-price ads wait for a confirmed cell number. Database only; the ad form already shows the database's words.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_big_ad_seller_check
+branch: claude/fix-big-ad-seller-check
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224095000_horsegpt_big_ad_seller_check.sql
+    does: An ad over a price set in Admin goes live only if the seller's cell is confirmed, and only a few a day. Changes no member data.
+    undo: undo/UNDO_20261224095000_horsegpt_big_ad_seller_check.sql
+undo_in_order: [20261224095000]
