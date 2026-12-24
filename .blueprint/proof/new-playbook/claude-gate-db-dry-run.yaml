@@ -8,17 +8,17 @@ steps:
   NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "Tracker Handoffs row 276: no database change could go live, because its proof was the run that asks for it. Work covered: SAAS-088"}]}
   NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes. saas_checks_test.py 36 tests OK, saas_bypass_test.py 29 tests OK, db_guard_seal_test.py 11 tests OK"}]}
   NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "6057285e085f99db96c0b9e4f7760f55b207e573"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
-  NP-4: {"status": "awaiting", "why": "the inspector has not given a verdict"}
-  NP-5: {"status": "awaiting", "why": "Kinnon's yes is recorded with the verdict"}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7D8FVa2FMxyen7i25rQefXhE", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit 6057285e085f99db96c0b9e4f7760f55b207e573", "signs": ["SAAS-088", "scripts/playbook/saas_bypass_test.py"]}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DW5cJrv3mNzkqXCQpwoQNkp", "commit": "6057285e085f99db96c0b9e4f7760f55b207e573"}]}
 saas_commit: 6057285e085f99db96c0b9e4f7760f55b207e573
-saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: awaiting }
+saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDZyQVW93yvFDbAsJYm1 }
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
   SAAS-003: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'Member addresses refuse signed-out calls' is edited"}
   SAAS-004: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'Database connection pooling and 5s timeouts' is edited"}
   SAAS-005: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'Safe repeats, outbox and retry queue' is edited"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51673760788/job/159732238903"}
   SAAS-007: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'Barn and business data kept apart' is edited"}
   SAAS-008: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'Rate limits on sign-in, texts, AI, claims, uploads' is edited"}
   SAAS-009: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for 'Main pages answer in under 200ms' is edited"}
@@ -79,7 +79,7 @@ saas_checks:
   SAAS-064: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'No claim takeovers' is edited"}
   SAAS-065: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for '2-step sign-in on every owner account' is edited"}
   SAAS-066: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for 'Outside security test' is edited"}
-  SAAS-067: {"status": "tested", "proof": "waiting"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51673760926/job/159732239077"}
   SAAS-068: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'Child safety locks' is edited"}
   SAAS-069: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'Account closing and data export' is edited"}
   SAAS-070: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for 'Breach and key-change runbook' is edited"}
@@ -113,7 +113,7 @@ saas_checks:
   SAAS-098: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for 'Works on Safari and Android' is edited"}
   SAAS-099: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for 'No duplicate pages' is edited"}
   SAAS-100: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for 'Live site test after every release' is edited"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51673760788/job/159732238903"}
   SAAS-102: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for 'Consistent look across apps' is edited"}
   SAAS-103: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for 'First win in under 60 seconds' is edited"}
   SAAS-104: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'Clear pricing, no surprise paywalls' is edited"}
@@ -242,5 +242,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-gate-db-dry-run-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-gate-db-dry-run-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["waiting", "waiting", "waiting", "waiting", "waiting", "waiting", "waiting", "waiting"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51673760868/job/159732239190", "https://github.com/yall-technologies/horsegpt/actions/runs/51673760868/job/159732238735", "https://github.com/yall-technologies/horsegpt/actions/runs/51673760868/job/159733136537", "https://github.com/yall-technologies/horsegpt/actions/runs/51673760868/job/159733136495", "https://github.com/yall-technologies/horsegpt/actions/runs/51673760926/job/159732239077", "https://github.com/yall-technologies/horsegpt/actions/runs/51673760788/job/159732238903", "https://github.com/yall-technologies/horsegpt/actions/runs/51673760788/job/159732238403", "https://github.com/yall-technologies/horsegpt/actions/runs/51673760804/job/159732238469"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-gate-db-dry-run-looks.txt"}

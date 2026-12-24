@@ -7,7 +7,7 @@ roadmap_item: S-0-02-06
 steps:
   DB-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "Tracker Handoffs row 276. This changes the pipeline scripts only; no database change file is in this pull request"}]}
   DB-2: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "No change file here, so no undo file. The undo is a revert of this pull request"}, {"kind": "gate_log", "ref": "db_guard_test.py 21 tests OK, db_apply_scan_test.py 11 tests OK, one of the new tests adds a refusal"}]}
-  DB-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "waiting"}]}
+  DB-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51673760868/job/159732238735"}]}
   DB-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "6057285e085f99db96c0b9e4f7760f55b207e573"}, {"kind": "gate_log", "ref": "No change file here, so there is no bundle to list"}]}
   DB-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "seal is called by db_apply.py; by_version, unsealed, frozen and backdated are called by three_way_match.py. No table, database function or setting is added"}]}
-  DB-6: {"status": "awaiting", "why": "the inspector has not given a verdict"}
+  DB-6: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7D8FVa2FMxyen7i25rQefXhE", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit 6057285e085f99db96c0b9e4f7760f55b207e573"}]}
