@@ -19,9 +19,9 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: '84b7f4c7'
+      ref: 'f52e3495'
     - kind: gate_log
-      ref: 'Local on 84b7f4c7: preflight 9 of 9, tsc, eslint, build, 971 unit tests, 14 name screen tests on phone and laptop size'
+      ref: 'Local on f52e3495: preflight 9 of 9, 21 name tests, 11 decision tests. On 172746d8, which has the same web code: tsc, eslint, 979 unit tests'
   NP-4:
     status: missing
   NP-5:

@@ -16,7 +16,7 @@ steps:
     - kind: undo_file
       ref: web/supabase/yalls-backend/UNDO_20261223_names.sql
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on 84b7f4c7: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on f52e3495: 9 passed, 0 failed'
   SL-6:
     status: done
     evidence:
