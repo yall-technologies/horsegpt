@@ -17835,6 +17835,18 @@
     ]
    }
   ],
+  "pair_chat_rule": [
+   {
+    "args": [
+     "p_people"
+    ],
+    "required": [
+     "p_people"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "papertrail_save_format": [
    {
     "args": [
