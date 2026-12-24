@@ -6,6 +6,7 @@ export const MOVED_SCREENS: Readonly<Record<string, string>> = {
   "/corral/groups": "/groups",
   "/corral/live": "/event/live",
   "/clubs": "/groups",
+  "/invites": "/invite",
   "/learn/academy": "/learn/videos",
   "/rescue": "/community/rescue",
   "/herd": "/stock",
