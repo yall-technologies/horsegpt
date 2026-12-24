@@ -7,6 +7,7 @@ export function SiteFooter() {
       <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-x-5 gap-y-1 px-4 py-3 text-[14px]">
         <nav aria-label="Footer" className="flex flex-wrap gap-x-5">
           <Link href="/help" className="inline-flex min-h-11 items-center">Help</Link>
+          <Link href="/status" className="inline-flex min-h-11 items-center">Status</Link>
           <Link href="/legal" className="inline-flex min-h-11 items-center">Legal</Link>
           <Link href="/legal/terms" className="inline-flex min-h-11 items-center">Terms</Link>
           <Link href="/legal/privacy" className="inline-flex min-h-11 items-center">Privacy</Link>

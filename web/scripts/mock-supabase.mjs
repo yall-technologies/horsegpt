@@ -10,6 +10,7 @@
 // right kind. Any other name gets PostgREST's "not found" (PGRST202 / PGRST205), like the real backend. Sample answers
 // from functions are checked against the function's columns, so a handler can't drift from the backend.
 // For E2E tests against a real database use scripts/local-stack.mjs instead.
+import { rpcStatus } from "./mock-status.mjs";
 import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { SCHEMA, hasFunction, hasTable, rows, setRows, store, tableRequest, emptyAnswer, calendarRange } from "./mock-real.mjs";
@@ -223,6 +224,8 @@ function answerRpc(req, res, name, body) {
   if (!hasFunction(name)) return send(res, 404, notFoundFn(name));
   const gate = r6Gate(name);
   if (gate) return send(res, gate.code, gate.body);
+  const status = rpcStatus(name);
+  if (status !== undefined) return send(res, 200, status);
   const pool = rpcAiPool(name, body);
   if (pool !== undefined) return send(res, pool === null ? 204 : 200, pool);
   const port = rpcPort(name, body, ME);

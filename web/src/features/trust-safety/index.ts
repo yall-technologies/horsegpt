@@ -6,6 +6,7 @@ export {
   AGE_GROUPS, CORRECTION_TYPES, PRIVACY_TYPES, RELATIONS, checkRequest, isAgeGroup, mailtoFallback,
   type AgeGroup, type PrivacyType, type RequestKind,
 } from "./domain/legal-requests";
+export { STATE_WORDS, type StatusState } from "./domain/status-words";
 export { safeBack } from "./domain/safe-back";
 export type { ReportState } from "./domain/report-state";
 export { reportItem } from "./actions/report-item";

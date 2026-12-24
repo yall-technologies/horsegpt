@@ -1,6 +1,9 @@
 // Trust, Privacy and Legal: server-only door (route pages).
 import "server-only";
 
+export { StatusPage, statusMetadata } from "./components/status-page";
+export { StatusNoticeCard } from "./components/status-notice-card";
+export { getStatusBoard } from "./services/get-status-board";
 export { TrustPage } from "./components/record-labels-page";
 export { InstallPage } from "./components/install-page";
 export { HelpPage } from "./components/help-page";

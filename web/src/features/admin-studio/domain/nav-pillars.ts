@@ -22,6 +22,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
       { href: "/admin/command-center", label: "Live Numbers", keywords: "realtime 15s live telemetry mission control" },
       { href: "/admin/evening", label: "Evening Report", keywords: "daily report summary" },
       { href: "/admin/slo", label: "Speed & Uptime", keywords: "uptime latency error budget" },
+      { href: "/admin/status", label: "Status Page", keywords: "outage incident down problem public notice" },
       { href: "/admin/roadmap", label: "Roadmap", keywords: "stories phases plan" },
       { href: "/admin/asks", label: "Asks", keywords: "requests queue triage" },
       { href: "/admin/builder", label: "Builder", keywords: "runs agent queue" },

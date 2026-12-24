@@ -1,0 +1,10 @@
+# A public status page at /status, and the admin screen that posts to it. Run it before or together with the code of this branch.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_status_page
+branch: claude/fix-status-page
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224194000_horsegpt_status_page.sql
+    does: Adds two tables, two settings and two functions. Changes no saved row.
+    undo: undo/UNDO_20261224194000_horsegpt_status_page.sql
+undo_in_order: [20261224194000]

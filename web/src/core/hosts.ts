@@ -123,6 +123,7 @@ const ADMIN_HOST_OPEN = [
   /^\/reactivate$/,
   /^\/offline$/,
   /^\/help(\/|$)/,
+  /^\/status$/,
   /^\/privacy$/,
   /^\/terms$/,
   /^\/legal(\/|$)/,

@@ -5360,6 +5360,22 @@
    "feature_id",
    "message_ref"
   ],
+  "status_notices": [
+   "id",
+   "title",
+   "parts",
+   "started_at",
+   "fixed_at",
+   "created_by"
+  ],
+  "status_updates": [
+   "id",
+   "notice_id",
+   "state",
+   "body",
+   "created_at",
+   "created_by"
+  ],
   "stock_animals": [
    "id",
    "owner_id",
@@ -7534,6 +7550,26 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_status_post": [
+   {
+    "args": [
+     "p_notice",
+     "p_title",
+     "p_parts",
+     "p_state",
+     "p_body"
+    ],
+    "required": [
+     "p_notice",
+     "p_title",
+     "p_parts",
+     "p_state",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "admin_stripe_events": [
@@ -21107,6 +21143,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "status_board": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "stripe_apply_event": [

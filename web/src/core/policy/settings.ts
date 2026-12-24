@@ -4,6 +4,8 @@ import type { PolicySpec } from "./types";
 const S = "system_settings" as const;
 
 export const SETTINGS = {
+  status_parts: { table: S, kind: "text", owner: "trust-safety", maxLength: 400 },
+  status_history_days: { table: S, kind: "integer", owner: "trust-safety", min: 1, max: 365 },
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },
