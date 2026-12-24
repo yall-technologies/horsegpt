@@ -5,7 +5,7 @@ export { stripe } from "./services/stripe-request";
 export { stripeReady } from "./services/stripe-ready";
 export { giftPaymentsReady } from "./services/gift-payments-ready";
 export { createGiftCheckout } from "./services/create-gift-checkout";
-export { getGiftCheckout } from "./services/get-gift-checkout";
+export { confirmGift } from "./services/confirm-gift";
 export { getMyPlanRow } from "./services/get-my-plan-row";
 export { getMyPlan } from "./services/get-my-plan";
 export { planAllows } from "./services/plan-allows";
