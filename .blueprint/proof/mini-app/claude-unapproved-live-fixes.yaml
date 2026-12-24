@@ -3,6 +3,7 @@ playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
 subject:
   kind: pr
   ref: claude/unapproved-live-fixes
+roadmap_item: S-4-05-06
 steps:
   MA-1:
     status: done
@@ -18,7 +19,7 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: 5d1bd1abdae5249a38048c17024cc734cb3fedc1
+      ref: d9f673cc6fc99c7040f48c8cfc9b2cb74bad0b10
   MA-5:
     status: done
     evidence:
@@ -43,15 +44,18 @@ steps:
   MA-2:
     status: missing
   MA-8:
-    status: missing
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: /mnt/project-files/fixes-2026-12-24/ pictures 1 to 6. Phone and laptop, with empty, loading and failed states. No typing box is added; the search box already on AI Chats has no microphone, and SAAS-028 stays open
   MA-9:
     status: missing
   MA-12:
     status: missing
-saas_commit: 5d1bd1abdae5249a38048c17024cc734cb3fedc1
+saas_commit: d9f673cc6fc99c7040f48c8cfc9b2cb74bad0b10
 saas_people:
   built_by: session_01VXTDZxtuWbfurDkv6QMkuC
-# Not answered here: checks that only a GitHub job can prove. Those jobs start on a pull request, and none is open.
+# Any check with no line here still waits for its GitHub job to pass on this code.
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
@@ -221,5 +225,5 @@ saas_checks:
   STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
-  STEP-13: {"status": "fail", "why": "Nobody who did not build this has reviewed it yet"}
+  STEP-13: {"status": "fail", "why": "The outside reviewer sent 7 findings on the last code. They are answered in this code, and the reviewer has yet to look at it"}
   STEP-15: {"status": "fail", "why": "Kinnon has said yes to the look, not yet to putting this change live with its undo and gaps shown"}
