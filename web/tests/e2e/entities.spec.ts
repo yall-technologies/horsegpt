@@ -68,9 +68,17 @@ test("a person listed under several names has one page, and every result opens i
   await signUpMember(page, "ent-names");
   await page.goto("/person/c0ffee000012"); // the joined name
   await expect(page).toHaveURL(/\/person\/c0ffee000010$/);
-  await expect(page.getByTestId("other-names").getByText("TESSA QUILLAN-SAMPLE")).toBeVisible();
+  await expect(page.getByTestId("other-names").getByText("TESSA QUILLAN-SAMPLE", { exact: true })).toBeVisible();
   await expect(page.getByText(/12 identical checks in PRCA and WPRA records, 2019 to 2023/)).toBeVisible();
   await checkA11y(page, "person with other names");
+  await page.getByTestId("other-names").getByRole("button", { name: /That isn't me/ }).first().click();
+  await page.getByLabel("Why (short)").fill("She is my sister");
+  await checkA11y(page, "that isn't me form");
+  await page.getByRole("button", { name: "Send claim" }).click();
+  await expect(page.getByText("Claim sent")).toBeVisible();
+  await page.getByRole("link", { name: "Follow this claim" }).click();
+  await expect(page.getByText("This name is a different person").first()).toBeVisible();
+  await page.goto("/person/c0ffee000010");
   await page.getByRole("link", { name: "Barrel Race - Open 4D" }).first().click();
   await expect(page).toHaveURL(/\/results\/event\/barrel\/962$/);
   const details = page.getByTestId("event-page");

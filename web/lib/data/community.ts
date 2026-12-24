@@ -48,7 +48,7 @@ export type { ProducerAccount, ProducerEvent, EventPick } from "./community-prod
 
 export type Evidence = { path: string; name: string; kind: string; size: number; url?: string | null };
 export type Claim = {
-  id: string; target_kind: "result" | "horse" | "parentage" | "event"; target_id: string; target_label: string; field: ClaimField;
+  id: string; target_kind: "result" | "horse" | "parentage" | "event" | "person"; target_id: string; target_label: string; field: ClaimField;
   current_value: string | null; proposed_value: string | null; reason: string | null; link: string | null; evidence: Evidence[];
   status: ClaimStatus; posted_at: string | null; expected_by: string | null; decided_at: string | null; decision_reason: string | null;
   appealed: boolean; votes_agree: number; votes_disagree: number; votes_cant_tell: number; created_at: string;
@@ -79,13 +79,14 @@ function unpackNote(note: string | null) {
 const fixClaim = <T extends Claim>(c: T): T => ({ ...c, evidence: Array.isArray(c.evidence) ? c.evidence : [], appealed: Boolean(c.appealed),
   votes_agree: Number(c.votes_agree ?? 0), votes_disagree: Number(c.votes_disagree ?? 0), votes_cant_tell: Number(c.votes_cant_tell ?? 0) });
 const STATUS_OF: Record<string, ClaimStatus> = { accepted: "corrected", done: "corrected", rejected: "rejected", withdrawn: "withdrawn" };
+const KIND_OF: Partial<Record<string, Claim["target_kind"]>> = { result: "result", event: "event", rider_profile: "person" };
+const claimKind = (f: { kind: string; target_kind: string }): Claim["target_kind"] => f.kind === "wrong_pedigree" ? "parentage" : KIND_OF[f.target_kind] ?? "horse";
 function toClaim(f: FixRow, files: Evidence[] = [], appealed = false): Claim {
   const n = unpackNote(f.note);
-  const kind: Claim["target_kind"] = f.kind === "wrong_pedigree" ? "parentage" : f.target_kind === "result" ? "result" : f.target_kind === "event" ? "event" : "horse";
   const evidence = files.length ? files : n.proof;
   const link = f.link ?? n.link;
   return {
-    id: f.id, target_kind: kind, target_id: f.target_id, target_label: f.label ?? n.label ?? f.target_id, field: (f.field ?? "not_real") as ClaimField,
+    id: f.id, target_kind: claimKind(f), target_id: f.target_id, target_label: f.label ?? n.label ?? f.target_id, field: (f.field ?? "not_real") as ClaimField,
     current_value: f.current_value ?? n.current, proposed_value: f.suggested_value, reason: f.reason ?? n.reason, link, evidence,
     status: STATUS_OF[f.status] ?? (f.appeal_of ? "appealed" : evidence.length || (f.evidence ?? []).length || link ? "filed" : "question"), posted_at: n.posted, expected_by: null,
     decided_at: f.reviewed_at, decision_reason: f.review_note, appealed, votes_agree: 0, votes_disagree: 0, votes_cant_tell: 0, created_at: f.created_at,
@@ -160,6 +161,7 @@ function fixTarget(c: NewClaim): { target_kind: string; target_id: string; kind:
   const id = c.target_id.replace(/^a-/, "").slice(0, 80);
   if (c.target_kind === "result") return { target_kind: "result", target_id: id, kind: "wrong_result" };
   if (c.target_kind === "event") return { target_kind: "event", target_id: id, kind: c.field === "not_real" ? "other" : "fix" };
+  if (c.target_kind === "person") return { target_kind: "rider_profile", target_id: id, kind: "merge" };
   const horse = isUuid(id) ? "animal" : "registry_horse";
   return { target_kind: horse, target_id: id, kind: c.target_kind === "parentage" ? "wrong_pedigree" : c.field === "not_real" ? "other" : "fix" };
 }
@@ -245,9 +247,8 @@ export async function auditQueue(limit = 20): Promise<Loaded<AuditItem>> {
   const sb = await supabaseServer();
   const r = await loadRows<QueueRow>(sb.rpc("records_audit_queue", { p_limit: limit }));
   const rows = r.rows.map((q): AuditItem => {
-    const target_kind: Claim["target_kind"] = q.kind === "wrong_pedigree" ? "parentage" : q.target_kind === "result" ? "result" : q.target_kind === "event" ? "event" : "horse";
     return {
-      id: q.fix_id, target_kind, target_id: q.target_id, target_label: q.label ?? q.target_id, field: (q.field ?? "not_real") as ClaimField, current_value: q.current_value,
+      id: q.fix_id, target_kind: claimKind(q), target_id: q.target_id, target_label: q.label ?? q.target_id, field: (q.field ?? "not_real") as ClaimField, current_value: q.current_value,
       proposed_value: q.suggested_value, reason: q.reason, link: q.link, evidence: [], status: q.is_appeal ? "appealed" : q.has_evidence || q.link ? "filed" : "question",
       posted_at: null, expected_by: null, decided_at: null, decision_reason: null, appealed: q.is_appeal, votes_agree: Number(q.agree ?? 0),
       votes_disagree: Number(q.disagree ?? 0), votes_cant_tell: Number(q.cant_tell ?? 0), created_at: q.created_at,

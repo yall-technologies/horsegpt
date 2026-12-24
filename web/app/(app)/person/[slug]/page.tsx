@@ -48,7 +48,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
         <Figure label="Horses" value={count(x.horses ?? hs.rows.length)} />
       </div>
 
-      <OtherNames rows={names.rows} />
+      <OtherNames rows={names.rows} page={x.name} />
 
       <MaybeSameSection kind="person" slug={x.slug} />
 

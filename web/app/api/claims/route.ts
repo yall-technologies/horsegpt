@@ -9,7 +9,7 @@ const MAX_FILES = 4;
 const MAX_BYTES = 10 * 1024 * 1024;
 
 const Claim = z.object({
-  target_kind: z.enum(["result", "horse", "parentage", "event"]),
+  target_kind: z.enum(["result", "horse", "parentage", "event", "person"]),
   target_id: z.string().min(1).max(120),
   target_label: z.string().min(1).max(300),
   field: z.enum(CLAIM_FIELDS.map((f) => f.key) as [string, ...string[]]),

@@ -66,10 +66,10 @@ export function statusLabel(s: RecordStatus, o: { officialOn?: string | null; wa
 
 // ---------- "This is wrong" claims (plan sections 6 to 8) ----------
 
-export type ClaimField = "placing" | "time" | "money" | "horse" | "rider" | "owner" | "sire" | "dam" | "date" | "not_real";
+export type ClaimField = "placing" | "time" | "money" | "horse" | "rider" | "owner" | "sire" | "dam" | "date" | "not_real" | "not_me";
 export type ClaimType = "result" | "identity" | "existence";
 
-export const CLAIM_FIELDS: { key: ClaimField; label: string; type: ClaimType; hint: string }[] = [
+export const CLAIM_FIELDS: { key: ClaimField; label: string; type: ClaimType; hint: string; answer?: string }[] = [
   { key: "placing", label: "Placing", type: "result", hint: "For example 2nd, not 3rd" },
   { key: "time", label: "Time", type: "result", hint: "As printed, like 15.234" },
   { key: "money", label: "Money", type: "result", hint: "The check amount" },
@@ -79,7 +79,8 @@ export const CLAIM_FIELDS: { key: ClaimField; label: string; type: ClaimType; hi
   { key: "owner", label: "Owner", type: "identity", hint: "Who owned the horse that day" },
   { key: "sire", label: "Sire", type: "existence", hint: "The sire's registered name" },
   { key: "dam", label: "Dam", type: "existence", hint: "The dam's registered name" },
-  { key: "not_real", label: "This horse or result doesn't exist", type: "existence", hint: "Tell us what you know" },
+  { key: "not_real", label: "This horse or result doesn't exist", type: "existence", hint: "Tell us what you know", answer: "Does not exist" },
+  { key: "not_me", label: "This name is a different person", type: "existence", hint: "Tell us what you know", answer: "Take this name off the page" },
 ];
 
 export const REASON_MAX = 280;

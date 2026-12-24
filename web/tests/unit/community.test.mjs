@@ -108,6 +108,7 @@ test("trust from source, and claim rules by field", () => {
   assert.equal(late.open, false);
   assert.equal(late.evidenceRequired, true);
   assert.equal(claimRule("rider", "2026-10-01", false, now).open, true);
+  assert.deepEqual([claimRule("not_me", null, true, now).open, claimRule("not_me", null, true, now).evidenceRequired], [true, false]);
   assert.equal(claimRule("sire", "2001-01-01", true, now).deadline, null);
   assert.equal(claimRule("time", "2001-01-01", true, now).evidenceRequired, true);
 });
