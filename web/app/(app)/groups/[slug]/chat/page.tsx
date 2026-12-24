@@ -6,6 +6,7 @@ import { timeAgo } from "@/lib/social-core";
 import { EmptyState, Icon, cx } from "@core/ui";
 import { buttonClass } from "@core/ui/button";
 import { ConfirmButton } from "@core/ui/confirm-button";
+import { ChatCatchUp, loadChatMark } from "@features/messages/server";
 import { BlockButton } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
 import { ChatForm } from "@/components/groups/forms";
@@ -33,6 +34,7 @@ export default async function GroupChatPage({ params, searchParams }: { params: 
     );
   }
   const before = sp.before && !Number.isNaN(Date.parse(sp.before)) ? sp.before : null;
+  const shown = before ? null : await loadChatMark(g.id);
   const msgs = await chatMessages(g.id, before);
   if (!before) await markChatRead(g.id);
   const now = new Date();
@@ -44,6 +46,7 @@ export default async function GroupChatPage({ params, searchParams }: { params: 
         <h1 className="text-[21px] long-text md:text-[24px]">{g.name}: group chat</h1>
         <p className="text-[14.5px] text-muted">{g.member_count} {g.member_count === 1 ? "member" : "members"} can read this. Be kind; report anything that isn&rsquo;t.</p>
       </header>
+      {!before && <ChatCatchUp chat={g.id} shown={shown} />}
       <section aria-label="Messages" className="grid gap-2">
         {msgs.state === "error" ? <LoadFailed what="the messages" href={`/groups/${slug}/chat`} /> : (
           <>

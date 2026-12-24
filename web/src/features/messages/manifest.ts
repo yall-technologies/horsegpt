@@ -5,7 +5,7 @@ export const manifest = {
   id: "messages",
   name: "Messages",
   status: "rebuilt",
-  owns: ["barnline_threads", "barnline_messages", "barnline_open_thread", "barnline_send"],
+  owns: ["barnline_threads", "barnline_messages", "barnline_open_thread", "barnline_send", "chat_mark"],
   reads: ["accounts", "blocks", "dm_threads", "member_search_handles", "member_search", "display_name_safe", "safety_guardian_controls"],
   routes: ["/messages", "/messages/[id]", "/messages/new"],
   aiTools: ["graph_read"],

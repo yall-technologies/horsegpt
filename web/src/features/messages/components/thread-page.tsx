@@ -4,8 +4,10 @@ import { isUuid, YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { MessageComposer } from "@/components/social/composers";
 import { deleteMessageAction } from "@/lib/data/social-actions";
 import { getMe } from "@core/supabase/server";
+import { loadChatMark } from "../services/load-chat-mark";
 import { loadThread } from "../services/load-thread";
 import { sendDm } from "../actions/send-dm";
+import { ChatCatchUp } from "./chat-catch-up";
 import { scrubDm } from "../domain/scrub-dm";
 
 const NOT_SENT: Record<string, string> = {
@@ -17,12 +19,14 @@ export async function ThreadPage({ params, searchParams }: { params: Promise<{ i
   const [{ id }, { note }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) return <PageHeader title="Conversation" sub="That chat link is not valid." />;
   const me = await getMe();
+  const shown = await loadChatMark(id); // before the messages, so one that lands in between is caught
   const barn = await loadThread(id);
   if (barn.length > 0) {
     return (
       <div className="mx-auto grid max-w-[760px] gap-3">
         <PageHeader title="BarnLine chat" sub="Private message. Report or block stays on this screen." />
         <ReportBlock targetHref={`/messages/${id}`} />
+        <ChatCatchUp chat={id} shown={shown} />
         <ol className="grid gap-2">
           {barn.map((m) => {
             const isMine = m.sender_id === me?.userId;
@@ -52,6 +56,7 @@ export async function ThreadPage({ params, searchParams }: { params: Promise<{ i
     <div className="mx-auto grid max-w-[760px] gap-3">
       <PageHeader title={t?.other_name ?? "Conversation"} sub="Private message. Report or block stays on this screen." />
       <ReportBlock targetHref={`/messages/${id}`} />
+      <ChatCatchUp chat={id} shown={shown} />
       <ol className="grid gap-2">
         {msgs.rows.map((m) => (
           <li key={m.id} className="rounded-[16px] border border-line bg-card px-4 py-3">

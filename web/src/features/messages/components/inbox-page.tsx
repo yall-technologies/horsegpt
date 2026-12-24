@@ -4,10 +4,13 @@ import { listThreads } from "@/lib/data/messages";
 import { timeAgo } from "@/lib/social-core";
 import { getMe } from "@core/supabase/server";
 import { loadThreads } from "../services/load-threads";
+import { loadChatMark } from "../services/load-chat-mark";
+import { ChatCatchUp } from "./chat-catch-up";
 import { memberLabel } from "../services/member-label";
 
 export async function InboxPage() {
   const me = await getMe();
+  const shown = await loadChatMark(null);
   const list = await listThreads();
   const barn = await loadThreads();
   const barnRows = await Promise.all(barn.map(async (t) => {
@@ -20,6 +23,7 @@ export async function InboxPage() {
     <div className="mx-auto grid max-w-[760px] gap-1">
       <PageHeader title="Messages" sub="Private messages with other members. BarnLine scrubs phone numbers and emails; dates stay."
         action={<ButtonLink href="/messages/new" variant="primary">New message</ButtonLink>} />
+      <ChatCatchUp shown={shown} />
       {empty ? (
         <EmptyState icon="envelope" title="No messages yet" body="Message a rider, trainer or farm." action={{ label: "New message", href: "/messages/new" }} />
       ) : (

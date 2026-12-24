@@ -10081,6 +10081,20 @@
     ]
    }
   ],
+  "chat_mark": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "mark",
+     "every_seconds"
+    ]
+   }
+  ],
   "chat_message_meta": [
    {
     "args": [
