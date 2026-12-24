@@ -22,7 +22,6 @@ steps:
       ref: 'f52e3495'
     - kind: gate_log
       ref: 'Local on f52e3495: preflight 9 of 9, 21 name tests, 11 decision tests. On 172746d8, which has the same web code: tsc, eslint, 979 unit tests'
-  NP-4:
-    status: missing
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "ref": "message from the inspector session to the builder", "verdict": "VERIFIED for commit 4a1135dc8e3f42bd8effc27cbaa151d509fc4476", "signs": ["web/tests/e2e/wave3-results.spec.ts"]}]}
   NP-5:
     status: missing

@@ -32,5 +32,4 @@ steps:
     evidence:
     - kind: gate_log
       ref: "deadends check on f52e3495: 351, at the ceiling, none added. One live results function, horsegpt_entity_pair_ai, has no caller until the AI name check's own pull request"
-  DB-6:
-    status: missing
+  DB-6: {"status": "done", "evidence": [{"kind": "inspector_verdict", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "ref": "message from the inspector session to the builder", "verdict": "VERIFIED for commit 4a1135dc8e3f42bd8effc27cbaa151d509fc4476", "signs": ["web/tests/e2e/wave3-results.spec.ts"]}]}

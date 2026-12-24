@@ -24,5 +24,4 @@ steps:
       ref: "event page and events-by-producer page opened on phone and laptop with sample data; the live load ran on 2026-12-23: 23,587 events from 2014 on"
     - kind: gate_log
       ref: 'name-pages.spec.ts: person to event to producer, green on phone and laptop'
-  SL-7:
-    status: missing
+  SL-7: {"status": "done", "evidence": [{"kind": "inspector_verdict", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "ref": "message from the inspector session to the builder", "verdict": "VERIFIED for commit 4a1135dc8e3f42bd8effc27cbaa151d509fc4476", "signs": ["web/tests/e2e/wave3-results.spec.ts"]}]}

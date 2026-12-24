@@ -64,13 +64,12 @@ steps:
   MA-11:
     status: na
     why: this PR is a track PR, not the join-up PR
-  MA-12:
-    status: missing
+  MA-12: {"status": "done", "evidence": [{"kind": "inspector_verdict", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "ref": "message from the inspector session to the builder", "verdict": "VERIFIED for commit 4a1135dc8e3f42bd8effc27cbaa151d509fc4476", "signs": ["web/tests/e2e/wave3-results.spec.ts"]}]}
 saas_commit: f52e349592cd9d7f6087fe5f222a2180d567c121
 saas_people:
   built_by: session_01VXTDZxDmYq2FHFbSNALK2k
-  reviewed_by: session_01VXTDa22De1rPzKHAJQ93Py
-# Not answered: STEP-13, STEP-15.
+  reviewed_by: session_01VXTDZyyJTQcvs5qR5RpDPr
+# Not answered: STEP-15.
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
@@ -301,3 +300,4 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-moj291-looks.txt"}
   STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51521754774/job/159236450608", "https://github.com/yall-technologies/horsegpt/actions/runs/51521754774/job/159236379572", "https://github.com/yall-technologies/horsegpt/actions/runs/51521754774/job/159236377033", "https://github.com/yall-technologies/horsegpt/actions/runs/51521754774/job/159236379007", "https://github.com/yall-technologies/horsegpt/actions/runs/51521749639/job/159226956141", "https://github.com/yall-technologies/horsegpt/actions/runs/51521754734/job/159226974155", "https://github.com/yall-technologies/horsegpt/actions/runs/51521754734/job/159226973879", "https://github.com/yall-technologies/horsegpt/actions/runs/51521754789/job/159226974688"]}
+  STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-moj291-looks.txt"}
