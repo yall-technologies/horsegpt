@@ -4,8 +4,9 @@ import { getMe } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
 import { rememberIdempotency } from "@core/idempotency";
 import { requireIdempotencyKey } from "@features/plans-billing";
+import { saleRefusal } from "../domain/order-release";
 
-// Seller or admin settles a paid TradingPost order through the SQL cascade RPC.
+// Seller or admin settles a paid TradingPost order the buyer has released, through the SQL cascade RPC.
 export async function settleOrderRoute(req: Request) {
   const me = await getMe();
   if (!me) return NextResponse.json({ error: "Sign in to settle." }, { status: 401 });
@@ -25,6 +26,9 @@ export async function settleOrderRoute(req: Request) {
   const replay = await rememberIdempotency(idemKey, "/market/settle", me.userId);
   if (replay === "replay") return NextResponse.json({ error: "This settlement was already requested." }, { status: 409 });
   const { data, error } = await svc.rpc("lane4_settle_marketplace_sale", { p_order: body.order_id });
-  if (error) return NextResponse.json({ error: "Settle failed." }, { status: 500 });
+  if (error) {
+    const refused = saleRefusal(error.message);
+    return NextResponse.json({ error: refused ?? "Settle failed." }, { status: refused ? 409 : 500 });
+  }
   return NextResponse.json({ ok: true, result: data });
 }
