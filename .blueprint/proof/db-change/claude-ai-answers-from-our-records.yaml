@@ -38,4 +38,16 @@ steps:
     - kind: gate_log
       ref: Dead ends 351 of 351 on 2026-12-24
   DB-6:
-    status: missing
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      by: session_01VXTDZyQVW93yvFDbAsJYm1
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DXFzESujL4RrmDG5rvWtrJg
+      verdict: VERIFIED for commit 73523fb4fbd0c7d977d828095f1a0376a1639b40
+      signs:
+      - web/supabase/test/rls_ai_pool.mjs
+      - web/supabase/test/rls_records_nodes.mjs
+      - web/tests/unit/ai-safety-check.test.mjs
+      - web/tests/unit/chat-limit.test.mjs
+      - web/tests/unit/health-keys.test.mjs
+      - web/tests/unit/lane5-ai-safety.test.mjs

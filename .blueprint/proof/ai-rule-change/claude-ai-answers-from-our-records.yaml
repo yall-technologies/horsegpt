@@ -19,11 +19,23 @@ steps:
   AI-3:
     status: missing
   AI-5:
-    status: missing
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      by: session_01VXTDZyQVW93yvFDbAsJYm1
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DXFzESujL4RrmDG5rvWtrJg
+      verdict: VERIFIED for commit 73523fb4fbd0c7d977d828095f1a0376a1639b40
+      signs:
+      - web/supabase/test/rls_ai_pool.mjs
+      - web/supabase/test/rls_records_nodes.mjs
+      - web/tests/unit/ai-safety-check.test.mjs
+      - web/tests/unit/chat-limit.test.mjs
+      - web/tests/unit/health-keys.test.mjs
+      - web/tests/unit/lane5-ai-safety.test.mjs
 saas_commit: 5171fa5d845a01a65fc254f72578187f88c4c9f5
 saas_people:
   built_by: session_01VXTDa22De1rPzKHAJQ93Py
-  reviewed_by: null
+  reviewed_by: session_01VXTDZyQVW93yvFDbAsJYm1
 saas_checks:
   SAAS-001:
     status: tested
@@ -869,13 +881,13 @@ saas_checks:
     proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
     why: See the line for this check in the looks file
   STEP-13:
-    status: fail
-    why: Two looks by a thread that did not build it covered the code up to 32aaada5. The inspector Kinnon approved has read this code and its fixes, and gives a
-      verdict after reading these answers.
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
   STEP-14:
     status: fail
-    why: 'Red on this code: process proof waits on the roadmap mark, match waits on the two unapplied database files, and the gate waits on these, the verdict and
-      the go-live yes.'
+    why: 'Red on this code: process proof waits on the roadmap mark, match waits on the two unapplied database files, and the gate waits on these, the answer test
+      and the go-live yes.'
   STEP-15:
     status: fail
     why: Kinnon's yes at 04:22 UTC was for moving the work here. The yes to go live has not been asked for, because this isn't ready.
