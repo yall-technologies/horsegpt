@@ -6,12 +6,12 @@ subject:
 roadmap_item: S-0-02-06
 steps:
   NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "Tracker Handoffs row 276: no database change could go live, because its proof was the run that asks for it. Work covered: SAAS-088"}]}
-  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes. saas_checks_test.py 36 tests OK, saas_bypass_test.py 29 tests OK, db_guard_seal_test.py 8 tests OK"}]}
-  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "a0bd27ab0e016dce7a5627c5887162ad9d2d6963"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
-  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "message from the inspector session to the builder", "by": "session_X", "verdict": "VERIFIED for commit a0bd27ab0e016dce7a5627c5887162ad9d2d6963", "signs": ["SAAS-088", "scripts/playbook/saas_bypass_test.py"]}]}
-  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DW5cJrv3mNzkqXCQpwoQNkp", "commit": "a0bd27ab0e016dce7a5627c5887162ad9d2d6963"}]}
-saas_commit: a0bd27ab0e016dce7a5627c5887162ad9d2d6963
-saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_X }
+  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes. saas_checks_test.py 36 tests OK, saas_bypass_test.py 29 tests OK, db_guard_seal_test.py 11 tests OK"}]}
+  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "8780c241609b4d47eca7336e429c3e6662296d33"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7D6kb9kDyqPhiUjkHDpYbYHk", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit 8780c241609b4d47eca7336e429c3e6662296d33", "signs": ["SAAS-088", "scripts/playbook/saas_bypass_test.py"]}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DW5cJrv3mNzkqXCQpwoQNkp", "commit": "8780c241609b4d47eca7336e429c3e6662296d33"}]}
+saas_commit: 8780c241609b4d47eca7336e429c3e6662296d33
+saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDZyQVW93yvFDbAsJYm1 }
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
@@ -79,7 +79,7 @@ saas_checks:
   SAAS-064: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'No claim takeovers' is edited"}
   SAAS-065: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for '2-step sign-in on every owner account' is edited"}
   SAAS-066: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for 'Outside security test' is edited"}
-  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51656137409/job/159673862516"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51657545700/job/159678538117"}
   SAAS-068: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'Child safety locks' is edited"}
   SAAS-069: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. No screen, change file or app code behind 'Account closing and data export' is edited"}
   SAAS-070: {"status": "untouched", "why": "Only the database pipeline's record, the three-way match and the checks' own tests change here. Nothing the app shows, loads or runs for 'Breach and key-change runbook' is edited"}
@@ -242,5 +242,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-gate-db-dry-run-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-gate-db-dry-run-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51656137349/job/159674012944", "https://github.com/yall-technologies/horsegpt/actions/runs/51656137349/job/159674013254", "waiting", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51656137409/job/159673862516", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51656137472/job/159673862926", "https://github.com/yall-technologies/horsegpt/actions/runs/51656137517/job/159673862788"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51657545798/job/159678679323", "https://github.com/yall-technologies/horsegpt/actions/runs/51657545798/job/159678679734", "waiting", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51657545700/job/159678538117", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51657545663/job/159678538711", "https://github.com/yall-technologies/horsegpt/actions/runs/51657545841/job/159678537686"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-gate-db-dry-run-looks.txt"}
