@@ -3,7 +3,7 @@ import { KeyboardFit } from "@core/ui/keyboard-fit";
 import localFont from "next/font/local";
 import "./globals.css";
 import { OfflineBanner } from "@features/app-shell";
-import { ServiceWorkerRegister } from "@features/app-shell";
+import { FinishSaves, ServiceWorkerRegister } from "@features/app-shell";
 import { Analytics } from "@features/admin-support";
 import { TrackClicks } from "@features/admin-support";
 import { LangProvider } from "@core/i18n/client";
@@ -46,6 +46,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <KeyboardFit />
           {children}
           <ServiceWorkerRegister />
+          <FinishSaves />
           <DomTranslate />
           <Analytics />
           <TrackClicks />
