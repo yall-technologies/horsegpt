@@ -3,8 +3,8 @@ import Link from "next/link";
 import { ButtonLink, Card, Icon, PageHeader } from "@core/ui";
 import { BackLink } from "@/components/community/view";
 import { money } from "@/lib/community";
-import { confirmDonation, getFundraiser, myDonation } from "@/lib/data/community-board";
-import { getGiftCheckout } from "@features/plans-billing/server";
+import { getFundraiser, myDonation } from "@/lib/data/community-board";
+import { getGiftCheckout, recordGift } from "@features/plans-billing/server";
 
 export const metadata: Metadata = { title: "Thank you" };
 
@@ -21,7 +21,7 @@ export default async function ThanksPage({ params, searchParams }: { params: Pro
     else {
       const s = await getGiftCheckout(session);
       const good = s && s.payment_status === "paid" && s.metadata?.donation_id === gift.id && s.amount_total === gift.amount_cents;
-      state = good && (await confirmDonation(gift.id, session)).ok ? "paid" : "waiting";
+      state = good && (await recordGift({ gift: gift.id, session, cents: gift.amount_cents })).ok ? "paid" : "waiting";
     }
   }
   const f = (await getFundraiser(id)).rows[0];

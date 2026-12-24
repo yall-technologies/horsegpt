@@ -2,7 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { getMe } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
-import { rememberIdempotency } from "@core/idempotency";
+import { once } from "@core/idempotency";
 import { requireIdempotencyKey } from "@features/plans-billing";
 
 // Seller or admin settles a paid TradingPost order through the SQL cascade RPC.
@@ -22,9 +22,10 @@ export async function settleOrderRoute(req: Request) {
   if (order.data.status !== "paid" && order.data.status !== "settled") {
     return NextResponse.json({ error: "This order isn't paid, so it can't be settled." }, { status: 409 });
   }
-  const replay = await rememberIdempotency(idemKey, "/market/settle", me.userId);
-  if (replay === "replay") return NextResponse.json({ error: "This settlement was already requested." }, { status: 409 });
-  const { data, error } = await svc.rpc("lane4_settle_marketplace_sale", { p_order: body.order_id });
-  if (error) return NextResponse.json({ error: "Settle failed." }, { status: 500 });
-  return NextResponse.json({ ok: true, result: data });
+  const replay = () => NextResponse.json({ error: "This settlement was already requested." }, { status: 409 });
+  return once({ key: idemKey, route: "/market/settle", userId: me.userId }, replay, async () => {
+    const { data, error } = await svc.rpc("lane4_settle_marketplace_sale", { p_order: body.order_id });
+    if (error) return NextResponse.json({ error: "Settle failed." }, { status: 500 });
+    return NextResponse.json({ ok: true, result: data });
+  });
 }

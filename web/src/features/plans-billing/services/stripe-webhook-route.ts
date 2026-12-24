@@ -9,9 +9,12 @@ import { invoiceExtras } from "./invoice-extras";
 import { isBarnInvoiceSession, type PaidSession } from "@/lib/invoices";
 import { handleLearnEvent } from "./handle-learn-event";
 import { handleTicketEvent } from "./handle-ticket-event";
+import { handleGiftEvent } from "./handle-gift-event";
+import { sendAgain } from "../domain/notice-result";
 import { rememberIdempotency } from "@core/idempotency";
 
 const BARE_1000 = 1000;
+type Svc = NonNullable<ReturnType<typeof supabaseService>>;
 type StripeEvent = { id: string; type: string; livemode: boolean; created: number; data: { object: Record<string, unknown> } };
 
 // Stripe test webhook (endpoint we_1Un7Ut2MeX640A0insGKd5J4). Steps (BIL-25):
@@ -20,6 +23,7 @@ type StripeEvent = { id: string; type: string; livemode: boolean; created: numbe
 //  2. re-fetch the event from Stripe by id, so only Stripe's own copy is written;
 //  2a. card ticket sales (metadata kind=event_ticket) and their full refunds go to handle-ticket-event.ts and stop there;
 //  2b. Learn payments, memberships, refunds and disputes go to handle-learn-event.ts and stop there;
+//  2b2. a gift to a fundraiser (metadata donation_id) goes to handle-gift-event.ts and stops there;
 //  2c. a Checkout for a barn invoice (metadata kind=barn_invoice) goes to apply-barn-invoice-payment.ts instead;
 //  3. hand it to horsegpt.stripe_apply_event, which records it once (duplicates answer "duplicate"),
 //     refuses live mode, mirrors the subscription and keeps the member's plan and daily cap in step.
@@ -45,28 +49,42 @@ export async function stripeWebhookRoute(req: Request) {
   const svc = supabaseService();
   if (!svc || !stripeReady()) return NextResponse.json({ error: "not configured" }, { status: 503 });
 
+  let seen: StripeEvent | null = null;
   try {
     const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`);
-    // A spectator ticket bought by card: save the order once (keyed on the Checkout session), or mark it refunded.
-    const ticket = await handleTicketEvent(svc, event);
-    if (ticket) return NextResponse.json({ received: true, result: ticket });
-    // Paid Learn content (a lesson, a video or a creator membership): its own books. Never reaches stripe_apply_event, which would change the AI plan.
-    const learn = await handleLearnEvent(svc, event);
-    if (learn) return NextResponse.json({ received: true, result: learn });
-    // A barn or vet invoice paid by card (metadata kind=barn_invoice): mark that invoice paid, not a subscription.
-    if (event.type === "checkout.session.completed" && isBarnInvoiceSession(event.data.object as PaidSession)) {
-      const result = await applyBarnInvoicePayment(svc, event.data.object as PaidSession, new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(event.created * BARE_1000)));
-      return NextResponse.json({ received: true, result });
+    seen = event;
+    const own = await ownBooks(svc, event);
+    if (own) {
+      await svc.rpc("svc_notice_settled", { p_event: event.id, p_result: own });
+      return NextResponse.json({ received: true, result: own });
     }
     const extra = isInvoiceEvent(event.type) ? await invoiceExtras(event.data.object) : {};
     const { data, error } = await svc.rpc("stripe_apply_event", { p_event: event, p_extra: extra });
-    if (error) {
-      console.error("stripe.webhook apply", event.id, event.type, error.message);
-      return NextResponse.json({ error: "not applied" }, { status: 500 });
-    }
+    if (error) throw new Error(`apply: ${error.message}`);
+    // The database keeps the reason and answers "error: ..."; Stripe must hear that as a failure or it never sends it again.
+    if (sendAgain(data, event.created)) return NextResponse.json({ error: "not applied", result: data }, { status: 500 });
     return NextResponse.json({ received: true, result: data });
   } catch (e) {
-    console.error("stripe.webhook", claimed.id, e instanceof Error ? e.message : e);
+    const why = e instanceof Error ? e.message : String(e);
+    console.error("stripe.webhook", claimed.id, why);
+    if (seen) await svc.rpc("svc_notice_failed", { p_event: seen, p_error: why });
     return NextResponse.json({ error: "failed" }, { status: 500 });
   }
+}
+
+/** Payments with their own books. None of these may reach stripe_apply_event, which would change the member's AI plan. */
+async function ownBooks(svc: Svc, event: StripeEvent): Promise<string | null> {
+  // A spectator ticket bought by card: save the order once (keyed on the Checkout session), or mark it refunded.
+  const ticket = await handleTicketEvent(svc, event);
+  if (ticket) return ticket;
+  // A gift to a fundraiser: count it now, whether or not the giver comes back to the thank-you page.
+  const gift = await handleGiftEvent(event);
+  if (gift) return gift;
+  // Paid Learn content: a lesson, a video or a creator membership.
+  const learn = await handleLearnEvent(svc, event);
+  if (learn) return learn;
+  // A barn or vet invoice paid by card (metadata kind=barn_invoice): mark that invoice paid, not a subscription.
+  if (event.type !== "checkout.session.completed" || !isBarnInvoiceSession(event.data.object as PaidSession)) return null;
+  const day = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Chicago" }).format(new Date(event.created * BARE_1000));
+  return applyBarnInvoicePayment(svc, event.data.object as PaidSession, day);
 }

@@ -1,0 +1,10 @@
+# Payment notices: gifts counted by the server, failed notices kept and sent again. Run it before the code of this branch.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261224_payment_notices
+branch: claude/prove-money
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224214000_horsegpt_payment_notices.sql
+    does: Adds five functions, changes the two staff retry functions, removes the old gift function and lets the server save payment keys. Changes no saved row.
+    undo: undo/UNDO_20261224214000_horsegpt_payment_notices.sql
+undo_in_order: [20261224214000]

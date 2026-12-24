@@ -6797,6 +6797,21 @@
     "type": "void"
    }
   ],
+  "admin_failed_notices": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "event_id",
+     "kind",
+     "problem",
+     "tries",
+     "sent_at"
+    ]
+   }
+  ],
   "admin_failed_uploads": [
    {
     "args": [
@@ -6936,6 +6951,22 @@
      "refund_limit_cents",
      "granted_at"
     ]
+   }
+  ],
+  "admin_log_notice_resend": [
+   {
+    "args": [
+     "p_event",
+     "p_result",
+     "p_reason"
+    ],
+    "required": [
+     "p_event",
+     "p_result",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "admin_member_detail": [
@@ -11321,11 +11352,13 @@
    {
     "args": [
      "p_donation",
-     "p_session"
+     "p_session",
+     "p_amount"
     ],
     "required": [
      "p_donation",
-     "p_session"
+     "p_session",
+     "p_amount"
     ],
     "returns": "value",
     "type": "uuid"
@@ -21801,6 +21834,34 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "svc_notice_failed": [
+   {
+    "args": [
+     "p_event",
+     "p_error"
+    ],
+    "required": [
+     "p_event",
+     "p_error"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "svc_notice_settled": [
+   {
+    "args": [
+     "p_event",
+     "p_result"
+    ],
+    "required": [
+     "p_event",
+     "p_result"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "svc_pending_jobs": [

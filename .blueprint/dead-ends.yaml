@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 351
+ceiling: 350
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -330,7 +330,6 @@ known:
     - "web/src/features/chat-ai/domain/chat-limit.ts:questionCheck"
     - "web/src/features/chat-ai/domain/wiki-core.ts:trustName"
     - "web/src/features/index.ts:APPS"
-    - "web/src/features/plans-billing/domain/billing-rules.ts:signForTest"
     - "web/src/features/plans-billing/services/get-my-plan.ts:getMyPlan"
     - "web/src/features/plans-billing/services/plan-allows.ts:planAllows"
   file-no-screen:

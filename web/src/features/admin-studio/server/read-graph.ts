@@ -11,6 +11,12 @@ export type FieldRow = {
   help_text: string | null; active: boolean;
 };
 
+/** Payment notices from Stripe that the app could not finish (plans, gifts, tickets, lessons, barn bills). */
+export async function listFailedNotices() {
+  const sb = await supabaseServer();
+  return loadRows<{ event_id: string; kind: string; problem: string | null; tries: number; sent_at: string }>(sb.rpc("admin_failed_notices"));
+}
+
 export async function listDlq() {
   const sb = await supabaseServer();
   return loadRows<{ dlq_uuid: string; dedupe_key: string; error: string | null; status: string }>(
