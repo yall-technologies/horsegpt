@@ -1,0 +1,225 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/unapproved-live-fixes
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: git status and the last 5 commits read; scripts/preflight.py 9 passed, 0 failed
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Kinnon's two card answers of 2026-12-24, 00:09 and 03:06 UTC, and the comparison in STEP-05 of the looks file
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 5d1bd1abdae5249a38048c17024cc734cb3fedc1
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'preflight 9 of 9: boundaries, client-doors, manifest-contracts and the 300-line rule pass'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: preflight bare-numbers passes; no new limit, switch or prompt is added
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'contract check: 401 calls match the backend, 0 problems; the dead-ends list doesn''t grow'
+  MA-10:
+    status: na
+    why: the PR has no database change file
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-2:
+    status: missing
+  MA-8:
+    status: missing
+  MA-9:
+    status: missing
+  MA-12:
+    status: missing
+saas_commit: 5d1bd1abdae5249a38048c17024cc734cb3fedc1
+saas_people:
+  built_by: session_01VXTDZxtuWbfurDkv6QMkuC
+# Not answered here: checks that only a GitHub job can prove. Those jobs start on a pull request, and none is open.
+saas_checks:
+  SAAS-001: {"status": "tested", "proof": "this job"}
+  SAAS-002: {"status": "tested", "proof": "this job"}
+  SAAS-004: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Database connection pooling and 5s timeouts' changes"}
+  SAAS-007: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Barn and business data kept apart' changes"}
+  SAAS-009: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-014: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-017: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-019: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-020: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-022: {"status": "tested", "proof": "this job"}
+  SAAS-024: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Search with sources cited' changes"}
+  SAAS-025: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-028: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-031: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-035: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-037: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Every shown fact has a source and date' changes"}
+  SAAS-038: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-039: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-040: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-041: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-042: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Double-entry ledger, daily match' changes"}
+  SAAS-044: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Signed payment messages, no repeats' changes"}
+  SAAS-045: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Payout holds, limits and freeze' changes"}
+  SAAS-046: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Refunds and disputes reverse the ledger' changes"}
+  SAAS-047: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-048: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Failed renewal grace period' changes"}
+  SAAS-049: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-051: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-053: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-054: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-055: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-056: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-057: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-058: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-059: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-060: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-061: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Row security on private tables' changes"}
+  SAAS-062: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-063: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-064: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'No claim takeovers' changes"}
+  SAAS-065: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-066: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-068: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Child safety locks' changes"}
+  SAAS-069: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Account closing and data export' changes"}
+  SAAS-070: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-071: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-072: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-073: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-074: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-075: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-076: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-077: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-078: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-080: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-081: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-082: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-083: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-084: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-085: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-086: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-087: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-088: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'One-click rollback' changes"}
+  SAAS-089: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-090: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-092: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Every database change tested apply, undo, apply' changes"}
+  SAAS-094: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Negative tests for bad input' changes"}
+  SAAS-096: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-097: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-098: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-099: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-100: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-102: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-103: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-106: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-107: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-108: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-109: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-110: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-111: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Invite tracking' changes"}
+  SAAS-115: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-117: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Followers become contacts with consent' changes"}
+  SAAS-118: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-119: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-120: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-124: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Association rulebooks verified' changes"}
+  SAAS-126: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Verified service directory' changes"}
+  SAAS-127: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-129: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-130: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-131: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Report, block and mute' changes"}
+  SAAS-132: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Adult to minor message block' changes"}
+  SAAS-133: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Moderation desk' changes"}
+  SAAS-134: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Ownership and result disputes' changes"}
+  SAAS-135: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Support tickets' changes"}
+  SAAS-137: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-138: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-139: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Cancel and pause' changes"}
+  SAAS-140: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-141: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-142: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-143: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-144: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-145: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Ownership history and names' changes"}
+  SAAS-149: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-150: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-158: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Prompt versions and rollback' changes"}
+  SAAS-159: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-160: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-161: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-163: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-164: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-165: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-166: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-168: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-169: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-170: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-171: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-172: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-173: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Access reviews and view-as log' changes"}
+  SAAS-174: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-175: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-176: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-177: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-178: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-179: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-180: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-181: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Partner apps kept in their lane' changes"}
+  SAAS-182: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-183: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-184: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-186: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-187: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-188: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-189: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-190: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-191: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-192: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-193: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-194: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-195: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'One barn can't see another' changes"}
+  SAAS-196: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-197: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-198: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-199: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-200: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-202: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-207: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-208: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-209: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-210: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-211: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-212: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-213: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-214: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-215: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  SAAS-216: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  STEP-01: {"status": "looked", "why": "see the line for STEP-01 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  STEP-02: {"status": "looked", "why": "see the line for STEP-02 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  STEP-03: {"status": "looked", "why": "see the line for STEP-03 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  STEP-04: {"status": "looked", "why": "see the line for STEP-04 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  STEP-05: {"status": "looked", "why": "see the line for STEP-05 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  STEP-06: {"status": "looked", "why": "see the line for STEP-06 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  STEP-07: {"status": "tested", "proof": "this job"}
+  STEP-08: {"status": "looked", "why": "see the line for STEP-08 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  STEP-09: {"status": "tested", "proof": "this job"}
+  STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  STEP-11: {"status": "tested", "proof": "this job"}
+  STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
+  STEP-13: {"status": "fail", "why": "Nobody who did not build this has reviewed it yet"}
+  STEP-15: {"status": "fail", "why": "Kinnon has said yes to the look, not yet to putting this change live with its undo and gaps shown"}
