@@ -15,7 +15,7 @@ const SOURCE: Record<string, string> = {
 };
 
 // One person or business on a page: what they can do, Primary contact, and removing them (R4, R7, R9).
-export async function LineManage({ line: l, state, here, back, what, to }: { line: Line | undefined; state: PageState; here: string; back: string; what: string; to?: string }) {
+export async function LineManage({ line: l, state, here, back, what, to, sharesHref }: { line: Line | undefined; state: PageState; here: string; back: string; what: string; to?: string; sharesHref?: string }) {
   if (!l) {
     return (
       <EmptyState icon="profiles" title="This person isn't on the list anymore"
@@ -26,6 +26,7 @@ export async function LineManage({ line: l, state, here, back, what, to }: { lin
   }
   const { phoneSignIn: phoneOn } = await getSwitches();
   const owner = state.my_access === "Full owner";
+  const holdsShare = l.role === "owner" && l.on_horsegpt && ((l.share_pct ?? 0) > 0 || l.joint_no_split);
   const tag = statusTag(l);
   const levels = accessFor(l.role);
   const removeWord = l.is_me ? `Leave ${what}` : `Remove ${l.name}`;
@@ -111,13 +112,12 @@ export async function LineManage({ line: l, state, here, back, what, to }: { lin
           <SectionLabel id="remove-h">{l.is_me ? `Leave ${what}` : `Remove from ${what}`}</SectionLabel>
           {l.is_primary ? (
             <p className="notice">{l.is_me ? "You are" : `${l.name} is`} the Primary contact. Pick a new Primary contact first, then {l.is_me ? "you can leave" : "they can be removed"}.</p>
+          ) : holdsShare && sharesHref && !l.is_me ? (
+            <p>{l.name} owns part of {what}, so they have to say yes before their share goes. <Link href={sharesHref}>Change the owner shares</Link> and set theirs to 0.</p>
           ) : (
             <form action={removeLine} className="grid gap-3">
               <input type="hidden" name="line" value={l.id} /><input type="hidden" name="back" value={back} />
               <p className="text-[15px]">
-                {l.role === "owner" && l.access === "Full owner" && !l.is_me
-                  ? `The other owners get 3 days to object before ${l.name} is removed. `
-                  : ""}
                 Their name stays on the history and on what they added.
               </p>
               <div className="field">

@@ -41,7 +41,7 @@ export default async function Sell({ params, searchParams }: {
   else if (owners.length === 0) body = (
     <EmptyState icon="profiles" title="No owners on file yet"
       body={lines.state === "missing" ? "Sales aren't switched on yet. Nothing is lost in the meantime." : `List the owners of ${c.short} first. Every owner signs a sale.`} />);
-  else body = <SellForm owners={owners} what={c.short} page={c.ref} back={here} today={new Date().toISOString().slice(0, 10)} leaseOpen={s.lease_open} lien={s.lien_on_file} />;
+  else body = <SellForm owners={owners} what={c.short} page={c.ref} back={here} sharesHref={`${c.base}/shares${c.q}`} today={new Date().toISOString().slice(0, 10)} leaseOpen={s.lease_open} lien={s.lien_on_file} />;
 
   return (
     <SubPage back={c.back} backLabel={`Back to ${c.short}`} title={`Sell or hand over ${c.short}`}

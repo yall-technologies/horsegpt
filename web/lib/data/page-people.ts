@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
+import { saleAnswers } from "./page-people-more";
 import { EMPTY_STATE, type Access, type Line, type PageKind, type PageState, type Role } from "@/lib/people";
 import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 import { TEAM_ACCESS, TEAM_ROLE_IN, TIE_COLS, TIE_STATUS, UUID, animalIdOf, confidence, horseTies, me, memberCards, pageNames, teamOf, tieAccess, tieRoleToRole, type PageRef, type TieRow } from "./page-people-shared";
@@ -202,8 +203,8 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
   const sb = await supabaseServer();
   const [ties, transfers, teams, myPages, changes] = await Promise.all([
     loadRows<TieRow>(sb.from("animal_ties").select(TIE_COLS).eq("status", "pending").order("created_at", { ascending: false }).limit(200)),
-    loadRows<{ id: string; animal_id: string; kind: string; from_user: string | null; to_user: string | null; sale_date: string | null; note: string | null; created_by: string | null }>(
-      sb.from("animal_transfers").select("id,animal_id,kind,from_user,to_user,sale_date,note,created_by").eq("status", "pending").limit(100)),
+    loadRows<{ id: string; animal_id: string; kind: string; from_user: string | null; to_user: string | null; sale_date: string | null; note: string | null; created_by: string | null; buyer_yes_at: string | null }>(
+      sb.from("animal_transfers").select("id,animal_id,kind,from_user,to_user,sale_date,note,created_by,buyer_yes_at").eq("status", "pending").limit(100)),
     loadRows<{ profile_id: string; role: string; added_by: string | null; created_at: string }>(
       sb.from("org_members").select("profile_id,role,added_by,created_at").eq("user_id", uid).eq("status", "invited")),
     loadRows<{ id: string; name: string }>(sb.from("profiles").select("id,name").eq("owner_id", uid).limit(200)),
@@ -238,10 +239,13 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
       out.push({ ...base, id: `tie:${t.id}`, kind: "access_request", ...page, from_name: nm(t.created_by), role: tieRoleToRole(t.role), access: "Can view", message: t.request_note });
     }
   }
+  const asked = await saleAnswers(transfers.rows.filter((x) => x.kind === "offer" && x.from_user !== uid && x.to_user !== uid).map((x) => x.id));
   for (const x of transfers.rows) {
     const h = horse(x.animal_id);
     const page = { page_kind: "animal" as const, page_ref: `a-${x.animal_id}`, page_name: h?.name ?? "A horse" };
-    if (x.kind === "offer" && x.to_user === uid) {
+    if (asked.some((s) => s.sale === x.id && s.signer === uid && !s.said_yes)) {
+      out.push({ ...base, id: `tr:${x.id}`, kind: "sale", ...page, from_name: nm(x.from_user), subject_name: nm(x.to_user), role: "owner", access: "Full owner" });
+    } else if (x.kind === "offer" && x.to_user === uid && !x.buyer_yes_at) {
       out.push({ ...base, id: `tr:${x.id}`, kind: "invite", ...page, from_name: nm(x.from_user), role: "owner", access: "Full owner",
         message: [x.sale_date ? `Sold on ${x.sale_date}` : null, x.note].filter(Boolean).join(" · ") || "They are handing the horse over to you." });
     } else if (x.kind === "claim" && h?.owner_id === uid) {
@@ -273,4 +277,3 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
   const state = [ties.state, transfers.state, teams.state, changes.state, waiting.state, asks.state].includes("error") ? "error" : "ok";
   return { state, rows: out };
 }
-
