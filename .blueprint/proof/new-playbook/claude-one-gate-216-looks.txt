@@ -1,0 +1,15 @@
+What was looked at for pull request 87. Written by the builder unless the line says otherwise. None of it is Verified.
+SAAS-084: The gate asks for the answers first and then runs 36 new tests, 28 to 34 seconds on two machines. The time on GitHub is not measured yet, and the slow phone and laptop tests are unchanged.
+SAAS-141: This adds a second copy of the sheet's list of 216 to the repository, so the two can drift apart. The sheet stays the tracker; the copy only holds ids and names.
+SAAS-143: The choice that unfinished items are counted and do not block was Kinnon's, on 2026-12-24 at 00:12 UTC. It is in the Decision log as D-46.
+SAAS-171: The gate and the database pipeline now install python3-yaml from Ubuntu when it is missing, with no pinned version. That is a small supply risk and is not fixed here.
+SAAS-199: The gate job runs on GitHub's computers. The database plan job runs on the project's own machine, as before. This adds one step to each and moves neither.
+STEP-01: Read before the work: Kinnon's messages from 2026-12-23 23:46 to 2026-12-24 00:27 UTC, the Decision log, Kinnon corrections and the newest Handoffs rows.
+STEP-02: Main was 141b1834, the newest live database entry 20261223084000, and pull requests 84, 85 and 86 were open. This change edits none of their files.
+STEP-03: Said back to Kinnon as one gate: all 216 sheet checks plus the steps, answered with proof, or the pull request can't merge.
+STEP-04: The audit thread holds this work, as its Handoffs row says. The earlier text-pattern department check stays in place and still runs.
+STEP-05: Not fully met. All 20 departments in the sheet are asked about. The Google production readiness review and GitHub's own required checks were used as models, but no written comparison was saved.
+STEP-06: Kinnon picked 'On, unbuilt ones stay marked open' on the decision card at 2026-12-24 00:12 UTC, before this pull request was opened. That yes covers turning the gate on, not this exact change.
+STEP-08: Partly met. Work was saved as 11 separate commits, but only three Handoffs rows were written for them, not one after each step.
+STEP-10: The gate and process proof stayed red on each commit for one known reason: this record was not written yet.
+STEP-13: A session that did not build it reviewed the code at 4729271, 332ff1f, 67f988c, badedfe5 and d915c8c0, then the change in 32cc9abe. The first three were not ready, the fourth found one more break, and it had no objection to 32cc9abe. It also read a draft of these answers and found untrue lines, which were rewritten; it has not reread them. That is a review, not a Verified verdict.
