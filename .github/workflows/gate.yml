@@ -8,6 +8,8 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 jobs:
   gate:
     name: gate
@@ -72,3 +74,11 @@ jobs:
         run: |
           python3 scripts/saas_dept_gate.py --base "origin/${{ github.base_ref || 'main' }}"
           python3 scripts/ai_golden_eval.py
+      - name: All 216 SaaS checks answered with proof
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.head_ref }}
+        run: |
+          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+          python3 scripts/playbook/saas_checks_test.py
+          python3 scripts/playbook/saas_checks.py --base "origin/${{ github.base_ref || 'main' }}" --branch "$HEAD"
