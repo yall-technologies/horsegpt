@@ -1,0 +1,32 @@
+// One screen per job: an address in MOVED_SCREENS opens the older screen, and nothing in the app still sends people to the copy.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { MOVED_SCREENS, hasMoved, movedRedirects } from "../../src/core/config/moved-screens.ts";
+import { NAV } from "../../src/features/app-shell/config/nav.ts";
+
+const root = new URL("../../", import.meta.url).pathname;
+const page = (path) => existsSync(join(root, "app/(app)", path, "page.tsx"));
+const files = (dir) => readdirSync(join(root, dir), { recursive: true }).filter((f) => /\.tsx?$/.test(f)).map((f) => join(dir, f));
+
+test("every moved address was a screen, and opens a screen that exists and hasn't moved itself", () => {
+  for (const [from, to] of Object.entries(MOVED_SCREENS)) {
+    assert.ok(page(from), `${from} has no page, so the line does nothing`);
+    assert.ok(page(to), `${from} opens ${to}, which has no page`);
+    assert.ok(!hasMoved(to), `${from} opens ${to}, which has moved too`);
+  }
+});
+
+test("no redirect is permanent, so taking a line out undoes it", () => {
+  assert.equal(movedRedirects().length, Object.keys(MOVED_SCREENS).length);
+  assert.ok(movedRedirects().every((r) => r.permanent === false));
+});
+
+test("the menu and every link outside the copies' own folders skip the copies", () => {
+  assert.deepEqual(NAV.filter((n) => hasMoved(n.href)), []);
+  const copies = new RegExp("(href|action)[=:]\\s*\\{?[\"'`](" + Object.keys(MOVED_SCREENS).join("|") + ")[\"'`?#]");
+  const own = /features\/(corral|clubs|academy|safehaven|herdbook|ranchwatch|daysheet|haulroute|runclock|rideout|ridelog|posttime|prodesk|showoffice|safety)\/|showday-page|packet-page|statbook-page|tradingpost-page/;
+  const found = [...files("app"), ...files("src")].filter((f) => !own.test(f) && copies.test(readFileSync(join(root, f), "utf8")));
+  assert.deepEqual(found, []);
+});

@@ -15,7 +15,7 @@ const MENU_ICON_SIZE = 18;
 const MAX_BADGE_COUNT = 99;
 
 const QUICK_ACTIONS: ReadonlyArray<{ href: string; label: string; icon: IconName }> = [
-  { href: "/corral/new", label: "New post", icon: "pencil" },
+  { href: "/feed/new", label: "New post", icon: "pencil" },
   { href: "/chat", label: "Ask AI", icon: "sparkles" },
   { href: "/horses", label: "My horses", icon: "horse" },
   { href: "/uploads", label: "Scan papers", icon: "doc" },

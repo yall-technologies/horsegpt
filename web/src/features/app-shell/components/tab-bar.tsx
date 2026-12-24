@@ -19,7 +19,7 @@ type TabSlot = {
 };
 
 const LEFT_SLOTS: readonly TabSlot[] = [
-  { href: "/corral", matchPrefixes: ["/corral", "/feed"], label: "Feed", icon: "newsfeed" },
+  { href: "/feed", matchPrefixes: ["/feed"], label: "Feed", icon: "newsfeed" },
   { href: "/horses", matchPrefixes: ["/horses"], label: "Horses", icon: "horse" },
 ];
 
@@ -34,7 +34,7 @@ export type TabBarProps = {
   centerIcon?: IconName;
 };
 
-// Persistent 5-slot thumb bar: Feed (/corral), Horses (/horses), Center AI (/chat, elevated & swappable),
+// Persistent 5-slot thumb bar: Feed (/feed), Horses (/horses), Center AI (/chat, elevated & swappable),
 // Cash (/wallet), and Apps (opens the Apple App Store-style Apps Dock Drawer).
 export function TabBar({
   centerHref = "/chat",
