@@ -24,9 +24,9 @@ steps:
     status: done
     evidence:
     - kind: test_log
-      ref: 'Fresh Postgres 16 copy, 2026-12-24 04:25 UTC, all change files on main then these two: apply, undo, re-apply. The schema dump had 0 differences after
+      ref: 'Fresh Postgres 16 copy, 2026-12-24 05:00 UTC, all change files on main then these two: apply, undo, re-apply. The schema dump had 0 differences after
         the undo and 0 between the first and second apply. Every rls_*.mjs file ran green, among them rls_ai_pool, rls_records_nodes 13 of 13 and rls_short_links_and_tags
-        5 of 5'
+        4 of 4'
   DB-4:
     status: done
     evidence:

@@ -9,12 +9,12 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: Built on main 24796d14; live database read first, read-only
+      ref: Built on main 02d32a89; live database read first, read-only
   MA-2:
     status: done
     evidence:
     - kind: catalog_row
-      ref: 'Existing apps only: chat-ai, admin-studio, corral, accounts-signin; no new app'
+      ref: 'Existing apps only: chat-ai, admin-studio, accounts-signin, and one Admin number for corral; no new app'
   MA-3:
     status: done
     evidence:
@@ -25,12 +25,12 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: fbcb147678d79d45eeee0aca5d0dab09329d8090 and the commits before it, brought over from claude/project-thread-3q3kf0
+      ref: 5171fa5d845a01a65fc254f72578187f88c4c9f5 and the commits before it, first ones brought over from claude/project-thread-3q3kf0
   MA-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'Local, 2026-12-24 on this code: types, 984 unit tests, preflight 9 of 9; magic numbers 0; dead ends 351 of 351; department gate 0 problems'
+      ref: 'Local, 2026-12-24 on this code: types, 989 unit tests, preflight 9 of 9; magic numbers 0; dead ends 351 of 351; department gate 0 problems'
   MA-6:
     status: done
     evidence:
@@ -45,8 +45,8 @@ steps:
     status: done
     evidence:
     - kind: screenshot
-      ref: 'Project files, gate-logs/2026-12-24-pr90: the post form refused and with no signal, the AI tools page and the sign-in code step, phone and laptop size.
-        The fields these screens add have no voice button of their own'
+      ref: 'Project files, gate-logs/2026-12-24-pr90: the AI tools page and the sign-in code step, phone and laptop size. The fields these screens add have no voice
+        button of their own'
   MA-9:
     status: missing
   MA-10:
