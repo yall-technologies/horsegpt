@@ -40,19 +40,30 @@ declare n integer;
 begin
   insert into barrel_db.results (row_uuid, source_view, source_platform, source_result_id, source_event_id, source_class_id, event_name, event_date, event_end_date,
     city, state, country, venue, sanctioning, source_url, pulled_at, class_name, division, go_round, rider_name, rider_key, rider_hometown, rider_member_id,
-    rider_native_id, horse_name, horse_key, owner, place, time_sec, time_raw, payout, points, horse_points, draw_order, run_type, dup_reason)
+    rider_native_id, horse_name, horse_key, owner, place, time_sec, time_raw, payout, points, horse_points, draw_order, run_type)
   select a.run_uuid, e.source_view, e.source_platform, regexp_replace(e.source_result_id, '-r[0-9]+$', '') || '-n' || lpad(a.seq::text, 5, '0'), e.source_event_id, e.source_class_id, e.event_name,
     e.event_date, e.event_end_date, e.city, e.state, e.country, e.venue, e.sanctioning, e.source_url, w.pulled_at, w.class, w.division, w.go, w.rider, k.rk, w.home,
-    w.member, w.member, w.horse, k.hk, w.owner, w.place, w.seconds, w.time_raw, w.money, w.points, w.horse_points, w.draw, 'run',
-    -- the same rider, horse and time already stands under another site: kept, and marked as its copy
-    case when exists (select 1 from barrel_db.results o where o.rider_key = k.rk and o.horse_key = k.hk and o.time_sec = w.seconds
-      and o.dup_reason is null and o.source_platform <> e.source_platform) then 'xsite_rider_horse_time' end
+    w.member, w.member, w.horse, k.hk, w.owner, w.place, w.seconds, w.time_raw, w.money, w.points, w.horse_points, w.draw, 'run'
   from records.run_adds a join raw.result_page_rows w using (source, page_id, seq)
   join (select distinct on (page_id) * from records.held_runs where page_source = p_source order by page_id, seq) e on e.page_id = a.page_id
   cross join lateral (select records.barrel_key(w.rider) rk, records.barrel_key(w.horse) hk) k
   where a.source = p_source and a.added_at is null and a.unsure is null;
   get diagnostics n = row_count;
   update records.run_adds set added_at = now() where source = p_source and added_at is null and unsure is null;
+  -- One show can stand on two pages or two sites. Ten runs alike to the rider, horse and time (or half of a small show) prove it: the later lines are
+  -- kept and marked as copies. One run alike proves nothing, since a good horse runs the same time twice.
+  drop table if exists pg_temp.fresh;
+  create temp table fresh on commit drop as select r.row_uuid, r.source_event_id ev, r.source_platform site, r.rider_key rk, r.horse_key hk, r.time_sec t,
+    count(*) over (partition by r.source_event_id) size from records.run_adds a join barrel_db.results r on r.row_uuid = a.run_uuid
+    where a.source = p_source and a.added_at is not null and r.dup_reason is null and r.rider_key is not null and r.time_sec > 10 and r.time_sec < 99;
+  with alike as materialized (
+    select f.row_uuid, f.ev, f.size, o.source_event_id other, o.source_platform <> f.site far from pg_temp.fresh f join barrel_db.results o
+      on o.rider_key = f.rk and o.time_sec = f.t and coalesce(o.horse_key, f.hk) is not distinct from coalesce(f.hk, o.horse_key)
+      and o.source_event_id <> f.ev and o.dup_reason is null
+      and (o.source_event_id < f.ev or not exists (select 1 from pg_temp.fresh x where x.row_uuid = o.row_uuid))),
+  shows as (select ev, other from alike group by 1, 2 having count(distinct row_uuid) >= least(10, greatest(3, max(size) / 2)))
+  update barrel_db.results r set dup_reason = c.why from (select a.row_uuid, case when bool_or(a.far) then 'xsite_rider_horse_time' else 'same_show_two_pages' end why
+    from alike a join shows using (ev, other) group by 1) c where r.row_uuid = c.row_uuid;
   return n;
 end $f$;
 

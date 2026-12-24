@@ -23,6 +23,11 @@ STATE = """select md5(string_agg(t, '' order by t)) from (select to_jsonb(r)::te
 APPLY = "select records.apply_run_fixes('ebr'), records.plan_new_runs('ebr')"
 ADDED = """select jsonb_agg(jsonb_build_array(rider_name, class_name, dup_reason) order by source_result_id)
 from barrel_db.results where source_result_id like 'ebr-%-n%'"""
+TWINS = """insert into raw.result_page_rows (source, page_id, seq, rider, horse, seconds)
+select 'ebr', '2', 100 + n, 'Mock Twin' || n, 'Mock Twin Horse', 20 + n / 10.0 from generate_series(1, 9) n;
+insert into barrel_db.results (source_platform, source_event_id, source_result_id, rider_key, horse_key, time_sec)
+select 'OTHER', 'x', 'x' || n, 'mock twin' || n, 'mock twin horse', 20 + n / 10.0
+from generate_series(1, :'count'::int) n"""
 RIDER = "select to_jsonb(p) from barrel_db.riders p where rider_key = '{}'"
 
 
@@ -53,11 +58,17 @@ class NewRunsTest(unittest.TestCase):
         self.assertEqual([row[0] for row in json.loads(sql(ADDED))], ["Mock Dee2"])
         self.assertEqual(sql("select count(*) from records.run_adds where unsure is not null"), "2")
 
-    def test_the_same_run_from_another_site_is_marked_a_copy(self):
-        sql("""insert into barrel_db.results (source_platform, source_result_id, rider_key, horse_key, time_sec)
-          values ('OTHER', 'x', 'mock dee2', 'mock horse2', 17.2)""")
+    def copy_of(self, count):
+        """Another site shows the first of these new runs too; which of ours are then marked as copies."""
+        sql(TWINS, count=count)
         self.go()
-        self.assertIn(["Mock Dee2", "Open", "xsite_rider_horse_time"], json.loads(sql(ADDED)))
+        return sorted(row[0] for row in json.loads(sql(ADDED)) if row[2] == "xsite_rider_horse_time")
+
+    def test_a_show_that_stands_on_two_sites_is_marked_as_copies(self):
+        self.assertEqual(self.copy_of(6), [f"Mock Twin{n}" for n in range(1, 7)])
+
+    def test_one_run_alike_is_no_copy(self):
+        self.assertEqual(self.copy_of(1), [])
 
     def test_the_lists_are_counted_again_and_keep_every_name(self):
         self.go()
