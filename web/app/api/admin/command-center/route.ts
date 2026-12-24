@@ -82,7 +82,7 @@ async function fetchRepoSnapshot(): Promise<CommandCenterRepoSnapshot> {
       latestCommitAtIso: null,
       openPrCount: 0,
       openPrs: [],
-      note: "GITHUB_TOKEN is not configured; set it in server env for live GitHub commits and PR CI.",
+      note: "GitHub isn't connected, so code changes can't show here.",
     };
   }
 
@@ -220,14 +220,14 @@ export async function GET() {
   if (denied) return denied;
 
   const [repoResult, dbResult] = await Promise.allSettled([fetchRepoSnapshot(), fetchDbBackedTelemetry()]);
-  const repo = repoResult.status === "fulfilled" ? repoResult.value : new Error("Repository status fetch failed.");
+  const repo = repoResult.status === "fulfilled" ? repoResult.value : new Error("GitHub didn't load.");
   const dbTelemetry =
     dbResult.status === "fulfilled"
       ? dbResult.value
       : {
-          database: new Error("Database health check failed."),
-          runner: new Error("Runner heartbeat lookup failed."),
-          scorecards: new Error("Scorecards lookup failed."),
+          database: new Error("The database check didn't load."),
+          runner: new Error("The Mac Studio check didn't load."),
+          scorecards: new Error("The company checks didn't load."),
         };
 
   const snapshot = aggregateCommandCenterSnapshot({

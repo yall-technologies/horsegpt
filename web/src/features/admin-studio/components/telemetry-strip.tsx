@@ -67,7 +67,7 @@ export function TelemetryStrip() {
 
   const ghSummary = !data.github.configured
     ? NOT_CONNECTED
-    : `${data.github.openPrCount} open, ${plainStatus(data.github.latestCi?.conclusion ?? data.github.latestCi?.status)}`;
+    : !data.github.ok ? "GitHub didn't answer" : `${data.github.openPrCount} open, ${plainStatus(data.github.latestCi?.conclusion ?? data.github.latestCi?.status)}`;
   const vercelSummary = !data.vercel.configured
     ? NOT_CONNECTED
     : data.vercel.latestDeploy
@@ -76,7 +76,7 @@ export function TelemetryStrip() {
   const dbSummary = data.supabase.ok
     ? `Working, ${data.supabase.openDlq} failed jobs`
     : "Needs a look";
-  const aiSummary = `$${data.ai.monthSpentUsd.toFixed(USD_DECIMALS)} of $${data.ai.monthCapUsd.toFixed(USD_DECIMALS)}, ${data.ai.errorRatePct}% failed`;
+  const aiSummary = `$${data.ai.monthSpentUsd.toFixed(USD_DECIMALS)} of $${data.ai.monthCapUsd.toFixed(USD_DECIMALS)}, ${data.ai.errorRatePct}% of answers failed in the last day`;
 
   return (
     <section aria-label="Live numbers" className="mb-5 rounded-[16px] border border-line bg-card p-4">

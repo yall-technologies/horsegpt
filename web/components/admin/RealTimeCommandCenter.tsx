@@ -97,6 +97,7 @@ export function RealTimeCommandCenter() {
   const dbLatency = snapshot?.database.latencyMs;
   const buildPct = snapshot?.scorecards.buildProgressPct;
 
+  const waiting = fetchError ? "Not known" : "Loading";
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
@@ -192,14 +193,14 @@ export function RealTimeCommandCenter() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-muted">Newest code</h2>
             <Badge tone={snapshot?.repo.status === "live" ? "ok" : "warn"}>
-              {snapshot ? plainStatus(snapshot.repo.status) : "Loading"}
+              {snapshot ? plainStatus(snapshot.repo.status) : waiting}
             </Badge>
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-[#0B6E66]">
             {snapshot?.repo.latestCommitSha ?? "Not known"}
           </p>
           <p className="mt-1 text-[14px] text-ink">
-            {snapshot?.repo.latestCommitMessage ?? snapshot?.repo.note ?? "Waiting for GitHub."}
+            {snapshot?.repo.latestCommitMessage ?? snapshot?.repo.note ?? waiting}
           </p>
           <p className="mt-2 text-[13px] text-muted">
             Saved at: {formatClock(snapshot?.repo.latestCommitAtIso ?? null)}
@@ -210,11 +211,11 @@ export function RealTimeCommandCenter() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-muted">Database</h2>
             <Badge tone={snapshot ? dbTone(snapshot.database.status) : "neutral"}>
-              {snapshot ? plainStatus(snapshot.database.status) : "Loading"}
+              {snapshot ? plainStatus(snapshot.database.status) : waiting}
             </Badge>
           </div>
           <p className="mt-2 text-2xl font-bold text-ink">
-            {migCount !== null && migCount !== undefined ? `${migCount.toLocaleString("en-US")} changes in` : "On"}
+            {migCount !== null && migCount !== undefined ? `${migCount.toLocaleString("en-US")} changes in` : !snapshot ? waiting : snapshot.database.status === "healthy" ? "On" : "Not known"}
           </p>
           <p className="mt-1 text-[15px] font-semibold text-[#0B6E66]">
             {dbLatency !== null && dbLatency !== undefined ? `Answered in ${dbLatency} ms` : "Speed not known yet"}
@@ -226,7 +227,7 @@ export function RealTimeCommandCenter() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-muted">Mac Studio</h2>
             <Badge tone={snapshot ? runnerTone(snapshot.runner.status) : "neutral"}>
-              {snapshot ? plainStatus(snapshot.runner.status) : "Loading"}
+              {snapshot ? plainStatus(snapshot.runner.status) : waiting}
             </Badge>
           </div>
           <p className="mt-2 text-xl font-bold text-ink">{snapshot?.runner.host ?? "Andys-Mac-Studio"}</p>
@@ -239,7 +240,7 @@ export function RealTimeCommandCenter() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="text-[15px] font-semibold text-muted">Company checks</h2>
             <Badge tone={snapshot ? auditTone(snapshot.scorecards.departmentAuditStatus) : "neutral"}>
-              {snapshot ? plainStatus(snapshot.scorecards.departmentAuditStatus) : "Loading"}
+              {snapshot ? plainStatus(snapshot.scorecards.departmentAuditStatus) : waiting}
             </Badge>
           </div>
           <p className="mt-2 text-2xl font-bold text-ink">
@@ -248,7 +249,7 @@ export function RealTimeCommandCenter() {
               : `${snapshot?.scorecards.activeDepartments ?? DEFAULT_ACTIVE_DEPARTMENTS} areas`}
           </p>
           <p className="mt-1 text-[14px] text-muted">
-            {snapshot?.scorecards.summary ?? "Loading the company checks"}
+            {snapshot?.scorecards.summary ?? waiting}
           </p>
         </Card>
       </div>
@@ -261,7 +262,7 @@ export function RealTimeCommandCenter() {
               Changes on GitHub that aren&rsquo;t live yet, and how their checks stand.
             </p>
           </div>
-          <Badge tone="teal">{snapshot?.repo.openPrCount ?? 0} open</Badge>
+          <Badge tone="teal">{snapshot?.repo.status === "live" ? `${snapshot.repo.openPrCount} open` : snapshot ? "Not known" : waiting}</Badge>
         </div>
 
         {snapshot && snapshot.repo.openPrs.length > 0 ? (
@@ -289,9 +290,7 @@ export function RealTimeCommandCenter() {
           </ul>
         ) : (
           <p className="mt-4 text-[15px] text-muted">
-            {snapshot?.repo.status === "unconfigured"
-              ? snapshot.repo.note
-              : "No code changes are waiting."}
+            {snapshot?.repo.status === "live" ? "No code changes are waiting." : "The list shows here once GitHub answers."}
           </p>
         )}
       </Card>
