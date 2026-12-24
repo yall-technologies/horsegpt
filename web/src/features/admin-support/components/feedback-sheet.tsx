@@ -6,6 +6,7 @@ import posthog from "posthog-js";
 import * as Sentry from "@sentry/nextjs";
 import { sendFeedback, type FeedbackState } from "../services/send-feedback-action";
 import { supabaseBrowser } from "@core/supabase/client";
+import { withoutLocation } from "@core/photos/strip-location";
 import { scrubUrl } from "../domain/analytics-core";
 import { describeDevice, FEEDBACK_MAX, SHOT_MAX_BYTES, SHOT_TYPES } from "../domain/feedback-core";
 import { Button, Icon } from "@core/ui";
@@ -78,7 +79,7 @@ export function FeedbackSheet({ open, onClose, version }: { open: boolean; onClo
         if (!data.user) throw new Error("signed out");
         const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
         const p = `${data.user.id}/feedback-${crypto.randomUUID()}.${ext}`;
-        const { error } = await sb.storage.from("support").upload(p, file, { contentType: file.type, upsert: false });
+        const { error } = await sb.storage.from("support").upload(p, await withoutLocation(file), { contentType: file.type, upsert: false });
         if (error) throw error;
         shotPath = p;
       } catch {

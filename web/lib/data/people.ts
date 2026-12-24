@@ -8,6 +8,7 @@ import { isMissing } from "@core/data/safe";
 
 import { need } from "../../src/core/data/need.ts";
 import { PERMISSION, TEAM_ACCESS_ROLE, TIE_ROLE, UUID, animalId, call, day, done, joinRole, pageKind, partyOf, safeBack, teamLine, teamRole, text, withMsg, type Code } from "./people-helpers";
+import { withoutLocation } from "@core/photos/strip-location";
 // Writes for the People screens (shared ownership and roles). Reads are in lib/data/page-people.ts, with the tables
 // and how the screens' words map to the backend's. Every write is a request: nothing changes until the other side says yes.
 //
@@ -174,7 +175,7 @@ async function uploadProof(file: FormDataEntryValue | null): Promise<string | nu
   const sb = await supabaseServer();
   const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-80) || "proof";
   const path = `${me.userId}/ownership/${randomUUID()}/${safeName}`;
-  const { error } = await sb.storage.from("records").upload(path, file, { contentType: file.type || "application/octet-stream" });
+  const { error } = await sb.storage.from("records").upload(path, await withoutLocation(file), { contentType: file.type || "application/octet-stream" });
   return error ? null : path;
 }
 

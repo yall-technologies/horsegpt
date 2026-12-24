@@ -3,6 +3,7 @@ import { useActionState, useState } from "react";
 import Image from "next/image";
 import { saveAccount, type AState } from "../actions/save-account";
 import { supabaseBrowser } from "@core/supabase/client";
+import { withoutLocation } from "@core/photos/strip-location";
 import { US_STATES } from "@core/config/states";
 
 const BARE_5 = 5;
@@ -25,7 +26,7 @@ export function AccountForm({ acc, welcome }: { acc: Acc; welcome: boolean }) {
     setUploading(true);
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     const path = `${acc.userId}/profile-${Date.now()}.${ext}`;
-    const { error } = await supabaseBrowser().storage.from("photos").upload(path, file, { contentType: file.type, upsert: false });
+    const { error } = await supabaseBrowser().storage.from("photos").upload(path, await withoutLocation(file), { contentType: file.type, upsert: false });
     setUploading(false);
     if (error) return setUpErr("The photo didn't upload. Check your signal and try again.");
     setPhotoPath(path);
