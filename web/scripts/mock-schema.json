@@ -17280,6 +17280,22 @@
     ]
    }
   ],
+  "my_payouts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "amount_cents",
+     "state",
+     "reason_code",
+     "happened_at",
+     "tries_left"
+    ]
+   }
+  ],
   "my_plan": [
    {
     "args": [],
@@ -17897,6 +17913,18 @@
      "office_cents",
      "purse_cents"
     ]
+   }
+  ],
+  "payout_retry": [
+   {
+    "args": [
+     "p_payout"
+    ],
+    "required": [
+     "p_payout"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "payout_rule_ok_nbha": [
@@ -21801,6 +21829,24 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "svc_payout_result": [
+   {
+    "args": [
+     "p_provider",
+     "p_ref",
+     "p_outcome",
+     "p_reason",
+     "p_payout"
+    ],
+    "required": [
+     "p_provider",
+     "p_ref",
+     "p_outcome"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "svc_pending_jobs": [

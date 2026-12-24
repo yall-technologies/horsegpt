@@ -3,6 +3,7 @@ import { PageHeader, Card, Badge, EntityShell, ButtonLink } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { accrueFourTiers, selfReferralBlocked } from "../domain/lane4-tiers";
 import { gate2Stage, payoutReleaseAllowed, type Gate2Row } from "../domain/lane4-gate2";
+import { PayoutList } from "./payout-list";
 import { WalletGateActions } from "./wallet-gate-actions";
 
 type GateSnap = {
@@ -47,6 +48,7 @@ export async function WalletPage() {
   return (
     <div className="grid gap-4">
       <PageHeader title="Yalls Cash" sub="Yalls Cash is a non-custodial USDC wallet. Send, request, split, pay by handle, or use Stripe Onramp." />
+      {me && <PayoutList />}
       <EntityShell entityType="person" entityUuid={me?.userId ?? ""} title={me?.handle ?? "Member"} role="Owner" claimed={Boolean(me)}>
         <Card>
           <p className="mb-2">InviteClub earnings show from day one. USDC payout release stays locked until Gate 2.</p>

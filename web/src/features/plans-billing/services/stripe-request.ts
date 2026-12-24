@@ -12,6 +12,7 @@ export async function stripe<T = Record<string, unknown>>(
   path: string,
   params: Record<string, unknown> = {},
   idempotencyKey?: string,
+  account?: string, // a connected account, for things that belong to it and not to us
 ): Promise<T> {
   const key = process.env.STRIPE_SECRET_KEY;
   if (!keyAllowed(key, process.env.STRIPE_MODE)) throw new StripeError("Stripe is not set up for test mode", 503);
@@ -23,6 +24,7 @@ export async function stripe<T = Record<string, unknown>>(
       Authorization: `Bearer ${key}`,
       ...(method === "POST" ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
       ...(idempotencyKey ? { "Idempotency-Key": idempotencyKey } : {}),
+      ...(account ? { "Stripe-Account": account } : {}),
     },
     body: method === "POST" ? body : undefined,
     cache: "no-store",

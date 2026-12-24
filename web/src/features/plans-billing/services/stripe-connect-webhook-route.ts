@@ -4,6 +4,7 @@ import { supabaseService } from "@core/supabase/service";
 import { verifyStripeSignature } from "../domain/billing-rules";
 import { isConnectEvent, webhookDedupeKey } from "../domain/lane4-webhook";
 import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../domain/lane4-backoff";
+import { savePayoutReport } from "./save-payout-report";
 import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
 import { rememberIdempotency } from "@core/idempotency";
@@ -56,7 +57,7 @@ export async function stripeConnectWebhookRoute(req: Request) {
   }
 
   try {
-    const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`);
+    const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`, {}, undefined, claimed.account);
     if (event.livemode && !allowLive) return NextResponse.json({ received: true, result: "refused_live" });
     const connect = isConnectEvent(event.type, event.account ?? claimed.account);
     if (event.type === "checkout.session.completed" || event.type === "invoice.paid") {
@@ -75,6 +76,7 @@ export async function stripeConnectWebhookRoute(req: Request) {
       const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "chargeback", p_dedupe: `cb-${event.id}`, p_payload: { stripe_id: event.id } });
       if (enq.error) throw new Error(enq.error.message);
     }
+    await savePayoutReport(svc, event);
     const upd = await svc.from("webhook_events").update({ status: "processed" }).eq("event_id", claimed.id);
     if (upd.error) throw new Error(upd.error.message);
     await rememberIdempotency(dedupe, "/api/webhooks/stripe", null);
