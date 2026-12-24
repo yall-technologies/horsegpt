@@ -196,7 +196,6 @@ known:
     - "share_view"
     - "shared_with_me"
     - "stallion_search"
-    - "support_ticket_close"
     - "support_ticket_mark_emailed"
     - "svc_billing_notices_due"
     - "svc_cache_link"

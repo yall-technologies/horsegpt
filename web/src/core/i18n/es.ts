@@ -221,6 +221,9 @@ export const es: Dict = {
   "registry.saveOff": "El registro de ediciones aún no está activo.",
   "registry.saveFail": "El id de edición no se guardó. Inténtalo de nuevo.",
   "registry.saved": "Id de edición guardado.",
+  "ticket.solved": "Mi problema está resuelto",
+  "ticket.failed": "No se guardó. Inténtalo de nuevo.",
+  "ticket.closed": "Este mensaje está cerrado. Escribe de nuevo y se vuelve a abrir.",
   ...esRoadmap,
 };
 
