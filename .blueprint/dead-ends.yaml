@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 351
+ceiling: 346
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -141,12 +141,7 @@ known:
     - "leaderboard"
     - "make_unclaimed_page"
     - "member_handle_of"
-    - "memory_add"
     - "memory_clear"
-    - "memory_context"
-    - "memory_delete"
-    - "memory_list"
-    - "memory_update"
     - "money_lines"
     - "my_client_horses"
     - "my_email_changes"

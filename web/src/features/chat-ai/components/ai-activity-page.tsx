@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { AgentCard } from "./agent-card";
+import { AiNotes } from "./ai-notes";
 import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { listLog } from "../services/list-log";
 import { NEVER } from "../domain/agent-policy";
@@ -31,6 +32,7 @@ export async function AgentActivityPage() {
               {rest.map((r) => <AgentCard key={r.id} id={r.id} label={r.summary} initial={r} />)}
             </section>
           </>}
+        <AiNotes />
         <p className="text-[14px] text-muted">The AI never: {NEVER.join("; ")}.</p>
       </div>
     </>

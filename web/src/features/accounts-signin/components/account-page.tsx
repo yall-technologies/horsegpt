@@ -87,6 +87,7 @@ export async function AccountPage({ searchParams }: { searchParams: Promise<{ we
       <section className="grid gap-2" aria-labelledby="privacy">
         <h2 id="privacy">Privacy</h2>
         <AiTrainingForm optedOut={optedOut} />
+        <p><Link href="/ai/activity#memory" className="inline-flex min-h-11 items-center font-semibold">{t("memory.title")}</Link></p>
       </section>
 
       <section className="grid gap-2" aria-labelledby="blocked">
