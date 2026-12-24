@@ -1,6 +1,7 @@
 // Shared seeding helpers for the wave4 database tests (rls_wave4_*.mjs).
 import { randomUUID } from "node:crypto";
 import { db, as, asOwner } from "./rls-harness.mjs";
+import { holdCard } from "./hold-card.mjs";
 
 export function assert(cond, msg) {
   if (!cond) throw new Error(msg);
@@ -57,6 +58,8 @@ export async function lot(host, { endsIn = "2 hours", opening = 100000, incremen
   return { auction: a, lot: l, listing };
 }
 export async function bid(uid, lotId, amount, max = null) {
+  await asOwner();
+  await holdCard(db, uid, lotId);
   await as("authenticated", uid);
   return one(`select * from horsegpt.place_bid($1, $2, $3)`, [lotId, amount, max]);
 }
