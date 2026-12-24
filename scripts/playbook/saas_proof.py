@@ -15,6 +15,8 @@ SITE = "https://github.com/yall-technologies/horsegpt"
 OWNER = "yall-technologies"
 API = f"repos/{OWNER}/horsegpt"
 MAIN = "main"
+MOVED = "base_ref_changed"
+PAGE = 100
 EVENTS = ("pull_request", "push")
 CODE_STEP = "Run the gate: code checks"  # the step's name in gate.yml
 JOB_URL = re.compile(re.escape(SITE) + r"/actions/runs/(\d+)/job/(\d+)")
@@ -59,16 +61,28 @@ def fetch(path: str) -> dict:
         return json.load(resp)
 
 
+def history(number: int, get) -> list[dict]:
+    """Everything that happened to one pull request, all pages."""
+    out, page = [], 1
+    while got := get(f"{API}/issues/{number}/events?per_page={PAGE}&page={page}"):
+        out, page = out + got, page + 1
+        if len(got) < PAGE:
+            break
+    return out
+
+
 def base_problem(run: dict, get) -> str | None:
     """A run used the workflow of the branch it was for, so every pull request from its branch must be for main."""
     if run.get("event") not in EVENTS:
         return f"that job ran on '{run.get('event')}', not on this pull request"
     branch = str(run.get("head_branch") or "")
-    pulls = get(f"{API}/pulls?state=all&per_page=100&head={OWNER}:{quote(branch, safe='')}")
+    pulls = get(f"{API}/pulls?state=all&per_page={PAGE}&head={OWNER}:{quote(branch, safe='')}")
     if not pulls:
         return "that job has no pull request into main"
-    other = sorted({str(p["base"]["ref"]) for p in pulls} - {MAIN})
-    return f"this branch also has a pull request into {', '.join(other)}; use a new branch" if other else None
+    if other := sorted({str(p["base"]["ref"]) for p in pulls} - {MAIN}):
+        return f"this branch also has a pull request into {', '.join(other)}; use a new branch"
+    moved = [p["number"] for p in pulls if any(e.get("event") == MOVED for e in history(p["number"], get))]
+    return f"pull request {moved[0]} was pointed at another branch at some time; use a new branch" if moved else None
 
 
 def job_facts(proof: str, get) -> tuple[dict, str | None]:

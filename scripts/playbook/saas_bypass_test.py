@@ -5,6 +5,8 @@ import sys
 import unittest
 from unittest import mock
 
+import saas_checks as sc
+import saas_look
 import saas_loosen
 import saas_signoff
 from saas_test_base import BEFORE, INSPECTOR, ME, REG, SHOWN, Harness, look
@@ -27,8 +29,20 @@ class Looks(Harness):
                      "unchecked | where: /x | saw: nothing was opened for this one",
                      "holds | where: /x | saw: not checked, nobody looked at this one",
                      "holds | where: /x | saw: I did not open it but it should be fine",
-                     "holds | where: /x | saw: it is broken and I left it like that"):
+                     "holds | where: /x | saw: it is broken and I left it like that",
+                     "holds | where: /x | saw: had no time for it, assumed all is fine",
+                     "open | where: /x | saw: not checked, nobody looked at this one | no worse: only a label is new",
+                     "open | where: /x | saw: no outside security test has been done yet",
+                     "open | where: /x | saw: no outside security test has been done yet | no worse: ok"):
             self.assertIn("SAAS-014", self.saying(f"SAAS-014: {said}"), said)
+
+    def test_an_unfinished_item_may_stay_open_but_a_step_may_not(self) -> None:
+        said = "open | where: /x | saw: no outside security test has been done | no worse: only a label changes here"
+        self.assertEqual(self.saying(f"SAAS-014: {said}"), "")
+        self.assertTrue(saas_look.is_open("SAAS-014", SHOWN, {SHOWN}))
+        rest = [f"STEP-12: {said}" if c["id"] == "STEP-12" else look(c) for c in BEFORE]
+        self.commit(SHOWN, "\n".join(rest))
+        self.assertIn("the look says open", " ".join(self.found(self.answers())))
 
     def test_a_look_at_nowhere(self) -> None:
         for where in ("everywhere", "no/such/file.ts", "https://example.com"):
@@ -86,7 +100,7 @@ class Cuts(Harness):
 
     def test_emptying_a_test(self) -> None:
         cuts = self.change(GUARD, "test('a', () => assert.ok(true));\n")
-        self.assertIn("fewer things", cuts[GUARD])
+        self.assertIn("lines of this test", cuts[GUARD])
         found = " ".join(self.found(self.answers()))
         self.assertIn("must sign for it by name", found)
 
@@ -95,8 +109,9 @@ class Cuts(Harness):
             path = f"web/tests/unit/plain-{n}.test.mjs"
             self.assertIn("stop early", self.change(path, line + TEST)[path])
 
-    def test_swapping_a_real_assertion_in_a_named_test(self) -> None:
-        self.assertIn("lines were changed", self.change(GUARD, TEST.replace("ok(x)", "ok(true)"))[GUARD])
+    def test_swapping_a_real_assertion_in_any_test(self) -> None:
+        for path in (GUARD, PLAIN, "web/tests/e2e/any.spec.ts", "scripts/bloat_guard_test.py"):
+            self.assertIn("lines of this test", self.change(path, TEST.replace("ok(x)", "ok(true)"))[path])
 
     def test_adding_to_a_test_is_fine(self) -> None:
         self.assertEqual(self.change(GUARD, TEST + TEST), {})
@@ -115,9 +130,19 @@ class Cuts(Harness):
         self.git("checkout", "-q", "work")
         self.git("merge", "-q", "main", "-m", "x")
         self.commit(path, '{"scripts": {"test": "node --test"}, "dependencies": {"a": "1"}}')
-        self.assertEqual(saas_loosen.script_changes({path}, "main"), set())
+        self.assertEqual(saas_loosen.package_changes({path}, "main"), set())
         self.commit(path, '{"scripts": {"test": "true"}, "dependencies": {}}')
-        self.assertEqual(saas_loosen.script_changes({path}, "main"), {path})
+        self.assertEqual(saas_loosen.package_changes({path}, "main"), {path})
+
+    def test_a_new_settings_file_that_overrules_the_guarded_one(self) -> None:
+        new = {".gitleaks.toml", "web/eslint.config.js", ".ruff.toml", "scripts/loads/ruff.toml", "web/next.config.js",
+               "web/.npmrc", "web/app/.eslintrc.json", "web/tsconfig.build.json", "scripts/json.py",
+               "scripts/yaml/__init__.py", "package.json", "web/package-lock.json"}
+        fine = {"web/app/page.tsx", "scripts/load_horses.py", "web/.env.example", "web/src/core/config.ts"}
+        found = saas_loosen.settings(new | fine, REG) | saas_loosen.package_changes(new | fine, "main")
+        self.assertEqual(found, new)
+        mixed = sc.rule_problem({"web/app/page.tsx", ".gitleaks.toml"}, REG, {".gitleaks.toml"})
+        self.assertIn("own pull request", mixed)
 
     def test_check_settings_with_other_work(self) -> None:
         for path in (".gitleaksignore", "web/eslint/exemptions.mjs", "web/.dependency-cruiser.cjs", "ruff.toml",
@@ -166,8 +191,10 @@ class Jobs(Harness):
 
     def test_a_job_run_for_another_base_branch(self) -> None:
         a = self.answers()
-        self.pulls = [{"base": {"ref": "main"}}, {"base": {"ref": "doctored"}}]
+        self.pulls = [{"number": 8, "base": {"ref": "main"}}, {"number": 9, "base": {"ref": "doctored"}}]
         self.assertIn("also has a pull request into doctored", self.found(a)[0])
+        self.pulls, self.events = [{"number": 9, "base": {"ref": "main"}}], [{"event": "base_ref_changed"}]
+        self.assertIn("was pointed at another branch", self.found(a)[0])
         self.pulls = []
         self.assertIn("no pull request into main", self.found(a)[0])
 

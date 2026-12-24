@@ -1,20 +1,22 @@
-"""Was a check made easier to pass? Compares the tests and the registry with the base branch. Used by saas_checks.py.
+"""Was a check made easier to pass? Compares tests, settings and the registry with the base branch, for saas_checks.py.
 Each one found blocks unless the inspector's verdict signs for it by name (saas_signoff.py)."""
 
 import json
 import re
+import sys
 from collections import Counter
 
 from proof_check import git, merge_base
 
 RANK = {"after": 0, "owner": 1, "read": 1, "part": 2, "full": 3}
-LISTS = ("rule_files", "test_folders", "guarded_tests", "look_covers")
-ASSERTS = re.compile(
-    r"\b(?:assert|expect|check|deny|must|test|it|ok|equal|throws|rejects)\w*(?:\.\w+)*\s*\(|raise exception",
-    re.IGNORECASE)
+LISTS = ("rule_files", "guard_names", "test_folders", "look_covers")
 BAIL = re.compile(
     r"process\.exit|\bexit\s*\(?\s*0|^\s*return\s*;|\bskip\b|\btodo\b|\bonly\s*\(|\bif\s*\(\s*false|\\q\b",
     re.IGNORECASE | re.MULTILINE)
+PY_TEST = "_test.py"
+PACKAGE, LOCKFILE = "web/package.json", "web/package-lock.json"
+APP_PART = "dependencies"  # the one part of package.json that is plain app work; the rest steers the checks
+IMPORTED = sys.stdlib_module_names | {"yaml"}  # a file of this name in scripts/ would be loaded in its place
 
 
 def text_at(ref: str, path: str) -> str | None:
@@ -22,17 +24,11 @@ def text_at(ref: str, path: str) -> str | None:
     return None if got.returncode else got.stdout
 
 
-def guarded(path: str, registry: dict) -> bool:
-    """Tests a check names as its proof, and the row security tests: no line may go."""
-    stem = path.rsplit("/", 1)[-1].split(".")[0]
-    named = any(stem in re.findall(r"[\w-]+", str(c.get("by") or "")) for c in registry["checks"])
-    return named or path.startswith(tuple(registry["guarded_tests"]))
-
-
 def test_cuts(changed: set[str], registry: dict, base: str) -> dict[str, str]:
-    """Tests that prove less than they did, by file."""
+    """Tests that were there before and lost or changed a line, or can now stop early. Adding is always fine."""
     root, out = merge_base(base, "HEAD") or base, {}
-    for path in sorted(f for f in changed if f.startswith(tuple(registry["test_folders"]))):
+    tests = tuple(registry["test_folders"])
+    for path in sorted(f for f in changed if f.startswith(tests) or f.endswith(PY_TEST)):
         old, new = text_at(root, path), text_at("HEAD", path)
         if old is None:
             continue
@@ -40,21 +36,25 @@ def test_cuts(changed: set[str], registry: dict, base: str) -> dict[str, str]:
             out[path] = "this test was removed"
         elif len(BAIL.findall(new)) > len(BAIL.findall(old)):
             out[path] = "this test can now stop early or skip"
-        elif len(ASSERTS.findall(new)) < len(ASSERTS.findall(old)):
-            out[path] = "this test checks fewer things than before"
-        elif guarded(path, registry) and Counter(old.splitlines()) - Counter(new.splitlines()):
-            out[path] = "lines were changed or removed in a test that proves a check"
+        elif Counter(old.splitlines()) - Counter(new.splitlines()):
+            out[path] = "lines of this test were changed or removed"
     return out
 
 
-def script_changes(changed: set[str], base: str) -> set[str]:
-    """package.json is app work, but its commands are what GitHub runs, so a changed command counts as a check."""
-    path = "web/package.json"
-    if path not in changed:
-        return set()
-    sides = [text_at(ref, path) for ref in (merge_base(base, "HEAD") or base, "HEAD")]
-    old, new = (json.loads(t).get("scripts") if t else None for t in sides)
-    return set() if old == new else {path}
+def package_changes(changed: set[str], base: str) -> set[str]:
+    """package.json holds the commands and tools GitHub runs, so anything but the app's own packages is a check."""
+    if PACKAGE not in changed:
+        return changed & {LOCKFILE}  # new contents for the same packages
+    sides = [json.loads(text_at(ref, PACKAGE) or "{}") for ref in (merge_base(base, "HEAD") or base, "HEAD")]
+    old, new = ({k: v for k, v in side.items() if k != APP_PART} for side in sides)
+    return set() if old == new else {PACKAGE}
+
+
+def settings(changed: set[str], registry: dict) -> set[str]:
+    """Files a checking tool reads by name wherever they lie, new ones too, and files that would replace a module."""
+    named = re.compile("|".join(registry["guard_names"]))
+    out = {f for f in changed - {PACKAGE} if named.fullmatch(f.rsplit("/", 1)[-1])}
+    return out | {f for f in changed if f.startswith("scripts/") and f.split("/")[1].removesuffix(".py") in IMPORTED}
 
 
 def registry_cuts(old: dict, new: dict) -> dict[str, str]:

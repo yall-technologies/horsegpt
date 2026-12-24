@@ -45,7 +45,7 @@ class Harness(unittest.TestCase):
         self.commit("a.txt", "1")
         self.git("checkout", "-qb", "work")
         self.sha = self.commit("a.txt", "2")
-        self.pulls = [{"base": {"ref": "main"}}]
+        self.pulls, self.events = [{"number": 9, "base": {"ref": "main"}}], []
         self.made_on, self.job = self.sha, {"conclusion": "success"}
         self.commit(SHOWN, "\n".join(look(c) for c in BEFORE))
 
@@ -64,6 +64,8 @@ class Harness(unittest.TestCase):
     def get(self, url: str) -> dict:
         if "/pulls?" in url:
             return self.pulls
+        if "/issues/" in url:
+            return self.events
         name, num = next((n, i) for n, i in JOB_IDS.items() if url.endswith(f"/{i}"))
         if "/runs/" in url:
             return {"event": "pull_request", "head_branch": "work", "path": self.job.get("path") or FILES[num]}

@@ -26,8 +26,8 @@ import yaml
 
 from common import ROOT, load_yaml, slug
 from proof_check import PROOF_ONLY, git, names
-from saas_look import bare, read_look
-from saas_loosen import registry_cuts, script_changes, test_cuts, unsigned
+from saas_look import bare, is_open, read_look
+from saas_loosen import package_changes, registry_cuts, settings, test_cuts, unsigned
 from saas_proof import commit_problem, fetch, gate_ran, job_facts, load_strict, people_problem
 from saas_signoff import merge_problems, signed, signoff_problems
 
@@ -137,7 +137,8 @@ def answer_problem(check: dict, got: dict, ctx: dict) -> str | None:
     if status == "looked":
         if check["enforced"] in BY_JOB:
             return "a GitHub job covers this, so looking is not enough"
-        return read_look(check["id"], str(got.get("proof") or "").strip(), ctx["added"], ctx["files"])[1]
+        may_be_open = check["dept"] != STEPS and check.get("state") != "proven"
+        return read_look(check["id"], str(got.get("proof") or "").strip(), ctx["added"], ctx["files"], may_be_open)[1]
     covers = tuple(check.get("covers") or (kind.get("covers") if check["enforced"] in BY_JOB
                                            else check["dept"] != STEPS and ctx["registry"]["look_covers"]) or ())
     if check["dept"] == STEPS and not covers:
@@ -153,7 +154,8 @@ def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
     checks = {c["id"]: c for c in registry["checks"]}
     on_branch = cache(lambda sha: commit_problem(sha, base))
     cuts, ok = test_cuts(changed, registry, base), signed(record, base)
-    rules = rule_problem(changed, registry, (set(cuts) - ok) | script_changes(changed, base))
+    also = (set(cuts) - ok) | package_changes(changed, base) | settings(changed, registry)
+    rules = rule_problem(changed, registry, also)
     out = state_problems(registry, tracked()) + unsigned(cuts, ok)
     out += signoff_problems(record, base)
     out += [f"{i}: not a check in the registry" for i in answers if i not in checks]
@@ -175,7 +177,7 @@ def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
         if bad := answer_problem(check, got, ctx):
             out.append(f"{cid} {check['name']}: {bad}")
         elif got["status"] == "looked":
-            saw, _ = read_look(cid, str(got["proof"]).strip(), ctx["added"], ctx["files"])
+            saw, _ = read_look(cid, str(got["proof"]).strip(), ctx["added"], ctx["files"], True)
             reasons[bare(saw, check)].add(check["dept"])
     out += [f"one look copied across {len(d)} departments: '{w[:60]}'" for w, d in reasons.items() if len(d) > 1]
     return out
@@ -218,6 +220,10 @@ def main() -> int:
     who = [people.get(k) or "UNKNOWN" for k in ("built_by", "reviewed_by")]
     print(f"built by {who[0]}, reviewed by {who[1]}. "
           "GitHub can't prove these are different: every session uses one account. Looked is not Verified.")
+    looks = [(i, str(v.get("proof") or "").strip()) for i, v in answers.items()
+             if isinstance(v, dict) and v.get("status") == "looked"]
+    left = [i for i, proof in looks if is_open(i, proof, tracked())]
+    print(f"looked at and still unfinished in the app: {len(left)} {', '.join(left)}")
     print(f"THIS CHANGE (says nothing about the whole app): {dict(tally)}, {len(probs)} problems")
     return 1 if probs else 0
 
