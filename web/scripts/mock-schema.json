@@ -7354,6 +7354,22 @@
     "type": "integer"
    }
   ],
+  "admin_set_partner_key": [
+   {
+    "args": [
+     "p_key",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_set_phone_country": [
    {
     "args": [
