@@ -4,6 +4,7 @@ export type SaleOrder = {
   released_at: string | null; problem_at: string | null; problem_reason: string | null;
 };
 export type SaleSide = "buyer" | "seller" | "admin";
+export type SaleDone = { ok: boolean; message: string } | null;
 export type SaleStep = "release" | "problem" | "settle" | "decide";
 
 export function saleSide(order: SaleOrder, me: string): SaleSide {

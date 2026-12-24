@@ -2,8 +2,10 @@
 import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@core/ui";
-import { decideSale, releaseSale, reportSaleProblem, type SaleDone } from "../actions/sale-order";
-import type { SaleStep } from "../domain/order-release";
+import { decideSale } from "../actions/decide-sale";
+import { releaseSale } from "../actions/release-sale";
+import { reportSaleProblem } from "../actions/report-sale-problem";
+import type { SaleDone, SaleStep } from "../domain/order-release";
 
 const REASON_MAX = 1000;
 
