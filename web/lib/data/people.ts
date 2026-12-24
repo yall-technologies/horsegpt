@@ -352,5 +352,5 @@ export async function openDispute(f: FormData) {
   const animal = await animalId(text(f, "page", 80));
   if (!animal) return done(back, "failed", "");
   const { code } = await call("people_dispute_open", { p_animal: animal, p_reason: text(f, "reason", 1000) });
-  done(back, code, "sent");
+  done(back, code === "already" ? "frozen" : code, "dispute_sent");
 }

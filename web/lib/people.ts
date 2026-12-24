@@ -140,6 +140,7 @@ export const MESSAGES: Record<string, { text: string; error?: boolean }> = {
   objection_window: { text: "Removal sent. The other owners have 3 days to object before it takes effect." },
   cancelled: { text: "Invite cancelled." },
   claim_sent: { text: "Claim sent. We'll tell you when it's checked." },
+  dispute_sent: { text: "Sent to HorseGPT staff. Nothing on this page can be added, removed or sold until they settle it." },
   request_sent: { text: "Request sent. The page's owners have 3 days to answer, then HorseGPT staff look at your proof." },
   already: { text: "You're already on this page's team.", error: true },
   too_many: { text: "You've sent a lot of requests today. Try again tomorrow.", error: true },
