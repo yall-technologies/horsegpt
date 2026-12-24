@@ -23,7 +23,7 @@ alter table barrel_db.results add column division text, add column go_round text
 
 create table records.run_fixes (
   run_uuid uuid primary key, source text not null, page_id text not null, seq integer not null,
-  how text not null check (how in ('same row', 'only match', 'horse was the rider', 'columns were off')), old jsonb not null, new jsonb not null,
+  how text not null check (how in ('same row', 'only match', 'first name only', 'horse was the rider', 'columns were off')), old jsonb not null, new jsonb not null,
   planned_at timestamptz not null default now(), applied_at timestamptz, unique (source, page_id, seq));
 comment on table records.run_fixes is 'One line per run put right from its own page: the values before and after, and what proved the two are the same run.';
 create index on records.run_fixes (source, applied_at);
@@ -39,58 +39,68 @@ create view records.held_runs with (security_invoker = true) as
   cross join lateral regexp_match(r.source_result_id, '^(ebr|bbr)-(?:[0-9]+-)?([0-9]+)-r([0-9]+)$') m where m is not null;
 revoke all on records.held_runs from public, anon, authenticated;
 
-create function records.plan_run_fixes(p_source text) returns integer language plpgsql security definer set search_path to '' as $f$
-declare n integer;
+-- Pairs each run we hold with one line of its own page and lists the change. Four proofs, strongest first; a line is used once:
+--   1 the same line of the page says the same (rider and time; BBR: member number and horse)
+--   2 the same line, horse and time, where we hold only the first name, or the horse stands as the rider
+--   3 a line moved: rider, time and place (BBR: member number and horse) point at one line, from both sides
+--   4 a line moved and we hold no time: rider and horse point at one line, from both sides
+create function records.plan_run_fixes(p_source text) returns integer language plpgsql security definer set search_path to '' set work_mem to '256MB' as $f$
+declare n integer; step integer;
 begin
   delete from records.run_fixes where source = p_source and applied_at is null;
-  with held as materialized (
-    select h.*, k.rk, case when p_source = 'bbr' then concat_ws('|', h.time_sec::integer, records.barrel_key(h.rider_native_id))
+  drop table if exists pg_temp.held, pg_temp.page, pg_temp.pairs, pg_temp.waiting, pg_temp.free;
+  create temp table held on commit drop as
+    select h.*, k.rk, records.barrel_key(h.horse_name) hk, trim_scale(h.time_sec) t,
+      case when p_source = 'bbr' then h.time_sec::bigint || '|' || records.barrel_key(h.rider_native_id)
         else concat_ws('|', k.rk, trim_scale(h.time_sec), 'place ' || substring(h.place from '[0-9]+')) end says
-    from records.held_runs h
-    cross join lateral (select records.barrel_key(h.rider_name) rk) k
+    from records.held_runs h cross join lateral (select records.barrel_key(h.rider_name) rk) k
     where h.page_source = p_source and h.page_id in (select page_id from raw.result_pages where source = p_source)
-      and not exists (select 1 from records.run_fixes f where f.run_uuid = h.row_uuid)),
-  page as materialized (
-    select w.*, k.*, case when p_source = 'bbr' then coalesce(w.member, '0') || '|' || k.hk
+      and not exists (select 1 from records.run_fixes f where f.run_uuid = h.row_uuid);
+  create temp table page on commit drop as
+    select w.*, k.rk, k.hk, trim_scale(w.seconds) t,
+      case when p_source = 'bbr' then coalesce(w.member, '0') || '|' || k.hk
         when k.rk is not null and w.seconds is not null then concat_ws('|', k.rk, trim_scale(w.seconds), 'place ' || substring(w.place from '[0-9]+')) end says
-    from raw.result_page_rows w cross join lateral (select records.barrel_key(w.rider) rk, records.barrel_key(w.horse) hk) k where w.source = p_source),
-  -- the same line of the same page, and the line says the same thing
-  by_line as (
-    select h.row_uuid, p.seq, case
-        when p_source = 'bbr' then case when h.time_sec = coalesce(p.member::numeric, 0) and (h.says = p.says or p.hk is null and h.rider_native_id like '**%')
-          and (h.rk = p.rk or h.time_sec > 0 or p.rk is null) then 'columns were off' end
-        when h.rk = p.rk and h.time_sec is not distinct from p.seconds then 'same row'
-        when h.rk = p.hk and h.time_sec is not distinct from p.seconds and p.rk is not null then 'horse was the rider' end how
-    from held h join page p on p.page_id = h.page_id and p.seq = h.seq),
-  -- a line was added, dropped or swapped above it: rider, time and place (BBR: member number and horse) must point at one line, from both sides
-  moved as (
-    select h.row_uuid, p.seq, count(*) over (partition by h.row_uuid) a, count(*) over (partition by p.page_id, p.seq) b
-    from held h join page p on p.page_id = h.page_id and p.says = h.says
-    where not exists (select 1 from by_line l where l.row_uuid = h.row_uuid and l.how is not null)
-      and not exists (select 1 from by_line l join held x on x.row_uuid = l.row_uuid where x.page_id = p.page_id and l.seq = p.seq and l.how is not null)),
-  pairs as (select row_uuid, seq, how from by_line where how is not null union all select row_uuid, seq, case when p_source = 'bbr' then 'columns were off' else 'only match' end from moved where a = 1 and b = 1),
-  both_ as (
-    select h.row_uuid, h.page_id, k.seq, k.how, k.how in ('horse was the rider', 'columns were off') moved_cols,
-      k.how = 'columns were off' and h.rk <> p.rk source_name_differs,
-      jsonb_build_object('rider_name', h.rider_name, 'rider_key', h.rider_key, 'horse_name', h.horse_name, 'horse_key', h.horse_key, 'class_name', h.class_name,
-        'division', h.division, 'go_round', h.go_round, 'place', h.place, 'time_sec', h.time_sec, 'time_raw', h.time_raw, 'payout', h.payout, 'points', h.points,
-        'horse_points', h.horse_points, 'owner', h.owner, 'rider_hometown', h.rider_hometown, 'rider_member_id', h.rider_member_id,
-        'rider_native_id', h.rider_native_id, 'draw_order', h.draw_order, 'run_type', h.run_type) old,
-      jsonb_build_object('rider_name', p.rider, 'rider_key', p.rk, 'horse_name', p.horse, 'horse_key', p.hk, 'class_name', p.class, 'division', p.division,
-        'go_round', p.go, 'place', p.place, 'time_sec', p.seconds, 'time_raw', p.time_raw, 'payout', p.money, 'points', p.points, 'horse_points', p.horse_points,
-        'owner', p.owner, 'rider_hometown', p.home, 'rider_member_id', p.member, 'rider_native_id', p.member, 'draw_order', p.draw,
-        'run_type', case when h.run_type = 'draw' and p.kind = 'run' then 'run' else h.run_type end) page
-    from pairs k join held h on h.row_uuid = k.row_uuid join page p on p.page_id = h.page_id and p.seq = k.seq),
-  -- columns that stood in the wrong place are replaced; otherwise the page only fills what we are missing
-  made as (
-    select b.*, case when moved_cols then (page - 'class_name' - 'run_type') || jsonb_build_object('class_name', coalesce(old->'class_name', 'null') , 'run_type', page->'run_type')
-        -- one member number, two names (married since): the name we hold stays, so nobody loses a name
-        || case when source_name_differs then jsonb_build_object('rider_name', old->'rider_name', 'rider_key', old->'rider_key') else '{}' end
-        || case when old->>'class_name' is null then jsonb_build_object('class_name', page->'class_name') else '{}' end
-      else old || jsonb_strip_nulls(page - 'run_type') || jsonb_strip_nulls(old - 'run_type') || jsonb_build_object('run_type', page->'run_type') end fixed
-    from both_ b)
+    from raw.result_page_rows w cross join lateral (select records.barrel_key(w.rider) rk, records.barrel_key(w.horse) hk) k
+    where w.source = p_source and not exists (select 1 from records.run_fixes f where (f.source, f.page_id, f.seq) = (w.source, w.page_id, w.seq));
+  create temp table pairs on commit drop as
+    select * from (select h.row_uuid, h.page_id, h.seq, case
+        when p_source = 'bbr' then case when h.t = coalesce(p.member::numeric, 0) and (h.says = p.says or p.hk is null and h.rider_native_id like '**%')
+          and (h.rk = p.rk or h.t > 0 or p.rk is null) then 'columns were off' end
+        when h.rk = p.rk and h.t is not distinct from p.t then 'same row'
+        when h.t = p.t and h.hk = p.hk and starts_with(p.rk, h.rk || ' ') then 'first name only'
+        when h.t = p.t and h.rk = p.hk and p.rk is not null then 'horse was the rider' end how
+      from pg_temp.held h join pg_temp.page p on p.page_id = h.page_id and p.seq = h.seq) x where how is not null;
+  for step in 1..2 loop
+    create temp table waiting on commit drop as select row_uuid, page_id, case step when 1 then says when 2 then rk || '|' || hk end k from pg_temp.held h
+      where (step = 1 or p_source = 'ebr' and h.t is null) and not exists (select 1 from pg_temp.pairs x where x.row_uuid = h.row_uuid);
+    create temp table free on commit drop as select page_id, seq, case step when 1 then says when 2 then rk || '|' || hk end k from pg_temp.page p
+      where not exists (select 1 from pg_temp.pairs x where (x.page_id, x.seq) = (p.page_id, p.seq));
+    insert into pg_temp.pairs select row_uuid, page_id, seq, case when p_source = 'bbr' then 'columns were off' else 'only match' end from (
+      select w.row_uuid, w.page_id, f.seq, count(*) over (partition by w.row_uuid) a, count(*) over (partition by f.page_id, f.seq) b
+      from pg_temp.waiting w join pg_temp.free f on f.page_id = w.page_id and f.k = w.k) x where a = 1 and b = 1;
+    drop table pg_temp.waiting, pg_temp.free;
+  end loop;
   insert into records.run_fixes (run_uuid, source, page_id, seq, how, old, new)
-  select row_uuid, p_source, page_id, seq, how, old, fixed from made where fixed <> old;
+  select row_uuid, p_source, page_id, seq, how, old, fixed from (
+    select k.*, v.old, case
+      -- columns that stood in the wrong place are replaced; otherwise the page only fills what we are missing
+      when k.how in ('horse was the rider', 'columns were off') then v.page || jsonb_build_object('class_name', coalesce(h.class_name, v.page->>'class_name'))
+        -- one member number, two names (married since): the name we hold stays, so nobody loses a name
+        || case when k.how = 'columns were off' and h.rk <> p.rk then jsonb_build_object('rider_name', h.rider_name, 'rider_key', h.rider_key) else '{}' end
+      else v.old || jsonb_strip_nulls(v.page) || jsonb_strip_nulls(v.old) || jsonb_build_object('run_type', v.page->'run_type')
+        || case when k.how = 'first name only' then jsonb_build_object('rider_name', p.rider, 'rider_key', p.rk) else '{}' end end fixed
+    from pg_temp.pairs k join pg_temp.held h using (row_uuid) join pg_temp.page p on p.page_id = k.page_id and p.seq = k.seq
+    cross join lateral (select
+      jsonb_build_object('rider_name', h.rider_name, 'rider_key', h.rider_key, 'horse_name', h.horse_name, 'horse_key', h.horse_key, 'class_name', h.class_name,
+        'division', h.division, 'go_round', h.go_round, 'place', h.place, 'time_sec', h.time_sec, 'time_raw', h.time_raw, 'payout', h.payout,
+        'points', h.points, 'horse_points', h.horse_points, 'owner', h.owner, 'rider_hometown', h.rider_hometown,
+        'rider_member_id', h.rider_member_id, 'rider_native_id', h.rider_native_id, 'draw_order', h.draw_order, 'run_type', h.run_type) old,
+      jsonb_build_object('rider_name', p.rider, 'rider_key', p.rk, 'horse_name', p.horse, 'horse_key', p.hk, 'class_name', p.class,
+        'division', p.division, 'go_round', p.go, 'place', p.place, 'time_sec', p.seconds, 'time_raw', p.time_raw, 'payout', p.money,
+        'points', p.points, 'horse_points', p.horse_points, 'owner', p.owner, 'rider_hometown', p.home,
+        'rider_member_id', p.member, 'rider_native_id', p.member, 'draw_order', p.draw,
+        'run_type', case when h.run_type = 'draw' and p.kind = 'run' then 'run' else h.run_type end) page) v) x
+  where fixed <> old;
   get diagnostics n = row_count; return n;
 end $f$;
 

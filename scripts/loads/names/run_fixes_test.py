@@ -30,6 +30,9 @@ EBR = [
     ["Youth", "2D", "1st", "Mock Bea", "Mock Dot", "15.9", ""],
     ["Youth", "2D", "2nd", "Mock Added", "Mock New", "16.0", ""],
     ["Poles", "3D", "4th", "Mock Cat", "Mock Ink", "21.5", "12"],
+    ["Open", "1D", "5th", "Mock Fay", "Mock Sky", "17.7", "3"],
+    ["Open", "1D", "6th", "Mock Added", "Mock Other", "17.8", ""],
+    ["Open", "2D", "7th", "Mock Gil", "Mock Fog", "18.2", "4"],
 ]
 SWAPPED = [
     ["Event", "D", "PL", "Name", "Rider", "Time", "Pay"],
@@ -79,6 +82,16 @@ HELD = [
         "t": 19.9,
         "kind": "run",
     },
+    {
+        "platform": "eBarrelRacing",
+        "id": "ebr-1-r00005",
+        "rider": "Mock",
+        "horse": "Mock Sky",
+        "place": "5",
+        "t": 17.7,
+        "kind": "draw",
+    },
+    {"platform": "eBarrelRacing", "id": "ebr-1-r00006", "rider": "Mock Gil", "horse": "Mock Fog", "kind": "draw"},
     {
         "platform": "eBarrelRacing",
         "id": "ebr-2-r00001",
@@ -146,7 +159,7 @@ class RunFixesTest(unittest.TestCase):
         return json.loads(sql(ALL))
 
     def test_planning_changes_no_run(self):
-        self.assertEqual(self.planned, ["4", "2"])
+        self.assertEqual(self.planned, ["6", "2"])
         self.assertEqual(sql(ALL), self.before)
 
     def test_the_page_fills_what_we_missed_and_keeps_what_we_had(self):
@@ -160,6 +173,14 @@ class RunFixesTest(unittest.TestCase):
 
     def test_a_run_whose_line_moved_is_found_by_what_it_says(self):
         self.assertEqual(self.fixed()["ebr-1-r00003"]["class_name"], "Poles")
+
+    def test_a_first_name_becomes_the_full_name(self):
+        row = self.fixed()["ebr-1-r00005"]
+        self.assertEqual([row[k] for k in ("rider_name", "rider_key", "payout")], ["Mock Fay", "mock fay", 3])
+
+    def test_a_moved_line_without_a_time_is_found_by_rider_and_horse(self):
+        row = self.fixed()["ebr-1-r00006"]
+        self.assertEqual([row[k] for k in ("time_sec", "division", "place", "run_type")], [18.2, "2D", "7th", "run"])
 
     def test_no_proof_no_change(self):
         self.assertEqual(self.fixed()["ebr-1-r00009"], json.loads(self.before)["ebr-1-r00009"])
