@@ -6,3 +6,4 @@ export { CounterTopPage, CrewPayPage, StableCoverPage, FarmFundPage, DealPapersP
 export { settleOrderRoute } from "./services/settle-order-route";
 export { readAdPhotos } from "./services/read-ad-photos";
 export { holdAdPhotos } from "./services/hold-ad-photos";
+export { ChipMatch } from "./components/chip-match";
