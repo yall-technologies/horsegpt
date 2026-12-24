@@ -14,12 +14,12 @@ steps:
     status: done
     evidence:
     - kind: spec_link
-      ref: Kinnon's card answer of 2026-12-24, 10:15 UTC, and the comparison in STEP-05 of the looks file
+      ref: Kinnon's card answers of 2026-12-24, 10:15 and 19:26 UTC, and the comparison in STEP-05 of the looks file
   MA-4:
     status: done
     evidence:
     - kind: commit
-      ref: 4601832bcfcb78b62d65202b82af62ead1589a41
+      ref: 94dc17460f4ff9d814e976bf023d9ed7198af09f
   MA-5:
     status: done
     evidence:
@@ -45,12 +45,12 @@ steps:
     status: done
     evidence:
     - kind: catalog_row
-      ref: roadmap item S-5-01-10, wire every dead end for the admin app. This change ends one dead menu link and does not finish the item
+      ref: roadmap item S-5-01-10, wire every dead end for the admin app. This change ends one dead menu link and opens admin pages on a phone. It does not finish the item
   MA-8:
     status: done
     evidence:
     - kind: screenshot
-      ref: /mnt/project-files/live-numbers-2026-12-24/ phone-live-numbers, phone-failed-load, laptop-live-numbers and laptop-failed-load. With the data address forced to error 500 the page says the numbers did not load and shows Not known. With the connection cut in Chrome, the No signal banner showed at phone and laptop size. No typing box is added
+      ref: /mnt/project-files/live-numbers-2026-12-24/ phone-live-numbers, phone-failed-load, laptop-live-numbers, laptop-failed-load and phone-menu-before-and-after. With the data address forced to error 500 the page says the numbers did not load and shows Not known. With the connection cut in Chrome, the No signal banner showed at phone and laptop size. No typing box is added
   MA-9:
     status: done
     evidence:
@@ -58,70 +58,72 @@ steps:
       ref: preflight 9 passed, 0 failed, 0 skipped
     - kind: test_log
       ref: 982 unit tests passed, 0 failed; lint, boundaries, contract check and build clean
+    - kind: test_log
+      ref: 'GitHub click-throughs: phone 260 passed first time and 2 on a second try (feed board tick, mute a member); laptop 262 passed first time and 1 on a second try (stall card). None of the three is on a page this change edits'
     - kind: ci_run
-      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037
     - kind: ci_run
-      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990
   MA-12:
     status: missing
   MA-13:
     status: missing
-saas_commit: 4601832bcfcb78b62d65202b82af62ead1589a41
+saas_commit: 94dc17460f4ff9d814e976bf023d9ed7198af09f
 saas_people:
   built_by: session_01VXTDZxtuWbfurDkv6QMkuC
 # Any check with no line here still waits for its GitHub job to pass on this code.
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
-  SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-004: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Database connection pooling and 5s timeouts' changes"}
-  SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-007: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Barn and business data kept apart' changes"}
-  SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-009: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-010: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-011: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
-  SAAS-012: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
-  SAAS-013: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
+  SAAS-010: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-011: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
+  SAAS-012: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
+  SAAS-013: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
   SAAS-014: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-015: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
-  SAAS-016: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-015: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
+  SAAS-016: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-017: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-018: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
+  SAAS-018: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
   SAAS-019: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-020: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-021: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-021: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-022: {"status": "tested", "proof": "this job"}
-  SAAS-023: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-023: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-024: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Search with sources cited' changes"}
   SAAS-025: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-026: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-027: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-026: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-027: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-028: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-029: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
-  SAAS-030: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-029: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
+  SAAS-030: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-031: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-032: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-033: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-034: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-032: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-033: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-034: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-035: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-036: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-036: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-037: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Every shown fact has a source and date' changes"}
   SAAS-038: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-039: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-040: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-041: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-042: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Double-entry ledger, daily match' changes"}
-  SAAS-043: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-043: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-044: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Signed payment messages, no repeats' changes"}
   SAAS-045: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Payout holds, limits and freeze' changes"}
   SAAS-046: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Refunds and disputes reverse the ledger' changes"}
   SAAS-047: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-048: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Failed renewal grace period' changes"}
   SAAS-049: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-050: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-050: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-051: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-052: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-052: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-053: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-054: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-055: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
@@ -136,7 +138,7 @@ saas_checks:
   SAAS-064: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'No claim takeovers' changes"}
   SAAS-065: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-066: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302235/job/159377034212"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758927/job/159662594030"}
   SAAS-068: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Child safety locks' changes"}
   SAAS-069: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Account closing and data export' changes"}
   SAAS-070: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
@@ -148,7 +150,7 @@ saas_checks:
   SAAS-076: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-077: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-078: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-079: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-079: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-080: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-081: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-082: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
@@ -160,11 +162,11 @@ saas_checks:
   SAAS-088: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'One-click rollback' changes"}
   SAAS-089: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-090: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-091: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
+  SAAS-091: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
   SAAS-092: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Every database change tested apply, undo, apply' changes"}
-  SAAS-093: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-093: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-094: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Negative tests for bad input' changes"}
-  SAAS-095: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-095: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-096: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-097: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-098: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
@@ -172,31 +174,31 @@ saas_checks:
   SAAS-100: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-102: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-103: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-105: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
+  SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-105: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
   SAAS-106: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-107: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-108: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-109: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-110: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-111: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Invite tracking' changes"}
-  SAAS-112: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
-  SAAS-113: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-114: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-112: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
+  SAAS-113: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-114: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-115: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-116: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-116: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-117: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Followers become contacts with consent' changes"}
   SAAS-118: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-119: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-120: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-121: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-122: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-123: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
+  SAAS-121: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-122: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-123: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
   SAAS-124: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Association rulebooks verified' changes"}
-  SAAS-125: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
+  SAAS-125: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
   SAAS-126: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Verified service directory' changes"}
   SAAS-127: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-128: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-128: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-129: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-130: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-131: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Report, block and mute' changes"}
@@ -204,7 +206,7 @@ saas_checks:
   SAAS-133: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Moderation desk' changes"}
   SAAS-134: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Ownership and result disputes' changes"}
   SAAS-135: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Support tickets' changes"}
-  SAAS-136: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-136: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-137: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-138: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-139: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Cancel and pause' changes"}
@@ -214,28 +216,28 @@ saas_checks:
   SAAS-143: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-144: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-145: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Ownership history and names' changes"}
-  SAAS-146: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
-  SAAS-147: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900402", "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159378900517"]}
-  SAAS-148: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-146: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
+  SAAS-147: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037", "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990"]}
+  SAAS-148: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-149: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-150: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-151: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-152: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-153: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-154: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-155: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-156: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-157: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-151: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-152: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-153: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-154: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-155: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-156: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-157: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-158: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Prompt versions and rollback' changes"}
   SAAS-159: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-160: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-161: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-162: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-162: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-163: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-164: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-165: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-166: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-167: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-167: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-168: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-169: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-170: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
@@ -253,7 +255,7 @@ saas_checks:
   SAAS-182: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-183: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-184: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-185: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-185: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-186: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-187: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-188: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
@@ -269,12 +271,12 @@ saas_checks:
   SAAS-198: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-199: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-200: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-201: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-201: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-202: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  SAAS-203: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-204: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-205: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
-  SAAS-206: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51567302242/job/159377033799"}
+  SAAS-203: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-204: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-205: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
+  SAAS-206: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159662593419"}
   SAAS-207: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-208: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   SAAS-209: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
@@ -298,4 +300,4 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   STEP-13: {"status": "fail", "why": "Nobody outside has reviewed this code yet"}
-  STEP-15: {"status": "fail", "why": "Kinnon said yes to testing on a draft only, and has not been asked to put it live"}
+  STEP-15: {"status": "fail", "why": "Kinnon asked to be asked again before this goes live, and that card waits for the reviewer"}
