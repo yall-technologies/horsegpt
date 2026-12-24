@@ -75,14 +75,14 @@ export function CommandPalette() {
         onClick={() => setOpen(true)}
         className="flex min-h-12 w-full items-center justify-between rounded-[12px] border border-line bg-card px-3 text-left text-[14px] text-muted hover:text-ink"
       >
-        <span>Jump to screen...</span>
+        <span>Find a screen</span>
         <kbd className="rounded border border-line px-1.5 py-0.5 text-[12px] font-semibold text-ink">Cmd+K</kbd>
       </button>
       {open ? (
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Founder OS quick jump"
+          aria-label="Find a screen"
           className="fixed inset-0 z-50 flex items-start justify-center bg-black/40 px-4 pt-20"
           onClick={() => setOpen(false)}
         >
@@ -100,13 +100,13 @@ export function CommandPalette() {
                   setActiveIndex(0);
                 }}
                 onKeyDown={onInputKeyDown}
-                placeholder="Type a screen, pillar, or keyword (e.g. ai chats, dlq, ingestion)..."
+                placeholder="Type a screen name, such as AI chats"
                 className="w-full bg-transparent text-[15px] text-ink outline-none"
               />
             </div>
             <ul className="max-h-80 overflow-y-auto p-2">
               {matches.length === 0 ? (
-                <li className="px-3 py-4 text-[14px] text-muted">No matching Founder OS screens.</li>
+                <li className="px-3 py-4 text-[14px] text-muted">No screen matches that.</li>
               ) : (
                 matches.map((item, idx) => (
                   <li key={item.href}>

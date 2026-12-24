@@ -1,7 +1,7 @@
-# The AI's lookups as Admin settings. Goes after PR 85 (20261223086000), before the code that reads it. Needs Kinnon's go by name.
+# The AI's lookups as Admin settings. Goes after 20261223084000, before the code that reads it. Needs Kinnon's go by name.
 bundle: 20261223_ai_tools_as_settings
 branch: claude/ai-answers-from-our-records
-after_live_entry: "20261223086000"
+after_live_entry: "20261223084000"
 apply_in_order:
   - file: migrations/20261223087000_horsegpt_ai_tools_as_settings.sql
     does: Admin decides which lookups the AI gets, which words load them and which are always on; picks the AI account used first; sets the words that mean a horse emergency; counts one member's questions one at a time so the limits hold; adds the missing index on saved facts

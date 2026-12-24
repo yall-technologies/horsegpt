@@ -72,8 +72,10 @@ test("Follow on the /u, /p and /e pages is saved, survives a reload, and can be 
      insert into horsegpt.events (owner_id, name, slug, starts_on, status)
      select $1::uuid, 'Sample Saved Classic', $2, current_date + 5, 'published' from signed_in where c is not null returning id`, [owner.id, eventSlug]);
   const fan = await me(await signUpMember(page, "savedfan"));
+  // An event has one page, and its Follow saves where the show's draw, up-next and results alerts are sent from.
   const saved = async (kind: string, id: string) =>
-    (await sql(`select 1 from horsegpt.follows where follower = $1 and target_kind = $2 and target_id = $3`, [fan.id, kind, id])).length;
+    (await sql(kind === "event" ? `select 1 from horsegpt.watches where owner_id = $1 and target_kind = $2 and event_id = $3`
+      : `select 1 from horsegpt.follows where follower = $1 and target_kind = $2 and target_id = $3`, [fan.id, kind, id])).length;
 
   for (const t of [
     { path: `/u/${owner.handle}`, kind: "member", id: owner.id },
