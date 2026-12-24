@@ -29,7 +29,7 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
   if (h.state === "missing") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}<EmptyState icon="horse" title="Horse pages aren't switched on yet" body="They fill in once the horse records are connected." action={{ label: "Find results", href: "/results/find" }} /></div>;
   if (h.state === "error") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}<ErrorState title="This horse page didn't load" body="Nothing is lost. Try again in a minute." /></div>;
   const x = h.rows[0];
-  if (!x) return <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}<EmptyState icon="search" title="We don't have this horse" body="It may have been merged with another record. Search by name." action={{ label: "Find a horse", href: "/horse" }} /></div>;
+  if (!x) return <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}<EmptyState icon="search" title="We don't have this horse" body="It may have been merged with another record, or it was only a stand-in like &quot;Horse 1&quot; that a rider typed at entry. Search by name." action={{ label: "Find a horse", href: "/horse" }} /></div>;
 
   const facts = [sexLabel(x.sex), x.breed, x.foal_year ? `foaled ${x.foal_year}` : null, x.color].filter(Boolean).join(" · ");
   const refs = resultRefs(x.sources, ["barrel", "equine"]);
