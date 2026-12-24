@@ -131,10 +131,18 @@ class Attacks(unittest.TestCase):
         a = {i: {"status": "na", "why": "this change does not touch it at all"} for i in self.answers()}
         self.assertIn("one reason copied", self.found(a)[0])
 
-    def test_marked_fail_or_open(self) -> None:
+    def test_marked_fail(self) -> None:
         a = self.answers()
-        a["SAAS-001"], a["SAAS-055"] = {"status": "fail"}, {"status": "open", "why": "sales tax is not built yet"}
-        self.assertEqual(len(self.found(a)), 2)
+        a["SAAS-001"] = {"status": "fail"}
+        self.assertIn("FAIL", self.found(a)[0])
+
+    def test_open_only_for_what_was_not_passing_and_only_when_allowed(self) -> None:
+        a = self.answers()
+        a["SAAS-055"] = {"status": "open", "why": "sales tax is not built yet"}  # not passing in the sheet
+        for allowed, bad in ((True, 0), (False, 1)):
+            self.assertEqual(len(sc.problems({**REG, "allow_open": allowed}, a, "main", self.get)), bad)
+        a["SAAS-001"] = {"status": "open", "why": "pretending this never worked before"}  # passing in the sheet
+        self.assertIn("open is not accepted", sc.problems({**REG, "allow_open": True}, a, "main", self.get)[0])
 
     def test_old_record_of_a_reused_branch(self) -> None:
         self.git("checkout", "-q", "main")

@@ -256,7 +256,7 @@ departments:
 # Every pull request answers every one of them, with proof (scripts/playbook/saas_checks.py). was: the status in the sheet.
 # enforced: full = a required GitHub check covers it; part = a check covers some of it; read = a person or AI must look;
 # owner = needs Kinnon, an attorney, an outside account or a real phone; none = nothing checks it yet.
-allow_open: false  # true lets a check that was not passing before this change be marked open; only Kinnon turns it on
+allow_open: true  # a check that was not passing before this change may be marked open, and is counted (Kinnon, 2026-12-24)
 proof_jobs:  # which GitHub job can prove a check, by the word its "by" starts with
   unit: ["lint, typecheck, build"]
   db: ["row security tests (signed-in user)"]
