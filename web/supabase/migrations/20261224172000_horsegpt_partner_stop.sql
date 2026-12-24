@@ -1,5 +1,5 @@
 -- One switch stops every outside app that uses a HorseGPT key; one action stops a single key. Additive: both start as today (on).
--- Undo: supabase/undo/UNDO_20261224099000_horsegpt_partner_stop.sql
+-- Undo: supabase/undo/UNDO_20261224172000_horsegpt_partner_stop.sql
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
   ('partner_api_on', true, false, 'Outside apps may use HorseGPT with their key. Off: every key stops at once, answers being written included.')
 on conflict (key) do nothing;

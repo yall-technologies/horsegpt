@@ -1,5 +1,5 @@
 -- Keeps the words people searched for when nothing was found, so staff can see what our horse data is missing, week by week.
--- Holds words and a count, never who searched. Additive. Undo: supabase/undo/UNDO_20261224110000_horsegpt_empty_searches.sql
+-- Holds words and a count, never who searched. Additive. Undo: supabase/undo/UNDO_20261224174000_horsegpt_empty_searches.sql
 create table if not exists horsegpt.empty_searches (
   id uuid primary key default gen_random_uuid(),
   week_start date not null,

@@ -1,4 +1,4 @@
--- Undo of 20261224110000_horsegpt_empty_searches.sql. Run the code of this branch's undo first: the screens call these functions.
+-- Undo of 20261224174000_horsegpt_empty_searches.sql. Run the code of this branch's undo first: the screens call these functions.
 -- The list itself is dropped with its table. It holds words and counts only, no names, phones or emails of members.
 drop function if exists horsegpt.empty_search_note(text, text);
 drop function if exists horsegpt.admin_empty_searches(integer, integer);

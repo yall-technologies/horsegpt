@@ -1,4 +1,4 @@
--- Undoes 20261224107000: the two answers go back to telling nobody and logging nothing.
+-- Undoes 20261224173000: the two answers go back to telling nobody and logging nothing.
 create or replace function horsegpt.admin_decide_producer(p_app uuid, p_approve boolean, p_note text default null)
 returns void language plpgsql security definer set search_path = '' as $$
 begin

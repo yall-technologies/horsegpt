@@ -1,6 +1,6 @@
 -- Staff's answer to "I run events" and "this event is mine" now reaches the member and the audit log. Before, both functions existed but no screen
 -- called them, so nobody could be approved, and they told nobody and logged nothing. Same doors, same rules. Changes no data.
--- Undo: supabase/undo/UNDO_20261224107000_horsegpt_producer_decisions.sql
+-- Undo: supabase/undo/UNDO_20261224173000_horsegpt_producer_decisions.sql
 create or replace function horsegpt.admin_decide_producer(p_app uuid, p_approve boolean, p_note text default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare a horsegpt.producer_applications%rowtype;
