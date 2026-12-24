@@ -6,11 +6,11 @@ subject:
 roadmap_item: S-0-03-04
 steps:
   NP-1: { status: done, evidence: [{ kind: spec_link, ref: "Tracker tab SaaS Dept Audit, 216 checks. Kinnon, 2026-12-24 00:01 UTC: nothing is pushed or passed without going through every one with proof" }] }
-  NP-2: { status: done, evidence: [{ kind: gate_log, ref: "No playbook file changes here. scripts/playbook/saas_checks_test.py 36 tests OK, saas_bypass_test.py 21 tests OK; the gate code checks step in GitHub on this commit" }] }
-  NP-3: { status: done, evidence: [{ kind: commit, ref: 72df4cefb9d5d4396f5732fb07127c73956cbc60 }, { kind: gate_log, ref: "No playbook changed, so lock.yaml and the database copy stay as they are" }] }
+  NP-2: { status: done, evidence: [{ kind: gate_log, ref: "No playbook file changes here. scripts/playbook/saas_checks_test.py 36 tests OK, saas_bypass_test.py 26 tests OK; the gate code checks step in GitHub on this commit" }] }
+  NP-3: { status: done, evidence: [{ kind: commit, ref: 90da4f486c7b3b3d27a4ac5d6682a7bc2798ed67 }, { kind: gate_log, ref: "No playbook changed, so lock.yaml and the database copy stay as they are" }] }
   NP-4: { status: missing }
   NP-5: { status: missing }
-saas_commit: 72df4cefb9d5d4396f5732fb07127c73956cbc60
+saas_commit: 90da4f486c7b3b3d27a4ac5d6682a7bc2798ed67
 saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDZxDmYq2FHFbSNALK2k }
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
@@ -18,7 +18,7 @@ saas_checks:
   SAAS-003: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Member addresses refuse signed-out calls' is edited"}
   SAAS-004: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Database connection pooling and 5s timeouts' is edited"}
   SAAS-005: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Safe repeats, outbox and retry queue' is edited"}
-  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51485723918/job/159108966008"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51491868044/job/159129444165"}
   SAAS-007: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Barn and business data kept apart' is edited"}
   SAAS-008: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Rate limits on sign-in, texts, AI, claims, uploads' is edited"}
   SAAS-009: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Main pages answer in under 200ms' is edited"}
@@ -79,7 +79,7 @@ saas_checks:
   SAAS-064: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'No claim takeovers' is edited"}
   SAAS-065: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind '2-step sign-in on every owner account' is edited"}
   SAAS-066: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Outside security test' is edited"}
-  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51485718008/job/159108946122"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51491859833/job/159129428044"}
   SAAS-068: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Child safety locks' is edited"}
   SAAS-069: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Account closing and data export' is edited"}
   SAAS-070: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Breach and key-change runbook' is edited"}
@@ -113,7 +113,7 @@ saas_checks:
   SAAS-098: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Works on Safari and Android' is edited"}
   SAAS-099: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'No duplicate pages' is edited"}
   SAAS-100: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Live site test after every release' is edited"}
-  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51485723918/job/159108966008"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51491868044/job/159129444165"}
   SAAS-102: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Consistent look across apps' is edited"}
   SAAS-103: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'First win in under 60 seconds' is edited"}
   SAAS-104: {"status": "untouched", "why": "Only check scripts, the gate workflow and one new step in the database pipeline change here. No app screen, database change file or loader behind 'Clear pricing, no surprise paywalls' is edited"}
@@ -242,5 +242,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "untouched", "why": "No screen, style or wording in the app changes in this pull request"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-one-gate-216-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51485723925/job/159109101730", "https://github.com/yall-technologies/horsegpt/actions/runs/51485723925/job/159109101286", "https://github.com/yall-technologies/horsegpt/actions/runs/51485723925/job/159110548700", "https://github.com/yall-technologies/horsegpt/actions/runs/51485723925/job/159110548773", "https://github.com/yall-technologies/horsegpt/actions/runs/51485718008/job/159108946122", "https://github.com/yall-technologies/horsegpt/actions/runs/51485723918/job/159108966008", "https://github.com/yall-technologies/horsegpt/actions/runs/51485723918/job/159108965605", "https://github.com/yall-technologies/horsegpt/actions/runs/51485723947/job/159108966183"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51491867855/job/159129457763", "https://github.com/yall-technologies/horsegpt/actions/runs/51491867855/job/159129457427", "https://github.com/yall-technologies/horsegpt/actions/runs/51491867855/job/159130988937", "https://github.com/yall-technologies/horsegpt/actions/runs/51491867855/job/159130988910", "https://github.com/yall-technologies/horsegpt/actions/runs/51491859833/job/159129428044", "https://github.com/yall-technologies/horsegpt/actions/runs/51491868044/job/159129444165", "https://github.com/yall-technologies/horsegpt/actions/runs/51491868044/job/159129444523", "https://github.com/yall-technologies/horsegpt/actions/runs/51491867874/job/159129438400"]}
   STEP-15: {"status": "fail", "why": "Kinnon has not yet seen the change, its undo and its known limits and said yes to this pull request"}
