@@ -56,13 +56,13 @@ export async function AuditPage() {
           body={q.state === "missing" ? "Claims and random checks will show up here once community records are switched on." : "New claims and random checks land here. Thanks for keeping records honest."} />
       )}
       <ul className="grid gap-4">
-        {q.rows.map((c) => <li key={c.id}><AuditCard c={c} trusted={r.rights === "trusted" || r.rights === "staff"} /></li>)}
+        {q.rows.map((c) => <li key={c.id}><AuditCard c={c} trusted={r.rights === "trusted" || r.rights === "staff"} staff={r.rights === "staff"} /></li>)}
       </ul>
     </div>
   );
 }
 
-function AuditCard({ c, trusted }: { c: AuditItem; trusted: boolean }) {
+function AuditCard({ c, trusted, staff }: { c: AuditItem; trusted: boolean; staff: boolean }) {
   const label = c.target_label;
   return (
     <article aria-labelledby={`a-${c.id}`} className="grid gap-4 rounded-[16px] border border-line bg-card p-4 md:p-5">
@@ -98,6 +98,9 @@ function AuditCard({ c, trusted }: { c: AuditItem; trusted: boolean }) {
         <p className="rounded-[12px] bg-side px-3.5 py-3 text-[15.5px]">This record is locked to trusted auditors and staff.</p>
       ) : (
         <AuditVote claimId={c.id} action={voteAction} label={`${fieldLabel(c.field)} on ${label}`} />
+      )}
+      {staff && c.field === "not_me" && (
+        <p className="text-[15.5px]">If the claim is right, <Link href={`/admin/same-names?${new URLSearchParams({ status: "joined", q: label })}`} className="inline-flex min-h-11 items-center font-semibold underline">undo the join</Link> first, then close the claim.</p>
       )}
       {trusted && !c.recused && (
         <details className="rounded-[12px] border border-line">

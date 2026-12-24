@@ -77,9 +77,19 @@ export async function horseNameBySource(src: string, ref: string): Promise<strin
   return Array.isArray(keys) && keys.map(String).includes(ref) ? h.name : null;
 }
 
-/** "Possibly the same person/horse" pairs found by name rules (registry 20261216l_entity_maybe_same.sql). Never merged automatically. */
+/** "Possibly the same person/horse" pairs found by name rules (yalls-backend/20261223_names_2_find.sql). Only proven pairs are joined; these are the rest. */
 export type MaybeSame = { slug: string; name: string; reason: string; score: number; status: "open" | "same" | "different"; results: number | null; money: number | null };
 export async function maybeSame(kind: "person" | "horse", slug: string) {
   const r = await registryRows<MaybeSame>("horsegpt_entity_maybe_same", { p_kind: kind, p_slug: slugArg(slug) });
   return fix(r, (m) => ({ ...m, score: Number(m.score) || 0, results: n(m.results), money: n(m.money) }));
+}
+
+/** Other names joined to a person, who a two-person name belongs to, and names they are listed together with. */
+export type OtherName = {
+  what: "name" | "person" | "listed_with"; slug: string; name: string; reason: string;
+  horses: number | null; checks: number | null; first_year: number | null; last_year: number | null;
+};
+export async function entityNames(slug: string) {
+  const r = await registryRows<OtherName>("horsegpt_entity_names", { p_slug: slugArg(slug) });
+  return fix(r, (o) => ({ ...o, horses: n(o.horses), checks: n(o.checks), first_year: n(o.first_year), last_year: n(o.last_year) }));
 }

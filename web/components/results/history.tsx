@@ -1,8 +1,9 @@
 import Link from "next/link";
 import {
-  boardLabel, disciplines, incentivePayouts, wpraRiderSeasons, prcaRiderSeasons, prcaGapLabel, PRCA_EVENT, placeLabel, resultsFor, standings, standingsBoards,
+  boardLabel, disciplines, incentivePayouts, wpraRiderSeasons, prcaRiderSeasons, prcaGapLabel, PRCA_EVENT, placeLabel, standings, standingsBoards,
   type Kind, type Payout, type ResultLine, type Src,
 } from "@/lib/data/results-read";
+import { allResultsFor } from "@/lib/data/event-pages";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -12,9 +13,8 @@ import { EntityLinkCard } from "@/components/entities/bits";
 import { horseNameBySource } from "@/lib/data/entities";
 import { ResultsTabs } from "./results-tabs";
 import { MoneyCell } from "./money-cell";
-import { SRC_LABEL, count, day, eventHref, historyHref, isRepeat, timeOrScore, usd } from "./format";
+import { SRC_LABEL, atHref, count, day, eventHref, historyHref, isRepeat, timeOrScore, usd } from "./format";
 
-const LIMIT = 500;
 const SHOW = 100;
 
 type Totals = { results: number; money: number; wins: number; bestTime: number | null; bestScore: number | null; repeats: number; years: { year: string; money: number; results: number }[] };
@@ -65,7 +65,7 @@ async function boardsFor(kind: Kind, src: Src, ref: string, lines: ResultLine[])
 }
 
 export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHint }: { kind: Kind; src: Src; refId: string; showAll: boolean; nameHint?: string }) {
-  const r = await resultsFor(kind, src, ref, LIMIT);
+  const r = await allResultsFor(kind, src, ref);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
   if (!r.ok) {
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={r.offline ? "Published results aren't connected yet" : "These results didn't load"} body={r.error} /></div>;
@@ -109,7 +109,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
       <section aria-labelledby="tot-h" className="grid gap-3">
         <h2 id="tot-h" className="sr-only">Totals</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Figure label="Results" value={count(t.results)} note={lines.length >= LIMIT ? `Latest ${LIMIT} shown` : undefined} />
+          <Figure label="Results" value={count(t.results)} />
           <Figure label="Money counted" value={usd(t.money)} />
           <Figure label="Wins" value={count(t.wins)} />
           <Figure label={t.bestTime != null ? "Best time" : "Best score"} value={t.bestTime != null ? `${t.bestTime.toFixed(3)} s` : t.bestScore != null ? String(t.bestScore) : "—"} />
@@ -228,8 +228,9 @@ function Line({ l, kind }: { l: ResultLine; kind: Kind }) {
         <p className="font-semibold long-text">
           {l.event_src && l.event_ref ? <Link href={eventHref(l.event_src, l.event_ref)} className="underline">{l.event_name ?? "Event"}</Link> : (l.event_name ?? "Event not named")}
         </p>
-        <p className="text-[14.5px] text-muted">{[day(l.event_date), [l.city, l.state].filter(Boolean).join(", ") || null].filter(Boolean).join(" · ")}</p>
+        <p className="text-[14.5px] text-muted">{day(l.event_date)}{l.city ? <> · <Link href={atHref("town", [l.city, l.state].filter(Boolean).join(", "))} className="underline">{[l.city, l.state].filter(Boolean).join(", ")}</Link></> : l.state ? ` · ${l.state}` : ""}</p>
         <p className="text-[14.5px]">{[l.class_name !== l.event_name ? l.class_name : null, l.go_round ? `Go-round ${l.go_round}` : null, l.discipline && l.discipline !== l.class_name ? l.discipline : null].filter(Boolean).join(" · ")}</p>
+        {!other.name && kind === "rider" && otherSrc === "barrel" && <p className="text-[14.5px] text-muted">Horse not named at entry</p>}
         {other.name && (
           <p className="text-[14.5px]">{other.word}: {other.ref && !(otherSrc === "prca" && other.k === "horse")
             ? <Link href={historyHref(other.k, otherSrc, other.ref)} className="underline">{other.name}</Link> : other.name}</p>
