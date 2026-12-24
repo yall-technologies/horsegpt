@@ -9,7 +9,7 @@ steps:
   NP-2: { status: done, evidence: [{ kind: gate_log, ref: "No playbook file changes here. scripts/playbook/saas_checks_test.py 36 tests OK, saas_bypass_test.py 26 tests OK; the gate code checks step in GitHub on this commit" }] }
   NP-3: { status: done, evidence: [{ kind: commit, ref: 90da4f486c7b3b3d27a4ac5d6682a7bc2798ed67 }, { kind: gate_log, ref: "No playbook changed, so lock.yaml and the database copy stay as they are" }] }
   NP-4: { status: done, evidence: [{ kind: inspector_verdict, by: session_01VXTDa1CkNVhj6E5tjq9x94, verdict: "VERIFIED for commit 5dfe98a698e881e0abcd87ae3fd3c2026d69c5c5", signs: [] }] }
-  NP-5: { status: missing }
+  NP-5: { status: done, evidence: [{ kind: approval, ref: cmsg_01WW137n9H7GCZqBpA7dWu7D2N5rK2G2BWTZSuxpLjeuSt, commit: be41dca2fe266dab03b3e5f8b03361afa285c664 }] }
 saas_commit: 90da4f486c7b3b3d27a4ac5d6682a7bc2798ed67
 saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDZxDmYq2FHFbSNALK2k }
 saas_checks:
@@ -243,4 +243,4 @@ saas_checks:
   STEP-12: {"status": "untouched", "why": "No screen, style or wording in the app changes in this pull request"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-one-gate-216-looks.txt"}
   STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51491867855/job/159129457763", "https://github.com/yall-technologies/horsegpt/actions/runs/51491867855/job/159129457427", "https://github.com/yall-technologies/horsegpt/actions/runs/51491867855/job/159130988937", "https://github.com/yall-technologies/horsegpt/actions/runs/51491867855/job/159130988910", "https://github.com/yall-technologies/horsegpt/actions/runs/51491859833/job/159129428044", "https://github.com/yall-technologies/horsegpt/actions/runs/51491868044/job/159129444165", "https://github.com/yall-technologies/horsegpt/actions/runs/51491868044/job/159129444523", "https://github.com/yall-technologies/horsegpt/actions/runs/51491867874/job/159129438400"]}
-  STEP-15: {"status": "fail", "why": "Kinnon has not yet seen the change, its undo and its known limits and said yes to this pull request"}
+  STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-one-gate-216-looks.txt"}
