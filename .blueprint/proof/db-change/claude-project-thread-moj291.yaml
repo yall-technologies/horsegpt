@@ -16,21 +16,21 @@ steps:
     - kind: undo_file
       ref: web/supabase/undo/UNDO_20261223086000_horsegpt_names_review_prompt.sql
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e56d6592: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
   DB-3:
     status: done
     evidence:
     - kind: test_log
-      ref: "apply, undo, redo on a local Postgres 16: names_test.py 21 of 21 pass for yalls-backend; the prompt row goes 1, 0, 1 in the app database"
+      ref: "apply, undo, redo on a local Postgres 16: names_test.py 21 of 21 and decisions_test.py 5 of 5 pass for yalls-backend; the prompt row goes 1, 0, 1 in the app database"
   DB-4:
     status: done
     evidence:
     - kind: commit
-      ref: "web/supabase/bundles/20261223_names_review_prompt.yaml web/supabase/yalls-backend/bundle_20261223_names.yaml (live since 2026-12-23 23:24 UTC) and web/supabase/yalls-backend/bundle_20261224_names_9.yaml (not applied)"
+      ref: "web/supabase/bundles/20261223_names_review_prompt.yaml web/supabase/yalls-backend/bundle_20261223_names.yaml (live since 2026-12-23 23:24 UTC) and web/supabase/yalls-backend/bundle_20261224_names_9.yaml (files 9 and 10, not applied)"
   DB-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: "deadends check on e56d6592: 351, at the ceiling, none added"
+      ref: "deadends check on e19ffd9b: 351, at the ceiling, none added"
   DB-6:
     status: missing

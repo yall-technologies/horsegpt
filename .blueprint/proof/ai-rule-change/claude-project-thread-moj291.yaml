@@ -14,7 +14,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e56d6592: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
   AI-3:
     status: missing
   AI-5:

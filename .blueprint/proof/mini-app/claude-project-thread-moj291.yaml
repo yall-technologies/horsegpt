@@ -9,7 +9,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e56d6592: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
   MA-2:
     status: done
     evidence:
@@ -29,22 +29,22 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e56d6592: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
   MA-6:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e56d6592: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
   MA-7:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e56d6592: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
   MA-8:
     status: done
     evidence:
     - kind: screenshot
-      ref: person, horse, event, producer, my claims, review queue and both Admin name lists opened on phone and laptop size with sample data on e56d6592
+      ref: person, horse, event, producer, my claims, review queue and both Admin name lists opened on phone and laptop size with sample data on e56d6592, and the person page again on e19ffd9b, the only screen edited since
   MA-9:
     status: missing
   MA-10:
