@@ -78,8 +78,9 @@ begin
   if not horsegpt.lane4_gate2_ready(p_owner) then
     return 'held';
   end if;
-  select s.ofac_status into v_ofac from horsegpt.payout_screens s
-   where s.payout_id = p_payout order by s.created_at desc limit 1;
+  -- The newest screen decides, whoever it names: an older clear one can't hide it.
+  select case when s.owner_id = p_owner then s.ofac_status end into v_ofac from horsegpt.payout_screens s
+   where s.payout_id = p_payout order by s.created_at desc, s.ofac_status = 'clear' limit 1;
   if v_ofac is distinct from 'clear' then return 'held'; end if;
   v_need := coalesce(horsegpt.commerce_rule_int('payout_dual_key_count'), 2);
   select count(*) into v_sigs from horsegpt.payout_signatures where payout_id = p_payout;
