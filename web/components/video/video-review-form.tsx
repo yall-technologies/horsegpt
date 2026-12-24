@@ -7,6 +7,7 @@ import { Icon } from "@core/ui/icons";
 import { Field, Select, TextArea } from "@/components/care/fields";
 import { DISCIPLINES, KINDS, RIDE_FOCUS, VIDEO_AUTO_FRAMES, VISION_MAX_IMAGES, clock } from "@/lib/vision/kinds";
 import { evenTimes, extractFrames, requestReview, uploadVideo, videoDuration, videoProblem } from "./media";
+import { progressWords } from "@core/uploads";
 import { useHydrated } from "@core/ui/use-hydrated";
 
 export type HorseOption = { id: string; name: string };
@@ -30,6 +31,7 @@ export function VideoReviewForm({ kind, horses, defaultHorse }: { kind: "ride" |
   const [moments, setMoments] = useState<number[]>([]);
   const [phase, setPhase] = useState<Phase>("idle");
   const [progress, setProgress] = useState(0);
+  const [waiting, setWaiting] = useState(false);
   const [framesDone, setFramesDone] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const player = useRef<HTMLVideoElement>(null);
@@ -72,7 +74,7 @@ export function VideoReviewForm({ kind, horses, defaultHorse }: { kind: "ride" |
     setFramesDone(0);
     try {
       const times = moments.length ? moments : evenTimes(duration, VIDEO_AUTO_FRAMES);
-      const sending = uploaded.current?.file === file ? Promise.resolve(uploaded.current.path) : uploadVideo(file, setProgress);
+      const sending = uploaded.current?.file === file ? Promise.resolve(uploaded.current.path) : uploadVideo(file, (part, held) => { setProgress(part); setWaiting(held); });
       const [path, frames] = await Promise.all([sending, extractFrames(src, times, setFramesDone)]);
       uploaded.current = { file, path };
       setPhase("looking");
@@ -193,7 +195,7 @@ export function VideoReviewForm({ kind, horses, defaultHorse }: { kind: "ride" |
         <div role="status" aria-live="polite" className="grid gap-2 rounded-[14px] border border-line bg-card p-4">
           {phase === "sending" ? (
             <>
-              <p className="font-semibold">Sending your video… {Math.round(progress * 100)}%</p>
+              <p className="font-semibold">{progressWords("your video", progress, waiting)}</p>
               <div className="h-3 overflow-hidden rounded-full bg-soft" role="progressbar" aria-label="Video upload" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(progress * 100)}>
                 <div className="h-full rounded-full bg-teal transition-[width]" style={{ width: `${Math.round(progress * 100)}%` }} />
               </div>

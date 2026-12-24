@@ -36,7 +36,7 @@ export function startServer(port = PORT) {
     res.setHeader("access-control-allow-origin", "*");
     res.setHeader("access-control-allow-headers", "*");
     res.setHeader("access-control-allow-methods", "GET,POST,PATCH,PUT,DELETE,HEAD,OPTIONS");
-    res.setHeader("access-control-expose-headers", "content-range");
+    res.setHeader("access-control-expose-headers", "content-range, location, upload-offset, upload-length, tus-resumable");
     if (req.method === "OPTIONS") return send(res, 204, null);
     try {
       if (url.pathname.startsWith("/rest/v1")) return await rest(req, res, url, body);

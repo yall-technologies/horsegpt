@@ -7,6 +7,7 @@ import { LinkPicker } from "@features/uploads-documents";
 import { cropPhoto, rotatePhoto, CROP_LABEL, type CropShape } from "@features/uploads-documents";
 import type { LinkRef } from "@features/uploads-documents";
 import { supabaseBrowser } from "@core/supabase/client";
+import { progressWords, uploadFile, uploadProblem } from "@core/uploads";
 import type { ResultCard, TagOption } from "@/lib/data/social";
 import { AUDIENCES, POST_FILES_MAX, POST_MAX, isPostMediaType, ordinal, type Audience } from "@/lib/social-core";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
@@ -30,6 +31,7 @@ export function ComposeForm({ tags, result, initial }: {
   const [links, setLinks] = useState<LinkRef[]>([]);
   const [event, setEvent] = useState(initial.event);
   const [sending, setSending] = useState(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [tagsOpen, setTagsOpen] = useState(Boolean(initial.horse || initial.profile || initial.event));
   const [editMsg, setEditMsg] = useState<string | null>(null);
@@ -86,10 +88,11 @@ export function ComposeForm({ tags, result, initial }: {
         if (!data.user) throw new Error("Sign in again to post.");
         for (const [i, f] of big.entries()) {
           const path = `${data.user.id}/${postId.current}/big-${i}-${f.file.name.replace(/[^\w.-]+/g, "_").slice(-80)}`;
-          const { error: up } = await sb.storage.from("post-media").upload(path, f.file, { contentType: f.file.type, upsert: true });
-          if (up) {
+          try {
+            await uploadFile(sb, { bucket: "post-media", path, file: f.file, type: f.file.type, upsert: true, keepPath: true, onProgress: (part, waiting) => setProgress(progressWords(f.file.name, part, waiting)) });
+          } catch (up) {
             setFiles((cur) => cur.map((x) => (x.key === f.key ? { ...x, state: "failed" } : x)));
-            throw new Error(/not found/i.test(up.message) ? "Photo and video storage isn't switched on yet, so nothing was posted." : `${f.file.name} didn't upload. Check your signal and try again.`);
+            throw new Error(uploadProblem(up, f.file.name, "Photo and video storage isn't switched on yet, so nothing was posted."));
           }
           stored.push({ path, name: f.file.name, type: f.file.type });
         }
@@ -108,6 +111,8 @@ export function ComposeForm({ tags, result, initial }: {
       setError(err instanceof Error ? err.message : "The post didn't send. Try again.");
       setFiles((cur) => cur.map((f) => (f.state === "sending" ? { ...f, state: "ready" } : f)));
       setSending(false);
+    } finally {
+      setProgress("");
     }
   }
 
@@ -223,6 +228,7 @@ export function ComposeForm({ tags, result, initial }: {
 
       {error && <p role="alert" className="error-box">{error}</p>}
       <div className="flex flex-wrap gap-3">
+        {progress && <p role="status" className="text-[15px] text-muted long-text">{progress}</p>}
         <Button type="submit" variant="primary" icon="send" disabled={empty || sending} className="w-full sm:w-auto">{sending ? "Posting…" : "Post"}</Button>
         <Link href="/feed" className={buttonClass("ghost", "md", "w-full sm:w-auto")}>Cancel</Link>
       </div>

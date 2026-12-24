@@ -37,8 +37,7 @@ export function ShareRideForm({ today }: { today: string }) {
         if (!data.user) throw new Error("Sign in again to share.");
         const ext = file.type === "video/quicktime" ? "mov" : "mp4";
         const path = `user/${data.user.id}/coaching/${crypto.randomUUID()}.${ext}`;
-        await uploadVideo(sb, path, file, (m) => setProg(m));
-        pathRef.current!.value = path;
+        pathRef.current!.value = await uploadVideo(sb, path, file, setProg);
       } catch (err) {
         setUpErr(err instanceof Error ? err.message : "The video didn't upload. Try again.");
         setBusy(false);
@@ -93,8 +92,9 @@ export function ShareRideForm({ today }: { today: string }) {
           <textarea id="r-note" name="note" className="input" rows={2} maxLength={500} placeholder="What should they watch for?" />
         </div>
       )}
+      {busy && <p role="status" className="notice">{prog || "Uploading the video…"}</p>}
       <Button type="submit" variant="primary" icon="video" disabled={busy || pending} className="sm:justify-self-start">
-        {busy ? (prog || "Uploading the video…") : pending ? "Saving…" : type === "ai" ? "Save my ride" : "Share with my coach"}
+        {busy ? "Uploading the video…" : pending ? "Saving…" : type === "ai" ? "Save my ride" : "Share with my coach"}
       </Button>
       <p className="flex gap-2 text-[14.5px] text-muted"><Icon name="lock" size={18} className="mt-0.5 shrink-0" />You can stop sharing any time. GPS routes are never shared.</p>
     </form>

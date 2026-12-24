@@ -3,9 +3,22 @@ import { join, dirname } from "node:path";
 import { FILES } from "./config.mjs";
 import { randomBytes, randomUUID } from "node:crypto";
 import { ApiError } from "./errors.mjs";
+import { resumable } from "./resumable.mjs";
 import { sendFile, send } from "./send.mjs";
 import { callerOf, asCaller } from "./db-access.mjs";
 import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+
+const fileOf = (bucket, name) => join(FILES, bucket, name);
+const row = async (caller, bucket, name, upsert) => asCaller(caller, async (c) => {
+  const exists = (await c.query(`select 1 from storage.objects where bucket_id = $1 and name = $2`, [bucket, name])).rowCount > 0;
+  if (exists && !upsert) throw new ApiError(400, "Duplicate", "The resource already exists");
+  if (!exists) await c.query(`insert into storage.objects (bucket_id, name, owner) values ($1, $2, $3)`, [bucket, name, caller.claims.sub ?? null]);
+});
+async function store(caller, bucket, name, bytes, upsert) {
+  await row(caller, bucket, name, upsert);
+  mkdirSync(dirname(fileOf(bucket, name)), { recursive: true });
+  writeFileSync(fileOf(bucket, name), bytes);
+}
 
 // ---------------------------------------------------------------- storage (files on disk, rows in storage.objects)
 export const signedTokens = new Map();
@@ -13,13 +26,13 @@ export const signedTokens = new Map();
 export async function storage(req, res, url, body) {
   const caller = callerOf(req);
   const path = decodeURIComponent(url.pathname.replace(/^\/storage\/v1/, ""));
-  const fileOf = (bucket, name) => join(FILES, bucket, name);
   const canSee = (bucket, name) => asCaller(caller, async (c) => (await c.query(`select 1 from storage.objects where bucket_id = $1 and name = $2`, [bucket, name])).rowCount > 0);
   const sign = (bucket, name, expiresIn) => {
     const token = randomBytes(16).toString("hex");
     signedTokens.set(token, { bucket, name, exp: Date.now() + Number(expiresIn ?? 600) * 1000 });
     return `/object/sign/${bucket}/${name.split("/").map(encodeURIComponent).join("/")}?token=${token}`;
   };
+  if (path.startsWith("/upload/resumable")) return resumable(req, res, path, body, caller, store);
   let m;
   if ((m = /^\/object\/sign\/([^/]+)\/(.+)$/.exec(path)) && req.method === "GET") {
     const t = signedTokens.get(url.searchParams.get("token") ?? "");
@@ -50,14 +63,7 @@ export async function storage(req, res, url, body) {
       const file = [...form.values()].find((v) => typeof v === "object");
       bytes = file ? Buffer.from(await file.arrayBuffer()) : Buffer.alloc(0);
     }
-    const upsert = req.headers["x-upsert"] === "true" || req.method === "PUT";
-    await asCaller(caller, async (c) => {
-      const exists = (await c.query(`select 1 from storage.objects where bucket_id = $1 and name = $2`, [bucket, name])).rowCount > 0;
-      if (exists && !upsert) throw new ApiError(400, "Duplicate", "The resource already exists");
-      if (!exists) await c.query(`insert into storage.objects (bucket_id, name, owner) values ($1, $2, $3)`, [bucket, name, caller.claims.sub ?? null]);
-    });
-    mkdirSync(dirname(fileOf(bucket, name)), { recursive: true });
-    writeFileSync(fileOf(bucket, name), bytes);
+    await store(caller, bucket, name, bytes, req.headers["x-upsert"] === "true" || req.method === "PUT");
     return send(res, 200, { Key: `${bucket}/${name}`, Id: randomUUID() });
   }
   if ((m = /^\/object\/([^/]+)$/.exec(path)) && req.method === "DELETE") {

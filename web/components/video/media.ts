@@ -1,5 +1,6 @@
 "use client";
 import { supabaseBrowser } from "@core/supabase/client";
+import { uploadFile, uploadProblem } from "@core/uploads";
 import { FRAME_MAX_PX, IMAGE_MAX_BYTES, PHOTO_MAX_PX } from "@/lib/vision/kinds";
 
 // Everything here runs on the phone or laptop: frames are taken from the video IN THE BROWSER (a hidden
@@ -94,34 +95,20 @@ export async function shrinkPhoto(file: File): Promise<string> {
   }
 }
 
-/** Sends the original video to the member's private folder, reporting progress (0-1). Returns its path. */
-export async function uploadVideo(file: File, onProgress: (p: number) => void, signal?: AbortSignal): Promise<string> {
+/** Sends the original video to the member's private folder, reporting progress (0-1) and waits for signal. Returns its path. */
+export async function uploadVideo(file: File, onProgress: (p: number, waiting: boolean) => void, signal?: AbortSignal): Promise<string> {
   const sb = supabaseBrowser();
   const { data } = await sb.auth.getSession();
-  const session = data.session;
-  if (!session) throw new Error("Sign in again to send the video.");
+  if (!data.session) throw new Error("Sign in again to send the video.");
   const ext = (file.type === "video/quicktime" || /\.mov$/i.test(file.name)) ? "mov" : "mp4";
-  const path = `${session.user.id}/video/${crypto.randomUUID()}.${ext}`;
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  await new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${base}/storage/v1/object/records/${path.split("/").map(encodeURIComponent).join("/")}`);
-    xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
-    xhr.setRequestHeader("apikey", process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
-    xhr.setRequestHeader("x-upsert", "false");
-    xhr.setRequestHeader("Content-Type", ext === "mov" ? "video/quicktime" : "video/mp4");
-    xhr.setRequestHeader("cache-control", "max-age=3600");
-    xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) { onProgress(1); resolve(); return; }
-      reject(new Error(xhr.status === 413 ? "That video is too big to send. Trim it and try again." : /not found/i.test(xhr.responseText) ? "Video storage isn't switched on yet, so nothing was sent." : "The video didn't send. Check your signal and try again."));
-    };
-    xhr.onerror = () => reject(new Error("The video didn't send. Check your signal and try again."));
-    xhr.onabort = () => reject(new Error("Stopped."));
-    signal?.addEventListener("abort", () => xhr.abort(), { once: true });
-    xhr.send(file);
-  });
-  return path;
+  try {
+    return await uploadFile(sb, {
+      bucket: "records", path: `${data.session.user.id}/video/${crypto.randomUUID()}.${ext}`, file,
+      type: ext === "mov" ? "video/quicktime" : "video/mp4", onProgress, signal,
+    });
+  } catch (e) {
+    throw new Error(uploadProblem(e, "the video", "Video storage isn't switched on yet, so nothing was sent."));
+  }
 }
 
 /** Posts the pictures for one AI look. Returns the review id (and the training log id for a saved ride). */

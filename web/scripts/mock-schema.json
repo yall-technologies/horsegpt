@@ -22584,6 +22584,14 @@
     "type": "void"
    }
   ],
+  "upload_wait_minutes": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "user_of_link": [
    {
     "args": [

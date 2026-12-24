@@ -1,29 +1,17 @@
 "use client";
 // Ride videos go straight from the phone to the member's private folder in the "care-files" bucket (limit raised
 // to 500 MB by migration 20261217133000), with progress. The server never handles the file.
+import type { supabaseBrowser } from "@core/supabase/client";
+import { progressWords, uploadFile, uploadProblem } from "@core/uploads";
+
 export const VIDEO_LIMIT_BYTES = 500 * 1024 * 1024;
 export const VIDEO_LIMIT_WORDS = "500 MB";
 
-export async function uploadVideo(sb: { auth: { getSession: () => Promise<{ data: { session: { access_token: string } | null } }> } }, path: string, file: File, say: (m: string) => void): Promise<void> {
-  const { data } = await sb.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new Error("Sign in again to share.");
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  await new Promise<void>((resolve, reject) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("POST", `${base}/storage/v1/object/care-files/${path.split("/").map(encodeURIComponent).join("/")}`);
-    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
-    xhr.setRequestHeader("apikey", process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
-    xhr.setRequestHeader("x-upsert", "false");
-    xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
-    xhr.setRequestHeader("cache-control", "max-age=3600");
-    xhr.upload.onprogress = (e) => { if (e.lengthComputable) say(`Uploading the video… ${Math.round((e.loaded / e.total) * 100)}%`); };
-    xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) { resolve(); return; }
-      reject(new Error(xhr.status === 413 ? `That video is too big to send (the limit is ${VIDEO_LIMIT_WORDS}). Trim it and try again.`
-        : /not found/i.test(xhr.responseText) ? "Video storage isn't switched on yet. Nothing was shared." : "The video didn't upload. Check your signal and try again."));
-    };
-    xhr.onerror = () => reject(new Error("The video didn't upload. Check your signal and try again."));
-    xhr.send(file);
-  });
+/** Returns where the video was stored: the earlier place when an upload that lost its signal is carried on. */
+export async function uploadVideo(sb: ReturnType<typeof supabaseBrowser>, path: string, file: File, say: (m: string) => void): Promise<string> {
+  try {
+    return await uploadFile(sb, { bucket: "care-files", path, file, type: file.type || "video/mp4", onProgress: (part, waiting) => say(progressWords("the video", part, waiting)) });
+  } catch (e) {
+    throw new Error(uploadProblem(e, "the video", "Video storage isn't switched on yet. Nothing was shared."));
+  }
 }

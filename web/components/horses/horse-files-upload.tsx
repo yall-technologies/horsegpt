@@ -2,6 +2,7 @@
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@core/supabase/client";
+import { progressWords, uploadFile, uploadProblem } from "@core/uploads";
 import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
 import { Button } from "@core/ui";
 import { HORSE_FILE_KINDS } from "@features/uploads-documents";
@@ -41,9 +42,8 @@ export function HorseFilesUpload({ animalId, horseName }: { animalId: string; ho
         if (!/^(application\/pdf|image\/)/.test(type)) { setErr(`${f.name} isn't a PDF or photo.`); return; }
         if (f.size > 50_000_000) { setErr(`${f.name} is over 50 MB.`); return; }
         const path = `${data.user.id}/horse-files/${batch}/${i}-${safe(f.name)}`;
-        const { error } = await sb.storage.from("records").upload(path, f, { contentType: type, upsert: false });
-        if (error) { setErr(`${f.name} didn't upload. Check your signal and try again.`); return; }
-        out.push({ path, name: f.name, type, size: f.size, sha256: await sha256(f) });
+        const stored = await uploadFile(sb, { bucket: "records", path, file: f, type, onProgress: (part, waiting) => { if (waiting) setBusy(progressWords(f.name, part, waiting)); } });
+        out.push({ path: stored, name: f.name, type, size: f.size, sha256: await sha256(f) });
       }
       setBusy("Saving…");
       const res = await addHorseFiles(animalId, kind, title, out);
@@ -51,6 +51,8 @@ export function HorseFilesUpload({ animalId, horseName }: { animalId: string; ho
       setDone(`Saved ${res.added} file${res.added === 1 ? "" : "s"} to ${horseName}.${res.duplicates ? ` ${res.duplicates} ${res.duplicates === 1 ? "was" : "were"} already here.` : ""}`);
       setPicked([]); setTitle("");
       router.refresh();
+    } catch (e) {
+      setErr(uploadProblem(e, "the file", "File storage isn't switched on yet, so nothing was saved."));
     } finally {
       setBusy(null);
     }

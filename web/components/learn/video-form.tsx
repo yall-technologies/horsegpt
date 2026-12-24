@@ -7,6 +7,7 @@ import { saveVideo } from "@/app/(app)/learn/actions";
 import { FILE_KINDS, LIMITS, TOPICS, fileProblem, parseVideoUrl, providerLabel } from "@/lib/learn-core";
 import type { Barn } from "@/lib/data/learn";
 import { ShareWith } from "./share-with";
+import { progressWords } from "@core/uploads";
 import { uploadLearnFile } from "./upload";
 
 // Add a training video: paste a YouTube or Vimeo link, or upload your own video file.
@@ -22,6 +23,7 @@ export function VideoForm({ barns, courses }: { barns: Barn[]; courses: { id: st
   const [course, setCourse] = useState("");
   const [barn, setBarn] = useState("");
   const [busy, setBusy] = useState(false);
+  const [progress, setProgress] = useState("");
   const [error, setError] = useState<string | null>(null);
   const parsed = link.trim() ? parseVideoUrl(link) : null;
 
@@ -33,7 +35,8 @@ export function VideoForm({ barns, courses }: { barns: Barn[]; courses: { id: st
     let filePath: string | null = null;
     if (how === "file") {
       if (!file) { setError("Pick a video file."); setBusy(false); return; }
-      const up = await uploadLearnFile(file, file.name, "video", "video");
+      const up = await uploadLearnFile(file, file.name, "video", "video", (part, waiting) => setProgress(progressWords("the video", part, waiting)));
+      setProgress("");
       if ("error" in up) { setError(up.error); setBusy(false); return; }
       filePath = up.path;
     }
@@ -99,6 +102,7 @@ export function VideoForm({ barns, courses }: { barns: Barn[]; courses: { id: st
       <ShareWith barns={barns} value={barn} onChange={setBarn} />
       {error && <p role="alert" className="error-box">{error}</p>}
       <div className="flex flex-wrap gap-3">
+        {progress && <p role="status" className="notice">{progress}</p>}
         <Button type="submit" variant="primary" disabled={busy} className="w-full sm:w-auto">{busy ? "Saving…" : "Save video"}</Button>
         <Link href="/learn/videos" className={buttonClass("ghost", "md", "w-full sm:w-auto")}>Cancel</Link>
       </div>

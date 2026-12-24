@@ -3,6 +3,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Extraction, Proposal } from "../../domain/extract-core";
 import { supabaseBrowser } from "@core/supabase/client";
+import { progressWords, uploadFile, uploadProblem } from "@core/uploads";
 import { ErrorState } from "@core/ui/error-state";
 import { LoadingRows } from "@core/ui/skeleton";
 import { FileCard } from "./file-card";
@@ -30,6 +31,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
   const [phase, setPhase] = useState<"sending" | "reading" | "review" | "error">("sending");
   const [error, setError] = useState<{ title: string; body: string; retry: boolean } | null>(null);
   const [ready, setReady] = useState<SessionReady | null>(null);
+  const [progress, setProgress] = useState("");
   const [seen, setSeen] = useState<string | null>(null);
   const started = useRef(false);
   const uploadId = useRef<string>("");
@@ -55,8 +57,9 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
         if (!data.user) throw new Error("Sign in again to send big files.");
         for (const [i, f] of big.entries()) {
           const path = `${data.user.id}/${uploadId.current}/big-${i}-${f.name.replace(/[^\w.-]+/g, "_").slice(-FIELD.name)}`;
-          const { error: e } = await sb.storage.from("records").upload(path, f, { contentType: f.type || ({ heic: "image/heic", heif: "image/heif", mov: "video/quicktime", mp4: "video/mp4", m4v: "video/mp4", pdf: "application/pdf" } as Record<string, string>)[f.name.split(".").pop()?.toLowerCase() ?? ""] || "application/octet-stream" });
-          if (e) throw new Error(/not found/i.test(e.message) ? "File storage isn't switched on yet, so nothing was uploaded." : "A big file didn't upload. Check your signal and try again.");
+          const type = f.type || ({ heic: "image/heic", heif: "image/heif", mov: "video/quicktime", mp4: "video/mp4", m4v: "video/mp4", pdf: "application/pdf" } as Record<string, string>)[f.name.split(".").pop()?.toLowerCase() ?? ""] || "application/octet-stream";
+          await uploadFile(sb, { bucket: "records", path, file: f, type, keepPath: true, onProgress: (part, waiting) => setProgress(progressWords(f.name, part, waiting)) })
+            .catch((e) => { throw new Error(uploadProblem(e, f.name, "File storage isn't switched on yet, so nothing was uploaded.")); });
           // The file's fingerprint, so the same file added twice is caught without reading it back on the server.
           const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", await f.arrayBuffer())), (b) => b.toString(HEX_RADIX).padStart(2, "0")).join("");
           stored.push({ path, name: f.name, size: f.size, type: f.type, sha256: hash });
@@ -85,7 +88,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
       setPhase("review");
       onReady?.(r);
     } catch (e) {
-      setError({ title: navigator.onLine ? "The files didn't send" : "No signal", body: navigator.onLine ? (e as Error).message : "Your files are still here. Try again when you have signal.", retry: true });
+      setError({ title: navigator.onLine ? "The files didn't send" : "No signal", body: e instanceof TypeError ? "Your files are still here. Try again when you have signal." : (e as Error).message, retry: true });
       setPhase("error");
     }
   }, [files, note, onReady]);
@@ -113,7 +116,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
           {(phase === "sending" || phase === "reading") && (
             <div className="grid grid-cols-1 gap-3">
               <p className="text-[16px] font-semibold text-muted" aria-live="polite">
-                {phase === "sending" ? `Sending ${files.length === 1 ? "the file" : `${files.length} files`}…` : `Reading ${files.length === 1 ? "the file" : `${files.length} files`} and checking the horse registry…`}
+                {phase === "sending" ? progress || `Sending ${files.length === 1 ? "the file" : `${files.length} files`}…` : `Reading ${files.length === 1 ? "the file" : `${files.length} files`} and checking the horse registry…`}
               </p>
               <LoadingRows label="Reading your files" rows={3} />
               <p className="text-[14.5px] text-muted">This takes up to a minute. You can keep chatting; nothing is saved until you say so.</p>
