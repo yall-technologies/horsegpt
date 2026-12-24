@@ -1,4 +1,4 @@
--- Undoes 20261224094000. A seller can settle a paid order alone again.
+-- Undoes 20261224133000. A seller can settle a paid order alone again.
 -- The new columns stay, so no buyer's release or reported problem is lost.
 drop trigger if exists tradingpost_settle_guard on horsegpt.tradingpost_orders;
 drop function if exists horsegpt.tradingpost_settle_guard();

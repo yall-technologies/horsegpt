@@ -1,4 +1,4 @@
-// A high-price ad goes live only from a seller with a confirmed cell number (migration 20261224095000).
+// A high-price ad goes live only from a seller with a confirmed cell number (migration 20261224134000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_big_ad_seller_check.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

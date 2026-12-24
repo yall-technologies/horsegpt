@@ -1,4 +1,4 @@
--- Undo 20261224091000: puts both functions and the table's old check back exactly as they were. Shares already written stay.
+-- Undo 20261224132000: puts both functions and the table's old check back exactly as they were. Shares already written stay.
 -- The old check goes back as "not valid", so a share written under another split doesn't block the undo.
 CREATE OR REPLACE FUNCTION horsegpt.learn_affiliate_split()
  RETURNS trigger

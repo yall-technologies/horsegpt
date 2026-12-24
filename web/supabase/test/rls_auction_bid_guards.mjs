@@ -1,4 +1,4 @@
-// A bid needs a card hold, bidders tied to the seller are flagged for staff, and price changes are sent at once (migration 20261224104000).
+// A bid needs a card hold, bidders tied to the seller are flagged for staff, and price changes are sent at once (migration 20261224135000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_auction_bid_guards.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

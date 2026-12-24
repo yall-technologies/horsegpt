@@ -3,7 +3,7 @@
 -- 2. The same sale could be undone again and again, an undo could itself be undone, and an unknown id looked like a success.
 -- 3. Only the ledger was undone: inviters kept their shares, the order stayed settled and the seller's books kept the income.
 -- Changes no member data. The horse's owner and the bill of sale are left alone: a refund doesn't prove the horse went back.
--- Undo: web/supabase/undo/UNDO_20261224090000_horsegpt_ledger_reversal.sql
+-- Undo: web/supabase/undo/UNDO_20261224131000_horsegpt_ledger_reversal.sql
 
 alter table horsegpt.ledger_entries add column if not exists reverses_tx uuid;
 comment on column horsegpt.ledger_entries.reverses_tx is 'On an undo line: the ledger entry it takes back. Empty on every other line.';

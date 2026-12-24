@@ -1,4 +1,4 @@
-// A sale pays the seller only after the buyer releases it (migration 20261224094000).
+// A sale pays the seller only after the buyer releases it (migration 20261224133000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_buyer_release.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

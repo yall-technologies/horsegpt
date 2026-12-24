@@ -1,4 +1,4 @@
--- Undoes 20261224104000. Anyone signed in can bid again, ties are not looked for, and pages check for new prices every few seconds.
+-- Undoes 20261224135000. Anyone signed in can bid again, ties are not looked for, and pages check for new prices every few seconds.
 -- No sale, lot or bid is changed; card holds still open at Stripe lapse there on their own within 7 days.
 do $$ begin
   if to_regclass('realtime.messages') is not null then drop policy if exists horsegpt_watch_auction on realtime.messages; end if;

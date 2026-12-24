@@ -1,7 +1,7 @@
 -- An ad over a set price goes live only when its seller has a confirmed cell number, and only a few such ads a day.
 -- Both numbers are Admin settings. "Call for price" counts as over the line, or it would be the way around it.
 -- Drafts are always fine. Ads already live stay live until their price goes up or they are put back up. Changes no member data.
--- Undo: web/supabase/undo/UNDO_20261224095000_horsegpt_big_ad_seller_check.sql
+-- Undo: web/supabase/undo/UNDO_20261224134000_horsegpt_big_ad_seller_check.sql
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, nullable, label, category, unit) values
   ('big_ad_over_cents', '250000'::jsonb, false, true, 'An ad priced over this (or "call for price") goes live only if the seller has a confirmed cell number. In cents.', 'integer', 0, 100000000, false, 'Seller check over this price', 'Marketplace', 'cents'),

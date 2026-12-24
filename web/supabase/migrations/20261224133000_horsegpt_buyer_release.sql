@@ -1,7 +1,7 @@
 -- A sale can't pay the seller until the buyer says the horse and its checks are good. Changes no member data.
 -- Before this, a seller could settle a paid order alone, with no word from the buyer.
 -- The rule sits on the order itself, so every way of settling a sale has to pass it.
--- Undo: web/supabase/undo/UNDO_20261224094000_horsegpt_buyer_release.sql
+-- Undo: web/supabase/undo/UNDO_20261224133000_horsegpt_buyer_release.sql
 
 alter table horsegpt.tradingpost_orders
   add column if not exists released_at timestamptz,

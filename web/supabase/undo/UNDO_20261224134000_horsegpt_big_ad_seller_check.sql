@@ -1,4 +1,4 @@
--- Undoes 20261224095000. Any member can put an ad live at any price again. No ad is changed.
+-- Undoes 20261224134000. Any member can put an ad live at any price again. No ad is changed.
 drop trigger if exists zz_guard_big_ad on horsegpt.listings;
 drop function if exists horsegpt.guard_big_ad();
 drop function if exists horsegpt.listing_is_big(bigint, text);

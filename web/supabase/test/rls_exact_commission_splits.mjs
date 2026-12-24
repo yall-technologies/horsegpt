@@ -1,4 +1,4 @@
-// Commission shares add up to the penny (migration 20261224091000), on a sale, a part refund and a full refund.
+// Commission shares add up to the penny (migration 20261224132000), on a sale, a part refund and a full refund.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_exact_commission_splits.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

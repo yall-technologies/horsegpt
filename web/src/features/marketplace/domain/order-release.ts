@@ -1,4 +1,4 @@
-// Where a paid sale stands, and what each side can do next. The database enforces it (migration 20261224094000); this only words it.
+// Where a paid sale stands, and what each side can do next. The database enforces it (migration 20261224133000); this only words it.
 export type SaleOrder = {
   id: string; seller_id: string; buyer_id: string; amount_cents: number; status: string;
   released_at: string | null; problem_at: string | null; problem_reason: string | null;

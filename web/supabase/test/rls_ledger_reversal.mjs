@@ -1,4 +1,4 @@
-// Undoing a settled marketplace sale (migration 20261224090000): once only, and everything the sale paid comes back.
+// Undoing a settled marketplace sale (migration 20261224131000): once only, and everything the sale paid comes back.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_ledger_reversal.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

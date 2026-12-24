@@ -1,5 +1,5 @@
 -- Before a member's bid counts there is a hold on their card; a bidder tied to the seller is flagged for staff; open sale pages hear
--- about a new price at once. Additive. Undo: supabase/undo/UNDO_20261224104000_horsegpt_auction_bid_guards.sql
+-- about a new price at once. Additive. Undo: supabase/undo/UNDO_20261224135000_horsegpt_auction_bid_guards.sql
 -- A hold is never a charge: nothing here takes money, and the server only talks to Stripe in test mode. Changes no sale, lot or bid.
 create table if not exists horsegpt.auction_card_holds (
   id uuid primary key default gen_random_uuid(),

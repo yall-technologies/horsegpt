@@ -1,4 +1,4 @@
--- Undo 20261224090000: puts the old function back. Entries made while it was live stay, because the ledger is never edited.
+-- Undo 20261224131000: puts the old function back. Entries made while it was live stay, because the ledger is never edited.
 -- The column goes only when no undo line uses it, so the link between an undo and its sale is never lost.
 create or replace function horsegpt.lane4_reverse_ledger(p_tx uuid, p_reason text)
 returns uuid language plpgsql volatile security definer set search_path = '' as $$

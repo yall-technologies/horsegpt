@@ -5,7 +5,7 @@
 --    and its table refused any split but 40/30/20/10 although the split is an Admin setting.
 -- The pool share and the split stay Admin settings (learn_affiliate_pool_bps, learn_affiliate_tier_bps) and keep their values.
 -- Changes no member data and no share already written.
--- Undo: web/supabase/undo/UNDO_20261224091000_horsegpt_exact_commission_splits.sql
+-- Undo: web/supabase/undo/UNDO_20261224132000_horsegpt_exact_commission_splits.sql
 
 -- One level's share: the running total through this level, less the running total before it. The levels always add up to the pool.
 create or replace function horsegpt.affiliate_tier_cents(p_pool_cents integer, p_before_bps integer, p_bps integer)
