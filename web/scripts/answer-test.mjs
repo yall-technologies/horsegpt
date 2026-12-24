@@ -47,6 +47,7 @@ async function ask(message) {
     headers: { "Content-Type": "application/json", Cookie: [...jar].map(([name, value]) => `${name}=${value}`).join("; ") },
     body: JSON.stringify({ message }),
   });
+  if (res.status === 401) throw new Error("The app refused this sign-in, so no answer can be scored"); // never 100 false fails
   const body = await res.json().catch(() => ({}));
   return { status: res.status, body };
 }
