@@ -1,6 +1,7 @@
 import "server-only";
 import type { supabaseService } from "@core/supabase/service";
 import { stripe } from "./stripe-request";
+import { saveDispute } from "./save-dispute";
 import { applyLearnSession } from "./apply-learn-session";
 import {
   invoiceSubscriptionId, invoiceSubscriptionMeta, learnRoute, periodEndIso, refundRows, type LearnSession,
@@ -112,6 +113,7 @@ async function disputeEvent(svc: Svc, event: Event): Promise<string | null> {
   const obj = event.data.object;
   const sale = await saleOf(str(obj.charge), str(obj.payment_intent));
   if (!sale) return null;
+  await saveDispute(svc, obj, sale.saleRef);
   if (event.type !== "charge.dispute.created") return "learn_ignored";
   const { data, error } = await svc.rpc("svc_learn_refund", { p_kind: "chargeback", p_ref: String(obj.id), p_payment_intent: sale.intent, p_sale_ref: sale.saleRef, p_amount: Number(obj.amount ?? 0) });
   if (error) throw new Error(`learn chargeback: ${error.message}`);

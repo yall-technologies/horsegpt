@@ -6,6 +6,7 @@ import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
 import { applyBarnInvoicePayment } from "./apply-barn-invoice-payment";
 import { invoiceExtras } from "./invoice-extras";
+import { saveDispute } from "./save-dispute";
 import { isBarnInvoiceSession, type PaidSession } from "@/lib/invoices";
 import { handleLearnEvent } from "./handle-learn-event";
 import { handleTicketEvent } from "./handle-ticket-event";
@@ -64,6 +65,7 @@ export async function stripeWebhookRoute(req: Request) {
       console.error("stripe.webhook apply", event.id, event.type, error.message);
       return NextResponse.json({ error: "not applied" }, { status: 500 });
     }
+    if (event.type.startsWith("charge.dispute.")) await saveDispute(svc, event.data.object, null);
     return NextResponse.json({ received: true, result: data });
   } catch (e) {
     console.error("stripe.webhook", claimed.id, e instanceof Error ? e.message : e);

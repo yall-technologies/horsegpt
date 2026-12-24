@@ -7,6 +7,9 @@ export {
   HANDLED_EVENTS, type CheckoutContext, type PaidPlan,
 } from "./domain/billing-rules";
 export * from "./domain/learn-pay";
+export {
+  disputeReason, disputeStatus, missingEvidence, packJson, stripeEvidence, type DisputePack, type DisputeRow,
+} from "./domain/dispute-pack";
 export { StripeError } from "./domain/stripe-error";
 export type { CheckoutSession } from "./domain/gift-checkout-session";
 export { PLAN_KEYS, type MyPlan, type PlanKey } from "./domain/my-plan";

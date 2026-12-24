@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { PageHeader } from "@core/ui";
 import { Section } from "./bits";
+import { DisputesSection } from "./disputes-section";
 import { listPlanLimits } from "../services/list-plan-limits";
 import { PlanLimitsForm } from "./plan-limits-form";
 
@@ -18,6 +19,7 @@ export async function PlanLimitsPage() {
           <div className="rounded-[12px] border border-line p-4"><PlanLimitsForm row={r} /></div>
         </Section>
       ))}
+      <DisputesSection />
     </>
   );
 }

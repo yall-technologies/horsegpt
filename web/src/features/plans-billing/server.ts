@@ -23,3 +23,5 @@ export { walletReverseRoute } from "./services/wallet-reverse-route";
 export { PlansPage } from "./components/plans-page";
 export { PayPage } from "./components/pay-page";
 export { WalletPage } from "./components/wallet-page";
+export { listDisputes } from "./services/list-disputes";
+export { getDisputePack } from "./services/get-dispute-pack";

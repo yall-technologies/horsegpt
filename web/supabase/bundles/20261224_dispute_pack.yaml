@@ -1,0 +1,9 @@
+# Evidence pack for a disputed card charge (SAAS-187). Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_dispute_pack
+branch: claude/fix-dispute-pack
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224201000_horsegpt_dispute_pack.sql
+    does: Adds four columns to refunds and three functions, and fills in the sale for disputes already on file. Moves no money and sends nothing.
+    undo: undo/UNDO_20261224201000_horsegpt_dispute_pack.sql
+undo_in_order: [20261224201000]

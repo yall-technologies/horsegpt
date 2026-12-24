@@ -4447,7 +4447,11 @@
    "reason",
    "requested_by",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "purchase_kind",
+   "purchase_id",
+   "charge_ref",
+   "respond_by"
   ],
   "registered_things": [
    "thing_uuid",
@@ -6734,6 +6738,18 @@
     "type": "text"
    }
   ],
+  "admin_dispute_pack": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "admin_dispute_settle": [
    {
     "args": [
@@ -6746,6 +6762,28 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_disputes": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "stripe_ref",
+     "amount_cents",
+     "currency",
+     "status",
+     "reason",
+     "respond_by",
+     "opened_at",
+     "purchase_kind",
+     "buyer_name"
+    ]
    }
   ],
   "admin_email_changes": [
@@ -21481,6 +21519,19 @@
     ],
     "required": [
      "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_dispute_save": [
+   {
+    "args": [
+     "p_dispute",
+     "p_sale_ref"
+    ],
+    "required": [
+     "p_dispute"
     ],
     "returns": "value",
     "type": "text"
