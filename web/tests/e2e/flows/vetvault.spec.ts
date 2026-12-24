@@ -32,6 +32,7 @@ test("VetVault's old address opens Care, where the same records are shown and sa
   const saved = (note: string) => page.getByRole("listitem").filter({ hasText: note }).filter({ visible: true }).first();
   await expect(saved(`Checkup ${tag}`)).toBeVisible();
   await expect(saved(`Coggins ${tag}`)).toContainText("Coggins test");
+  await page.goto("/areas/travel");
   await expect(saved(`Coggins ${tag}`)).toContainText("Negative");
   await expect(pageAlert(page)).toHaveCount(0);
 });
