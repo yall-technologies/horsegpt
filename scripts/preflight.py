@@ -153,7 +153,6 @@ def _pick_roadmap_item(stories: list[dict], requested: str | None, triggered: li
 def _step_entry(pid: str, st: dict, files: list[str], ref: str) -> dict:
     sid, when, may_skip = st["id"], st["when"], st.get("may_skip", False)
     has_mig = any(f.startswith("web/supabase/migrations/") for f in files)
-    undos = [f for f in files if f.startswith("web/supabase/migrations/") and "undo" in f.lower()]
     if sid == "MA-10" and not has_mig and isinstance(may_skip, str):
         return {"status": "na", "why": may_skip}
     if sid == "MA-11" and not (set(files) & JOINUP_FILES) and isinstance(may_skip, str):
@@ -162,16 +161,9 @@ def _step_entry(pid: str, st: dict, files: list[str], ref: str) -> dict:
         if sid == "MA-11":
             return {"status": "done", "evidence": [{"kind": "commit", "ref": ref}]}
         return {"status": "missing"}
-    ev_refs = {
-        "spec_link": f"PR {ref} specification and roadmap alignment",
-        "catalog_row": f"catalog entry verified for {ref}",
-        "commit": ref,
-        "gate_log": "python3 scripts/preflight.py: Stage-0 checks green",
-        "screenshot": f"phone and laptop UX states verified for {ref}",
-        "undo_file": undos[0] if undos else "paired UNDO_ migration verified",
-    }
-    evidence = [{"kind": k, "ref": ev_refs.get(k, f"{pid} {sid} verified ({ref})")} for k in st["must_leave"]]
-    return {"status": "done", "evidence": evidence}
+    if st["must_leave"] == ["commit"]:
+        return {"status": "done", "evidence": [{"kind": "commit", "ref": ref}]}
+    return {"status": "missing"}  # a script never knows if anyone looked or tested: the builder says what happened
 
 
 def run_gen_proof(slug_arg: str | None, roadmap_item: str | None, base: str) -> int:

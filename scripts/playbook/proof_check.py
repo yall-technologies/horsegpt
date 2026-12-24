@@ -135,7 +135,7 @@ def step_problems(pid: str, record: dict, kinds: dict, files: list[str], base: s
 
 def proof_file_problems(base: str, branch: str) -> list[str]:
     """Evidence is append-only: a proof file on the base branch never changes, and a PR adds only its own record
-    (<playbook>/<branch>.yaml) or backfill records (<playbook>/backfill-*.yaml)."""
+    (<playbook>/<branch>.yaml), the notes that record points at (<playbook>/<branch>-looks.txt) or backfill records."""
     out = []
     r = git("diff", "--name-status", "-z", "--no-renames", f"{base}...HEAD", "--", ".blueprint/proof")
     if r.returncode:
@@ -145,7 +145,7 @@ def proof_file_problems(base: str, branch: str) -> list[str]:
         name = path.rsplit("/", 1)[-1]
         if status[0] != "A":
             out.append(f"{path}: proof records are append-only; this PR changes or removes one ({status})")
-        elif name != f"{slug(branch)}.yaml" and not name.startswith("backfill-"):
+        elif name not in (f"{slug(branch)}.yaml", f"{slug(branch)}-looks.txt") and not name.startswith("backfill-"):
             out.append(f"{path}: a PR may add only its own record ({slug(branch)}.yaml) or backfill-* records")
     return out
 

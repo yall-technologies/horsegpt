@@ -8,13 +8,15 @@ concurrency:
 
 permissions:
   contents: read
+  actions: read
+  pull-requests: read
 jobs:
   gate:
     name: gate
     runs-on: ubuntu-latest
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17
+        image: mirror.gcr.io/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101  # the same image; public.ecr.aws refused it: "Data limit exceeded"
         env: { POSTGRES_PASSWORD: postgres }
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
@@ -46,29 +48,68 @@ jobs:
           command -v ruff
           ruff --version
           command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
-      - name: Apply migrations to a fresh database
+      # The checks below read their on/off rows here, so this branch's own database changes wait for the last step.
+      # A new check whose rows aren't on main yet fails: land its rows first.
+      - name: Apply main's migrations, where the checks read their rules
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          BASE: ${{ github.base_ref || 'main' }}
         run: |
-          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f web/supabase/test/auth_stub.sql
-          for f in web/supabase/migrations/*.sql; do
+          git fetch -q origin "$BASE" && git worktree add -q --detach "$RUNNER_TEMP/base" "origin/$BASE"
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$RUNNER_TEMP/base/web/supabase/test/auth_stub.sql"
+          for f in "$RUNNER_TEMP"/base/web/supabase/migrations/*.sql; do
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
           done
+      - name: All SaaS checks and steps answered with proof (first, so it shows before a database change goes live)
+        id: answers
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          HEAD: ${{ github.head_ref }}
+          BASE: ${{ github.base_ref || 'main' }}
+        run: |
+          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+          judge="$RUNNER_TEMP/base/scripts/playbook/saas_checks.py"  # main's copy judges, not this branch's
+          [ -f "$judge" ] || judge=scripts/playbook/saas_checks.py  # only until the check is on main
+          PLAYBOOK_ROOT="$PWD" python3 "$judge" --base "origin/$BASE" --branch "$HEAD"
+      - name: The ways past those checks stay closed
+        if: ${{ success() || steps.answers.outcome == 'failure' }}  # missing answers must not hide the checks below
+        run: |
+          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+          python3 scripts/playbook/saas_checks_test.py && python3 scripts/playbook/saas_bypass_test.py
       - name: No newer work is wiped out by an old copy
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: |
           python3 scripts/bloat_guard_test.py
           python3 scripts/bloat_guard.py --stale-base "origin/${{ github.base_ref || 'main' }}"
-      - name: Run the gate
+      - name: "Run the gate: code checks"
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          GATE_PART: code
+        run: bash scripts/gate.sh
+      - name: "Run the gate: three-way match"  # red until a database change is live, so the step above stands alone
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
+        env:
+          GATE_PART: match
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
           SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
         run: bash scripts/gate.sh
       - name: 15-Department SaaS Audit Gate & AI Golden Eval
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
         run: |
           python3 scripts/saas_dept_gate.py --base "origin/${{ github.base_ref || 'main' }}"
           python3 scripts/ai_golden_eval.py
+      - name: This branch's own migrations apply to a fresh database (last, so they can't switch a check off)
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/branch
+        run: |
+          psql postgresql://postgres:postgres@localhost:5432/postgres -v ON_ERROR_STOP=1 -c 'create database branch'
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f web/supabase/test/auth_stub.sql
+          for f in web/supabase/migrations/*.sql; do
+            psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
+          done
