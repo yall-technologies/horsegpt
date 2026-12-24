@@ -59,18 +59,26 @@ steps:
     - kind: test_log
       ref: 982 unit tests passed, 0 failed; lint, boundaries, contract check and build clean
     - kind: test_log
-      ref: 'GitHub click-throughs: phone 260 passed first time and 2 on a second try (feed board tick, mute a member); laptop 262 passed first time and 1 on a second try (stall card). None of the three is on a page this change edits'
+      ref: 'GitHub click-throughs: phone 260 passed first time and 2 on a second try (feed board tick, mute a member); laptop 262 passed first time and 1 on a second try (stall card). All three pages use the shared page header this change edits by one width limit. The reviewer tested them on main''s code too and found no way the edit could cause it'
     - kind: ci_run
       ref: https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663807037
     - kind: ci_run
       ref: https://github.com/yall-technologies/horsegpt/actions/runs/51652758878/job/159663806990
   MA-12:
-    status: missing
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      by: session_01VXTDa1CkNVhj6E5tjq9x94
+      ref: message from the reviewer's session to the builder
+      verdict: VERIFIED for commit 94dc17460f4ff9d814e976bf023d9ed7198af09f
+      signs:
+      - web/tests/e2e/studio-proof.spec.ts
   MA-13:
     status: missing
 saas_commit: 94dc17460f4ff9d814e976bf023d9ed7198af09f
 saas_people:
   built_by: session_01VXTDZxtuWbfurDkv6QMkuC
+  reviewed_by: session_01VXTDa1CkNVhj6E5tjq9x94
 # Any check with no line here still waits for its GitHub job to pass on this code.
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
@@ -299,5 +307,5 @@ saas_checks:
   STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
-  STEP-13: {"status": "fail", "why": "Nobody outside has reviewed this code yet"}
-  STEP-15: {"status": "fail", "why": "Kinnon asked to be asked again before this goes live, and that card waits for the reviewer"}
+  STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-live-numbers-address-looks.txt"}
+  STEP-15: {"status": "fail", "why": "Kinnon asked to be asked again before this goes live, and has not answered that yet"}
