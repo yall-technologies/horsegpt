@@ -8,6 +8,7 @@ import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
+import { GuideLink } from "@features/admin-support/server";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { TrustChip } from "@features/uploads-documents";
@@ -35,6 +36,7 @@ export default async function ProducerPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Producer"
         sub={<>Run your events: entries, draw, scoring, payouts and the office book. Claim past events, publish official results and answer disputes. Results you publish show as <TrustChip level={2} className="align-[1px]" />.</>}
         action={<ButtonLink href="/producer/events/new" variant="primary" icon="plus">Create an event</ButtonLink>} />
+      <GuideLink screen="/producer" />
 
       <OrgSection app={app} org={org} season={season.rows} year={year} />
 

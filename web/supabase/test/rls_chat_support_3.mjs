@@ -161,7 +161,8 @@ await check("help articles: members read and search published only; admins write
   await as("authenticated", a);
   const hits = (await db.query(`select slug, screen_path from horsegpt.help_search('how do I cancel my plan')`)).rows;
   expect(hits.length === 1 && hits[0].slug === "cancel-plan" && hits[0].screen_path === "/me/plan", "search wrong " + JSON.stringify(hits));
-  expect((await db.query(`select * from horsegpt.help_articles`)).rowCount === 1, "member sees a draft");
+  const seen = (await db.query(`select slug, published from horsegpt.help_articles`)).rows;
+  expect(seen.some((r) => r.slug === "cancel-plan") && seen.every((r) => r.published && r.slug !== "draft-one"), "member sees a draft");
   await mustFail(`insert into horsegpt.help_articles (slug, title, body) values ('x-y','X','Y')`, [], /row-level security/);
   expect((await db.query(`update horsegpt.help_articles set title = 'Hacked'`)).rowCount === 0, "member edited");
   await as("authenticated", boss);

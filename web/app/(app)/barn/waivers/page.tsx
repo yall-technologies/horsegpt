@@ -4,6 +4,7 @@ import Link from "next/link";
 import { BarnTabs } from "@/components/barn/barn-tabs";
 import { Badge } from "@core/ui/badge";
 import { EmptyState } from "@core/ui/empty-state";
+import { GuideLink } from "@features/admin-support/server";
 import { PageHeader } from "@core/ui/page-header";
 import { myBarns } from "@/lib/data/barn-team";
 import { pageForms, pageSignatures } from "@/lib/data/waivers";
@@ -21,6 +22,7 @@ export default async function BarnWaivers() {
   return (
     <>
       <PageHeader title="Waivers and contracts" sub="Write a waiver or agreement once, send the link, and riders or owners sign it on their phone. Each signature keeps the exact text signed." />
+      <GuideLink screen="/barn/waivers" />
       <BarnTabs current="waivers" />
       {!barn && <EmptyState title="No barn you run" body="Waivers are made by a barn's owner or its admins." action={{ label: "Barn care", href: "/barn" }} />}
       {barn && (

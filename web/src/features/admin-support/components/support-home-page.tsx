@@ -12,6 +12,7 @@ export async function SupportHome() {
   const openReports = reports.rows.filter((r) => r.status === "open").length;
   const places: { href: string; icon: IconName; title: string; body: string }[] = [
     { href: "/help", icon: "help", title: "Help articles", body: "How invites, horses, uploads, plans and safety work." },
+    { href: "/support/guides", icon: "book", title: "Guides", body: "Step by step for event producers, barn managers and inviting people." },
     { href: "/safety", icon: "shield", title: "Reports and blocks", body: openReports ? `${openReports} of your reports waiting for review.` : "See what happened to your reports, and who you blocked." },
     { href: "/support/data", icon: "lock", title: "Your data", body: "Download your data, fix something, or delete your account." },
   ];
@@ -19,7 +20,7 @@ export async function SupportHome() {
     <>
       <PageHeader title="Help and support" sub="Ask us anything. A person reads every message and answers within 2 business days."
         action={<ButtonLink href="/support/new" variant="primary" icon="chat">Contact support</ButtonLink>} />
-      <div className="mb-8 grid gap-3 md:grid-cols-3">
+      <div className="mb-8 grid gap-3 md:grid-cols-2">
         {places.map((p) => (
           <Link key={p.href} href={p.href} className="group grid content-start gap-1 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:bg-side hover:text-ink">
             <span className="flex items-center gap-2 text-[17px] font-semibold"><Icon name={p.icon} className="text-teal" />{p.title}<Icon name="chevronRight" className="ml-auto text-muted" /></span>

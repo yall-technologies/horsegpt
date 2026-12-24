@@ -7,6 +7,7 @@ import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { ButtonLink } from "@core/ui/button";
 import { ErrorState } from "@core/ui/error-state";
+import { GuideLink } from "@features/admin-support/server";
 import { PageHeader } from "@core/ui/page-header";
 import { TIMES } from "@/lib/barn-shared";
 import { dayTitle, todayIn } from "@/lib/care-dates";
@@ -51,6 +52,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       <TzCookie current={tz} />
       <PageHeader title={head} sub={mode === "plans" ? "What each horse gets at each feeding." : mode === "switch" ? "Move a horse to a new feed in small steps." : `${dayTitle(today)}. Tick each horse when it's fed.`}
         action={mode !== "board" ? <ButtonLink href="/barn/feed">Back to the board</ButtonLink> : <div className="flex flex-wrap gap-2"><ButtonLink href="/barn/feed?view=plans">Feed plans</ButtonLink><ButtonLink href="/tools/ration">Ration calculator</ButtonLink></div>} />
+      <GuideLink screen="/barn/feed" />
       <BarnTabs current="feed" />
       {missing ? <NotSwitchedOn what="The feed board" />
         : (board.state === "error" || plans.state === "error") && mode !== "switch" ? <ErrorState title="The feed board didn't load." body="It may be a weak signal. Reload the page to try again." />

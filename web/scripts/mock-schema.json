@@ -7291,6 +7291,34 @@
     "type": "void"
    }
   ],
+  "admin_save_guide": [
+   {
+    "args": [
+     "p_id",
+     "p_slug",
+     "p_title",
+     "p_body",
+     "p_area",
+     "p_screen",
+     "p_sort",
+     "p_published",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_slug",
+     "p_title",
+     "p_body",
+     "p_area",
+     "p_screen",
+     "p_sort",
+     "p_published",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "admin_set_ai_account_key": [
    {
     "args": [

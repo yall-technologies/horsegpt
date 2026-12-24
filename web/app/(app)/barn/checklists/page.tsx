@@ -6,6 +6,7 @@ import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { ButtonLink } from "@core/ui/button";
 import { ErrorState } from "@core/ui/error-state";
+import { GuideLink } from "@features/admin-support/server";
 import { PageHeader } from "@core/ui/page-header";
 import { dayTitle, todayIn } from "@/lib/care-dates";
 import { me } from "@/lib/data/barn-team";
@@ -28,6 +29,7 @@ export default async function ChecklistsPage({ searchParams }: { searchParams: P
       <TzCookie current={tz} />
       <PageHeader title={history ? "Who did what" : "Daily checklists"} sub={history ? "Every tick from the last 14 days." : `${dayTitle(today)}. Tick things off as you do them; it saves right away.`}
         action={history ? <ButtonLink href="/barn/checklists">Back to today</ButtonLink> : <ButtonLink href="/barn/checklists?view=history">Who did what</ButtonLink>} />
+      <GuideLink screen="/barn/checklists" />
       <BarnTabs current="checklists" />
       {o.state === "missing" ? <NotSwitchedOn what="Daily checklists" />
         : o.state === "error" && o.lists.length === 0 ? <ErrorState title="Your checklists didn't load." body="It may be a weak signal. Reload the page to try again." />

@@ -8,6 +8,7 @@ import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
+import { GuideLink } from "@features/admin-support/server";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate, monthTitle, todayIn } from "@/lib/care-dates";
 import { barnTeam, myBarns } from "@/lib/data/barn-team";
@@ -39,6 +40,7 @@ export default async function BarnBilling() {
     <>
       <TzCookie current={tz} />
       <PageHeader title="Barn billing" sub="Make the monthly invoices from board plans and billable expenses, send them, and get paid online or by cash or check." />
+      <GuideLink screen="/barn/billing" />
       <BarnTabs current="billing" />
       <Card tone="cream" className="mb-6">
         <p className="font-semibold">Online payments are in test mode.</p>
