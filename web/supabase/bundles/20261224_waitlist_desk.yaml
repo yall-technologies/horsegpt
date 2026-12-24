@@ -1,0 +1,10 @@
+# The waitlist can be used: one place per person, real contacts only, and an admin screen that reads it.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_waitlist_desk
+branch: claude/fix-waitlist
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224198000_horsegpt_waitlist_desk.sql
+    does: Adds two admin functions and replaces the one that saves a waitlist entry. Changes no saved row.
+    undo: undo/UNDO_20261224198000_horsegpt_waitlist_desk.sql
+undo_in_order: [20261224198000]

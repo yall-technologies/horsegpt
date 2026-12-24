@@ -7641,6 +7641,40 @@
     ]
    }
   ],
+  "admin_waitlist": [
+   {
+    "args": [
+     "p_status",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "contact",
+     "status",
+     "created_at",
+     "total"
+    ]
+   }
+  ],
+  "admin_waitlist_set": [
+   {
+    "args": [
+     "p_id",
+     "p_status",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_status",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_wiki_queue": [
    {
     "args": [

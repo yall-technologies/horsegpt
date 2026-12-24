@@ -16,6 +16,7 @@ export default async function Home() {
         </p>
         <div className="flex flex-wrap gap-3">
           <Link href="/sign-in" className="btn btn-primary">Sign in</Link>
+          <Link href="/invite-only" className="btn btn-secondary">Join the waitlist</Link>
         </div>
       </section>
       <section className="panel p-5 grid gap-2">

@@ -53,6 +53,7 @@ export async function SignInPage({ searchParams }: { searchParams: Promise<{ nex
           </p>
         </>
       )}
+      <p><Link href="/invite-only" className="inline-flex min-h-12 items-center font-semibold">No invite yet? Join the waitlist</Link></p>
     </PublicPage>
   );
 }

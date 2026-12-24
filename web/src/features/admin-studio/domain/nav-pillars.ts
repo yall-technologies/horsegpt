@@ -80,6 +80,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
       { href: "/admin/claims", label: "Page Claims", keywords: "ownership verification" },
       { href: "/admin/support", label: "Support Inbox", keywords: "tickets helpdesk" },
       { href: "/admin/support-replies", label: "Support Replies", keywords: "macros templates" },
+      { href: "/admin/waitlist", label: "Waitlist", keywords: "seat invite signup" },
       { href: "/admin/data-requests", label: "Data Requests", keywords: "gdpr ccpa export delete" },
       { href: "/admin/visibility", label: "Visibility", keywords: "privacy public hidden" },
       { href: "/admin/view-as", label: "View-As", keywords: "impersonate preview member" },

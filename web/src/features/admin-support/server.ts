@@ -19,6 +19,7 @@ export { AnswerTestRun } from "./components/admin-answer-test-run-page";
 export { AuditLog } from "./components/admin-audit-page";
 export { AdminBusiness } from "./components/admin-business-page";
 export { AdminClaims } from "./components/admin-claims-page";
+export { AdminWaitlist, waitlistMetadata } from "./components/admin-waitlist-page";
 export { AdminDataRequests } from "./components/admin-data-requests-page";
 export { AdminListingPage } from "./components/admin-directory-listing-page";
 export { AdminDirectory } from "./components/admin-directory-page";
