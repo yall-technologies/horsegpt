@@ -1,4 +1,4 @@
--- Undo 20261224093000: puts the old counter back, and takes out both limits and their settings. Undo the code with it.
+-- Undo 20261224151000: puts the old counter back, and takes out both limits and their settings. Undo the code with it.
 CREATE OR REPLACE FUNCTION horsegpt_lockbox.rate_ok(p_bucket text, p_key text, p_max integer, p_window interval)
  RETURNS boolean
  LANGUAGE plpgsql

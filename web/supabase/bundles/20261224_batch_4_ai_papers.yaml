@@ -4,13 +4,13 @@ bundle: 20261224_batch_4_ai_papers
 branch: claude/batch-4-ai-papers
 after_live_entry: "20261223084000"
 apply_in_order:
-  - file: migrations/20261224093000_horsegpt_ai_reader_limits.sql
+  - file: migrations/20261224151000_horsegpt_ai_reader_limits.sql
     does: Adds two Admin settings and the functions that hold them, and makes the shared try counter count one caller at a time. Changes no member data.
-    undo: undo/UNDO_20261224093000_horsegpt_ai_reader_limits.sql
-  - file: migrations/20261224111000_horsegpt_paper_lines.sql
+    undo: undo/UNDO_20261224151000_horsegpt_ai_reader_limits.sql
+  - file: migrations/20261224152000_horsegpt_paper_lines.sql
     does: Adds two functions. Changes no saved row.
-    undo: undo/UNDO_20261224111000_horsegpt_paper_lines.sql
-  - file: migrations/20261224112000_horsegpt_ai_memory_setting.sql
+    undo: undo/UNDO_20261224152000_horsegpt_paper_lines.sql
+  - file: migrations/20261224153000_horsegpt_ai_memory_setting.sql
     does: Adds one setting. Changes no saved row.
-    undo: undo/UNDO_20261224112000_horsegpt_ai_memory_setting.sql
-undo_in_order: [20261224112000, 20261224111000, 20261224093000]
+    undo: undo/UNDO_20261224153000_horsegpt_ai_memory_setting.sql
+undo_in_order: [20261224153000, 20261224152000, 20261224151000]

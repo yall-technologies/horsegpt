@@ -1,5 +1,5 @@
 -- A member checks the lines read from a paper and saves them to one of their horses, all at once or not at all.
--- The reader has stored these lines since 20261223083000; nothing could save them. Additive. Undo: supabase/undo/UNDO_20261224111000_horsegpt_paper_lines.sql
+-- The reader has stored these lines since 20261223083000; nothing could save them. Additive. Undo: supabase/undo/UNDO_20261224152000_horsegpt_paper_lines.sql
 
 -- Which lines can be kept on a horse. Owners, riders, results and earnings change from paper to paper, so they are not one fact about the horse.
 create or replace function horsegpt.paper_line_is_horse_fact(p_grp text, p_field text)

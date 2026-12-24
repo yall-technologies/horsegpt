@@ -1,5 +1,5 @@
 -- How much of what a member asked the AI to keep in mind goes along with each question. An Admin setting, so nothing is fixed in code.
--- The notes themselves and their functions are live since the first chat build. Additive. Undo: supabase/undo/UNDO_20261224112000_horsegpt_ai_memory_setting.sql
+-- The notes themselves and their functions are live since the first chat build. Additive. Undo: supabase/undo/UNDO_20261224153000_horsegpt_ai_memory_setting.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('ai_memory_max_chars', '4000'::jsonb, false, false, 'How many letters of a member''s own notes the AI reads with each question, newest first. 0 stops the AI from reading them.', 'integer', 0, 50000, null, false, 'Member notes the AI reads', 'AI', 'letters')
 on conflict (key) do nothing;

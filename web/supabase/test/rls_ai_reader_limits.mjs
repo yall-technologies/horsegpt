@@ -1,4 +1,4 @@
-// Daily limits on the AI readers outside chat and on the public waitlist form (migration 20261224093000).
+// Daily limits on the AI readers outside chat and on the public waitlist form (migration 20261224151000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_ai_reader_limits.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

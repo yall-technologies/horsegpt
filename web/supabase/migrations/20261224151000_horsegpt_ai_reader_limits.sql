@@ -1,7 +1,7 @@
 -- The AI readers outside chat (ad writer, Coggins reader, event flyer reader) and the public waitlist form get a daily limit.
 -- They had none, so one person could run the AI or fill the waitlist without end. Both numbers are Admin settings.
 -- The shared try counter also counts one caller at a time now, so tries sent at the same instant can't all get in.
--- Undo: web/supabase/undo/UNDO_20261224093000_horsegpt_ai_reader_limits.sql
+-- Undo: web/supabase/undo/UNDO_20261224151000_horsegpt_ai_reader_limits.sql
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, nullable, label, category, unit) values
   ('ai_reader_daily_limit', '40'::jsonb, false, true, 'Times a day one member can use the ad writer, the Coggins reader and the flyer reader, all together.', 'integer', 1, 500, false, 'AI readers daily uses', 'AI', 'uses'),
