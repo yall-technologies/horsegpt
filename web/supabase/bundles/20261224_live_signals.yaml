@@ -1,0 +1,10 @@
+# Speed, traffic, errors and database load on the Live numbers page. Run it before or together with the code of this branch.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_live_signals
+branch: claude/fix-live-signals
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224183000_horsegpt_live_signals.sql
+    does: Adds one table of counts, two settings, three limits and four functions. Changes no saved row.
+    undo: undo/UNDO_20261224183000_horsegpt_live_signals.sql
+undo_in_order: [20261224183000]

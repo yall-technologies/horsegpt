@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { requireAdmin } from "@features/admin-support/server";
+import { LiveSignals, requireAdmin } from "@features/admin-support/server";
 import { RealTimeCommandCenter } from "@/components/admin/RealTimeCommandCenter";
 
 export const dynamic = "force-dynamic";
@@ -10,5 +10,10 @@ export const metadata: Metadata = {
 
 export default async function AdminCommandCenterPage() {
   await requireAdmin();
-  return <RealTimeCommandCenter />;
+  return (
+    <>
+      <RealTimeCommandCenter />
+      <LiveSignals />
+    </>
+  );
 }

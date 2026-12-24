@@ -7,6 +7,8 @@ export const SETTINGS = {
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },
+  signals_sample_percent: { table: S, kind: "integer", owner: "admin-support", min: 0, max: 100 },
+  signals_sends_per_hour: { table: S, kind: "integer", owner: "admin-support", min: 0, max: 1000 },
   site_banner: { table: S, kind: "text", owner: "app-shell", maxLength: 280 },
   brand_draft: { table: S, kind: "json", owner: "admin-support" },
   brand: { table: S, kind: "json", owner: "admin-support" },
