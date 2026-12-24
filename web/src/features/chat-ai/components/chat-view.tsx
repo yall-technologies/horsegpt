@@ -224,7 +224,7 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
                 ? <UploadSession key={m.upload.key} files={m.upload.files} note={m.upload.note} onReady={onReady} onState={onReviewState} saveRef={saveRef} />
                 : m.role === "user"
                 ? <UserBubble key={i} text={m.content} />
-                : <Answer key={i} msg={m} last={i === lastAssistant && !busy}
+                : <Answer key={i} msg={m} chat={convId} last={i === lastAssistant && !busy}
                     onAsk={send} onRetry={i === lastAssistant ? () => { const q = [...messages.slice(0, i)].reverse().find((x) => x.role === "user" && !x.upload); if (q) send(q.content); } : undefined} />)}
               {live && <LiveAnswer live={live} />}
             </ol>
