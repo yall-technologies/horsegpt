@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { answer } from "@core/ai";
+import { aiReaderStop } from "@core/policy/ai-reader-gate";
 import { getMe } from "@core/supabase/server";
 import {
   addAlert, addReview, contactSeller, getMyListing, removeAlert, replyToReview, saveListing, setLeadStatus, setListingStatus, setSaved,
@@ -132,9 +133,13 @@ export async function writeAdAction(facts: AdFacts): Promise<{ ok: boolean; text
   if (!isKind(facts.kind)) return { ok: false, text: "", note: "Pick what you're listing first." };
   if (!facts.title?.trim()) return { ok: false, text: "", note: "Type a title first, like the horse's name." };
   const f: AdFacts = { ...facts, title: facts.title.slice(0, 120), notes: facts.notes?.slice(0, 1500) };
+  const me = await getMe();
+  if (!me) return { ok: false, text: "", note: "Sign in again to write an ad." };
+  const stop = await aiReaderStop();
+  if (stop) return { ok: true, text: draftAd(f), note: `${stop} Here's a plain first draft from your facts. Read it and add what makes this one special.` };
   try {
     const r = await Promise.race([
-      answer({ system: AD_SYSTEM, messages: [{ role: "user", content: `Write the ad from these facts.\n${adPrompt(f)}` }], tools: {} }),
+      answer({ system: AD_SYSTEM, messages: [{ role: "user", content: `Write the ad from these facts.\n${adPrompt(f)}` }], tools: {}, usage: { userId: me.userId } }),
       new Promise<never>((_, no) => setTimeout(() => no(new Error("slow")), 25_000)),
     ]);
     const text = cleanAd(r.text ?? "");

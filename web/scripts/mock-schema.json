@@ -7814,6 +7814,14 @@
     ]
    }
   ],
+  "ai_reader_use": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "ai_results_search": [
    {
     "args": [
@@ -22660,6 +22668,18 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "waitlist_try": [
+   {
+    "args": [
+     "p_visitor"
+    ],
+    "required": [
+     "p_visitor"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "waiver_form_save": [
