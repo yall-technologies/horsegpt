@@ -24,8 +24,8 @@ steps:
     status: done
     evidence:
     - kind: test_log
-      ref: 'Local copy: apply, undo, re-apply of both files. rls_ai_pool 10 of 10, rls_records_nodes 12 of 12, rls_short_links_and_tags
-        4 of 4'
+      ref: 'Postgres 17 copy, Dec 24: apply, undo, re-apply of both files, 0 differences. rls_ai_pool 11 of 11, rls_records_nodes 13 of 13,
+        rls_short_links_and_tags 4 of 4'
   DB-4:
     status: done
     evidence:

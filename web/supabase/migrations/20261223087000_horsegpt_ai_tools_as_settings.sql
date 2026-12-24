@@ -91,4 +91,33 @@ on conflict (key) do nothing;
 
 create index if not exists known_facts_subject_trgm on horsegpt.known_facts using gin (subject_ref extensions.gin_trgm_ops) where (status <> 'retired');
 
+-- The question limits were read before a question was logged, so questions sent together were each counted as the first.
+CREATE OR REPLACE FUNCTION horsegpt.chat_add_message(p_conversation uuid, p_role text, p_content text, p_citations jsonb DEFAULT '[]'::jsonb, p_actions jsonb DEFAULT '[]'::jsonb, p_model text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_link uuid := horsegpt_lockbox.my_link(); v_id uuid; v_acc text;
+begin
+  if v_link is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  v_acc := horsegpt_lockbox.conv_access(p_conversation);
+  if v_acc is null then raise exception 'Chat not found' using errcode = '42501'; end if;
+  if v_acc = 'viewer' then raise exception 'HG_VIEW_ONLY: you can read this project but not add to it' using errcode = '42501'; end if;
+  if p_role = 'user' then
+    -- One member's questions are counted one at a time, so the limits hold when several arrive together.
+    perform pg_advisory_xact_lock(hashtextextended('chat_question:' || v_link::text, 0));
+    if horsegpt.chat_quota() <> 'ok' then
+      raise exception 'HG_CHAT_LIMIT: too many questions; wait and try again' using errcode = '54000';
+    end if;
+    insert into horsegpt_lockbox.question_log (link_id) values (v_link);
+  end if;
+  insert into horsegpt_lockbox.messages (conversation_id, link_id, role, content, citations, actions, model)
+  values (p_conversation, v_link, p_role, p_content, coalesce(p_citations, '[]'::jsonb),
+          coalesce(p_actions, '[]'::jsonb), p_model)
+  returning id into v_id;
+  update horsegpt_lockbox.conversations set updated_at = now() where id = p_conversation;
+  return v_id;
+end $function$;
+
 notify pgrst, 'reload schema';

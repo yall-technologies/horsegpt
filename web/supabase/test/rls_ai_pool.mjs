@@ -237,6 +237,31 @@ await check("AI tools: an admin changes what loads a tool and it is logged; memb
   expect((await n(`select count(*)::int n from horsegpt.audit_log where actor = $1 and action = 'ai.tool'`, [boss])) === 1, "change not logged once");
 });
 
+// Needs several real connections at once, so this one saves its member and removes it after.
+await check("questions sent at the same instant can't get past the daily limit", async () => {
+  await db.query("rollback");
+  const id = await member();
+  const line = async () => {
+    const c = new pg.Client({ connectionString: url });
+    await c.connect();
+    await c.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ sub: id, role: "authenticated" })]);
+    await c.query("set role authenticated");
+    return c;
+  };
+  const lines = await Promise.all(Array.from({ length: 10 }, line));
+  try {
+    const { rows: [chat] } = await lines[0].query("select horsegpt.chat_new('Sample') id");
+    const cap = await n("select horsegpt.plan_daily_cap('free')::int n");
+    const sent = await Promise.allSettled(lines.map((c) => c.query("select horsegpt.chat_add_message($1, 'user', 'Sample question')", [chat.id])));
+    const saved = sent.filter((r) => r.status === "fulfilled").length;
+    expect(cap < lines.length && saved === cap, `${saved} saved, the limit is ${cap}`);
+    expect(sent.every((r) => r.status === "fulfilled" || /HG_CHAT_LIMIT/.test(r.reason.message)), "refused for another reason");
+  } finally {
+    await Promise.all(lines.map((c) => c.end()));
+    await db.query("delete from auth.users where id = $1", [id]);
+  }
+});
+
 await db.end();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) process.exit(1);

@@ -1,4 +1,4 @@
-import { quotaBlock } from "../domain/chat-limit";
+import { quotaBlock, saveBlock } from "../domain/chat-limit";
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import type { ModelMessage, ToolSet } from "@core/ai/sdk-types";
@@ -126,7 +126,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   if (histErr || (parsed.data.conversationId && (history ?? []).length === 0))
     return NextResponse.json({ error: "Chat not found." }, { status: 404 });
   const { error: saveErr } = await rpc("chat_add_message", { p_conversation: conversationId, p_role: "user", p_content: message });
-  if (saveErr) return NextResponse.json({ error: "Could not save your message. Try again." }, { status: 500 });
+  if (saveErr) { const block = saveBlock(saveErr.message); return NextResponse.json({ error: block.error }, { status: block.status }); }
 
   after(() => recordSafety(check.events, { userId: me.userId, conversationId, startedAt: t0 }));
   if (check.reply) {
