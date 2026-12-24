@@ -19,6 +19,7 @@ from scratch import (
     UNDO_PAGES,
     UNDO_SHARED,
     UNDO_SHARED_READ,
+    UNDO_TIMES,
     apply,
     build,
     call,
@@ -224,6 +225,7 @@ class NamesTest(unittest.TestCase):
     def test_undo_puts_everything_back(self):
         people = sql(PEOPLE)
         for undo in (
+            UNDO_TIMES,
             UNDO_LEFT,
             UNDO_ASK,
             UNDO_SHARED_READ,

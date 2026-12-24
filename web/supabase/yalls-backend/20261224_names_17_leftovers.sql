@@ -67,7 +67,7 @@ begin
     ['horsegpt_read.names_no_horse(text)', 'length(p_key) > 16', 'length(p_key) > 40'],
     [res, eq_old, eq_new], [ev, eq_old, eq_new],
     [res, 'r.rider_name, r.rider_key, r.sire', 'r.rider_name, case when not horsegpt_read.names_no_person(r.rider_name) then r.rider_key end, r.sire'],
-    [ev, 'r.rider_name, r.rider_key, r.time_sec', 'r.rider_name, case when not horsegpt_read.names_no_person(r.rider_name) then r.rider_key end, r.time_sec'],
+    [ev, 'end, r.rider_name, r.rider_key,', 'end, r.rider_name, case when not horsegpt_read.names_no_person(r.rider_name) then r.rider_key end,'],
     ['public.horsegpt_entity_person(text,text)', 'where m.slug = horsegpt_read.names_main(p_slug)', 'where m.slug = horsegpt_read.names_main(p_slug) and not ' || hid || 'm.slug = any (np.slugs))'],
     ['public.horsegpt_entity_horse_people(text,text)', 'where true group by', 'where not ' || hid || 'p.slug = any (np.slugs)) group by'],
     [sea, 'where true %s %s order by 2 desc', 'where not ' || hid || 'np.name_norm = p.name_norm and p.slug = any (np.slugs)) %s %s order by 2 desc'],
