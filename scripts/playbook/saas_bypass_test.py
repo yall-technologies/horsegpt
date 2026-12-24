@@ -163,7 +163,7 @@ class RuleRows(Harness):
                     "update horsegpt.system_settings set value = '1' where key ~ 'days';",
                     'delete /* old */ from "horsegpt"."feature_flags";',
                     "select '--'; update horsegpt.feature_flags set enabled = false;",
-                    "insert into horsegpt.feature_flags values (chr(103)) on conflict (key) do update set enabled = 'f';",
+                    "insert into horsegpt.feature_flags values (1) on conflict (key) do update set enabled = 'f';",
                     "select horsegpt.admin_set_setting('rule_no_md', 'off');",
                     "create trigger t before insert on horsegpt.system_settings execute function f();",
                     "create or replace function horsegpt.starter_switch_on(p_key text) returns boolean as $$ $$;"):
