@@ -23,10 +23,10 @@ test.describe("Wave 3: published results", () => {
     await expect(page).toHaveURL(/\/results\/find$/);
     await checkA11y(page, "find (empty)");
     await page.getByLabel("Horse or rider name").fill("sample q");
-    await expect(page.getByRole("link", { name: /SAMPLE QUICK DASH/ })).toBeVisible();
-    await expect(page.getByText("217 results")).toBeVisible();
+    const hit = page.getByRole("link", { name: /SAMPLE QUICK DASH.*Barrel racing.*217 results/ }); // the horse's own page is listed above it
+    await expect(hit).toBeVisible();
     await checkA11y(page, "find (hits)");
-    await page.getByRole("link", { name: /SAMPLE QUICK DASH/ }).click();
+    await hit.click();
 
     await expect(page.getByRole("heading", { level: 1, name: "SAMPLE QUICK DASH" })).toBeVisible();
     await expect(page.getByText("Money counted", { exact: true })).toBeVisible();

@@ -15,6 +15,9 @@ export const historyHref = (kind: "horse" | "rider", src: string, ref: string, n
   `/results/${kind}/${src}/${encodeURIComponent(ref)}${name ? `?n=${encodeURIComponent(name.slice(0, 120))}` : ""}`;
 export const eventHref = (src: string, ref: string) => `/results/event/${src}/${encodeURIComponent(ref)}`;
 
+// Every event we hold for one producer, venue or town ("Town, ST").
+export const atHref = (what: "producer" | "venue" | "town", name: string) => `/results/events/${what}/${encodeURIComponent(name)}`;
+
 // Route params can arrive still encoded; decode once, safely.
 export function param(raw: string): string {
   try { return decodeURIComponent(raw); } catch { return raw; }

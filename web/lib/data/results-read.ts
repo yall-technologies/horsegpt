@@ -45,7 +45,7 @@ export type Payout = {
 
 const num = (v: unknown) => (v == null || v === "" ? null : Number(v));
 
-async function call<T>(fn: string, args: Record<string, string | number | null>, fix?: (r: T) => T): Promise<Loaded<T[]>> {
+export async function call<T>(fn: string, args: Record<string, string | number | null>, fix?: (r: T) => T): Promise<Loaded<T[]>> {
   try {
     const rows = await rpc<T[]>(fn, args);
     return { ok: true, data: fix ? rows.map(fix) : rows };
@@ -55,7 +55,7 @@ async function call<T>(fn: string, args: Record<string, string | number | null>,
   }
 }
 
-const fixMoney = <T extends { money?: number | null; results?: number | null }>(r: T): T => ({ ...r, money: num(r.money), results: num(r.results) } as T);
+export const fixMoney = <T extends { money?: number | null; results?: number | null }>(r: T): T => ({ ...r, money: num(r.money), results: num(r.results) } as T);
 const fixLine = (r: ResultLine): ResultLine => ({ ...r, money: num(r.money), time_sec: num(r.time_sec), score: num(r.score) });
 const fixPlacing = (r: Placing): Placing => ({ ...r, money: num(r.money), time_sec: num(r.time_sec), score: num(r.score) });
 
@@ -63,8 +63,8 @@ export const isSrc = (s: string | undefined): s is Src => s === "equine" || s ==
 export const isKind = (s: string | undefined): s is Kind => s === "horse" || s === "rider";
 
 export const findResults = (q: string) => call<FindHit>("horsegpt_results_find", { p_q: q.slice(0, 80) }, fixMoney);
-export const resultsFor = (kind: Kind, src: Src, ref: string, limit = 300) =>
-  call<ResultLine>("horsegpt_results_for", { p_kind: kind, p_src: src, p_ref: ref.slice(0, 120), p_limit: limit }, fixLine);
+export const resultsFor = (kind: Kind, src: Src, ref: string, limit = 300, offset = 0) =>
+  call<ResultLine>("horsegpt_results_for", { p_kind: kind, p_src: src, p_ref: ref.slice(0, 120), p_limit: limit, ...(offset > 0 ? { p_offset: offset } : {}) }, fixLine);
 export const findEvents = (o: { q?: string; discipline?: string | null; year?: number | null; state?: string | null; limit?: number }) =>
   call<EventHit>("horsegpt_events_find", {
     p_q: (o.q ?? "").slice(0, 80), p_discipline: o.discipline || null, p_year: o.year ?? null, p_state: o.state || null, p_limit: o.limit ?? 40,
