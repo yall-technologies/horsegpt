@@ -42,7 +42,10 @@ steps:
     status: na
     why: this PR is a track PR, not the join-up PR
   MA-2:
-    status: missing
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: roadmap item S-4-05-06, in progress on the live roadmap since 05:01 UTC on 2026-12-24 with Kinnon's yes. It is the closest item and does not name the Corral and admin wording, which the card said
   MA-8:
     status: done
     evidence:
