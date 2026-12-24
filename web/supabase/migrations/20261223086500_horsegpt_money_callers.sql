@@ -5,8 +5,9 @@
 
 create or replace function horsegpt.is_self_or_admin(p_owner uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  -- No signed-in member means the server itself: signed-out visitors can't run any function that asks this.
-  select coalesce((select auth.uid()) is null or p_owner = (select auth.uid()) or horsegpt.is_admin(), false);
+  -- The server itself never runs as a signed-in member's role, so a sign-in that names nobody counts as nobody.
+  select coalesce(current_setting('role', true) not in ('authenticated', 'anon')
+    or p_owner = (select auth.uid()) or horsegpt.is_admin(), false);
 $$;
 revoke all on function horsegpt.is_self_or_admin(uuid) from public, anon, authenticated;
 
@@ -59,7 +60,7 @@ begin
   if not horsegpt.is_self_or_admin(p_yalls) then
     raise exception 'HG_FORBIDDEN: only your own invite' using errcode = '42501';
   end if;
-  if p_inviter is not null and (select auth.uid()) is not null and not horsegpt.is_admin()
+  if p_inviter is not null and not horsegpt.is_self_or_admin(null)
      and not exists (select 1 from horsegpt.accounts a where a.user_id = p_yalls and a.invited_by = p_inviter) then
     raise exception 'HG_FORBIDDEN: that is not who invited you' using errcode = '42501';
   end if;
@@ -109,7 +110,36 @@ begin
   return case when v_paid >= v_threshold then 'over' else 'under' end;
 end $$;
 
--- lane4_release_payout asks lane4_gate2_ready first, so it now answers 'held' for anyone else's payout.
+-- A payout is released only to the member it was made for. For anyone else's, gate2_ready above already says no.
+CREATE OR REPLACE FUNCTION horsegpt.lane4_release_payout(p_owner uuid, p_payout uuid)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_need integer;
+declare v_sigs integer;
+declare v_ofac text;
+begin
+  if not horsegpt.lane4_gate2_ready(p_owner) then
+    return 'held';
+  end if;
+  select s.ofac_status into v_ofac from horsegpt.payout_screens s
+   where s.payout_id = p_payout and s.owner_id = p_owner order by s.created_at desc limit 1;
+  if v_ofac is distinct from 'clear' then return 'held'; end if;
+  v_need := coalesce(horsegpt.commerce_rule_int('payout_dual_key_count'), 2);
+  select count(*) into v_sigs from horsegpt.payout_signatures where payout_id = p_payout;
+  if v_sigs < v_need then return 'held'; end if;
+  update horsegpt.affiliate_gate2 set stage = 'released' where owner_id = p_owner;
+  update horsegpt.affiliate_ledger set status = 'payable'
+   where recipient_id = p_owner and status = 'held' and hold_until <= now();
+  return 'released';
+end $function$;
 
--- Whether a member agreed to be contacted by a business. No screen asks it; the server still can.
+-- Whether a member agreed to be contacted by a business. No screen asks it; crm_audience_contact still does, inside the database.
 revoke execute on function horsegpt.lane1_crm_contact_allowed(uuid, uuid) from authenticated;
+-- Only cash transfers use this, inside the database. From outside it could save a key in another member's name.
+revoke execute on function horsegpt.lane4_require_idempotency(text, text, uuid) from authenticated;
+
+-- Who owns how much of a horse is kept to its owners everywhere else. No screen asks this.
+revoke execute on function horsegpt.lane4_coowner_splits(uuid, date) from authenticated;

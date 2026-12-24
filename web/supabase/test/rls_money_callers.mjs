@@ -24,7 +24,7 @@ async function asOwner() {
 }
 async function as(uid) {
   await asOwner();
-  await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid, role: "authenticated" })]);
+  await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ ...(uid && { sub: uid }), role: "authenticated" })]);
   await db.query("set local role authenticated");
 }
 async function refusal(sql, params) {
@@ -109,6 +109,36 @@ await check("another member's payout stays held, even when it is ready to go", a
   assert(r.ready === false && r.out === "held", JSON.stringify(r));
   await as(owner);
   assert((await one(`select horsegpt.lane4_gate2_ready($1) as ready`, [owner])).ready === true, "the owner isn't ready");
+});
+
+await check("a payout is released only to the member it was made for, and a sign-in that names nobody gets nothing", async () => {
+  const [me, owner] = [await member(), await member()];
+  const [mine, theirs] = [randomUUID(), randomUUID()];
+  await asOwner();
+  for (const [who, payout] of [[me, mine], [owner, theirs]]) {
+    await db.query(`insert into horsegpt.affiliate_gate2 (owner_id, agreement_version, agreement_signed_at, lockbox_tax, kyc_kyb, ofac_clear, admin_qualified, hold_until, stage)
+      values ($1, 'v1', now(), true, true, true, true, now() - interval '1 day', 'held')`, [who]);
+    await db.query(`insert into horsegpt.payout_screens (payout_id, owner_id, ofac_status) values ($1, $2, 'clear')`, [payout, who]);
+    for (const signer of [await member(), await member()]) {
+      await asOwner();
+      await db.query(`insert into horsegpt.payout_signatures (payout_id, signer_id) values ($1, $2)`, [payout, signer]);
+    }
+  }
+  const release = async (payout) => (await one(`select horsegpt.lane4_release_payout($1, $2) as out`, [me, payout])).out;
+  await as(me);
+  assert(await release(theirs) === "held", "released on another member's payout");
+  await as("");
+  assert(await release(mine) === "held" && await HOW_MANY(PNL, [me]) === 0, "a sign-in with no member passed as the server");
+  await as(me);
+  assert(await release(mine) === "released", "their own payout stayed held");
+});
+
+await check("members can't run the helpers only the database uses", async () => {
+  const other = await member();
+  await as(await member());
+  assert(/permission denied/.test(await refusal(`select horsegpt.lane4_require_idempotency('k', 'r', $1)`, [other]) ?? ""), "saved a key for another member");
+  assert(/permission denied/.test(await refusal(`select * from horsegpt.lane4_coowner_splits($1, current_date)`, [other]) ?? ""), "read a horse's shares");
+  await db.query(`select horsegpt.lane4_cash_transfer('send', 100, null, $1)`, [randomUUID()]);
 });
 
 await db.end();
