@@ -1,4 +1,4 @@
--- Undoes 20261224096000. Puts the money functions back as they were, open to any signed-in member again.
+-- Undoes 20261223086500. Puts the money functions back as they were, open to any signed-in member again.
 create or replace function horsegpt.lane4_barn_pnl(p_owner uuid, p_from date, p_to date)
 returns table (horse_uuid uuid, income_cents bigint, expense_cents bigint)
 language sql stable security definer set search_path = '' as $$

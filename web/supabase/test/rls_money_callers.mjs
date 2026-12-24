@@ -1,4 +1,4 @@
-// A member can use the money functions only for themselves (migration 20261224096000).
+// A member can use the money functions only for themselves (migration 20261223086500).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_money_callers.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

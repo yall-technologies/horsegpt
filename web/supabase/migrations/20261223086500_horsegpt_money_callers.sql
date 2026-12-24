@@ -1,7 +1,7 @@
 -- Money functions now act only for the person calling them, or for an admin. Changes no member data.
 -- They took anyone's id from any signed-in member: read their barn books and tax totals, add to their 1099 total,
 -- ask to release their payout, or name an inviter for them.
--- Undo: web/supabase/undo/UNDO_20261224096000_horsegpt_money_callers.sql
+-- Undo: web/supabase/undo/UNDO_20261223086500_horsegpt_money_callers.sql
 
 create or replace function horsegpt.is_self_or_admin(p_owner uuid)
 returns boolean language sql stable security definer set search_path = '' as $$

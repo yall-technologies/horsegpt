@@ -4,7 +4,7 @@ bundle: 20261224_money_callers
 branch: claude/fix-money-callers
 after_live_entry: "20261223084000"
 apply_in_order:
-  - file: migrations/20261224096000_horsegpt_money_callers.sql
+  - file: migrations/20261223086500_horsegpt_money_callers.sql
     does: A member can no longer read, change or release another member's money records. Changes no member data.
-    undo: undo/UNDO_20261224096000_horsegpt_money_callers.sql
-undo_in_order: [20261224096000]
+    undo: undo/UNDO_20261223086500_horsegpt_money_callers.sql
+undo_in_order: [20261223086500]
