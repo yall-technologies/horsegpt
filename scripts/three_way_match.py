@@ -8,7 +8,6 @@ prove main, live, and the change-file list. On push to main, polls Vercel for up
 THREE_WAY_WAIT_SECONDS (default 0 on PRs for instant checks) so a fresh deploy can finish."""
 import json
 import os
-import re
 import subprocess
 import sys
 import time
@@ -17,7 +16,7 @@ import urllib.request
 from datetime import datetime, UTC
 from pathlib import Path
 
-from db_guard_seal import frozen, unsealed
+from db_guard_seal import backdated, by_version, frozen, unsealed
 
 MIG_DIR = "web/supabase/migrations"
 UNDO_DIR = "web/supabase/undo"
@@ -154,11 +153,6 @@ def live_sha(target_sha: str) -> str | None:
     return last_sha
 
 
-def change_files() -> dict[str, Path]:
-    return {m.group(1): Path(MIG_DIR, f) for f in sorted(os.listdir(MIG_DIR))
-            if (m := re.match(r"^(\d{14})_.+\.sql$", f))}
-
-
 def live_entries() -> dict[str, str] | None:
     """Each version on live's list, with the seal recorded beside it."""
     url = env("SUPABASE_DB_URL_READONLY") or env("DATABASE_URL")
@@ -184,9 +178,9 @@ def main() -> int:
     live_commit = live_sha(m)
     if live_commit and live_commit != m:
         misses.append(f"live runs {live_commit[:SHA_SHORT]}, main is {m[:SHA_SHORT]}")
-    on_disk, entries = change_files(), live_entries()
+    (on_disk, bad), entries = by_version(Path(MIG_DIR)), live_entries()
     files, live = list(on_disk), None if entries is None else list(entries)
-    misses.extend(frozen("origin/main", MIG_DIR, UNDO_DIR))
+    misses.extend(bad + backdated("origin/main", on_disk) + frozen("origin/main", MIG_DIR, UNDO_DIR))
     if entries is not None:
         misses.extend(unsealed(on_disk, entries, Path(UNDO_DIR)))
     now = datetime.now(UTC).strftime("%Y%m%d%H%M%S")

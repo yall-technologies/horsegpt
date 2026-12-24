@@ -9,7 +9,7 @@ from unittest import mock
 
 import db_apply
 import three_way_match as match
-from db_guard_seal import SEALED_AFTER, frozen, seal, unsealed
+from db_guard_seal import SEALED_AFTER, backdated, by_version, frozen, seal, unsealed
 
 NEW, OLD = "20270101000000", "20260101000000"
 GIT = ["git", "-c", "user.name=t", "-c", "user.email=t@example.test", "-c", "commit.gpgsign=false"]
@@ -27,7 +27,6 @@ class ChangeSeal(unittest.TestCase):
         self.git("commit", "-qm", "main")
         self.git("checkout", "-qb", "work")
         self.new = self.add(NEW)
-        self.files = {OLD: self.old, NEW: self.new}
         self.live = {OLD: "", NEW: ",".join(seal(self.new, Path(match.UNDO_DIR)))}
 
     def git(self, *args: str) -> None:
@@ -44,7 +43,9 @@ class ChangeSeal(unittest.TestCase):
         return Path(match.UNDO_DIR, f"UNDO_{change.name}")
 
     def misses(self) -> list[str]:
-        return unsealed(self.files, self.live, Path(match.UNDO_DIR)) + frozen("main", match.MIG_DIR, match.UNDO_DIR)
+        files, bad = by_version(Path(match.MIG_DIR))
+        return [*bad, *unsealed(files, self.live, Path(match.UNDO_DIR)), *backdated("main", files),
+                *frozen("main", match.MIG_DIR, match.UNDO_DIR)]
 
     def test_the_files_that_ran_pass(self) -> None:
         self.assertGreater(NEW, SEALED_AFTER)
@@ -71,13 +72,35 @@ class ChangeSeal(unittest.TestCase):
             self.git("commit", "-qam", "edited")
             self.assertEqual(len(self.misses()), 1)
             path.rename(path.with_name("moved.sql"))
-            self.assertEqual(len(self.misses()), 1)
+            self.assertTrue(any(path.name in m and "already ran" in m for m in self.misses()))
             path.with_name("moved.sql").rename(path)
             path.unlink()
             self.assertEqual(len(self.misses()), 1)
             path.write_text(kept)
             self.git("commit", "-qam", "back")
             self.assertEqual(self.misses(), [])
+
+    def test_every_change_file_has_a_version_of_its_own(self) -> None:
+        for name in (f"{NEW}_y.sql", f"{OLD}_a.sql"):
+            other = Path(match.MIG_DIR, name)
+            other.write_text("select 1;\n")
+            self.assertTrue(any("same version as" in m for m in self.misses()))
+            other.unlink()
+
+    def test_every_change_file_has_a_name_the_pipeline_reads(self) -> None:
+        for name in ("2027010101_y.sql", "20270101000001-y.sql", "y.sql", "20270101000001_y.sql.txt"):
+            other = Path(match.MIG_DIR, name)
+            other.write_text("select 1;\n")
+            self.assertIn("is not a change file name", self.misses()[0])
+            other.unlink()
+
+    def test_a_new_change_is_dated_after_sealing_began(self) -> None:
+        for version in ("20260601000000", SEALED_AFTER):
+            late = self.add(version)
+            self.live[version] = ",".join(seal(late, Path(match.UNDO_DIR)))
+            self.assertIn("give it a new version", self.misses()[0])
+            for path in (late, self.undo(late)):
+                path.unlink()
 
     def test_the_pipeline_records_the_seal(self) -> None:
         with mock.patch.object(db_apply, "UNDO_DIR", Path(match.UNDO_DIR)):
@@ -96,7 +119,8 @@ class ChangeSeal(unittest.TestCase):
         def run() -> int:
             match.misses.clear()
             with mock.patch.multiple(match, main_sha=lambda: "a" * 40, live_sha=lambda _: "a" * 40,
-                                     live_entries=lambda: self.live, frozen=lambda _, *f: frozen("main", *f)):
+                                     live_entries=lambda: self.live, frozen=lambda _, *f: frozen("main", *f),
+                                     backdated=lambda _, f: backdated("main", f)):
                 return match.main()
         self.new.write_text("-- ran\n")
         future = f"change file {NEW} is dated in the future"
