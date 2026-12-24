@@ -7,7 +7,7 @@ import json
 import os
 import unittest
 
-from scratch import LIVE, UNDO, apply, build, call, functions, one, seed, sql
+from scratch import KEEP, LIVE, UNDO, UNDO_KEEP, apply, build, call, functions, one, seed, sql
 
 RUN = "select horsegpt_read.names_run()"
 JOINED = "select json_object_agg(slug, main_slug) from horsegpt_read.ent_join where status = 'joined'"
@@ -17,6 +17,9 @@ ADDED = """select count(*) from pg_tables
 where tablename in ('ent_join', 'ent_word', 'ent_event', 'ent_wpra_class', 'wpra_events')"""
 WPRA_PAGE = """insert into raw.wpra_events (wpra_id, name, state, venue, producer, details, source_url)
 values ('901', 'Mock Winter Series', 'TX', 'Mock Arena', 'Mock Barrels LLC', '[["Entry fee", "$40"]]', 'https://example.test/901')"""
+
+HAND_PAIR = """insert into horsegpt_read.ent_maybe_same (kind, slug_a, slug_b, reason, score)
+values ('person', 'd01', 'k01', 'test', 0.5) on conflict do nothing"""
 
 
 def joined() -> dict[str, str]:
@@ -87,6 +90,33 @@ class NamesTest(unittest.TestCase):
         self.decide("different")
         sql(RUN)
         self.assertNotIn("c02", joined())
+
+    def hand_join(self):
+        """An admin joins two pages that share no horse and no checks, then the nightly run comes."""
+        sql(HAND_PAIR)
+        sql("delete from horsegpt_read.ent_pair_proof where slug_a = 'd01' and slug_b = 'k01'")
+        # one join is a big share of this small set, and the run would stop
+        sql("update pipeline.settings set value = 100 where key = 'names_drop_stop_pct'")
+        sql("select public.horsegpt_entity_maybe_same_decide('admin', 'person', 'd01', 'k01', 'same', 'tester')")
+        self.assertTrue({"d01", "k01"} & set(joined()))
+        sql(RUN)
+        return bool({"d01", "k01"} & set(joined()))
+
+    def test_a_join_made_by_hand_lasts(self):
+        self.assertTrue(self.hand_join())
+
+    def test_undo_of_keep_decisions(self):
+        prove = "select md5(pg_get_functiondef('horsegpt_read.names_prove()'::regprocedure))"
+        fixed = sql(prove)
+        sql(UNDO_KEEP.read_text())
+        build()
+        seed()
+        old = apply(skip=KEEP) or sql(prove)
+        sql((UNDO.parent / KEEP).read_text())
+        self.assertEqual(sql(prove), fixed)
+        sql(UNDO_KEEP.read_text())
+        self.assertEqual(sql(prove), old)
+        self.assertFalse(self.hand_join(), "without the change the nightly run takes it back")
 
     def test_second_run_changes_nothing(self):
         again = json.loads(sql(RUN))

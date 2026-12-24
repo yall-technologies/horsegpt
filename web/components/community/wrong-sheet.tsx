@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { CLAIM_FIELDS, OPEN_CLAIMS_MAX, REASON_MAX, claimRule, type ClaimField, type ClaimStatus } from "@/lib/community-core";
+import { CLAIM_FIELDS, REASON_MAX, claimRule, type ClaimField, type ClaimStatus } from "@/lib/community-core";
 import { Button, buttonClass } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
@@ -177,7 +177,7 @@ export function WrongForm({ target, onDone }: { target: WrongTarget; onDone?: ()
 
       <div className="grid gap-1 rounded-[12px] border border-line bg-side px-3.5 py-3 text-[15px]">
         {rule.note && <p>{rule.note}</p>}
-        <p>{target.kind === "person" ? "A person checks it. If you're right, the name and its results go back to their own page." : "The owner, rider and producer of this record are told."} Up to {OPEN_CLAIMS_MAX} open claims at a time. Labels on the record describe the review, never a person.</p>
+        <p>{target.kind === "person" ? "A person checks it. If you're right, the name and its results go back to their own page." : "The owner, rider and producer of this record are told."} Labels on the record describe the review, never a person.</p>
       </div>
 
       {error && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{error}</p>}

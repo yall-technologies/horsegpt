@@ -84,7 +84,6 @@ export const CLAIM_FIELDS: { key: ClaimField; label: string; type: ClaimType; hi
 ];
 
 export const REASON_MAX = 280;
-export const OPEN_CLAIMS_MAX = 3;
 export const VOTES_PER_DAY = 30;
 export const APPEAL_DAYS = 10;
 

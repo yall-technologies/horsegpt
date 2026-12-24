@@ -25,6 +25,25 @@ test("a double tap files one claim, and another member can't read it", async ({ 
   await other.context().close();
 });
 
+test("a claim sent again after its answer got lost is still one claim; a different one is a second", async ({ page }) => {
+  const me = await userId(await signUpMember(page, "nc-lost"));
+  await openForm(page);
+  // The server saves the claim, then the signal drops before the answer arrives.
+  await page.route("**/api/claims", async (route) => { await route.fetch(); await route.abort(); }, { times: 1 });
+  await page.getByRole("button", { name: "Send claim" }).click();
+  await expect(page.getByText("That didn't send. Check your signal and try again.")).toBeVisible();
+  const [first] = await claimsOf(me);
+  await page.getByRole("button", { name: "Send claim" }).click();
+  await expect(page.getByText("Claim sent")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Follow this claim" })).toHaveAttribute("href", `/claims/${first!.id}`);
+  expect(await claimsOf(me)).toHaveLength(1);
+  await openForm(page);
+  await page.getByLabel("Why (short)").fill("She is my sister");
+  await page.getByRole("button", { name: "Send claim" }).click();
+  await expect(page.getByText("Claim sent")).toBeVisible();
+  expect(await claimsOf(me)).toHaveLength(2);
+});
+
 test("no signal keeps the form, and the daily limit stops the next claim", async ({ page, context }) => {
   const me = await userId(await signUpMember(page, "nc-limit"));
   await openForm(page);

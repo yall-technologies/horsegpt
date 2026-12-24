@@ -11,7 +11,9 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[2] / "web/supabase"
-CHANGE = sorted((ROOT / "yalls-backend").glob("20261223_names_*.sql"))
+CHANGE = sorted((ROOT / "yalls-backend").glob("202612*_names_*.sql"))
+KEEP = "20261224_names_9_keep_decisions.sql"
+UNDO_KEEP = ROOT / f"yalls-backend/UNDO_{KEEP}"
 UNDO = ROOT / "yalls-backend/UNDO_20261223_names.sql"
 RESULTS = "20261216_horsegpt_results_read.sql"
 ENTITIES = "20261216h_horsegpt_entities.sql"
@@ -123,7 +125,7 @@ def build() -> None:
     sql("set check_function_bodies = off;\n" + "\n".join(body(n, f) for n, (f, _) in LIVE.items()))
 
 
-def apply() -> None:
-    """Each change file in its own transaction, as the bundle runs them."""
-    for file in CHANGE:
+def apply(skip: str = "") -> None:
+    """Each change file in its own transaction, as the bundles run them."""
+    for file in (f for f in CHANGE if f.name != skip):
         sql("begin;\n" + file.read_text() + "\ncommit;")

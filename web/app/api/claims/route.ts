@@ -3,7 +3,7 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getMe } from "@core/supabase/server";
 import { CLAIM_FIELDS, REASON_MAX, claimRule } from "@/lib/community-core";
-import { fileClaim } from "@/lib/data/community";
+import { fileClaim } from "@/lib/data/file-claim";
 
 const MAX_FILES = 4;
 const MAX_BYTES = 10 * 1024 * 1024;

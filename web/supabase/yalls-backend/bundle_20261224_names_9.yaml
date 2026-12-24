@@ -1,0 +1,11 @@
+# Bundle: an admin's "same person" decision lasts past the nightly run (yalls-backend), Dec 24, 2026.
+# Goes after bundle_20261223_names.yaml, which is live and is never run again. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_names_9_keep_decisions.sql
+    does: adds one line to names_prove() so a pair an admin marked "same" stays joined, and closes one reader's grant to everyone. Changes no saved record
+undo: UNDO_20261224_names_9_keep_decisions.sql
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/names_test.py
