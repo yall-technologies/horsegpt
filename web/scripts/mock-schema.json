@@ -678,7 +678,8 @@
    "after",
    "reason",
    "at",
-   "row_uuid"
+   "row_uuid",
+   "request_id"
   ],
   "barn_announcements": [
    "id",
@@ -3715,7 +3716,8 @@
    "last_error",
    "dead_lettered_at",
    "retry_count",
-   "next_retry_at"
+   "next_retry_at",
+   "request_id"
   ],
   "outbreak_alerts": [
    "id",
@@ -6027,7 +6029,8 @@
    "status",
    "attempts",
    "next_retry_at",
-   "created_at"
+   "created_at",
+   "request_id"
   ],
   "wiki_dirty": [
    "sk",
@@ -19324,6 +19327,14 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "request_id": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "research_cost_per_search": [

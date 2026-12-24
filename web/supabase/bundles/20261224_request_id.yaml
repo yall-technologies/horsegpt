@@ -1,0 +1,9 @@
+# One request number from the site into the database (SAAS-169). Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_request_id
+branch: claude/fix-request-id
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224191000_horsegpt_request_id.sql
+    does: Adds one function and an empty request_id column with that default to four log tables. Changes no existing row.
+    undo: undo/UNDO_20261224191000_horsegpt_request_id.sql
+undo_in_order: [20261224191000]

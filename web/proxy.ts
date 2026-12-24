@@ -14,6 +14,7 @@ import {
 } from "@core/hosts";
 import { movedTo } from "@core/config/moved-screens";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
+import { REQUEST_ID_HEADER } from "@core/observability/request-id";
 import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
@@ -25,7 +26,16 @@ const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$
 const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/webhooks\/stripe$/, /^\/api\/cron\/reminders$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//, /^\/api\/v1\/chat$/, /^\/api\/health$/, /^\/api\/og$/,
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 
+/** Gives each visit its number (never one the visitor sent) and shows it on the answer, so support can look it up. */
 export async function proxy(request: NextRequest) {
+  const id = crypto.randomUUID();
+  request.headers.set(REQUEST_ID_HEADER, id);
+  const response = await answer(request);
+  response.headers.set(REQUEST_ID_HEADER, id);
+  return response;
+}
+
+async function answer(request: NextRequest) {
   const host = requestHost(request.headers.get("host"));
   if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host)) return new NextResponse("Not found", { status: 404 });
   const pack = verticalPackForHost(host);

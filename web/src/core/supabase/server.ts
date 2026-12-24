@@ -3,6 +3,7 @@ import { cache } from "react";
 import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { supabaseConfig } from "@core/config/env";
+import { tracedFetch } from "@core/observability/traced-fetch";
 import { authCookieOptions, requestHost } from "./cookie-options";
 
 // A sign-in token sent as "Authorization: Bearer <token>" (used by scripts/answer-test.mjs on /api/*).
@@ -28,7 +29,7 @@ async function clientAndToken() {
   const sb = createServerClient(url, key, {
     db: { schema: "horsegpt" },
     ...(cookieOptions ? { cookieOptions } : {}),
-    ...(token ? { global: { headers: { Authorization: `Bearer ${token}` } } } : {}),
+    global: { fetch: tracedFetch, ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
