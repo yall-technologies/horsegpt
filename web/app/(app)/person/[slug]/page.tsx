@@ -33,6 +33,8 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
 
   const where = [x.city, x.state].filter(Boolean).join(", ");
   const refs = resultRefs(x.sources, ["barrel", "equine", "prca"]);
+  const aka = names.rows.filter((r) => r.what === "name").map((r) => r.name);
+  const many = refs.length > 1; // the totals above are one list, never a sum: the same run can be in two lists
   const byRole = groupBy(hs.rows, (h) => h.role);
 
   return (
@@ -43,8 +45,8 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
       <ClaimPanel kind="person" slug={x.slug} name={x.name} state={claim} msg={sp.claim} wrong={{ kind: "horse", id: x.slug, label: `${x.name} (person page)`, imported: true, fields: ["not_real", "owner"] }} />
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <Figure label="Results" value={x.results != null ? count(x.results) : "0"} />
-        <Figure label="Money counted" value={x.money ? usd(x.money) : "None listed"} note="Only results we hold; not lifetime earnings." />
+        <Figure label={many ? "Results in the longest list" : "Results"} value={x.results != null ? count(x.results) : "0"} note={many ? "Not a total. Every list is below." : undefined} />
+        <Figure label={many ? "Money in the biggest list" : "Money counted"} value={x.money ? usd(x.money) : "None listed"} note={many ? "Not a total. The same run can be in two lists, so we don't add them up." : "Only results we hold; not lifetime earnings."} />
         <Figure label="Horses" value={count(x.horses ?? hs.rows.length)} />
       </div>
 
@@ -53,7 +55,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
       <MaybeSameSection kind="person" slug={x.slug} />
 
       <Section id="res-h" title="Published results">
-        <ResultsBlock kind="rider" refs={refs} />
+        <ResultsBlock kind="rider" refs={refs} names={[x.name, ...aka]} />
       </Section>
 
       <Section id="hs-h" title="Horses">

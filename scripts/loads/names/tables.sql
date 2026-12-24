@@ -53,3 +53,4 @@ insert into horsegpt_read.ent_nick values ('bob', 'robert'), ('sam', 'samuel');
 create table horsegpt_read.ent_maybe_same (kind text not null, slug_a text not null, slug_b text not null, reason text not null,
   score numeric(3,2) not null, status text not null default 'open', decided_by text, decided_at timestamptz, note text,
   created_at timestamptz not null default now(), primary key (kind, slug_a, slug_b));
+create table horsegpt_read.claim_contacts (name_norm text not null, state text, phone10 text, email text, source text not null, source_ref text);

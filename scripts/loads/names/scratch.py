@@ -14,6 +14,7 @@ ROOT = HERE.parents[2] / "web/supabase"
 CHANGE = sorted((ROOT / "yalls-backend").glob("202612*_names_*.sql"))
 KEEP = "20261224_names_9_keep_decisions.sql"
 UNDO_KEEP = ROOT / f"yalls-backend/UNDO_{KEEP}"
+UNDO_CLAIMS = ROOT / "yalls-backend/UNDO_20261224_names_10_claims_see_joins.sql"
 UNDO = ROOT / "yalls-backend/UNDO_20261223_names.sql"
 RESULTS = "20261216_horsegpt_results_read.sql"
 ENTITIES = "20261216h_horsegpt_entities.sql"
@@ -40,6 +41,7 @@ LIVE = {
     "horsegpt_entity_horse_people": (ENTITIES, "c681dcfd7f0540849cc0abca3a4c3a02"),
     "horsegpt_entity_person": (ENTITIES, "24c8a24ec342ecdfcd54e1dd451f53cf"),
     "horsegpt_entity_person_horses": (ENTITIES, "d63205db9dc9c5090f2fd34f95583656"),
+    "horsegpt_entity_claim_check": ("20261216k_entity_claim_check.sql", "e33793558a144d95f0db3a0714b85c87"),
     "horsegpt_entity_search": ("20261216k_entity_search_words.sql", "3a5f3dd29e4c4fb55eeaa666f978a794"),
     "ent_dupbase": (SAME, "afdbc9518a167622c4cbc8fc0b12732c"),
     "horsegpt_entity_maybe_same": (SAME, "d853baa461658ee72b5ffc27a25aadd6"),

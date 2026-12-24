@@ -1,9 +1,11 @@
--- Undo of 20261224_names_9_keep_decisions.sql: takes the added line out and puts the grant back. Joins already made stay until the next nightly run.
+-- Undo of 20261224_names_9_keep_decisions.sql: takes the added text out and puts the grant back. Joins already made stay until the next nightly run.
 begin;
 do $do$
-declare d text := pg_get_functiondef('horsegpt_read.names_prove()'::regprocedure);
+declare fn text;
 begin
-  execute regexp_replace(d, '  insert into horsegpt_read\.ent_pair_proof \(slug_a, slug_b\)\n[^\n]*-- keep decisions\n', '');
+  foreach fn in array array['horsegpt_read.names_prove()', 'horsegpt_read.names_join(uuid)'] loop
+    execute regexp_replace(pg_get_functiondef(fn::regprocedure), '/\*kd\*/.*?/\*kd-end\*/', '', 'g');
+  end loop;
 end $do$;
 grant execute on function public.horsegpt_entity_names(text, text) to public;
 commit;

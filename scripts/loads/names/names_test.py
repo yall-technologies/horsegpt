@@ -7,7 +7,7 @@ import json
 import os
 import unittest
 
-from scratch import KEEP, LIVE, UNDO, UNDO_KEEP, apply, build, call, functions, one, seed, sql
+from scratch import KEEP, LIVE, UNDO, UNDO_CLAIMS, UNDO_KEEP, apply, build, call, functions, one, seed, sql
 
 RUN = "select horsegpt_read.names_run()"
 JOINED = "select json_object_agg(slug, main_slug) from horsegpt_read.ent_join where status = 'joined'"
@@ -113,7 +113,8 @@ class NamesTest(unittest.TestCase):
         self.assertEqual((joined()["a02"], joined()["d01"]), ("a01", "a01"))
 
     def test_undo_of_keep_decisions(self):
-        prove = "select md5(pg_get_functiondef('horsegpt_read.names_prove()'::regprocedure))"
+        prove = """select md5(pg_get_functiondef('horsegpt_read.names_prove()'::regprocedure)
+          || pg_get_functiondef('horsegpt_read.names_join(uuid)'::regprocedure))"""
         fixed = sql(prove)
         sql(UNDO_KEEP.read_text())
         build()
@@ -203,7 +204,8 @@ class NamesTest(unittest.TestCase):
 
     def test_undo_puts_everything_back(self):
         people = sql(PEOPLE)
-        sql(UNDO.read_text())
+        for undo in (UNDO_CLAIMS, UNDO_KEEP, UNDO):  # newest first
+            sql(undo.read_text())
         self.assertEqual((functions(), sql(ADDED), sql(PEOPLE)), (self.before, "0", people))
         apply()
         sql(RUN)

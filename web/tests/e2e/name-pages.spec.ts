@@ -44,6 +44,23 @@ test("the joined person page shows in Spanish", async ({ page, context, baseURL 
   await context.addCookies([{ name: "hg_lang", value: "es", url: baseURL! }]);
   await page.goto("/person/c0ffee000010");
   await expect(page.getByRole("heading", { name: "También aparece como" })).toBeVisible();
-  await expect(page.getByText("El dinero nunca se suma dos veces.")).toBeVisible();
+  await expect(page.getByText(/No sumamos las listas/)).toBeVisible();
   await expect(page.getByText(/12 premios idénticos en los registros de PRCA y WPRA, 2019 a 2023/)).toBeVisible();
+});
+
+test("a person with two lists of results: the top numbers say they aren't a total, and each list names who it is under", async ({ page, context, baseURL }) => {
+  await signUpMember(page, "ent-lists");
+  await page.goto("/person/c0ffee000014");
+  await expect(page.getByText("Results in the longest list")).toBeVisible();
+  await expect(page.getByText("Money in the biggest list")).toBeVisible();
+  await expect(page.getByText("Not a total. The same run can be in two lists, so we don't add them up.")).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Barrel results · WREN SAMPLETON" })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 3, name: "Barrel results · WREN MOCKLEY" })).toBeVisible();
+  const w = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  expect(w).toBeLessThanOrEqual(1);
+  await checkA11y(page, "person with two lists");
+  await context.addCookies([{ name: "hg_lang", value: "es", url: baseURL! }]);
+  await page.reload();
+  await expect(page.getByText("Dinero en la lista mayor")).toBeVisible();
+  await expect(page.getByText(/No es un total\. La misma carrera/)).toBeVisible();
 });

@@ -31,7 +31,7 @@ export async function OtherNames({ rows, page }: { rows: OtherName[]; page: stri
               </li>
             ))}
           </ul>
-          <p className="text-[14.5px] text-muted">All of these results are on this page. Money is never added twice.</p>
+          <p className="text-[14.5px] text-muted">Each name&apos;s results are on this page in their own list. We don&apos;t add the lists up, because the same run can be in two of them.</p>
         </Section>
       )}
       {joint.length > 0 && (
