@@ -1,8 +1,10 @@
 import "server-only";
 import { loadRows } from "@core/data/safe";
 import { supabaseServer } from "@core/supabase/server";
+import type { EveningReport } from "../domain/evening-rows";
 
 const PAGE = 100;
+const EVENINGS = 30;
 const CONTROL_PAGE = PAGE + PAGE;
 
 export async function listSpecialists() {
@@ -44,8 +46,8 @@ export async function listSloRules() {
 
 export async function listEveningReports() {
   const sb = await supabaseServer();
-  return loadRows<{ report_day: string; drift: number; status: string }>(
-    sb.from("evening_reports").select("report_day, drift, status").limit(PAGE),
+  return loadRows<EveningReport>(
+    sb.from("evening_reports").select("report_day, status, body").order("report_day", { ascending: false }).limit(EVENINGS),
   );
 }
 

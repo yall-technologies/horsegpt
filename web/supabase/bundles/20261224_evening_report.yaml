@@ -1,0 +1,10 @@
+# The evening report writes itself and tells admins. Run 20261224_come_back first: this one counts from its tables.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_evening_report
+branch: claude/fix-evening-report
+after_live_entry: "20261224192000"
+apply_in_order:
+  - file: migrations/20261224195000_horsegpt_evening_report.sql
+    does: Adds one setting, two functions and one hourly job. Changes no saved row.
+    undo: undo/UNDO_20261224195000_horsegpt_evening_report.sql
+undo_in_order: [20261224195000]

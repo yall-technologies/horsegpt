@@ -6,6 +6,7 @@ const S = "system_settings" as const;
 export const SETTINGS = {
   come_back_days: { table: S, kind: "text", owner: "admin-support", maxLength: 40 },
   come_back_weeks: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 52 },
+  evening_report_hour: { table: S, kind: "integer", owner: "admin-studio", min: 0, max: 23 },
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },

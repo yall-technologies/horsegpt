@@ -19356,6 +19356,18 @@
     "type": "integer"
    }
   ],
+  "report_counts": [
+   {
+    "args": [
+     "p_from"
+    ],
+    "required": [
+     "p_from"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "report_item": [
    {
     "args": [
@@ -19867,6 +19879,14 @@
    }
   ],
   "run_daily_reminders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "run_evening_report": [
    {
     "args": [],
     "required": [],
