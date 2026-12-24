@@ -20,6 +20,7 @@ import { controlR5, seedR5, r5Fails } from "./mock-data-r5.mjs";
 import { r6Mode, r6Gate, rpcR6 } from "./mock-data-r6.mjs";
 import { handleR7 } from "./mock-data-r7.mjs";
 import { r8Route, seedR8 } from "./mock-data-r8.mjs";
+import { notificationsRoute } from "./mock-notifications.mjs";
 import { ago, day, merge, seedResults } from "./mock-seed-results.mjs";
 import { seedHeld } from "./mock-held-rows.mjs"; // settings, phone countries, prompts from the held change files
 
@@ -268,6 +269,7 @@ http.createServer((req, res) => {
     if (url.pathname === "/__r5") return send(res, 200, controlR5(url));
     if (url.pathname === "/__r6") return send(res, 200, r6Mode(url.searchParams.get("mode")));
     if (handleR7(req, res, url, body)) return; // wave R7 sample data, off until GET /__r7?on=1
+    if (notificationsRoute(url, send, res)) return;
     if (r8Route(req, res, url, body, send)) return; // social screens (feed, messages, notifications)
     if (url.pathname === "/__nobucket") { noBucket = url.searchParams.get("on") === "1"; return send(res, 200, { noBucket }); }
     if (url.pathname === "/__reset") { for (const k of Object.keys(store)) delete store[k]; Object.assign(store, structuredClone(seeded)); return send(res, 200, { reset: true }); }

@@ -2,8 +2,10 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { listNotifications, type Notification } from "@/lib/data/social";
 import { readAllAction } from "@/lib/data/social-actions";
-import { ACTION_CATEGORIES, NOTIF_CATEGORIES, notificationHref, timeAgo } from "@/lib/social-core";
-import { Badge, Button, EmptyState, Icon, PageHeader, Tabs, cx } from "@core/ui";
+import { groupNotifications } from "@/lib/group-notifications";
+import { ACTION_CATEGORIES } from "@/lib/social-core";
+import { Button, EmptyState, Icon, PageHeader, Tabs } from "@core/ui";
+import { NotificationRow } from "@/components/social/notification-row";
 import { LoadFailed } from "@/components/social/states";
 import { UnreadSync } from "@/components/social/unread-sync";
 
@@ -52,33 +54,7 @@ function Group({ title, items, now, id }: { title: string; items: Notification[]
     <section aria-labelledby={id} className="grid gap-2">
       <h2 id={id}>{title}</h2>
       <ul className="grid divide-y divide-line overflow-hidden rounded-[16px] border border-line bg-card">
-        {items.map((n) => {
-          const k = NOTIF_CATEGORIES[n.category] ?? { label: "Update", icon: "bell" as const };
-          const href = notificationHref(n.link);
-          const who = n.actor_name ? `${n.actor_name}: ` : "";
-          const inner = (
-            <>
-              <span className={cx("grid h-11 w-11 shrink-0 place-items-center rounded-full border border-line", n.read_at ? "bg-card text-muted" : "bg-side text-ink")}>
-                <Icon name={k.icon} size={20} />
-              </span>
-              <span className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-0.5">
-                <span className="text-[14px] font-semibold text-muted">{k.label}</span>
-                <span className={cx("long-text", !n.read_at && "font-semibold")}>{who}{n.title}</span>
-                {n.body && <span className="long-text text-[15px] text-muted">{n.body}</span>}
-                <time dateTime={n.created_at} className="text-[14px] text-muted">{timeAgo(n.created_at, now)}</time>
-              </span>
-              {!n.read_at && <Badge tone="teal">New</Badge>}
-              {href && <Icon name="chevronRight" size={18} className="text-muted" />}
-            </>
-          );
-          return (
-            <li key={n.id}>
-              {href
-                ? <Link href={href} className="flex min-h-[72px] items-center gap-3 px-4 py-3 text-ink no-underline hover:bg-soft">{inner}</Link>
-                : <div className="flex min-h-[72px] items-center gap-3 px-4 py-3">{inner}</div>}
-            </li>
-          );
-        })}
+        {groupNotifications(items).map((g) => <li key={g.id}><NotificationRow group={g} now={now} /></li>)}
       </ul>
     </section>
   );
