@@ -106,6 +106,8 @@ saas_checks:
   SAAS-022:
     status: tested
     proof: this job
+    why: The job is a word check on 200 questions that never asks the AI, and the tracker says this item fails. No AI answer was tested for this change; the answer
+      test before and after it is still owed.
   SAAS-023:
     status: tested
     proof: https://github.com/yall-technologies/horsegpt/actions/runs/51514188560/job/159202629209

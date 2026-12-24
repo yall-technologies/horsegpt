@@ -59,7 +59,7 @@ SAAS-107: open | where: tracker:SaaS Dept Audit | saw: the feedback button is in
 SAAS-108: open | where: tracker:SaaS Dept Audit | saw: the repository holds 0 .md files; the count of screens with no plan row is still owed | no worse: no screen and no .md file is added
 SAAS-109: open | where: tracker:SaaS Dept Audit | saw: no second brand has run on the app yet | no worse: the words that load an AI tool are now rows in the database, so another brand could have its own without a code change
 SAAS-110: open | where: tracker:SaaS Dept Audit | saw: this waits on Kinnon's own walk through the app on a phone | no worse: the walk through the app has the same screens
-SAAS-115: open | where: /feed | saw: the feed table holds 0 posts, so a new member meets an empty page | no worse: the feed and its first post are the same as on main
+SAAS-115: open | where: /feed | saw: the feed people now reach holds 8 posts live, none newer than 2026-12-18, so a new member finds little there | no worse: the feed and its first post are the same as on main
 SAAS-118: open | where: tracker:SaaS Dept Audit | saw: nothing measures who comes back after 1, 7 or 30 days yet | no worse: no visit tracking is removed
 SAAS-119: open | where: tracker:SaaS Dept Audit | saw: the wallet says Yalls Cash; a read of every screen is still owed | no worse: no brand wording is edited
 SAAS-120: open | where: tracker:SaaS Dept Audit | saw: the store listing and the waitlist page are still to be made | no worse: the front page and the waitlist are the same
