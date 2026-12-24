@@ -1,15 +1,16 @@
-What was looked at for pull request 87. Written by the builder unless the line says otherwise. None of it is Verified.
-SAAS-084: The gate asks for the answers first and then runs 36 new tests, 28 to 34 seconds on two machines. The time on GitHub is not measured yet, and the slow phone and laptop tests are unchanged.
-SAAS-141: This adds a second copy of the sheet's list of 216 to the repository, so the two can drift apart. The sheet stays the tracker; the copy only holds ids and names.
-SAAS-143: The choice that unfinished items are counted and do not block was Kinnon's, on 2026-12-24 at 00:12 UTC. It is in the Decision log as D-46.
-SAAS-171: The gate and the database pipeline now install python3-yaml from Ubuntu when it is missing, with no pinned version. That is a small supply risk and is not fixed here.
-SAAS-199: The gate job runs on GitHub's computers. The database plan job runs on the project's own machine, as before. This adds one step to each and moves neither.
-STEP-01: Read before the work: Kinnon's messages from 2026-12-23 23:46 to 2026-12-24 00:27 UTC, the Decision log, Kinnon corrections and the newest Handoffs rows.
-STEP-02: Main was 141b1834, the newest live database entry 20261223084000, and pull requests 84, 85 and 86 were open. This change edits none of their files.
-STEP-03: Said back to Kinnon as one gate: all 216 sheet checks plus the steps, answered with proof, or the pull request can't merge.
-STEP-04: The audit thread holds this work, as its Handoffs row says. The earlier text-pattern department check stays in place and still runs.
-STEP-05: Not fully met. All 20 departments in the sheet are asked about. The Google production readiness review and GitHub's own required checks were used as models, but no written comparison was saved.
-STEP-06: Kinnon picked 'On, unbuilt ones stay marked open' on the decision card at 2026-12-24 00:12 UTC, before this pull request was opened. That yes covers turning the gate on, not this exact change.
-STEP-08: Partly met. Work was saved as 11 separate commits, but only three Handoffs rows were written for them, not one after each step.
-STEP-10: The gate and process proof stayed red on each earlier commit for one known reason: this record was not written yet. Process proof went green once it was. The gate is still red because the inspection and Kinnon's yes are missing.
-STEP-13: A session that did not build it reviewed the code at 4729271, 332ff1f, 67f988c, badedfe5 and d915c8c0, then the change in 32cc9abe. The first three were not ready, the fourth found one more break, and it had no objection to 32cc9abe. It also read a draft of these answers and found untrue lines, which were rewritten; it has not reread them. That is a review, not a Verified verdict.
+What was looked at for pull request 87. Written by the builder. None of it is Verified.
+Correction, 2026-12-24: the first version of these answers said no check was weakened. That was wrong. One line in saas_proof.py switched off a lint warning; it is gone.
+SAAS-084: holds | where: .github/workflows/gate.yml | saw: one step asks for the answers and one runs 57 new tests, which took 6 seconds on GitHub. The slow phone and laptop jobs are the same as before.
+SAAS-141: holds | where: tracker:SaaS Dept Audit | saw: the sheet stays the only tracker. The repository holds the ids and short names only, and nobody keeps status there. The two lists matched on 216 of 216 ids when the inspector compared them.
+SAAS-143: holds | where: tracker:Decision log | saw: D-46 records Kinnon's choice that open items are counted and do not block, and D-47 the inspection of this pull request.
+SAAS-171: holds | where: .github/workflows/gate.yml | saw: no new action or package comes in. The yaml reader is already on GitHub's machines, with the same Ubuntu fallback the other workflows use.
+SAAS-199: holds | where: .github/workflows/gate.yml | saw: the new steps run on GitHub's own machines. One step also runs in the database plan job, on the machine that job already used.
+STEP-01: holds | where: tracker:Kinnon corrections | saw: read before the work, with the Decision log, the newest Handoffs rows and Kinnon's messages from 2026-12-23 23:46 to 2026-12-24 01:10 UTC.
+STEP-02: holds | where: https://github.com/yall-technologies/horsegpt/pulls | saw: main was 141b1834, the newest live database entry 20261223084000, and pull requests 84, 85 and 86 were open. This change edits none of their files.
+STEP-03: holds | where: https://github.com/yall-technologies/horsegpt/pull/87 | saw: said back to Kinnon as one gate: all 216 sheet checks plus the steps, answered with proof, or the pull request can't merge.
+STEP-04: holds | where: tracker:Handoffs | saw: the audit thread holds this work in its rows, and the other threads hold different pull requests. The earlier text-pattern check stays and still runs.
+STEP-05: holds | where: tracker:Handoffs | saw: row 203 compares the gate with the SLSA source rules, OpenSSF Scorecard and Google's readiness review, and names the biggest gap, a second identity for the inspector. All 20 departments are asked about.
+STEP-06: holds | where: tracker:Decision log | saw: D-46: Kinnon picked "On, unbuilt ones stay marked open" at 2026-12-24 00:12 UTC, before this pull request was opened. That yes covers turning the gate on, not this exact change.
+STEP-08: holds | where: tracker:Handoffs | saw: row 202 has one line for each saved commit. The lines for 10 of the first 13 commits were written late, on 2026-12-24 at about 01:51 UTC, and the row says so.
+STEP-10: holds | where: tracker:Handoffs | saw: the gate was red on every commit because the inspection and Kinnon's yes were still to come, which each row told Kinnon. The database image was refused twice by its host; row 201 says so, and a second run got it.
+STEP-13: partly | where: https://github.com/yall-technologies/horsegpt/pull/87 | saw: a session that did not build it reviewed the code up to 32cc9abe. The inspector refused fd5a187f with 8 findings. The commit that closes them waits for the inspector's second look.
