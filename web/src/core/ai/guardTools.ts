@@ -1,6 +1,7 @@
 // Wraps the AI's tools for one answer. If a web page, listing or upload the AI read tries to give it orders, tools that
 // change the member's records stop for the rest of that answer. No tool may be pointed at another member's account.
 // The same call twice in one answer runs once: the repeat gets the first result, so nothing is saved or paid for twice.
+// A try that came back not done, or with an error, is forgotten, so trying again really runs it.
 // A saved change forgets the lookups before it, so looking again shows what was just saved.
 import { guardCrossTenantAccess, guardToolCallFromUntrusted } from "./injectionGuard.ts";
 
@@ -13,6 +14,8 @@ type GuardOpts = {
   changes: ReadonlySet<string>;
   onStop: (reason: string) => void;
 };
+
+const failed = (r: unknown): boolean => typeof r === "object" && r !== null && ("not_done" in r || "error" in r);
 
 export function guardTools<T extends Record<string, object>>(tools: T, o: GuardOpts): T {
   const read = o.read.filter(Boolean);
@@ -31,9 +34,10 @@ export function guardTools<T extends Record<string, object>>(tools: T, o: GuardO
       }
       const key = `${name} ${JSON.stringify(call)}`;
       const mine = o.changes.has(name) ? saved : lookedUp;
-      if (!mine.has(key)) mine.set(key, (async () => run(args, options))().catch((e: unknown) => { mine.delete(key); throw e; }).finally(() => {
-        if (mine === saved) lookedUp.clear();
-      }));
+      if (!mine.has(key)) mine.set(key, (async () => run(args, options))().then(
+        (r) => { if (failed(r)) mine.delete(key); return r; },
+        (e: unknown) => { mine.delete(key); throw e; },
+      ).finally(() => { if (mine === saved) lookedUp.clear(); }));
       const result = await mine.get(key);
       read.push(JSON.stringify(result) ?? "");
       return result;

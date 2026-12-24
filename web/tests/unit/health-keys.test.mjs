@@ -49,6 +49,13 @@ test("keyHealth: test-mode price, a plans count and resend all good", async () =
     ai_keys: [{ key: "main", model: "m", result: "no_credits" }, { key: "backup", model: "m", result: "ok" }] });
 });
 
+test("keyHealth: ai is false when every key was asked and none answered", async () => {
+  const aiKeys = async () => ["no_credits", "key_refused", "timed_out"].map((result) => ({ key: "main", model: "m", result }));
+  const r = await keyHealth({ stripePrice: async () => null, plansCount: async () => null, resendDomains: async () => ({ status: 0 }), ...quiet, aiKeys });
+  assert.equal(r.ai, false);
+  assert.equal(r.ai_keys.length, 3);
+});
+
 test("keyHealth: a live-mode price, missing keys and thrown errors are false, and never leak values", async () => {
   const r = await keyHealth({
     stripePrice: async () => ({ livemode: true }),

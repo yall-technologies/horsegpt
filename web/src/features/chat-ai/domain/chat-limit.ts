@@ -26,8 +26,9 @@ export function quotaBlock(quota: unknown): { error: string; status: 429 } | nul
   }
 }
 
-/** What to tell a member whose question wasn't saved. The database counts again as it saves, so it can refuse a burst. */
+/** What to tell a member whose question wasn't saved. The database counts again as it saves and names the limit. */
 export function saveBlock(message: string | undefined): { error: string; status: 429 | 500 } {
-  return (message?.startsWith("HG_CHAT_LIMIT") ? quotaBlock("minute") : null)
-    ?? { error: "Could not save your message. Try again.", status: 500 };
+  const limit = /^HG_CHAT_LIMIT: (\w+)/.exec(message ?? "")?.[1];
+  if (limit) return quotaBlock(limit) ?? { error: "You've reached a question limit. Try again later.", status: 429 };
+  return { error: "Could not save your message. Try again.", status: 500 };
 }

@@ -87,7 +87,7 @@ test("a streamed answer never shows any part of a private number, whatever size 
   }
 });
 
-test("a member's email, phone, card and social security numbers never leave in a web search", () => {
+test("an email, a US-style phone, a card and a social security number are taken out of a web search", () => {
   assert.deepEqual(searchWords([
     "2026 NFR barrel racing results", "Sample Rider 555-010-0123 sample@example.test futurity", "ssn 123-45-6789", "sample@example.test",
   ]), ["2026 NFR barrel racing results", "Sample Rider futurity", "ssn"]);
@@ -131,6 +131,17 @@ test("the same call twice in one answer runs once; a different one, a new answer
   await assert.rejects(answer.find_show.execute({}, {}));
   broken = false;
   assert.deepEqual(await answer.find_show.execute({}, {}), { found: 1 });
+});
+
+test("a save or lookup that came back not done or with an error really runs when it is tried again", async () => {
+  for (const bad of [{ not_done: "Try again." }, { error: "No answer." }]) for (const changes of [["go"], []]) {
+    let runs = 0;
+    const answer = guardTools({ go: { execute: async () => (++runs === 1 ? bad : { done: true }) } }, { userId: "me", read: [], changes: new Set(changes), onStop: () => {} });
+    assert.deepEqual(await answer.go.execute({}, {}), bad);
+    assert.deepEqual(await answer.go.execute({}, {}), { done: true });
+    await answer.go.execute({}, {});
+    assert.equal(runs, 2, "a finished call ran again");
+  }
 });
 
 test("a lookup is remembered until something is saved, so the next look shows it", async () => {

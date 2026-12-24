@@ -33,8 +33,9 @@ test("quotaBlock explains each stop in plain words and lets ok through", () => {
   assert.equal(quotaBlock("plan").status, 429);
 });
 
-test("a question refused while saving says to wait, not that something broke", () => {
-  assert.deepEqual(saveBlock("HG_CHAT_LIMIT: too many questions; wait and try again"), quotaBlock("minute"));
+test("a question refused while saving names the limit that stopped it, not that something broke", () => {
+  for (const limit of ["minute", "day", "plan", "busy"]) assert.deepEqual(saveBlock(`HG_CHAT_LIMIT: ${limit}`), quotaBlock(limit));
+  assert.equal(saveBlock("HG_CHAT_LIMIT: too many questions; wait and try again").status, 429, "the older database wording");
   assert.equal(saveBlock("connection reset").status, 500);
   assert.equal(saveBlock(undefined).status, 500);
 });

@@ -101,7 +101,7 @@ CREATE OR REPLACE FUNCTION horsegpt.chat_add_message(p_conversation uuid, p_role
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare v_link uuid := horsegpt_lockbox.my_link(); v_id uuid; v_acc text;
+declare v_link uuid := horsegpt_lockbox.my_link(); v_id uuid; v_acc text; v_quota text;
 begin
   if v_link is null then raise exception 'Sign in first' using errcode = '42501'; end if;
   v_acc := horsegpt_lockbox.conv_access(p_conversation);
@@ -110,8 +110,9 @@ begin
   if p_role = 'user' then
     -- One member's questions are counted one at a time, so the limits hold when several arrive together.
     perform pg_advisory_xact_lock(hashtextextended('chat_question:' || v_link::text, 0));
-    if horsegpt.chat_quota() <> 'ok' then
-      raise exception 'HG_CHAT_LIMIT: too many questions; wait and try again' using errcode = '54000';
+    v_quota := horsegpt.chat_quota();
+    if v_quota <> 'ok' then
+      raise exception 'HG_CHAT_LIMIT: %', v_quota using errcode = '54000';  -- which limit, so the member is told the right one
     end if;
     insert into horsegpt_lockbox.question_log (link_id) values (v_link);
   end if;
