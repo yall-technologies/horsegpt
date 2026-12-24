@@ -1,0 +1,11 @@
+# Bundle: office notes that still show as horses and people (yalls-backend), Dec 24, 2026.
+# Goes after bundle_20261224_names_16.yaml. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_names_17_leftovers.sql
+    does: adds the list ent_no_person and two word lists, and hides names such as "Horse Not Licensed 1" and "Rider Designated" from pages, search and links. Search counts offspring the way the horse's page does. Deletes no result, person or horse
+undo: [UNDO_20261224_names_17_leftovers.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/leftovers_test.py

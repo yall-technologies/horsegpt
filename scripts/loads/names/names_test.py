@@ -15,6 +15,7 @@ from scratch import (
     UNDO_ASK,
     UNDO_CLAIMS,
     UNDO_KEEP,
+    UNDO_LEFT,
     UNDO_PAGES,
     UNDO_SHARED,
     UNDO_SHARED_READ,
@@ -223,6 +224,7 @@ class NamesTest(unittest.TestCase):
     def test_undo_puts_everything_back(self):
         people = sql(PEOPLE)
         for undo in (
+            UNDO_LEFT,
             UNDO_ASK,
             UNDO_SHARED_READ,
             UNDO_SHARED,
