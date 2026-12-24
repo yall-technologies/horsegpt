@@ -42,6 +42,19 @@ test("a claim sent again after its answer got lost is still one claim; a differe
   await page.getByRole("button", { name: "Send claim" }).click();
   await expect(page.getByText("Claim sent")).toBeVisible();
   expect(await claimsOf(me)).toHaveLength(2);
+  // Same words with proof: the same file is the same claim, another file is a new one.
+  const sendFile = async (text: string) => {
+    await openForm(page);
+    await page.getByLabel("Proof (photo, PDF or a link)").setInputFiles({ name: "proof.pdf", mimeType: "application/pdf", buffer: Buffer.from(`%PDF-1.4 ${me} ${text}`) });
+    await page.getByLabel(/This proof is mine to share/).check();
+    await page.getByRole("button", { name: "Send claim" }).click();
+    await expect(page.getByText("Claim sent")).toBeVisible();
+  };
+  for (const [text, total] of [["one", 3], ["one", 3], ["two", 4]] as const) {
+    await page.goto(PERSON);
+    await sendFile(text);
+    expect(await claimsOf(me)).toHaveLength(total);
+  }
 });
 
 test("no signal keeps the form, and the daily limit stops the next claim", async ({ page, context }) => {

@@ -19,7 +19,7 @@ type Tab = SameStatus | "joined";
 const TABS: [Tab, string][] = [...STATUSES, ["joined", "Joined"]];
 const KINDS: [string, string][] = [["", "All"], ["person", "People"], ["horse", "Horses"]];
 const DONE: Partial<Record<string, string>> = {
-  same: "Marked as the same. People now share one page; you can undo it under Joined.",
+  same: "Marked as the same. People share one page now, or after tonight's check if one of them already had other names joined. You can undo it under Joined.",
   different: "Marked as different. The pages stay separate and won't be joined again.",
   open: "Put back to Not checked.",
 };

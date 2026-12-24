@@ -20,14 +20,15 @@ function fixTarget(c: NewClaim): { target_kind: string; target_id: string; kind:
   return { target_kind: horse, target_id: id, kind: c.target_kind === "parentage" ? "wrong_pedigree" : c.field === "not_real" ? "other" : "fix" };
 }
 
-/** The same claim, already saved and still open: sent again because the first answer got lost. */
-async function alreadyFiled(userId: string, row: Record<string, unknown>, proofs: number): Promise<string | null> {
+const same = (a: string[], b: string[]) => [...a].sort().join() === [...b].sort().join();
+/** The same claim, already saved and still open: sent again because the first answer got lost. The same file always keeps the same upload ID, so different proof is a new claim. */
+async function alreadyFiled(userId: string, row: Record<string, unknown>, evidence: string[]): Promise<string | null> {
   const sb = await supabaseServer();
   let q = sb.from("data_fixes").select("id, evidence").eq("reporter", userId).eq("status", "open");
   for (const [column, value] of Object.entries(row)) q = value === null ? q.is(column, null) : q.eq(column, value as string);
   const { data, error } = await q.order("created_at");
   if (error) console.error("claims: looking for the same claim", error.message);
-  return ((data ?? []) as { id: string; evidence: string[] }[]).find((r) => r.evidence.length === proofs)?.id ?? null;
+  return ((data ?? []) as { id: string; evidence: string[] }[]).find((r) => same(r.evidence, evidence))?.id ?? null;
 }
 
 // Stores the proof first (member's private folder, registered as uploads), then files the claim as a data_fixes row for a person to review.
@@ -39,8 +40,6 @@ export async function fileClaim(userId: string, claimId: string, c: NewClaim, fi
     link: c.link && /^https?:\/\/\S+$/.test(c.link) ? c.link.slice(0, 1000) : null,
   };
   const status: ClaimStatus = files.length || c.link ? "filed" : "question";
-  const before = await alreadyFiled(userId, row, files.length);
-  if (before) return ok({ id: before, status, expected_by: null });
   const stored: UploadFile[] = [];
   for (const [i, f] of files.entries()) {
     const s = await storeFile(userId, `evidence/${claimId}`, i, f);
@@ -49,8 +48,11 @@ export async function fileClaim(userId: string, claimId: string, c: NewClaim, fi
   }
   const reg = stored.length ? await createUpload(claimId, stored, "other") : null;
   if (reg && !reg.ok) return reg;
+  const evidence = reg?.data.map((r) => r.uploadId) ?? [];
+  const before = await alreadyFiled(userId, row, evidence);
+  if (before) return ok({ id: before, status, expected_by: null });
   const sb = await supabaseServer();
-  const { data, error } = await sb.from("data_fixes").insert({ ...row, evidence: reg?.data.map((r) => r.uploadId) ?? [], note: packNote(c) }).select("id").single();
+  const { data, error } = await sb.from("data_fixes").insert({ ...row, evidence, note: packNote(c) }).select("id").single();
   if (error) return fail(error, "Sending claims");
   return ok({ id: (data as { id: string } | null)?.id ?? claimId, status, expected_by: null });
 }

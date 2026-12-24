@@ -105,6 +105,13 @@ class NamesTest(unittest.TestCase):
     def test_a_join_made_by_hand_lasts(self):
         self.assertTrue(self.hand_join())
 
+    def test_a_page_added_to_a_group_waits_for_the_night(self):
+        sql(HAND_PAIR.replace("'d01', 'k01'", "'a01', 'd01'"))
+        sql("select public.horsegpt_entity_maybe_same_decide('admin', 'person', 'a01', 'd01', 'same', 'tester')")
+        self.assertNotIn("d01", joined())
+        sql(RUN)
+        self.assertEqual((joined()["a02"], joined()["d01"]), ("a01", "a01"))
+
     def test_undo_of_keep_decisions(self):
         prove = "select md5(pg_get_functiondef('horsegpt_read.names_prove()'::regprocedure))"
         fixed = sql(prove)
