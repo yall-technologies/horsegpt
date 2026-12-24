@@ -11,6 +11,7 @@ import { feedBoard, lowStock } from "@/lib/data/barn";
 import { roundOverview } from "@/lib/data/barn-deep";
 import { MissedAlert, WeeklyCard } from "@/components/barn/rounds-summary";
 import { getMyBarn } from "@/lib/data/care";
+import { OfflineNotes } from "@features/barnboss/server";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Barn care" };
@@ -75,6 +76,7 @@ export default async function BarnPage() {
         </section>
       </div>
       {ov.lists.length > 0 && <div className="mt-4 max-w-3xl"><WeeklyCard weekly={ov.weekly} /></div>}
+      <div className="mt-4 max-w-3xl"><OfflineNotes /></div>
       <div className="mt-4 max-w-3xl"><BlanketPanel /></div>
     </>
   );
