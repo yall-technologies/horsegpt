@@ -6,7 +6,7 @@ subject:
 roadmap_item: S-1-02-09
 steps:
   NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "No process changes here. The playbook covers the proof folder, and this pull request adds its proof files there"}]}
-  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes; the template check in waiting"}]}
-  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "8c249a5e32e5f610e7e19870051c594dd8bcdd68"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
+  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes; the template check in https://github.com/yall-technologies/horsegpt/actions/runs/51505276800/job/159173373187"}]}
+  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "e70b11e9f6e074a729752170d3716a726f7a5e81"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
   NP-4: {"status": "awaiting", "why": "the inspector has not given a verdict"}
   NP-5: {"status": "awaiting", "why": "Kinnon's yes on this change"}
