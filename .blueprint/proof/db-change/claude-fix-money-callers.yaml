@@ -19,7 +19,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858223"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858002"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858223"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51683824110/job/159765438472"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858002"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858223"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-money-callers-looks.txt"}
@@ -114,7 +114,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-money-callers-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-money-callers-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-money-callers-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51683824110/job/159765438472"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-money-callers-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-money-callers-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858223"}
@@ -243,5 +243,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-money-callers-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-money-callers-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858223", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858002", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159758052874", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159758052884", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216083/job/159756857951", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216105/job/159756858299", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216091/job/159756857746"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858223", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858002", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159758052874", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159758052884", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216083/job/159756857951", "https://github.com/yall-technologies/horsegpt/actions/runs/51683824110/job/159765438472", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216105/job/159756858299", "https://github.com/yall-technologies/horsegpt/actions/runs/51681216091/job/159756857746"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-money-callers-looks.txt"}
