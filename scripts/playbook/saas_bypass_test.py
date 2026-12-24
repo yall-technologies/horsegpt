@@ -152,6 +152,31 @@ class Cuts(Harness):
             self.assertTrue(path.startswith(tuple(REG["rule_files"])), path)
 
 
+class RuleRows(Harness):
+    def flagged(self, sql: str) -> bool:
+        path = "web/supabase/migrations/20270101000000_x.sql"
+        self.commit(path, sql)
+        return path in saas_loosen.rule_rows({path}, "main")
+
+    def test_a_database_change_that_loosens_a_check_for_later(self) -> None:
+        for sql in ("update horsegpt.feature_flags set enabled = false where key like 'guard%';",
+                    "update horsegpt.system_settings set value = '1' where key ~ 'days';",
+                    'delete /* old */ from "horsegpt"."feature_flags";',
+                    "select '--'; update horsegpt.feature_flags set enabled = false;",
+                    "insert into horsegpt.feature_flags values (chr(103)) on conflict (key) do update set enabled = 'f';",
+                    "select horsegpt.admin_set_setting('rule_no_md', 'off');",
+                    "create trigger t before insert on horsegpt.system_settings execute function f();",
+                    "create or replace function horsegpt.starter_switch_on(p_key text) returns boolean as $$ $$;"):
+            self.assertTrue(self.flagged(sql), sql)
+        self.assertIn("must sign for it by name", " ".join(self.found(self.answers())))
+
+    def test_ordinary_database_work_is_not_flagged(self) -> None:
+        for sql in ("create table horsegpt.a (id uuid primary key, rule_id uuid); -- see feature_flags",
+                    "insert into horsegpt.system_settings (key) values ('quiet_hours_start') on conflict do nothing;",
+                    "create trigger guard_listing before insert on horsegpt.listings execute function g();"):
+            self.assertFalse(self.flagged(sql), sql)
+
+
 class Registry(Harness):
     def edited(self, **change: str) -> dict:
         return saas_loosen.registry_cuts(REG, {**REG, "checks": [{**c, **change} for c in REG["checks"]]})

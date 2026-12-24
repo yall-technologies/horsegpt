@@ -12,6 +12,14 @@ LISTS = ("rule_files", "guard_names", "test_folders", "look_covers")
 PY_TEST = "_test.py"
 PACKAGE, LOCKFILE = "web/package.json", "web/package-lock.json"
 UNREAD = {"node_modules", ".next", "eslint", "__pycache__"}  # folders the scans skip, so nothing may be saved in one
+MIGRATIONS = "web/supabase/migrations/"
+# Read four ways, with and without each kind of note, so a quoted '--' can't hide the words after it.
+SQL_NOTES = [re.compile(n, re.DOTALL) for n in (r"(?!)", r"/\*.*?\*/", r"--[^\n]*", r"--[^\n]*|/\*.*?\*/")]
+ROWS = r"\s+(?:only\s+|if\s+exists\s+)*(?:\"?horsegpt\"?\s*\.\s*)?\"?(?:feature_flags|system_settings)\b"
+RULE_ROWS = re.compile(  # names a check's row or its reader, or changes those two tables other than by a plain insert
+    r"'(?:stale_)?guard[_%]|'rule[_%]|\bstarter_(?:switch_on|rule_mode)\b"
+    r"|\b(?:update|delete\s+from|truncate(?:\s+table)?|alter\s+table|drop\s+table|merge\s+into|on)" + ROWS
+    + r"|\binsert\s+into" + ROWS + r"[^;]*\bdo\s+update\b", re.IGNORECASE)
 APP_PART = "dependencies"  # the one part of package.json that is plain app work; the rest steers the checks
 IMPORTED = sys.stdlib_module_names | {"yaml"}  # a file of this name in scripts/ would be loaded in its place
 
@@ -28,6 +36,16 @@ def test_cuts(changed: set[str], registry: dict, base: str) -> dict[str, str]:
     for path in sorted(f for f in changed if f.startswith(tests) or f.endswith(PY_TEST)):
         if text_at(root, path) is not None:
             out[path] = "this test was removed" if text_at("HEAD", path) is None else "this existing test was edited"
+    return out
+
+
+def rule_rows(changed: set[str], base: str) -> dict[str, str]:
+    """Database changes that could switch a check off for every later pull request, once they are on main."""
+    root, out = merge_base(base, "HEAD") or base, {}
+    for path in sorted(f for f in changed if f.startswith(MIGRATIONS)):
+        sides = [text_at(ref, path) or "" for ref in (root, "HEAD")]
+        if any(RULE_ROWS.search(note.sub(" ", side)) for side in sides for note in SQL_NOTES):
+            out[path] = "this database change can alter the rows the checks read their rules from"
     return out
 
 

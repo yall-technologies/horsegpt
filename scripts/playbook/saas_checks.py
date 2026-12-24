@@ -27,7 +27,7 @@ import yaml
 from common import ROOT, load_yaml, slug
 from proof_check import PROOF_ONLY, git, names
 from saas_look import bare, is_open, read_look
-from saas_loosen import package_changes, registry_cuts, settings, test_cuts, unsigned
+from saas_loosen import package_changes, registry_cuts, rule_rows, settings, test_cuts, unsigned
 from saas_proof import commit_problem, fetch, gate_ran, job_facts, load_strict, people_problem
 from saas_signoff import merge_problems, signed, signoff_problems
 
@@ -154,9 +154,10 @@ def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
     checks = {c["id"]: c for c in registry["checks"]}
     on_branch = cache(lambda sha: commit_problem(sha, base))
     cuts, ok = test_cuts(changed, registry, base), signed(record, base)
+    rows = rule_rows(changed, base)
     also = (set(cuts) - ok) | package_changes(changed, base) | settings(changed, registry)
     rules = rule_problem(changed, registry, also)
-    out = state_problems(registry, tracked()) + unsigned(cuts, ok)
+    out = state_problems(registry, tracked()) + unsigned({**cuts, **rows}, ok)
     out += signoff_problems(record, base)
     out += [f"{i}: not a check in the registry" for i in answers if i not in checks]
     whole = (rules, people_problem(record.get("saas_people") or {}))
