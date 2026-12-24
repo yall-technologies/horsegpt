@@ -27,7 +27,7 @@ REGISTRY = ROOT / "scripts" / "playbook" / "saas_departments.yaml"
 SITE = r"https://github\.com/yall-technologies/horsegpt"
 JOB_URL = re.compile(SITE + r"/actions/runs/(\d+)/job/(\d+)")
 REVIEW_URL = re.compile(SITE + r"/pull/(\d+)#pullrequestreview-(\d+)")
-API = "https://api.github.com/repos/yall-technologies/horsegpt"
+API = "repos/yall-technologies/horsegpt"
 BY_JOB = ("full", "part")
 THIS_JOB = "gate"
 STATUSES = ("pass", "fail", "na", "open")
@@ -35,8 +35,9 @@ MIN_WHY = 20
 TIMEOUT_SEC = 20
 
 
-def fetch(url: str) -> dict:
+def fetch(path: str) -> dict:
     """One run or job from GitHub. Raises OSError when it can't be read."""
+    url = f"https://api.github.com/{path}"
     if not url.startswith("https://api.github.com/"):  # fixed https host only
         raise ValueError("unexpected GitHub URL")
     head = {"Accept": "application/vnd.github+json", "User-Agent": "horsegpt-saas-checks"}
