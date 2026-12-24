@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { Card } from "@core/ui";
+import { Button, Card } from "@core/ui";
 import { saveRecordAction } from "../actions/save-record";
 
 type HorseOption = { id: string; label: string };
@@ -35,7 +35,6 @@ export function RecordForm({ defaultAnimalId = "", horses = [] }: Props) {
         }}
         className="grid gap-2"
       >
-        <p>Tank</p>
         <label className="grid gap-1">
           Stallion
           <select className="input min-h-12" name="stallion_id" defaultValue={initialHorse} disabled={!hasHorses} required>
@@ -51,9 +50,7 @@ export function RecordForm({ defaultAnimalId = "", horses = [] }: Props) {
         ) : null}
         <label className="grid gap-1">Tank<input className="input min-h-12" name="tank_label" required /></label>
         <label className="grid gap-1">Straws<input className="input min-h-12" name="straw_count" /></label>
-        <button className="inline-flex min-h-12 items-center font-semibold underline disabled:opacity-50" type="submit" disabled={!hasHorses}>
-          Save
-        </button>
+        <Button variant="primary" className="justify-self-start" type="submit" disabled={!hasHorses}>Save tank</Button>
         {status ? <p role="status">{status}</p> : null}
       </form>
     </Card>
