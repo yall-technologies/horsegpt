@@ -18,8 +18,10 @@ export function stripLocation(source: Uint8Array): Stripped {
   return { bytes: out.bytes, stripped: out.stripped || wiped.some(Boolean) };
 }
 
-/** The same for a picked file, on the phone, before it goes straight to storage. */
-export async function withoutLocation(file: File): Promise<File> {
+/** The same for a picked file or a fresh picture, before it goes to storage. A file keeps its name. */
+export async function withoutLocation<T extends Blob>(file: T): Promise<T> {
   const { bytes, stripped } = stripLocation(new Uint8Array(await file.arrayBuffer()));
-  return stripped ? new File([bytes], file.name, { type: file.type, lastModified: file.lastModified }) : file;
+  if (!stripped) return file;
+  const clean: Blob = file instanceof File ? new File([bytes], file.name, { type: file.type, lastModified: file.lastModified }) : new Blob([bytes], { type: file.type });
+  return clean as T;
 }

@@ -5,6 +5,7 @@ import { supabaseBrowser } from "@core/supabase/client";
 import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
 import { Button } from "@core/ui";
 import { HORSE_FILE_KINDS } from "@features/uploads-documents";
+import { withoutLocation } from "@core/photos/strip-location";
 
 const TYPE_BY_EXT: Record<string, string> = { pdf: "application/pdf", jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", heic: "image/heic", heif: "image/heif", webp: "image/webp" };
 const safe = (n: string) => n.replace(/[^\w.-]+/g, "_").slice(-80) || "file";
@@ -41,7 +42,7 @@ export function HorseFilesUpload({ animalId, horseName }: { animalId: string; ho
         if (!/^(application\/pdf|image\/)/.test(type)) { setErr(`${f.name} isn't a PDF or photo.`); return; }
         if (f.size > 50_000_000) { setErr(`${f.name} is over 50 MB.`); return; }
         const path = `${data.user.id}/horse-files/${batch}/${i}-${safe(f.name)}`;
-        const { error } = await sb.storage.from("records").upload(path, f, { contentType: type, upsert: false });
+        const { error } = await sb.storage.from("records").upload(path, await withoutLocation(f), { contentType: type, upsert: false });
         if (error) { setErr(`${f.name} didn't upload. Check your signal and try again.`); return; }
         out.push({ path, name: f.name, type, size: f.size, sha256: await sha256(f) });
       }

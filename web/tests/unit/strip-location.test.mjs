@@ -79,9 +79,13 @@ test("a picked file keeps its name and type", async () => {
 });
 
 test("every place that sends a file to storage takes the location out first", () => {
-  const src = new URL("../../src/", import.meta.url);
-  const senders = readdirSync(src, { recursive: true }).filter((f) => /\.tsx?$/.test(f))
-    .map((f) => [f, readFileSync(new URL(f, src), "utf8")]).filter(([, code]) => /\.from\([^)]*\)\s*\.upload\(/.test(code));
-  assert.ok(senders.length >= 4, `only ${senders.length} found`);
-  for (const [f, code] of senders) assert.match(code, /withoutLocation\(|stripExifGps\(/, f);
+  const web = new URL("../../", import.meta.url);
+  const senders = ["app", "components", "lib", "src"].flatMap((top) => readdirSync(new URL(top, web), { recursive: true }).map((f) => `${top}/${f}`))
+    .filter((f) => /\.tsx?$/.test(f)).flatMap((f) => [...readFileSync(new URL(f, web), "utf8")
+      .matchAll(/\.from\([^)]*\)\s*\.upload\(([^;]*?)\{ contentType/g)].map((m) => [f, m[1]]));
+  assert.ok(senders.length >= 20, `only ${senders.length} found`);
+  // A spreadsheet of care dates is made by the app itself, not picked from a phone.
+  const missed = senders.filter(([, sent]) => !/withoutLocation\(|stripLocation\(|new TextEncoder\(\)/.test(sent)).map(([f]) => f);
+  assert.deepEqual(missed.sort(), ["src/features/uploads-documents/components/uploads/upload-session.tsx", "src/features/uploads-documents/services/store-file.ts"]);
+  for (const f of missed) assert.match(readFileSync(new URL(f, web), "utf8"), /(?:f|bytes) = (?:await withoutLocation|stripExifGps)\(/, f);
 });

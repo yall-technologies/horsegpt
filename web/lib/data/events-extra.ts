@@ -3,6 +3,7 @@ import { db } from "@core/data/db";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { isLiveNow } from "@/lib/event-media";
 import { fail, type Saved } from "./events-extra-shared";
+import { withoutLocation } from "@core/photos/strip-location";
 
 export type { Saved, ClassRow } from "./events-extra-shared";
 export { eventClasses } from "./events-extra-shared";
@@ -162,7 +163,7 @@ export async function uploadMedia(userId: string, folder: string, file: File): P
   const { sb } = await db();
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
   const path = `${userId}/${folder}/${crypto.randomUUID()}.${ext}`;
-  const { error } = await sb.storage.from("event-media").upload(path, file, { contentType: file.type, upsert: false });
+  const { error } = await sb.storage.from("event-media").upload(path, await withoutLocation(file), { contentType: file.type, upsert: false });
   if (error) {
     console.error("[events data] upload:", error.message);
     return { ok: false, error: /bucket not found/i.test(error.message) ? "Photo storage isn't switched on yet." : "The picture didn't upload. Check your signal and try again." };
