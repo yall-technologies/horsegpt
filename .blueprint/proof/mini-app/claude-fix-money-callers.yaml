@@ -1,0 +1,19 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/fix-money-callers
+roadmap_item: S-0-02-06
+steps:
+  MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Session start: git log, the open pull requests, the live roadmap and the live list were read"}]}
+  MA-2: {"status": "done", "evidence": [{"kind": "catalog_row", "ref": "S-0-02-06, prove each guard by trying the wrong move: the money functions, tried as another member"}]}
+  MA-3: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "A change to who may use eleven existing database functions: seven check the caller, and four lose their open grant; no app is built or rebuilt. Compared with the OWASP cheat sheet on direct object references"}]}
+  MA-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "babe4748b0d9d1f1a4b210549b2cbc71b0de3fda"}]}
+  MA-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No app code moves; the mini-app boundary check in https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858223"}]}
+  MA-6: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No limit, prompt or switch is added. The tax threshold and number of signatures are still read from Admin settings"}]}
+  MA-7: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The dead ends list is unchanged at 351; the one new function is called directly by six of the changed functions, and by release_payout through gate2_ready"}]}
+  MA-8: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "No screen changes. The phone and laptop jobs opened the existing screens on this commit: https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159758052874 and https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159758052884"}]}
+  MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/preflight.py: 9 passed, 0 failed"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858002"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159758052874"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159758052884"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51681216050/job/159756858223"}]}
+  MA-10: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261223086500_horsegpt_money_callers.sql"}]}
+  MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
+  MA-12: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DRz5C761p1uMJWJwUnRUcQs", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit babe4748b0d9d1f1a4b210549b2cbc71b0de3fda", "signs": []}]}
