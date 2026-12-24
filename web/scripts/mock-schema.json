@@ -1662,6 +1662,16 @@
    "created_by",
    "created_at"
   ],
+  "empty_searches": [
+   "id",
+   "week_start",
+   "place",
+   "words",
+   "members",
+   "last_at",
+   "outcome",
+   "handled_at"
+  ],
   "entries": [
    "id",
    "event_id",
@@ -6765,6 +6775,43 @@
     ]
    }
   ],
+  "admin_empty_search_close": [
+   {
+    "args": [
+     "p_place",
+     "p_words",
+     "p_outcome",
+     "p_reason"
+    ],
+    "required": [
+     "p_place",
+     "p_words",
+     "p_outcome",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_empty_searches": [
+   {
+    "args": [
+     "p_weeks",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "words",
+     "place",
+     "members",
+     "this_week",
+     "weeks",
+     "last_at"
+    ]
+   }
+  ],
   "admin_fact_resolve": [
    {
     "args": [
@@ -11512,6 +11559,20 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "empty_search_note": [
+   {
+    "args": [
+     "p_place",
+     "p_words"
+    ],
+    "required": [
+     "p_place",
+     "p_words"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "event_can": [
