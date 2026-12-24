@@ -1,0 +1,18 @@
+import "server-only";
+import { supabaseServer } from "@core/supabase/server";
+import { KEPT_FILTER, type PaperFile, type PaperLine } from "../domain/paper-lines";
+import { type Result, fail, ok } from "../domain/uploads-data-shared";
+
+/** The lines read from one upload's files that still wait for the member's check, file by file. */
+export async function paperLines(uploadId: string): Promise<Result<PaperFile[]>> {
+  const sb = await supabaseServer();
+  const files = await sb.from("uploads").select("id,file_name").or(`batch_id.eq.${uploadId},id.eq.${uploadId}`).eq("status", "needs_review").order("created_at");
+  if (files.error) return fail(files.error, "The lines read from your papers");
+  const rows = (files.data ?? []) as { id: string; file_name: string | null }[];
+  if (!rows.length) return ok([]);
+  const lines = await sb.from("upload_fields").select("id,upload_id,grp,field,label,value,confidence,quote")
+    .in("upload_id", rows.map((r) => r.id)).eq("decision", "pending").or(KEPT_FILTER).order("seq");
+  if (lines.error) return fail(lines.error, "The lines read from your papers");
+  const all = (lines.data ?? []) as PaperLine[];
+  return ok(rows.map((r) => ({ uploadId: r.id, name: r.file_name ?? "File", lines: all.filter((l) => l.upload_id === r.id) })).filter((f) => f.lines.length));
+}

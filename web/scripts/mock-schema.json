@@ -17835,6 +17835,20 @@
     ]
    }
   ],
+  "paper_line_is_horse_fact": [
+   {
+    "args": [
+     "p_grp",
+     "p_field"
+    ],
+    "required": [
+     "p_grp",
+     "p_field"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "papertrail_save_format": [
    {
     "args": [
@@ -22415,6 +22429,21 @@
      "status",
      "file_name"
     ]
+   }
+  ],
+  "upload_lines_save": [
+   {
+    "args": [
+     "p_upload",
+     "p_animal",
+     "p_answers"
+    ],
+    "required": [
+     "p_upload",
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "upload_link_record": [

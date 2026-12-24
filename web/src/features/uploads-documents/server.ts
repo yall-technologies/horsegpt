@@ -20,6 +20,7 @@ export { storeFile } from "./services/store-file";
 export { addRecordFiles } from "./services/add-record-files";
 export { saveLinks } from "./services/save-links";
 export { linksFor } from "./services/links-for";
+export { PaperFacts } from "./components/paper-facts";
 export { recordFilesFor } from "./services/record-files-for";
 export { signedLinks } from "./services/signed-links";
 export { hasWords } from "./services/has-words";
