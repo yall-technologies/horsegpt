@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
@@ -16,7 +17,7 @@ export async function saveVoiceAction(transcript: string): Promise<SaveVoiceResu
     recording: false,
     status: "saved",
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/today/sheet");
   return { ok: true };
 }

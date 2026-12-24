@@ -1,4 +1,5 @@
 "use server";
+import { saidThrown } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@core/supabase/server";
@@ -13,7 +14,7 @@ async function actor(): Promise<string | null> {
 }
 const s = (f: FormData, k: string) => String(f.get(k) ?? "").trim();
 const list = (v: string) => v.split(/[\n,]/).map((x) => x.trim()).filter(Boolean);
-const fail = (e: unknown): AdminState => ({ error: e instanceof Error ? e.message : "That didn't save. Try again." });
+const fail = (e: unknown): AdminState => ({ error: saidThrown(e) });
 
 const TEXT = ["name", "type_label", "page_kind", "city", "state", "website", "address", "hours", "description", "listing_group"] as const;
 const LISTS = ["phones", "emails", "services", "disciplines"] as const;

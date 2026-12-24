@@ -1,4 +1,5 @@
 "use server";
+import { saidThrown } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@core/supabase/server";
@@ -18,7 +19,7 @@ export async function decidePair(_: AdminState, f: FormData): Promise<AdminState
   try {
     const ok = await decideSame(me.userId, kind, s("a"), s("b"), status, s("note") || null);
     if (!ok) return { error: "That pair wasn't found. Reload the list." };
-  } catch (e) { return { error: e instanceof Error ? e.message : "That didn't save. Try again." }; }
+  } catch (e) { return { error: saidThrown(e) }; }
   revalidatePath("/admin/same-names");
   revalidatePath("/studio/match");
   // The decided pair leaves this list, so its own "saved" line would vanish with it.

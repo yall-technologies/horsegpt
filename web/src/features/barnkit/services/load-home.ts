@@ -1,3 +1,4 @@
+import { readProblem } from "@core/data/said-error";
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { LIST } from "../config/limits";
@@ -21,7 +22,7 @@ export async function loadHome(): Promise<HomeData> {
   ]);
   const readError = rows.error || edges.error;
   if (readError) {
-    return { ...empty, error: readError.message };
+    return { ...empty, error: readProblem(readError) };
   }
   
   const list = ((rows.data ?? []) as Record<string, string | number | null>[]).map((r) => ({

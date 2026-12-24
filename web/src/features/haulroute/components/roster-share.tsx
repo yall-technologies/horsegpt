@@ -1,3 +1,4 @@
+import { readProblem } from "@core/data/said-error";
 import { Card, ErrorState } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { shareRoster } from "../domain/roster";
@@ -12,7 +13,7 @@ export async function RosterShare() {
     .eq("owner_id", me.userId)
     .limit(LIST.rows);
   if (error) {
-    return <ErrorState title="Could not load haul roster" body={error.message} />;
+    return <ErrorState title="Could not load haul roster" body={readProblem(error) ?? ""} />;
   }
   const rows = ((data ?? []) as {
     animal_id: string; feed_notes: string | null; pickup_notes: string | null;

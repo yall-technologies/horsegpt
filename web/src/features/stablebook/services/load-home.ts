@@ -1,3 +1,4 @@
+import { readProblem } from "@core/data/said-error";
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { LIST } from "../config/limits";
@@ -47,12 +48,7 @@ export async function loadHome(): Promise<HomeData> {
   const claimTokenRes = firstHorse
     ? await sb.rpc("stablebook_owner_claim_token", { p_animal: firstHorse.id })
     : null;
-  const readError =
-    animals.error?.message ||
-    rows.error?.message ||
-    edges.error?.message ||
-    claimTokenRes?.error?.message ||
-    null;
+  const readError = readProblem(animals.error, rows.error, edges.error, claimTokenRes?.error);
 
   const list = ((rows.data ?? []) as Record<string, string | number | null>[]).map((r) => ({
     id: String(r.id),

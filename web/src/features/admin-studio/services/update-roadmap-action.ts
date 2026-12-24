@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { supabaseServer } from "@core/supabase/server";
@@ -44,7 +45,7 @@ export async function updateRoadmapItemAction(_: { error?: string; done?: string
     if (error.message.includes("HG_GATE_LOCKED")) {
       return { error: error.message.replace(/^.*HG_GATE_LOCKED:\s*/, "Blocked by DONE_LIVE gate: ") };
     }
-    return { error: error.message };
+    return { error: saidError(error) };
   }
   revalidatePath("/admin/roadmap");
   revalidatePath("/studio/roadmap");

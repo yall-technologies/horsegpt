@@ -1,3 +1,4 @@
+import { readProblem } from "@core/data/said-error";
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { LIST } from "../config/limits";
@@ -23,7 +24,7 @@ export async function loadHome(): Promise<HomeData> {
   ]);
   const readError = animals.error || rows.error || edges.error;
   if (readError) {
-    return { ...empty, error: readError.message };
+    return { ...empty, error: readProblem(readError) };
   }
   const animalRows = (animals.data ?? []) as { id: string; name: string | null; barn_name: string | null }[];
   const horses: HorseOption[] = animalRows.map((h) => ({

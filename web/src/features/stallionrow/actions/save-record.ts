@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
@@ -19,10 +20,10 @@ export async function saveRecordAction(form: FormData): Promise<SaveRecordResult
   const straw_count = Number.isFinite(parsed) && parsed >= 0 ? Math.trunc(parsed) : 0;
   const sb = await supabaseServer();
   const { data: owned, error: ownErr } = await sb.from("animals").select("id").eq("id", stallion_id).eq("owner_id", me.userId).maybeSingle();
-  if (ownErr) return { ok: false, error: ownErr.message };
+  if (ownErr) return { ok: false, error: saidError(ownErr) };
   if (!owned) return { ok: false, error: "Stallion not found on your account." };
   const { error } = await sb.from("stallionrow_tanks").insert({ owner_id: me.userId, stallion_id, tank_label, straw_count });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/breeding/row");
   return { ok: true };
 }

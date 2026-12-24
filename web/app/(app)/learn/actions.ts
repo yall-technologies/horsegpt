@@ -1,4 +1,5 @@
 "use server";
+import { refusalCode } from "@core/data/said-words";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
@@ -308,7 +309,7 @@ export async function setPrice(form: FormData) {
   if (access === "paid" && cents === null) return fail("HG_PRICE");
   const sb = await supabaseServer();
   const { error } = await sb.rpc("learn_price_set", { p_kind: kind, p_id: id, p_access: access, p_price_cents: cents });
-  if (error) return fail(error.message);
+  if (error) return fail(refusalCode(error));
   revalidatePath("/learn", "layout");
   redirect(withParam(back, "price", "saved"));
 }
@@ -319,7 +320,7 @@ export async function setCreatorPlan(form: FormData) {
   if (cents === null) redirect(withParam(back, "plan_problem", "HG_PRICE"));
   const sb = await supabaseServer();
   const { error } = await sb.rpc("learn_creator_plan_set", { p_monthly_cents: cents, p_blurb: str(form.get("blurb"), 300), p_active: form.get("active") === "1" });
-  if (error) redirect(withParam(back, "plan_problem", error.message));
+  if (error) redirect(withParam(back, "plan_problem", refusalCode(error)));
   revalidatePath("/learn", "layout");
   redirect(withParam(back, "plan", "saved"));
 }

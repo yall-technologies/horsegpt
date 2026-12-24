@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { addCareRecord } from "@/lib/data/care";
@@ -24,7 +25,7 @@ export async function saveCogginsAction(form: FormData): Promise<SaveCogginsResu
   }
   const sb = await supabaseServer();
   const { data: owned, error: ownError } = await sb.from("animals").select("id").eq("id", animal).eq("owner_id", me.userId).maybeSingle();
-  if (ownError) return { ok: false, error: ownError.message };
+  if (ownError) return { ok: false, error: saidError(ownError) };
   if (!owned) return { ok: false, error: "Horse not found on your account." };
   const saved = await addCareRecord({
     animalId: animal, area: kind.area, kind: kind.key, title, date, details: { result, ...(photo ? { filePath: photo } : {}) },

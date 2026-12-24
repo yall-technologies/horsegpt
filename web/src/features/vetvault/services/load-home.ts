@@ -1,3 +1,4 @@
+import { readProblem } from "@core/data/said-error";
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { callName, listCareRecords, listHorses } from "@/lib/data/care";
@@ -37,7 +38,7 @@ export async function loadHome(): Promise<HomeData> {
     listHorses(),
     sb.from("graph_edges").select("edge_uuid").limit(LIST.rows),
   ]);
-  const readError = animals.error?.message || edges.error?.message || (care.failed ? "Your records did not load. Try again." : null);
+  const readError = readProblem(animals.error, edges.error) || (care.failed ? "Your records did not load. Try again." : null);
   const animalRows = (animals.data ?? []) as { id: string; name: string | null; barn_name: string | null; claim_status?: string }[];
   const horses: HorseOption[] = animalRows.map((h) => ({
     id: h.id,

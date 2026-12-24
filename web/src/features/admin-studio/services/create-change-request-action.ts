@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { supabaseServer } from "@core/supabase/server";
@@ -32,7 +33,7 @@ export async function createChangeRequestAction(_: { error?: string; done?: stri
   });
   if (error) {
     if (error.message.includes("does not exist")) return { error: "Roadmap change-request migration isn't applied yet." };
-    return { error: error.message };
+    return { error: saidError(error) };
   }
   revalidatePath("/admin/roadmap");
   revalidatePath("/studio/roadmap");

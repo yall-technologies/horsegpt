@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { supabaseServer } from "@core/supabase/server";
@@ -20,7 +21,7 @@ export async function decideChangeRequestAction(_: { error?: string; done?: stri
     p_decision: decision,
     p_reason: reason,
   });
-  if (error) return { error: error.message };
+  if (error) return { error: saidError(error) };
   revalidatePath("/admin/roadmap");
   revalidatePath("/studio/roadmap");
   return { done: decision === "accepted" ? "Change request accepted." : "Change request rejected." };

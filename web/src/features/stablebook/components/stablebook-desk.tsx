@@ -1,3 +1,4 @@
+import { readProblem } from "@core/data/said-error";
 import { Card, ErrorState } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { keepRegisteredName, lockRegistryRef, displayName } from "../domain/names";
@@ -18,7 +19,7 @@ export async function StableBookDesk() {
     .order("created_at", { ascending: false })
     .limit(LIST.rows);
   if (horses.error) {
-    return <ErrorState title="Could not load StableBook" body={horses.error.message} />;
+    return <ErrorState title="Could not load StableBook" body={readProblem(horses.error) ?? ""} />;
   }
   const horse = ((horses.data ?? []) as { id: string; name: string; barn_name: string | null; registry_ref: string | null; registry_locked: boolean | null; current_owner: string | null }[])[0];
   if (!horse) {
@@ -34,7 +35,7 @@ export async function StableBookDesk() {
   ]);
   const readError = history.error || shares.error || prices.error || papers.error || orders.error || graphEdges.error;
   if (readError) {
-    return <ErrorState title="Could not load StableBook records" body={readError.message} />;
+    return <ErrorState title="Could not load StableBook records" body={readProblem(readError) ?? ""} />;
   }
   const names = keepRegisteredName({ registered: horse.name, barn: horse.barn_name }, horse.barn_name);
   const locked = lockRegistryRef(horse.registry_ref, Boolean(horse.registry_locked), horse.registry_ref);

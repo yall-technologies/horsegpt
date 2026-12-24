@@ -1,3 +1,5 @@
+import { saidError } from "@core/data/said-error";
+import { ownWords } from "@core/data/said-words";
 import "server-only";
 import { zonedToUtc } from "@/lib/care-dates";
 import { checkPlan, dueFrom, lastBred } from "@/lib/breeding/dates";
@@ -170,7 +172,7 @@ export async function requestBooking(r: { stallion: string; mareAnimal: string |
     p_method: r.method, p_season_year: r.season, p_note: r.note,
   });
   if (error) {
-    if (/HG_|not accepting|own/i.test(error.message ?? "") && !isMissing(error)) return { ok: false, error: error.message.replace(/^HG_[A-Z_]+:\s*/, "") };
+    if (ownWords(error)) return { ok: false, error: saidError(error) };
     return failed(error, "stallion_booking_request");
   }
   return { ok: true, id: String(data ?? "") };

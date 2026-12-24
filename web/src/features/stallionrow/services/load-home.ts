@@ -1,3 +1,4 @@
+import { readProblem } from "@core/data/said-error";
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { LIST } from "../config/limits";
@@ -34,7 +35,7 @@ export async function loadHome(): Promise<HomeData> {
     sb.from("stallionrow_tanks").select("id, tank_label, straw_count, created_at").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows),
     sb.from("graph_edges").select("edge_uuid").limit(LIST.rows),
   ]);
-  const readError = animals.error?.message || rows.error?.message || edges.error?.message || null;
+  const readError = readProblem(animals.error, rows.error, edges.error);
   const animalRows = (animals.data ?? []) as { id: string; name: string | null; barn_name: string | null; claim_status?: string }[];
   const horses: HorseOption[] = animalRows.map((h) => ({
     id: h.id,

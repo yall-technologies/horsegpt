@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
@@ -17,7 +18,7 @@ export async function syncOutboxAction(clientKey: string, payload: string): Prom
     .eq("owner_id", me.userId)
     .eq("client_key", key)
     .maybeSingle();
-  if (existing.error) return { ok: false, error: existing.error.message };
+  if (existing.error) return { ok: false, error: saidError(existing.error) };
   if (existing.data) {
     revalidatePath("/barn");
     return { ok: true };
@@ -28,7 +29,7 @@ export async function syncOutboxAction(clientKey: string, payload: string): Prom
     payload_json: { note },
     status: "sent",
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/barn");
   return { ok: true };
 }

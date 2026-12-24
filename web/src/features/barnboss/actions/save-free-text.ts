@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { normalizeFreeText, type TaxonKind } from "../domain/taxonomy";
@@ -19,7 +20,7 @@ export async function saveFreeTextAction(form: FormData): Promise<{ ok: boolean;
     .from("taxonomy_aliases")
     .select("raw_label, canonical_label, kind")
     .limit(LIST.rows);
-  if (aliasesRes.error) return { ok: false, error: aliasesRes.error.message };
+  if (aliasesRes.error) return { ok: false, error: saidError(aliasesRes.error) };
   const aliases = ((aliasesRes.data ?? []) as { raw_label: string; canonical_label: string; kind: string }[])
     .filter((row): row is { raw_label: string; canonical_label: string; kind: TaxonKind } =>
       ALLOWED_KINDS.has(row.kind as TaxonKind),
@@ -37,7 +38,7 @@ export async function saveFreeTextAction(form: FormData): Promise<{ ok: boolean;
     canonical_label: canonical,
     status: "normalized",
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/barn");
   return { ok: true };
 }

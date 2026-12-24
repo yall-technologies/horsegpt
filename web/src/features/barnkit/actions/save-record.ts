@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
@@ -11,7 +12,7 @@ export async function saveRecordAction(form: FormData): Promise<SaveRecordResult
   if (!item_label) return { ok: false, error: "Enter an item label." };
   const sb = await supabaseServer();
   const { error } = await sb.from("barnkit_items").insert({ owner_id: me.userId, item_label });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/kit");
   return { ok: true };
 }

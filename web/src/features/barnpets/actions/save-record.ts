@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
@@ -16,10 +17,10 @@ export async function saveRecordAction(form: FormData): Promise<SaveRecordResult
   }
   const sb = await supabaseServer();
   const { data: owned, error: ownErr } = await sb.from("animals").select("id").eq("id", animal_id).eq("owner_id", me.userId).maybeSingle();
-  if (ownErr) return { ok: false, error: ownErr.message };
+  if (ownErr) return { ok: false, error: saidError(ownErr) };
   if (!owned) return { ok: false, error: "Horse not found on your account." };
   const { error } = await sb.from("barnpets_animals").insert({ owner_id: me.userId, animal_id, pet_kind });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/pets");
   return { ok: true };
 }

@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
@@ -11,7 +12,7 @@ export async function saveRecordAction(form: FormData): Promise<SaveRecordResult
   if (!place_label) return { ok: false, error: "Enter a place label." };
   const sb = await supabaseServer();
   const { error } = await sb.from("homestead_places").insert({ owner_id: me.userId, place_label });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/homestead");
   return { ok: true };
 }

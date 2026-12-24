@@ -1,3 +1,4 @@
+import { saidError } from "@core/data/said-error";
 import "server-only";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 
@@ -43,6 +44,6 @@ export async function saveForm(f: { id: string | null; profile: string; title: s
 export async function signForm(s: { form: string; typedName: string; forMinor: string | null; horse: string | null }): Promise<Saved> {
   const { sb } = await db();
   const { data, error } = await sb.rpc("waiver_sign", { p_form: s.form, p_typed_name: s.typedName, p_for_minor: s.forMinor, p_horse: s.horse });
-  if (error && /HG_/.test(error.message ?? "")) return { ok: false, error: (error.message ?? "").replace(/^HG_[A-Z_]+:\s*/, "") };
+  if (error && /HG_/.test(error.message ?? "")) return { ok: false, error: saidError(error) };
   return error ? savedError(error, "waiver_sign") : { ok: true, id: String(data) };
 }

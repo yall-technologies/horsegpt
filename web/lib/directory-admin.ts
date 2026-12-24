@@ -1,3 +1,4 @@
+import { SaidProblem } from "@core/data/said-words";
 import "server-only";
 import { RegistryUnavailable } from "@/lib/registry";
 
@@ -6,7 +7,7 @@ import { RegistryUnavailable } from "@/lib/registry";
 // Callers must also check the signed-in member is a HorseGPT admin (requireAdmin / isAdminNow) first.
 // Nothing is ever deleted: hide/show, merge/split and every edit are logged with before + after.
 
-export class AdminKeyMissing extends Error {}
+export class AdminKeyMissing extends SaidProblem {}
 
 export async function adminRpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const url = process.env.REGISTRY_SUPABASE_URL;
@@ -22,9 +23,8 @@ export async function adminRpc<T>(fn: string, args: Record<string, unknown>): Pr
     signal: AbortSignal.timeout(10000),
   });
   if (!res.ok) {
-    let msg = `The directory said no (${res.status}).`;
-    try { const j = (await res.json()) as { message?: string }; if (j.message) msg = j.message; } catch { /* keep default */ }
-    throw new Error(msg);
+    const said = (await res.json().catch(() => null)) as { code?: string; message?: string } | null;
+    throw Object.assign(new Error(said?.message ?? `The directory said no (${res.status}).`), { code: said?.code });
   }
   return (await res.json()) as T;
 }

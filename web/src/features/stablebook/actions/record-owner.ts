@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
@@ -18,7 +19,7 @@ export async function recordOwnerAction(form: FormData): Promise<RecordOwnerResu
   const { error } = await sb.rpc("stablebook_record_owner", {
     p_animal: animal, p_owner_name: name, p_started: null, p_source: "papers",
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/horses");
   return { ok: true };
 }

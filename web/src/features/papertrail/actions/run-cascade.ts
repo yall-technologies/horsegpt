@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
@@ -15,7 +16,7 @@ export async function runRegistrationCascadeAction(form: FormData): Promise<RunC
   }
   const sb = await supabaseServer();
   const { error } = await sb.rpc("lane3_registration_cascade", { p_animal: animal });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/papers");
   return { ok: true };
 }

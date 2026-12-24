@@ -1,3 +1,4 @@
+import { readProblem } from "@core/data/said-error";
 import "server-only";
 import { scrubPii } from "@core/ai/pii-scrub";
 import { supabaseServer } from "@core/supabase/server";
@@ -174,7 +175,7 @@ export async function readAdminAiChats(query: AdminAiChatsQuery = {}): Promise<A
       piiRedacted: cleaned.redacted,
     };
   });
-  const errMsg = convRes.error?.message ?? msgRes?.error?.message ?? usageRes.error?.message ?? null;
+  const errMsg = readProblem(convRes.error, msgRes?.error, usageRes.error);
   return {
     ok: !errMsg,
     error: errMsg,

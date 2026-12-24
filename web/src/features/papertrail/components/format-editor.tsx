@@ -1,3 +1,4 @@
+import { readProblem } from "@core/data/said-error";
 import { Card, ErrorState } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { FormatForm } from "./format-form";
@@ -17,7 +18,7 @@ export async function FormatEditor() {
     .select("code_key, label, format_json, status")
     .order("code_key");
   if (error) {
-    return <ErrorState title="Could not load report formats" body={error.message} />;
+    return <ErrorState title="Could not load report formats" body={readProblem(error) ?? ""} />;
   }
   const rows = (data ?? []) as FormatRow[];
   return (

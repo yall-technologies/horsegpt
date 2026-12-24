@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
@@ -23,7 +24,7 @@ export async function saveFormatAction(form: FormData): Promise<SaveFormatResult
       .select("format_json")
       .eq("code_key", code)
       .maybeSingle();
-    if (existing.error) return { ok: false, error: existing.error.message };
+    if (existing.error) return { ok: false, error: saidError(existing.error) };
     if (existing.data?.format_json && typeof existing.data.format_json === "object") {
       formatJson = existing.data.format_json as Record<string, unknown>;
     }
@@ -33,7 +34,7 @@ export async function saveFormatAction(form: FormData): Promise<SaveFormatResult
     p_label: label,
     p_json: formatJson,
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/papers");
   return { ok: true };
 }

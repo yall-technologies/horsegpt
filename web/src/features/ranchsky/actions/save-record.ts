@@ -1,4 +1,5 @@
 "use server";
+import { saidError } from "@core/data/said-error";
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 
@@ -12,7 +13,7 @@ export async function saveRecordAction(form: FormData): Promise<SaveRecordResult
   if (!barn_label || !note) return { ok: false, error: "Enter both a barn label and note." };
   const sb = await supabaseServer();
   const { error } = await sb.from("ranchsky_notes").insert({ owner_id: me.userId, barn_label, note });
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: saidError(error) };
   revalidatePath("/weather");
   return { ok: true };
 }

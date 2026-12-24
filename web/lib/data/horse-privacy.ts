@@ -1,3 +1,4 @@
+import { saidError } from "@core/data/said-error";
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { loadRows } from "@core/data/safe";
@@ -9,8 +10,6 @@ import type { Audience } from "@/lib/horse-privacy";
 export type FieldGroup = { key: string; label: string; applies_to: "horse_field" | "new_horse" | "new_page"; default_audience: Audience; updated_at: string };
 export type HorseAudience = { group_key: string; label: string; audience: Audience; is_default: boolean; default_audience: Audience };
 type Done = { ok: true } | { ok: false; error: string };
-
-const said = (msg?: string) => (msg ?? "").replace(/^HG_[A-Z_]+:\s*/, "") || "That didn't save. Try again.";
 
 export async function fieldGroups() {
   const sb = await supabaseServer();
@@ -25,11 +24,11 @@ export async function horseAudiences(animalId: string) {
 export async function setHorseAudience(animalId: string, group: string, audience: Audience | null): Promise<Done> {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("horse_set_field_audience", { p_animal: animalId, p_group: group, p_audience: audience });
-  return error ? { ok: false, error: said(error.message) } : { ok: true };
+  return error ? { ok: false, error: saidError(error) } : { ok: true };
 }
 
 export async function setFieldDefault(group: string, audience: Audience, reason: string): Promise<Done> {
   const sb = await supabaseServer();
   const { error } = await sb.rpc("admin_set_visibility_default", { p_group: group, p_audience: audience, p_reason: reason });
-  return error ? { ok: false, error: said(error.message) } : { ok: true };
+  return error ? { ok: false, error: saidError(error) } : { ok: true };
 }

@@ -1,3 +1,4 @@
+import { SaidProblem } from "@core/data/said-words";
 import "server-only";
 import { sharedFetchCache } from "@/lib/shared-cache";
 
@@ -15,7 +16,7 @@ export type Ancestor = {
 };
 export type Foal = { horse_id: string; name: string; breed: string | null; foaled: string | null; parent: "S" | "D" };
 
-export class RegistryUnavailable extends Error {}
+export class RegistryUnavailable extends SaidProblem {}
 
 export async function rpc<T>(fn: string, args: Record<string, string | number | null>): Promise<T> {
   const url = process.env.REGISTRY_SUPABASE_URL;

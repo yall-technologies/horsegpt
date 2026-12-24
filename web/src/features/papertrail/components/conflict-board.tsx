@@ -1,3 +1,4 @@
+import { readProblem } from "@core/data/said-error";
 import { Card, ErrorState } from "@core/ui";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { secondCheck } from "../domain/second-check";
@@ -20,7 +21,7 @@ export async function ConflictBoard() {
   ]);
   const readError = fieldsRes.error || checksRes.error;
   if (readError) {
-    return <ErrorState title="Could not load Second Checker" body={readError.message} />;
+    return <ErrorState title="Could not load Second Checker" body={readProblem(readError) ?? ""} />;
   }
   const rows = (fieldsRes.data ?? []) as { field_key: string; quote: string | null; animal_id: string | null }[];
   const byAnimal = new Map<string, Record<string, string>[]>();
