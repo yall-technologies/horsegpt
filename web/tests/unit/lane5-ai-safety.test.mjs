@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { horseHref, matchHotPath, NAVIGATE, HOT_PATH_KEYS } from "../../src/features/chat-ai/domain/hot-paths.ts";
 import { applySafeWrite, decideTier, undoSafeWrite } from "../../src/features/chat-ai/domain/tool-tiers.ts";
 import { toolIsLive, twoStepLoad, pickApps } from "../../src/features/chat-ai/domain/tool-loader.ts";
@@ -46,6 +47,25 @@ test("2-step loader picks at most 2 apps and 8 hot paths exist", () => {
   assert.deepEqual(pickApps("hello", rows, 2, "/money"), ["chat-ai"]);
   const loaded = twoStepLoad("search the graph", rows);
   assert.equal(loaded.tools.every((t) => loaded.apps.includes(t.app_id)), true);
+});
+
+test("Spanish questions load the same apps as English ones, with or without accents", () => {
+  const file = readFileSync(new URL("../../supabase/migrations/20261223087000_horsegpt_ai_tools_as_settings.sql", import.meta.url), "utf8");
+  const rows = [...file.matchAll(/\('(\w+)', (?:true|false),\s*'\{[^}]*\}'(?:::text\[\])?,\s*'\{([^}]*)\}'/g)]
+    .map(([, key, words]) => ({ tool_key: key, app_id: key, enabled: true, risk_tier: "read", words: words.split(",").filter(Boolean) }));
+  assert.equal(rows.length, 13);
+  for (const [en, es] of [
+    ["Remind me to deworm the mare", "Recuérdame desparasitar la yegua"],
+    ["I spent $40 on a saddle", "Gasté $40 en una montura"],
+    ["How many horses do I have", "¿Cuántos caballos tengo?"],
+    ["Which barrel race can I enter", "¿A qué carrera de barriles me puedo inscribir?"],
+    ["Share this with my vet", "Comparte esto con mi veterinario"],
+  ]) {
+    const [a, b] = [pickApps(en, rows, rows.length), pickApps(es, rows, rows.length)];
+    assert.ok(a.every((app) => b.includes(app)), `${es}: ${b} instead of ${a}`);
+    assert.deepEqual(pickApps(es.normalize("NFD").replace(/\p{M}/gu, ""), rows, rows.length), b);
+  }
+  assert.ok(!pickApps("How long is turnout", rows, rows.length).includes("draft_show_entry"));
 });
 
 test("7 specialists can run 1 to 3 in parallel", async () => {

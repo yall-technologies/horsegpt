@@ -34,6 +34,9 @@ export async function createPost(_: PostState, form: FormData): Promise<PostStat
   const taggedEntityUuids = parseTaggedUuids(String(form.get("tagged_entity_uuids") ?? ""));
   const postedAsThingUuid = UUID_PATTERN.test(postedAsRaw) ? postedAsRaw : null;
 
+  const refRaw = String(form.get("post_ref") ?? "");
+  const ref = UUID_PATTERN.test(refRaw) ? refRaw : null;
+
   const sb = await supabaseServer();
   const { error } = postedAsThingUuid || taggedEntityUuids.length > ZERO_TAGS
     ? await sb.rpc("corral_create_post_as_page", {
@@ -44,12 +47,14 @@ export async function createPost(_: PostState, form: FormData): Promise<PostStat
       p_posted_as_thing_uuid: postedAsThingUuid,
       p_posted_as_kind: postedAsKind,
       p_tagged_entity_uuids: taggedEntityUuids,
+      p_client_ref: ref,
     })
     : await sb.rpc("corral_create_post", {
       p_body: body,
       p_media_kind: media,
       p_media_path: null,
       p_group: null,
+      p_client_ref: ref,
     });
   if (error) {
     console.error("[corral] post not saved:", error.message);

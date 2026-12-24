@@ -12,6 +12,7 @@ export type TextSetting = { [K in keyof Settings]: Settings[K]["kind"] extends "
 const LIVE_KINDS: ReadonlySet<string> = new Set(["integer", "number", "text"]);
 
 const CACHE_MS = 30_000;
+const CLEARED = "";
 type Live = Map<string, number | string>;
 let cache: { at: number; values: Live } | null = null;
 
@@ -25,7 +26,7 @@ async function load(): Promise<Live> {
   const { data, error } = await sb.from("system_settings").select("key, value").in("key", keys);
   if (error) throw new SettingMissing(`settings: ${error.message}`);
   const values = new Map() as Live;
-  for (const r of (data ?? []) as { key: string; value: unknown }[]) if (typeof r.value === "number" || typeof r.value === "string") values.set(r.key, r.value);
+  for (const r of (data ?? []) as { key: string; value: unknown }[]) if (r.value === null || typeof r.value === "number" || typeof r.value === "string") values.set(r.key, r.value ?? CLEARED);
   cache = { at: Date.now(), values };
   return values;
 }
@@ -44,10 +45,11 @@ export async function liveNumbers<K extends NumberSetting>(keys: readonly K[]): 
   return out;
 }
 
-/** One text setting. Empty when Admin cleared it. */
+/** One text setting. Empty when Admin cleared it; a missing row stops the caller. */
 export async function liveText(key: TextSetting): Promise<string> {
   const v = (await load()).get(key);
-  return typeof v === "string" ? v : "";
+  if (typeof v !== "string") throw new SettingMissing(`setting ${key} is missing`);
+  return v;
 }
 
 export function forgetLiveSettings() { cache = null; }

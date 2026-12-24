@@ -230,6 +230,7 @@ await check("AI tools: an admin changes what loads a tool and it is logged; memb
   await mustFail(save, args, /permission denied/);
   await as("authenticated", boss);
   await mustFail(save, ["no_such_tool", ...args.slice(1)], /No such AI tool/);
+  await mustFail(save, [...args.slice(0, -1), null], /HG_REASON/);
   await db.query(save, args);
   const row = (await db.query(`select always_on, ai_tools, words, pages from horsegpt.ai_tool_registry where tool_key = 'add_reminder'`)).rows[0];
   expect(row.always_on && row.words.join() === "nudge" && row.ai_tools.join() === "add_reminder", "the change was not saved");

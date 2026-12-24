@@ -28,7 +28,7 @@ test("a post that didn't save keeps the words, then posts", async ({ page }) => 
     await page.evaluate(() => document.querySelector("input[name=tagged_entity_uuids]")?.remove());
     await page.context().setOffline(true);
     await page.getByRole("button", { name: "Share", exact: true }).click();
-    await expect(page.getByText("No signal. Your post wasn't shared.")).toBeVisible();
+    await expect(page.getByText("No signal, so your post may not have been shared.")).toBeVisible();
     await expect(page.getByLabel("Post", { exact: true })).toHaveValue(body);
     await expect(postAs).toHaveValue(horse);
     await page.context().setOffline(false);

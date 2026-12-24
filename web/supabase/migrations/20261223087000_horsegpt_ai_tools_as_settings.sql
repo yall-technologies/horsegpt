@@ -19,26 +19,26 @@ comment on column horsegpt.ai_tool_registry.pages is 'Pages where the AI helper 
 update horsegpt.ai_tool_registry r
    set always_on = v.always_on, ai_tools = v.ai_tools, words = v.words, pages = v.pages, updated_at = now()
   from (values
-    ('open_screen', true, '{open_feature}'::text[], '{search,graph,open}'::text[], '{}'::text[]),
+    ('open_screen', true, '{open_feature}'::text[], '{search,graph,open,busca,abre,abrir}'::text[], '{}'::text[]),
     ('check_horse_status', false,
       '{search_horses,my_horses,search_app_horses,horse_pedigree,horse_foals,add_horse,update_horse,log_ride,add_goal,mark_goal_met,add_training_plan,add_stock,log_stock_use}',
-      '{horse,stable,status,gelding,mare,stallion,color,ride,goal,plan,stock,steer,cattle,roping}', '{/horses,/ride,/goals,/stock}'),
+      '{horse,stable,status,gelding,mare,stallion,color,ride,goal,plan,stock,steer,cattle,roping,caballo,yegua,potr,semental,castrad,establo,montar,meta de,metas,ganado,novillo,lazo}', '{/horses,/ride,/goals,/stock}'),
     ('log_care_or_feed', false, '{quick_log,my_horses,log_care,log_vitals}',
-      '{care,feed,coggins,vet,farrier,trim,temp,vital,pulse,barn,health}', '{/barn,/health}'),
+      '{care,feed,coggins,vet,farrier,trim,temp,vital,pulse,barn,health,cuidado,alimenta,comida,veterinari,herrador,vacuna,desparasit,temperatura,pulso,granero,cuadra,salud}', '{/barn,/health}'),
     ('add_reminder', false, '{open_feature,add_reminder,add_calendar_item,move_calendar_item,mark_item_done}',
-      '{remind,today,daysheet,calendar,move,done}', '{/reminders,/calendar}'),
+      '{remind,today,daysheet,calendar,move,done,recuerd,recorda,hoy,mover,mueve,calendario,hecho,terminado}', '{/reminders,/calendar}'),
     ('add_expense_or_split', false, '{open_feature,add_expense,save_market_search,post_listing,set_ad_status}',
-      '{expense,split,money,bill,spent,market,listing,ad,sold,sell,saddle,pad}', '{/money,/market}'),
+      '{expense,split,money,bill,spent,market,listing,ad,sold,sell,saddle,pad,gasto,gaste,dinero,cuenta,factura,pague,mercado,anuncio,vender,venta,vendid,vendio,montura}', '{/money,/market}'),
     ('draft_show_entry', false,
       '{find_events,prepare_entry,find_show,my_draw,open_shifts,prepare_nomination,find_pattern,enter_show}',
-      '{show,entry,enter,draw,order,barrel,race,bash,1d,2d,3d,4d,5d,volunteer,shift,nominat,futurit,pattern,nrha,pole,event,rodeo}',
+      '{show,entry,enter,draw,order,barrel,race,bash,1d,2d,3d,4d,5d,volunteer,shift,nominat,futurit,pattern,nrha,pole,event,rodeo,concurso,inscri,sorteo,barriles,carrera,voluntari,turno de,patron}',
       '{/events,/programs}'),
-    ('share_record_or_invite', false, '{open_feature}', '{invite,share}', '{}'),
+    ('share_record_or_invite', false, '{open_feature}', '{invite,share,invita,compart}', '{}'),
     ('search_graph', true,
       '{search_horses,horse_pedigree,horse_foals,search_app_horses,search_member_pages,search_marketplace,web_search}', '{}', '{}'),
     ('search_knowledge', true,
       '{saved_facts,web_search,search_published_results,standings,find_past_events,event_placings,sire_progeny,sales_and_payouts,search_rules_and_results,find_pattern,horse_calculator,practice_test,lesson_steps}',
-      '{rule,rulebook,notebook,pattern,nrha}', '{/rules}'),
+      '{rule,rulebook,notebook,pattern,nrha,regla,cuaderno,patron}', '{/rules}'),
     ('graph_read', false, '{search_horses,web_search}', '{}', '{}'),
     ('graph_navigate', false, '{open_feature}', '{}', '{}'),
     ('graph_safe_write', false, '{quick_log}', '{}', '{}'),
@@ -57,12 +57,15 @@ begin
   select jsonb_build_object('always_on', t.always_on, 'ai_tools', t.ai_tools, 'words', t.words, 'pages', t.pages)
     into v_old from horsegpt.ai_tool_registry t where t.tool_key = p_key for update;
   if v_old is null then raise exception 'No such AI tool' using errcode = '22023'; end if;
+  if char_length(btrim(coalesce(p_reason, ''))) < horsegpt.audit_reason_min() then
+    raise exception 'HG_REASON: write a reason' using errcode = '22023';
+  end if;
   update horsegpt.ai_tool_registry
      set always_on = coalesce(p_always, false), ai_tools = coalesce(p_ai_tools, '{}'), words = coalesce(p_words, '{}'),
          pages = coalesce(p_pages, '{}'), updated_at = now()
    where tool_key = p_key;
   perform horsegpt.audit_write('ai.tool', 'ai_tool_registry', p_key, v_old,
-    jsonb_build_object('always_on', p_always, 'ai_tools', p_ai_tools, 'words', p_words, 'pages', p_pages), coalesce(p_reason, 'edit'));
+    jsonb_build_object('always_on', p_always, 'ai_tools', p_ai_tools, 'words', p_words, 'pages', p_pages), btrim(p_reason));
   return p_key;
 end $$;
 revoke all on function horsegpt.ai_save_tool(text, boolean, text[], text[], text[], text) from public, anon;

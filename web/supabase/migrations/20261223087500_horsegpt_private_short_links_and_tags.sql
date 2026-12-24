@@ -1,7 +1,8 @@
--- Two holes from the Dec 23 cross-check of pull request 73.
+-- Three fixes from the Dec 23 cross-check of pull request 73.
 -- 1. Signed out, the short-link lookups gave away a teen's name and ID. They and the list of short names now follow the register's own rule.
 -- 2. A member could tag anyone in a post, a teen's hidden record too, and thousands at once. Tags must now be people or things the
 --    poster can see and hasn't blocked, up to the Admin setting post_tags_max.
+-- 3. When the answer to a post was lost, sharing it again saved it twice. The form now sends one ID with each post.
 -- Changes no saved records.
 
 create or replace function core.thing_visible(p_thing uuid) returns boolean
@@ -123,7 +124,38 @@ begin
   select v_resolved_uuid as thing_uuid, v_namespace as namespace, coalesce(v_slug, v_resolved_uuid::text) as canonical_slug, v_merged_into as merged_into;
 end $function$;
 
-CREATE OR REPLACE FUNCTION horsegpt.corral_create_post_as_page(p_body text, p_media_kind text DEFAULT 'none'::text, p_media_path text DEFAULT NULL::text, p_group uuid DEFAULT NULL::uuid, p_posted_as_thing_uuid uuid DEFAULT NULL::uuid, p_posted_as_kind text DEFAULT NULL::text, p_tagged_entity_uuids uuid[] DEFAULT '{}'::uuid[])
+-- 3. A post shared again after a lost answer is saved once.
+alter table horsegpt.corral_posts add column if not exists client_ref uuid;
+comment on column horsegpt.corral_posts.client_ref is 'The ID the form gave this post, so sharing it again does not save it twice';
+create unique index if not exists corral_posts_author_client_ref on horsegpt.corral_posts (author_id, client_ref) where (client_ref is not null);
+
+drop function if exists horsegpt.corral_create_post(text, text, text, uuid);
+CREATE OR REPLACE FUNCTION horsegpt.corral_create_post(p_body text, p_media_kind text, p_media_path text, p_group uuid, p_client_ref uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_id uuid; v_uid uuid := (select auth.uid());
+begin
+  if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  insert into horsegpt.corral_posts (author_id, group_id, body, media_kind, media_path, client_ref)
+  values (v_uid, p_group, btrim(p_body), coalesce(p_media_kind, 'none'), p_media_path, p_client_ref)
+  on conflict (author_id, client_ref) where (client_ref is not null) do nothing
+  returning id into v_id;
+  if v_id is null then
+    return (select p.id from horsegpt.corral_posts p where p.author_id = v_uid and p.client_ref = p_client_ref);
+  end if;
+  insert into ident.things (entity_type, kind, home_table, home_key, claim_status, owner_user_id)
+  values ('post_media_content', 'post', 'horsegpt.corral_posts', v_id::text, 'claimed', v_uid)
+  on conflict (home_table, home_key) do nothing;
+  return v_id;
+end $function$;
+revoke all on function horsegpt.corral_create_post(text, text, text, uuid, uuid) from public, anon;
+grant execute on function horsegpt.corral_create_post(text, text, text, uuid, uuid) to authenticated;
+
+drop function if exists horsegpt.corral_create_post_as_page(text, text, text, uuid, uuid, text, uuid[]);
+CREATE OR REPLACE FUNCTION horsegpt.corral_create_post_as_page(p_body text, p_media_kind text DEFAULT 'none'::text, p_media_path text DEFAULT NULL::text, p_group uuid DEFAULT NULL::uuid, p_posted_as_thing_uuid uuid DEFAULT NULL::uuid, p_posted_as_kind text DEFAULT NULL::text, p_tagged_entity_uuids uuid[] DEFAULT '{}'::uuid[], p_client_ref uuid DEFAULT NULL::uuid)
  RETURNS uuid
  LANGUAGE plpgsql
  SECURITY DEFINER
@@ -153,11 +185,15 @@ begin
     raise exception 'HG_TAG_NOT_ALLOWED: you can''t tag one of those' using errcode = '42501';
   end if;
   insert into horsegpt.corral_posts (
-    author_id, group_id, body, media_kind, media_path, posted_as_thing_uuid, posted_as_kind, tagged_entity_uuids
+    author_id, group_id, body, media_kind, media_path, posted_as_thing_uuid, posted_as_kind, tagged_entity_uuids, client_ref
   ) values (
     v_uid, p_group, btrim(p_body), coalesce(p_media_kind, 'none'), p_media_path,
-    v_page, nullif(btrim(coalesce(p_posted_as_kind, '')), ''), v_tags
-  ) returning id into v_id;
+    v_page, nullif(btrim(coalesce(p_posted_as_kind, '')), ''), v_tags, p_client_ref
+  ) on conflict (author_id, client_ref) where (client_ref is not null) do nothing
+  returning id into v_id;
+  if v_id is null then
+    return (select p.id from horsegpt.corral_posts p where p.author_id = v_uid and p.client_ref = p_client_ref);
+  end if;
   insert into ident.things (entity_type, kind, home_table, home_key, claim_status, owner_user_id)
   values ('post_media_content', 'post', 'horsegpt.corral_posts', v_id::text, 'claimed', v_uid)
   on conflict (home_table, home_key) do nothing;
@@ -170,3 +206,7 @@ begin
   end loop;
   return v_id;
 end $function$;
+revoke all on function horsegpt.corral_create_post_as_page(text, text, text, uuid, uuid, text, uuid[], uuid) from public, anon;
+grant execute on function horsegpt.corral_create_post_as_page(text, text, text, uuid, uuid, text, uuid[], uuid) to authenticated;
+
+notify pgrst, 'reload schema';

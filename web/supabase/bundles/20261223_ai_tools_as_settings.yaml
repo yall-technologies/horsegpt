@@ -7,6 +7,6 @@ apply_in_order:
     does: Admin decides which lookups the AI gets, which words load them and which are always on; picks the AI account used first; sets the words that mean a horse emergency; counts one member's questions one at a time so the limits hold; adds the missing index on saved facts
     undo: undo/UNDO_20261223087000_horsegpt_ai_tools_as_settings.sql
   - file: migrations/20261223087500_horsegpt_private_short_links_and_tags.sql
-    does: Short-link lookups stop giving signed-out visitors a teen's name and ID; a post can only tag what the poster can see, up to an Admin number. Changes no saved records
+    does: Short-link lookups stop giving signed-out visitors a teen's name and ID; a post can only tag what the poster can see, up to an Admin number; a post shared again after a lost answer is saved once. Changes no saved records
     undo: undo/UNDO_20261223087500_horsegpt_private_short_links_and_tags.sql
 undo_in_order: [20261223087500, 20261223087000]

@@ -1,3 +1,4 @@
+import { plainWords } from "../../../core/ai/plain-words.ts";
 import { GRAPH_AI_TOOLS } from "../../../core/ai/tool-registry.ts";
 import { TOOL_LOADER_APP_MAX } from "./lane5-limits.ts";
 import { HOT_PATH_KEYS } from "./hot-paths.ts";
@@ -16,10 +17,10 @@ const onPage = (row: ToolManifestRow, page?: string) =>
 
 /** The apps a question is about: the page it was asked on first, then the apps with the most matching words. */
 export function pickApps(utterance: string, registry: readonly ToolManifestRow[], maxApps = TOOL_LOADER_APP_MAX, page?: string): string[] {
-  const text = ` ${utterance.toLowerCase().replace(/[^a-z0-9]+/g, " ")}`;
+  const text = plainWords(utterance);
   const score = new Map<string, number>();
   for (const row of registry) {
-    const hits = (row.words ?? []).filter((w) => text.includes(` ${w}`)).length + (onPage(row, page) ? Infinity : 0);
+    const hits = (row.words ?? []).filter((w) => text.includes(plainWords(w).trimEnd())).length + (onPage(row, page) ? Infinity : 0);
     if (hits > 0) score.set(row.app_id, (score.get(row.app_id) ?? 0) + hits);
   }
   const picked = [...score].sort((x, y) => (y[1] === x[1] ? x[0].localeCompare(y[0]) : y[1] - x[1])).slice(0, maxApps).map(([app]) => app);

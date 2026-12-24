@@ -133,6 +133,21 @@ test("the same call twice in one answer runs once; a different one, a new answer
   assert.deepEqual(await answer.find_show.execute({}, {}), { found: 1 });
 });
 
+test("a lookup is remembered until something is saved, so the next look shows it", async () => {
+  const list = ["a"];
+  let looks = 0;
+  const answer = guardTools({
+    my_list: { execute: async () => { looks++; return [...list]; } },
+    add_item: { execute: async ({ name }) => { list.push(name); return { done: name }; } },
+  }, { userId: "me", read: [], changes: new Set(["add_item"]), onStop: () => {} });
+  await answer.my_list.execute({}, {});
+  assert.deepEqual([await answer.my_list.execute({}, {}), looks], [["a"], 1]);
+  await answer.add_item.execute({ name: "b" }, {});
+  assert.deepEqual(await answer.my_list.execute({}, {}), ["a", "b"]);
+  await answer.add_item.execute({ name: "b" }, {});
+  assert.deepEqual(list, ["a", "b"], "the same thing was saved twice");
+});
+
 test("the chat route checks the question before the AI is called and shows only checked text", () => {
   const route = readFileSync(new URL("../../src/features/chat-ai/services/chat-route.ts", import.meta.url), "utf8");
   assert.ok(route.indexOf("checkQuestion(") < route.indexOf('p_role: "user"'), "the question is saved before it is checked");
