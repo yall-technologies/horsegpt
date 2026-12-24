@@ -10,7 +10,8 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = new URL("..", import.meta.url).pathname;
-const PORT = 4000 + Math.floor(Math.random() * 900) + 50;
+// From 4200 up: fetch refuses 4190 (and 4045), so a lower range failed about 1 run in 900.
+const PORT = 4200 + Math.floor(Math.random() * 700);
 const BASE = `http://127.0.0.1:${PORT}`;
 const SCHEMA = JSON.parse(readFileSync(new URL("./mock-schema.json", import.meta.url), "utf8"));
 // Backend gaps the screens handle as "not switched on yet" (KNOWN_GAPS in contract-check.mjs).
