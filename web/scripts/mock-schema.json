@@ -3620,7 +3620,8 @@
    "in_app",
    "email",
    "updated_at",
-   "row_uuid"
+   "row_uuid",
+   "push"
   ],
   "notifications": [
    "id",
@@ -4299,6 +4300,16 @@
    "key_id",
    "owner_user_id",
    "route",
+   "created_at"
+  ],
+  "push_devices": [
+   "id",
+   "user_id",
+   "endpoint",
+   "p256dh",
+   "auth",
+   "label",
+   "last_sent_at",
    "created_at"
   ],
   "push_prompt_log": [
@@ -18009,6 +18020,14 @@
     ]
    }
   ],
+  "phone_alerts_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "phone_e164": [
    {
     "args": [
@@ -18710,6 +18729,52 @@
     "type": "integer"
    }
   ],
+  "push_device_remove": [
+   {
+    "args": [
+     "p_endpoint"
+    ],
+    "required": [
+     "p_endpoint"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "push_device_save": [
+   {
+    "args": [
+     "p_endpoint",
+     "p_p256dh",
+     "p_auth",
+     "p_label"
+    ],
+    "required": [
+     "p_endpoint",
+     "p_p256dh",
+     "p_auth",
+     "p_label"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "push_tick": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "push_wake": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "questions_used_today": [
    {
     "args": [
@@ -18734,6 +18799,14 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "queue_push": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "quota_day_start": [
@@ -21856,6 +21929,69 @@
      "stripe_subscription_id",
      "reason"
     ]
+   }
+  ],
+  "svc_push_claim": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "endpoint",
+     "p256dh",
+     "auth",
+     "notification_id",
+     "title",
+     "body",
+     "link"
+    ]
+   }
+  ],
+  "svc_push_keys": [
+   {
+    "args": [
+     "p_public",
+     "p_private"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "public_key",
+     "private_key"
+    ]
+   }
+  ],
+  "svc_push_result": [
+   {
+    "args": [
+     "p_id",
+     "p_result"
+    ],
+    "required": [
+     "p_id",
+     "p_result"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "svc_push_word_ok": [
+   {
+    "args": [
+     "p_word"
+    ],
+    "required": [
+     "p_word"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "svc_research_log": [
