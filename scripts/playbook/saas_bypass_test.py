@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """The ways past the gate that an outside inspection found in pull request 87, repeated so they stay closed."""
 
+import hashlib
+import json
 import sys
 import unittest
 from unittest import mock
@@ -14,6 +16,7 @@ from saas_test_base import BEFORE, INSPECTOR, ME, REG, SHOWN, Harness, look
 GUARD, PLAIN = "web/tests/unit/api-guard.test.mjs", "web/tests/unit/plain.test.mjs"
 TEST = "test('a', () => {\n  assert.equal(1, 1);\n  assert.ok(x);\n});\n"
 CODE_STEP = "Run the gate: code checks"
+BACKUP_JOB = "b4e32f872a59d06486fd4a498b307f6f3da3fce682f0a7b5c618b91600658bfc"  # db-backup.yml, its backup job
 
 
 class Looks(Harness):
@@ -226,12 +229,24 @@ class Jobs(Harness):
     def test_nothing_is_kept_on_live_without_a_backup_and_a_dry_run(self) -> None:
         from common import ROOT, load_yaml
         jobs = load_yaml(ROOT / ".github/workflows/db-apply.yml")["jobs"]
-        self.assertEqual(jobs["backup"]["needs"], "plan")
-        self.assertEqual(set(jobs["apply"]["needs"]), {"plan", "backup"})
-        runs = [s.get("run", "") for s in jobs["apply"]["steps"]]
-        dry, kept = (runs.index(f"python3 scripts/db_apply.py {word}") for word in ("dry-run", "apply"))
-        self.assertLess(dry, kept)
-        self.assertNotIn("continue-on-error", str(jobs["apply"]))
+        self.assertEqual(jobs["backup"], {"needs": "plan", "uses": "./.github/workflows/db-backup.yml",
+                                          "secrets": "inherit"})
+        self.assertEqual({k: v for k, v in jobs["apply"].items() if k != "steps"},
+                         {"name": "dry run, apply, record", "needs": ["plan", "backup"], "environment": "db-live",
+                          "runs-on": ["self-hosted", "linux", "horsegpt"]})
+        env = {"DB_URL": "${{ secrets.SUPABASE_DB_URL }}"}
+        self.assertEqual(jobs["apply"]["steps"][-2:], [
+            {"name": "Dry run (rolled back)", "env": env, "run": "python3 scripts/db_apply.py dry-run"},
+            {"name": "Apply in order and record", "if": "${{ !inputs.dry_run_only }}", "env": env,
+             "run": "python3 scripts/db_apply.py apply"}])
+        for step in jobs["plan"]["steps"] + jobs["apply"]["steps"][:-2]:
+            self.assertNotIn("continue-on-error", step)
+
+    def test_a_backup_that_does_not_restore_stops_the_pipeline(self) -> None:
+        """The backup job as it was when its restore check was last read. Change it only with a new reading."""
+        from common import ROOT, load_yaml
+        job = load_yaml(ROOT / ".github/workflows/db-backup.yml")["jobs"]["backup"]
+        self.assertEqual(hashlib.sha256(json.dumps(job, sort_keys=True).encode()).hexdigest(), BACKUP_JOB)
 
     def test_the_step_the_pipeline_reads_is_in_the_gate(self) -> None:
         from common import ROOT  # the real repository, not the test one

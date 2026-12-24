@@ -69,6 +69,7 @@ jobs:
       # The database pipeline (scripts/db_apply.py) proven on a throwaway database: order, undo, dry run, refusals.
       - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
       - run: python3 ../scripts/db_apply_scan_test.py
+      - run: python3 ../scripts/db_guard_seal_test.py
       - run: python3 ../scripts/db_apply_test.py
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres

@@ -264,7 +264,7 @@ rule_files:  # the checks themselves: changed in their own pull request, never w
    scripts/bloat_guard.py, scripts/saas_dept_gate.py, scripts/db_guard, scripts/uuid_graph_guard.py, scripts/client_door.py,
    scripts/events_check.py, scripts/language_law.py, scripts/line_law.py, scripts/no_md.py,
    scripts/manifest_check.py, scripts/pinned_apps_guard.py, scripts/policy_check.py, scripts/shard_check.py,
-   scripts/three_way_match.py, scripts/ai_golden_eval.py, scripts/roadmap_order_gate.py, scripts/db_apply.py,
+   scripts/three_way_match.py, scripts/ai_golden_eval.py, scripts/roadmap_order_gate.py, scripts/db_apply.py, scripts/db_apply_,
    scripts/backup_restore.py, scripts/blueprint/, scripts/roadmap_yaml.py,
    scripts/matching_pack_check.py, scripts/backup_drive.py, web/scripts/answer-test.mjs, web/scripts/contract-check-b.mjs, web/scripts/contract-check.mjs, web/scripts/magic-numbers.mjs, web/scripts/rls-test.mjs,
    web/eslint.config.mjs, web/eslint/, web/playwright.config.ts, web/playwright.mock.config.ts, web/playwright.real.config.ts,
@@ -391,7 +391,7 @@ checks:
   - { id: SAAS-085, dept: DEPT-09, state: unfinished, enforced: read, name: "Show-day load test" }
   - { id: SAAS-086, dept: DEPT-09, state: unfinished, enforced: owner, name: "Spending alerts" }
   - { id: SAAS-087, dept: DEPT-09, state: unfinished, enforced: owner, name: "Cloudflare protection" }
-  - { id: SAAS-088, dept: DEPT-09, state: unfinished, enforced: part, by: "gate: three-way match, which db-apply's backup and dry run must come before", name: "One-click rollback" }
+  - { id: SAAS-088, dept: DEPT-09, state: unfinished, enforced: part, by: "gate: three-way match, the change and its undo are the files db-apply ran after its backup and dry run", name: "One-click rollback" }
   - { id: SAAS-089, dept: DEPT-09, state: unfinished, enforced: read, name: "Alerts when a scheduled job stops" }
   - { id: SAAS-090, dept: DEPT-09, state: unfinished, enforced: read, name: "Settings match across environments" }
   - { id: SAAS-091, dept: DEPT-10, state: unfinished, enforced: full, by: "phone and laptop click-through", name: "Phone and laptop tests on every pull request" }
