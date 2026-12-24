@@ -16091,6 +16091,20 @@
     "type": "boolean"
    }
   ],
+  "listing_chip_check": [
+   {
+    "args": [
+     "p_listing",
+     "p_chip"
+    ],
+    "required": [
+     "p_listing",
+     "p_chip"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "listing_contact": [
    {
     "args": [
@@ -16106,6 +16120,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "listing_has_chip": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "listing_is_mine": [
