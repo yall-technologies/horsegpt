@@ -1,0 +1,30 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: claude/live-numbers-address
+roadmap_item: S-5-01-10
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: No process changes here. The playbook covers the proof folder, and this pull request adds its proof files there
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: No playbook file changes; the template check in process proof covers it
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 4601832bcfcb78b62d65202b82af62ead1589a41
+    - kind: gate_log
+      ref: No playbook changed, so lock.yaml and the database copy stay as they are
+  NP-4:
+    status: awaiting
+    why: the reviewer has not given a verdict on this code
+  NP-5:
+    status: awaiting
+    why: Kinnon has not been asked to put it live
