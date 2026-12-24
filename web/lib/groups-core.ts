@@ -3,6 +3,9 @@
 
 import { YOUTH_RULE_TEXT } from "./social-core.ts";
 
+/** What a sender reads when only two people are in a group or barn team chat and the parent rule stops the message. */
+export const PAIR_CHAT_TEXT = `With only two people here, this is a private chat. ${YOUTH_RULE_TEXT}`;
+
 export const GROUP_KINDS = [
   { value: "club", label: "Club" },
   { value: "team", label: "Team" },
@@ -149,7 +152,7 @@ const ERRORS: [RegExp, string][] = [
   [/HG_NOT_MEMBER/, "Join the group first."],
   [/HG_NOT_OWNER/, "Only an owner of this horse can start its owners group."],
   [/HG_PICK_HORSE/, "Pick the horse this group is for."],
-  [/HG_DM_NOT_ALLOWED: youth_rule/, `With only two people here, this is a private chat. ${YOUTH_RULE_TEXT}`],
+  [/HG_DM_NOT_ALLOWED: youth_rule/, PAIR_CHAT_TEXT],
   [/HG_YOUTH_RULE/, "This member is under 18. They can ask to join, or be invited by someone they follow."],
   [/HG_OWNER_STAYS/, "The owner can't leave or be removed."],
   [/HG_NOT_MATCHED/, "You can message once you both tap Interested."],
