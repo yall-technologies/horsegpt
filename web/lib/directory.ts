@@ -1,6 +1,7 @@
 import "server-only";
 import { RegistryUnavailable } from "@/lib/registry";
 import { DIRECTORY_KINDS, isBusinessType, type Listing, type DirectoryKind, type MapPoint } from "@/lib/directory-core";
+import { serveLive } from "@core/records/serve-live";
 import { sharedFetchCache } from "@/lib/shared-cache";
 
 import { need } from "../src/core/data/need.ts";
@@ -13,6 +14,10 @@ const near = (lat: number | null | undefined, lng: number | null | undefined): b
 // Every call needs HORSE_LOOKUP_KEY (server only).
 
 async function rpc<T>(fn: string, args: Record<string, unknown>): Promise<T> {
+  return serveLive(fn, args, await ask<T>(fn, args), ask);
+}
+
+async function ask<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const url = process.env.REGISTRY_SUPABASE_URL;
   const pub = process.env.REGISTRY_PUBLISHABLE_KEY;
   const key = process.env.HORSE_LOOKUP_KEY;

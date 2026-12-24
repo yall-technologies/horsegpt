@@ -5,7 +5,7 @@ export const manifest = {
   id: "ingestion",
   name: "Ingestion",
   status: "rebuilt",
-  owns: ["ingest_scrapers", "ingest_runs", "three_way_jobs", "ingest_tick"],
+  owns: ["ingest_scrapers", "ingest_runs", "three_way_jobs", "ingest_tick", "admin_source_switch", "admin_source_add", "data_sources"],
   reads: ["rulebook_watch_pages"],
   routes: ["/admin/ingestion"],
   aiTools: [],

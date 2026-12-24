@@ -1,4 +1,6 @@
 import "server-only";
+import { offSources } from "@core/records/off-sources";
+import { pageOff } from "@core/records/serve-records";
 import { supabaseService } from "@core/supabase/service";
 import { scoreFact, searchTerms } from "../domain/fact-terms";
 
@@ -52,8 +54,10 @@ export async function findFacts(text: string, limit = 25): Promise<SavedFact[] |
     const { data: srcs } = await sb.from("web_sources").select("id,url_canonical,title").in("id", srcIds);
     for (const p of (srcs ?? []) as { id: string; url_canonical: string; title: string | null }[]) pages.set(p.id, p);
   }
+  const off = await offSources();
   return top
-    .flatMap(({ score, rows: rs }) => {
+    .flatMap(({ score, rows: found }) => {
+      const rs = found.filter((r) => !pageOff(off, r.source_id ? pages.get(r.source_id)?.url_canonical : null));
       rs.sort((a, b) => b.trust_level - a.trust_level || b.sources_count - a.sources_count || b.last_confirmed_at.localeCompare(a.last_confirmed_at));
       const best = rs[0];
       if (!best) return [];

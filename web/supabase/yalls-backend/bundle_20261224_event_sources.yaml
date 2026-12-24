@@ -1,0 +1,8 @@
+# Bundle: says which outside source an event came from (yalls-backend), Dec 24, 2026. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_event_sources.sql
+    does: adds one read-only function. Changes no saved record
+undo: [UNDO_20261224_event_sources.sql]
+before:
+  - full backup

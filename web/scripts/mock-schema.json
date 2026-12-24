@@ -1578,7 +1578,12 @@
    "killed",
    "note",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "match_hosts",
+   "match_labels",
+   "match_refs",
+   "match_reads",
+   "killed_at"
   ],
   "daysheet_action_cards": [
    "id",
@@ -7519,6 +7524,36 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_source_add": [
+   {
+    "args": [
+     "p_name",
+     "p_host"
+    ],
+    "required": [
+     "p_name",
+     "p_host"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "admin_source_switch": [
+   {
+    "args": [
+     "p_source",
+     "p_off",
+     "p_reason"
+    ],
+    "required": [
+     "p_source",
+     "p_off",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "admin_sport_result_decide": [
@@ -20830,6 +20865,18 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "source_shown": [
+   {
+    "args": [
+     "p_source"
+    ],
+    "required": [
+     "p_source"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "sponsors_allowed": [

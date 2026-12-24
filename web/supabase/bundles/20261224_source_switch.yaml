@@ -1,0 +1,11 @@
+# An off switch for each outside source (SAAS-192). Not run live. Waits for Kinnon's go by name.
+# Goes with supabase/yalls-backend/bundle_20261224_event_sources.yaml. Without that file, events that don't say where they
+# came from stay hidden while any source is off.
+bundle: 20261224_source_switch
+branch: claude/fix-source-switch
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224203000_horsegpt_source_switch.sql
+    does: Adds five columns to the list of outside sources, lists 110 sources (all on), adds three functions and one rule on events. Hides nothing until an admin switches a source off.
+    undo: undo/UNDO_20261224203000_horsegpt_source_switch.sql
+undo_in_order: [20261224203000]

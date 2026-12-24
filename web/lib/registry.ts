@@ -1,4 +1,5 @@
 import "server-only";
+import { serveLive } from "@core/records/serve-live";
 import { sharedFetchCache } from "@/lib/shared-cache";
 
 // Read-only horse registry lookups (pedigree data kept in a separate database).
@@ -18,6 +19,10 @@ export type Foal = { horse_id: string; name: string; breed: string | null; foale
 export class RegistryUnavailable extends Error {}
 
 export async function rpc<T>(fn: string, args: Record<string, string | number | null>): Promise<T> {
+  return serveLive(fn, args, await ask<T>(fn, args), ask);
+}
+
+async function ask<T>(fn: string, args: Record<string, unknown>): Promise<T> {
   const url = process.env.REGISTRY_SUPABASE_URL;
   const pub = process.env.REGISTRY_PUBLISHABLE_KEY;
   const key = process.env.HORSE_LOOKUP_KEY;
