@@ -4,7 +4,7 @@ const BARE_10_000 = 10_000;
 export const TIER_COUNT = BARE_4;
 
 export function tierShareCents(grossCents: number, poolBps: number, tierBps: number): number {
-  return Math.floor((grossCents * poolBps * tierBps) / (BARE_10_000 * BARE_10_000));
+  return Math.round((grossCents * poolBps * tierBps) / (BARE_10_000 * BARE_10_000));
 }
 
 export function accrueFourTiers(
@@ -15,8 +15,8 @@ export function accrueFourTiers(
 ): { recipient: string; tier: number; cents: number }[] {
   const out: { recipient: string; tier: number; cents: number }[] = [];
   // Same count as horsegpt.affiliate_tier_cents: running totals, so the levels always add up to the pool.
-  const poolCents = Math.round((grossCents * poolBps) / BARE_10_000);
-  const paidThrough = (bps: number) => Math.round((poolCents * Math.min(bps, BARE_10_000)) / BARE_10_000);
+  const poolCents = tierShareCents(grossCents, poolBps, BARE_10_000);
+  const paidThrough = (bps: number) => tierShareCents(poolCents, BARE_10_000, Math.min(bps, BARE_10_000));
   let before = 0;
   for (let i = 0; i < TIER_COUNT; i++) {
     const recipient = inviterChain[i];
