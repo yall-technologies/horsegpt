@@ -16,6 +16,9 @@ const HORSE_FIELDS = [
   ["foal_date", "horse.foal_date", "Foal date"], ["foaled_in", "horse.state_foaled", "Foaled in"], ["conception", "horse.conception", "Conception"],
 ] as const satisfies readonly (readonly [keyof FileRead["horse"], string, string])[];
 
+/** The plain name of a stored horse line, for screens that only have its field. */
+export const horseFieldLabel = (field: string): string | undefined => HORSE_FIELDS.find(([, f]) => f === field)?.[2];
+
 const PERSON_FIELDS = { breeder: "breeder", owner: "owners", rider: "riders", producer: "event.producer" } as const;
 const PLAIN_RETAKE = "That file couldn't be read. Send a clearer photo or the original PDF.";
 
