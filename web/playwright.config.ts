@@ -1,5 +1,8 @@
 import { defineConfig, devices } from "@playwright/test";
+import { devicesFor } from "./tests/e2e/browsers";
 import { leftOut } from "./tests/e2e/run-modes";
+
+const seat = devicesFor(process.env.PW_BROWSER);
 
 // Click-through tests. CI starts a local Supabase stack, the test stand-ins and the app first.
 export default defineConfig({
@@ -31,7 +34,7 @@ export default defineConfig({
       { name: "record-laptop", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 }, video: { mode: "on", size: { width: 1440, height: 900 } } } },
     ]
     : [
-      { name: "phone", testIgnore: leftOut({ phone: true }), use: { ...devices["Pixel 7"] } },
-      { name: "laptop", use: { ...devices["Desktop Chrome"], viewport: { width: 1366, height: 900 } } },
+      { name: "phone", testIgnore: leftOut({ phone: true }), use: { ...devices[seat.phone] } },
+      { name: "laptop", use: { ...devices[seat.laptop], viewport: { width: 1366, height: 900 } } },
     ],
 });
