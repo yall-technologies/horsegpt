@@ -1,0 +1,27 @@
+playbook: site-load
+playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
+subject:
+  kind: pr
+  ref: claude/project-thread-moj291
+roadmap_item: S-D-03-03
+steps:
+  SL-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: "Kinnon, Dec 23 2026: duplicate people and placeholder horses fixed across the platform; card answer 'Build it, join only proven ones' (22:20 UTC), then 'Yes, put it live' (23:17 UTC) for the plan as it stood"
+  SL-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/yalls-backend/UNDO_20261223_names.sql
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py on f52e3495: 9 passed, 0 failed'
+  SL-6:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: "event page and events-by-producer page opened on phone and laptop with sample data; the live load ran on 2026-12-23: 23,587 events from 2014 on"
+    - kind: gate_log
+      ref: 'name-pages.spec.ts: person to event to producer, green on phone and laptop'
+  SL-7: {"status": "done", "evidence": [{"kind": "inspector_verdict", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "ref": "message from the inspector session to the builder", "verdict": "VERIFIED for commit 4a1135dc8e3f42bd8effc27cbaa151d509fc4476", "signs": ["web/tests/e2e/wave3-results.spec.ts"]}]}

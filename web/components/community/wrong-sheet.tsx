@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState } from "react";
-import { CLAIM_FIELDS, OPEN_CLAIMS_MAX, REASON_MAX, claimRule, type ClaimField, type ClaimStatus } from "@/lib/community-core";
+import { CLAIM_FIELDS, REASON_MAX, claimRule, type ClaimField, type ClaimStatus } from "@/lib/community-core";
 import { Button, buttonClass } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
@@ -9,7 +9,7 @@ import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { ClaimTracker } from "./claim-tracker";
 
 export type WrongTarget = {
-  kind: "result" | "horse" | "parentage" | "event";
+  kind: "result" | "horse" | "parentage" | "event" | "person";
   id: string;
   label: string; // "SAMPLE NOBLE GROVE · The BROTY 2026, Open 1D"
   current?: Partial<Record<ClaimField, string | null>>;
@@ -23,6 +23,7 @@ const FIELDS_FOR: Record<WrongTarget["kind"], ClaimField[]> = {
   horse: ["sire", "dam", "owner", "not_real"],
   parentage: ["sire", "dam"],
   event: ["date", "not_real"],
+  person: ["not_me"],
 };
 
 // "This is wrong" on any result, record line or horse: a button that opens the report form in a sheet
@@ -81,7 +82,8 @@ export function WrongForm({ target, onDone }: { target: WrongTarget; onDone?: ()
         <p className="flex items-center gap-2 text-[18px] font-semibold"><Icon name="check" className="text-ok" />Claim sent</p>
         <ClaimTracker status={sent.status} expectedBy={sent.expected_by} />
         <p className="text-[15.5px]">
-          {sent.status === "question"
+          {target.kind === "person" ? "A person checks it. If you're right, the name and its results go back to their own page."
+            : sent.status === "question"
             ? "With no proof, this goes to whoever added the record as a question. The record stays as it is while they answer."
             : "Reviewers check your proof against the record. The owner, rider and producer of this result are told. The record shows \"Disputed: evidence under review\" until it's decided."}
         </p>
@@ -125,7 +127,7 @@ export function WrongForm({ target, onDone }: { target: WrongTarget; onDone?: ()
     <form onSubmit={submit} className="grid gap-5" noValidate>
       <p className="rounded-[12px] bg-side px-3.5 py-3 text-[15.5px]"><span className="font-semibold">Record: </span><span className="long-text">{target.label}</span></p>
 
-      <fieldset>
+      {fields.length > 1 && <fieldset>
         <legend className="mb-2 font-semibold">What&apos;s wrong? Pick one thing.</legend>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-3">
           {fields.map((f) => (
@@ -137,15 +139,15 @@ export function WrongForm({ target, onDone }: { target: WrongTarget; onDone?: ()
           ))}
         </div>
         <p className="mt-2 text-[14.5px] text-muted">One thing per claim, so reviewers decide one question at a time.</p>
-      </fieldset>
+      </fieldset>}
 
       {current && <p className="text-[15.5px]"><span className="text-muted">Now shows: </span><strong className="num">{current}</strong></p>}
 
-      {field !== "not_real" ? (
+      {!meta.answer ? (
         <Field label="What it should be" htmlFor={`${id}-v`} hint={meta.hint}>
           <TextInput id={`${id}-v`} name="proposed_value" required autoComplete="off" aria-describedby={`${id}-v-hint`} />
         </Field>
-      ) : <input type="hidden" name="proposed_value" value="Does not exist" />}
+      ) : <input type="hidden" name="proposed_value" value={meta.answer} />}
 
       <Field label="Proof (photo, PDF or a link)" htmlFor={`${id}-f`}
         hint={rule.evidenceRequired ? "Proof is needed for this one." : "Optional, but claims with proof are reviewed first. Without proof it goes in as a question."}>
@@ -170,12 +172,12 @@ export function WrongForm({ target, onDone }: { target: WrongTarget; onDone?: ()
 
       <Field label="Why (short)" htmlFor={`${id}-r`} hint={`${reason.length} of ${REASON_MAX} characters`}>
         <TextArea id={`${id}-r`} name="reason" maxLength={REASON_MAX} value={reason} onChange={(e) => setReason(e.target.value)} aria-describedby={`${id}-r-hint`}
-          placeholder="For example: the posted results show a tie for 2nd" />
+          placeholder={target.kind === "person" ? "For example: she is my sister" : "For example: the posted results show a tie for 2nd"} />
       </Field>
 
       <div className="grid gap-1 rounded-[12px] border border-line bg-side px-3.5 py-3 text-[15px]">
         {rule.note && <p>{rule.note}</p>}
-        <p>The owner, rider and producer of this record are told. Up to {OPEN_CLAIMS_MAX} open claims at a time. Labels on the record describe the review, never a person.</p>
+        <p>{target.kind === "person" ? "A person checks it. If you're right, the name and its results go back to their own page." : "The owner, rider and producer of this record are told."} Labels on the record describe the review, never a person.</p>
       </div>
 
       {error && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{error}</p>}

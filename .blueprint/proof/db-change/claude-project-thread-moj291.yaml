@@ -1,0 +1,35 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/project-thread-moj291
+roadmap_item: S-D-03-03
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: "Kinnon, Dec 23 2026: duplicate people and placeholder horses fixed across the platform; card answer 'Build it, join only proven ones' (22:20 UTC), then 'Yes, put it live' (23:17 UTC) for the plan as it stood"
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: "web/supabase/yalls-backend/UNDO_20261223_names.sql, UNDO_20261224_names_9_keep_decisions.sql, UNDO_20261224_names_10_claims_see_joins.sql and UNDO_20261224_names_11_apart.sql beside it"
+    - kind: gate_log
+      ref: 'python3 scripts/preflight.py on f52e3495: 9 passed, 0 failed'
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: "apply, undo, redo on a local Postgres 16: names_test.py 21 of 21 and decisions_test.py 11 of 11 pass for yalls-backend; no app database change is in this pull request"
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: "web/supabase/yalls-backend/bundle_20261223_names.yaml (live since 2026-12-23 23:24 UTC) and web/supabase/yalls-backend/bundle_20261224_names_9.yaml (files 9, 10 and 11, not applied)"
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: "deadends check on f52e3495: 351, at the ceiling, none added. One live results function, horsegpt_entity_pair_ai, has no caller until the AI name check's own pull request"
+  DB-6: {"status": "done", "evidence": [{"kind": "inspector_verdict", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "ref": "message from the inspector session to the builder", "verdict": "VERIFIED for commit 4a1135dc8e3f42bd8effc27cbaa151d509fc4476", "signs": ["web/tests/e2e/wave3-results.spec.ts"]}]}
