@@ -215,6 +215,24 @@ class Jobs(Harness):
             step["conclusion"] = "success"
             self.assertEqual(self.found(a), [])
 
+    def test_a_database_change_can_be_answered_before_it_runs(self) -> None:
+        """The pipeline asks for every answer before its own dry run, so no answer may need that dry run's job."""
+        from common import ROOT, load_yaml
+        registry = load_yaml(ROOT / "scripts/playbook/saas_departments.yaml")
+        needs = {c["id"] for c in registry["checks"] if c["enforced"] in sc.BY_JOB
+                 and "db-apply.yml" in (sc.kind_of(c, registry).get("jobs") or {}).values()}
+        self.assertEqual(needs, set())
+
+    def test_nothing_is_kept_on_live_without_a_backup_and_a_dry_run(self) -> None:
+        from common import ROOT, load_yaml
+        jobs = load_yaml(ROOT / ".github/workflows/db-apply.yml")["jobs"]
+        self.assertEqual(jobs["backup"]["needs"], "plan")
+        self.assertEqual(set(jobs["apply"]["needs"]), {"plan", "backup"})
+        runs = [s.get("run", "") for s in jobs["apply"]["steps"]]
+        dry, kept = (runs.index(f"python3 scripts/db_apply.py {word}") for word in ("dry-run", "apply"))
+        self.assertLess(dry, kept)
+        self.assertNotIn("continue-on-error", str(jobs["apply"]))
+
     def test_the_step_the_pipeline_reads_is_in_the_gate(self) -> None:
         from common import ROOT  # the real repository, not the test one
         self.assertIn(f'- name: "{CODE_STEP}"\n', (ROOT / ".github/workflows/gate.yml").read_text())

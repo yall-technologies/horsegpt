@@ -391,7 +391,7 @@ checks:
   - { id: SAAS-085, dept: DEPT-09, state: unfinished, enforced: read, name: "Show-day load test" }
   - { id: SAAS-086, dept: DEPT-09, state: unfinished, enforced: owner, name: "Spending alerts" }
   - { id: SAAS-087, dept: DEPT-09, state: unfinished, enforced: owner, name: "Cloudflare protection" }
-  - { id: SAAS-088, dept: DEPT-09, state: unfinished, enforced: part, by: "db-apply dry run", name: "One-click rollback" }
+  - { id: SAAS-088, dept: DEPT-09, state: unfinished, enforced: part, by: "gate: three-way match, which db-apply's backup and dry run must come before", name: "One-click rollback" }
   - { id: SAAS-089, dept: DEPT-09, state: unfinished, enforced: read, name: "Alerts when a scheduled job stops" }
   - { id: SAAS-090, dept: DEPT-09, state: unfinished, enforced: read, name: "Settings match across environments" }
   - { id: SAAS-091, dept: DEPT-10, state: unfinished, enforced: full, by: "phone and laptop click-through", name: "Phone and laptop tests on every pull request" }
