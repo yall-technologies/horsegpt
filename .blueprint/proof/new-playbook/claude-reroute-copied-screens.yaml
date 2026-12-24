@@ -8,5 +8,5 @@ steps:
   NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "No process changes here. The playbook covers the proof folder, and this pull request adds its proof files there"}]}
   NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes; the template check in https://github.com/yall-technologies/horsegpt/actions/runs/51505276800/job/159173373187"}]}
   NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "e70b11e9f6e074a729752170d3716a726f7a5e81"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
-  NP-4: {"status": "awaiting", "why": "the inspector has not given a verdict"}
-  NP-5: {"status": "awaiting", "why": "Kinnon's yes on this change"}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "ref": "message from the inspector session to the builder", "verdict": "VERIFIED for commit 454ed1a98612dc8425e4509b4268227002535d5e", "signs": ["web/tests/e2e/flows/vetvault.spec.ts"]}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7D9tE38rmqeaKBQvy6YaeCNf", "commit": "454ed1a98612dc8425e4509b4268227002535d5e"}]}

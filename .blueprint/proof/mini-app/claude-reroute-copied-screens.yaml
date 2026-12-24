@@ -16,9 +16,10 @@ steps:
   MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "code checks step of https://github.com/yall-technologies/horsegpt/actions/runs/51505276747/job/159173372904; steps not green there: All SaaS checks and steps answered with proof (first, so it shows before a database change goes live)"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51505276806/job/159174867972"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51505276806/job/159174867984"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51505276806/job/159173528127"}]}
   MA-10: {"status": "na", "why": "the PR has no database change file"}
   MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
-  MA-12: {"status": "awaiting", "why": "the inspector has not given a verdict"}
+  MA-12: {"status": "done", "evidence": [{"kind": "inspector_verdict", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "ref": "message from the inspector session to the builder", "verdict": "VERIFIED for commit 454ed1a98612dc8425e4509b4268227002535d5e", "signs": ["web/tests/e2e/flows/vetvault.spec.ts"]}]}
+  MA-13: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7D9tE38rmqeaKBQvy6YaeCNf", "commit": "454ed1a98612dc8425e4509b4268227002535d5e"}, {"kind": "commit", "ref": "the merge commit, written after the merge"}]}
 saas_commit: e70b11e9f6e074a729752170d3716a726f7a5e81
-saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: awaiting }
+saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDZyQVW93yvFDbAsJYm1 }
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
