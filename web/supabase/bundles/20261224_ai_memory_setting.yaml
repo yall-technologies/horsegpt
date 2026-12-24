@@ -1,0 +1,10 @@
+# One Admin setting for the notes members ask the AI to keep in mind. Run it before the code of this branch: the chat reads it.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_ai_memory_setting
+branch: claude/fix-ai-memory
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224112000_horsegpt_ai_memory_setting.sql
+    does: Adds one setting. Changes no saved row.
+    undo: undo/UNDO_20261224112000_horsegpt_ai_memory_setting.sql
+undo_in_order: [20261224112000]
