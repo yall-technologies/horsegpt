@@ -5605,7 +5605,12 @@
    "amount_cents",
    "status",
    "idempotency_key",
-   "created_at"
+   "created_at",
+   "released_at",
+   "released_by",
+   "problem_at",
+   "problem_by",
+   "problem_reason"
   ],
   "training_logs": [
    "id",
@@ -22310,6 +22315,68 @@
    }
   ],
   "touch_updated_at": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "tradingpost_decide": [
+   {
+    "args": [
+     "p_order",
+     "p_release",
+     "p_reason"
+    ],
+    "required": [
+     "p_order",
+     "p_release",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "tradingpost_open_order": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "row",
+    "type": "horsegpt.tradingpost_orders"
+   }
+  ],
+  "tradingpost_problem": [
+   {
+    "args": [
+     "p_order",
+     "p_reason"
+    ],
+    "required": [
+     "p_order",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "tradingpost_release": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "tradingpost_settle_guard": [
    {
     "args": [],
     "required": [],
