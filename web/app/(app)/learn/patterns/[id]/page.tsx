@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import { getMe } from "@core/supabase/server";
 import { fileLinks, getPattern } from "@/lib/data/learn";
 import { disciplineLabel, isUuid, orgByCode, sourceDomainSafe } from "@/lib/learn-core";
@@ -8,12 +9,13 @@ import { AdminBar, BackLink, NotOnYet, OwnerBar, SectionTitle } from "@/componen
 import { Practise } from "@/components/learn/practise";
 import { ListenButton } from "@/components/learn/listen-button";
 
-export const metadata: Metadata = { title: "Pattern" };
+const readPattern = cache(getPattern);
+export const generateMetadata = pageTitle<{ id: string }>("Pattern", async ({ id }) => (isUuid(id) ? (await readPattern(id)).row?.title : null));
 
 export default async function PatternPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   const back = <BackLink href="/learn/patterns" label="Patterns and tests" />;
-  const [r, me] = await Promise.all([isUuid(id) ? getPattern(id) : Promise.resolve({ row: null, state: "ok" as const }), getMe()]);
+  const [r, me] = await Promise.all([isUuid(id) ? readPattern(id) : Promise.resolve({ row: null, state: "ok" as const }), getMe()]);
   const p = r.row;
   if (r.state === "missing") return <div className="mx-auto max-w-[760px]">{back}<NotOnYet what="The pattern library" /></div>;
   if (r.state === "error") return <div className="mx-auto max-w-[760px]">{back}<LoadFailed what="this pattern" href={`/learn/patterns/${id}`} /></div>;

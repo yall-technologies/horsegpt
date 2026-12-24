@@ -1,5 +1,6 @@
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { getGroup, groupMembers, groupPosts, POSTS_PAGE, recentRides, type GroupMember, type GroupPage } from "@/lib/data/groups";
 import { isHttpsUrl, isSlug, kindLabel } from "@/lib/groups-core";
 import { initials } from "@/lib/social-core";
@@ -13,7 +14,8 @@ import { InviteForm, InviteOwnersForm, PostForm, RideShareForm } from "@/compone
 import { ReportButton } from "@/components/groups/report-button";
 import { answerRequestAction, deleteGroupAction, joinGroupAction, leaveGroupAction, setMemberAction } from "../actions";
 
-export const metadata: Metadata = { title: "Group" };
+const readGroup = cache(getGroup);
+export const generateMetadata = pageTitle<{ slug: string }>("Group", async ({ slug }) => (isSlug(slug) ? (await readGroup(slug)).rows[0]?.name : null));
 
 const back = <Link href="/groups" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Groups</Link>;
 
@@ -21,7 +23,7 @@ export default async function GroupPageRoute({ params, searchParams }: { params:
   const { slug } = await params;
   const sp = await searchParams;
   if (!isSlug(slug)) return <div className="mx-auto max-w-[760px]">{back}<NotHere /></div>;
-  const page = await getGroup(slug);
+  const page = await readGroup(slug);
   const g = page.rows[0];
   if (page.state === "error") return <div className="mx-auto max-w-[760px]">{back}<LoadFailed what="this group" href={`/groups/${slug}`} /></div>;
   if (!g) return <div className="mx-auto max-w-[760px]">{back}<NotHere notOn={page.state === "missing"} /></div>;

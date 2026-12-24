@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, ButtonLink, Card, EmptyState, Icon, PageHeader } from "@core/ui";
@@ -10,13 +11,14 @@ import { endsLabel, money } from "@/lib/community";
 import { fundraiserDonors, fundraiserProgress, getFundraiser, myPages, photoUrls } from "@/lib/data/community-board";
 import { giftPaymentsReady } from "@features/plans-billing/server";
 
-export const metadata: Metadata = { title: "Fundraiser" };
+const readFundraiser = cache(getFundraiser);
+export const generateMetadata = pageTitle<{ id: string }>("Fundraiser", async ({ id }) => (await readFundraiser(id)).rows[0]?.title);
 
 export default async function FundraiserPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string; canceled?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const r = await getFundraiser(id);
+  const r = await readFundraiser(id);
   if (r.state === "missing") return <NotOnYet what="Fundraisers" />;
   if (r.state === "error") return <LoadFailed what="This fundraiser" href={`/community/fundraisers/${id}`} />;
   const f = r.rows[0];

@@ -1,5 +1,6 @@
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import { HorsePrograms, type HorseProgram } from "@/components/horses/horse-programs";
-import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
@@ -23,7 +24,9 @@ import { CARE_KINDS } from "@/lib/care-kinds";
 
 import { JournalTab, PeopleTab } from "./_tabs/people-journal";
 
-export const metadata: Metadata = { title: "Horse" };
+const readHorse = cache(getHorse);
+export const generateMetadata = pageTitle<{ id: string }>("Horse", async ({ id }, { name }) =>
+  (await readHorse(decodeURIComponent(id).slice(0, 80), (typeof name === "string" && name.trim()) || undefined)).horse?.name);
 
 const TABS = [["info", "Info"], ["health", "Health"], ["results", "Results"], ["files", "Files"], ["journal", "Journal"], ["people", "People"]] as const;
 type Tab = (typeof TABS)[number][0];
@@ -35,7 +38,7 @@ export default async function HorsePage({ params, searchParams }: {
   const { name, tab: rawTab, added, msg } = await searchParams;
   const ref = decodeURIComponent(rawId).slice(0, 80);
   const tab: Tab = (TABS.find(([k]) => k === rawTab)?.[0] ?? "info");
-  const { horse, problem } = await getHorse(ref, name?.trim() || undefined);
+  const { horse, problem } = await readHorse(ref, name?.trim() || undefined);
   if (!horse) notFound();
 
   const me = (await getMe())!;

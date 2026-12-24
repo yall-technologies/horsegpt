@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { rollupSire, trustMix, type Figure } from "@/lib/community-core";
 import { getSire } from "@/lib/data/community";
@@ -14,7 +15,8 @@ import { WrongButton } from "@/components/community/wrong-sheet";
 import { sireProgeny } from "@/lib/data/results-read";
 import { ProgenyList } from "@/components/results/progeny-list";
 
-export const metadata: Metadata = { title: "Sire" };
+const readSire = cache(getSire);
+export const generateMetadata = pageTitle<{ key: string }>("Sire", async ({ key }) => (await readSire(decodeURIComponent(key))).sire?.sire_name ?? decodeURIComponent(key).toUpperCase());
 
 const usd = (n: number) => n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
@@ -24,7 +26,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
   const { key: raw } = await params;
   const key = decodeURIComponent(raw);
   const sp = await searchParams;
-  const r = await getSire(key);
+  const r = await readSire(key);
   const sireName = r.sire?.sire_name ?? key;
   const published = <PublishedResults sire={sireName} r={await sireProgeny(sireName)} />;
   if (r.state === "error") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-5"><ErrorState title="This sire page didn't load" body="Nothing is lost. Try again in a minute." />{published}</div>;

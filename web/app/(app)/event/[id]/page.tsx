@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@core/ui/badge";
@@ -23,7 +24,8 @@ import { supabaseService } from "@core/supabase/service";
 import { buyTicketAction } from "../actions";
 import { STATUS_WORDS, eventDates, eventPlace, timeIn } from "../_parts";
 
-export const metadata: Metadata = { title: "Event" };
+const readEvent = cache(getEvent);
+export const generateMetadata = pageTitle<{ id: string }>("Event", async ({ id }) => (await readEvent(id)).event?.name);
 
 type Tab = "about" | "visit" | "watch";
 
@@ -32,7 +34,7 @@ export default async function EventPage({ params, searchParams }: { params: Prom
   const { id } = await params;
   const sp = await searchParams;
   const tab: Tab = sp.tab === "visit" || sp.tab === "watch" ? sp.tab : "about";
-  const r = await getEvent(id);
+  const r = await readEvent(id);
   if (r.state === "missing") return <><PageHeader title="Event" /><EmptyState icon="flag" title="Events aren't switched on yet" body="Nothing is lost. Check back soon." action={{ label: "Back to events", href: "/event" }} /></>;
   if (r.state === "error") return <><PageHeader title="Event" /><ErrorState title="This event can't be read right now" body="Check your signal and try again in a minute." /></>;
   if (!r.event) notFound();

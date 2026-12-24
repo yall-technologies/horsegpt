@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -15,18 +16,23 @@ import { NoteForm } from "@/components/social/note-form";
 import { FollowMemberButton, MuteButton } from "@/components/social/toggle-forms";
 import { LoadFailed } from "@/components/social/states";
 
-export const metadata: Metadata = { title: "Member" };
+const readRef = cache(resolveMemberRef);
+const readProfile = cache(getMemberProfile);
+export const generateMetadata = pageTitle<{ handle: string }>("Member", async ({ handle }) => {
+  const id = await readRef(handle);
+  return id ? (await readProfile(id)).rows[0]?.display_name : null;
+});
 
 type Card = { user_id: string; display_name: string; roles: string[]; city: string | null; residence_state: string | null; photo_path: string | null };
 
 export default async function MemberPage({ params }: { params: Promise<{ handle: string }> }) {
   const { handle } = await params;
   const sb = await supabaseServer();
-  const userId = await resolveMemberRef(handle);
+  const userId = await readRef(handle);
   if (!userId) notFound();
   const me = await getMe();
   const self = me?.userId === userId;
-  const [prof, rel, note] = await Promise.all([getMemberProfile(userId), self ? null : getRelation(userId), self ? null : getNote("member", userId)]);
+  const [prof, rel, note] = await Promise.all([readProfile(userId), self ? null : getRelation(userId), self ? null : getNote("member", userId)]);
   let p: (Card & Partial<MemberProfile>) | undefined = prof.rows[0];
   if (!p) {
     // member_profile leaves out members you blocked; the plain card still shows so you can unblock.

@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { findPrograms, programItems, type ProgramItem } from "@/lib/data/results-read";
 import { myHorses, myNominations } from "@/lib/data/programs";
@@ -17,7 +18,12 @@ import { day, param } from "@/components/results/format";
 import { pickId } from "@features/chat-ai";
 import { nominateAction } from "../actions";
 
-export const metadata: Metadata = { title: "Program" };
+const readPrograms = cache(findPrograms);
+export const generateMetadata = pageTitle<{ slug: string }>("Program", async (params) => {
+  const slug = param(params.slug);
+  const found = await readPrograms(slug);
+  return found.ok ? found.data.find((p) => p.slug === slug)?.name : null;
+});
 
 const iso = (s: string | null) => (s && /^\d{4}-\d{2}-\d{2}/.test(s) ? s.slice(0, 10) : null);
 
@@ -26,7 +32,7 @@ export default async function ProgramPage({ params, searchParams }: { params: Pr
   const slug = param((await params).slug);
   const { horse: horseParam } = await searchParams;
   const back = <p><Link href="/programs" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Incentives</Link></p>;
-  const [found, items, horses, noms] = await Promise.all([findPrograms(slug), programItems(slug), myHorses(), myNominations()]);
+  const [found, items, horses, noms] = await Promise.all([readPrograms(slug), programItems(slug), myHorses(), myNominations()]);
   if (!found.ok || !items.ok) {
     const e = !found.ok ? found : !items.ok ? items : null;
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={e?.offline ? "Programs aren't connected yet" : "This program didn't load"} body={e?.error} /></div>;

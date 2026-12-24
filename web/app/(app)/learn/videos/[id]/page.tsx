@@ -1,5 +1,6 @@
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { getMe } from "@core/supabase/server";
 import { fileLinks, getVideo, paywall } from "@/lib/data/learn";
 import { courseHref, isUuid, providerLabel, topicLabel } from "@/lib/learn-core";
@@ -9,13 +10,14 @@ import { AdminBar, BackLink, NotOnYet, OwnerBar } from "@/components/learn/parts
 import { GateCard, MembershipBar, PriceChip, PriceForm } from "@/components/learn/pay";
 import { VideoEmbed } from "@/components/learn/video-embed";
 
-export const metadata: Metadata = { title: "Video" };
+const readVideo = cache(getVideo);
+export const generateMetadata = pageTitle<{ id: string }>("Video", async ({ id }) => (isUuid(id) ? (await readVideo(id)).row?.title : null));
 
 export default async function VideoPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ problem?: string; price?: string; price_problem?: string; left?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   const back = <BackLink href="/learn/videos" label="Videos" />;
-  const [r, me] = await Promise.all([isUuid(id) ? getVideo(id) : Promise.resolve({ row: null, state: "ok" as const }), getMe()]);
+  const [r, me] = await Promise.all([isUuid(id) ? readVideo(id) : Promise.resolve({ row: null, state: "ok" as const }), getMe()]);
   const v = r.row;
   if (r.state === "missing") return <div className="mx-auto max-w-[880px]">{back}<NotOnYet what="The video library" /></div>;
   if (r.state === "error") return <div className="mx-auto max-w-[880px]">{back}<LoadFailed what="this video" href={`/learn/videos/${id}`} /></div>;

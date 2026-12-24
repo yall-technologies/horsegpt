@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eventForOffice } from "@/lib/data/producer";
@@ -20,7 +21,11 @@ import { MoneySection } from "./_sections/money";
 import { StaffSection } from "./_sections/staff";
 import { ReportSection } from "./_sections/report";
 
-export const metadata: Metadata = { title: "Run your event" };
+const readOffice = cache(eventForOffice);
+export const generateMetadata = pageTitle<{ id: string }>("Run your event", async ({ id }) => {
+  const found = await readOffice(id);
+  return found && found !== "error" ? found.event.name : null;
+});
 
 const TABS = [
   ["details", "Details"], ["classes", "Classes"], ["entries", "Entries"], ["draw", "Draw"], ["scoring", "Scoring"],
@@ -30,7 +35,7 @@ type Tab = (typeof TABS)[number][0];
 
 export default async function EventOfficePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; class?: string; note?: string }> }) {
   const [{ id }, sp] = await Promise.all([params, searchParams]);
-  const a = await eventForOffice(id);
+  const a = await readOffice(id);
   if (a === "error") return <ErrorState title="This event can't be read right now" body="Nothing is lost. Try again in a minute." />;
   if (!a) notFound();
   const e = a.event;

@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, type Placing } from "@/lib/data/results-read";
 import { eventPage } from "@/lib/data/event-pages";
@@ -11,7 +12,11 @@ import { ResultsTabs } from "@/components/results/results-tabs";
 import { MoneyCell } from "@/components/results/money-cell";
 import { SRC_LABEL, count, day, historyHref, param, timeOrScore, usd } from "@/components/results/format";
 
-export const metadata: Metadata = { title: "Event results" };
+const readEvent = cache(getEvent);
+export const generateMetadata = pageTitle<{ src: string; ref: string }>("Event results", async ({ src, ref }) => {
+  const found = isSrc(src) ? await readEvent(src, param(ref)) : null;
+  return found?.ok ? found.data?.name : null;
+});
 
 // Sources whose own published results don't list horses (checked on their results pages, Dec 16).
 const NO_HORSES: Record<string, string> = {
@@ -27,7 +32,7 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
   const ref = param(raw);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
   if (!isSrc(src)) return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<EmptyState icon="flag" title="No event here" body="This link doesn't point to a results source we hold." /></div>;
-  const [ev, pl, extra, own] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref), eventPage(src, ref)]);
+  const [ev, pl, extra, own] = await Promise.all([readEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref), eventPage(src, ref)]);
   if (!ev.ok || !pl.ok) {
     const e = !ev.ok ? ev : !pl.ok ? pl : null;
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={e?.offline ? "Published results aren't connected yet" : "This event didn't load"} body={e?.error} /></div>;

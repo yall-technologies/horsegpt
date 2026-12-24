@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import { getTz } from "@core/config/tz";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@core/ui/page-header";
@@ -6,13 +7,14 @@ import { getForm, mySignatures } from "@/lib/data/waivers";
 import { SignForm } from "../../barn/waivers/forms";
 
 // Read and sign a barn's waiver or agreement. Signing keeps a frozen copy of this exact text with the typed name and time.
-export const metadata: Metadata = { title: "Sign a form" };
+const readForm = cache(getForm);
+export const generateMetadata = pageTitle<{ id: string }>("Sign a form", async ({ id }) => (await readForm(id))?.title);
 const when = (s: string, tz: string) => new Date(s).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short", timeZone: tz });
 
 export default async function SignWaiver({ params }: { params: Promise<{ id: string }> }) {
   const tz = await getTz();
   const { id } = await params;
-  const form = await getForm(id);
+  const form = await readForm(id);
   if (!form) notFound();
   const mine = await mySignatures(form.id);
   return (

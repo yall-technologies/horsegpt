@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { HealthForm, StatusForm, StockForm, UseForm } from "@/components/stock/forms";
@@ -16,7 +17,11 @@ import { kindText, STOCK_SEXES, STOCK_STATUSES, STOCK_USES, ageText, labelOf, ru
 import { getTz } from "@core/config/tz";
 import { deleteLineAction, deleteStockAction } from "../actions";
 
-export const metadata: Metadata = { title: "Stock" };
+const readStock = cache(getStock);
+export const generateMetadata = pageTitle<{ id: string }>("Stock", async ({ id }) => {
+  const { stock } = await readStock(id);
+  return stock && `Tag ${stock.tag}`;
+});
 
 // One animal: use log with rest warnings, health notes, details, sold/retired status.
 export default async function StockPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ tab?: string; added?: string }> }) {
@@ -24,7 +29,7 @@ export default async function StockPage({ params, searchParams }: { params: Prom
   const sp = await searchParams;
   const tab = sp.tab === "health" || sp.tab === "details" ? sp.tab : "use";
   const today = todayIn(await getTz());
-  const r = await getStock(id);
+  const r = await readStock(id);
   if (r.state === "none") notFound();
   if (!r.stock) {
     return (

@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { auctionLots, getAuction, serverNow } from "@/lib/data/auctions";
 import { getTz } from "@core/config/tz";
@@ -11,14 +12,15 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { LotsBoard } from "@/components/auctions/lots-board";
 
-export const metadata: Metadata = { title: "Online auction" };
+const readSale = cache(getAuction);
+export const generateMetadata = pageTitle<{ id: string }>("Online auction", async ({ id }) => (await readSale(id)).auction?.title);
 
 // One online sale: its lots with live bids and countdowns, terms, and the bid sheet. Bids are binding
 // offers; HorseGPT takes no payment.
 export default async function AuctionPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ hosted?: string; reserves?: string; lot?: string; bid?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const [{ auction: a, state, me }, lots, tz] = await Promise.all([getAuction(id), auctionLots(id), getTz()]);
+  const [{ auction: a, state, me }, lots, tz] = await Promise.all([readSale(id), auctionLots(id), getTz()]);
   if (state === "error") return <div className="mt-4"><ErrorState title="This sale didn't load" body="Nothing is lost. Bids already placed still count. Try again in a minute." /></div>;
   if (!a) {
     return <EmptyState className="mt-4" icon="clock" title={state === "missing" ? "Online auctions aren't switched on yet" : "No sale here"}

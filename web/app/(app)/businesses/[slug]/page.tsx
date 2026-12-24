@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getBusiness } from "@/lib/directory";
@@ -15,7 +16,8 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 import { US_STATES } from "@core/config/states";
 import { Badge, Button, ButtonLink, Card, EntityShell, Icon } from "@core/ui";
 
-export const metadata: Metadata = { title: "Business" };
+const readBusiness = cache(getBusiness);
+export const generateMetadata = pageTitle<{ slug: string }>("Business", async ({ slug }) => (await readBusiness(slug))?.name);
 
 const stateName = (c: string | null) => US_STATES.find(([k]) => k === c)?.[1] ?? c;
 type Summary = { role: LinkRole; confirmed: number; mine_status: string | null; mine_id: string | null };
@@ -26,7 +28,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
   let b: Listing | null = null;
   let failed = false;
   try {
-    b = await getBusiness(slug);
+    b = await readBusiness(slug);
   } catch {
     failed = true;
   }

@@ -1,5 +1,6 @@
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { getAttempt, getQuiz } from "@/lib/data/learn";
 import { courseHref, isUuid, scoreWords } from "@/lib/learn-core";
 import { ButtonLink, Card, EmptyState, Icon, PageHeader, cx } from "@core/ui";
@@ -7,12 +8,13 @@ import { LoadFailed } from "@/components/social/states";
 import { BackLink, NotOnYet } from "@/components/learn/parts";
 import { QuizForm } from "@/components/learn/quiz-form";
 
-export const metadata: Metadata = { title: "Quiz" };
+const readQuiz = cache(getQuiz);
+export const generateMetadata = pageTitle<{ id: string }>("Quiz", async ({ id }) => (isUuid(id) ? (await readQuiz(id)).row?.title : null));
 
 export default async function QuizPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ attempt?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const quiz = isUuid(id) ? await getQuiz(id) : { row: null, state: "ok" as const };
+  const quiz = isUuid(id) ? await readQuiz(id) : { row: null, state: "ok" as const };
   const q = quiz.row;
   const backHref = q?.course_slug ? courseHref(q.course_slug) : q?.kind === "glossary" ? "/learn/glossary" : "/learn";
   const back = <BackLink href={backHref} label={q?.course_title ?? (q?.kind === "glossary" ? "Horse words" : "Learn")} />;

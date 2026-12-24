@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { eventsAt, isAt, type At } from "@/lib/data/event-pages";
 import { BackLink } from "@/components/entities/bits";
@@ -9,7 +9,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 
-export const metadata: Metadata = { title: "Events" };
+export const generateMetadata = pageTitle<{ what: string; name: string }>("Events", async ({ name }) => param(name));
 
 const PER_PAGE = 50;
 const KIND: Record<At, string> = { producer: "Producer", venue: "Arena", town: "Town" };

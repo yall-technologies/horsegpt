@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ConfirmButton } from "@core/ui/confirm-button";
@@ -14,12 +15,13 @@ import { EXERCISE_BY_KEY, WEEKDAYS } from "@/lib/ride-exercises";
 import { getTz } from "@core/config/tz";
 import { deletePlanAction, planActiveAction } from "../../actions-plans";
 
-export const metadata: Metadata = { title: "Training plan" };
+const readPlan = cache(getPlan);
+export const generateMetadata = pageTitle<{ id: string }>("Training plan", async ({ id }) => (await readPlan(id))?.title);
 
 export default async function PlanPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ made?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
-  const plan = await getPlan(id);
+  const plan = await readPlan(id);
   if (!plan) notFound();
   const tz = await getTz();
   const today = todayIn(tz);

@@ -1,10 +1,10 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@core/data/page-title";
 import { isSrc } from "@/lib/data/results-read";
 import { EmptyState } from "@core/ui/empty-state";
 import { ResultHistoryPage } from "@/components/results/history";
 import { param } from "@/components/results/format";
 
-export const metadata: Metadata = { title: "Rider results" };
+export const generateMetadata = pageTitle("Rider results", async (_, { n }) => (typeof n === "string" && n.trim() ? `${n.trim().slice(0, 120)} · Rider results` : null));
 
 // Every published result for one rider, with totals, money by year, standings and sources.
 export default async function RiderResultsPage({ params, searchParams }: { params: Promise<{ src: string; ref: string }>; searchParams: Promise<{ all?: string; n?: string }> }) {

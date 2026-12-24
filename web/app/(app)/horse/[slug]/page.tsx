@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { getHorse, horseOffspring, horsePeople, horseSales } from "@/lib/data/entities";
 import { groupBy, isSlug, resultRefs, roleLabel, sexLabel } from "@/lib/entity-core";
@@ -17,7 +18,8 @@ import { ResultsBlock } from "@/components/entities/results-block";
 import { MaybeSameSection } from "@/components/entities/maybe-same";
 import { entityHref } from "@/lib/entity-core";
 
-export const metadata: Metadata = { title: "Horse" };
+const readHorse = cache(getHorse);
+export const generateMetadata = pageTitle<{ slug: string }>("Horse", async ({ slug }) => (isSlug(slug) ? (await readHorse(slug)).rows[0]?.name : null));
 
 // One horse's public page: pedigree, people, offspring, published results and sales. Members can claim it (owner, breeder, trainer, rider).
 export default async function HorsePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ claim?: string }> }) {
@@ -25,7 +27,7 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
   const sp = await searchParams;
   const back = <BackLink href="/horse">Horses and people</BackLink>;
   if (!isSlug(slug)) return <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}<EmptyState icon="horse" title="No horse here" body="This link doesn't point to a horse we hold." action={{ label: "Find a horse", href: "/horse" }} /></div>;
-  const [h, kids, people, sales, claim] = await Promise.all([getHorse(slug), horseOffspring(slug), horsePeople(slug), horseSales(slug), claimState("horse", slug)]);
+  const [h, kids, people, sales, claim] = await Promise.all([readHorse(slug), horseOffspring(slug), horsePeople(slug), horseSales(slug), claimState("horse", slug)]);
   if (h.state === "missing") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}<EmptyState icon="horse" title="Horse pages aren't switched on yet" body="They fill in once the horse records are connected." action={{ label: "Find results", href: "/results/find" }} /></div>;
   if (h.state === "error") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-4">{back}<ErrorState title="This horse page didn't load" body="Nothing is lost. Try again in a minute." /></div>;
   const x = h.rows[0];

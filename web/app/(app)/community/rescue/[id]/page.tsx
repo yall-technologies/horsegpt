@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, ButtonLink, Card, Icon, PageHeader } from "@core/ui";
@@ -10,13 +11,14 @@ import { listingStatusAction } from "../../actions";
 import { place, sexLabel } from "@/lib/community";
 import { getListing, listingEnquiries, myEnquiry, myId, myPages, photoUrls } from "@/lib/data/community-board";
 
-export const metadata: Metadata = { title: "Horse for adoption" };
+const readListing = cache(getListing);
+export const generateMetadata = pageTitle<{ id: string }>("Horse for adoption", async ({ id }) => (await readListing(id)).rows[0]?.horse_name);
 
 export default async function ListingPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ saved?: string }> }) {
   const { id } = await params;
   const sp = await searchParams;
   if (!/^[0-9a-f-]{36}$/i.test(id)) notFound();
-  const r = await getListing(id);
+  const r = await readListing(id);
   if (r.state === "missing") return <NotOnYet what="Rescue listings" icon="horse" />;
   if (r.state === "error") return <LoadFailed what="This horse" href={`/community/rescue/${id}`} />;
   const l = r.rows[0];

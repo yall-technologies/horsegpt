@@ -1,5 +1,6 @@
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { fileLinks, getCourse, getLesson, paywall } from "@/lib/data/learn";
 import { courseHref, lessonHref, plainText } from "@/lib/learn-core";
 import { Badge, EmptyState, Icon, buttonClass } from "@core/ui";
@@ -14,12 +15,13 @@ import { MarkOpened } from "@/components/learn/mark-opened";
 import { GateCard } from "@/components/learn/pay";
 import { deleteLesson, setLessonDone } from "../../../actions";
 
-export const metadata: Metadata = { title: "Lesson" };
+const readLesson = cache(getLesson);
+export const generateMetadata = pageTitle<{ slug: string; lesson: string }>("Lesson", async ({ slug, lesson }) => (await readLesson(slug, lesson)).row?.title);
 
 export default async function LessonPage({ params, searchParams }: { params: Promise<{ slug: string; lesson: string }>; searchParams: Promise<{ problem?: string }> }) {
   const { slug, lesson } = await params;
   const sp = await searchParams;
-  const r = await getLesson(slug, lesson);
+  const r = await readLesson(slug, lesson);
   const l = r.row;
   const back = <BackLink href={courseHref(slug)} label={l?.course_title ?? "Course"} />;
   if (r.state === "missing") return <div className="mx-auto max-w-[720px]">{back}<NotOnYet what="Lessons" /></div>;

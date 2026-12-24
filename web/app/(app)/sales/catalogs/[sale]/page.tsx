@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { myNotesForSale, searchSales } from "@/lib/data/sales";
 import { platformLabel, saleDay, sexLabel } from "@/lib/sales/format";
@@ -10,7 +10,7 @@ import { NoteForm } from "@/components/sales/note-form";
 import { OutcomeBadge, Pager, SalePrice, SourceLink } from "@/components/sales/parts";
 
 import { need } from "@core/data/need";
-export const metadata: Metadata = { title: "Sale catalog" };
+export const generateMetadata = pageTitle<{ sale: string }>("Sale catalog", async ({ sale }) => decodeURIComponent(sale).slice(0, 160));
 
 const SIZE = 50;
 

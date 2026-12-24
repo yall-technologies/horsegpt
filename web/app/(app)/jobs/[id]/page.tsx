@@ -1,5 +1,6 @@
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { getJob } from "@/lib/data/jobs";
 import { Badge, Button, Card, EmptyState, Icon, PageHeader } from "@core/ui";
@@ -10,7 +11,8 @@ import { JOB_KIND_LABEL } from "@/components/jobs/kinds";
 import { YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { setJobStatus } from "../actions";
 
-export const metadata: Metadata = { title: "Job" };
+const readJob = cache(getJob);
+export const generateMetadata = pageTitle<{ id: string }>("Job", async ({ id }) => (UUID.test(id) ? (await readJob(id)).job?.title : null));
 const day = (s: string) => new Date(`${s.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric", timeZone: "UTC" });
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -33,7 +35,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
   const { id } = await params;
   const { posted, done } = await searchParams;
   if (!UUID.test(id)) notFound();
-  const { job, state } = await getJob(id);
+  const { job, state } = await readJob(id);
   const back = <Link href="/jobs" className="mb-1 inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Horse jobs</Link>;
   if (state === "missing") return <div className="mx-auto grid max-w-[680px] gap-4"><div>{back}</div><EmptyState icon="search" title="The jobs board isn't switched on yet" body="Soon job posts will show here." /></div>;
   if (state === "error") return <div className="mx-auto grid max-w-[680px] gap-4"><div>{back}</div><LoadFailed what="this job" href={`/jobs/${id}`} /></div>;

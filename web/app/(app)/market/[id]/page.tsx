@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { getListing, myInquiriesFor, sellerVerified, sharedRecords } from "@/lib/data/market";
 import {
@@ -11,7 +12,8 @@ import { ContactPanel } from "@/components/market/contact-panel";
 import { SaveButton } from "@/components/market/save-button";
 import { FeatureForm, StatusButtons } from "@/components/market/forms";
 
-export const metadata: Metadata = { title: "Ad" };
+const readAd = cache(getListing);
+export const generateMetadata = pageTitle<{ id: string }>("Ad", async ({ id }) => (isUuid(id) ? (await readAd(id)).listing?.title : null));
 
 const back = <Link href="/market" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Marketplace</Link>;
 
@@ -19,7 +21,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   const { id } = await params;
   const { posted, ask } = await searchParams;
   if (!isUuid(id)) return <Gone />;
-  const { listing: l, state } = await getListing(id);
+  const { listing: l, state } = await readAd(id);
   if (state === "error") return <div className="mx-auto max-w-[1000px]">{back}<Failed what="this ad" href={`/market/${id}`} /></div>;
   if (state === "missing") return <div className="mx-auto max-w-[1000px]">{back}<EmptyState icon="farm" title="The marketplace isn't switched on yet" body="It opens here as soon as it's ready." action={{ label: "Back to the marketplace", href: "/market" }} /></div>;
   if (!l) return <Gone />;

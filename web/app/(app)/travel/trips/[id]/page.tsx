@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ActionButton } from "@/components/travel/action-button";
@@ -13,7 +14,8 @@ import { stateName } from "@/lib/travel/states";
 import { APHIS_STATE_RULES_URL, COGGINS_MONTHS, paperStatus } from "@/lib/travel/trip";
 import { deleteTripAction, tripCalendarAction } from "../../actions";
 
-export const metadata: Metadata = { title: "Trip" };
+const readTrip = cache(getTrip);
+export const generateMetadata = pageTitle<{ id: string }>("Trip", async ({ id }) => (await readTrip(id))?.title);
 
 function PaperLine({ label, paper, leaveOn, months }: { label: string; paper?: Paper; leaveOn: string; months: number | null }) {
   const st = months === null ? (paper ? "ok" : "missing") : paperStatus(paper?.date ?? null, leaveOn, months);
@@ -30,7 +32,7 @@ function PaperLine({ label, paper, leaveOn, months }: { label: string; paper?: P
 export default async function TripPage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ new?: string }> }) {
   const { id } = await params;
   const { new: isNew } = await searchParams;
-  const trip = await getTrip(id);
+  const trip = await readTrip(id);
   if (!trip) notFound();
   const [horses, trailers, papers, onCalendar] = await Promise.all([listHorses(), listTrailers(), latestPapers(trip.animalIds), tripCalendarEvent(trip.id)]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));

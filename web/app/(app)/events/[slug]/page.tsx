@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { eventFileUrl, getEventPage, myHorses, papersFor } from "@/lib/data/events";
@@ -24,7 +25,8 @@ import { OweSection } from "./_parts/owe";
 import { PapersSection } from "./_parts/papers";
 import { PlanSection, SpectatorSection, VolunteerSection } from "./_parts/plan";
 import { StallSection } from "./_parts/stalls";
-export const metadata: Metadata = { title: "Event" };
+const readEvent = cache(getEventPage);
+export const generateMetadata = pageTitle<{ slug: string }>("Event", async ({ slug }) => (await readEvent(slug)).page?.event.name);
 
 const SECTIONS = [["live", "Live"], ["bill", "Show bill"], ["enter", "Enter"], ["owe", "What you owe"], ["stalls", "Stalls and RV"], ["papers", "Health papers"],
   ["plan", "Show-day plan"], ["volunteer", "Volunteer"], ["spectators", "Spectators"]] as const;
@@ -32,7 +34,7 @@ const SECTIONS = [["live", "Live"], ["bill", "Show bill"], ["enter", "Enter"], [
 export default async function EventDetail({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ follow?: string; class?: string; horse?: string; shift?: string }> }) {
   const { slug } = await params;
   const { follow = "", class: classParam, horse: horseParam, shift: shiftParam } = await searchParams;
-  const { page, failed } = await getEventPage(slug);
+  const { page, failed } = await readEvent(slug);
   if (failed) return <ErrorState title="This event can't be read right now" body="Nothing is lost. Try again in a minute." />;
   if (!page) notFound();
   const e = page.event;

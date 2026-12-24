@@ -1,5 +1,6 @@
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
-import type { Metadata } from "next";
 import { getMe } from "@core/supabase/server";
 import { editorQuestions, getCourse, listLessons, paywall } from "@/lib/data/learn";
 import { courseHref, lessonHref, levelLabel, nextLesson, topicLabel } from "@/lib/learn-core";
@@ -13,13 +14,14 @@ import { QuestionForm } from "@/components/learn/question-form";
 import { GateCard, MembershipBar, PriceChip, PriceForm } from "@/components/learn/pay";
 import { deleteQuestion } from "../../actions";
 
-export const metadata: Metadata = { title: "Course" };
+const readCourse = cache(getCourse);
+export const generateMetadata = pageTitle<{ slug: string }>("Course", async ({ slug }) => (await readCourse(slug)).row?.title);
 
 export default async function CoursePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ problem?: string; price?: string; price_problem?: string; left?: string }> }) {
   const { slug } = await params;
   const sp = await searchParams;
   const back = <BackLink href="/learn" label="Learn" />;
-  const [course, me] = await Promise.all([getCourse(slug), getMe()]);
+  const [course, me] = await Promise.all([readCourse(slug), getMe()]);
   const c = course.row;
   if (course.state === "missing") return <div className="mx-auto max-w-[760px]">{back}<NotOnYet what="Courses" /></div>;
   if (course.state === "error") return <div className="mx-auto max-w-[760px]">{back}<LoadFailed what="this course" href={courseHref(slug)} /></div>;

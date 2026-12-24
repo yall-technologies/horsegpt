@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { getProgram } from "@/lib/data/stallions";
 import { DISCIPLINE_LABEL, asDiscipline, dayLabel, daysLeftLabel, stallionHref } from "@/lib/incentives";
@@ -11,12 +12,13 @@ import { PageHeader } from "@core/ui/page-header";
 import { cx } from "@core/ui/cx";
 import { BackLink, SourceLink } from "@/components/stallions/bits";
 
-export const metadata: Metadata = { title: "Incentive program" };
+const readProgram = cache(getProgram);
+export const generateMetadata = pageTitle<{ program: string }>("Incentive program", async ({ program }) => (await readProgram(decodeURIComponent(program))).program?.program);
 
 // One program: fees and deadlines (next one highlighted, past ones marked) and the stallions enrolled for the latest year.
 export default async function ProgramPage({ params }: { params: Promise<{ program: string }> }) {
   const { program: raw } = await params;
-  const r = await getProgram(decodeURIComponent(raw));
+  const r = await readProgram(decodeURIComponent(raw));
   const back = <BackLink href="/incentives">Incentive programs</BackLink>;
   if (!r.program) {
     return (

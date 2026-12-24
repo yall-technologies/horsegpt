@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+import { cache } from "react";
+import { pageTitle } from "@core/data/page-title";
 import Link from "next/link";
 import { shortDate, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
@@ -16,7 +17,11 @@ import { listSemenLog } from "@/lib/data/semen-log";
 import { SemenLog } from "@/components/breeding/semen-log";
 import { stallionDetailsAction, stallionRecordAction } from "../../actions-ops";
 
-export const metadata: Metadata = { title: "My stallion" };
+const readStallion = cache(getStallion);
+export const generateMetadata = pageTitle<{ animalId: string }>("My stallion", async ({ animalId }) => {
+  const { horse } = await readStallion(animalId);
+  return horse && horseLabel(horse);
+});
 
 const n = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
 
@@ -26,7 +31,7 @@ export default async function StallionPage({ params }: { params: Promise<{ anima
   const tz = await getTz();
   const today = todayIn(tz);
   const thisYear = Number(today.slice(0, 4));
-  const s = await getStallion(animalId);
+  const s = await readStallion(animalId);
   if (s.state === "error") return <div className="mx-auto mt-4 max-w-[900px]"><ErrorState title="This stallion didn't load" body="Nothing is lost. Try again in a minute." /></div>;
   if (!s.horse) return <EmptyState className="mx-auto mt-4 max-w-[900px]" icon="horse" title="Not one of your stallions" body="Only the owner sees a stallion's bookings and collections." action={{ label: "Back to breeding", href: "/breeding" }} />;
   const h = s.horse;
