@@ -26,6 +26,8 @@ test("an admin opens Live Numbers from the menu on the admin site", async ({ pag
     expect((await numbers).status()).toBe(200);
     await expect(page.getByRole("heading", { level: 1 })).toHaveText(/live numbers/i);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.screen.width)).toBeLessThanOrEqual(0);
+    const button = (await page.getByRole("link", { name: "Admin overview" }).boundingBox())!;
+    expect(button.x + button.width).toBeLessThanOrEqual(page.viewportSize()!.width);
     await checkA11y(page, "live numbers on the admin site");
   } finally {
     await sql("delete from horsegpt.admins where user_id = $1", [user.id]);
