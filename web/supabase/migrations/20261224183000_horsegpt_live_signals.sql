@@ -17,7 +17,7 @@ revoke all on horsegpt.signal_minutes from public, anon, authenticated;
 comment on table horsegpt.signal_minutes is 'How many answers each part of the app gave per minute, how fast and whether they worked. Never says who asked.';
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('signals_sample_percent', '100'::jsonb, true, false, 'What share of visits measure speed and errors for the Live numbers page. 0 turns it off.', 'integer', 0, 100, null, false, 'Visits measured', 'Live numbers', 'percent'),
+  ('signals_sample_percent', '100'::jsonb, false, false, 'What share of visits measure speed and errors for the Live numbers page. 0 turns it off.', 'integer', 0, 100, null, false, 'Visits measured', 'Live numbers', 'percent'),
   ('signals_sends_per_hour', '120'::jsonb, false, false, 'How many times an hour one member''s app may send its counts. More than this are not counted.', 'integer', 0, 1000, null, false, 'Counts sent per member an hour', 'Live numbers', 'times')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)

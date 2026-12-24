@@ -5079,6 +5079,14 @@
    "status",
    "created_at"
   ],
+  "signal_minutes": [
+   "id",
+   "minute",
+   "area",
+   "outcome",
+   "up_to_ms",
+   "hits"
+  ],
   "sire_offspring_results_v": [
    "sire_key",
    "sire_animal_id",
@@ -7519,6 +7527,16 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_signals": [
+   {
+    "args": [
+     "p_minutes"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "admin_sport_result_decide": [
@@ -20624,6 +20642,36 @@
     "type": "jsonb"
    }
   ],
+  "signal_speed": [
+   {
+    "args": [
+     "p_since",
+     "p_outcome",
+     "p_area",
+     "p_share"
+    ],
+    "required": [
+     "p_since",
+     "p_outcome",
+     "p_area",
+     "p_share"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "signals_note": [
+   {
+    "args": [
+     "p_rows"
+    ],
+    "required": [
+     "p_rows"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "smart_link_hint": [
    {
     "args": [
@@ -21869,6 +21917,18 @@
     "columns": [
      "source_id"
     ]
+   }
+  ],
+  "svc_signal_crash": [
+   {
+    "args": [
+     "p_area"
+    ],
+    "required": [
+     "p_area"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "svc_source_upsert": [

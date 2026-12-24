@@ -29,10 +29,10 @@ export async function LiveSignals() {
       <RefreshEvery ms={REFRESH_INTERVAL_MS} />
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Signal label="Speed" value={s.ok_most_ms === null ? "Nothing yet" : `95 of 100 ${speedWords(s.ok_most_ms)}`} bad={over.speed}>
-          Half are {speedWords(s.ok_half_ms)}. Failed answers: {speedWords(s.failed_most_ms)}.{limit !== undefined && ` The limit is ${speedWords(limit)}.`}
+          Half are {speedWords(s.ok_half_ms)}. Failed answers: {speedWords(s.failed_most_ms)}.{limit !== undefined && ` The target is ${speedWords(limit)}.`}
         </Signal>
         <Signal label="Traffic" value={`${num(s.answers)} answers`} bad={false}>Busiest minute: {num(s.busiest_minute)}.</Signal>
-        <Signal label="Errors" value={`${num(s.failed)} failed`} bad={over.errors}>{num(over.failedPer1000)} of every 1,000 answers. {num(s.crashes)} crashes on the server, signed-out visitors included.</Signal>
+        <Signal label="Errors" value={`${num(s.failed + s.crashes)} failed or crashed`} bad={over.errors}>Failed answers: {num(s.failed)}, which is {num(over.failedPer1000)} of every 1,000. Server crashes: {num(s.crashes)}, signed-out visitors included.</Signal>
         <Signal label="Database load" value={`${num(over.full)}% full`} bad={over.load}>{num(s.connections)} of {num(s.connections_max)} connections in use. Longest question running: {num(s.longest_query_s)} seconds.</Signal>
       </div>
       {s.areas.length > 0 && (
