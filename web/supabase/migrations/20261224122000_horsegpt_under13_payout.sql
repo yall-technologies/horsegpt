@@ -1,7 +1,7 @@
 -- Money earned by a child under 13 is owed to their linked parent, by name, everywhere earnings are kept (Kinnon rule 17).
 -- Learn already marked such earnings "parent" but never said which parent, and marketplace commissions didn't look at age.
 -- With no approved parent linked, the money waits; it is never marked payable or paid. Teens are still paid directly.
--- Undo: web/supabase/undo/UNDO_20261224097000_horsegpt_under13_payout.sql
+-- Undo: web/supabase/undo/UNDO_20261224122000_horsegpt_under13_payout.sql
 
 -- A child's birthday decides: "not 18 yet" alone used to read as 13 to 17, so Learn could mark an under-13's money as paid to them.
 create or replace function horsegpt.learn_age_group(p_user uuid)

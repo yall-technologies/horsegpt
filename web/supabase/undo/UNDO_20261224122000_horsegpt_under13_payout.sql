@@ -1,4 +1,4 @@
--- Undoes 20261224097000. An under-13's earnings stop naming their parent. The payee columns stay, so no record is lost.
+-- Undoes 20261224122000. An under-13's earnings stop naming their parent. The payee columns stay, so no record is lost.
 drop trigger if exists affiliate_ledger_payee on horsegpt.affiliate_ledger;
 drop trigger if exists creator_earnings_payee on horsegpt.creator_earnings;
 drop trigger if exists learn_affiliate_earnings_payee on horsegpt.learn_affiliate_earnings;

@@ -2,7 +2,7 @@
 -- posts and the barn team chat. With only two people in one it is a private chat, so an adult and a teen need the same
 -- follow or team, and a linked parent. A linked parent also sees the group and barn team messages their teen gets.
 -- Chats with three or more people work as before. Changes no member data.
--- Undo: web/supabase/undo/UNDO_20261223089000_horsegpt_group_chat_parent_rule.sql
+-- Undo: web/supabase/undo/UNDO_20261224121000_horsegpt_group_chat_parent_rule.sql
 
 create or replace function horsegpt.pair_chat_rule(p_people uuid[]) returns text
     language sql stable security definer

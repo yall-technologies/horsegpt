@@ -1,4 +1,4 @@
-// What a child under 13 earns is owed to their linked parent (migration 20261224097000).
+// What a child under 13 earns is owed to their linked parent (migration 20261224122000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_under13_payout.mjs
 import { randomUUID } from "node:crypto";
 import { check, db, as, asOwner, finish } from "./harness/rls-harness.mjs";

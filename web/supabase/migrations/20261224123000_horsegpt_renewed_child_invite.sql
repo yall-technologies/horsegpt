@@ -1,4 +1,5 @@
--- Undoes 20261224108000: a renewed child invite is no longer tied to the child.
+-- Renewing the invite a parent sent for a child's own account keeps it tied to that child. Before, the child would have joined as a stranger and their
+-- rider page would have stayed behind. Changes no saved row. Undo: supabase/undo/UNDO_20261224123000_horsegpt_renewed_child_invite.sql
 CREATE OR REPLACE FUNCTION horsegpt.invite_resend(p_id uuid)
  RETURNS TABLE(id uuid, code text, expires_at timestamp with time zone)
  LANGUAGE plpgsql
@@ -24,5 +25,7 @@ begin
   update horsegpt.invite_links set team_profile_id = v_old.team_profile_id, team_role = v_old.team_role
    where horsegpt.invite_links.id = v_new.id;
   update horsegpt_lockbox.invite_contacts set note = v_note where invite_id = v_new.id;
+  -- A parent's invite for a child's own account must stay tied to that child, or the child joins without their rider page.
+  update horsegpt_lockbox.child_riders set release_invite_id = v_new.id where release_invite_id = p_id and moved_at is null;
   return query select v_new.id, v_new.code, v_new.expires_at;
 end $function$;

@@ -1,4 +1,4 @@
-// Database tests for the parent rule in shared chats (D-44, migration 20261223089000): group chat, group posts and the
+// Database tests for the parent rule in shared chats (D-44, migration 20261224121000): group chat, group posts and the
 // barn team chat. With only two people in one it is a private chat, so the same rule holds.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_minor_group_chats.mjs
 import { check, db, as, asOwner, mustFail, finish } from "./harness/rls-harness.mjs";

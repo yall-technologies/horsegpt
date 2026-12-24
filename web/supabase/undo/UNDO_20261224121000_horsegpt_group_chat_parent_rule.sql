@@ -1,4 +1,4 @@
--- Undo for 20261223089000_horsegpt_group_chat_parent_rule.sql: puts the four functions back as they were and removes the helper.
+-- Undo for 20261224121000_horsegpt_group_chat_parent_rule.sql: puts the four functions back as they were and removes the helper.
 
 CREATE OR REPLACE FUNCTION horsegpt.group_chat_send(p_group uuid, p_body text)
  RETURNS uuid
