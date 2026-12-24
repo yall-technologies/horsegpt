@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { adminOverview, requireAdmin } from "../server/admin";
 import { aiUsage } from "../server/admin-quality";
+import { listProducerRequests } from "../server/producer-requests";
 import { PageHeader } from "@core/ui";
 import { Section, StatTile, day, usd } from "./bits";
 
@@ -10,7 +11,7 @@ export const metadata: Metadata = { title: "Admin" };
 export async function AdminHome() {
   await requireAdmin();
   const monthDays = new Date().getUTCDate();
-  const [o, ai] = await Promise.all([adminOverview(), aiUsage(monthDays)]);
+  const [o, ai, asks] = await Promise.all([adminOverview(), aiUsage(monthDays), listProducerRequests()]);
   const cost = ai.usage.rows.reduce((t, r) => t + Number(r.cost_cents ?? 0), 0);
   const calls = ai.usage.rows.reduce((t, r) => t + Number(r.calls ?? 0), 0);
   const run = o.lastRun.run;
@@ -23,6 +24,7 @@ export async function AdminHome() {
           <StatTile label="Open reports" n={o.openReports.n} state={o.openReports.state} href="/admin/reports" linkLabel="Open the report queue" />
           <StatTile label="Open support tickets" n={o.openTickets.n} state={o.openTickets.state} href="/admin/support" linkLabel="Open support tickets" />
           <StatTile label="Open data requests" n={o.openDataRequests.n} state={o.openDataRequests.state} href="/admin/data-requests" linkLabel="Open data requests" sub="Each is due 30 days after it came in." />
+          <StatTile label="Waiting to run events" n={asks.rows.length} state={asks.state} href="/admin/claims#producers" linkLabel="Answer them" />
           <StatTile label="Accounts on hold or banned" n={o.onHold.n} state={o.onHold.state} href="/admin/members?status=frozen" linkLabel="See accounts on hold" />
         </div>
       </Section>
