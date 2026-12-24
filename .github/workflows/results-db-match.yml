@@ -1,0 +1,23 @@
+name: results-db-match
+# The results database matches the repo and nothing in it is broken (SYNC-1). Read-only. A miss turns the job red.
+on:
+  pull_request:
+    paths: ["web/supabase/yalls-backend/**", "web/supabase/registry/**", "scripts/results_db*", "scripts/results_db/**"]
+  schedule:
+    - cron: "47 13 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  match:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install psql and yaml
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client python3-yaml
+      - name: The check itself works
+        run: python3 scripts/results_db_match_test.py
+      - name: Results database match
+        env:
+          YALLS_BACKEND_DB_URL_READONLY: ${{ secrets.YALLS_BACKEND_DB_URL_READONLY }}
+        run: python3 scripts/results_db_match.py

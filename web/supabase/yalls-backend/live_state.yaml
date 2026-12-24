@@ -1,0 +1,143 @@
+# What is live in the results database (yalls-backend), checked by scripts/results_db_match.py. Names only, no dates.
+# The first two lists are gaps found Dec 24, 2026. They may only get shorter; a new gap fails the check.
+# Live and recorded, but the change file was never saved in the repo.
+entry_without_file:
+  - app
+  - app_rls
+  - capture_drift
+  - contact_matching
+  - core
+  - core_rls
+  - create_empty_app_schema_for_data_api
+  - create_empty_core_reference_schemas_for_data_api
+  - dimensions
+  - equine_businesses
+  - equine_db_v1
+  - equine_directory
+  - event_address_parts
+  - event_addresses_from_tdc
+  - event_details_pedigree
+  - extensions_and_schemas
+  - horsegpt_results_read_part2
+  - horsegpt_results_read_part3
+  - load_saddlebook_nbha
+  - pipeline_ewu_apra_runner
+  - pipeline_world_source_notes
+  - pipeline_world_sources
+  - prca_db_api_staging
+  - prca_db_history_fill
+  - prca_db_step1
+  - public_dimension_views
+  - public_views
+  - raw_apra
+  - raw_barrelentrypro
+  - raw_barrelentrypro_events
+  - raw_cpra
+  - raw_cpra_cfr
+  - raw_cpra_prca_links
+  - raw_equipe
+  - raw_equipe_team_members
+  - raw_ewu
+  - raw_france_galop
+  - raw_france_galop_source_url
+  - raw_nbha_show_index
+  - raw_pbr
+  - raw_prca_athlete
+  - raw_prca_daysheet
+  - raw_prca_nfr_average
+  - raw_prca_pull
+  - raw_prca_writeup
+  - raw_sgp_pull
+  - raw_tdc_sheet
+  - raw_wpra_results_pull
+  - reference
+  - reference_extra
+  - reference_rls
+  - roping_db_equine_results_map
+  - roping_db_equine_results_map_v2
+  - roping_db_equine_results_map_v3_head_heel
+  - roping_db_horses_needs_user_input
+  - roping_db_horses_pedigree_links
+  - roping_db_step1
+  - sirely_stallions
+  - statbook_event_run_extras
+  - statbook_refresh_without_waits
+  - statbook_source_latest
+# In the repo, with no record in the database of when or whether each ran (one-time data steps can't be told apart).
+file_without_entry:
+  - business_search_load
+  - business_search_speed
+  - db_audit_fixes_yalls_backend
+  - directory_admin_edit_fix
+  - directory_enrich
+  - directory_map_admin
+  - directory_merge_duplicates
+  - directory_non_horse_other
+  - directory_pins_second_pass
+  - directory_show_clears_reason
+  - directory_types
+  - directory_types_fix
+  - directory_types_v2
+  - entity_claim_check
+  - entity_fill_gaps
+  - entity_fill_money
+  - entity_fill_src
+  - entity_junk_archive
+  - entity_junk_restore
+  - entity_junk_rules
+  - entity_maybe_same
+  - entity_search_words
+  - event_details
+  - horsegpt_business_directory
+  - horsegpt_entities
+  - horsegpt_programs_find_slug
+  - horsegpt_results_read
+  - horsegpt_results_refresh_steps
+  - member_results_sync
+  - member_results_sync_coverage_filter
+  - names_10_claims_see_joins
+  - names_11_apart
+  - names_1_tables
+  - names_2_find
+  - names_3_join
+  - names_4_events
+  - names_5_read_people
+  - names_6_read_search
+  - names_7_read_results
+  - names_8_admin
+  - names_9_keep_decisions
+  - pipeline_runner_settings
+  - prca_results_beside_official
+  - refresh_summaries_wpra_lockin
+  - refresh_wpra_and_horses
+  - rls_on_66_tables
+  - schema_snapshot_horsegpt_data
+  - season_rules
+  - wpra_fix1_fortworth_jackpot_label
+  - wpra_fix2_fortworth_dupe_rows
+  - wpra_fix3_side_classes_rule
+  - wpra_official_standings
+# In the repo and not live.
+waiting:
+  - pipeline_quality_row_filter_json
+  - rulebook_1_core
+  - rulebook_2_orgs_programs
+  - rulebook_3_links
+  - rulebook_4_rules_watch
+  - rulebook_5_views
+  - rulebook_6_association_pull
+# Saved after the last approved change: scripts/results_db_match.py --structure
+structure:
+  barrel_db: {tables: 46, functions: 0, fingerprint: "76f5d6e7d789750aaf9c3caa1a706c27"}
+  equine_db: {tables: 39, functions: 8, fingerprint: "24932b3ef051d5cb2850cec573966148"}
+  horsegpt_read: {tables: 58, functions: 62, fingerprint: "e7ce07dc34fc9774e816d7c3a814194d"}
+  ident: {tables: 15, functions: 17, fingerprint: "5be798f6221f6870f4bdd1cb2a3e087f"}
+  link: {tables: 1, functions: 0, fingerprint: "1be6364c413758413d4184c5d6529ade"}
+  meta: {tables: 4, functions: 0, fingerprint: "42c7d21dd2b7c54b779830011e7ef9e2"}
+  pipeline: {tables: 13, functions: 0, fingerprint: "e37c9ea01b9f03f3c7a4222ed4662de9"}
+  prca_db: {tables: 15, functions: 0, fingerprint: "9394a946d4e9f26be926a144f3a4d6db"}
+  public: {tables: 0, functions: 65, fingerprint: "66f72371e8cda88ceb618181ca0a0699"}
+  raw: {tables: 79, functions: 0, fingerprint: "d230bd55b28cf6aceda0cd466aa89fdb"}
+  records: {tables: 27, functions: 12, fingerprint: "4d5717a6e50334e445b5a33577f715a0"}
+  roping_db: {tables: 19, functions: 0, fingerprint: "830629cb871fbab87a78866f9118da64"}
+  served: {tables: 35, functions: 0, fingerprint: "a4c00f82d0137851fd567cd11b6b23f8"}
