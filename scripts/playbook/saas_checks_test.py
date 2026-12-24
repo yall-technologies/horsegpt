@@ -118,6 +118,12 @@ class Attacks(unittest.TestCase):
         self.commit(".blueprint/proof/mini-app/work.yaml", "x: 1")
         self.assertEqual(self.found(self.answers()), [])
 
+    def test_only_this_branch_may_add_its_own_looks_file(self) -> None:
+        self.commit(".blueprint/proof/mini-app/work-looks.txt", "SAAS-001: seen")
+        self.commit(".blueprint/proof/mini-app/other-looks.txt", "SAAS-001: seen")
+        bad = [p.split(":")[0] for p in proof_check.proof_file_problems("main", "work")]
+        self.assertEqual(bad, [".blueprint/proof/mini-app/other-looks.txt", SHOWN])
+
     def test_looking_where_a_job_decides(self) -> None:
         a = self.answers()
         a["SAAS-132"] = {"status": "looked", "why": "read the code and it seems right", "proof": "a.txt"}
