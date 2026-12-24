@@ -25,7 +25,8 @@ def names_read(text: str) -> set[str]:
 
 
 def app_names() -> set[str]:
-    files = [f for d in FOLDERS for f in (WEB / d).rglob("*.ts*")] + [f for f in WEB.glob("*.ts") if "playwright" not in f.name]
+    root = [f for f in WEB.glob("*.ts") if "playwright" not in f.name]
+    files = root + [f for d in FOLDERS for f in (WEB / d).rglob("*.ts*")]
     return set().union(*(names_read(f.read_text()) for f in files))
 
 
