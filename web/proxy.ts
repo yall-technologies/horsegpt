@@ -14,6 +14,8 @@ import {
 } from "@core/hosts";
 import { movedTo } from "@core/config/moved-screens";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
+import { patientFetch } from "@core/supabase/patient-fetch";
+import { ServiceDownError, checkedClaims } from "@core/supabase/session-check";
 import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
@@ -81,6 +83,7 @@ export async function proxy(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return response;
   const sb = createServerClient(url, key, {
+    global: { fetch: patientFetch },
     ...(cookieOptions ? { cookieOptions } : {}),
     cookies: {
       getAll: () => request.cookies.getAll(),
@@ -93,8 +96,16 @@ export async function proxy(request: NextRequest) {
   });
   // getClaims checks the sign-in token locally with the project's public signing key (and refreshes it when
   // it has run out), so a page load no longer waits on a round trip to the sign-in server (load test Dec 16).
-  const { data: c } = await sb.auth.getClaims();
-  const claims = c?.claims;
+  const claims = await checkedClaims(() => sb.auth.getClaims()).catch((e: unknown) => {
+    if (e instanceof ServiceDownError) return "down" as const;
+    throw e;
+  });
+  if (claims === "down") {
+    // A save goes on to its own check, so the form can say it didn't save and keep what was typed.
+    if (request.headers.has("next-action")) return response;
+    if (path.startsWith("/api/")) return PUBLIC_API.some((r) => r.test(path)) ? response : NextResponse.json({ error: "HorseGPT is having trouble. Try again in a minute." }, { status: 503 });
+    return PUBLIC.some((r) => r.test(path)) ? response : NextResponse.rewrite(new URL("/trouble", request.url), { status: 503 });
+  }
   const data = { user: claims?.sub ? { id: claims.sub, email: (claims.email as string | undefined) ?? "", phone: (claims.phone as string | undefined) ?? "" } : null };
   if (!data.user && !PUBLIC.some((r) => r.test(path)) && !path.startsWith("/api/")) {
     const to = request.nextUrl.clone();

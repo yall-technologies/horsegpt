@@ -20,7 +20,8 @@ export const getSwitches = cache(async (): Promise<Switches> => {
   if (sw.error) console.error("feature switches read", sw.error.message);
   if (fl.error) console.error("feature flags read", fl.error.message);
   let flags = (fl.data ?? []) as { key: string; enabled: boolean }[];
-  if (!flags.some((r) => r.key === "phone_signin")) {
+  // When the read itself failed, asking the same database again only makes the member wait longer.
+  if (!fl.error && !flags.some((r) => r.key === "phone_signin")) {
     const svc = supabaseService();
     const row = svc ? await svc.from("feature_flags").select("key, enabled").eq("key", "phone_signin").maybeSingle() : { data: null };
     if (row.data) flags = [...flags, row.data as { key: string; enabled: boolean }];

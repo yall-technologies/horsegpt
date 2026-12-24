@@ -4,6 +4,8 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies, headers } from "next/headers";
 import { supabaseConfig } from "@core/config/env";
 import { authCookieOptions, requestHost } from "./cookie-options";
+import { patientFetch } from "./patient-fetch";
+import { ServiceDownError, checkedClaims, isDown } from "./session-check";
 
 // A sign-in token sent as "Authorization: Bearer <token>" (used by scripts/answer-test.mjs on /api/*).
 // Only used when there is no session cookie. Supabase checks the token itself; row security sees that person.
@@ -28,7 +30,7 @@ async function clientAndToken() {
   const sb = createServerClient(url, key, {
     db: { schema: "horsegpt" },
     ...(cookieOptions ? { cookieOptions } : {}),
-    ...(token ? { global: { headers: { Authorization: `Bearer ${token}` } } } : {}),
+    global: { fetch: patientFetch, ...(token ? { headers: { Authorization: `Bearer ${token}` } } : {}) },
     cookies: {
       getAll: () => store.getAll(),
       setAll: (list) => {
@@ -58,18 +60,29 @@ export type Me = {
 };
 
 // The signed-in member, or null (signed out, or signed in without an active HorseGPT account).
+// Opening a page while that can't be checked throws ServiceDownError: the error screen shows, never the sign-in
+// screen. Inside a save it stays null, so the form says it didn't save and keeps what was typed.
 // Once per request (React cache): the layout and the page both ask. The token is checked locally with
 // getClaims (signed with the project's public key) instead of a round trip to the sign-in server.
 export const getMe = cache(async (): Promise<Me | null> => {
+  try {
+    return await readMe();
+  } catch (e) {
+    if (e instanceof ServiceDownError && (await headers()).has("next-action")) return null;
+    throw e;
+  }
+});
+
+async function readMe(): Promise<Me | null> {
   const { sb, token } = await clientAndToken();
-  const { data: c } = token ? await sb.auth.getClaims(token) : await sb.auth.getClaims();
-  const claims = c?.claims;
+  const claims = await checkedClaims(() => (token ? sb.auth.getClaims(token) : sb.auth.getClaims()));
   if (!claims?.sub) return null;
   const uid = claims.sub;
-  const [{ data: acc }, { data: admin }] = await Promise.all([
+  const [{ data: acc, status }, { data: admin, status: adminRead }] = await Promise.all([
     sb.from("accounts").select("first_name,last_name,member_no,public_handle,status,setup_done_at,plan_code").eq("user_id", uid).maybeSingle(),
     sb.from("admins").select("user_id").eq("user_id", uid).maybeSingle(),
   ]);
+  if (isDown(status) || isDown(adminRead)) throw new ServiceDownError("The database");
   if (!acc || acc.status !== "active") return null;
   return {
     userId: uid,
@@ -83,4 +96,4 @@ export const getMe = cache(async (): Promise<Me | null> => {
     setupDone: Boolean(acc.setup_done_at),
     planCode: (acc as { plan_code?: string | null }).plan_code ?? null,
   };
-});
+}
