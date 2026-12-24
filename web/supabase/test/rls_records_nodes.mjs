@@ -1,5 +1,6 @@
 // One set of records: every record gets an ID, saved ties become links, and privacy follows the record.
 import pg from "pg";
+import { readFileSync } from "node:fs";
 
 const url = process.env.DATABASE_URL;
 if (!url) throw new Error("DATABASE_URL is required");
@@ -111,6 +112,35 @@ await check("privacy: a private tie or horse shows its links only to the people 
   await asSystem(a);
   await db.query("update horsegpt.animals set visibility = 'private' where id = $1", [h]);
   same([await seen(c, h), await seen(a, h)].join(), "0,1", "after the horse goes private");
+});
+
+// The same reads the chat makes as the signed-in member, with the columns taken from its own file.
+await check("AI lookups: another member's private, team or blocked records never come back", async () => {
+  const cols = /COLS = "([a-z_,]+)"/.exec(readFileSync(new URL("../../src/features/uploads-documents/domain/app-records-shared.ts", import.meta.url), "utf8"))[1];
+  const [a, b] = [await member("Ann"), await member("Ben")];
+  const page = async (visibility) => (await one(
+    "insert into horsegpt.profiles (owner_id, kind, name, slug, visibility) values ($1, 'farm', 'Sample Farm', 'sample-' || substr(md5(random()::text), 1, 8), $2) returning id", [a, visibility])).id;
+  const [open, quiet, ids] = [await page("members"), await page("private"), [await horse(a), await horse(a, "team"), await horse(a, "private")]];
+  await asSystem(a);
+  await db.query("update horsegpt.animals set farm_id = $2 where id = any($1)", [ids, open]);
+  await db.query("insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details, created_by) values ($1, 'travel', 'coggins', current_date, '{}', $2)", [ids[0], a]);
+  const found = async (uid) => {
+    await as("authenticated", uid);
+    const count = async (q, p) => (await db.query(q, p)).rowCount, got = [
+      await count(`select ${cols} from horsegpt.animals where hidden_at is null and name ilike '%Sample Horse%' and id = any($1)`, [ids]),
+      await count(`select ${cols} from horsegpt.animals where farm_id = $1 and hidden_at is null`, [open]),
+      await count("select id, slug, kind, name, city, state, about from horsegpt.profiles where name ilike '%Sample Farm%' and id = any($1)", [[open, quiet]]),
+      await count("select animal_id, role from horsegpt.horse_shares where animal_id = any($1)", [ids]),
+      await count("select id from horsegpt.care_records where animal_id = any($1)", [ids]),
+    ];
+    await db.query("reset role");
+    return got.join();
+  };
+  same(await found(a), "3,3,2,0,1", "the owner finds everything");
+  same(await found(b), "1,1,1,0,0", "another member finds only what is shared with members");
+  await asSystem(a);
+  await db.query("insert into horsegpt.blocks (blocker, blocked) values ($1, $2)", [b, a]);
+  same(await found(b), "0,0,0,0,0", "after a block");
 });
 
 await check("Coggins: only a current one that isn't positive counts, and other members can't see care records", async () => {
