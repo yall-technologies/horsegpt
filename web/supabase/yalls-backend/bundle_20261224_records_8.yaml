@@ -1,0 +1,11 @@
+# Bundle: one column list for results, and class names read into their parts (yalls-backend), Dec 24, 2026.
+# Stands on its own: needs only the "records" files 1 to 7 already live. One transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_records_8_results.sql
+    does: adds horse (registered, barn and printed name apart), person, class and result columns to the shared list, and reads every class name into day, class, ages, session, side pot, go-round, divisions and division. Changes no result row and no page
+undo: [UNDO_20261224_records_8_results.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/class_names_test.py
