@@ -214,7 +214,7 @@ export function RealTimeCommandCenter() {
             </Badge>
           </div>
           <p className="mt-2 text-2xl font-bold text-ink">
-            {migCount !== null && migCount !== undefined ? `${migCount.toLocaleString("en-US")} changes in` : "Answering"}
+            {migCount !== null && migCount !== undefined ? `${migCount.toLocaleString("en-US")} changes in` : "On"}
           </p>
           <p className="mt-1 text-[15px] font-semibold text-[#0B6E66]">
             {dbLatency !== null && dbLatency !== undefined ? `Answered in ${dbLatency} ms` : "Speed not known yet"}
@@ -245,7 +245,7 @@ export function RealTimeCommandCenter() {
           <p className="mt-2 text-2xl font-bold text-ink">
             {buildPct !== null && buildPct !== undefined
               ? `${buildPct}%`
-              : `${snapshot?.scorecards.activeDepartments ?? DEFAULT_ACTIVE_DEPARTMENTS} departments`}
+              : `${snapshot?.scorecards.activeDepartments ?? DEFAULT_ACTIVE_DEPARTMENTS} areas`}
           </p>
           <p className="mt-1 text-[14px] text-muted">
             {snapshot?.scorecards.summary ?? "Loading the company checks"}
