@@ -1,0 +1,10 @@
+# Commission shares add up to the penny, on a sale and on its refund. No code has to ship with it.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_exact_commission_splits
+branch: claude/fix-exact-commission-splits
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224091000_horsegpt_exact_commission_splits.sql
+    does: The four levels always add up to the whole pool, and a full refund takes back exactly what was paid. Changes no share already written and no setting.
+    undo: undo/UNDO_20261224091000_horsegpt_exact_commission_splits.sql
+undo_in_order: [20261224091000]
