@@ -5454,7 +5454,12 @@
    "intent_id",
    "last_event_created",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "pause_from",
+   "pause_until",
+   "cancel_reason",
+   "cancel_comment",
+   "stripe_state_at"
   ],
   "support_messages": [
    "id",
@@ -6552,6 +6557,23 @@
      "before",
      "after",
      "reason"
+    ]
+   }
+  ],
+  "admin_cancel_reasons": [
+   {
+    "args": [
+     "p_days"
+    ],
+    "required": [
+     "p_days"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "reason",
+     "people",
+     "notes"
     ]
    }
   ],
@@ -8850,10 +8872,42 @@
     ]
    }
   ],
+  "billing_request_break": [
+   {
+    "args": [
+     "p_months"
+    ],
+    "required": [
+     "p_months"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "stripe_subscription_id",
+     "resumes_at"
+    ]
+   }
+  ],
   "billing_request_cancel": [
    {
     "args": [],
     "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "subscription_id",
+     "stripe_subscription_id"
+    ]
+   },
+   {
+    "args": [
+     "p_reason",
+     "p_comment"
+    ],
+    "required": [
+     "p_reason",
+     "p_comment"
+    ],
     "returns": "rows",
     "type": "record",
     "columns": [
@@ -17306,6 +17360,25 @@
     ]
    }
   ],
+  "my_plan_change": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "plan_name",
+     "status",
+     "reasons",
+     "break_months",
+     "ends_at",
+     "cancelling",
+     "pause_from",
+     "pause_until",
+     "on_break"
+    ]
+   }
+  ],
   "my_profile_ids": [
    {
     "args": [],
@@ -17687,6 +17760,20 @@
     "type": "trigger"
    }
   ],
+  "on_plan_break": [
+   {
+    "args": [
+     "p_from",
+     "p_until"
+    ],
+    "required": [
+     "p_from",
+     "p_until"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "on_social_insert": [
    {
     "args": [],
@@ -18050,6 +18137,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "plan_break_choices": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer[]"
    }
   ],
   "plan_daily_cap": [
@@ -20345,6 +20440,18 @@
     "type": "integer"
    }
   ],
+  "setting_list": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
   "setting_problem": [
    {
     "args": [
@@ -21896,6 +22003,20 @@
      "source_id",
      "changed"
     ]
+   }
+  ],
+  "svc_subscription_state": [
+   {
+    "args": [
+     "p_sub",
+     "p_at"
+    ],
+    "required": [
+     "p_sub",
+     "p_at"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "sync_audience": [

@@ -116,7 +116,7 @@ function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerP
                 {paid.interval ? `Billed ${paid.interval === "year" ? "yearly" : "monthly"}. ` : ""}
                 {paid.renews ? (paid.cancelAtPeriodEnd ? `Ends on ${paid.renews}; it won't renew.` : `Renews on ${paid.renews} until you cancel.`) : ""}
               </p>
-              <p className="text-[15px] text-muted">Change your card, get receipts, switch plans, change seats or cancel on Stripe&rsquo;s billing page.</p>
+              <p className="text-[15px] text-muted">Change your card, get receipts, switch plans or change seats on Stripe&rsquo;s billing page.</p>
               {portalErr && <p role="alert" className="error-box">{portalErr}</p>}
               <Button variant="primary" icon="settings" onClick={manage} disabled={portalBusy} className="w-full sm:w-auto sm:justify-self-start">
                 {portalBusy ? "Opening billing…" : "Manage billing"}
@@ -181,7 +181,7 @@ function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerP
         <h2 id="checkout-h" className="text-[19px]">{picked.slug === "free" ? "Free" : `Your order: ${picked.name}, ${interval === "year" ? "yearly" : "monthly"}`}</h2>
 
         {picked.slug === "free" ? (
-          <p>{current === "free" ? "You're on Free. It needs no card." : paid ? "Free needs no card. To move to Free, cancel your paid plan in Manage billing; it ends at the end of the time you paid for." : "Free needs no card. Your current plan was given to you by HorseGPT, so there is nothing to cancel or pay."}</p>
+          <p>{current === "free" ? "You're on Free. It needs no card." : paid ? "Free needs no card. To move to Free, use Cancel plan above; it ends at the end of the time you paid for." : "Free needs no card. Your current plan was given to you by HorseGPT, so there is nothing to cancel or pay."}</p>
         ) : paid ? (
           <p>{paid.source === "seat" ? "Ask the person who pays for your team to change plans." : "You already pay for a plan. To switch plans or change seats, use Manage billing above. Stripe works out the difference."}</p>
         ) : paused ? (

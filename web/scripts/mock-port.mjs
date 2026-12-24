@@ -4,7 +4,7 @@
 // isn't in the backend) and answers the functions that exist in supabase/migrations. Sample data only.
 //   GET /__w2b?missing=1|empty=1   barn care tables "not there yet" / no barn care rows
 //   GET /__riding?missing=1|empty=1  the same for the riding tables;  GET /__weather?mode=normal|hot|cold|down|geodown
-//   GET /__plan?mode=free|plus|seat|fail|normal   what my_plan and plans answer
+//   GET /__plan?mode=free|plus|break|leaving|seat|fail|normal   what my_plan, my_plan_change and plans answer
 //   GET /__c?mode=normal|empty|fail   event visit, timing files, producer rows (the auction tables are not in the backend yet)
 //   GET /__e?mode=normal|empty|fail   race picks, stock, business enquiries (featured listings are not in the backend yet)
 import { randomUUID } from "node:crypto";
@@ -59,6 +59,11 @@ export function seedE(me) {
   for (const [k, list] of Object.entries(t)) put(k, list);
 }
 // Plans page: what the member sees for each /__plan mode.
+// photos and PDFs a day, deep answers a day, paper reads a day, research a month, model choice, priority, storage GB (as in the database)
+const PLAN_LIMITS = { free: [1, 0, 10, 0, false, "none", 5], starter: [5, 10, 25, 2, false, "none", 25], plus: [25, null, 100, 10, true, "none", 100],
+  pro: [100, null, 300, 50, true, "busy", 500], max: [200, null, 600, 150, true, "first", 1000], business: [25, null, 100, 10, true, "none", 100] };
+const planLimits = ([photo_pdf_per_day, deep_per_day, paper_reads_per_day, research_per_month, model_choice, priority, storage_gb]) =>
+  ({ photo_pdf_per_day, deep_per_day, paper_reads_per_day, research_per_month, model_choice, priority, storage_gb });
 const PLAN_ROWS = [
   ["free", "Free", "Try HorseGPT with a few questions a day.", 0, 0, false, 3, false, false, 10],
   ["starter", "Starter", "For riders who ask a question most days.", 800, 8000, false, 30, false, false, 20],
@@ -67,17 +72,25 @@ const PLAN_ROWS = [
   ["max", "Max", "For the heaviest users (fair use).", 20000, 200000, false, 600, true, false, 50],
   ["business", "Business", "For farms and businesses with a team.", 2500, 25000, true, 100, false, false, 60],
 ].map(([slug, name, tagline, price_cents, yearly_price_cents, per_seat, daily_cap, fair_use, recommended, sort]) =>
-  ({ slug, name, tagline, price_cents, yearly_price_cents, per_seat, price_note: per_seat ? "Per seat" : null, daily_cap, fair_use, recommended, active: true, sort }));
+  ({ slug, name, tagline, price_cents, yearly_price_cents, per_seat, price_note: per_seat ? "Per seat" : null, daily_cap, fair_use, recommended, active: true, sort, ...planLimits(PLAN_LIMITS[slug]) }));
 export function seedPlans() { if (!rows("plans").length) put("plans", PLAN_ROWS); }
 function myPlan() {
   const base = { plan_slug: "free", plan_name: "Free", source: "free", status: "active", billing_interval: null, daily_cap: 3, questions_used_today: 0, questions_left_today: 3,
     resets_at: null, current_period_end: null, cancel_at: null, cancel_at_period_end: false, trial_end: null, grace_until: null, seats: null, subscription_id: null };
-  if (state.plan === "plus" || state.plan === "seat") {
+  if (["plus", "leaving", "seat"].includes(state.plan)) {
     const seat = state.plan === "seat";
     return [{ ...base, plan_slug: seat ? "business" : "plus", plan_name: seat ? "Business" : "Plus", source: seat ? "seat" : "subscription", billing_interval: "month", daily_cap: 100,
       questions_used_today: 2, questions_left_today: 98, current_period_end: "2027-01-16T00:00:00Z", seats: seat ? 5 : 1 }];
   }
   return [base];
+}
+
+/** The payer's own choices: "break" is inside a break (so my_plan says Free), "leaving" has cancelled. */
+function myPlanChange() {
+  if (!["plus", "break", "leaving"].includes(state.plan)) return [];
+  const rest = state.plan === "break", leaving = state.plan === "leaving";
+  return [{ plan_name: "Plus", status: "active", reasons: ["too_expensive", "unused", "other"], break_months: rest || leaving ? [] : [1, 2, 3], ends_at: "2027-01-16T00:00:00Z",
+    cancelling: leaving, pause_from: rest ? "2026-12-16T00:00:00Z" : null, pause_until: rest ? "2027-02-15T23:00:00Z" : null, on_break: rest }];
 }
 
 // ---------------------------------------------------------------- functions
@@ -95,6 +108,8 @@ export function rpcPort(name, b, me) {
   if (w2 !== undefined) return w2;
   switch (name) {
     case "my_plan": return state.plan === "fail" ? { __fail: true } : state.plan ? myPlan() : undefined;
+    case "my_plan_change": return myPlanChange();
+    case "admin_cancel_reasons": return [{ reason: "unused", people: 2, notes: ["Sold my mare."] }, { reason: "not_given", people: 1, notes: [] }];
     case "can_run_event": return rows("events").find((e) => e.id === b.p_event)?.owner_id === me;
     case "timing_upload_publish": {
       const u = rows("result_uploads").find((x) => x.id === b.p_upload);

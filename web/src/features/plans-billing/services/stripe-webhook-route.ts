@@ -8,6 +8,7 @@ import { applyBarnInvoicePayment } from "./apply-barn-invoice-payment";
 import { invoiceExtras } from "./invoice-extras";
 import { isBarnInvoiceSession, type PaidSession } from "@/lib/invoices";
 import { handleLearnEvent } from "./handle-learn-event";
+import { saveSubscriptionState } from "./save-subscription-state";
 import { handleTicketEvent } from "./handle-ticket-event";
 import { rememberIdempotency } from "@core/idempotency";
 
@@ -63,6 +64,14 @@ export async function stripeWebhookRoute(req: Request) {
     if (error) {
       console.error("stripe.webhook apply", event.id, event.type, error.message);
       return NextResponse.json({ error: "not applied" }, { status: 500 });
+    }
+    // Breaks and cancel reasons, also for a repeat of an event that was applied but not finished.
+    if (event.type.startsWith("customer.subscription.")) {
+      const failed = await saveSubscriptionState(svc, event.data.object, event.created);
+      if (failed) {
+        console.error("stripe.webhook state", event.id, failed);
+        return NextResponse.json({ error: "not applied" }, { status: 500 });
+      }
     }
     return NextResponse.json({ received: true, result: data });
   } catch (e) {

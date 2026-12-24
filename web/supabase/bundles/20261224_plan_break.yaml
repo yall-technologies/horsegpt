@@ -1,0 +1,9 @@
+# Take a break from a plan, and say why when cancelling (SAAS-139). Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_plan_break
+branch: claude/fix-pause-or-cancel
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224190000_horsegpt_plan_break_and_reasons.sql
+    does: Adds five columns to subscriptions, two Admin settings and eight functions; the two functions that decide who has a plan and what it earns leave out plans on a break. Charges nobody.
+    undo: undo/UNDO_20261224190000_horsegpt_plan_break_and_reasons.sql
+undo_in_order: [20261224190000]
