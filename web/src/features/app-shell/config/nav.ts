@@ -80,7 +80,6 @@ export const NAV: NavItem[] = NAV_GROUPS.flatMap((g) => g.items);
 
 // Top-bar titles for places that are not in the main list.
 const EXTRA_TITLES: [string, string][] = [
-  ["/corral", "Feed"],
   ["/wallet", "Cash"],
   ["/barn/team", "Barn team"],
   ["/barn/billing", "Barn billing"],

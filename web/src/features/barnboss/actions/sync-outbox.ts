@@ -19,7 +19,7 @@ export async function syncOutboxAction(clientKey: string, payload: string): Prom
     .maybeSingle();
   if (existing.error) return { ok: false, error: existing.error.message };
   if (existing.data) {
-    revalidatePath("/barn/board");
+    revalidatePath("/barn");
     return { ok: true };
   }
   const { error } = await sb.from("barnboss_outbox").insert({
@@ -29,6 +29,6 @@ export async function syncOutboxAction(clientKey: string, payload: string): Prom
     status: "sent",
   });
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/barn/board");
+  revalidatePath("/barn");
   return { ok: true };
 }
