@@ -5,10 +5,13 @@
 # Usage: bash scripts/gate.sh            whole app
 #        bash scripts/gate.sh chat-ai    lint scoped to web/src/features/chat-ai (types,
 #                                        boundaries, weakening scan and three-way match stay full)
+# GATE_PART=code or GATE_PART=match runs one half, so GitHub shows them apart; both must be green. Unset runs all.
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 WEB="$ROOT/web"
 SCOPE="${1:-}"
+PART="${GATE_PART:-all}"
+case "$PART" in all|code|match) ;; *) echo "GATE_PART must be code or match"; exit 2 ;; esac
 FAILED=()
 
 run() { # run <name> <command...>
@@ -26,6 +29,7 @@ weakening_scan() { # no switched-off checks may help anything pass
 three_way() { (cd "$ROOT" && python3 scripts/three_way_match.py); } # needs repo root + GitHub secrets
 
 cd "$WEB" || exit 2
+code_checks() {
 [ -d node_modules ] || npm ci --no-audit --no-fund
 command -v ruff >/dev/null || pip install -q ruff
 
@@ -58,7 +62,9 @@ run "bare-numbers" node scripts/magic-numbers.mjs
 run "line-law-py-sh" python3 "$ROOT/scripts/line_law.py"
 run "bloat-guard" python3 "$ROOT/scripts/bloat_guard.py"
 run "weakening-scan" weakening_scan
-run "three-way-match" three_way
+}
+[ "$PART" = match ] || code_checks
+[ "$PART" = code ] || run "three-way-match" three_way
 
 echo
 if [ ${#FAILED[@]} -eq 0 ]; then echo "GATE: PASS"; exit 0; fi
