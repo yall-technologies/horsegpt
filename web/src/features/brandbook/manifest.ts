@@ -5,7 +5,7 @@ export const manifest = {
   id: "brandbook",
   name: "BrandBook",
   status: "rebuilt",
-  owns: ["brandbook_marks", "lane3_brand_cascade"],
+  owns: ["brandbook_marks"],
   reads: ["animals", "lane3_hydrate_on_claim", "graph_upsert_temporal_edge", "things", "graph_edges"],
   routes: ["/brands"],
   aiTools: [{ name: "graph_read", risk: "read" }],

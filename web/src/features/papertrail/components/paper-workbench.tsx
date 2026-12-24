@@ -5,7 +5,6 @@ import { parsePlainPaper, needsAiFallback } from "../domain/parse-plain";
 import { secondCheck } from "../domain/second-check";
 import { matchCsvColumns, farmExportRows } from "../domain/csv-match";
 import { webpThumbPath } from "../domain/exif-strip";
-import { cogginsCascadeTargets, registrationCascadeTargets } from "../domain/cascade";
 import { LIST } from "../config/limits";
 
 type Props = {
@@ -25,7 +24,7 @@ export function PaperWorkbench({ farmRows = [], existingFields = {} }: Props) {
     const csv = matchCsvColumns(headers);
     const fallback = needsAiFallback(text, LIST.rows);
     const thumb = fileName.trim() ? ` Thumb ${webpThumbPath(fileName.trim())}.` : "";
-    setNote(`${fields.length} fields. ${conflicts.length} checker questions. CSV maps ${csv[0]?.target ?? "none"}. AI fallback: ${fallback ? "yes" : "no"}.${thumb} Cascades ${cogginsCascadeTargets().length + registrationCascadeTargets().length}.`);
+    setNote(`${fields.length} fields. ${conflicts.length} checker questions. CSV maps ${csv[0]?.target ?? "none"}. AI fallback: ${fallback ? "yes" : "no"}.${thumb}`);
   }
   function exportFarm() {
     if (farmRows.length === 0) {

@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { addCareRecord } from "@/lib/data/care";
+import { cogginsExpiry, cogginsProblem } from "@/lib/vaccines";
 import { kindOf } from "@/lib/care-kinds";
 import { COGGINS_RESULTS } from "../config/coggins";
 import { isRecordDate } from "../config/record-date";
@@ -28,10 +29,10 @@ export async function saveCogginsAction(form: FormData): Promise<SaveCogginsResu
   if (!owned) return { ok: false, error: "Horse not found on your account." };
   const saved = await addCareRecord({
     animalId: animal, area: kind.area, kind: kind.key, title, date, details: { result, ...(photo ? { filePath: photo } : {}) },
+    // Only a clear test gets a good-until date and a reminder to retest.
+    ...(cogginsProblem(result) ? {} : { nextDueOn: cogginsExpiry(date) }),
   });
   if (!saved.ok) return { ok: false, error: saved.error };
   revalidatePath("/vet/vault");
-  const { error: cascadeError } = await sb.rpc("lane3_coggins_cascade", { p_animal: animal });
-  if (cascadeError) return { ok: false, error: "Your Coggins is saved, but the other apps were not updated. Don't save it again." };
   return { ok: true };
 }

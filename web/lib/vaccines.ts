@@ -73,6 +73,24 @@ export const COGGINS_STATE_NOTE = "A Coggins is usually good for 12 months, but 
 /** The day a Coggins stops counting (a year after the test). */
 export const cogginsExpiry = (testedOn: string) => addMonths(testedOn, COGGINS_MONTHS);
 
+/** A Coggins only counts when it reads negative. Anything else is a problem, whatever its dates say. */
+export type CogginsProblem = "positive" | "pending" | "unknown";
+export function cogginsProblem(result: string | null | undefined): CogginsProblem | null {
+  const t = (result ?? "").trim().toLowerCase();
+  if (t === "negative") return null;
+  if (t === "positive") return "positive";
+  return t ? "pending" : "unknown";
+}
+export const COGGINS_PROBLEM_WORDS: Record<CogginsProblem, string> = {
+  positive: "Coggins is POSITIVE: this horse can't travel or show. Call a vet",
+  pending: "Coggins result isn't back yet: it doesn't count until it reads negative",
+  unknown: "Coggins on file, but its result wasn't saved: check the paper",
+};
+/** The test to go by: the newest one with an answer, or the newest of any when none has one. */
+export function newestCoggins<T extends { result?: string | null }>(newestFirst: T[]): T | undefined {
+  return newestFirst.find((r) => /^(positive|negative)$/i.test((r.result ?? "").trim())) ?? newestFirst[0];
+}
+
 export type CogginsStatus = { expiresOn: string; days: number; state: "expired" | "soon" | "ok" };
 export function cogginsStatus(testedOn: string, today: string, soonDays = 45): CogginsStatus {
   const expiresOn = cogginsExpiry(testedOn);

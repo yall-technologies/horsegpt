@@ -2,7 +2,7 @@
 // unit-tested in tests/unit/coggins-scan.test.mjs. The member always checks the fields and taps Save: nothing is
 // saved from the AI alone.
 import { z } from "zod";
-import { cogginsExpiry } from "../../../../lib/vaccines.ts";
+import { COGGINS_PROBLEM_WORDS, cogginsExpiry, cogginsProblem, type CogginsProblem } from "../../../../lib/vaccines.ts";
 import { FIELD } from "../config/limits.ts";
 import { MS_PER_DAY } from "../../../core/config/units.ts";
 
@@ -74,12 +74,14 @@ export function checkCoggins(f: { testDate: string; expiresOn: string; result: s
   return { ok: true, testDate, expiresOn, result };
 }
 
-/** Coggins state for a gate or a horse page: good, expiring soon, expired, or none on file. */
-export type GateCoggins = { state: "ok" | "soon" | "expired" | "none"; words: string };
-export function gateCoggins(c: { testedOn: string | null; expiresOn: string | null } | null | undefined, onDay: string, soonDays = 30): GateCoggins {
+/** Coggins state for a gate or a horse page: good, expiring soon, expired, a result that isn't negative, or none on file. */
+export type GateCoggins = { state: "ok" | "soon" | "expired" | "none" | CogginsProblem; words: string };
+export function gateCoggins(c: { testedOn: string | null; expiresOn: string | null; result?: string | null } | null | undefined, onDay: string, soonDays = 30): GateCoggins {
   if (!c?.testedOn) return { state: "none", words: "No Coggins on file" };
+  const problem = cogginsProblem(c.result);
   const exp = c.expiresOn ?? cogginsExpiry(c.testedOn);
   const days = Math.round((Date.parse(`${exp}T00:00:00Z`) - Date.parse(`${onDay}T00:00:00Z`)) / MS_PER_DAY);
+  if (problem && (problem !== "unknown" || days >= 0)) return { state: problem, words: COGGINS_PROBLEM_WORDS[problem] };
   if (days < 0) return { state: "expired", words: `Coggins expired ${exp}` };
   if (days <= soonDays) return { state: "soon", words: `Coggins good until ${exp} (${days} day${days === 1 ? "" : "s"} left)` };
   return { state: "ok", words: `Coggins good until ${exp}` };

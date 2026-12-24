@@ -55,9 +55,17 @@ export function LogShotForm({ horses, today, defaultHorse, defaultKind = "vaccin
         </Field>
       )}
       {kind === "vaccine" && <Field label="Lot number (optional)" htmlFor={`${id}-lot`}><TextInput id={`${id}-lot`} name="lot" maxLength={60} autoComplete="off" /></Field>}
+      {kind === "coggins" && (
+        <Field label="Result" htmlFor={`${id}-result`}>
+          <Select id={`${id}-result`} name="result" defaultValue="" required>
+            <option value="" disabled>Pick the result</option>
+            <option value="negative">Negative</option><option value="positive">Positive</option><option value="pending">Pending</option>
+          </Select>
+        </Field>
+      )}
       <Field label="Who did it (optional)" htmlFor={`${id}-by`}><TextInput id={`${id}-by`} name="givenBy" maxLength={80} autoComplete="off" /></Field>
       <Field label="Notes (optional)" htmlFor={`${id}-notes`}><TextArea id={`${id}-notes`} name="notes" maxLength={500} rows={2} /></Field>
-      {kind === "coggins" && <p className="long-text rounded-[12px] border border-gold-line bg-gold-soft p-3">{COGGINS_STATE_NOTE} The reminder is set for 12 months from the test day.</p>}
+      {kind === "coggins" && <p className="long-text rounded-[12px] border border-gold-line bg-gold-soft p-3">{COGGINS_STATE_NOTE} A negative test gets a reminder 12 months from the test day.</p>}
       <div><Button type="submit" variant="primary" disabled={pending || picked.length === 0}>{pending ? "Saving..." : `Save ${LABEL[kind].toLowerCase()}`}</Button></div>
       <Note r={result} />
     </form>

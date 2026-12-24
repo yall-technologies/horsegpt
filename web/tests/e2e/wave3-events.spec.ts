@@ -67,7 +67,7 @@ async function makeWorld(page: Page): Promise<World> {
     // The member's horses and their papers (care records in the Travel area).
     const [h1] = await q(`insert into horsegpt.animals (owner_id, name, visibility) values ($1, $2, 'members') returning id`, [memberId, horse1]);
     await q(`insert into horsegpt.animals (owner_id, name, visibility) values ($1, $2, 'members')`, [memberId, horse2]);
-    await q(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, created_by) values ($1, 'travel', 'coggins', $2, $3), ($1, 'travel', 'health_certificate', $4, $3)`,
+    await q(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, created_by, details) values ($1, 'travel', 'coggins', $2, $3, '{"result":"negative"}'), ($1, 'travel', 'health_certificate', $4, $3, '{}')`,
       [h1.id, day(-90), memberId, day(-15)]);
   });
   return { tag, show, race, horse1, horse2, memberId };

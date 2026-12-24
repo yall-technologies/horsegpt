@@ -13,6 +13,7 @@ const failed = (e: { code?: string; message?: string } | null, where: string): {
   console.error(`[breeding] ${where}:`, e?.message ?? e);
   if (isMissing(e)) return { ok: false, error: NOT_ON, missing: true };
   if (e?.code === "42501") return { ok: false, error: "You can only change breedings for your own horses." };
+  if (/HG_NOT_STALLION/.test(e?.message ?? "")) return { ok: false, error: "Only a stallion can take bookings. Set his sex to stallion on his horse page first." };
   return { ok: false, error: FAILED };
 };
 

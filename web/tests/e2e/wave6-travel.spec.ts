@@ -63,9 +63,20 @@ test("plan a trip with a horse, check papers, tick the checklist, put it on the 
   await page.getByLabel("Paper for Dash").selectOption("coggins");
   await page.getByLabel("Date done").fill(inDays(-20));
   await page.getByRole("button", { name: "Save date" }).click();
+  await expect(page.getByText("Pick what the Coggins result says.")).toBeVisible();
+  await page.getByLabel(/Coggins result/).selectOption("negative");
+  await page.getByRole("button", { name: "Save date" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Saved: Coggins test" })).toBeVisible();
   await page.reload();
   await expect(page.getByText(/Older than 12 months/)).toHaveCount(0);
+  // A newer positive test wins over that good date.
+  await page.getByText("Add a Coggins or health certificate date").click();
+  await page.getByLabel("Date done").fill(inDays(-1));
+  await page.getByLabel(/Coggins result/).selectOption("positive");
+  await page.getByRole("button", { name: "Save date" }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Saved: Coggins test" })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText(/Coggins is POSITIVE/)).toBeVisible();
 
   await page.getByRole("button", { name: "Put leave day on my calendar" }).click();
   await expect(page.getByText(/On your calendar: leave for Fort Worth futurity/)).toBeVisible();

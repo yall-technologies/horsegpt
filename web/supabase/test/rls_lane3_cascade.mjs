@@ -52,28 +52,6 @@ async function horse(owner, name, token) {
   return rows[0].id;
 }
 
-const COGGINS = ["vetvault", "stablebook", "showday", "showoffice", "haulroute", "barnboss", "stallionrow", "tradingpost", "daysheet", "ranchsky"];
-const REG = ["stablebook", "papertrail", "stallionrow", "herdbook", "brandbook"];
-const BRAND = ["haulroute", "tradingpost"];
-
-async function assertHandoffs(animal, kind, targets) {
-  for (const app of targets) {
-    const edge = await db.query(
-      `select 1 from core.graph_edges
-        where from_uuid = $1 and relation_type = 'handed_off' and is_active
-          and metadata->>'target_app' = $2 and metadata->>'cascade_kind' = $3`,
-      [animal, app, kind],
-    );
-    if (!edge.rowCount) throw new Error(`${kind} missing graph handoff for ${app}`);
-    const box = await db.query(
-      `select 1 from core.outbox_events
-        where aggregate_uuid = $1 and target_app = $2 and event_type = $3`,
-      [animal, app, `lane3.${kind}`],
-    );
-    if (!box.rowCount) throw new Error(`${kind} missing outbox handoff for ${app}`);
-  }
-}
-
 await check("stablebook_record_owner keeps current_owner", async () => {
   const owner = await user("lane3-owner@example.test");
   const animal = await horse(owner, "G4 HORSE", "tok-g4");
@@ -187,62 +165,63 @@ await check("unexpired grantee and barn manager can file Coggins", async () => {
   if (!expiredFailed) throw new Error("expired grantee filed Coggins");
 });
 
-await check("owner can hydrate with the claim token and cascades stay idempotent", async () => {
+async function refused(sql, args) {
+  await db.query("savepoint attempt");
+  try {
+    await db.query(sql, args);
+  } catch (e) {
+    await db.query("rollback to savepoint attempt");
+    return e.message;
+  }
+  return null;
+}
+
+await check("claim syncs, and registration papers fill in the horse once and nothing else", async () => {
   const owner = await user("lane3-cascade@example.test");
   const animal = await horse(owner, "CASCADE HORSE", "tok-cascade");
-  const second = await horse(owner, "SECOND HORSE", "tok-second");
   await as("authenticated", owner);
   await db.query("select horsegpt.lane3_hydrate_on_claim($1, $2, $3)", [owner, animal, "tok-cascade"]);
-  await db.query("select horsegpt.lane3_coggins_cascade($1)", [animal]);
   await db.query("select horsegpt.lane3_registration_cascade($1)", [animal]);
-  await db.query("select horsegpt.lane3_brand_cascade($1)", [animal]);
-  await db.query("select horsegpt.lane3_coggins_cascade($1)", [second]);
-  const first = await db.query(
-    `select
-       (select count(*)::int from horsegpt.lane3_cascade_events where animal_id = $1) as events,
-       (select count(*)::int from horsegpt.vetvault_records where animal_id = $1 and title = 'Coggins cascade') as coggins,
-       (select count(*)::int from horsegpt.stablebook_profiles where animal_id = $1) as profiles,
-       (select count(*)::int from horsegpt.lane3_cascade_log where animal_id = $1) as logs`,
-    [animal],
-  );
-  await db.query("select horsegpt.lane3_coggins_cascade($1)", [animal]);
   await db.query("select horsegpt.lane3_registration_cascade($1)", [animal]);
-  await db.query("select horsegpt.lane3_brand_cascade($1)", [animal]);
-  const again = await db.query(
-    `select
-       (select count(*)::int from horsegpt.lane3_cascade_events where animal_id = $1) as events,
-       (select count(*)::int from horsegpt.vetvault_records where animal_id = $1 and title = 'Coggins cascade') as coggins,
-       (select count(*)::int from horsegpt.stablebook_profiles where animal_id = $1) as profiles,
-       (select count(*)::int from horsegpt.lane3_cascade_log where animal_id = $1) as logs`,
-    [animal],
-  );
-  if (first.rows[0].events < 10) throw new Error("coggins cascade skipped a downstream app");
-  if (first.rows[0].coggins !== 0 || first.rows[0].profiles < 1) throw new Error("cascade skipped a downstream row or filed a made-up Coggins");
-  if (JSON.stringify(first.rows[0]) !== JSON.stringify(again.rows[0])) throw new Error("second cascade duplicated rows");
   await db.query("reset role");
-  const rows = await db.query(
+  const { rows } = await db.query(
     `select
-       (select count(*)::int from horsegpt.daysheet_staff_reminders where animal_id = $1 and title = 'Coggins filed') as daysheet,
-       (select count(*)::int from horsegpt.barnboss_outbox where client_key = 'coggins-' || $1::text) as barnboss,
-       (select count(*)::int from horsegpt.haulroute_trips where title = 'Coggins haul hold ' || $1::text) as haul_one,
-       (select count(*)::int from horsegpt.haulroute_trips where title = 'Coggins haul hold ' || $2::text) as haul_two,
-       (select count(*)::int from horsegpt.ranchsky_notes where note = 'Coggins cascade reached RanchSky') as ranchsky,
-       (select count(*)::int from horsegpt.stallionrow_public_pages where public_slug = 'coggins-' || $1::text) as stallion,
+       (select count(*)::int from horsegpt.stablebook_profiles where animal_id = $1) as profiles,
        (select count(*)::int from horsegpt.papertrail_upload_fields where animal_id = $1 and field_key = 'registered_name') as papers,
+       (select count(*)::int from horsegpt.stallionrow_public_pages where stallion_id = $1) as pages,
        (select count(*)::int from horsegpt.herdbook_animals where animal_id = $1) as herd,
        (select count(*)::int from horsegpt.brandbook_marks where animal_id = $1) as marks,
-       (select count(*)::int from horsegpt.haulroute_roster where animal_id = $1) as roster`,
-    [animal, second],
+       (select count(*)::int from core.graph_edges where from_uuid = $1 and relation_type = 'handed_off') as handoffs`,
+    [animal],
   );
-  const got = rows.rows[0];
-  if (got.daysheet < 1 || got.barnboss < 1 || got.ranchsky < 1 || got.stallion < 1) throw new Error("coggins downstream row missing");
-  if (got.haul_one !== 1 || got.haul_two !== 1) throw new Error("coggins haul trip was not tied to each horse");
-  if (got.papers < 1 || got.herd < 1 || got.marks < 1 || got.roster < 1) throw new Error("registration or brand row missing");
-  await assertHandoffs(animal, "coggins", COGGINS);
-  await assertHandoffs(animal, "registration", REG);
-  await assertHandoffs(animal, "brand", BRAND);
+  const got = rows[0];
+  if (got.profiles !== 1 || got.papers !== 1) throw new Error(`papers not filed once: ${JSON.stringify(got)}`);
+  if (got.pages || got.herd || got.marks || got.handoffs) throw new Error(`papers made records up: ${JSON.stringify(got)}`);
   const synced = await db.query("select claim_status, owner_id from horsegpt.animals where id = $1", [animal]);
   if (synced.rows[0].claim_status !== "claimed" || synced.rows[0].owner_id !== owner) throw new Error("claim status not synced");
+});
+
+await check("members can't run the rules that made up trips, pages and notes", async () => {
+  const owner = await user("lane3-closed@example.test");
+  const animal = await horse(owner, "CLOSED HORSE", "tok-closed");
+  await as("authenticated", owner);
+  for (const fn of ["lane3_coggins_cascade", "lane3_brand_cascade"]) {
+    if (!/permission denied/.test((await refused(`select horsegpt.${fn}($1)`, [animal])) ?? "")) throw new Error(`${fn} still runs`);
+  }
+});
+
+await check("only a stallion takes bookings, and gelding him turns them off", async () => {
+  const owner = await user("lane3-stud@example.test");
+  const mare = await horse(owner, "MARE HORSE", "tok-mare");
+  const stud = await horse(owner, "STUD HORSE", "tok-stud");
+  await db.query("update horsegpt.animals set sex = case id when $1 then 'mare' else 'stallion' end where id in ($1, $2)", [mare, stud]);
+  await as("authenticated", owner);
+  const add = "insert into horsegpt.stallion_details (animal_id, accepting_bookings) values ($1, true)";
+  if (!/HG_NOT_STALLION/.test((await refused(add, [mare])) ?? "")) throw new Error("a mare can take bookings");
+  await db.query(add, [stud]);
+  await db.query("update horsegpt.animals set sex = 'gelding' where id = $1", [stud]);
+  const { rows } = await db.query("select accepting_bookings from horsegpt.stallion_details where animal_id = $1", [stud]);
+  if (rows[0].accepting_bookings) throw new Error("a gelding still takes bookings");
 });
 
 await db.end();

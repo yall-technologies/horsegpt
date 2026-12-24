@@ -20982,6 +20982,22 @@
     "type": "uuid"
    }
   ],
+  "stallion_bookings_close": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "stallion_bookings_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "stallion_directory": [
    {
     "args": [

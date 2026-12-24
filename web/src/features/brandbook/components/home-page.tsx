@@ -2,8 +2,7 @@ import type { Metadata } from "next";
 import { Card, EmptyState, EntityShell, ErrorState, PageHeader } from "@core/ui";
 import { loadHome } from "../services/load-home";
 import { RecordForm } from "./record-form";
-import { CascadeForm } from "./cascade-form";
-import { brandCascadeTargets } from "../domain/cascade";
+import { InspectionForm } from "./inspection-form";
 
 export const homeMetadata: Metadata = { title: "BrandBook" };
 
@@ -27,9 +26,8 @@ export async function HomePage() {
           ))}
         </ul>
       )}
-      <Card>Brand inspection cascade: {brandCascadeTargets().join(", ")}</Card>
       <Card>
-        <CascadeForm defaultAnimalId={data.defaultAnimalId} horses={data.horses} />
+        <InspectionForm defaultAnimalId={data.defaultAnimalId} horses={data.horses} />
       </Card>
       <RecordForm defaultAnimalId={data.defaultAnimalId} horses={data.horses} />
     </div>

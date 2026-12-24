@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CogginsNote } from "@/components/care/coggins-note";
 import { longDate, shortDate, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import {
@@ -73,6 +74,9 @@ export default async function BreedingTimeline({ params, searchParams }: { param
       <p><Link href="/breeding" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Breeding</Link></p>
       <PageHeader title={title} sub={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge status={b.status} /><span>{methodLabel(b.method)} · {b.season_year} season{b.recipient_name ? ` · carried by ${b.recipient_name}` : ""}</span></span>} />
       {sp.new && <p role="status" className="-mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Tracking started.{lb ? " The 14-day ultrasound is on your calendar." : " Add the breeding date once she's bred."}{sp.w4 ? " The fee and recipient mare will save once that part is switched on." : ""}</p>}
+      {isMare && b.mare_animal_id && b.status === "booked" && (
+        <CogginsNote horses={[{ id: b.mare_animal_id, name: mareName }]} why="Most breeding farms want a current negative Coggins before a mare comes in." />
+      )}
       {sp.new && b.status !== "cancelled" && b.status !== "foaled" && (
         <div className="-mt-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-side px-3 py-2">
           <span className="min-w-0 flex-1 text-[15px]">Saved by mistake? One tap takes it back: the checks come off your calendar.</span>

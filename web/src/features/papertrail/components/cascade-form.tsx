@@ -15,12 +15,12 @@ export function CascadeForm({ defaultAnimalId = "", horses = [] }: Props) {
     try {
       const res = await runRegistrationCascadeAction(new FormData(formEl));
       if (res?.ok) {
-        setStatus("Registration cascade completed.");
+        setStatus("Registration papers filed on the horse.");
       } else {
-        setStatus(res?.error || "Could not cascade registration papers.");
+        setStatus(res?.error || "Could not file the registration papers.");
       }
     } catch {
-      setStatus("Could not cascade registration papers.");
+      setStatus("Could not file the registration papers.");
     }
   }
 
@@ -33,7 +33,7 @@ export function CascadeForm({ defaultAnimalId = "", horses = [] }: Props) {
       className="grid gap-2"
     >
       <label className="grid gap-1">
-        Horse for registration cascade
+        Horse these registration papers belong to
         <select className="input min-h-12" name="animal" defaultValue={initialHorse} disabled={!hasHorses} required>
           {hasHorses ? (
             horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)
@@ -43,10 +43,10 @@ export function CascadeForm({ defaultAnimalId = "", horses = [] }: Props) {
         </select>
       </label>
       {!hasHorses ? (
-        <p className="text-muted">Add a horse in <Link className="underline" href="/horses">StableBook</Link> to cascade registration papers.</p>
+        <p className="text-muted">Add a horse in <Link className="underline" href="/horses">StableBook</Link> to file its registration papers.</p>
       ) : null}
       <button className="inline-flex min-h-12 items-center font-semibold underline disabled:opacity-50" type="submit" disabled={!hasHorses}>
-        Cascade registration papers
+        File registration papers
       </button>
       {status ? <p role="status">{status}</p> : null}
     </form>

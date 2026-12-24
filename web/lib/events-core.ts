@@ -1,5 +1,6 @@
 // Events: the pure part (no server imports), shared by the finder, the event page, the gate pass and tests.
 import { addDays, addMonths } from "./care-dates";
+import { cogginsProblem, newestCoggins, type CogginsProblem } from "./vaccines";
 
 export const EVENT_KINDS = ["show", "rodeo", "race", "jackpot", "futurity", "clinic", "sale", "series", "other"] as const;
 export type EventKind = (typeof EVENT_KINDS)[number];
@@ -72,8 +73,8 @@ export function osmLink(lat: number, lng: number): string {
 // Coggins: good for 12 months from the test unless the paper gives its own expiry. Health certificate (CVI): 30 days.
 export type PaperKind = "coggins" | "health_certificate";
 export const PAPER_LABEL: Record<PaperKind, string> = { coggins: "Coggins test", health_certificate: "Health certificate (CVI)" };
-export type PaperRecord = { kind: string; occurredOn: string; expiresOn: string | null };
-export type PaperCheck = { kind: PaperKind; state: "valid" | "expires_before" | "missing"; testedOn: string | null; goodThrough: string | null };
+export type PaperRecord = { kind: string; occurredOn: string; expiresOn: string | null; result?: string | null };
+export type PaperCheck = { kind: PaperKind; state: "valid" | "expires_before" | "missing" | CogginsProblem; testedOn: string | null; goodThrough: string | null };
 
 export function paperGoodThrough(r: PaperRecord): string {
   if (r.expiresOn) return r.expiresOn;
@@ -85,9 +86,11 @@ export function checkPapers(records: PaperRecord[], eventStart: string, eventEnd
   const last = eventEnd ?? eventStart;
   return (["coggins", "health_certificate"] as PaperKind[]).map((kind) => {
     const mine = records.filter((r) => r.kind === kind && r.occurredOn <= last).sort((a, b) => b.occurredOn.localeCompare(a.occurredOn));
-    const r = mine[0];
+    const r = kind === "coggins" ? newestCoggins(mine) : mine[0];
     if (!r) return { kind, state: "missing", testedOn: null, goodThrough: null };
     const through = paperGoodThrough(r);
+    const problem = kind === "coggins" ? cogginsProblem(r.result) : null;
+    if (problem && (problem !== "unknown" || through >= last)) return { kind, state: problem, testedOn: r.occurredOn, goodThrough: null };
     return { kind, state: through >= last ? "valid" : "expires_before", testedOn: r.occurredOn, goodThrough: through };
   });
 }

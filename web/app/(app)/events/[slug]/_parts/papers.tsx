@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { type EventPage, type MyHorse } from "@/lib/data/events";
 import { checkPapers, dateRange, PAPER_LABEL } from "@/lib/events-core";
+import { COGGINS_PROBLEM_WORDS } from "@/lib/vaccines";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
@@ -9,7 +10,7 @@ import { Section } from "./section";
 import { horseLabel } from "./enter";
 
 export function PapersSection({ page, horses, papers, failed, entered }: {
-  page: EventPage; horses: MyHorse[]; papers: { animalId: string; kind: string; occurredOn: string; expiresOn: string | null }[]; failed: boolean; entered: string[];
+  page: EventPage; horses: MyHorse[]; papers: { animalId: string; kind: string; occurredOn: string; expiresOn: string | null; result?: string | null }[]; failed: boolean; entered: string[];
 }) {
   const e = page.event;
   const fmt = (d: string) => dateRange(d, null);
@@ -26,10 +27,11 @@ export function PapersSection({ page, horses, papers, failed, entered }: {
                 <ul className="grid gap-1.5">
                   {checks.map((c) => (
                     <li key={c.kind} className="flex items-start gap-2">
-                      <Icon name={c.state === "valid" ? "check" : "alert"} className={`mt-0.5 shrink-0 ${c.state === "valid" ? "text-ok" : c.state === "missing" ? "text-error" : "text-gold-ink"}`} />
+                      <Icon name={c.state === "valid" ? "check" : "alert"} className={`mt-0.5 shrink-0 ${c.state === "valid" ? "text-ok" : c.state === "missing" || c.state === "positive" ? "text-error" : "text-gold-ink"}`} />
                       <span><strong>{PAPER_LABEL[c.kind]}:</strong>{" "}
                         {c.state === "valid" ? `Good. Tested ${fmt(c.testedOn!)}, good through ${fmt(c.goodThrough!)}.`
                           : c.state === "expires_before" ? `Expires before the show ends (good through ${fmt(c.goodThrough!)}). Book the vet.`
+                          : c.state === "positive" || c.state === "pending" || c.state === "unknown" ? `${COGGINS_PROBLEM_WORDS[c.state]}.`
                           : "Missing. None on file."}</span>
                     </li>
                   ))}

@@ -42,7 +42,7 @@ await check("settle cascade posts ledger, barn book, bill of sale, and outbox on
   const barn = await one(`select amount_cents from horsegpt.barnledger_entries where source_order_id = $1`, [order]);
   assert(barn.amount_cents === amount, "barnledger sale row");
   const paper = await one(`select kind, status from horsegpt.dealpapers where order_id = $1`, [order]);
-  assert(paper.kind === "bill_of_sale" && paper.status === "signed", "bill of sale");
+  assert(paper.kind === "bill_of_sale" && paper.status === "draft", "a sale starts an unsigned bill of sale");
   const box = await one(`select count(*)::int as n from horsegpt.lane4_outbox where dedupe_key in ($1, $2)`, [`settle-${order}`, `sale-${order}`]);
   assert(box.n === 2, "affiliate outbox rows");
   const second = await one(`select horsegpt.lane4_settle_marketplace_sale($1) as result`, [order]);

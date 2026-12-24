@@ -7,7 +7,7 @@ import { db } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
 import { fecPlan, parseEpg, reductionPercent, reductionWords } from "@/lib/parasite";
 import { shotsFor, type ShotRecord } from "@/lib/shots-view";
-import { cogginsExpiry, vaccineByKey } from "@/lib/vaccines";
+import { cogginsExpiry, cogginsProblem, vaccineByKey } from "@/lib/vaccines";
 import { rollNext } from "@/lib/due-rules";
 import { getTz } from "@core/config/tz";
 import { addMonths } from "@/lib/care-dates";
@@ -93,6 +93,8 @@ export async function logShotAction(_: Result, f: FormData): Promise<Result> {
     const epgText = str(f, "epg", 12).replace(",", "");
     const epg = epgText ? parseEpg(epgText) : null;
     if (kind === "vaccine" && !keys.length && !product) return { ok: false, message: "Tick which vaccines were given, or type the product name." };
+    const result = kind === "coggins" ? String(f.get("result") ?? "") : "";
+    if (kind === "coggins" && !["negative", "positive", "pending"].includes(result)) return { ok: false, message: "Pick what the Coggins result says." };
     if (kind === "fecal_count" && epg == null) return { ok: false, message: "Type the eggs per gram from the lab, for example 250. Use 0 if none." };
     const horses = await listHorses();
     const out: string[] = [];
@@ -109,12 +111,13 @@ export async function logShotAction(_: Result, f: FormData): Promise<Result> {
       if (givenBy) details.givenBy = givenBy;
       if (notes) details.findings = notes;
       if (kind === "vaccine" && keys.length) details.vaccine_keys = keys;
+      if (kind === "coggins") details.result = result;
       if (kind === "fecal_count") { details.epg = epg; details.result = `${epg} eggs per gram`; }
       // Next due date for each kind.
       let next: string | null = null;
       const after: ShotRecord[] = [{ horseId: id, kind, on: date, title, details }, ...before];
       if (kind === "vaccine") { const months = Math.min(...(keys.length ? keys.map((x) => vaccineByKey(x)!.boosterMonths) : [12])); next = addMonths(date, months); }
-      else if (kind === "coggins") next = cogginsExpiry(date);
+      else if (kind === "coggins") next = cogginsProblem(result) ? null : cogginsExpiry(date);
       else { const plan = shotsFor(id, after, date, { ageYears: age }).plan; next = (kind === "deworm" ? plan.nextDewormOn : plan.nextFecOn) ?? rollNext("deworm", date); }
       const saved = await addCareRecord({ animalId: id, area: k.area, kind: k.app, title, date, details, nextDueOn: next });
       if (!saved.ok) return { ok: false, message: `${callName(h)}: ${saved.error}` };

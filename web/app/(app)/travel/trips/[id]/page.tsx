@@ -10,16 +10,21 @@ import { longDate } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { getTrip, latestPapers, listTrailers, tripCalendarEvent, type Paper } from "@/lib/data/travel";
 import { stateName } from "@/lib/travel/states";
+import { COGGINS_PROBLEM_WORDS, cogginsProblem } from "@/lib/vaccines";
 import { APHIS_STATE_RULES_URL, COGGINS_MONTHS, paperStatus } from "@/lib/travel/trip";
 import { deleteTripAction, tripCalendarAction } from "../../actions";
 
 export const metadata: Metadata = { title: "Trip" };
 
 function PaperLine({ label, paper, leaveOn, months }: { label: string; paper?: Paper; leaveOn: string; months: number | null }) {
-  const st = months === null ? (paper ? "ok" : "missing") : paperStatus(paper?.date ?? null, leaveOn, months);
+  const age = months === null ? (paper ? "ok" : "missing") : paperStatus(paper?.date ?? null, leaveOn, months);
+  const result = paper?.kind === "coggins" ? cogginsProblem(paper.result) : null;
+  const problem = result === "unknown" && age === "old" ? null : result;
+  const st = problem ? "problem" : age;
   return (
     <li className="flex flex-wrap items-center gap-2">
       <span className="font-semibold">{label}:</span>
+      {problem && <Badge tone={problem === "positive" ? "danger" : "warn"}><Icon name="alert" size={14} />{COGGINS_PROBLEM_WORDS[problem]}</Badge>}
       {st === "ok" && <Badge tone="ok"><Icon name="check" size={14} />{paper ? `dated ${longDate(paper.date)}` : "on file"}</Badge>}
       {st === "old" && <Badge tone="danger"><Icon name="alert" size={14} />Older than {months} months ({longDate(paper!.date)})</Badge>}
       {st === "missing" && <Badge tone="warn"><Icon name="alert" size={14} />None on file</Badge>}

@@ -1,6 +1,7 @@
 import { HorsePrograms, type HorseProgram } from "@/components/horses/horse-programs";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CogginsNote } from "@/components/care/coggins-note";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
@@ -73,6 +74,9 @@ export default async function HorsePage({ params, searchParams }: {
       {added && <p role="status" className="notice mb-3">Added to your horses.</p>}
       <EntityShell entityType="animal" entityUuid={programAnimal ?? horse.ref} title={horse.callName || horse.name} role="Horse" claimed={isMine} claimToken={isMine && programAnimal ? ((await sb.rpc("stablebook_owner_claim_token", { p_animal: programAnimal })).data as string | null) : null} />
       {msg === "edited" && <p role="status" className="notice mb-3">Saved. Your changes show below.</p>}
+      {programAnimal && canEdit && (saleStatus === "for_sale" || saleStatus === "for_lease") && (
+        <CogginsNote horses={[{ id: programAnimal, name: horse.callName || horse.name }]} why="Buyers and many states want a current negative Coggins before a horse changes hands." />
+      )}
       {saleStatus === "sold" && canEdit && (
         <p className="notice mb-3">{horse.callName || horse.name} is marked sold.{" "}
           <Link href={`/horses/${encodeURIComponent(ref)}/people/new?${new URLSearchParams({ ...(name ? { name } : {}), role: "owner" }).toString()}`} className="font-semibold underline">Invite the buyer</Link>{" "}

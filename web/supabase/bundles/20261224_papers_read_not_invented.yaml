@@ -1,0 +1,9 @@
+# A paper is saved once on the horse and the other apps read it; filing one no longer makes records up. Run it before the code of this branch. Not run live. Waits for the owner's go by name.
+bundle: 20261224_papers_read_not_invented
+branch: claude/fix-coggins-papers
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224217000_horsegpt_papers_read_not_invented.sql
+    does: Closes the rules that made up stallion pages, trips, notes and brands; a Coggins counts only when negative; bookings need a stallion; a sale's bill of sale starts unsigned
+    undo: undo/UNDO_20261224217000_horsegpt_papers_read_not_invented.sql
+undo_in_order: [20261224217000]

@@ -1,26 +1,26 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
-import { runBrandCascadeAction } from "../actions/run-cascade";
+import { recordInspectionAction } from "../actions/record-inspection";
 
 type HorseOption = { id: string; label: string };
 type Props = { defaultAnimalId?: string; horses?: HorseOption[] };
 
-export function CascadeForm({ defaultAnimalId = "", horses = [] }: Props) {
+export function InspectionForm({ defaultAnimalId = "", horses = [] }: Props) {
   const [status, setStatus] = useState("");
   const initialHorse = defaultAnimalId || horses[0]?.id || "";
   const hasHorses = horses.length > 0;
 
   async function handleSubmit(formEl: HTMLFormElement) {
     try {
-      const res = await runBrandCascadeAction(new FormData(formEl));
+      const res = await recordInspectionAction(new FormData(formEl));
       if (res?.ok) {
-        setStatus("Brand inspection cascaded.");
+        setStatus("Brand inspection recorded.");
       } else {
-        setStatus(res?.error || "Could not run brand inspection cascade.");
+        setStatus(res?.error || "The inspection didn't save. Try again.");
       }
     } catch {
-      setStatus("Could not run brand inspection cascade.");
+      setStatus("The inspection didn't save. Try again.");
     }
   }
 
@@ -42,11 +42,15 @@ export function CascadeForm({ defaultAnimalId = "", horses = [] }: Props) {
           )}
         </select>
       </label>
+      <label className="grid gap-1">
+        Date on the inspection certificate
+        <input className="input min-h-12" type="date" name="inspected_on" disabled={!hasHorses} required />
+      </label>
       {!hasHorses ? (
-        <p className="text-muted">Add a horse in <Link className="underline" href="/horses">StableBook</Link> to run a brand inspection cascade.</p>
+        <p className="text-muted">Add a horse in <Link className="underline" href="/horses">StableBook</Link> to record a brand inspection.</p>
       ) : null}
       <button className="inline-flex min-h-12 items-center font-semibold underline disabled:opacity-50" type="submit" disabled={!hasHorses}>
-        Cascade brand inspection
+        Record brand inspection
       </button>
       {status ? <p role="status">{status}</p> : null}
     </form>

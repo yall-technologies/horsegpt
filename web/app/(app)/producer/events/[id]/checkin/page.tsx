@@ -20,10 +20,10 @@ export default async function CheckInPage({ params }: { params: Promise<{ id: st
   if (!a) notFound();
   const [entries, classes, cg] = await Promise.all([eventEntries(id), eventClasses(id), gateCogginsFor(id)]);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: safeTz(a.event.timezone ?? "America/Denver") });
-  const papers = (entryId: string) => { const r = cg.byEntry.get(entryId); return gateCoggins(r ? { testedOn: r.tested_on, expiresOn: r.expires_on } : null, today); };
+  const papers = (entryId: string) => { const r = cg.byEntry.get(entryId); return gateCoggins(r ? { testedOn: r.tested_on, expiresOn: r.expires_on, result: r.result } : null, today); };
   const live = entries.rows.filter((e) => !["scratched", "cancelled"].includes(e.status));
   const recent = live.filter((e) => e.checked_in_at).sort((x, y) => (y.checked_in_at ?? "").localeCompare(x.checked_in_at ?? "")).slice(0, 8);
-  const noPapers = cg.failed ? null : live.filter((e) => ["none", "expired"].includes(papers(e.id).state)).length;
+  const noPapers = cg.failed ? null : live.filter((e) => !["ok", "soon"].includes(papers(e.id).state)).length;
   const cname = (cid: string) => classes.rows.find((c) => c.id === cid)?.name ?? "";
   return (
     <div className="mx-auto grid max-w-[700px] gap-4">

@@ -25,6 +25,15 @@ export function PaperForm({ tripId, horseId, horseName }: { tripId: string; hors
           <label htmlFor={`${id}-d`}>Date done</label>
           <TextInput id={`${id}-d`} name="date" type="date" required />
         </div>
+        <div className="field">
+          <label htmlFor={`${id}-r`}>Coggins result (skip for a health certificate)</label>
+          <Select id={`${id}-r`} name="result" defaultValue="">
+            <option value="">Pick the result</option>
+            <option value="negative">Negative</option>
+            <option value="positive">Positive</option>
+            <option value="pending">Pending</option>
+          </Select>
+        </div>
         <Note result={s} />
         <Submit pending={pending} busy="Saving…" variant="secondary" icon="check" className="justify-self-start">Save date</Submit>
       </form>

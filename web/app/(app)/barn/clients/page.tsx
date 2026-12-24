@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CogginsNote } from "@/components/care/coggins-note";
 import { BarnTabs } from "@/components/barn/barn-tabs";
 import { Badge } from "@core/ui/badge";
 import { EmptyState } from "@core/ui/empty-state";
@@ -47,6 +48,7 @@ export default async function BarnClients() {
       {!barn && <EmptyState title="No barn where you handle money" body="Clients show here for a barn where you're the owner or have money access." action={{ label: "Barn care", href: "/barn" }} />}
       {barn && (
         <div className="grid gap-4">
+          <CogginsNote horses={horses} why="These horses need a current negative Coggins on file to board here safely." />
           <p className="text-[15px] text-muted">{barn.name} · {rows.length} {rows.length === 1 ? "client" : "clients"} · board {money(totalMonthly)} a month · owed now {money(totalOwed)}</p>
           {!rows.length && <EmptyState title="No clients yet" body="Add a client on Team and chores (role: client). Then give them a board plan on Billing." action={{ label: "Team and chores", href: "/barn/team" }} />}
           {rows.length > 0 && (

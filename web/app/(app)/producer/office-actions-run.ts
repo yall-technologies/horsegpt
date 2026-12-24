@@ -63,8 +63,8 @@ export async function checkInAction(_: OfficeResult, f: FormData): Promise<Offic
   const cg = await gateCogginsFor(o.a.event.id);
   const today = new Date().toLocaleDateString("en-CA", { timeZone: safeTz(o.a.event.timezone ?? (await getTz())) });
   const first = need(todo[0] ?? hits[0], "first scored run").id;
-  const c = cg.failed ? null : gateCoggins((() => { const r = cg.byEntry.get(first); return r ? { testedOn: r.tested_on, expiresOn: r.expires_on } : null; })(), today);
-  const papers = c ? ` ${c.words}${c.state === "expired" || c.state === "none" ? ": check papers before they run." : "."}` : "";
+  const c = cg.failed ? null : gateCoggins((() => { const r = cg.byEntry.get(first); return r ? { testedOn: r.tested_on, expiresOn: r.expires_on, result: r.result } : null; })(), today);
+  const papers = c ? ` ${c.words}${c.state !== "ok" && c.state !== "soon" ? ": check papers before they run." : "."}` : "";
   if (!todo.length) return done(`${need(hits[0], "hits[0]").horse_name ?? "That horse"} is already checked in.${papers}`);
   for (const e of todo) {
     const r = await updateRow("entries", e.id, { status: "checked_in" }, "Check-in", o.a.event.id);

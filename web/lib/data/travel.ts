@@ -2,6 +2,7 @@ import "server-only";
 import { zonedToUtc } from "@/lib/care-dates";
 import { type StopType } from "@/lib/travel/stop-types";
 import { readChecklist, type CheckItem } from "@/lib/travel/trip";
+import { newestCoggins } from "@/lib/vaccines";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { isId } from "./travel-shared";
@@ -105,19 +106,19 @@ export async function addTrailer(name: string): Promise<Saved> {
 }
 
 // ---- Coggins and health certificates ------------------------------------------------------------
-export type Paper = { animalId: string; kind: "coggins" | "health_certificate"; date: string; expiresOn: string | null };
+export type Paper = { animalId: string; kind: "coggins" | "health_certificate"; date: string; expiresOn: string | null; result: string | null };
 /** The newest Coggins and health certificate for each horse. */
 export async function latestPapers(animalIds: string[]): Promise<{ byHorse: Map<string, { coggins?: Paper; cvi?: Paper }>; failed: boolean }> {
   const byHorse = new Map<string, { coggins?: Paper; cvi?: Paper }>();
   if (!animalIds.length) return { byHorse, failed: false };
   const { sb } = await db();
-  const { data, error } = await sb.from("care_records").select("animal_id,kind,occurred_on,expires_on")
+  const { data, error } = await sb.from("care_records").select("animal_id,kind,occurred_on,expires_on,result:details->>result")
     .in("animal_id", animalIds).in("kind", ["coggins", "health_certificate"]).order("occurred_on", { ascending: false }).limit(500);
-  const out = loaded((data ?? []) as { animal_id: string; kind: Paper["kind"]; occurred_on: string; expires_on: string | null }[], error, "latestPapers");
+  const out = loaded((data ?? []) as { animal_id: string; kind: Paper["kind"]; occurred_on: string; expires_on: string | null; result: string | null }[], error, "latestPapers");
   for (const r of out.rows) {
     const cur = byHorse.get(r.animal_id) ?? {};
-    const p: Paper = { animalId: r.animal_id, kind: r.kind, date: r.occurred_on, expiresOn: r.expires_on };
-    if (r.kind === "coggins" && !cur.coggins) cur.coggins = p;
+    const p: Paper = { animalId: r.animal_id, kind: r.kind, date: r.occurred_on, expiresOn: r.expires_on, result: r.result };
+    if (r.kind === "coggins") cur.coggins = newestCoggins(cur.coggins ? [cur.coggins, p] : [p]);
     if (r.kind === "health_certificate" && !cur.cvi) cur.cvi = p;
     byHorse.set(r.animal_id, cur);
   }

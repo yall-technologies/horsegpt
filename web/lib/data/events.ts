@@ -162,10 +162,10 @@ export async function myHorses(): Promise<Loaded<MyHorse>> {
 export async function papersFor(horseIds: string[]): Promise<Loaded<PaperRecord & { animalId: string }>> {
   if (!horseIds.length) return { rows: [], failed: false };
   const { sb } = await db();
-  const { data, error } = await sb.from("care_records").select("animal_id,kind,occurred_on,expires_on")
+  const { data, error } = await sb.from("care_records").select("animal_id,kind,occurred_on,expires_on,result:details->>result")
     .in("animal_id", horseIds.slice(0, 100)).in("kind", ["coggins", "health_certificate"]).order("occurred_on", { ascending: false }).limit(500);
-  const out = loaded((data ?? []) as { animal_id: string; kind: string; occurred_on: string; expires_on: string | null }[], error, "papersFor");
-  return { failed: out.failed, rows: out.rows.map((r) => ({ animalId: r.animal_id, kind: r.kind, occurredOn: r.occurred_on, expiresOn: r.expires_on })) };
+  const out = loaded((data ?? []) as { animal_id: string; kind: string; occurred_on: string; expires_on: string | null; result: string | null }[], error, "papersFor");
+  return { failed: out.failed, rows: out.rows.map((r) => ({ animalId: r.animal_id, kind: r.kind, occurredOn: r.occurred_on, expiresOn: r.expires_on, result: r.result })) };
 }
 
 // ---------- Writes ----------
