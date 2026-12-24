@@ -4,9 +4,7 @@ import Image from "next/image";
 import { Avatar, initialsOf } from "@core/ui/avatar";
 import { Badge } from "@core/ui/badge";
 import { DynamicFields } from "@core/ui/dynamic-fields";
-import { EntityChip } from "@core/ui/entity-chip";
 import { Tabs } from "@core/ui/tabs";
-import type { EntityChipRole } from "@core/graph/entity-types";
 
 export const PAGE_SHELL_TABS = [
   { key: "wall", label: "Wall / Posts" },
@@ -38,10 +36,7 @@ export function PageShell({
   title,
   subtitle,
   entityPill,
-  role = "Horse",
   claimed = false,
-  verified = false,
-  claimToken,
   coverUrl,
   avatarUrl,
   followerCount,
@@ -61,10 +56,7 @@ export function PageShell({
   title: string;
   subtitle?: string | null;
   entityPill: string;
-  role?: EntityChipRole;
   claimed?: boolean;
-  verified?: boolean;
-  claimToken?: string | null;
   coverUrl?: string | null;
   avatarUrl?: string | null;
   followerCount?: number;
@@ -120,12 +112,7 @@ export function PageShell({
               unoptimized
               className="h-full w-full object-cover"
             />
-          ) : (
-            <div
-              aria-hidden="true"
-              className="h-full w-full bg-gradient-to-r from-teal-soft via-soft to-gold-soft"
-            />
-          )}
+          ) : null}
         </div>
 
         <div className="grid gap-4 px-4 pb-5 pt-4 md:px-6">
@@ -144,7 +131,6 @@ export function PageShell({
                     {title}
                   </h1>
                   <Badge tone="teal">{entityPill}</Badge>
-                  {verified ? <Badge tone="ok">Verified</Badge> : null}
                   <Badge tone={claimed ? "ok" : "warn"}>
                     {claimed ? "Claimed" : "Unclaimed"}
                   </Badge>
@@ -170,12 +156,6 @@ export function PageShell({
             </div>
           </div>
 
-          <EntityChip
-            role={role}
-            label={title}
-            claimed={claimed}
-            claimToken={claimToken}
-          />
         </div>
             <Link href={`/id/${entityUuid}`} className="sr-only">Permalink</Link>
       </header>

@@ -1,6 +1,7 @@
 import "server-only";
 import { monthlyCap } from "@core/ai";
 import { supabaseService } from "@core/supabase/service";
+import { runnerStatus } from "../domain/runner-status";
 
 const FETCH_TIMEOUT_MS = 4_000;
 const DAY_MS = 86_400_000;
@@ -178,7 +179,7 @@ async function readDbAndOpsTelemetry() {
     },
     runner: {
       ok: Boolean(runnerData || buildData),
-      status: runnerData ? "heartbeat_recorded" : buildData?.status ?? "no_heartbeat",
+      status: runnerStatus(runnerData),
       lastSeenAt: runnerData?.updated_at ?? (buildData?.finished_at ?? buildData?.claimed_at) ?? null,
       latestBuildRun: buildData?.status ?? null,
     },

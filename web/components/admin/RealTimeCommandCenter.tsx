@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, PageHeader, cx } from "@core/ui";
+import { plainStatus } from "@features/admin-studio";
 import {
   DEFAULT_ACTIVE_DEPARTMENTS,
   MS_PER_SECOND,
@@ -42,7 +43,7 @@ function formatClock(iso: string | null): string {
     : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
 }
 function formatAge(ageSeconds: number | null): string {
-  return ageSeconds === null ? "No heartbeat received" : `${ageSeconds.toLocaleString("en-US")}s ago`;
+  return ageSeconds === null ? "not yet" : `${ageSeconds.toLocaleString("en-US")} seconds ago`;
 }
 
 export function RealTimeCommandCenter() {
@@ -61,14 +62,14 @@ export function RealTimeCommandCenter() {
         credentials: "same-origin",
       });
       if (!res.ok) {
-        setFetchError(`Telemetry request returned HTTP ${res.status}.`);
+        setFetchError(`The live numbers didn't load (error ${res.status}).`);
         return;
       }
       setSnapshot((await res.json()) as CommandCenterSnapshot);
       setFetchError(null);
       setSecondsLeft(REFRESH_INTERVAL_SECONDS);
     } catch {
-      setFetchError("Unable to reach Command Center API. Will retry automatically.");
+      setFetchError("The live numbers didn't load. Trying again by itself.");
     } finally {
       setIsFetching(false);
     }
@@ -96,11 +97,12 @@ export function RealTimeCommandCenter() {
   const dbLatency = snapshot?.database.latencyMs;
   const buildPct = snapshot?.scorecards.buildProgressPct;
 
+  const waiting = fetchError ? "Not known" : "Loading";
   return (
     <div className="space-y-6 pb-8">
       <PageHeader
-        title="Founder Command Center"
-        sub="Live 15-second mission control across GitHub main, Supabase migrations, Mac Studio runner, and SaaS readiness."
+        title="Live numbers"
+        sub="How the code, database, Mac Studio and launch list stand right now. Updates every 15 seconds."
         action={
           <div className="flex flex-wrap items-center gap-2">
             <a
@@ -131,13 +133,13 @@ export function RealTimeCommandCenter() {
                 isLive ? "animate-pulse bg-[#0B6E66]" : "bg-muted",
               )}
             />
-            {isFetching ? "Syncing..." : isLive ? "Live 15s polling" : "Live polling paused"}
+            {isFetching ? "Updating now" : isLive ? "Updating every 15 seconds" : "Updates paused"}
           </Badge>
           <span className="text-[15px] font-medium text-ink" aria-live="polite">
-            {isLive ? `Next refresh in ${secondsLeft}s...` : "Auto-refresh paused"}
+            {isLive ? `Next update in ${secondsLeft} seconds` : "Not updating by itself"}
           </span>
           <span className="text-[14px] text-muted">
-            Last synced: {formatClock(snapshot?.syncedAtIso ?? null)}
+            Last update: {formatClock(snapshot?.syncedAtIso ?? null)}
           </span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -153,7 +155,7 @@ export function RealTimeCommandCenter() {
               })
             }
           >
-            {isLive ? "Pause live" : "Resume live"}
+            {isLive ? "Pause" : "Start again"}
           </Button>
           <Button
             variant="primary"
@@ -164,7 +166,7 @@ export function RealTimeCommandCenter() {
               void loadSnapshot();
             }}
           >
-            Refresh Now
+            Refresh
           </Button>
         </div>
       </Card>
@@ -177,7 +179,7 @@ export function RealTimeCommandCenter() {
 
       {snapshot && snapshot.warnings.length > 0 && (
         <Card tone="cream" className="border-[#F2C14E]">
-          <p className="text-[14px] font-semibold text-ink">Telemetry notices</p>
+          <p className="text-[14px] font-semibold text-ink">Things to know</p>
           <ul className="mt-1 list-disc space-y-1 pl-5 text-[14px] text-muted">
             {snapshot.warnings.map((w) => (
               <li key={w}>{w}</li>
@@ -188,66 +190,66 @@ export function RealTimeCommandCenter() {
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
         <Card>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-muted">Main Branch HEAD</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[15px] font-semibold text-muted">Newest code</h2>
             <Badge tone={snapshot?.repo.status === "live" ? "ok" : "warn"}>
-              {snapshot?.repo.status ?? "loading"}
+              {snapshot ? plainStatus(snapshot.repo.status) : waiting}
             </Badge>
           </div>
           <p className="mt-2 font-mono text-2xl font-bold text-[#0B6E66]">
-            {snapshot?.repo.latestCommitSha ?? "No SHA"}
+            {snapshot?.repo.latestCommitSha ?? "Not known"}
           </p>
           <p className="mt-1 text-[14px] text-ink">
-            {snapshot?.repo.latestCommitMessage ?? snapshot?.repo.note ?? "Awaiting repository sync."}
+            {snapshot?.repo.latestCommitMessage ?? snapshot?.repo.note ?? waiting}
           </p>
           <p className="mt-2 text-[13px] text-muted">
-            Commit time: {formatClock(snapshot?.repo.latestCommitAtIso ?? null)}
+            Saved at: {formatClock(snapshot?.repo.latestCommitAtIso ?? null)}
           </p>
         </Card>
 
         <Card>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-muted">DB Migrations &amp; Latency</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[15px] font-semibold text-muted">Database</h2>
             <Badge tone={snapshot ? dbTone(snapshot.database.status) : "neutral"}>
-              {snapshot?.database.status ?? "loading"}
+              {snapshot ? plainStatus(snapshot.database.status) : waiting}
             </Badge>
           </div>
           <p className="mt-2 text-2xl font-bold text-ink">
-            {migCount !== null && migCount !== undefined ? `${migCount.toLocaleString("en-US")} applied` : "Live ping"}
+            {migCount !== null && migCount !== undefined ? `${migCount.toLocaleString("en-US")} changes in` : !snapshot ? waiting : snapshot.database.status === "healthy" ? "On" : "Not known"}
           </p>
           <p className="mt-1 text-[15px] font-semibold text-[#0B6E66]">
-            {dbLatency !== null && dbLatency !== undefined ? `${dbLatency} ms round-trip` : "Latency pending"}
+            {dbLatency !== null && dbLatency !== undefined ? `Answered in ${dbLatency} ms` : "Speed not known yet"}
           </p>
           {snapshot?.database.note && <p className="mt-2 text-[13px] text-muted">{snapshot.database.note}</p>}
         </Card>
 
         <Card>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-muted">Mac Studio Runner</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[15px] font-semibold text-muted">Mac Studio</h2>
             <Badge tone={snapshot ? runnerTone(snapshot.runner.status) : "neutral"}>
-              {snapshot?.runner.status ?? "loading"}
+              {snapshot ? plainStatus(snapshot.runner.status) : waiting}
             </Badge>
           </div>
           <p className="mt-2 text-xl font-bold text-ink">{snapshot?.runner.host ?? "Andys-Mac-Studio"}</p>
-          <p className="mt-1 text-[14px] text-muted">Daemon: {snapshot?.runner.version ?? "Checking..."}</p>
-          <p className="mt-2 text-[13px] text-ink">Heartbeat: {formatAge(snapshot?.runner.ageSeconds ?? null)}</p>
+          <p className="mt-1 text-[14px] text-muted">Program: {snapshot?.runner.version ?? "Checking"}</p>
+          <p className="mt-2 text-[13px] text-ink">Last heard from: {formatAge(snapshot?.runner.ageSeconds ?? null)}</p>
           {snapshot?.runner.note && <p className="mt-1 text-[13px] text-muted">{snapshot.runner.note}</p>}
         </Card>
 
         <Card>
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-muted">SaaS Readiness Audit</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-[15px] font-semibold text-muted">Company checks</h2>
             <Badge tone={snapshot ? auditTone(snapshot.scorecards.departmentAuditStatus) : "neutral"}>
-              {snapshot?.scorecards.departmentAuditStatus ?? "loading"}
+              {snapshot ? plainStatus(snapshot.scorecards.departmentAuditStatus) : waiting}
             </Badge>
           </div>
           <p className="mt-2 text-2xl font-bold text-ink">
             {buildPct !== null && buildPct !== undefined
               ? `${buildPct}%`
-              : `${snapshot?.scorecards.activeDepartments ?? DEFAULT_ACTIVE_DEPARTMENTS} Depts`}
+              : `${snapshot?.scorecards.activeDepartments ?? DEFAULT_ACTIVE_DEPARTMENTS} areas`}
           </p>
           <p className="mt-1 text-[14px] text-muted">
-            {snapshot?.scorecards.summary ?? "Loading department scorecard summary..."}
+            {snapshot?.scorecards.summary ?? waiting}
           </p>
         </Card>
       </div>
@@ -255,13 +257,12 @@ export function RealTimeCommandCenter() {
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
           <div>
-            <h2 className="text-lg font-bold text-ink">Active Merge Train Pull Requests</h2>
+            <h2 className="text-lg font-bold text-ink">Code changes waiting</h2>
             <p className="text-[14px] text-muted">
-              Open pull requests on {snapshot?.repo.owner ?? "yall-technologies"}/
-              {snapshot?.repo.name ?? "horsegpt"} with live CI status.
+              Changes on GitHub that aren&rsquo;t live yet, and how their checks stand.
             </p>
           </div>
-          <Badge tone="teal">{snapshot?.repo.openPrCount ?? 0} open</Badge>
+          <Badge tone="teal">{snapshot?.repo.status === "live" ? `${snapshot.repo.openPrCount} open` : snapshot ? "Not known" : waiting}</Badge>
         </div>
 
         {snapshot && snapshot.repo.openPrs.length > 0 ? (
@@ -283,15 +284,13 @@ export function RealTimeCommandCenter() {
                     {pr.updatedAtIso ? ` · Updated ${formatClock(pr.updatedAtIso)}` : ""}
                   </p>
                 </div>
-                <Badge tone={ciTone(pr.ciStatus)}>CI: {pr.ciStatus}</Badge>
+                <Badge tone={ciTone(pr.ciStatus)}>{plainStatus(pr.ciStatus)}</Badge>
               </li>
             ))}
           </ul>
         ) : (
           <p className="mt-4 text-[15px] text-muted">
-            {snapshot?.repo.status === "unconfigured"
-              ? snapshot.repo.note
-              : "No open pull requests on main right now."}
+            {snapshot?.repo.status === "live" ? "No code changes are waiting." : "The list shows here once GitHub answers."}
           </p>
         )}
       </Card>

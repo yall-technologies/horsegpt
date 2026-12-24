@@ -67,7 +67,7 @@ export function AiChatsClient() {
           type="search"
           value={search}
           onChange={(ev) => setSearch(ev.target.value)}
-          placeholder="Filter chats by title or conversation ID..."
+          placeholder="Find a chat by its title or ID"
           className="min-h-12 min-w-[200px] flex-1 rounded-[10px] border border-line bg-transparent px-3 text-[14px] text-ink"
         />
         <button
@@ -78,7 +78,7 @@ export function AiChatsClient() {
             failedOnly ? "border-ink bg-ink text-card" : "border-line text-ink",
           )}
         >
-          {failedOnly ? "Failed / 503 Only: ON" : "Failed / 503 Only: OFF"}
+          {failedOnly ? "Failed only: on" : "Failed only: off"}
         </button>
         <button
           type="button"
@@ -88,7 +88,7 @@ export function AiChatsClient() {
             redact ? "border-ink bg-ink text-card" : "border-line text-ink",
           )}
         >
-          {redact ? "PII Redaction: ON" : "PII Redaction: RAW"}
+          {redact ? "Private details: hidden" : "Private details: shown"}
         </button>
         <button
           type="button"
@@ -104,12 +104,12 @@ export function AiChatsClient() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-12">
         <section aria-label="Recent AI conversations" className="rounded-[16px] border border-line bg-card p-3 lg:col-span-5">
           <h2 className="mb-2 text-[14px] font-semibold text-ink">
-            Conversations ({visibleConvs.length})
+            Chats ({visibleConvs.length})
           </h2>
           {loading && !payload ? (
-            <p className="py-4 text-[14px] text-muted">Loading conversations...</p>
+            <p className="py-4 text-[14px] text-muted">Loading the chats</p>
           ) : visibleConvs.length === 0 ? (
-            <p className="py-4 text-[14px] text-muted">No matching conversations found.</p>
+            <p className="py-4 text-[14px] text-muted">No chat matches that.</p>
           ) : (
             <ul className="max-h-[480px] space-y-1.5 overflow-y-auto">
               {visibleConvs.map((conv) => {
@@ -128,12 +128,12 @@ export function AiChatsClient() {
                         <span className="truncate text-[14px] font-semibold text-ink">{conv.title}</span>
                         {conv.failedCalls > 0 ? (
                           <span className="shrink-0 rounded bg-red-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
-                            {conv.failedCalls} err
+                            {conv.failedCalls} failed
                           </span>
                         ) : null}
                       </div>
                       <p className="mt-1 text-[12px] text-muted">
-                        {new Date(conv.updatedAt).toLocaleString()} · {conv.totalCalls} calls
+                        {new Date(conv.updatedAt).toLocaleString()} · {conv.totalCalls} AI answers
                         {conv.lastModel ? ` · ${conv.lastModel}` : ""}
                       </p>
                     </button>
@@ -146,7 +146,7 @@ export function AiChatsClient() {
 
         <section aria-label="Full chat transcript" className="rounded-[16px] border border-line bg-card p-4 lg:col-span-7">
           <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2">
-            <h2 className="text-[15px] font-semibold text-ink">Full Transcript</h2>
+            <h2 className="text-[15px] font-semibold text-ink">Full chat</h2>
             {selectedId ? <span className="font-mono text-[12px] text-muted">{selectedId}</span> : null}
           </div>
           {selectedUsage.length > 0 ? (
@@ -159,9 +159,9 @@ export function AiChatsClient() {
             </div>
           ) : null}
           {!selectedId ? (
-            <p className="py-6 text-[14px] text-muted">Select a conversation on the left to inspect every message.</p>
+            <p className="py-6 text-[14px] text-muted">Pick a chat to read every message.</p>
           ) : (payload?.messages.length ?? 0) === 0 ? (
-            <p className="py-6 text-[14px] text-muted">No messages stored for this conversation.</p>
+            <p className="py-6 text-[14px] text-muted">This chat has no saved messages.</p>
           ) : (
             <ol className="max-h-[520px] space-y-3 overflow-y-auto">
               {(payload?.messages ?? []).map((msg) => (
@@ -178,7 +178,7 @@ export function AiChatsClient() {
                       {msg.model ? ` · ${msg.model}` : ""}
                     </span>
                     <span>
-                      {msg.piiRedacted ? "PII scrubbed · " : ""}
+                      {msg.piiRedacted ? "Private details removed · " : ""}
                       {new Date(msg.createdAt).toLocaleString()}
                     </span>
                   </div>
@@ -191,9 +191,9 @@ export function AiChatsClient() {
       </div>
 
       <section aria-label="Recent AI usage and errors" className="rounded-[16px] border border-line bg-card p-4">
-        <h2 className="mb-2 text-[14px] font-semibold text-ink">Recent AI Usage &amp; Latency Log</h2>
+        <h2 className="mb-2 text-[14px] font-semibold text-ink">Recent AI answers</h2>
         {recentUsage.length === 0 ? (
-          <p className="text-[14px] text-muted">No recent AI usage records.</p>
+          <p className="text-[14px] text-muted">No AI answers yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-left text-[13px]">
@@ -203,9 +203,9 @@ export function AiChatsClient() {
                   <th className="py-2 pr-3">Outcome</th>
                   <th className="py-2 pr-3">Model</th>
                   <th className="py-2 pr-3">Job</th>
-                  <th className="py-2 pr-3">Latency</th>
+                  <th className="py-2 pr-3">Speed</th>
                   <th className="py-2 pr-3">Cost</th>
-                  <th className="py-2">Thread</th>
+                  <th className="py-2">Chat</th>
                 </tr>
               </thead>
               <tbody>
@@ -224,7 +224,7 @@ export function AiChatsClient() {
                           onClick={() => openConversation(row.conversationId as string)}
                           className="font-semibold text-ink underline"
                         >
-                          Inspect
+                          Open
                         </button>
                       ) : (
                         <span className="text-muted">—</span>
