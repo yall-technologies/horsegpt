@@ -168,6 +168,9 @@ class Attacks(unittest.TestCase):
         for cid in ("SAAS-014", "SAAS-080", "SAAS-207", "STEP-12", "STEP-13", "STEP-15"):
             self.assertIn(cid, found)
 
+    def test_sample_data_for_click_tests_may_change_with_a_screen(self) -> None:
+        self.assertIsNone(sc.rule_problem({"web/scripts/mock-services.mjs", "web/app/a.tsx"}, REG, set()))
+
     def test_removing_a_test_along_with_other_work(self) -> None:
         gone, work = "web/tests/unit/a.test.mjs", "web/app/a.tsx"
         self.assertIn("own pull request", sc.rule_problem({gone, work}, REG, {gone}))
