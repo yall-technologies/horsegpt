@@ -1,4 +1,4 @@
-What the builder saw for branch claude/unapproved-live-fixes, on code d9f673c. None of it is Verified.
+What the builder saw for branch claude/unapproved-live-fixes, on code 2a880f4. None of it is Verified.
 Lines whose place is the tracker rest on the tracker's own Dec 24 result for that item, read for this change; the item itself was not tested again here.
 SAAS-009: open | where: /corral | saw: on a local copy with made-up data the changed pages started answering in about 0.13 to 0.46 seconds while other checks ran. Signed-in speed on horsegpt.com has no measurement yet. | no worse: the short addresses now cost one redirect and then load the older page. Corral adds one name lookup for the posts on screen
 SAAS-014: open | where: /corral | saw: there is no 4G page speed score for these pages. The build passes and no picture or font is added. | no worse: one banner and one label are removed, and the only file that grows is the Spanish word list

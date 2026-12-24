@@ -19,12 +19,12 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: d9f673cc6fc99c7040f48c8cfc9b2cb74bad0b10
+      ref: 2a880f40c49145c8c565b1b10bf9ab32f8c84f7d
   MA-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'preflight 9 of 9: boundaries, client-doors, manifest-contracts and the 300-line rule pass'
+      ref: 'boundaries: 0 violations; client_door.py: 0 problems; manifest_check.py: 0 problems; line law: 0 files over 300'
   MA-6:
     status: done
     evidence:
@@ -47,12 +47,12 @@ steps:
     status: done
     evidence:
     - kind: screenshot
-      ref: /mnt/project-files/fixes-2026-12-24/ pictures 1 to 6. Phone and laptop, with empty, loading and failed states. No typing box is added; the search box already on AI Chats has no microphone, and SAAS-028 stays open
+      ref: '/mnt/project-files/fixes-2026-12-24/ pictures 1 to 6. Phone and laptop, with a failed load in picture 6. No offline state of their own is added: these screens need a connection, as on main, and that part of this step is still missing. No typing box is added; the search box already on AI Chats has no microphone, and SAAS-028 stays open'
   MA-9:
     status: missing
   MA-12:
     status: missing
-saas_commit: d9f673cc6fc99c7040f48c8cfc9b2cb74bad0b10
+saas_commit: 2a880f40c49145c8c565b1b10bf9ab32f8c84f7d
 saas_people:
   built_by: session_01VXTDZxtuWbfurDkv6QMkuC
 # Any check with no line here still waits for its GitHub job to pass on this code.
