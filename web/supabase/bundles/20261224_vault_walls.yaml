@@ -1,0 +1,10 @@
+# Notebook search stays inside the notebooks a member may use, and a notebook is filed only under the member's own business.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261224_vault_walls
+branch: claude/prove-privacy
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224216000_horsegpt_vault_walls.sql
+    does: Adds one function, replaces two notebook rules and the notebook search function. Changes no saved row.
+    undo: undo/UNDO_20261224216000_horsegpt_vault_walls.sql
+undo_in_order: [20261224216000]

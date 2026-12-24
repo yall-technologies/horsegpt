@@ -14277,6 +14277,18 @@
     ]
    }
   ],
+  "knowledge_tenant_ok": [
+   {
+    "args": [
+     "p_tenant"
+    ],
+    "required": [
+     "p_tenant"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "known_fact_visible": [
    {
     "args": [
