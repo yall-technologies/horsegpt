@@ -1,0 +1,9 @@
+# Yearly prices first, failed payment reminders and one come-back message (SAAS-216). Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_plan_reminders
+branch: claude/fix-plan-reminders
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224189000_horsegpt_plan_reminders.sql
+    does: Adds one on/off switch, three Admin settings, one function and one daily job that sends in-app reminders. Changes no plan, payment or existing function.
+    undo: undo/UNDO_20261224189000_horsegpt_plan_reminders.sql
+undo_in_order: [20261224189000]

@@ -100,5 +100,8 @@ export const SETTINGS = {
   stale_guard_days: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 90 },
   stale_guard_min_lines: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 200 },
   stale_guard_share_percent: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
+  failed_payment_reminders: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 10 },
+  failed_payment_reminder_gap_days: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 30 },
+  win_back_after_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 90 },
   graph_claim_invite_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
 } as const satisfies Record<string, PolicySpec>;

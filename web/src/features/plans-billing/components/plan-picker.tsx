@@ -8,6 +8,7 @@ import {
   checkoutGate, consentText, orderTotalCents, parseSeats, priceFor, MAX_SEATS,
   type CatalogPlan, type Interval, type PlanSlug,
 } from "../domain/plan-catalog";
+import { yearlySavingPercent } from "../domain/yearly-saving";
 import { usd } from "@core/plans/replaces";
 
 export type PaidInfo = {
@@ -27,6 +28,8 @@ type PickerProps = {
   plans: CatalogPlan[]; current: PlanSlug; paid: PaidInfo | null; checkout: "done" | "cancelled" | null;
   // Admin flag pause_paid_signups: no "Continue to payment" button (the database refuses checkout too).
   paused?: boolean;
+  // Admin switch yearly_plan_first: which prices show first to someone who does not pay yet.
+  yearlyFirst?: boolean;
 };
 
 export function PlanPicker(props: PickerProps) {
@@ -35,8 +38,8 @@ export function PlanPicker(props: PickerProps) {
   return <Picker {...props} plans={[first, ...rest]} />;
 }
 
-function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerProps, "plans"> & { plans: [CatalogPlan, ...CatalogPlan[]] }) {
-  const [interval, setPayInterval] = useState<Interval>(paid?.interval ?? "month");
+function Picker({ plans, current, paid, checkout, paused = false, yearlyFirst = false }: Omit<PickerProps, "plans"> & { plans: [CatalogPlan, ...CatalogPlan[]] }) {
+  const [interval, setPayInterval] = useState<Interval>(paid?.interval ?? (yearlyFirst ? "year" : "month"));
   const firstPaid = plans.find((p) => p.recommended && p.slug !== current) ?? plans.find((p) => p.slug !== "free" && p.slug !== current) ?? plans[0];
   const [pick, setPick] = useState<PlanSlug>(paid ? current : firstPaid.slug);
   const [seats, setSeats] = useState("1");
@@ -53,6 +56,7 @@ function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerP
   const price = priceFor(picked, interval);
   const seatCount = picked.slug === "business" ? parseSeats(seats) : 1;
   const terms = consentText(interval);
+  const saving = yearlySavingPercent(plans);
 
   async function goCheckout() {
     setServerErr(null);
@@ -129,17 +133,18 @@ function Picker({ plans, current, paid, checkout, paused = false }: Omit<PickerP
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-[17px] font-bold">How do you want to pay?</legend>
         <div className="grid grid-cols-2 gap-2 sm:max-w-md">
-          {(["month", "year"] as const).map((i) => (
+          {(["year", "month"] as const).map((i) => (
             <label key={i} className={cx(
               "flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-[12px] border-[1.5px] px-3 text-center font-semibold md:min-h-12",
               "has-[input:focus-visible]:outline-[3px] has-[input:focus-visible]:outline-offset-2 has-[input:focus-visible]:outline-teal",
               interval === i ? "border-teal bg-teal text-white" : "border-line bg-card text-ink hover:bg-soft")}>
               <input type="radio" name="interval" value={i} checked={interval === i} onChange={() => { setPayInterval(i); setConsent(false); }} className="sr-only" />
-              {i === "month" ? "Monthly" : "Yearly"}
+              <span>{i === "month" ? "Monthly" : "Yearly"}</span>
+              {i === "year" && saving > 0 && <Badge tone="gold">Save {saving}%</Badge>}
             </label>
           ))}
         </div>
-        <p className="text-[15px] text-muted">Yearly costs the same as 10 months: you pay for 10 and get 12.</p>
+        {saving > 0 && <p className="text-[15px] text-muted">Yearly is one payment for 12 months and saves {saving}% against paying each month.</p>}
       </fieldset>
 
       <fieldset className="grid gap-3">

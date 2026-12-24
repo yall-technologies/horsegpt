@@ -34,9 +34,9 @@ export async function PlansPage({ searchParams }: { searchParams: Promise<{ chec
   return (
     <div className="mx-auto grid max-w-[1032px] gap-10">
       <div className="grid gap-2">
-        <PageHeader title="Plans" sub={<>You&rsquo;re on {name}. Everything in HorseGPT is free; plans only add more AI. Pick monthly or yearly, then a plan. <Link href="/legal/billing">Billing terms</Link></>} />
+        <PageHeader title="Plans" sub={<>You&rsquo;re on {name}. Everything in HorseGPT is free; plans only add more AI. Pick yearly or monthly, then a plan. <Link href="/legal/billing">Billing terms</Link></>} />
         {me?.isAdmin && <p role="note" data-testid="admin-no-limit" className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2 text-[15px]">Admin: no limit. Admin accounts skip the daily question limit so you can test. Regular members on Free get 3 a day.</p>}
-        <PlanPicker plans={plans} current={current} paid={paid} checkout={checkout} paused={sw.pausePaidSignups} />
+        <PlanPicker plans={plans} current={current} paid={paid} checkout={checkout} paused={sw.pausePaidSignups} yearlyFirst={sw.yearlyPlanFirst} />
         <p className="mt-2 text-[15px] text-muted">Your own horses, records and files stay yours to open and download on every plan, including Free.</p>
         <p className="text-[15px] text-muted">All apps and records stay free forever. Paid tiers only unlock Proactive AI and storage quotas from the plan table.</p>
         <p className="text-[15px]">Running an association, show or breed registry? <Link href="/business" className="underline">HorseGPT for your business</Link></p>

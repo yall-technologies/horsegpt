@@ -13,6 +13,7 @@ export { PLAN_KEYS, type MyPlan, type PlanKey } from "./domain/my-plan";
 export { RENEWAL_TERMS_VERSION } from "./config/renewal-terms";
 export { startCheckout } from "./services/start-checkout";
 export { openBillingPortal } from "./services/open-billing-portal";
+export { PaymentNotice } from "./components/payment-notice";
 export { PlanPicker, type PaidInfo } from "./components/plan-picker";
 export { ReplacesSection } from "./components/replaces-section";
 export { FreeForEveryone } from "./components/free-for-everyone";

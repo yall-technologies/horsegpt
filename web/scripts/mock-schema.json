@@ -19827,6 +19827,14 @@
     "type": "integer"
    }
   ],
+  "run_plan_reminders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "safe_name": [
    {
     "args": [

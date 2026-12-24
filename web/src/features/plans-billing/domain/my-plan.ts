@@ -11,4 +11,6 @@ export type MyPlan = {
   plan_slug: string | null; plan_name: string | null; source: string | null; status: string | null; billing_interval: string | null;
   seats: number | null;
   daily_cap: number | null; questions_left_today: number | null; current_period_end: string | null; cancel_at_period_end: boolean | null;
+  /** Set while a failed payment is open: the plan keeps working until then. */
+  grace_until: string | null;
 };

@@ -28,11 +28,13 @@ test("free member: monthly/yearly, every tier, the renewal box gates checkout", 
   await page.goto("/plans");
   await expect(page.getByRole("heading", { level: 1, name: "Plans" })).toBeVisible();
   for (const name of ["Free", "Starter", "Plus", "Pro", "Max", "Business"]) await expect(page.locator(`label[data-plan]`, { hasText: name }).first()).toBeVisible();
+  await page.getByText("Monthly", { exact: true }).click(); // the Admin switch yearly_plan_first decides which shows first
   await expect(page.locator('label[data-plan="plus"]')).toContainText("$20");
   await expect(page.locator('label[data-plan="free"]')).toContainText("3 AI questions a day");
   await checkA11y(page, "plans");
 
   await page.getByText("Yearly", { exact: true }).click();
+  await expect(page.getByText("Save 17%")).toBeVisible();
   await expect(page.locator('label[data-plan="plus"]')).toContainText("$200");
   await expect(page.locator('label[data-plan="business"]')).toContainText("$250");
 
@@ -64,6 +66,7 @@ test("free member: monthly/yearly, every tier, the renewal box gates checkout", 
 test("business: seat count, per-seat total, and server errors are shown", async ({ page, baseURL }) => {
   await signIn(page, baseURL!);
   await page.goto("/plans");
+  await page.getByText("Monthly", { exact: true }).click();
   await page.locator('label[data-plan="business"]').click();
   const seats = page.getByLabel("Number of seats");
   await seats.fill("0");
