@@ -3,6 +3,8 @@ import { adminOverview, requireAdmin } from "../server/admin";
 import { aiUsage } from "../server/admin-quality";
 import { PageHeader } from "@core/ui";
 import { Section, StatTile, day, usd } from "./bits";
+import { OpenAlerts } from "./open-alerts";
+import { TextHealth } from "./text-health";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -18,6 +20,7 @@ export async function AdminHome() {
   return (
     <>
       <PageHeader title="Overview" sub="What needs you today, from the live data. Nothing here is estimated." />
+      <OpenAlerts />
       <Section id="needs" title="Needs a decision">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatTile label="Open reports" n={o.openReports.n} state={o.openReports.state} href="/admin/reports" linkLabel="Open the report queue" />
@@ -35,6 +38,7 @@ export async function AdminHome() {
           <StatTile label="Invites still waiting" n={o.invitesOpen.n} state={o.invitesOpen.state} sub="Not used, not expired, not turned off." />
         </div>
       </Section>
+      <TextHealth />
       <Section id="quality" title="Answers">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatTile label="Last answer test" state={o.lastRun.state}

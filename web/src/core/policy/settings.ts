@@ -19,6 +19,9 @@ export const SETTINGS = {
   learn_affiliate_tier_bps: { table: S, kind: "json", owner: "legacy:learn" },
   learn_earnings_hold_days: { table: S, kind: "integer", owner: "legacy:learn", min: 0, max: 365 },
   learn_platform_fee_bps: { table: S, kind: "integer", owner: "legacy:learn", min: 0, max: 10_000 },
+  text_fail_alert_percent: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 100 },
+  text_fail_min_count: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 100_000 },
+  text_fail_window_hours: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 720 },
   chat_per_minute_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 1000 },
   chat_daily_safety_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   // Chat and web-search dials (change file 20261219042200; Kinnon confirmed Dec 19).

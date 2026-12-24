@@ -7601,6 +7601,14 @@
     ]
    }
   ],
+  "admin_text_health": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "admin_update_plan": [
    {
     "args": [
@@ -21898,6 +21906,21 @@
     ]
    }
   ],
+  "svc_text_outcome": [
+   {
+    "args": [
+     "p_ref",
+     "p_outcome",
+     "p_error"
+    ],
+    "required": [
+     "p_ref",
+     "p_outcome"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "sync_audience": [
    {
     "args": [],
@@ -22173,6 +22196,20 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "text_counts": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "delivered",
+     "failed",
+     "sending",
+     "over_limit"
+    ]
    }
   ],
   "tie_add": [
