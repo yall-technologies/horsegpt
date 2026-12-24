@@ -42,8 +42,9 @@ def fetch(url: str) -> dict:
     head = {"Accept": "application/vnd.github+json", "User-Agent": "horsegpt-saas-checks"}
     if token := os.environ.get("GITHUB_TOKEN"):
         head["Authorization"] = f"Bearer {token}"
+    req = urllib.request.Request(url, headers=head)
     https_only = urllib.request.build_opener(urllib.request.HTTPSHandler)  # no file: or other schemes
-    with https_only.open(urllib.request.Request(url, headers=head), timeout=TIMEOUT_SEC) as resp:
+    with https_only.open(req, timeout=TIMEOUT_SEC) as resp:
         return json.load(resp)
 
 
