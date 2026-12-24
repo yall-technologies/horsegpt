@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { test, expect, checkA11y } from "./flows/member";
 import { sql } from "./helpers";
 
-// Flow: a post that can't be saved says why and keeps what was typed; taking the bad tag off then posts it.
+// Flow: a post that can't be saved says why and keeps what was typed; lost signal does the same. Then it posts once.
 test("a post that didn't save keeps the words, then posts", async ({ page }) => {
   const body = `Sample post ${randomUUID()}`;
   await page.goto("/corral/new");
@@ -20,6 +20,11 @@ test("a post that didn't save keeps the words, then posts", async ({ page }) => 
     expect(await page.evaluate(() => document.documentElement.scrollWidth - window.screen.width)).toBeLessThanOrEqual(0);
     await checkA11y(page, "new corral post, not saved");
     await page.evaluate(() => document.querySelector("input[name=tagged_entity_uuids]")?.remove());
+    await page.context().setOffline(true);
+    await page.getByRole("button", { name: "Share", exact: true }).click();
+    await expect(page.getByText("No signal. Your post wasn't shared.")).toBeVisible();
+    await expect(page.getByLabel("Post", { exact: true })).toHaveValue(body);
+    await page.context().setOffline(false);
     await page.getByRole("button", { name: "Share", exact: true }).click();
     await expect(page).toHaveURL(/\/corral$/);
     expect(await sql("select 1 from horsegpt.corral_posts where body = $1", [body])).toHaveLength(1);
