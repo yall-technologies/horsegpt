@@ -1,0 +1,135 @@
+What was looked at for the answer test's sign-in repair, on code 47a75a84. Written by the builder, except STEP-13, which is in the inspector's words.
+Lines whose place is the tracker rest on the tracker's own result for that item, read on 2026-12-24; those items were not tested again for this change.
+SAAS-009: open | where: tracker:SaaS Dept Audit | saw: signed-out pages answered in 0.15 to 0.9 seconds on 2026-12-24; signed-in speed has no measurement yet | no worse: the change is one test script that runs on GitHub; it sends the same number of questions, seven seconds apart, as it did before
+SAAS-014: open | where: tracker:SaaS Dept Audit | saw: on a test copy over slow 4G, 187 of 420 screens show their biggest text after 2.5 seconds; the live site has no scores yet | no worse: no page, picture, font or package is part of this change
+SAAS-017: open | where: tracker:SaaS Dept Audit | saw: the Apple and Android link files on horsegpt.com are empty | no worse: the link files and the app link settings are the same as on main
+SAAS-019: open | where: tracker:SaaS Dept Audit | saw: 116 loading screens and 14 error screens for 438 pages; undo is named in 19 files | no worse: no screen, message or delete button is edited
+SAAS-020: open | where: tracker:SaaS Dept Audit | saw: installing from the browser is set up; there is no store package | no worse: the install file and the service worker are the same as on main
+SAAS-025: open | where: tracker:SaaS Dept Audit | saw: 13 AI tools are registered live, and the goal is every member action | no worse: the AI's tools and actions stay as they are; only the test that asks it questions signs in another way
+SAAS-028: open | where: tracker:SaaS Dept Audit | saw: this needs a real phone in a loud barn, and that test is still to come | no worse: the voice buttons and their code stay as they are
+SAAS-031: open | where: tracker:SaaS Dept Audit | saw: results and payouts are loaded by the hundred thousand; the match to the source lists is still open | no worse: no loader and no data file is part of this change; the test reads its questions as before
+SAAS-035: open | where: tracker:SaaS Dept Audit | saw: the results database has its own change list, and no GitHub job compares it yet | no worse: the results database gets no change file here and is only read
+SAAS-038: open | where: tracker:SaaS Dept Audit | saw: the rule-book watcher is in the code, with no run on record | no worse: no scheduled job or collector is edited
+SAAS-039: open | where: tracker:SaaS Dept Audit | saw: no weekly numbers email exists and the evening report has no rows | no worse: the evening report and its schedule stay as they are
+SAAS-040: open | where: tracker:SaaS Dept Audit | saw: the restore on 2026-12-23 covered the app database, and the results database has no restore on record | no worse: no backup job is edited and nothing is written to the results database
+SAAS-041: open | where: tracker:SaaS Dept Audit | saw: the code keeps plans on Stripe and sales on the ledger; the live Stripe settings need the owner | no worse: no plan, price or payment call is edited
+SAAS-047: open | where: tracker:SaaS Dept Audit | saw: there is no screen or message for this yet, as the tracker row says | no worse: the payout code is the same as on main
+SAAS-049: open | where: tracker:SaaS Dept Audit | saw: the tracker row lists the missing step of this flow and it is still open | no worse: no order or sale step is edited, and the test settles nothing
+SAAS-051: open | where: tracker:SaaS Dept Audit | saw: the W-9 screens are in the code, and no W-9 is linked to two payers live | no worse: no W-9 screen or tax record is part of this change
+SAAS-053: open | where: tracker:SaaS Dept Audit | saw: row 9 of the attorney list is blank, so the ruling is still owed | no worse: no 1099 rule or date changes here
+SAAS-054: open | where: tracker:SaaS Dept Audit | saw: a yearly farm tax summary exists; it leaves the set-off of costs against earnings to the member | no worse: the farm tax summary keeps its sums
+SAAS-055: open | where: tracker:SaaS Dept Audit | saw: there is no sales tax code in the app yet | no worse: no price or checkout code is edited
+SAAS-056: open | where: tracker:SaaS Dept Audit | saw: no rule was found that sends a young rider's payout to the parent; it is still to be built | no worse: no payout rule for a minor is edited
+SAAS-057: open | where: tracker:SaaS Dept Audit | saw: company books sit outside this repository, so the tracker row waits on the owner | no worse: no company or fleet setting is edited
+SAAS-058: open | where: tracker:SaaS Dept Audit | saw: the app holds no cost-per-member figure | no worse: the test asks the same questions as before, and each AI call still writes its usage row
+SAAS-059: open | where: tracker:SaaS Dept Audit | saw: the tracker names the Ops Binder as the home of this policy | no worse: no wallet balance or reserve setting is part of this change
+SAAS-060: open | where: tracker:SaaS Dept Audit | saw: the audit log refuses edits; a 7-year keeping rule and a tax export are still to be built | no worse: no log entry is removed and no audit rule is edited
+SAAS-062: open | where: tracker:SaaS Dept Audit | saw: one sign-in cookie covers the horsegpt.com addresses; one ID across apps is a plan | no worse: sign-in uses the same cookie and the same accounts
+SAAS-063: open | where: tracker:SaaS Dept Audit | saw: 1 of 15 accounts has a phone number, and a real text code is still to be proven | no worse: the text sender and the code step stay as they are; the test uses an email and a password
+SAAS-065: open | where: tracker:SaaS Dept Audit | saw: the tracker row waits on the owner for the outside accounts | no worse: no admin sign-in rule is edited; the AI tools page sits behind the same admin check
+SAAS-066: open | where: tracker:SaaS Dept Audit | saw: an outside test is still to be booked, as the tracker row says | no worse: no privacy rule is edited; the test account sees only what the site already lets it see
+SAAS-070: open | where: tracker:SaaS Dept Audit | saw: the tracker names the Ops Binder as the home of this runbook | no worse: no key or password is written in the file. The five values come from GitHub's settings, and the script prints none of them
+SAAS-071: open | where: tracker:SaaS Dept Audit | saw: rows 2 and 6 of the attorney list are blank | no worse: no text message or screen wording is edited
+SAAS-072: open | where: tracker:SaaS Dept Audit | saw: rows 3, 4 and 5 of the attorney list are blank | no worse: no contact list or export changes
+SAAS-073: open | where: tracker:SaaS Dept Audit | saw: row 7 of the attorney list is blank | no worse: no training switch and no export for training changes
+SAAS-074: open | where: tracker:SaaS Dept Audit | saw: row 8 of the attorney list is blank | no worse: no earnings claim and no affiliate wording is edited
+SAAS-075: open | where: tracker:SaaS Dept Audit | saw: row 10 of the attorney list is blank | no worse: the terms and privacy pages keep their text
+SAAS-076: open | where: tracker:SaaS Dept Audit | saw: row 11 of the attorney list is blank | no worse: no auction or bidding screen is edited
+SAAS-077: open | where: tracker:SaaS Dept Audit | saw: row 13 of the attorney list is blank | no worse: no post, author or tag code is edited
+SAAS-078: open | where: tracker:SaaS Dept Audit | saw: no signed memo is on file yet | no worse: no wallet or transfer code is part of this change
+SAAS-080: open | where: tracker:SaaS Dept Audit | saw: filings sit outside this repository and wait on the owner | no worse: no brand name is added
+SAAS-081: open | where: tracker:SaaS Dept Audit | saw: the tracker row waits on the owner for the monitoring account | no worse: the health address and the key check are the same files as before
+SAAS-082: open | where: tracker:SaaS Dept Audit | saw: error tracking code is in the app; a test alert is still owed | no worse: the error reporting code is the same as on main
+SAAS-083: open | where: tracker:SaaS Dept Audit | saw: the tracker row holds the backup result of 2026-12-24 and it is still open | no worse: no table or column is added, so the nightly backup takes the same things
+SAAS-084: open | where: tracker:SaaS Dept Audit | saw: the phone and laptop jobs took 13 and 19 minutes on the last main run the tracker lists; the goal is under 5 | no worse: no test job is added; this script runs in its own weekly job
+SAAS-085: open | where: tracker:SaaS Dept Audit | saw: no show-day load test is on record | no worse: no entry, draw or results screen for a show is edited
+SAAS-086: open | where: tracker:SaaS Dept Audit | saw: spending alerts sit in the owner's accounts | no worse: no paid service is added. The weekly run asks the same 100 questions of the AI accounts already in use
+SAAS-087: open | where: tracker:SaaS Dept Audit | saw: secure links are forced on; the content security header is still to be added, and the Cloudflare settings can't be seen from here | no worse: no site header or site setting is edited
+SAAS-089: open | where: tracker:SaaS Dept Audit | saw: 12 timed jobs are on; a warning for a stopped one is still to be built | no worse: no timed job is added or edited
+SAAS-090: open | where: tracker:SaaS Dept Audit | saw: the settings example file is missing about 45 settings that the code uses | no worse: the script reads the same five settings as before, and no new one
+SAAS-096: open | where: tracker:SaaS Dept Audit | saw: real phones are still needed for this item | no worse: no screen is edited, so nothing can overlap that didn't before
+SAAS-097: open | where: tracker:SaaS Dept Audit | saw: the tracker row counts the sample rows still in the live app | no worse: no sample record is added to the app or to the live database
+SAAS-098: open | where: tracker:SaaS Dept Audit | saw: the GitHub tests use Chrome; Safari, Firefox and real phones are still to be added | no worse: nothing a browser loads is edited
+SAAS-099: open | where: web/src/core/config/moved-screens.ts | saw: 30 copied addresses now open the first screen, 4 copies are on another branch, and the extra arena page is still there | no worse: no page or address is added or moved
+SAAS-100: open | where: tracker:SaaS Dept Audit | saw: no job opens the live site after a release yet | no worse: the release steps are the same
+SAAS-102: open | where: tracker:SaaS Dept Audit | saw: the shared look is live, and a screen-by-screen pass is still owed | no worse: no button, box or error style is edited
+SAAS-103: open | where: /sign-in | saw: a timed sign-up on a real phone is still owed | no worse: the sign-in and sign-up steps for members stay the same; only the test's own sign-in is repaired
+SAAS-106: open | where: tracker:SaaS Dept Audit | saw: the competitor gaps (X-ray files, drug loading, vet sync, hay and feed) are logged; none of them is built | no worse: no gap is closed or taken off the list by this change
+SAAS-107: open | where: tracker:SaaS Dept Audit | saw: the feedback button is in the app, and 6 older comments are still open | no worse: the feedback code is the same as on main
+SAAS-108: open | where: tracker:SaaS Dept Audit | saw: the repository holds 0 .md files; the count of screens with no plan row is still owed | no worse: no screen and no .md file is added
+SAAS-109: open | where: tracker:SaaS Dept Audit | saw: no second brand has run on the app yet | no worse: no brand name or wording is added to the code
+SAAS-110: open | where: tracker:SaaS Dept Audit | saw: this waits on Kinnon's own walk through the app on a phone | no worse: the walk through the app has the same screens
+SAAS-115: open | where: /feed | saw: the feed people now reach holds 8 posts live, none newer than 2026-12-18, so a new member finds little there | no worse: the feed and its first post are the same as on main
+SAAS-118: open | where: tracker:SaaS Dept Audit | saw: nothing measures who comes back after 1, 7 or 30 days yet | no worse: no visit tracking is removed
+SAAS-119: open | where: tracker:SaaS Dept Audit | saw: the wallet says Yalls Cash; a read of every screen is still owed | no worse: no brand wording is edited
+SAAS-120: open | where: tracker:SaaS Dept Audit | saw: the store listing and the waitlist page are still to be made | no worse: the front page and the waitlist are the same
+SAAS-127: open | where: tracker:SaaS Dept Audit | saw: people can report an ad; the rest of this item is in the tracker row | no worse: no report button is taken away and no listing rule is edited; the AI keeps the listing tools it had
+SAAS-129: open | where: tracker:SaaS Dept Audit | saw: row 12 of the attorney list is blank | no worse: no sponsor spot or video share rule is edited
+SAAS-130: open | where: tracker:SaaS Dept Audit | saw: this is an idea that waits on a lawyer's answer | no worse: no commission or subscription code is part of this change
+SAAS-137: open | where: tracker:SaaS Dept Audit | saw: the help page opens; the help articles are still to be written | no worse: no help page or help link is edited
+SAAS-138: open | where: tracker:SaaS Dept Audit | saw: the status page is still to be set up | no worse: the status address behaves as it does on main
+SAAS-140: open | where: tracker:SaaS Dept Audit | saw: a draft process exists and waits on a lawyer | no worse: no record hold or request process is edited
+SAAS-141: open | where: tracker:Handoffs | saw: one tracker is in use and this work has its rows there; proof of the weekly sync is still owed | no worse: no second list is started; this work has its row in the same tracker
+SAAS-142: open | where: tracker:SaaS Dept Audit | saw: 5 files were moved in Drive, and the full sweep is still owed | no worse: no Drive file is added
+SAAS-143: open | where: tracker:Decision log | saw: the logs are in use; Kinnon's corrections still sit in more than one place | no worse: this work adds no second home for decisions; Kinnon's yes is named in the Handoffs row
+SAAS-144: open | where: tracker:SaaS Dept Audit | saw: the tracker names the Ops Binder as the home of this list | no worse: no subscription or trial is started
+SAAS-149: open | where: tracker:SaaS Dept Audit | saw: the six ranch apps looked at hold 0 live rows, and most are one short form | no worse: no ranch screen is edited; the AI tools for the ranch keep their lookups
+SAAS-150: open | where: tracker:SaaS Dept Audit | saw: this is a direction, with nothing live to test yet | no worse: no Yalls page or name is edited
+SAAS-159: open | where: tracker:SaaS Dept Audit | saw: there are 0 payments so far, and the database rule for the order of payment steps is still to be built | no worse: no order state or order rule is edited
+SAAS-160: open | where: tracker:SaaS Dept Audit | saw: repeat keys are used at checkout; the timeout case is still owed a trial | no worse: the checkout call is the same as on main
+SAAS-161: open | where: tracker:SaaS Dept Audit | saw: the tracker names the Ops Binder as the home of this table | no worse: no money record changes its home
+SAAS-163: open | where: tracker:SaaS Dept Audit | saw: an outline exists and waits on a lawyer and a bank partner | no worse: nothing about a bank partner is edited
+SAAS-164: open | where: tracker:SaaS Dept Audit | saw: the tracker row waits on the owner's Stripe sign-in | no worse: no Stripe setting or key check is edited
+SAAS-165: open | where: tracker:SaaS Dept Audit | saw: a live board for these numbers is in waiting package 047 | no worse: the usage row for each AI call is kept, and no measuring code is removed
+SAAS-166: open | where: tracker:SaaS Dept Audit | saw: targets are written; an alert that fires is still to be shown | no worse: no target or alert is edited
+SAAS-168: open | where: tracker:SaaS Dept Audit | saw: no drill is on record; its script is in waiting package 047 | no worse: which AI account answers first is decided by the same code as before
+SAAS-169: open | where: tracker:SaaS Dept Audit | saw: request IDs are still to be added to the logs | no worse: no log line is removed and none of the new code writes a question or an answer to the server log
+SAAS-170: open | where: tracker:SaaS Dept Audit | saw: the app database came back in 3m47s on 2026-12-23; written target times are still owed | no worse: no database change file is part of this, so a restore does the same steps
+SAAS-171: open | where: tracker:SaaS Dept Audit | saw: the tracker row holds the count of build steps still to be fixed to one version | no worse: no build step and no package is added
+SAAS-172: open | where: tracker:SaaS Dept Audit | saw: the local copy used for this change holds made-up people only; the previews still need a pass | no worse: the local try used a made-up account and a made-up question
+SAAS-174: open | where: tracker:SaaS Dept Audit | saw: the review waits on a lawyer | no worse: no score about a person is added; the test scores answers, by the same two rules as before
+SAAS-175: open | where: tracker:SaaS Dept Audit | saw: the legal page names outside companies; the full list waits on a lawyer | no worse: no new outside company is used; the script talks to our own site and our own database, as it did
+SAAS-176: open | where: tracker:SaaS Dept Audit | saw: there is no barn sensor code yet | no worse: no barn alert or camera code is edited
+SAAS-177: open | where: tracker:SaaS Dept Audit | saw: 0 barn cameras exist live, so there is no device to try this on | no worse: no camera key or device sign-in is edited
+SAAS-178: open | where: tracker:SaaS Dept Audit | saw: there is no sensor battery alert in the app yet | no worse: no barn alert is taken away
+SAAS-179: open | where: tracker:SaaS Dept Audit | saw: two people editing the same horse with no signal gets no warning yet; the fix waits in package 058 | no worse: no barn, care or post form is edited
+SAAS-180: open | where: tracker:SaaS Dept Audit | saw: resuming a video upload is still to be built | no worse: the upload code is the same
+SAAS-182: open | where: tracker:SaaS Dept Audit | saw: the stop switch is in waiting package 041 | no worse: no partner key or tool switch is edited
+SAAS-183: open | where: tracker:SaaS Dept Audit | saw: a signed checklist and a store package are still owed | no worse: no age step or link file is edited
+SAAS-184: open | where: tracker:SaaS Dept Audit | saw: the partner address has a daily cap; a limit per minute and a retry time are still to be built | no worse: the partner address keeps its own daily cap and its own count, and neither is edited here
+SAAS-186: open | where: tracker:SaaS Dept Audit | saw: held payments for horse sales are still to be built | no worse: no horse sale or stud fee step is edited
+SAAS-187: open | where: tracker:SaaS Dept Audit | saw: the evidence pack is still to be built | no worse: no consent, delivery or entry record is removed
+SAAS-188: open | where: tracker:SaaS Dept Audit | saw: the identity check for sellers of high-priced listings is still to be built | no worse: no seller or listing rule is edited
+SAAS-189: open | where: tracker:SaaS Dept Audit | saw: 12 draws of one class at once on a copy gave no repeated spots, but 10 failed with a lock error and late entries got no spot | no worse: the draw and entry code is the same
+SAAS-190: open | where: tracker:SaaS Dept Audit | saw: a watch on text delivery is still to be built | no worse: no text is sent by this change
+SAAS-191: open | where: tracker:SaaS Dept Audit | saw: 11 app tables carry a source type and every WPRA row has a source link | no worse: no source label is edited, and answers keep the links to where a fact came from
+SAAS-192: open | where: tracker:SaaS Dept Audit | saw: the list of outside sources has 0 rows, and an off switch for each source is still to be built | no worse: no outside data source is added or switched
+SAAS-193: open | where: tracker:SaaS Dept Audit | saw: a compare of horses across registries is still to be built | no worse: no horse record is made, joined or renamed by this change
+SAAS-194: open | where: tracker:SaaS Dept Audit | saw: 0 of 15 members opted out, and there is no training export to compare with | no worse: the opt-out choice and its page are the same
+SAAS-196: open | where: tracker:SaaS Dept Audit | saw: empty searches are still to be logged | no worse: the search page and its queries are the same
+SAAS-197: open | where: tracker:SaaS Dept Audit | saw: error spikes are still to be turned into tasks | no worse: no alert route is edited
+SAAS-198: open | where: tracker:SaaS Dept Audit | saw: live updates after a lost signal are still to be built | no worse: no live screen is edited
+SAAS-199: open | where: .github/workflows/gate.yml | saw: the test jobs run on GitHub's machines, and the database and backup jobs run on our own server | no worse: no job is added or moved
+SAAS-200: open | where: tracker:SaaS Dept Audit | saw: the weekly AI test waits on its settings, as the tracker row says | no worse: no test question is removed or eased and the scoring is the same. The script can now sign in, and it stops with the reason when the site turns a question away, where it used to score every question as wrong. It still can't tell a right answer from a wrong one on most questions
+SAAS-202: open | where: web/next.config.ts | saw: the camera is still switched off in the site header; its change needs a pull request of its own | no worse: the top bar and the header are the same as on main
+SAAS-207: open | where: tracker:SaaS Dept Audit | saw: Kinnon rejected the first version of the new look, and the next one is in open work | no worse: no font, icon, color or word on a screen is edited
+SAAS-208: open | where: /feed/new | saw: the feed form has a file picker; the item as a whole is still unfinished in the tracker | no worse: the feed form is the same as on main
+SAAS-209: open | where: tracker:SaaS Dept Audit | saw: photo matching and the hauler license check are still to be built | no worse: no listing check is removed
+SAAS-210: open | where: tracker:SaaS Dept Audit | saw: a step where the buyer releases the money is still to be built | no worse: nothing that settles a sale is edited
+SAAS-211: open | where: tracker:SaaS Dept Audit | saw: a card hold before bidding is still to be built | no worse: no bid or auction timer is edited
+SAAS-212: open | where: tracker:SaaS Dept Audit | saw: the app has no Apple purchase path yet | no worse: no digital item is put on sale
+SAAS-213: open | where: tracker:SaaS Dept Audit | saw: the tables for phone notices and Face ID keys are still empty or missing | no worse: no phone notice or passkey code is edited
+SAAS-214: open | where: tracker:SaaS Dept Audit | saw: two people logging the same horse with no signal is still to be handled, as the tracker row says | no worse: medicine records are saved by the same form as before
+SAAS-215: open | where: tracker:SaaS Dept Audit | saw: robots.txt keeps search engines out of the whole site, and the sitemap leads to the sign-in page | no worse: no public page is added or edited
+SAAS-216: open | where: tracker:SaaS Dept Audit | saw: horse search looks at barn names; forgiving a typo in the search screens is still to be built | no worse: the search screens and the plan picker are the same
+STEP-01: holds | where: tracker:Kinnon corrections | saw: read before the work: Kinnon's messages up to 2026-12-24 10:08 UTC, the decision log, and the newest handoffs rows.
+STEP-02: holds | where: https://github.com/yall-technologies/horsegpt/pulls | saw: main is dcb9b31d, with pull request 85 in it, and is merged in here. The newest live database entry is 20261223084000. Pull requests 84, 90 and 92 are open.
+STEP-03: holds | where: https://github.com/yall-technologies/horsegpt/pull/91 | saw: said back to Kinnon on the card: one test file is repaired, the app and the database stay the same, and it merges only if every check passes.
+STEP-04: holds | where: tracker:Handoffs | saw: the 05:41 and 06:16 UTC rows of 2026-12-24 name this thread as the holder of web/scripts/answer-test.mjs. No other open pull request edits that file.
+STEP-05: holds | where: tracker:Handoffs | saw: the row for this change compares it with how Playwright and Supabase's own server library keep a sign-in: the test holds the same cookie a browser would, in memory only. Every one of the 216 checks has an answer in this record.
+STEP-06: holds | where: https://github.com/yall-technologies/horsegpt/pull/91 | saw: Kinnon was told the test can't sign in and why it matters, and said yes at 10:08 UTC on 2026-12-24 to this change, its inspector, and merging it if everything passes.
+STEP-08: holds | where: tracker:Handoffs | saw: the rows of 2026-12-24 list each saved step of this repair, with what was open after each.
+STEP-10: holds | where: tracker:Handoffs | saw: no check was red twice for a reason inside this change; the roadmap order is waited for, and no check was edited to pass.
+STEP-12: holds | where: web/scripts/answer-test.mjs | saw: no screen is part of this change, so there is no picture to take. The phone and laptop click-through jobs ran on this code and are green.
+STEP-13: holds | where: https://github.com/yall-technologies/horsegpt/pull/91 | saw: an inspector who built none of it ran it against the app on a copy with a test AI, with the sign-in split over two cookies and refreshed mid-run, and against 13 stand-in replies and a dead address. Refusals, redirects, a used-up limit and a paused AI stopped the run with a reason and closed it, crashes were scored as wrong answers, plain http was refused, and no password, cookie or key was printed.
+STEP-15: holds | where: https://github.com/yall-technologies/horsegpt/pull/91 | saw: the card and the message beside it named the change (one test file), the undo (one step) and the gap (the live site had yet to see it). Kinnon tapped yes, merge it if everything passes, at 10:08 UTC on 2026-12-24.
