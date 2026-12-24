@@ -1,6 +1,7 @@
 import Link from "next/link";
-import { resultsFor, placeLabel, type Kind } from "@/lib/data/results-read";
-import { sumMoney, type ResultRef } from "@/lib/entity-core";
+import { placeLabel, type Kind } from "@/lib/data/results-read";
+import { allResultsFor } from "@/lib/data/event-pages";
+import { listedUnder, sumMoney, type ResultRef } from "@/lib/entity-core";
 import { ErrorState } from "@core/ui/error-state";
 import { SRC_LABEL, count, day, eventHref, historyHref, timeOrScore, usd } from "@/components/results/format";
 import { Figure, Note } from "./bits";
@@ -9,22 +10,23 @@ const SHOW = 8;
 
 // Published results for each source we hold under one horse or person, read with the existing results lookup.
 // Each source is its own block with its own totals: money is never added across sources (a run can be listed twice).
-export async function ResultsBlock({ kind, refs }: { kind: Kind; refs: ResultRef[] }) {
+export async function ResultsBlock({ kind, refs, names = [] }: { kind: Kind; refs: ResultRef[]; names?: string[] }) {
   if (!refs.length) return <Note>No published results are linked to this {kind === "horse" ? "horse" : "person"} yet.</Note>;
-  const got = await Promise.all(refs.map(async (r) => ({ r, res: await resultsFor(kind, r.src, r.ref, 300) })));
+  const got = await Promise.all(refs.map(async (r) => ({ r, res: await allResultsFor(kind, r.src, r.ref) })));
   return (
     <div className="grid gap-4">
       {got.map(({ r, res }) => {
         const href = historyHref(kind, r.src, r.ref);
+        const under = listedUnder(r, refs, names);
         if (!res.ok) return <ErrorState key={`${r.src}-${r.ref}`} title={res.offline ? "Published results aren't connected yet" : "These results didn't load"} body={res.error} />;
         const lines = res.data;
-        if (!lines.length) return <Note key={`${r.src}-${r.ref}`}>{SRC_LABEL[r.src]}: nothing under this name from this source.</Note>;
+        if (!lines.length) return <Note key={`${r.src}-${r.ref}`}><span>{SRC_LABEL[r.src]}</span>{under ? ` · ${under}` : ""}: <span>nothing under this name from this source.</span></Note>;
         const money = sumMoney(lines);
         return (
           <div key={`${r.src}-${r.ref}`} className="grid gap-2">
-            <h3 className="text-[17px]">{SRC_LABEL[r.src] ?? r.src}</h3>
+            <h3 className="text-[17px] long-text"><span>{SRC_LABEL[r.src] ?? r.src}</span>{under && <span className="font-normal text-muted"> · {under}</span>}</h3>
             <div className="grid grid-cols-2 gap-3">
-              <Figure label="Results" value={count(lines.length)} note={lines.length >= 300 ? "Latest 300 counted" : undefined} />
+              <Figure label="Results" value={count(lines.length)} />
               <Figure label="Money counted" value={money != null ? usd(money) : "None listed"} />
             </div>
             <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">

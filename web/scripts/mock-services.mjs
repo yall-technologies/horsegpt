@@ -74,14 +74,17 @@ const FLYER = {
 
 // Results lookups (Wave 3): canned answers in the same shape as the real functions.
 const RR = JSON.parse(readFileSync(new URL("../tests/fixtures/results-read.json", import.meta.url), "utf8"));
+const NAMES = JSON.parse(readFileSync(new URL("../tests/fixtures/name-pages.json", import.meta.url), "utf8"));
 function resultsRead(fn, b) {
   const has = (v, re) => re.test(String(v ?? ""));
   switch (fn) {
     case "horsegpt_results_find": return has(b.p_q, /^.{0,1}$/) ? [] : RR.find.filter((h) => h.name.toLowerCase().startsWith(String(b.p_q).toLowerCase().trim()));
-    case "horsegpt_results_for": return b.p_src === "prca" ? RR.rider_prca : b.p_src === "barrel" ? RR.horse_barrel : [];
+    case "horsegpt_results_for": return b.p_offset ? [] : b.p_src === "prca" ? RR.rider_prca : b.p_src === "barrel" ? RR.horse_barrel : [];
     case "horsegpt_events_find": return RR.events.filter((e) => (!b.p_q || e.name.toLowerCase().includes(String(b.p_q).toLowerCase()))
       && (!b.p_discipline || (b.p_discipline === "reining" ? e.src === "equine" : b.p_discipline === "barrel_racing" ? e.src !== "equine" : false)));
     case "horsegpt_event_get": return RR.events.filter((e) => e.src === b.p_src && e.ref === b.p_ref).map((e) => ({ ...e, venue: null }));
+    case "horsegpt_event_details": return b.p_src === "barrel" && b.p_ref === "962" ? NAMES.event_details : [];
+    case "horsegpt_events_at": return NAMES.events_at.filter((e) => [e.producer, e.venue, `${e.city}, ${e.state}`].includes(b.p_name));
     case "horsegpt_event_results": return b.p_src === "barrel" && b.p_ref === "962" ? RR.placings_barrel : [];
     case "horsegpt_standings_boards": return RR.boards;
     case "horsegpt_standings": return b.p_board === "barrel_horses" ? RR.standings : [];
