@@ -1,6 +1,7 @@
 -- Undo of 20261224_names_16_same_horse.sql: the split and the Admin list get back the text they had, and the open questions go.
 -- Stops if a rider has answered, or anyone has decided one of these pairs, so nobody's answer is lost. Run before the undo of file 15.
 begin;
+set local statement_timeout = 0;
 do $do$
 declare e record;
 begin

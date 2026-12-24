@@ -3,6 +3,7 @@
 -- results and money onto a page, so one person's word isn't enough. Admin can take either answer back in Same names.
 -- Only names split into a few horses are asked about; nobody can say whether 300 barn horses are one.
 
+set local statement_timeout = 0;  -- the split it runs at the end takes minutes on the live size
 create table if not exists horsegpt_read.ent_same_answer (
   slug_a text not null, slug_b text not null, person_slug text not null, answer text not null check (answer in ('same', 'different')),
   actor text not null, answered_at timestamptz not null default now(), row_uuid uuid not null default gen_random_uuid() unique,
