@@ -28,17 +28,29 @@ create table prca_db.api_contestants (contestant_id text, contestant_name text, 
 create type equine_db.st as enum ('ok', 'rejected');
 create table equine_db.events (id bigint, name text, start_date date, end_date date, city text, state text, venue text, year int,
   discipline_ids text[], total_paid numeric, source_url text, status equine_db.st default 'ok');
-create table equine_db.horses (id bigint, name text, name_norm text, breed text, foal_year int, sire_name text, merged_into bigint);
+create table equine_db.horses (id bigint, name text, name_norm text, breed text, foal_year int, sire_name text, dam_name text, merged_into bigint);
 create table equine_db.people (id bigint, display_name text, name_norm text, state text, country text, merged_into bigint);
 create table equine_db.results (id bigserial, horse_id bigint, rider_id bigint, event_id bigint, event_class_id bigint, discipline_id text,
   source_id bigint, extra jsonb, place_raw text, place int, time_sec numeric, score numeric, payout numeric, horse_name_raw text,
   rider_name_raw text, sire_name_raw text, source_url text, status equine_db.st default 'ok', row_type text);
 create table equine_db.event_classes (id bigint, class_name_raw text);
-create table equine_db.disciplines (id text, name text);
+create table equine_db.disciplines (id text, name text, family text, status equine_db.st default 'ok', merged_into text);
 create table equine_db.sources (id bigint, name text);
 create table raw.wpra_results (wpra_rodeo_id text, rodeo_label text, start_date text, class_name text);
 create table raw.events (event_id text, platform text, name text, venue text, city text, state text, start_date text, producer_name text,
-  scraped_at text);
+  scraped_at text, venue_address text, arena text, association text, end_date text, total_entries int, added_money numeric, entry_fee_raw text,
+  total_paid_out numeric, num_classes int, results_source_url text, source_url text);
+-- what the board rebuild reads and writes
+create table horsegpt_read.leaderboards (board text, season int, rank int, kind text not null, src text not null, ref text, name text not null, detail text,
+  money numeric, results bigint, primary key (board, season, rank));
+create table horsegpt_read.wpra_season_money (season int, rider_norm text, rider text, money numeric, results bigint, official_rank int, official_money numeric,
+  primary key (season, rider_norm));
+create table horsegpt_read.season_rules (assoc text, exclude_class_regex text, unplaced_counts_regex text);
+create function horsegpt_read.season_for(a text, d date, l text, k text) returns int language sql stable as $$ select extract(year from d)::int $$;
+create table horsegpt_read.discipline_counts (discipline_id text, name text, family text, results bigint, events bigint, first_year int, last_year int);
+create table barrel_db.wpra_placings (rodeo_label text, start_date text, sanction_kind text, class_name text, place text, rider text, rider_norm text, payoff numeric);
+create table barrel_db.wpra_world_standings (season int, rank int, name text, rider_norm text, hometown text, money numeric);
+create table prca_db.world_standings (season int, event_code text, rank int, contestant_id text, contestant_name text, hometown text, earnings numeric);
 create table horsegpt_read.barrel_events (event_ref text, name text, start_date date, city text, state text, platform text, results bigint,
   money numeric, source_url text);
 create table horsegpt_read.ent_person (slug text primary key, name text, name_norm text, roles text[], city text, state text, results int,

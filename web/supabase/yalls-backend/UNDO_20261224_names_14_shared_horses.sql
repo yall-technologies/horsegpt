@@ -1,6 +1,7 @@
 -- Undo of 20261224_names_14_shared_horses.sql: puts the old single pages back, then removes the tables, rules and settings it added.
 -- Run the undo of file 15 first. A name set to is_on = false is a person's choice and would be lost, so the undo stops if one exists.
 begin;
+set local statement_timeout = 0;
 do $do$
 begin
   if exists (select 1 from horsegpt_read.ent_horse_shared s where not s.is_on or s.note is not null) then raise exception 'ent_horse_shared holds choices a person made; save them first'; end if;

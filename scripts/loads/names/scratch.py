@@ -56,8 +56,11 @@ LIVE = {
     "ent_dupbase": (SAME, "afdbc9518a167622c4cbc8fc0b12732c"),
     "horsegpt_entity_maybe_same": (SAME, "d853baa461658ee72b5ffc27a25aadd6"),
     "horsegpt_entity_maybe_same_decide": (SAME, "f1ed04a858ca7333e13f5403184b2c0a"),
+    "horsegpt_sire_progeny": (RESULTS, "d2116029f6bdef5212db0359b3f0f1ee"),
+    "horsegpt_event_extra": ("20261216m_event_details.sql", "79c93d14a55fbce09e6e22a9733b11ac"),
     "refresh_summaries": ("20261216w_refresh_summaries_wpra_lockin.sql", "5c61dcf7a12ee8bc1bdae7b250b67f46"),
 }
+MONEY_VIEW = ("horsegpt_results_for", "horsegpt_event_results", "horsegpt_sire_progeny")
 RESULT_COLS = (
     "source_view source_platform source_result_id native_run_id source_event_id source_class_id event_name event_date "
     "event_end_date city state country venue class_name discipline sub_discipline event_sub sanctioning sanction_kind "
@@ -101,7 +104,11 @@ def seed() -> None:
 def body(name: str, file: str) -> str:
     """The live text of one function, taken from the registry file it came from."""
     text = next(m.group(0) for m in FN.finditer((ROOT / "registry" / file).read_text()) if m.group(1) == name)
-    if name in ("horsegpt_results_for", "horsegpt_event_results"):  # two edits made on live after the first version
+    if name in (
+        "horsegpt_results_for",
+        "horsegpt_event_results",
+        "horsegpt_sire_progeny",
+    ):  # two edits made on live after the first version
         text = text.replace("barrel_db.results r", "barrel_db.results_money r")
         text = text.replace(
             "r.status::text <> 'rejected'",
@@ -135,6 +142,7 @@ def build() -> None:
         names=", ".join(n for n, _, _ in cols),
     )
     sql("set check_function_bodies = off;\n" + "\n".join(body(n, f) for n, (f, _) in LIVE.items()))
+    sql("set check_function_bodies = off;\n" + (HERE / "live_summaries.sql").read_text())
 
 
 def apply(before: str = "") -> None:

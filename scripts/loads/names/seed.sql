@@ -74,6 +74,8 @@ insert into barrel_db.results (source_platform, source_event_id, event_date, cla
 select 'NextGen', '55', '2024-02-02', 'Open 4D', 'Dana Testerly', 'dana testerly', 'Colt 45', 'colt 45', i::text from generate_series(1, 700) i;
 insert into horsegpt_read.barrel_events values ('55', null, '2024-02-02', null, null, 'NextGen', 700, 0, null),
   ('wpra-circuit-901', 'Mocktown, TX Jackpot', '2024-03-03', 'Mocktown', 'TX', 'WPRA', 1, 0, null);
+insert into barrel_db.results (source_platform, source_event_id, event_name, event_date, city, state, class_name, rider_name, rider_key, place)
+  values ('WPRA', 'wpra-circuit-901', 'Mocktown, TX Jackpot', '2024-03-03', 'Mocktown', 'TX', 'Finals', 'Cy Circuitman', 'cy circuitman', '1');
 insert into raw.events values
   ('55', 'NextGen', 'Winter Sample Race', 'Sample Arena', 'Sampletown', 'TX', '2024-02-02', 'Mock Producers', '1');
 

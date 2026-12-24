@@ -1,6 +1,7 @@
 -- Undo of 20261224_names_15_shared_horses_read.sql: every lookup gets back the exact text it had, and the old single pages return.
 -- Stops if a later change edited one of these functions, so that change isn't lost. Run before the undo of file 14.
 begin;
+set local statement_timeout = 0;
 do $do$
 declare e record;
 begin
@@ -15,4 +16,7 @@ update pipeline.settings set value = 1 where key = 'names_horse_split_on';
 drop view horsegpt_read.ent_horse_link;
 drop table horsegpt_read.ent_fn_edit;
 drop function horsegpt_read.names_edit(text, text, text);
+do $do$ begin
+  if not horsegpt_read.refresh_summaries_live() then raise exception 'a load is rebuilding the boards right now; run this undo again when it is done'; end if;
+end $do$;
 commit;
