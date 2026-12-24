@@ -7,9 +7,20 @@ const seconds = () => Math.floor(Date.now() / 1000);
 
 export async function fakeStripe({ port, app, secret }) {
   const events = new Map();
+  const refunds = new Map(); // repeat key -> the refund already made, the way Stripe remembers it
   let silent = 0; // how many of the next calls get no answer at all
+  let refuse = false;
   const server = createServer((req, res) => {
+    if (req.method === "POST" && req.url === "/v1/refunds") {
+      const key = req.headers["idempotency-key"];
+      if (!refuse && !refunds.has(key)) refunds.set(key, { id: `re_${key.replace(/\W/g, "").slice(-24)}`, object: "refund", status: "succeeded" });
+    }
     if (silent > 0) { silent--; return; }
+    if (req.method === "POST" && req.url === "/v1/refunds") {
+      res.writeHead(refuse ? 400 : 200, { "content-type": "application/json" });
+      res.end(JSON.stringify(refuse ? { error: { message: "This charge is too old to refund." } } : refunds.get(req.headers["idempotency-key"])));
+      return;
+    }
     const found = events.get(req.url.split("/").pop());
     res.writeHead(found ? 200 : 404, { "content-type": "application/json" });
     res.end(JSON.stringify(found ?? { error: { message: "No such object" } }));
@@ -30,6 +41,8 @@ export async function fakeStripe({ port, app, secret }) {
     /** Stripe knows the notice, and the bill or payment inside it. */
     keep: (event) => { events.set(event.id, event); if (event.data.object.id) events.set(event.data.object.id, event.data.object); return event; },
     goSilent: (calls) => { silent = calls; },
+    refuseRefunds: (on) => { refuse = on; },
+    refundCount: () => refunds.size,
     close: () => server.closeAllConnections() ?? server.close(),
   };
 }

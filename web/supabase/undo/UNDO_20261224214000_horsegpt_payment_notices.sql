@@ -1,5 +1,6 @@
 -- Undo for 20261224214000_horsegpt_payment_notices.sql
-drop function horsegpt.donation_confirm(uuid, text, integer);
+drop function horsegpt.donation_confirm(uuid, text, integer, text);
+alter table horsegpt.fundraiser_donations drop column payment_intent;
 drop function horsegpt.admin_failed_notices();
 drop function horsegpt.svc_notice_settled(text, text);
 drop function horsegpt.svc_notice_failed(jsonb, text);

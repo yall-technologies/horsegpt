@@ -2203,7 +2203,8 @@
    "status",
    "stripe_session",
    "created_at",
-   "paid_at"
+   "paid_at",
+   "payment_intent"
   ],
   "fundraisers": [
    "id",
@@ -4447,7 +4448,9 @@
    "reason",
    "requested_by",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "paid_kind",
+   "paid_id"
   ],
   "registered_things": [
    "thing_uuid",
@@ -6981,6 +6984,30 @@
     "type": "jsonb"
    }
   ],
+  "admin_member_payments": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "title",
+     "paid_cents",
+     "left_cents",
+     "currency",
+     "paid_at",
+     "can_refund",
+     "refund_id",
+     "refund_status"
+    ]
+   }
+  ],
   "admin_node_links": [
    {
     "args": [
@@ -7047,6 +7074,26 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_refund_again": [
+   {
+    "args": [
+     "p_refund",
+     "p_reason"
+    ],
+    "required": [
+     "p_refund",
+     "p_reason"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "refund_id",
+     "charge",
+     "payment_intent",
+     "amount_cents"
+    ]
    }
   ],
   "admin_registry_claims": [
@@ -7565,6 +7612,30 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_start_refund": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_amount_cents",
+     "p_reason"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_amount_cents",
+     "p_reason"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "refund_id",
+     "charge",
+     "payment_intent",
+     "amount_cents"
+    ]
    }
   ],
   "admin_stripe_events": [
@@ -11353,7 +11424,8 @@
     "args": [
      "p_donation",
      "p_session",
-     "p_amount"
+     "p_amount",
+     "p_intent"
     ],
     "required": [
      "p_donation",
@@ -16690,6 +16762,29 @@
     "type": "text"
    }
   ],
+  "member_payments": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "title",
+     "paid_cents",
+     "currency",
+     "paid_at",
+     "is_paid",
+     "charge",
+     "payment_intent"
+    ]
+   }
+  ],
   "member_profile": [
    {
     "args": [
@@ -21612,6 +21707,18 @@
     "type": "timestamp with time zone"
    }
   ],
+  "svc_gift_refunded": [
+   {
+    "args": [
+     "p_intent"
+    ],
+    "required": [
+     "p_intent"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "svc_job_done": [
    {
     "args": [
@@ -21876,6 +21983,22 @@
      "stripe_subscription_id",
      "reason"
     ]
+   }
+  ],
+  "svc_refund_answer": [
+   {
+    "args": [
+     "p_refund",
+     "p_ref",
+     "p_status"
+    ],
+    "required": [
+     "p_refund",
+     "p_ref",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "svc_research_log": [

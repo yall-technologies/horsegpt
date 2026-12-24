@@ -5,6 +5,9 @@ branch: claude/prove-money
 after_live_entry: "20261223084000"
 apply_in_order:
   - file: migrations/20261224214000_horsegpt_payment_notices.sql
-    does: Adds five functions, changes the two staff retry functions, removes the old gift function and lets the server save payment keys. Changes no saved row.
+    does: Adds one column and five functions, changes the two staff retry functions, removes the old gift function and lets the server save payment keys. Changes no saved row.
     undo: undo/UNDO_20261224214000_horsegpt_payment_notices.sql
-undo_in_order: [20261224214000]
+  - file: migrations/20261224215000_horsegpt_refund_desk.sql
+    does: Adds two columns to refunds, one more word for gifts, and six functions for giving money back from Admin. Changes no saved row.
+    undo: undo/UNDO_20261224215000_horsegpt_refund_desk.sql
+undo_in_order: [20261224215000, 20261224214000]

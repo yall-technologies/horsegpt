@@ -2,7 +2,9 @@
 -- every notice that failed. Undo: supabase/undo/UNDO_20261224214000_horsegpt_payment_notices.sql
 
 -- 1. The server counts a gift, from Stripe's own notice or from the thank-you page. Safe to call twice.
-create function horsegpt.donation_confirm(p_donation uuid, p_session text, p_amount integer) returns uuid
+alter table horsegpt.fundraiser_donations add column payment_intent text check (payment_intent ~ '^pi_[A-Za-z0-9_]{4,80}$');
+create unique index fundraiser_donations_payment_intent_key on horsegpt.fundraiser_donations (payment_intent);
+create function horsegpt.donation_confirm(p_donation uuid, p_session text, p_amount integer, p_intent text default null) returns uuid
 language plpgsql security definer set search_path = '' as $$
 declare v_d horsegpt.fundraiser_donations; v_f horsegpt.fundraisers; v_admin uuid;
 begin
@@ -14,7 +16,10 @@ begin
   if v_d.amount_cents is distinct from p_amount then
     raise exception 'HG_WRONG_AMOUNT: paid % for a gift of %', p_amount, v_d.amount_cents using errcode = '22023';
   end if;
-  if v_d.status = 'paid' then return v_d.fundraiser_id; end if;
+  if p_intent is not null and v_d.payment_intent is null then
+    update horsegpt.fundraiser_donations set payment_intent = p_intent where id = v_d.id;
+  end if;
+  if v_d.status not in ('pending', 'failed') then return v_d.fundraiser_id; end if;
   update horsegpt.fundraiser_donations set status = 'paid', paid_at = now(), stripe_session = p_session where id = v_d.id;
   select * into v_f from horsegpt.fundraisers f where f.id = v_d.fundraiser_id;
   select p.owner_id into v_admin from horsegpt.profiles p where p.id = v_f.profile_id;
@@ -23,8 +28,8 @@ begin
     '/community/fundraisers/' || v_f.id, case when v_d.show_name then v_d.donor_id else null end, 'fundraiser', v_f.id);
   return v_d.fundraiser_id;
 end $$;
-revoke all on function horsegpt.donation_confirm(uuid, text, integer) from public, anon, authenticated;
-grant execute on function horsegpt.donation_confirm(uuid, text, integer) to service_role;
+revoke all on function horsegpt.donation_confirm(uuid, text, integer, text) from public, anon, authenticated;
+grant execute on function horsegpt.donation_confirm(uuid, text, integer, text) to service_role;
 drop function horsegpt.donation_confirm(uuid, text);
 
 -- 2. Every payment notice that failed, for staff. Plan, ticket and gift notices never showed up anywhere before.
