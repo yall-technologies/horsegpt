@@ -14,6 +14,8 @@ if (missing.length) {
 }
 const env = process.env;
 const appUrl = env.APP_URL.replace(/\/+$/, "");
+const { protocol, hostname } = new URL(appUrl);
+if (protocol !== "https:" && hostname !== "localhost") throw new Error("APP_URL must start with https://, so the sign-in is never sent in the open");
 const WAIT_MS = 7000; // chat limit is 10 a minute and 200 a day per member
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -46,18 +48,41 @@ async function ask(message) {
     method: "POST",
     headers: { "Content-Type": "application/json", Cookie: [...jar].map(([name, value]) => `${name}=${value}`).join("; ") },
     body: JSON.stringify({ message }),
+    redirect: "manual", // a redirect means the app didn't take the question
   });
-  if (res.status === 401) throw new Error("The app refused this sign-in, so no answer can be scored"); // never 100 false fails
   const body = await res.json().catch(() => ({}));
   return { status: res.status, body };
+}
+
+// The app turned the question away before the AI saw it: a redirect, no access, a wrong address, a used-up limit, or
+// the AI switched off (a 503 that started no chat). That says nothing about the answers, so the run stops unscored.
+const turnedAway = ({ status, body }) =>
+  (status >= 300 && status < 400) || [401, 403, 404, 429].includes(status) || (status === 503 && !body.conversationId);
+
+async function finish(notes) {
+  const { data, error } = await sb.rpc("answer_test_finish", { p_run: runId, p_notes: notes });
+  await sb.auth.signOut({ scope: "local" }); // this sign-in only
+  if (error) throw new Error(`Could not finish the run: ${error.message}`);
+  return Array.isArray(data) ? data[0] : data;
+}
+
+async function stop(asked, why) {
+  const note = `Stopped after ${asked} of ${questions.length} questions: ${why}`;
+  await finish(note).catch((e) => console.log(e.message));
+  console.log(note);
+  process.exit(1);
 }
 
 let passed = 0;
 for (const [i, q] of questions.entries()) {
   if (i > 0) await sleep(WAIT_MS);
   const t0 = Date.now();
-  let r = await ask(q.question);
-  if (r.status === 429) { await sleep(61000); r = await ask(q.question); }
+  let r;
+  try {
+    r = await ask(q.question);
+    if (r.status === 429) { await sleep(61000); r = await ask(q.question); }
+  } catch (e) { await stop(i, e.message); }
+  if (turnedAway(r)) await stop(i, `the app turned the question away (${r.status}: ${r.body.error ?? "no reason given"})`);
   const ms = Date.now() - t0;
   const reply = r.body?.reply;
   const answer = reply?.content ?? `ERROR ${r.status}: ${r.body?.error ?? "no reply"}`;
@@ -77,8 +102,5 @@ for (const [i, q] of questions.entries()) {
   if (r.body?.conversationId) await sb.rpc("chat_delete", { p_conversation: r.body.conversationId });
 }
 
-const { data: fin, error: finErr } = await sb.rpc("answer_test_finish", { p_run: runId, p_notes: env.ANSWER_TEST_NOTES ?? null });
-if (finErr) throw new Error(`Could not finish the run: ${finErr.message}`);
-const row = Array.isArray(fin) ? fin[0] : fin;
+const row = await finish(env.ANSWER_TEST_NOTES ?? null);
 console.log(`\nAnswer test: ${row?.passed ?? passed} of ${row?.total ?? questions.length} passed. Run ${runId}.`);
-await sb.auth.signOut();
