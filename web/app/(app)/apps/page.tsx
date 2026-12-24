@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { OfflinePill, PageHeader, ReportBlock } from "@core/ui";
 import { AppsPicker } from "@features/app-shell";
+import { hasMoved } from "@core/config/moved-screens";
 import { STORE } from "@features/catalog";
 
 export const metadata: Metadata = { title: "Apps" };
 
 export default function AppsPage() {
   const apps = Object.entries(STORE).filter(
-    ([, row]) => !row.hiddenFromStore && Boolean(row.universalPath)
+    ([, row]) => !row.hiddenFromStore && Boolean(row.universalPath) && !hasMoved(row.universalPath)
   );
   return (
     <div className="grid gap-6">

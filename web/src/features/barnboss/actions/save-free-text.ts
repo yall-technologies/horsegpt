@@ -38,6 +38,6 @@ export async function saveFreeTextAction(form: FormData): Promise<{ ok: boolean;
     status: "normalized",
   });
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/barn/board");
+  revalidatePath("/barn");
   return { ok: true };
 }
