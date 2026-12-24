@@ -103,6 +103,9 @@ jobs:
         run: |
           python3 scripts/saas_dept_gate.py --base "origin/${{ github.base_ref || 'main' }}"
           python3 scripts/ai_golden_eval.py
+      - name: The settings example file names every setting the app reads
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
+        run: python3 scripts/env_names_test.py && python3 scripts/env_names.py
       - name: This branch's own migrations apply to a fresh database (last, so they can't switch a check off)
         if: ${{ success() || steps.answers.outcome == 'failure' }}
         env:
