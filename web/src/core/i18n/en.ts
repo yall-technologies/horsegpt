@@ -17,6 +17,11 @@ export const en = {
   "shell.showAll": "Show all places",
   "shell.foldAll": "Fold up places",
   "shell.yourChats": "Your chats",
+  "speak.start": "Say it instead",
+  "speak.stop": "Stop listening",
+  "speak.listening": "Listening. Tap the mic to stop.",
+  "speak.blocked": "The mic is blocked. Allow the microphone for HorseGPT in your settings.",
+  "speak.failed": "The mic stopped. Tap it to try again.",
   "shell.skip": "Skip to content",
 
   // Account menu

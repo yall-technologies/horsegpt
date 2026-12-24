@@ -5,6 +5,8 @@ import { cx } from "@core/ui/cx";
 import { useDismiss } from "@core/ui/use-dismiss";
 import { useT } from "@core/i18n/client";
 import { isVideoFile } from "@core/switches/switches-core";
+import { recognitionCtor, type Recognition } from "@core/voice/recognition";
+import { speechLang } from "@core/voice/speech-lang";
 import { heicToJpeg } from "@features/uploads-documents";
 
 import type { PresetLabels } from "@core/ai/model-route";
@@ -12,19 +14,6 @@ import type { PresetLabels } from "@core/ai/model-route";
 const BARE_220 = 220;
 export type ModelChoice = "fast" | "deep";
 
-// Browser dictation (Chrome, Edge, Safari). Not every browser has it; the mic button hides when missing.
-type Recognition = {
-  lang: string; interimResults: boolean; continuous: boolean;
-  onresult: ((e: { resultIndex: number; results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> }) => void) | null;
-  onend: (() => void) | null; onerror: (() => void) | null;
-  start: () => void; stop: () => void;
-};
-type RecognitionCtor = new () => Recognition;
-function recognitionCtor(): RecognitionCtor | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as { SpeechRecognition?: RecognitionCtor; webkitSpeechRecognition?: RecognitionCtor };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
 const noop = () => () => {};
 
 // Files the + button takes: photos (HEIC from iPhones too), PDFs, videos, spreadsheets.
@@ -67,7 +56,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
     const Ctor = recognitionCtor();
     if (!Ctor) return;
     const r = new Ctor();
-    r.lang = document.documentElement.lang === "es" ? "es-US" : navigator.language || "en-US";
+    r.lang = speechLang();
     r.interimResults = true;
     r.continuous = false;
     base.current = value ? value.replace(/\s*$/, " ") : "";
@@ -119,7 +108,7 @@ export function Composer({ value, onChange, onSend, onStop, busy, model, onModel
           </ul>
         )}
         <label htmlFor="question" className="sr-only">{t("chat.yourQuestion")}</label>
-        <textarea
+        <textarea data-own-mic
           id="question" ref={area} value={value} rows={big ? 2 : 1} maxLength={maxChars}
           onChange={(e) => onChange(e.target.value)}
           onKeyDown={(e) => {

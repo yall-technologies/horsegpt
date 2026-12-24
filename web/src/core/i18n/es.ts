@@ -16,6 +16,11 @@ export const es: Dict = {
   "shell.showAll": "Mostrar todos los lugares",
   "shell.foldAll": "Plegar lugares",
   "shell.yourChats": "Tus chats",
+  "speak.start": "Dilo en vez de escribir",
+  "speak.stop": "Dejar de escuchar",
+  "speak.listening": "Escuchando. Toca el micrófono para parar.",
+  "speak.blocked": "El micrófono está bloqueado. Permite el micrófono para HorseGPT en tus ajustes.",
+  "speak.failed": "El micrófono se detuvo. Tócalo para intentar de nuevo.",
   "shell.skip": "Ir al contenido",
 
   "account.menu": "Menú de la cuenta",

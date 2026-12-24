@@ -1,3 +1,4 @@
+import { SpeakButton } from "@core/voice/speak-button";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { AppShell } from "@features/app-shell";
@@ -34,6 +35,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   return (
     <AppShell me={{ firstName: me.firstName, lastName: me.lastName, handle: me.handle, isAdmin: me.isAdmin, isPro: me.isAdmin || pro, unread, planName }} chats={chats} feedback={feedback} phoneBanner={switches.phoneSignIn && !me.phone}>
       <OfflineMember id={me.memberNo} />
+      {switches.voice && <SpeakButton />}
       {children}
     </AppShell>
   );
