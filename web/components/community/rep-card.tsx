@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { OPEN_CLAIMS_MAX, RIGHTS, toVoting, type Reputation } from "@/lib/community-core";
+import { RIGHTS, toVoting, type Reputation } from "@/lib/community-core";
 import { Card } from "@core/ui/card";
 import { Badge } from "@core/ui/badge";
 
@@ -16,7 +16,7 @@ export function RepCard({ rep, notBuilt }: { rep: Reputation; notBuilt?: boolean
       <dl className="grid grid-cols-3 gap-2 text-center">
         <div className="rounded-[12px] bg-side px-2 py-2.5"><dt className="text-[13.5px] text-muted">Accepted</dt><dd className="text-[22px] font-bold num">{rep.accepted}</dd></div>
         <div className="rounded-[12px] bg-side px-2 py-2.5"><dt className="text-[13.5px] text-muted">Not accepted</dt><dd className="text-[22px] font-bold num">{rep.rejected}</dd></div>
-        <div className="rounded-[12px] bg-side px-2 py-2.5"><dt className="text-[13.5px] text-muted">Open claims</dt><dd className="text-[22px] font-bold num">{rep.openClaims}<span className="text-[15px] font-semibold text-muted"> of {OPEN_CLAIMS_MAX}</span></dd></div>
+        <div className="rounded-[12px] bg-side px-2 py-2.5"><dt className="text-[13.5px] text-muted">Open claims</dt><dd className="text-[22px] font-bold num">{rep.openClaims}</dd></div>
       </dl>
       {rep.agreement != null && <p className="text-[15px]">Your audit votes agree with the final decision {Math.round(rep.agreement * 100)}% of the time.</p>}
       {next && (
