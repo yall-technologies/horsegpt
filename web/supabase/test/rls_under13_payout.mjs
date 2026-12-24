@@ -71,10 +71,8 @@ await check("an ended or unapproved parent link is not paid; a child who turns 1
 await check("Learn earnings name the parent too, and can't be marked paid while no parent is linked", async () => {
   await asOwner();
   const [kid, parent, buyer] = [await child(), await member(), await member()];
-  await db.query("set local session_replication_role = replica"); // no course or purchase is needed to test who is owed
-  await db.query("alter table horsegpt.creator_earnings enable always trigger creator_earnings_payee"); // rolled back with the test
+  await db.query("alter table horsegpt.creator_earnings drop constraint creator_earnings_purchase_id_fkey"); // no course is needed here; undone with the test
   await db.query(`select horsegpt.learn_add_earning($1, 'sale', 'course', gen_random_uuid(), null, $2, 'Course', 1000, $3, false)`, [kid, buyer, `u13-${kid}`]);
-  await db.query("set local session_replication_role = origin");
   const e = await one(`select id, payee_id, payout_route from horsegpt.creator_earnings where creator_id = $1`, [kid]);
   assert(e.payout_route === "parent" && e.payee_id === null, JSON.stringify(e));
   await db.query(`update horsegpt.creator_earnings set available_on = current_date where id = $1`, [e.id]);
