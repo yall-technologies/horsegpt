@@ -92,6 +92,24 @@ await check("a marketplace count adds up on a $25,000 sale, with whatever split 
   }
 });
 
+// Migration 20261224136000. Both people have four inviters, so a second payout above the seller would show.
+await check("a marketplace sale pays one third of our fee, once, and nothing while no fee is set", async () => {
+  const [buyers, sellers] = [await buyerWithUpline(), await buyerWithUpline()];
+  for (const chain of [buyers, sellers]) for (let i = 0; i < 4; i++) await db.query(`select horsegpt.lane4_bind_downline($1, $2, 'person')`, [chain[i], chain[i + 1]]);
+  const price = 2500000;
+  for (const { bps, fee, pool } of [{ bps: 0, fee: 0, pool: 0 }, { bps: 500, fee: 125000, pool: 41663 }]) {
+    await setting("marketplace_fee_bps", bps);
+    const order = randomUUID();
+    await db.query(`insert into horsegpt.tradingpost_orders (id, seller_id, buyer_id, amount_cents, status, idempotency_key, released_at)
+      values ($1, $2, $3, $4, 'paid', $5, now())`, [order, sellers[0], buyers[0], price, `third-${order}`]);
+    await db.query(`select horsegpt.lane4_settle_marketplace_sale($1)`, [order]);
+    const paid = await rows(`select recipient_id r, amount_cents c from horsegpt.affiliate_ledger where tx_id = $1 order by tier`, [order]);
+    assert(sum(paid.map((x) => x.c)) === pool && paid.every((x) => buyers.includes(x.r)), `fee ${bps}: ${JSON.stringify(paid)}`);
+    const seller = (await one(`select sum(credit_cents)::int c from horsegpt.ledger_entries where tx_id = $1 and account_code = 'payable:seller'`, [order])).c;
+    assert(seller === price - fee, `seller is owed ${seller}`);
+  }
+});
+
 await db.end();
 console.log(`exact commission splits: ${passed} passed, ${failures.length} failed`);
 if (failures.length) process.exit(1);

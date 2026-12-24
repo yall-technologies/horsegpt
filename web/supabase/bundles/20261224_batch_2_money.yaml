@@ -1,4 +1,4 @@
-# The money batch: the database files of 5 finished fixes, in order. Run it before or together with the code of this branch.
+# The money batch: the database files of 6 finished fixes, in order. Run it before or together with the code of this branch.
 # Not run live. Waits for Kinnon's go by name.
 bundle: 20261224_batch_2_money
 branch: claude/batch-2-money
@@ -19,4 +19,7 @@ apply_in_order:
   - file: migrations/20261224135000_horsegpt_auction_bid_guards.sql
     does: Asks for a card hold before a bid, flags bidders tied to the seller for staff, and sends new prices to open pages. Changes no sale or bid.
     undo: undo/UNDO_20261224135000_horsegpt_auction_bid_guards.sql
-undo_in_order: [20261224135000, 20261224134000, 20261224133000, 20261224132000, 20261224131000]
+  - file: migrations/20261224136000_horsegpt_commission_one_third.sql
+    does: Sets the commission pool to one third of our fee, and takes marketplace commissions from that fee once instead of from the whole price twice. Changes no past sale.
+    undo: undo/UNDO_20261224136000_horsegpt_commission_one_third.sql
+undo_in_order: [20261224136000, 20261224135000, 20261224134000, 20261224133000, 20261224132000, 20261224131000]
