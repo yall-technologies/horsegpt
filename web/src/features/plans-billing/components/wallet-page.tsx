@@ -37,8 +37,10 @@ export async function WalletPage() {
   const canRelease = payoutReleaseAllowed(row, nowMs);
   if (me) {
     await sb.rpc("lane4_ensure_wallet");
-    if (!selfReferralBlocked(me.userId, null)) {
-      await sb.rpc("lane4_bind_downline", { p_yalls: me.userId, p_inviter: null, p_kind: "person" });
+    // The row is written once and never changed, so it waits until we could read who really invited this member.
+    const { data: own } = await sb.from("accounts").select("invited_by").eq("user_id", me.userId).maybeSingle();
+    if (own && !selfReferralBlocked(me.userId, own.invited_by)) {
+      await sb.rpc("lane4_bind_downline", { p_yalls: me.userId, p_inviter: own.invited_by, p_kind: "person" });
     }
     await sb.rpc("lane4_reconcile_ledger");
     await sb.rpc("lane4_track_1099", { p_owner: me.userId, p_cents: 0 });
