@@ -25,7 +25,7 @@ create table records.run_fixes (
   run_uuid uuid primary key, source text not null, page_id text not null, seq integer not null,
   how text not null check (how in ('same row', 'only match', 'first name only', 'horse was the rider', 'columns were off')), old jsonb not null, new jsonb not null,
   planned_at timestamptz not null default now(), applied_at timestamptz, unique (source, page_id, seq));
-comment on table records.run_fixes is 'One line per run put right from its own page: the values before and after, and what proved the two are the same run.';
+comment on table records.run_fixes is 'One line per run found on its own page: what proved the two are the same run, and each value that changes, before and after. Empty when the page agrees with us.';
 create index on records.run_fixes (source, applied_at);
 alter table records.run_fixes enable row level security;
 revoke all on records.run_fixes from public, anon, authenticated;
@@ -81,7 +81,7 @@ begin
     drop table pg_temp.waiting, pg_temp.free;
   end loop;
   insert into records.run_fixes (run_uuid, source, page_id, seq, how, old, new)
-  select row_uuid, p_source, page_id, seq, how, old, fixed from (
+  select row_uuid, p_source, page_id, seq, how, coalesce(d.was, '{}'), coalesce(d.is_now, '{}') from (
     select k.*, v.old, case
       -- columns that stood in the wrong place are replaced; otherwise the page only fills what we are missing
       when k.how in ('horse was the rider', 'columns were off') then v.page || jsonb_build_object('class_name', coalesce(h.class_name, v.page->>'class_name'))
@@ -100,8 +100,10 @@ begin
         'points', p.points, 'horse_points', p.horse_points, 'owner', p.owner, 'rider_hometown', p.home,
         'rider_member_id', p.member, 'rider_native_id', p.member, 'draw_order', p.draw,
         'run_type', case when h.run_type = 'draw' and p.kind = 'run' then 'run' else h.run_type end) page) v) x
-  where fixed <> old;
-  get diagnostics n = row_count; return n;
+  cross join lateral (select jsonb_object_agg(key, a.value) was, jsonb_object_agg(key, b.value) is_now
+    from jsonb_each(old) a join jsonb_each(fixed) b using (key) where a.value <> b.value) d;
+  select count(*) into n from records.run_fixes where source = p_source and applied_at is null and new <> '{}';
+  return n;
 end $f$;
 
 create function records.write_runs(p_source text, p_back boolean) returns integer language plpgsql security definer set search_path to '' as $f$
@@ -111,8 +113,10 @@ begin
     division = v.division, go_round = v.go_round, place = v.place, time_sec = v.time_sec, time_raw = v.time_raw, payout = v.payout, points = v.points,
     horse_points = v.horse_points, owner = v.owner, rider_hometown = v.rider_hometown, rider_member_id = v.rider_member_id, rider_native_id = v.rider_native_id,
     draw_order = v.draw_order, run_type = v.run_type
-  from records.run_fixes f cross join lateral jsonb_populate_record(null::barrel_db.results, case when p_back then f.old else f.new end) v
-  where f.source = p_source and r.row_uuid = f.run_uuid and (f.applied_at is not null) = p_back;
+  from (select x.* from records.run_fixes f join barrel_db.results h on h.row_uuid = f.run_uuid
+    cross join lateral jsonb_populate_record(h, case when p_back then f.old else f.new end) x
+    where f.source = p_source and f.new <> '{}' and (f.applied_at is not null) = p_back) v
+  where r.row_uuid = v.row_uuid;
   get diagnostics n = row_count;
   update records.run_fixes set applied_at = case when p_back then null else now() end where source = p_source and (applied_at is not null) = p_back;
   return n;

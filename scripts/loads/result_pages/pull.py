@@ -11,6 +11,7 @@ import time
 from pathlib import Path
 
 import requests
+import whole
 
 AGENT = "results-reader/1.0"
 AT_ONCE = 4
@@ -21,14 +22,23 @@ TIMEOUT_S = 90
 STYLE = re.compile(r"<style.*?</style>", re.S)
 
 
+def post(site, page, url, params, form):
+    """What the page itself sends when someone asks for more rows."""
+    got = site.post(url, params=params, data=form, timeout=TIMEOUT_S, headers={"Referer": page})
+    got.raise_for_status()
+    return got.text
+
+
 def fetch(url):
     """One page's HTML without its styles, or None when the site won't give it after a few tries."""
     for attempt in range(1, TRIES + 1):
         try:
-            got = requests.get(url, timeout=TIMEOUT_S, headers={"User-Agent": AGENT})
-            got.raise_for_status()
-            return STYLE.sub("", got.text)
-        except requests.RequestException as err:
+            with requests.Session() as site:
+                site.headers["User-Agent"] = AGENT
+                got = site.get(url, timeout=TIMEOUT_S)
+                got.raise_for_status()
+                return STYLE.sub("", whole.whole(got.text, lambda *ask: post(site, url, *ask)))
+        except (requests.RequestException, ValueError) as err:
             print("try", attempt, url, type(err).__name__, file=sys.stderr)
             time.sleep(WAIT_S * attempt)
     return None

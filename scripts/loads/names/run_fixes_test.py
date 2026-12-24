@@ -131,27 +131,32 @@ def html(post, table):
     return f'<body class="postid-{post}"><table>{rows}</table></body>'
 
 
+def start():
+    """A wiped database with the runs we hold, the pages loaded and the fixes planned: (runs as they were, how many)."""
+    sql("drop schema if exists records cascade")
+    build()
+    sql(
+        "alter table barrel_db.results add column if not exists points numeric, "
+        "add column if not exists row_uuid uuid default gen_random_uuid()"
+    )
+    for file in FILES:
+        sql(f"begin;\n{(FOLDER / file).read_text()}\ncommit;")
+    sql(ADD, rows=json.dumps(HELD))
+    before = sql(ALL)
+    pages = [
+        ("ebr", "https://mock/1/", html(1, EBR)),
+        ("ebr", "https://mock/2/", html(2, SWAPPED)),
+        ("bbr", "https://mock/88", html(0, FUTURITY)),
+    ]
+    for source, url, text in pages * 2:  # reading a page again changes nothing
+        sql("\n".join(load.sql(*read.page(source, url, text))))
+    return before, [sql(f"select records.plan_run_fixes('{s}')") for s in ("ebr", "bbr")]
+
+
 @unittest.skipUnless(os.environ.get("NAMES_DB_URL"), "needs NAMES_DB_URL (a scratch database that may be wiped)")
 class RunFixesTest(unittest.TestCase):
     def setUp(self):
-        sql("drop schema if exists records cascade")
-        build()
-        sql(
-            "alter table barrel_db.results add column if not exists points numeric, "
-            "add column if not exists row_uuid uuid default gen_random_uuid()"
-        )
-        for file in FILES:
-            sql(f"begin;\n{(FOLDER / file).read_text()}\ncommit;")
-        sql(ADD, rows=json.dumps(HELD))
-        self.before = sql(ALL)
-        pages = [
-            ("ebr", "https://mock/1/", html(1, EBR)),
-            ("ebr", "https://mock/2/", html(2, SWAPPED)),
-            ("bbr", "https://mock/88", html(0, FUTURITY)),
-        ]
-        for source, url, text in pages * 2:  # reading a page again changes nothing
-            sql("\n".join(load.sql(*read.page(source, url, text))))
-        self.planned = [sql(f"select records.plan_run_fixes('{s}')") for s in ("ebr", "bbr")]
+        self.before, self.planned = start()
 
     def fixed(self):
         for source in ("ebr", "bbr"):
