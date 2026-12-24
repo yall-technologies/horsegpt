@@ -63,7 +63,16 @@ steps:
     - kind: ci_run
       ref: https://github.com/yall-technologies/horsegpt/actions/runs/51513175538/job/159200804074
   MA-12:
-    status: missing
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      by: session_01VXTDa1CkNVhj6E5tjq9x94
+      ref: message from the reviewer's session to the builder
+      verdict: VERIFIED for commit 33f6bf12179f78e2d4c4b8125390b52294ab9b33
+      signs:
+      - web/tests/e2e/entities.spec.ts
+      - web/tests/unit/canonical-slugs.test.mjs
+      - web/tests/e2e/wave5-social.spec.ts
   MA-13:
     status: done
     evidence:
@@ -75,6 +84,7 @@ steps:
 saas_commit: 33f6bf12179f78e2d4c4b8125390b52294ab9b33
 saas_people:
   built_by: session_01VXTDZxtuWbfurDkv6QMkuC
+  reviewed_by: session_01VXTDa1CkNVhj6E5tjq9x94
 # Any check with no line here still waits for its GitHub job to pass on this code.
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
@@ -305,6 +315,6 @@ saas_checks:
   STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
-  STEP-13: {"status": "fail", "why": "The outside reviewer sent 7 findings on the last code. They are answered in this code, and the reviewer has yet to look at it"}
+  STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
   STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51513175538/job/159199336931", "https://github.com/yall-technologies/horsegpt/actions/runs/51513175538/job/159199336374", "https://github.com/yall-technologies/horsegpt/actions/runs/51513175538/job/159200804090", "https://github.com/yall-technologies/horsegpt/actions/runs/51513175538/job/159200804074", "https://github.com/yall-technologies/horsegpt/actions/runs/51513175590/job/159199205893", "https://github.com/yall-technologies/horsegpt/actions/runs/51516531188/job/159210068033", "https://github.com/yall-technologies/horsegpt/actions/runs/51513175548/job/159199205491", "https://github.com/yall-technologies/horsegpt/actions/runs/51513175486/job/159199205222"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
