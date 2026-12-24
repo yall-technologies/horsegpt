@@ -1,0 +1,9 @@
+# One Admin switch for search engines, off to start. Goes before the code that reads it; without it the site stays closed to them.
+bundle: 20261224_search_engine_switch
+branch: claude/fix-search-files
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224098000_horsegpt_search_engine_switch.sql
+    does: Adds the seo_indexing_enabled switch to Admin, off
+    undo: undo/UNDO_20261224098000_horsegpt_search_engine_switch.sql
+undo_in_order: [20261224098000]
