@@ -2360,6 +2360,20 @@
    "status",
    "created_at"
   ],
+  "hauler_records": [
+   "row_uuid",
+   "user_id",
+   "usdot_number",
+   "legal_name",
+   "base_state",
+   "company_active",
+   "for_hire",
+   "insured_cents",
+   "required_cents",
+   "proven",
+   "checked_at",
+   "created_at"
+  ],
   "haulroute_roster": [
    "id",
    "owner_id",
