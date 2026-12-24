@@ -26,12 +26,15 @@ import yaml
 
 from common import ROOT, load_yaml, slug
 from proof_check import PROOF_ONLY, git, names
-from saas_proof import commit_problem, fetch, job_facts, load_strict, look_problem, people_problem, seen
+from saas_look import bare, read_look
+from saas_loosen import registry_cuts, script_changes, test_cuts, unsigned
+from saas_proof import commit_problem, fetch, gate_ran, job_facts, load_strict, people_problem
+from saas_signoff import merge_problems, signed, signoff_problems
 
 REGISTRY = Path(__file__).with_name("saas_departments.yaml")  # main's copy judges, never the one being checked
 BY_JOB = ("full", "part")
 THIS_JOB = "gate"
-SELF_JOBS = ("gate", "plan")  # plan is the database pipeline: gate can only be green after its change is applied
+PLAN_JOB = "plan"  # the database pipeline: it runs no checks itself, so it asks GitHub for the gate's
 AFTER = "after"
 STEPS = "STEPS"
 STATUSES = ("tested", "looked", "untouched", "fail")
@@ -49,8 +52,12 @@ def proof_problem(check: dict, kind: dict, proof, mixed: bool, on_branch, get=fe
     if check["enforced"] not in BY_JOB:
         return "no job covers this; use looked, with what was seen"
     jobs, shown = kind.get("jobs") or {}, set()
-    if list(jobs) == [THIS_JOB] and proof == "this job" and os.environ.get("GITHUB_JOB") in SELF_JOBS:
-        return None  # GitHub needs the whole gate job green to merge, so these can't merge red
+    if list(jobs) == [THIS_JOB] and proof == "this job":
+        here = os.environ.get("GITHUB_JOB")
+        if here == THIS_JOB:
+            return None  # GitHub needs the whole gate job green to merge, so these can't merge red
+        if here == PLAN_JOB:
+            return gate_ran(git("rev-parse", "HEAD").stdout.strip(), get)
     links = proof if isinstance(proof, list) else [proof]
     if not links:
         return "tested needs a job link"
@@ -82,7 +89,7 @@ def state_problems(registry: dict, files: set[str]) -> list[str]:
         state = c.get("state")
         if state not in STATES:
             out.append(f"{c['id']} {c['name']}: state must be one of {', '.join(STATES)}")
-        elif state == "proven" and (bad := look_problem(c["id"], str(c.get("proof") or ""), files)):
+        elif state == "proven" and (bad := read_look(c["id"], str(c.get("proof") or ""), files)[1]):
             out.append(f"{c['id']} {c['name']}: proven {bad}")
         elif state != "proven" and not registry.get("allow_unfinished"):
             out.append(f"{c['id']} {c['name']}: {state} across the app")
@@ -111,10 +118,9 @@ def added_files(base: str) -> set[str]:
     return names("--diff-filter=A", f"{base}...HEAD") or set()
 
 
-def rule_problem(changed: set[str], registry: dict, removed: set[str]) -> str | None:
+def rule_problem(changed: set[str], registry: dict, also: set[str]) -> str | None:
     """The checks can't be edited in the same pull request as the work they judge."""
-    ours = {f for f in changed if f.startswith(tuple(registry["rule_files"]))}
-    ours |= {f for f in removed if f.startswith(tuple(registry["test_folders"]))}
+    ours = {f for f in changed if f.startswith(tuple(registry["rule_files"]))} | also
     other = {f for f in changed - ours if not f.startswith(".blueprint/")}
     return f"{', '.join(sorted(ours))}: a change to these checks needs its own pull request" if ours and other else None
 
@@ -131,7 +137,7 @@ def answer_problem(check: dict, got: dict, ctx: dict) -> str | None:
     if status == "looked":
         if check["enforced"] in BY_JOB:
             return "a GitHub job covers this, so looking is not enough"
-        return look_problem(check["id"], str(got.get("proof") or "").strip(), ctx["added"])
+        return read_look(check["id"], str(got.get("proof") or "").strip(), ctx["added"], ctx["files"])[1]
     covers = tuple(check.get("covers") or (kind.get("covers") if check["enforced"] in BY_JOB
                                            else check["dept"] != STEPS and ctx["registry"]["look_covers"]) or ())
     if check["dept"] == STEPS and not covers:
@@ -146,15 +152,17 @@ def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
     changed = {f for f in changed if not f.startswith(PROOF_ONLY)}
     checks = {c["id"]: c for c in registry["checks"]}
     on_branch = cache(lambda sha: commit_problem(sha, base))
-    rules = rule_problem(changed, registry, names("--diff-filter=D", f"{base}...HEAD") or set())
-    out = state_problems(registry, tracked())
+    cuts, ok = test_cuts(changed, registry, base), signed(record, base)
+    rules = rule_problem(changed, registry, (set(cuts) - ok) | script_changes(changed, base))
+    out = state_problems(registry, tracked()) + unsigned(cuts, ok)
+    out += signoff_problems(record, base)
     out += [f"{i}: not a check in the registry" for i in answers if i not in checks]
     whole = (rules, people_problem(record.get("saas_people") or {}))
     out += [w for w in whole if w]
     if stale := on_branch(str(record.get("saas_commit") or "")):
         out.append(f"saas_commit, the commit these answers were made on: {stale}")
     ctx = {"registry": registry, "changed": changed, "mixed": bool(rules),
-           "added": added_files(base),
+           "added": added_files(base), "files": tracked(),
            "on_branch": on_branch, "get": cache(get)}  # many checks share one job: ask GitHub once
     reasons: dict[str, set[str]] = defaultdict(set)
     for cid, check in checks.items():
@@ -167,7 +175,8 @@ def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
         if bad := answer_problem(check, got, ctx):
             out.append(f"{cid} {check['name']}: {bad}")
         elif got["status"] == "looked":
-            reasons[seen(cid, str(got["proof"]).strip())].add(check["dept"])
+            saw, _ = read_look(cid, str(got["proof"]).strip(), ctx["added"], ctx["files"])
+            reasons[bare(saw, check)].add(check["dept"])
     out += [f"one look copied across {len(d)} departments: '{w[:60]}'" for w, d in reasons.items() if len(d) > 1]
     return out
 
@@ -182,7 +191,8 @@ def main() -> int:
     checks = registry["checks"]
     if len({c["id"] for c in checks}) != len(checks):
         sys.exit("saas-checks: an id is listed twice")
-    here = load_yaml(ROOT / "scripts" / "playbook" / REGISTRY.name).get("checks") or []
+    ours = load_yaml(ROOT / "scripts" / "playbook" / REGISTRY.name)
+    here = ours.get("checks") or []
     old = git("show", f"{a.base}:scripts/playbook/{REGISTRY.name}").stdout
     gone = set(re.findall(r"\{ id: ([A-Z]+-\d+),", old)) - {c["id"] for c in here}
     if gone:
@@ -195,6 +205,9 @@ def main() -> int:
     record, why = own_record(a.branch, a.base)
     answers, people = record.get("saas_checks") or {}, record.get("saas_people") or {}
     probs = [why] if why else problems(registry, record, a.base)
+    probs += merge_problems(a.branch, sorted(names(f"{a.base}...HEAD") or ()), a.base)
+    if ours != (before := yaml.safe_load(old) if old else {}):
+        probs += unsigned(registry_cuts(before, ours), signed(record, a.base))
     for p in probs:
         print(p)
     owed = [f"{c['id']} {c['name']}" for c in checks if c["enforced"] == AFTER]

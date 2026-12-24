@@ -3,81 +3,16 @@
 
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from unittest import mock
 
 import proof_check
 import saas_checks as sc
-import saas_proof
-from common import load_yaml
-
-REG = load_yaml(sc.REGISTRY)
-SITE = "https://github.com/yall-technologies/horsegpt"
-BEFORE = [c for c in REG["checks"] if c["enforced"] != sc.AFTER]
-NAMES = sorted({n for v in REG["proof_jobs"].values() for n in v["jobs"]})
-JOB_IDS = {name: str(i) for i, name in enumerate(NAMES, 100)}
-FILES = {JOB_IDS[n]: f".github/workflows/{f}" for v in REG["proof_jobs"].values() for n, f in v["jobs"].items()}
-ME, OTHER = "session_" + "a" * 24, "session_" + "b" * 24
-SHOWN = ".blueprint/proof/mini-app/seen.yaml"
+from saas_test_base import BEFORE, ME, OTHER, REG, SHOWN, Harness, job
 
 
-def job(name: str) -> str:
-    return f"{SITE}/actions/runs/{JOB_IDS[name]}/job/{JOB_IDS[name]}"
-
-
-class Attacks(unittest.TestCase):
-    def setUp(self) -> None:
-        self.tmp = tempfile.TemporaryDirectory()
-        self.root = Path(self.tmp.name)
-        for mod in (proof_check, saas_proof, sc):
-            patch = mock.patch.object(mod, "ROOT", self.root)
-            patch.start()
-            self.addCleanup(patch.stop)
-        self.addCleanup(self.tmp.cleanup)
-        self.git("init", "-qb", "main")
-        self.commit("a.txt", "1")
-        self.git("checkout", "-qb", "work")
-        self.sha = self.commit("a.txt", "2")
-        self.made_on, self.job = self.sha, {"conclusion": "success"}
-        self.commit(SHOWN, "\n".join(f"{c['id']}: opened the page for {c['name']} and it holds" for c in BEFORE))
-
-    def git(self, *args: str) -> str:
-        cmd = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args]
-        return subprocess.run(cmd, cwd=self.root, capture_output=True, text=True, check=True).stdout.strip()
-
-    def commit(self, name: str, text: str) -> str:
-        path = self.root / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(text)
-        self.git("add", "-A")
-        self.git("commit", "-qm", "x")
-        return self.git("rev-parse", "HEAD")
-
-    def get(self, url: str) -> dict:
-        name, num = next((n, i) for n, i in JOB_IDS.items() if url.endswith(f"/{i}"))
-        if "/runs/" in url:
-            return {"path": self.job.get("path") or FILES[num]}
-        return {"run_id": num, "name": name, "head_sha": self.sha, **self.job}
-
-    def answers(self) -> dict:
-        out = {}
-        for c in BEFORE:
-            if c["enforced"] in sc.BY_JOB:
-                out[c["id"]] = {"status": "tested", "proof": [job(n) for n in sc.kind_of(c, REG)["jobs"]]}
-            else:
-                seen = f"opened it for {c['id']} and it holds"
-                out[c["id"]] = {"status": "looked", "why": seen, "proof": SHOWN}
-        return out
-
-    def record(self, answers: dict, built: str = ME, reviewed: str = OTHER) -> dict:
-        people = {"built_by": built, "reviewed_by": reviewed}
-        return {"saas_checks": answers, "saas_people": people, "saas_commit": self.made_on}
-
-    def found(self, answers: dict) -> list[str]:
-        return sc.problems(REG, self.record(answers), "main", self.get)
-
+class Attacks(Harness):
     def test_honest_and_complete_passes(self) -> None:
         self.assertEqual(self.found(self.answers()), [])
 
@@ -112,7 +47,8 @@ class Attacks(unittest.TestCase):
 
     def test_looks_go_stale_when_code_changes(self) -> None:
         self.sha = self.commit("a.txt", "3")
-        self.assertEqual([p[:11] for p in self.found(self.answers())], ["saas_commit"])
+        stale = [p.split(":")[0].split(",")[0] for p in self.found(self.answers())]
+        self.assertEqual(stale, ["STEP-13", "STEP-15", "saas_commit"])
 
     def test_adding_only_the_record_after_the_proof_is_fine(self) -> None:
         self.commit(".blueprint/proof/mini-app/work.yaml", "x: 1")
@@ -180,7 +116,7 @@ class Attacks(unittest.TestCase):
     def test_removing_a_test_along_with_other_work(self) -> None:
         gone, work = "web/tests/unit/a.test.mjs", "web/app/a.tsx"
         self.assertIn("own pull request", sc.rule_problem({gone, work}, REG, {gone}))
-        self.assertIsNone(sc.rule_problem({gone, work}, REG, set()))
+        self.assertIsNone(sc.rule_problem({"web/tests/unit/new.test.mjs", work}, REG, set()))
 
     def test_answers_used_as_their_own_proof(self) -> None:
         path = ".blueprint/proof/mini-app/work.yaml"
@@ -190,7 +126,8 @@ class Attacks(unittest.TestCase):
         self.assertIn("doesn't say what was seen", self.found(a)[0])
 
     def test_one_sentence_for_every_look(self) -> None:
-        self.commit(SHOWN, "\n".join(f"{c['id']}: opened it and it all holds up fine" for c in BEFORE))
+        said = "holds | where: /x | saw: opened it and all is fine:"
+        self.commit(SHOWN, "\n".join(f"{c['id']}: {said} {c['name']}" for c in BEFORE))
         self.assertIn("one look copied", self.found(self.answers())[-1])
 
     def test_every_path_in_the_registry_exists(self) -> None:
@@ -208,7 +145,7 @@ class Attacks(unittest.TestCase):
         self.commit(".blueprint/proof/mini-app/x.yaml", "SAAS-014: ok")
         a = self.answers()
         a["SAAS-014"]["proof"] = a["SAAS-035"]["proof"] = ".blueprint/proof/mini-app/x.yaml"
-        self.assertEqual(len([p for p in self.found(a) if "doesn't say what was seen" in p]), 2)
+        self.assertEqual([p[:8] for p in self.found(a)], ["SAAS-014", "SAAS-035"])
 
     def test_editing_the_gate_or_the_checks_with_other_work(self) -> None:
         for rule, work in (("scripts/gate.sh", "web/app/a.tsx"), ("scripts/playbook/x.py", "scripts/load_x.py")):

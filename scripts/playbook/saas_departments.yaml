@@ -267,9 +267,10 @@ rule_files:  # the checks themselves: changed in their own pull request, never w
    scripts/three_way_match.py, scripts/ai_golden_eval.py, scripts/roadmap_order_gate.py, scripts/db_apply.py,
    scripts/backup_restore.py, scripts/blueprint/, scripts/roadmap_yaml.py,
    scripts/matching_pack_check.py, scripts/backup_drive.py, web/scripts/answer-test.mjs, web/scripts/contract-check-b.mjs, web/scripts/contract-check.mjs, web/scripts/magic-numbers.mjs, web/scripts/rls-test.mjs,
-   web/eslint.config.mjs, web/playwright.config.ts,
-   web/tsconfig.json]
-test_folders: [web/tests/, web/supabase/test/]  # tests may be added with any work, removed only on their own
+   web/eslint.config.mjs, web/eslint/, web/playwright.config.ts, web/playwright.mock.config.ts, web/playwright.real.config.ts,
+   web/tsconfig.json, web/next.config.ts, web/.dependency-cruiser.cjs, web/scripts/rls-test/, .gitleaksignore, ruff.toml]
+test_folders: [web/tests/, web/supabase/test/]  # tests may be added with any work, cut only on their own and signed for
+guarded_tests: [web/supabase/test/, web/tests/unit/studio-api-guard]  # besides each test a check's "by" names: no line may go
 look_covers: [web/, scripts/loads/]  # a change to the app or its data means every check without a job gets its own look
 proof_jobs:  # by the word a check's "by" starts with: the GitHub jobs that prove it, their file, what they cover
   unit: { jobs: { "lint, typecheck, build": web-ci.yml }, covers: [web/] }

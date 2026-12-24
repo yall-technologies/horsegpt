@@ -1,0 +1,176 @@
+#!/usr/bin/env python3
+"""The ways past the gate that an outside inspection found in pull request 87, repeated so they stay closed."""
+
+import sys
+import unittest
+from unittest import mock
+
+import saas_loosen
+import saas_signoff
+from saas_test_base import BEFORE, INSPECTOR, ME, REG, SHOWN, Harness, look
+
+GUARD, PLAIN = "web/tests/unit/api-guard.test.mjs", "web/tests/unit/plain.test.mjs"
+TEST = "test('a', () => {\n  assert.equal(1, 1);\n  assert.ok(x);\n});\n"
+CODE_STEP = "Run the gate: code checks"
+
+
+class Looks(Harness):
+    def saying(self, line: str) -> str:
+        """The problems when one check's look says this."""
+        rest = [line if c["id"] == "SAAS-014" else look(c) for c in BEFORE]
+        self.commit(SHOWN, "\n".join(rest))
+        return " ".join(self.found(self.answers()))
+
+    def test_admitting_it_was_not_checked(self) -> None:
+        for said in ("not checked, nobody looked at this one", "broken, I saw it fail and left it",
+                     "partly | where: /x | saw: half of the pages open as they should",
+                     "unchecked | where: /x | saw: nothing was opened for this one",
+                     "holds | where: /x | saw: not checked, nobody looked at this one",
+                     "holds | where: /x | saw: I did not open it but it should be fine",
+                     "holds | where: /x | saw: it is broken and I left it like that"):
+            self.assertIn("SAAS-014", self.saying(f"SAAS-014: {said}"), said)
+
+    def test_a_look_at_nowhere(self) -> None:
+        for where in ("everywhere", "no/such/file.ts", "https://example.com"):
+            said = self.saying(f"SAAS-014: holds | where: {where} | saw: it opens in one second")
+            self.assertIn("is not a page address", said)
+        self.assertEqual(self.saying("SAAS-014: holds | where: /horses | saw: it opens in one second"), "")
+
+    def test_saying_two_things_about_one_check(self) -> None:
+        twice = "SAAS-014: holds | where: /x | saw: it opens in one second\nSAAS-014: broken"
+        self.assertIn("twice", self.saying(twice))
+
+
+class SignOff(Harness):
+    def with_steps(self, steps: dict) -> str:
+        record = {**self.record(self.answers()), "steps": steps}
+        return " ".join(saas_signoff.signoff_problems(record, "main"))
+
+    def test_no_verdict_and_no_yes(self) -> None:
+        for steps in ({}, {"NP-4": {"status": "missing"}, "NP-5": {"status": "missing"}}):
+            found = self.with_steps(steps)
+            self.assertIn("no inspector's verdict", found)
+            self.assertIn("no yes from Kinnon", found)
+        self.assertEqual(self.with_steps(self.steps()), "")
+
+    def test_a_verdict_that_is_not_one(self) -> None:
+        self.assertIn("STEP-13", self.with_steps(self.steps(verdict="NOT VERIFIED")))
+        for by in (ME, "", "the inspector"):
+            steps = self.steps()
+            steps["NP-4"]["evidence"][0]["by"] = by
+            self.assertIn("isn't the builder", self.with_steps(steps))
+
+    def test_a_typed_yes(self) -> None:
+        self.assertIn("STEP-15", self.with_steps(self.steps(ref="Kinnon said yes")))
+
+    def test_verdict_and_yes_go_stale_when_code_changes(self) -> None:
+        self.commit("a.txt", "3")
+        found = self.with_steps(self.steps())
+        self.assertIn("run the inspector again", found)
+        self.assertIn("Kinnon's yes: code changed", found)
+
+    def test_a_step_left_missing_before_the_merge(self) -> None:
+        found = " ".join(saas_signoff.merge_problems("no-such-branch", ["scripts/gate.sh"], "main"))
+        for step in ("NP-1", "NP-4", "NP-5"):
+            self.assertIn(step, found)
+
+
+class Cuts(Harness):
+    def change(self, path: str, new: str) -> dict:
+        self.git("checkout", "-q", "main")
+        self.commit(path, TEST)
+        self.git("checkout", "-q", "work")
+        self.git("merge", "-q", "main", "-m", "x")
+        self.made_on = self.sha = self.commit(path, new)
+        return saas_loosen.test_cuts({path}, REG, "main")
+
+    def test_emptying_a_test(self) -> None:
+        cuts = self.change(GUARD, "test('a', () => assert.ok(true));\n")
+        self.assertIn("fewer things", cuts[GUARD])
+        found = " ".join(self.found(self.answers()))
+        self.assertIn("must sign for it by name", found)
+
+    def test_a_test_that_stops_early(self) -> None:
+        for n, line in enumerate(("process.exit(0);\n", "return;\n", "if (false) \n")):
+            path = f"web/tests/unit/plain-{n}.test.mjs"
+            self.assertIn("stop early", self.change(path, line + TEST)[path])
+
+    def test_swapping_a_real_assertion_in_a_named_test(self) -> None:
+        self.assertIn("lines were changed", self.change(GUARD, TEST.replace("ok(x)", "ok(true)"))[GUARD])
+
+    def test_adding_to_a_test_is_fine(self) -> None:
+        self.assertEqual(self.change(GUARD, TEST + TEST), {})
+
+    def test_a_signed_cut_counts_only_for_that_file(self) -> None:
+        self.change(PLAIN, "")
+        record = {**self.record(self.answers()), "steps": self.steps(signs=(PLAIN,))}
+        self.assertEqual(saas_signoff.signed(record, "main"), {PLAIN})
+        record["saas_people"]["built_by"] = INSPECTOR
+        self.assertEqual(saas_signoff.signed(record, "main"), set())
+
+    def test_changing_the_commands_github_runs(self) -> None:
+        path = "web/package.json"
+        self.git("checkout", "-q", "main")
+        self.commit(path, '{"scripts": {"test": "node --test"}, "dependencies": {}}')
+        self.git("checkout", "-q", "work")
+        self.git("merge", "-q", "main", "-m", "x")
+        self.commit(path, '{"scripts": {"test": "node --test"}, "dependencies": {"a": "1"}}')
+        self.assertEqual(saas_loosen.script_changes({path}, "main"), set())
+        self.commit(path, '{"scripts": {"test": "true"}, "dependencies": {}}')
+        self.assertEqual(saas_loosen.script_changes({path}, "main"), {path})
+
+    def test_check_settings_with_other_work(self) -> None:
+        for path in (".gitleaksignore", "web/eslint/exemptions.mjs", "web/.dependency-cruiser.cjs", "ruff.toml",
+                     "web/playwright.mock.config.ts", "web/scripts/rls-test/part-1.mjs", "web/next.config.ts"):
+            self.assertTrue(path.startswith(tuple(REG["rule_files"])), path)
+
+
+class Registry(Harness):
+    def edited(self, **change: str) -> dict:
+        return saas_loosen.registry_cuts(REG, {**REG, "checks": [{**c, **change} for c in REG["checks"]]})
+
+    def test_calling_everything_proven(self) -> None:
+        self.assertEqual(len(self.edited(state="proven")), len(REG["checks"]))
+
+    def test_turning_every_check_into_after(self) -> None:
+        self.assertEqual(len(self.edited(enforced="after")), len(BEFORE))
+        self.assertEqual(self.edited(), {})
+
+    def test_shrinking_the_lists(self) -> None:
+        cuts = saas_loosen.registry_cuts(REG, {**REG, "rule_files": [], "proof_jobs": {}})
+        self.assertIn("rule_files", cuts)
+        self.assertIn("proof_jobs.gate", cuts)
+
+
+class Jobs(Harness):
+    def test_the_database_pipeline_must_see_the_gate_green(self) -> None:
+        a = self.answers()
+        a["SAAS-001"]["proof"] = "this job"
+        step = {"name": CODE_STEP, "conclusion": "failure"}
+        real, run = self.get, {"id": 9, "event": "pull_request", "head_branch": "work"}
+
+        def get(url: str) -> dict:
+            if "/workflows/gate.yml/" in url:
+                return {"workflow_runs": [run]}
+            return {"jobs": [{"name": "gate", "steps": [step]}]} if url.endswith("/9/jobs") else real(url)
+
+        self.get = get
+        with mock.patch.dict("os.environ", {"GITHUB_JOB": "plan"}):
+            self.assertIn("is not green on this commit", self.found(a)[0])
+            step["conclusion"] = "success"
+            self.assertEqual(self.found(a), [])
+
+    def test_the_step_the_pipeline_reads_is_in_the_gate(self) -> None:
+        from common import ROOT  # the real repository, not the test one
+        self.assertIn(f'- name: "{CODE_STEP}"\n', (ROOT / ".github/workflows/gate.yml").read_text())
+
+    def test_a_job_run_for_another_base_branch(self) -> None:
+        a = self.answers()
+        self.pulls = [{"base": {"ref": "main"}}, {"base": {"ref": "doctored"}}]
+        self.assertIn("also has a pull request into doctored", self.found(a)[0])
+        self.pulls = []
+        self.assertIn("no pull request into main", self.found(a)[0])
+
+
+if __name__ == "__main__":
+    unittest.main(argv=sys.argv[:1])

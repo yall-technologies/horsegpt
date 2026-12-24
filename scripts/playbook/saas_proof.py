@@ -5,18 +5,21 @@ import os
 import re
 import urllib.request
 from pathlib import Path
+from urllib.parse import quote
 
 import yaml
 
-from common import ROOT
 from proof_check import PROOF_ONLY, git, names
 
 SITE = "https://github.com/yall-technologies/horsegpt"
-API = "repos/yall-technologies/horsegpt"
+OWNER = "yall-technologies"
+API = f"repos/{OWNER}/horsegpt"
+MAIN = "main"
+EVENTS = ("pull_request", "push")
+CODE_STEP = "Run the gate: code checks"  # the step's name in gate.yml
 JOB_URL = re.compile(re.escape(SITE) + r"/actions/runs/(\d+)/job/(\d+)")
 SESSION = re.compile(r"session_[A-Za-z0-9]{20,}")
 TIMEOUT_SEC = 20
-MIN_SEEN = 20
 
 
 class OneKey(yaml.SafeLoader):
@@ -34,7 +37,11 @@ OneKey.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _mapping)
 
 
 def load_strict(path: Path) -> dict:
-    data = yaml.load(path.read_text(), Loader=OneKey)  # noqa: S506 - OneKey is a SafeLoader
+    loader = OneKey(path.read_text())
+    try:
+        data = loader.get_single_data()
+    finally:
+        loader.dispose()
     return data if isinstance(data, dict) else {}
 
 
@@ -52,6 +59,18 @@ def fetch(path: str) -> dict:
         return json.load(resp)
 
 
+def base_problem(run: dict, get) -> str | None:
+    """A run used the workflow of the branch it was for, so every pull request from its branch must be for main."""
+    if run.get("event") not in EVENTS:
+        return f"that job ran on '{run.get('event')}', not on this pull request"
+    branch = str(run.get("head_branch") or "")
+    pulls = get(f"{API}/pulls?state=all&per_page=100&head={OWNER}:{quote(branch, safe='')}")
+    if not pulls:
+        return "that job has no pull request into main"
+    other = sorted({str(p["base"]["ref"]) for p in pulls} - {MAIN})
+    return f"this branch also has a pull request into {', '.join(other)}; use a new branch" if other else None
+
+
 def job_facts(proof: str, get) -> tuple[dict, str | None]:
     """What GitHub says about a linked job, and why it doesn't count. Never the word of the person who typed it."""
     m = JOB_URL.fullmatch(proof)
@@ -62,7 +81,24 @@ def job_facts(proof: str, get) -> tuple[dict, str | None]:
         return {}, "that job belongs to another run"
     if got.get("conclusion") != "success":
         return {}, f"that job did not pass (GitHub says {got.get('conclusion') or got.get('status')})"
-    return {**got, "path": str(get(f"{API}/actions/runs/{m[1]}").get("path") or "").split("@")[0]}, None
+    run = get(f"{API}/actions/runs/{m[1]}")
+    if why := base_problem(run, get):
+        return {}, why
+    return {**got, "path": str(run.get("path") or "").split("@")[0]}, None
+
+
+def gate_ran(sha: str, get) -> str | None:
+    """Before a database change the gate job can't be green yet (live doesn't match), so its code step must be."""
+    asked = f"{API}/actions/workflows/gate.yml/runs?head_sha={sha}&event=pull_request&per_page=1"
+    runs = get(asked).get("workflow_runs")
+    if not runs:
+        return "the gate has not run on this commit"
+    if why := base_problem(runs[0], get):
+        return why
+    jobs = get(f"{API}/actions/runs/{runs[0]['id']}/jobs").get("jobs") or []
+    steps = [s for j in jobs if j.get("name") == "gate" for s in j.get("steps") or [] if s.get("name") == CODE_STEP]
+    ok = [s for s in steps if s.get("conclusion") == "success"]
+    return None if ok else f"the gate's '{CODE_STEP}' step is not green on this commit"
 
 
 def commit_problem(sha: str, base: str) -> str | None:
@@ -74,21 +110,6 @@ def commit_problem(sha: str, base: str) -> str | None:
     if later is None or any(not f.startswith(PROOF_ONLY) for f in later):
         return "code changed after that proof; run it again"
     return None
-
-
-def seen(cid: str, proof: str) -> str:
-    """What a proof file says was seen for one check, on that check's own line."""
-    text = (ROOT / proof).read_text(errors="replace")
-    if "saas_checks:" in text:
-        return ""  # answers can't prove themselves
-    said = re.search(rf"\b{re.escape(cid)}\b(.*)", text)
-    return said[1].strip(" :-'\"").lower() if said else ""
-
-
-def look_problem(cid: str, proof: str, files: set[str]) -> str | None:
-    if proof not in files or not proof.startswith(PROOF_ONLY):
-        return "needs a proof file"
-    return None if len(seen(cid, proof)) >= MIN_SEEN else f"{proof} doesn't say what was seen for {cid}"
 
 
 def people_problem(people: dict) -> str | None:

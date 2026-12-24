@@ -9,6 +9,7 @@ concurrency:
 permissions:
   contents: read
   actions: read
+  pull-requests: read
 jobs:
   gate:
     name: gate
@@ -56,6 +57,7 @@ jobs:
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$f"
           done
       - name: All SaaS checks and steps answered with proof (first, so it shows before a database change goes live)
+        id: answers
         env:
           GITHUB_TOKEN: ${{ github.token }}
           HEAD: ${{ github.head_ref }}
@@ -66,22 +68,35 @@ jobs:
           judge="$RUNNER_TEMP/base/scripts/playbook/saas_checks.py"  # main's copy judges, not this branch's
           [ -f "$judge" ] || judge=scripts/playbook/saas_checks.py  # only until the check is on main
           PLAYBOOK_ROOT="$PWD" python3 "$judge" --base "origin/$BASE" --branch "$HEAD"
-          python3 scripts/playbook/saas_checks_test.py
+      - name: The ways past those checks stay closed
+        if: ${{ success() || steps.answers.outcome == 'failure' }}  # missing answers must not hide the checks below
+        run: |
+          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+          python3 scripts/playbook/saas_checks_test.py && python3 scripts/playbook/saas_bypass_test.py
       - name: No newer work is wiped out by an old copy
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
         run: |
           python3 scripts/bloat_guard_test.py
           python3 scripts/bloat_guard.py --stale-base "origin/${{ github.base_ref || 'main' }}"
-      - name: Run the gate
+      - name: "Run the gate: code checks"
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/postgres
+          GATE_PART: code
+        run: bash scripts/gate.sh
+      - name: "Run the gate: three-way match"  # red until a database change is live, so the step above stands alone
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
+        env:
+          GATE_PART: match
           VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
           VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
           VERCEL_TEAM_ID: ${{ secrets.VERCEL_TEAM_ID }}
           SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}
         run: bash scripts/gate.sh
       - name: 15-Department SaaS Audit Gate & AI Golden Eval
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
         run: |
           python3 scripts/saas_dept_gate.py --base "origin/${{ github.base_ref || 'main' }}"
           python3 scripts/ai_golden_eval.py
