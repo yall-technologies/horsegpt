@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 351
+ceiling: 350
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -317,7 +317,6 @@ known:
     - "web/src/core/plans/replaces.ts:monthlyDifferenceCents"
     - "web/src/core/policy/audit-reason.ts:reasonMeetsMin"
     - "web/src/core/policy/invariants.ts:INVARIANTS"
-    - "web/src/core/supabase/api-guard.ts:requireApiMember"
     - "web/src/features/accounts-signin/config/redirect-allowlist.ts:redirectAllowed"
     - "web/src/features/accounts-signin/config/setup-choices.ts:YOUTH_ASSOCIATIONS"
     - "web/src/features/accounts-signin/domain/phone.ts:samePhone"

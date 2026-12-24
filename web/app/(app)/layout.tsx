@@ -6,7 +6,7 @@ import { gateConfig, isTester } from "@features/accounts-signin";
 import { appVersion } from "@features/admin-support";
 import { isVetPro } from "@/lib/data/vet";
 import { unreadCount } from "@/lib/data/unread";
-import { OfflineMember } from "@features/app-shell";
+import { ActiveDay, OfflineMember } from "@features/app-shell";
 import { myClosedAccount } from "@features/accounts-signin/server";
 import { getMyPlanRow } from "@features/plans-billing/server";
 import { accountPlanName } from "@features/plans-billing";
@@ -33,6 +33,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const planName = accountPlanName(plan?.plan_slug, plan?.plan_name);
   return (
     <AppShell me={{ firstName: me.firstName, lastName: me.lastName, handle: me.handle, isAdmin: me.isAdmin, isPro: me.isAdmin || pro, unread, planName }} chats={chats} feedback={feedback} phoneBanner={switches.phoneSignIn && !me.phone}>
+      <ActiveDay />
       <OfflineMember id={me.memberNo} />
       {children}
     </AppShell>

@@ -13,6 +13,7 @@ export { requireAdmin, isAdminNow } from "./server/admin";
 export { myBlocks, myReports } from "./server/support";
 export { adminInvitesExport } from "./services/admin-invites-export-route";
 export { supportDataExport } from "./services/support-data-export-route";
+export { ComeBack } from "./components/come-back";
 export { AiCost } from "./components/admin-ai-page";
 export { AnswerTest } from "./components/admin-answer-test-page";
 export { AnswerTestRun } from "./components/admin-answer-test-run-page";

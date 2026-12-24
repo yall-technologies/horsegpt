@@ -3534,6 +3534,17 @@
    "hidden_by",
    "row_uuid"
   ],
+  "member_active_days": [
+   "id",
+   "user_id",
+   "day"
+  ],
+  "member_first_horses": [
+   "id",
+   "user_id",
+   "first_at",
+   "how"
+  ],
   "member_match_suggestions": [
    "id",
    "member_id",
@@ -6578,6 +6589,14 @@
     ]
    }
   ],
+  "admin_come_back": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "admin_correct_inviter": [
    {
     "args": [
@@ -8417,6 +8436,18 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "app_day": [
+   {
+    "args": [
+     "p_at"
+    ],
+    "required": [
+     "p_at"
+    ],
+    "returns": "value",
+    "type": "date"
    }
   ],
   "app_run_request_verify": [
@@ -17543,6 +17574,22 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "note_active_day": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "note_first_horse": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "note_list": [
