@@ -10,6 +10,7 @@ test("proofLine says why in plain words and leaves out what isn't there", () => 
     "Maiden and married name · rode the same horse · 12 identical checks in PRCA and WPRA records, 2019 to 2023");
   assert.equal(proofLine({ horses: 3, checks: 1, first_year: 2020, last_year: 2020 }), "rode 3 of the same horses · 1 identical check in PRCA and WPRA records, 2020");
   assert.equal(proofLine({ horses: 0, checks: null }), "");
+  assert.equal(proofLine({ horses: 3, checks: 12, first_year: 2019, last_year: 2023 }, "es"), "montó 3 de los mismos caballos · 12 premios idénticos en los registros de PRCA y WPRA, 2019 a 2023");
 });
 
 test("parsePairNotes keeps good notes and drops everything else", () => {

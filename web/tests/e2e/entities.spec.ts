@@ -100,4 +100,5 @@ test("the joined person page shows in Spanish", async ({ page, context, baseURL 
   await page.goto("/person/c0ffee000010");
   await expect(page.getByRole("heading", { name: "También aparece como" })).toBeVisible();
   await expect(page.getByText("El dinero nunca se suma dos veces.")).toBeVisible();
+  await expect(page.getByText(/12 premios idénticos en los registros de PRCA y WPRA, 2019 a 2023/)).toBeVisible();
 });

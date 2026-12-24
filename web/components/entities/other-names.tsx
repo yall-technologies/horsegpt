@@ -3,14 +3,16 @@ import { entityHref } from "@/lib/entity-core";
 import { WrongButton } from "@/components/community/wrong-sheet";
 import type { OtherName } from "@/lib/data/entities";
 import { proofLine } from "@/lib/name-proof";
+import { getLang } from "@core/i18n/server";
 import { Section } from "./bits";
 
 // Every other name this person's results were listed under, each with why we know it's the same person, and links for two people listed as one.
-export function OtherNames({ rows, page }: { rows: OtherName[]; page: string }) {
+export async function OtherNames({ rows, page }: { rows: OtherName[]; page: string }) {
   const names = rows.filter((r) => r.what === "name");
   const people = rows.filter((r) => r.what === "person");
   const joint = rows.filter((r) => r.what === "listed_with");
   if (!rows.length) return null;
+  const lang = await getLang();
   return (
     <>
       {people.length > 0 && (
@@ -24,7 +26,7 @@ export function OtherNames({ rows, page }: { rows: OtherName[]; page: string }) 
             {names.map((r) => (
               <li key={r.slug} className="grid gap-0.5 px-4 py-3 md:px-5">
                 <span className="font-semibold long-text">{r.name}</span>
-                <span className="text-[14.5px] text-muted">{proofLine(r)}</span>
+                <span className="text-[14.5px] text-muted"><span>{r.reason}</span>{r.reason ? " · " : ""}<span>{proofLine({ ...r, reason: null }, lang)}</span></span>
                 <WrongButton label="That isn't me" className="justify-self-start" target={{ kind: "person", id: r.slug, label: r.name, current: { not_me: page } }} />
               </li>
             ))}
