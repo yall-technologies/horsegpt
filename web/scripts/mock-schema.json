@@ -12925,6 +12925,14 @@
     "type": "trigger"
    }
   ],
+  "guard_big_ad": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_breeding_links": [
    {
     "args": [],
@@ -16106,6 +16114,20 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "listing_is_big": [
+   {
+    "args": [
+     "p_price",
+     "p_mode"
+    ],
+    "required": [
+     "p_price",
+     "p_mode"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "listing_is_mine": [
