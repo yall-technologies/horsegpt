@@ -83,7 +83,9 @@ export async function givenDoses(horseIds: string[]): Promise<Map<string, GivenD
   for (const x of r.rows) {
     const d = x.details ?? {};
     if (typeof d.plan_id !== "string" || typeof d.dose_no !== "number") continue;
-    out.set(`${d.plan_id}:${d.dose_no}`, { planId: d.plan_id, doseNo: d.dose_no, by: typeof d.given_by === "string" ? d.given_by : null, at: typeof d.given_at === "string" ? d.given_at : null, note: typeof d.note === "string" ? d.note : null });
+    const key = `${d.plan_id}:${d.dose_no}`, by = typeof d.given_by === "string" ? d.given_by : null, other = out.get(key)?.by;
+    // Two people gave this dose: name both.
+    out.set(key, { planId: d.plan_id, doseNo: d.dose_no, by: other && by && other !== by ? `${by} and ${other}` : by ?? other ?? null, at: typeof d.given_at === "string" ? d.given_at : null, note: typeof d.note === "string" ? d.note : null });
   }
   return out;
 }

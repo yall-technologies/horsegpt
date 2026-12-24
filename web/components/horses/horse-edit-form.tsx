@@ -27,7 +27,6 @@ export function HorseEditForm({ back, values }: { back: string; values: Values }
       <input type="hidden" name="animal" value={horseId} />
       <input type="hidden" name="was" value={JSON.stringify(s.was ?? opened)} />
       <input type="hidden" name="back" value={back} />
-      {s.error && <p role="alert" className="error-box">{s.error}</p>}
       {s.saved && <p role="status" className="notice">Saved. <a href={back} className="font-semibold underline">Back to the horse</a></p>}
       {text("name", "Registered name")}
       {text("barn_name", "Barn or call name", { max: 60, hint: "optional" })}
@@ -54,6 +53,8 @@ export function HorseEditForm({ back, values }: { back: string; values: Values }
           {STATUSES.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
         </select>
       </div>
+      {/* Next to the button, where the eyes and the thumb already are. */}
+      {s.error && <p role="alert" className="error-box">{s.error}</p>}
       <div className="grid gap-2 sm:flex">
         <Button type="submit" variant="primary" disabled={pending} className="w-full sm:w-auto">{pending ? "Saving…" : "Save changes"}</Button>
         <ButtonLink href={back} variant="secondary" className="w-full sm:w-auto">Back to the horse</ButtonLink>
