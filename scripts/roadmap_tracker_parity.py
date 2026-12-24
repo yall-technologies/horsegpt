@@ -14,7 +14,8 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 ROADMAP = ROOT / ".blueprint" / "roadmap"
-SEED = ROOT / "web" / "supabase" / "migrations" / "20261220073000_horsegpt_roadmap_items.sql"
+MIGRATIONS = ROOT / "web" / "supabase" / "migrations"
+SEED_FILES = "*_horsegpt_roadmap_items*.sql"
 TRACKER = ROOT / "web" / "src" / "features" / "admin-studio"
 PHASE_LIST = re.compile(r"""\[[^\]]*['"]P0['"][^\]]*['"]P1['"]""")
 SEED_ROW = re.compile(
@@ -53,8 +54,13 @@ def yaml_items() -> tuple[list[str], list[dict]]:
     return phases, items
 
 
+def seed_text() -> str:
+    """Every change file that seeds roadmap rows, oldest first."""
+    return "\n".join(path.read_text() for path in sorted(MIGRATIONS.glob(SEED_FILES)))
+
+
 def seed_items() -> list[dict]:
-    text = SEED.read_text()
+    text = seed_text()
     rows = []
     for item_id, kind, order, pillar in SEED_ROW.findall(text):
         rows.append({"id": item_id, "kind": kind, "order": int(order), "phase": pillar})

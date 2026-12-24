@@ -53,7 +53,7 @@ def load_items() -> tuple[dict, list[dict]]:
 
 
 def seed_done_live() -> set[str]:
-    text = parity.SEED.read_text()
+    text = parity.seed_text()
     return {item_id for item_id, status in SEED_STATUS.findall(text) if status == "DONE_LIVE"}
 
 

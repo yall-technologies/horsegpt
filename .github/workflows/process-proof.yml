@@ -71,6 +71,7 @@ jobs:
       - run: python3 scripts/roadmap_tracker_parity.py
       - run: python3 scripts/roadmap_tracker_parity_test.py
       - run: python3 scripts/sync_roadmap_test.py
+      - run: python3 scripts/roadmap_copies_test.py
       - run: python3 scripts/roadmap_order_gate_test.py
       - run: python3 scripts/roadmap_order_gate.py --item S-0-06-01
 
@@ -86,3 +87,15 @@ jobs:
       - run: python3 scripts/playbook/proof_sync.py
         env:
           DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+
+  roadmap-match:
+    name: roadmap matches the live list
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+      - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+      - run: python3 scripts/sync_roadmap.py --check   # reads only
+        env:
+          SUPABASE_DB_URL_READONLY: ${{ secrets.SUPABASE_DB_URL_READONLY }}

@@ -1,0 +1,14 @@
+# The roadmap rows the tracker has and the database does not.
+bundle: 20261224_roadmap_items_tracker_rows
+branch: claude/fix-roadmap-copies
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224187000_horsegpt_roadmap_items_tracker_rows.sql
+    does: adds 13 epics and 116 stories the tracker already lists to the roadmap table; nothing is marked live, and one older row gets the order and wording of the yaml
+    undo: undo/UNDO_20261224187000_horsegpt_roadmap_items_tracker_rows.sql
+undo_in_order: [20261224187000]
+before:
+  - full backup of HorseGPT APP with the db-backup workflow, restore-checked by row counts (db-apply does this first)
+after:
+  - scripts/sync_roadmap.py --check against the live table reports drift 0
+ships_with_code: true   # .blueprint/roadmap carries the same rows
