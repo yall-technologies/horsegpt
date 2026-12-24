@@ -1,0 +1,96 @@
+// Test accounts' rows never reach a real member or a signed-out visitor (migration 20261224186000). A test account and a real member each make
+// the same things; then every table and every plain search is read as someone else, looking for the marked names.
+// Usage: DATABASE_URL=postgres://... node supabase/test/rls_hide_test_rows.mjs
+import pg from "pg";
+import { randomUUID } from "node:crypto";
+
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is required");
+const db = new pg.Client({ connectionString: url });
+await db.connect();
+const FAKE = "Zzmadeup", REAL = "Zzgenuine";
+const failures = [];
+let passed = 0;
+const check = (name, ok, more = "") => { if (ok) { passed++; console.log("ok   -", name); } else { failures.push(name); console.log("FAIL -", name, more); } };
+const one = async (sql, p = []) => (await db.query(sql, p)).rows[0];
+async function as(role, uid) {
+  await db.query("reset role");
+  await db.query(`select set_config('request.jwt.claims', $1, true)`, [role ? JSON.stringify({ role, ...(uid ? { sub: uid } : {}) }) : ""]);
+  if (role) await db.query(`set local role ${role}`);
+}
+async function member(last) {
+  await as(null);
+  const email = `${randomUUID()}@example.test`;
+  const { code } = await one(`insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash($1)) returning code`, [email]);
+  const id = randomUUID();
+  await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`,
+    [id, email, { invite_code: code, first_name: "Pat", last_name: last, residence_state: "UT", is_18_plus: true }]);
+  return id;
+}
+/** Runs one statement; a refusal counts as seeing nothing. */
+async function tryRows(sql, p = []) {
+  await db.query("savepoint s");
+  try { const r = (await db.query(sql, p)).rows; await db.query("release savepoint s"); return r; } catch (e) { await db.query("rollback to savepoint s"); return e; }
+}
+async function make(owner, mark) {
+  await db.query(`insert into horsegpt.producer_applications (user_id, org_name, status) values ($1, 'Org', 'approved')`, [owner]);
+  const slug = () => `${mark.toLowerCase()}-${randomUUID().slice(0, 8)}`;
+  const made = {
+    animals: [`insert into horsegpt.animals (owner_id, name) values ($1, $2)`, [owner, `${mark} Horse`]],
+    events: [`insert into horsegpt.events (owner_id, name, slug, starts_on, status) values ($1, $2, $3, current_date, 'published')`, [owner, `${mark} Show`, slug()]],
+    posts: [`insert into horsegpt.posts (author, body, audience) values ($1, $2, 'everyone')`, [owner, `${mark} post`]],
+    profiles: [`insert into horsegpt.profiles (owner_id, kind, name, slug) values ($1, 'farm', $2, $3)`, [owner, `${mark} Farm`, slug()]],
+    groups: [`insert into horsegpt.groups (owner_id, name, slug) values ($1, $2, $3)`, [owner, `${mark} Group`, slug()]],
+  };
+  await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: owner, role: "authenticated" })]);
+  const worked = [];
+  for (const [table, [sql, p]] of Object.entries(made)) { const r = await tryRows(sql, p); if (Array.isArray(r)) worked.push(table); else console.log(`       (${table}: ${r.message})`); }
+  await as(null);
+  await db.query(`update horsegpt.animals set audience = 'public' where owner_id = $1`, [owner]);
+  await db.query(`update horsegpt.profiles set audience = 'public' where owner_id = $1`, [owner]);
+  return worked;
+}
+/** Every table (the columns this person may read) and every search that takes one piece of text, read by whoever is signed in now. */
+async function seen(mark, tables, searches) {
+  const at = [];
+  for (const t of tables) {
+    const { cols } = await one(`select string_agg(quote_ident(attname) || '::text', ', ') cols from pg_attribute where attrelid = $1::regclass and attnum > 0 and not attisdropped
+      and has_column_privilege(attrelid, attnum, 'select')`, [`horsegpt.${t}`]);
+    if (!cols) continue;
+    const r = await tryRows(`select 1 from horsegpt.${t} where concat_ws(' ', ${cols}) ilike $1 limit 1`, [`%${mark}%`]); if (Array.isArray(r) && r.length) at.push(t);
+  }
+  for (const f of searches) { const r = await tryRows(`select 1 from horsegpt.${f}($1) x where x::text ilike $2 limit 1`, [mark, `%${mark}%`]); if (Array.isArray(r) && r.length) at.push(`${f}()`); }
+  return at;
+}
+
+await db.query("begin");
+try {
+  const [fake, real, viewer, tester, admin] = [await member(`${FAKE}person`), await member(`${REAL}person`), await member("Viewer"), await member("Tester"), await member("Boss")];
+  await as(null);
+  await db.query(`update horsegpt.accounts set is_test = true where user_id = any($1)`, [[fake, tester]]);
+  await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [admin]);
+  const made = await make(fake, FAKE);
+  await make(real, REAL);
+  check("the test account could make a horse, a show, a post, a page and a group", made.length === 5, made.join());
+  const tables = (await db.query(`select quote_ident(tablename) t from pg_tables where schemaname = 'horsegpt' and tablename not in ('audit_log') order by 1`)).rows.map((r) => r.t);
+  const searches = (await db.query(`select quote_ident(p.proname) f from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'horsegpt' and p.provolatile = 's' and p.pronargs - p.pronargdefaults <= 1 and p.proargtypes[0] = 'text'::regtype and p.prorettype <> 'trigger'::regtype
+      and has_function_privilege('authenticated', p.oid, 'execute') group by 1 order by 1`)).rows.map((r) => r.f);
+  await as("authenticated", viewer);
+  const [leaks, normal] = [await seen(FAKE, tables, searches), await seen(REAL, tables, searches)];
+  check("a real member never meets a test account's rows, on any table or search", leaks.length === 0, leaks.join(", "));
+  check(`a real member still sees another real member's rows (${normal.join(", ")})`, ["animals", "events", "posts", "profiles", "groups"].every((t) => normal.includes(t)), normal.join(", "));
+  await as("anon");
+  const out = await seen(FAKE, tables, []);
+  check("someone signed out never meets them either", out.length === 0, out.join(", "));
+  const pub = await seen(REAL, tables, []);
+  check("someone signed out still sees real public pages and horses", pub.includes("animals") && pub.includes("profiles"), pub.join(", "));
+  for (const [who, id] of [["another test account", tester], ["an admin", admin], ["the test account itself", fake]]) {
+    await as("authenticated", id);
+    const all = await seen(FAKE, ["animals", "events", "posts", "profiles", "groups"], []);
+    check(`${who} still sees them`, all.length === 5, all.join(", "));
+  }
+} catch (e) { failures.push("crashed"); console.log("FAIL -", e.message); } finally { await db.query("rollback"); }
+await db.end();
+console.log(`\n${passed} passed, ${failures.length} failed`);
+process.exit(failures.length ? 1 : 0);

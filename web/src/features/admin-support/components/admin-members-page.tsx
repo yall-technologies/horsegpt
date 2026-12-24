@@ -20,7 +20,7 @@ export async function AdminMembers({ searchParams }: { searchParams: Promise<{ q
         {status !== "all" && <input type="hidden" name="status" value={status} />}
         <div className="field min-w-0 flex-1 basis-64">
           <label htmlFor="q">Name, email or member number</label>
-          <input id="q" name="q" defaultValue={q} className="input min-h-14 md:min-h-12" maxLength={80} placeholder="Sample Rider, or 1024" />
+          <input id="q" name="q" defaultValue={q} className="input min-h-14 md:min-h-12" maxLength={80} placeholder="Name or member number" />
         </div>
         <Button type="submit" variant="primary" icon="search">Search members</Button>
       </form>

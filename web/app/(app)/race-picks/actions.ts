@@ -19,12 +19,12 @@ export async function addCardAction(_: FormResult, f: FormData): Promise<FormRes
   const raceDate = str(f, "date", 10);
   const raceNo = Number(str(f, "raceNo", 3));
   const surface = str(f, "surface", 12);
-  if (track.length < 2) return { ok: false, message: "Type the track, for example 'Sample Downs'." };
+  if (track.length < 2) return { ok: false, message: "Type the name of the track." };
   if (!isYmd(raceDate)) return { ok: false, message: "Pick the race date." };
   if (!Number.isInteger(raceNo) || raceNo < 1 || raceNo > 30) return { ok: false, message: "Race number is 1 to 30." };
   if (!SURFACES.includes(surface)) return { ok: false, message: "Pick the surface." };
   const csv = parseRaceCsv(str(f, "entries", 20000));
-  if (!csv.entries.length) return { ok: false, message: csv.problems[0] === "The file is empty." ? "Add at least two horses: one per line, like 1, Sample Dancer, jockey, trainer, 5-2." : `No horses read. ${csv.problems.slice(0, 3).join(" ")}` };
+  if (!csv.entries.length) return { ok: false, message: csv.problems[0] === "The file is empty." ? "Add at least two horses: one per line: number, horse, jockey, trainer, odds." : `No horses read. ${csv.problems.slice(0, 3).join(" ")}` };
   const hard = csv.problems.filter((p) => !/morning line|not used/.test(p));
   if (hard.length) return { ok: false, message: `Fix these first: ${hard.slice(0, 4).join(" ")}` };
   const r = await addCard({ track, raceDate, raceNo, distance: str(f, "distance", 30) || null, surface, raceType: str(f, "raceType", 60) || null }, csv.entries);

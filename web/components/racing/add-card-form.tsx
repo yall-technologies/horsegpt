@@ -5,7 +5,7 @@ import { Button } from "@core/ui/button";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
 import { parseRaceCsv } from "@/lib/race-picks";
 
-const EXAMPLE = "1, Sample Dancer, Sample Jockey, Sample Trainer, 5-2\n2, Sample Comet, Sample Rider, Sample Barn, 3-1";
+const EXAMPLE = "1, horse, jockey, trainer, 5-2\n2, horse, jockey, trainer, 3-1";
 
 // Add a race card: the race, then its horses typed, pasted or read from a CSV file. Shows what it read before saving.
 export function AddCardForm({ today }: { today: string }) {
@@ -32,7 +32,7 @@ export function AddCardForm({ today }: { today: string }) {
     <form action={action} className="grid gap-5">
       <div className="grid gap-4 md:grid-cols-3">
         <Field label="Track" htmlFor={`${id}-track`} className="md:col-span-2">
-          <TextInput id={`${id}-track`} name="track" required maxLength={80} placeholder="Sample Downs" autoComplete="off" />
+          <TextInput id={`${id}-track`} name="track" required maxLength={80} placeholder="Track name" autoComplete="off" />
         </Field>
         <Field label="Race number" htmlFor={`${id}-no`}>
           <TextInput id={`${id}-no`} name="raceNo" type="number" min={1} max={30} required defaultValue={1} inputMode="numeric" />

@@ -42,7 +42,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
           <div className="relative min-w-0 flex-1">
             <Icon name="search" className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-muted" />
             <input id="q" name="q" type="search" defaultValue={query} minLength={2} maxLength={80} autoComplete="off"
-              aria-describedby="q-hint" placeholder="For example: Sample Dusty Echo"
+              aria-describedby="q-hint" placeholder="Registered or barn name"
               className="input min-h-14 pl-12 text-[17px] md:min-h-12 md:text-base" />
           </div>
           <button className="inline-flex min-h-14 items-center justify-center rounded-[12px] border-[1.5px] border-teal bg-teal px-5 font-semibold text-white hover:bg-teal-dark md:min-h-12">

@@ -10,17 +10,17 @@ export const TEMPLATES: Record<ImportKind, { file: string; headers: string[]; sa
   horses: {
     file: "horsegpt-horses.csv",
     headers: ["name", "registered_name", "breed", "sex", "color", "foal_year"],
-    sample: [["Dash", "Dashing Fame", "Quarter Horse", "gelding", "sorrel", "2016"], ["Pepper", "", "Paint", "mare", "bay", "2019"]],
+    sample: [["Your horse's barn name", "Registered name", "Quarter Horse", "gelding", "sorrel", "2016"], ["Your next horse", "", "Paint", "mare", "bay", "2019"]],
   },
   health: {
     file: "horsegpt-health-records.csv",
     headers: ["date", "horse", "kind", "details"],
-    sample: [["2026-03-04", "Dash", "Coggins test", "Negative, Dr. Smith"], ["2026-04-10", "Pepper", "Vaccine", "West Nile and EWT"]],
+    sample: [["2026-03-04", "Your horse's barn name", "Coggins test", "Negative, Dr. Smith"], ["2026-04-10", "Your next horse", "Vaccine", "West Nile and EWT"]],
   },
   rides: {
     file: "horsegpt-rides.csv",
     headers: ["date", "minutes", "distance_miles", "horse", "notes"],
-    sample: [["2026-05-01", "45", "3.2", "Dash", "Trail loop"], ["2026-05-03", "30", "", "Pepper", "Arena work"]],
+    sample: [["2026-05-01", "45", "3.2", "Your horse's barn name", "Trail loop"], ["2026-05-03", "30", "", "Your next horse", "Arena work"]],
   },
 };
 

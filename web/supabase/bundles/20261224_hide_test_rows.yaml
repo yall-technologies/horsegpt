@@ -1,0 +1,10 @@
+# Real members and signed-out visitors never meet a test account's made-up horses, shows, posts or groups. The code of this branch can go before or after it.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_hide_test_rows
+branch: claude/fix-sample-names
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224186000_horsegpt_hide_test_rows.sql
+    does: Finishes the rule that hides test accounts' rows. Replaces five small functions and adds nine policies. Deletes nothing and changes no saved row.
+    undo: undo/UNDO_20261224186000_horsegpt_hide_test_rows.sql
+undo_in_order: [20261224186000]

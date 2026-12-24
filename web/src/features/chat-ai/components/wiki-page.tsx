@@ -46,7 +46,7 @@ export async function WikiPage({ searchParams }: { searchParams: Promise<SP> }) 
       <form action="/wiki" method="get" role="search" className="flex flex-col gap-2 sm:flex-row">
         {kind && <input type="hidden" name="kind" value={kind} />}
         <label className="sr-only" htmlFor="wiki-q">Search the horse wiki</label>
-        <input id="wiki-q" name="q" defaultValue={q} maxLength={80} placeholder="A horse, rider or event, like Kentucky Derby or Sample Iron Blaze"
+        <input id="wiki-q" name="q" defaultValue={q} maxLength={80} placeholder="A horse, rider or event"
           className="min-h-12 flex-1 rounded-[12px] border border-control-line bg-card px-4 text-[16px]" />
         <Button type="submit" variant="primary" icon="search">Search</Button>
       </form>
