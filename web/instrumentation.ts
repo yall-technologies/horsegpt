@@ -1,4 +1,6 @@
 import * as Sentry from "@sentry/nextjs";
+import type { Instrumentation } from "next";
+import { noteError } from "@core/observability/note-error";
 import { sentryOptions } from "@features/admin-support";
 
 // Server and edge error reporting (Sentry). Does nothing without NEXT_PUBLIC_SENTRY_DSN.
@@ -11,4 +13,7 @@ export async function register() {
   } else if (process.env.NEXT_RUNTIME === "edge") Sentry.init(sentryOptions());
 }
 
-export const onRequestError = Sentry.captureRequestError;
+export const onRequestError: Instrumentation.onRequestError = async (error, request, context) => {
+  Sentry.captureRequestError(error, request, context);
+  await noteError(error, request.path);
+};

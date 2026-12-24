@@ -1,9 +1,11 @@
 "use client";
 import { useEffect } from "react";
 import * as Sentry from "@sentry/nextjs";
+import { useNoteError } from "@core/observability/use-note-error";
 
 // Last-resort error screen for the whole app; reports the error to Sentry.
 export default function GlobalError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useNoteError(error);
   useEffect(() => {
     Sentry.captureException(error);
   }, [error]);

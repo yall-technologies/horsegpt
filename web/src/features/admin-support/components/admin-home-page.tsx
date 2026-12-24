@@ -3,6 +3,7 @@ import { adminOverview, requireAdmin } from "../server/admin";
 import { aiUsage } from "../server/admin-quality";
 import { PageHeader } from "@core/ui";
 import { Section, StatTile, day, usd } from "./bits";
+import { OpenAlerts } from "./open-alerts";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -26,6 +27,7 @@ export async function AdminHome() {
           <StatTile label="Accounts on hold or banned" n={o.onHold.n} state={o.onHold.state} href="/admin/members?status=frozen" linkLabel="See accounts on hold" />
         </div>
       </Section>
+      <OpenAlerts />
       <Section id="members" title="Members and invites">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatTile label="Members" n={o.members.n} state={o.members.state} href="/admin/members" linkLabel="Find a member" />

@@ -547,6 +547,18 @@
    "notes",
    "started_by"
   ],
+  "app_errors": [
+   "id",
+   "print",
+   "area",
+   "title",
+   "first_seen",
+   "last_seen",
+   "hits",
+   "window_start",
+   "window_hits",
+   "alert_id"
+  ],
   "app_runs": [
    "id",
    "owner_id",
@@ -11514,6 +11526,22 @@
     "type": "trigger"
    }
   ],
+  "error_note": [
+   {
+    "args": [
+     "p_print",
+     "p_area",
+     "p_title"
+    ],
+    "required": [
+     "p_print",
+     "p_area",
+     "p_title"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "event_can": [
    {
     "args": [
@@ -21503,6 +21531,22 @@
      "refresh_class",
      "next_check_at"
     ]
+   }
+  ],
+  "svc_error_note": [
+   {
+    "args": [
+     "p_print",
+     "p_area",
+     "p_title"
+    ],
+    "required": [
+     "p_print",
+     "p_area",
+     "p_title"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "svc_fact_record": [

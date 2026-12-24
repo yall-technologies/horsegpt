@@ -1,7 +1,9 @@
 "use client";
 import { ErrorState } from "@core/ui/error-state";
+import { useNoteError } from "@core/observability/use-note-error";
 
-export default function AppError({ reset }: { error: Error; reset: () => void }) {
+export default function AppError({ error, reset }: { error: Error & { digest?: string }; reset: () => void }) {
+  useNoteError(error);
   return (
     <div className="p-4">
       <ErrorState title="This page didn’t load."
