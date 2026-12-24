@@ -2,6 +2,12 @@ import { test, expect, type Page } from "@playwright/test";
 import { checkA11y, signUpMember, sql } from "./helpers";
 
 // "That isn't me" on a joined name: what a member can do, what they can't, and what staff see. Sample people only.
+const REGISTRY = process.env.REGISTRY_SUPABASE_URL ?? "http://localhost:4010";
+// Other files switch the stand-in to its failing mode; start each test from the normal one.
+test.beforeEach(async () => {
+  await fetch(`${REGISTRY}/rest/v1/rpc/__entities`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p_key: "test-lookup-key", mode: "normal" }) });
+});
+
 const PERSON = "/person/c0ffee000010";
 const DAILY_LIMIT = 20;
 const userId = async (email: string) => (await sql<{ id: string }>("select id from auth.users where lower(email) = lower($1)", [email]))[0]!.id;
