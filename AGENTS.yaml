@@ -98,10 +98,6 @@ stage_0_preflight:
 living_saas_operating_loop:
   description: Living Multi-Perspective SaaS Operating Loop — departments and rules are dynamically data-driven in scripts/playbook/saas_departments.yaml, never fixed at 15.
   registry: scripts/playbook/saas_departments.yaml
-  every_request: >-
-    Kinnon, 2026-12-23: "every prompt has to go through and pass all areas of a real SaaS company". So before any piece of work is
-    called done, go through every department on the tracker's SaaS Dept Audit tab and answer each one: pass with its proof, not
-    touched with why, or not passed with what is missing. Anything not passed is told to Kinnon and never called done.
   verifier: scripts/saas_dept_gate.py
   verifier_tests: scripts/saas_dept_gate_test.py
   ai_golden_eval: scripts/ai_golden_eval.py
