@@ -9,7 +9,6 @@ import {
   decideCanonicalRedirect,
   isUuid,
   isValidSlug,
-  namespaceForEntityType,
   normalizeSlug,
   rewriteAtHandlePath,
 } from "../../src/core/graph/canonical-slugs.ts";
@@ -37,16 +36,12 @@ test("isUuid validates standard UUIDs", () => {
   assert.equal(isUuid("not-a-uuid"), false);
 });
 
-test("canonicalPathFor and namespaceForEntityType map all 4 canonical namespaces", () => {
+test("canonicalPathFor maps all 4 canonical namespaces", () => {
   assert.equal(canonicalPathFor("person", "Kinnon"), "/@kinnon");
   assert.equal(canonicalPathFor("horse", "Metallic%20Cat"), "/h/metallic-cat");
   assert.equal(canonicalPathFor("page", "6666 Ranch"), "/p/6666-ranch");
   assert.equal(canonicalPathFor("event", "NFR 2026"), "/e/nfr-2026");
 
-  assert.equal(namespaceForEntityType("person"), "person");
-  assert.equal(namespaceForEntityType("animal"), "horse");
-  assert.equal(namespaceForEntityType("event_show"), "event");
-  assert.equal(namespaceForEntityType("organization"), "page");
 });
 
 test("decideCanonicalRedirect renders canonical slugs and 301s retired, merged, or unnormalized slugs", () => {

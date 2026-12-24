@@ -10,18 +10,18 @@ export type FounderPillar = {
   items: readonly FounderNavItem[];
 };
 
-// Unified 6-Pillar Founder OS navigation. Surfaces all 8 previously hidden studio screens
+// The admin menu, in six groups. Surfaces all 8 previously hidden studio screens
 // (ingestion, knowledge, match, moderation, open-ag, proactive, slo, view-as), consolidates
 // the 4 duplicate routes (audit, ingestion, knowledge, settings), and adds Full AI Chats.
 export const FOUNDER_PILLARS: readonly FounderPillar[] = [
   {
     id: "command",
-    title: "Command",
+    title: "Overview",
     items: [
-      { href: "/admin", label: "Founder Home", keywords: "health overview telemetry mission control" },
-      { href: "/admin/command-center", label: "Command Center", keywords: "realtime 15s live telemetry mission control" },
-      { href: "/admin/evening", label: "Evening Digest", keywords: "daily report summary" },
-      { href: "/admin/slo", label: "SLO & Health", keywords: "uptime latency error budget" },
+      { href: "/admin", label: "Home", keywords: "health overview telemetry mission control" },
+      { href: "/admin/command-center", label: "Live Numbers", keywords: "realtime 15s live telemetry mission control" },
+      { href: "/admin/evening", label: "Evening Report", keywords: "daily report summary" },
+      { href: "/admin/slo", label: "Speed & Uptime", keywords: "uptime latency error budget" },
       { href: "/admin/roadmap", label: "Roadmap", keywords: "stories phases plan" },
       { href: "/admin/asks", label: "Asks", keywords: "requests queue triage" },
       { href: "/admin/builder", label: "Builder", keywords: "runs agent queue" },
@@ -33,23 +33,23 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
     id: "ai-chats",
     title: "AI & Chats",
     items: [
-      { href: "/admin/ai-chats", label: "Full AI Chats", keywords: "transcripts messages 503 errors inspector" },
+      { href: "/admin/ai-chats", label: "AI Chats", keywords: "transcripts messages 503 errors inspector" },
       { href: "/admin/ai", label: "AI & Cost", keywords: "usage tokens spend cap" },
       { href: "/admin/ai-accounts", label: "AI Accounts", keywords: "pool keys providers failover" },
       { href: "/admin/specialists", label: "Specialists", keywords: "router agents prompts" },
       { href: "/admin/proactive", label: "Proactive AI", keywords: "triggers nudges" },
       { href: "/admin/answer-test", label: "Answer Test", keywords: "eval benchmark qa" },
-      { href: "/admin/knowledge", label: "Knowledge Vaults", keywords: "sources rulebooks rag" },
+      { href: "/admin/knowledge", label: "Knowledge Sources", keywords: "sources rulebooks rag" },
       { href: "/admin/rulebook", label: "Rulebook", keywords: "associations watch pages" },
       { href: "/admin/tools", label: "AI Tools", keywords: "registry capabilities" },
     ],
   },
   {
     id: "graph-pages",
-    title: "Graph & Pages",
+    title: "Records & Pages",
     items: [
       { href: "/admin/registry", label: "Registry", keywords: "uuid things entities" },
-      { href: "/admin/ingestion", label: "Ingestion", keywords: "imports equistat papers feeds" },
+      { href: "/admin/ingestion", label: "Imports", keywords: "imports equistat papers feeds" },
       { href: "/admin/match", label: "Match Queue", keywords: "candidates dedupe merge" },
       { href: "/admin/pathways", label: "Pathways", keywords: "graph edges 47 apps" },
       { href: "/admin/fields", label: "Dynamic Fields", keywords: "metafields custom schema" },
@@ -63,7 +63,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
   },
   {
     id: "commerce-cash",
-    title: "Commerce & Cash",
+    title: "Plans & Members",
     items: [
       { href: "/admin/plans", label: "Plans & Billing", keywords: "stripe subscriptions pricing" },
       { href: "/admin/invites", label: "Invites & Affiliates", keywords: "referrals downline codes" },
@@ -87,14 +87,14 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
   },
   {
     id: "ops-telemetry",
-    title: "Ops & Telemetry",
+    title: "Settings & Health",
     items: [
       { href: "/admin/controls", label: "Studio Controls", keywords: "kill switches runtime" },
       { href: "/admin/editor", label: "Config Editor", keywords: "live json settings" },
       { href: "/admin/switches", label: "Feature Switches", keywords: "flags toggles" },
-      { href: "/admin/locks", label: "Policy Locks", keywords: "3-state hooks guard" },
+      { href: "/admin/locks", label: "Locks", keywords: "3-state hooks guard" },
       { href: "/admin/rules", label: "Rules", keywords: "block warn guardrails" },
-      { href: "/admin/dlq", label: "Event DLQ", keywords: "outbox webhooks retries" },
+      { href: "/admin/dlq", label: "Failed Jobs", keywords: "outbox webhooks retries" },
       { href: "/admin/settings", label: "Settings", keywords: "limits quotas thresholds" },
       { href: "/admin/audit", label: "Audit Log", keywords: "history trail actions" },
     ],

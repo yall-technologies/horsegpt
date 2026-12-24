@@ -20,7 +20,6 @@ export function EntityShell({
   subtitle,
   role = "Horse",
   claimed = false,
-  verified = false,
   claimToken,
   avatarUrl,
   followerCount,
@@ -34,7 +33,6 @@ export function EntityShell({
   subtitle?: string | null;
   role?: EntityChipRole;
   claimed?: boolean;
-  verified?: boolean;
   claimToken?: string | null;
   avatarUrl?: string | null;
   followerCount?: number;
@@ -50,7 +48,6 @@ export function EntityShell({
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-[18px] font-bold text-ink long-text">{title}</p>
               <Badge tone="teal">{role}</Badge>
-              {verified ? <Badge tone="ok">Verified</Badge> : null}
             </div>
             {subtitle ? <p className="text-[14px] text-muted">{subtitle}</p> : null}
           </div>

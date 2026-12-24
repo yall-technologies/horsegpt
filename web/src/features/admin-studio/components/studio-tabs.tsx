@@ -14,7 +14,7 @@ export function StudioTabs() {
   const [mobileOpen, setMobileOpen] = useState(true);
 
   return (
-    <aside aria-label="Founder OS navigation" className="w-full md:w-64 md:shrink-0">
+    <aside aria-label="Admin menu" className="w-full md:w-64 md:shrink-0">
       <div className="mb-3 flex items-center gap-2">
         <div className="min-w-0 flex-1">
           <CommandPalette />

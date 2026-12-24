@@ -44,9 +44,9 @@ test("horse pages link to the real stallion, sire and person pages", async ({ pa
   await page.goto("/horse/c0ffee000002");
   await expect(page.getByRole("link", { name: /Stallion page: programs and fees/ })).toHaveAttribute("href", `/stallions/${sire}`);
   await expect(page.getByRole("link", { name: /Offspring results/ })).toHaveAttribute("href", `/sires/${sire}`);
-  await page.goto("/h/c0ffee000002?tab=about");
-  await expect(page.getByRole("link", { name: "Programs and fees" })).toHaveAttribute("href", `/stallions/${sire}`);
-  await page.goto("/h/c0ffee000001?tab=connections");
+  await page.goto("/h/c0ffee000001");
+  await expect(page).toHaveURL(/\/horse\/c0ffee000001$/);
+  await expect(page.getByText("Verified", { exact: true })).toHaveCount(0);
   await page.getByRole("link", { name: "TESSA QUILLAN" }).first().click();
   await expect(page).toHaveURL(/\/person\/c0ffee000010$/);
   await expect(page.getByRole("heading", { level: 1, name: "TESSA QUILLAN" })).toBeVisible();

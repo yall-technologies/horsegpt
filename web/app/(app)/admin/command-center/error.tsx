@@ -9,9 +9,9 @@ export default function CommandCenterError({
   return (
     <div className="mx-auto max-w-[640px] p-6">
       <div className="rounded-[14px] border border-line bg-card p-6">
-        <h2 className="text-[18px] font-semibold text-ink">Command Center temporarily unavailable</h2>
+        <h2 className="text-[18px] font-semibold text-ink">The live numbers didn&rsquo;t load</h2>
         <p className="mt-2 text-[14px] text-muted">
-          Could not load live telemetry right now. Tap below to retry.
+          Nothing is lost. Tap below to try again.
         </p>
         <button
           type="button"
