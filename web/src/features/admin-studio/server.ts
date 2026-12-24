@@ -16,6 +16,7 @@ export { SpecialistsPage, specialistsMetadata } from "./components/specialists-p
 export { ToolsPage, toolsMetadata } from "./components/tools-page";
 export { ControlsPage, controlsMetadata } from "./components/controls-page";
 export { EveningPage, eveningMetadata } from "./components/evening-page";
+export { PartnerAccess } from "./components/partner-access";
 export { ViewAsPage, viewAsMetadata } from "./components/view-as-page";
 export { AiChatsPage, aiChatsMetadata } from "./components/ai-chats-page";
 export { readStudioTelemetry } from "./server/telemetry";

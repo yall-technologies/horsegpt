@@ -19,6 +19,7 @@ export const SWITCHES = {
   phone_signin: { table: F, kind: B, owner: "accounts-signin", whenOff: "Sign-in uses email until phone OTP is turned back on" },
   tester_mode: { table: F, kind: B, owner: "accounts-signin", whenOff: "Every signed-in member can use the app" },
   seo_indexing_enabled: { table: F, kind: B, owner: "admin-studio", whenOff: "Search engines are told to stay out of every page" },
+  partner_api_on: { table: F, kind: B, owner: "open-ag", whenOff: "Outside apps with a key get no answers; members see no change" },
   app_chat_ai: { table: F, kind: B, owner: "chat-ai", whenOff: "Chat is hidden" },
   app_social_feed: { table: F, kind: B, owner: "social-feed", whenOff: "Social feed is hidden" },
   app_messages: { table: F, kind: B, owner: "messages", whenOff: "Messages is hidden" },
