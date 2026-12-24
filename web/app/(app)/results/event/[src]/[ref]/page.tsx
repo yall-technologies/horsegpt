@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, type Placing } from "@/lib/data/results-read";
+import { eventPage } from "@/lib/data/event-pages";
+import { EventPageDetails } from "@/components/results/event-page-details";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
@@ -25,7 +27,7 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
   const ref = param(raw);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
   if (!isSrc(src)) return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<EmptyState icon="flag" title="No event here" body="This link doesn't point to a results source we hold." /></div>;
-  const [ev, pl, extra] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref)]);
+  const [ev, pl, extra, own] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref), eventPage(src, ref)]);
   if (!ev.ok || !pl.ok) {
     const e = !ev.ok ? ev : !pl.ok ? pl : null;
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={e?.offline ? "Published results aren't connected yet" : "This event didn't load"} body={e?.error} /></div>;
@@ -60,9 +62,11 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
     ...(det?.entry_fee ? [["Entry fee", det.entry_fee] as [string, string]] : []),
   ];
   const more: [string, string][] = ([
-    ["Producer", det?.producer], ["Association", det?.association], ["Arena", det?.arena && det.arena !== det?.venue ? det.arena : null],
+    ["Association", det?.association], ["Arena", det?.arena && det.arena !== det?.venue ? det.arena : null],
     ["Address", det?.venue_address],
   ] as [string, string | null | undefined][]).filter((x): x is [string, string] => !!x[1]);
+  const town = [head?.city ?? det?.city, head?.state ?? det?.state].filter(Boolean).join(", ") || null;
+  const page = own ?? { producer: null, stock_contractor: null, venue: null, address: null, end_date: null, details: [], files: [], source_url: null, pulled_at: null };
   const noHorses = !horses && extra?.platform ? NO_HORSES[extra.platform] : undefined;
   const when = head?.start_date ? (head.end_date && head.end_date !== head.start_date ? `${day(head.start_date)} to ${day(head.end_date)}` : day(head.start_date)) : "Dates not listed";
   const where = [head?.venue ?? det?.venue, head?.city ?? det?.city, head?.state ?? det?.state].filter(Boolean).join(", ");
@@ -103,6 +107,7 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
           )}
         </section>
       )}
+      <EventPageDetails page={{ ...page, producer: page.producer ?? det?.producer ?? null, venue: page.venue ?? head?.venue ?? det?.venue ?? null }} town={town} />
       {!pl.data.length ? (
         <EmptyState icon="ribbon" title="No placings listed yet" body="We know about this event but don't hold its placings yet." />
       ) : (
@@ -117,7 +122,7 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
                   <li key={i} className="grid grid-cols-[56px_1fr_auto] items-start gap-x-3 px-4 py-3 md:px-5">
                     <p className="text-[20px] font-bold leading-tight num">{placeLabel(p.place)}</p>
                     <div className="min-w-0">
-                      <p className="font-semibold long-text">{p.horse ? (p.horse_ref ? <Link href={historyHref("horse", src, p.horse_ref, p.horse)} className="underline">{p.horse}</Link> : p.horse) : "Horse not listed"}</p>
+                      <p className="font-semibold long-text">{p.horse ? (p.horse_ref ? <Link href={historyHref("horse", src, p.horse_ref, p.horse)} className="underline">{p.horse}</Link> : p.horse) : "Horse not named"}</p>
                       {(() => {
                         const h = p.horse_ref ? horseInfo.get(p.horse_ref) : undefined;
                         const line = h && [h.sire && `by ${h.sire}`, h.dam && `out of ${h.dam}`, h.dam_sire && `(${h.dam_sire})`].filter(Boolean).join(" ");
