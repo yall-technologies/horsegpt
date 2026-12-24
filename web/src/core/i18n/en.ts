@@ -229,6 +229,9 @@ export const en = {
   "registry.saveOff": "The edit registry isn't switched on yet.",
   "registry.saveFail": "The edit id didn't save. Try again.",
   "registry.saved": "Edit id saved.",
+  "ticket.solved": "My problem is solved",
+  "ticket.failed": "That didn't save. Try again.",
+  "ticket.closed": "This message is closed. Write back and it opens again.",
   ...enRoadmap,
 } as const;
 
