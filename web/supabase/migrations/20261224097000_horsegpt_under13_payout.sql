@@ -1,0 +1,118 @@
+-- Money earned by a child under 13 is owed to their linked parent, by name, everywhere earnings are kept (Kinnon rule 17).
+-- Learn already marked such earnings "parent" but never said which parent, and marketplace commissions didn't look at age.
+-- With no approved parent linked, the money waits; it is never marked payable or paid. Teens are still paid directly.
+-- Undo: web/supabase/undo/UNDO_20261224097000_horsegpt_under13_payout.sql
+
+-- A child's birthday decides: "not 18 yet" alone used to read as 13 to 17, so Learn could mark an under-13's money as paid to them.
+create or replace function horsegpt.learn_age_group(p_user uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select case when horsegpt.is_under_13_account(p_user)
+                or (horsegpt.is_minor_account(p_user) and horsegpt.member_age_group(p_user) <> '13_17') then 'under_13'
+              else horsegpt.member_age_group(p_user) end;
+$$;
+
+create or replace function horsegpt.payout_person(p_earner uuid)
+returns uuid language sql stable security definer set search_path = '' as $$
+  select case
+    when horsegpt.learn_age_group(p_earner) is distinct from 'under_13' then p_earner
+    else (select lp.user_id
+            from horsegpt_lockbox.guardian_links g
+            join horsegpt_lockbox.links lp on lp.link_id = g.guardian_link
+            join horsegpt_lockbox.links lm on lm.link_id = g.minor_link
+           where lm.user_id = p_earner and g.approved_at is not null and g.ended_at is null
+             and horsegpt.account_active(lp.user_id) and not horsegpt.is_minor_account(lp.user_id)
+           order by g.approved_at, g.id limit 1)
+  end;
+$$;
+comment on function horsegpt.payout_person(uuid) is 'Who is paid what this member earned: the member, or an under-13''s first approved parent. Null: under 13 with no parent linked.';
+revoke all on function horsegpt.payout_person(uuid) from public, anon, authenticated;
+
+alter table horsegpt.affiliate_ledger add column if not exists payee_id uuid;
+alter table horsegpt.creator_earnings add column if not exists payee_id uuid;
+alter table horsegpt.learn_affiliate_earnings add column if not exists payee_id uuid;
+comment on column horsegpt.affiliate_ledger.payee_id is 'Who is paid. Set by the database from the earner''s age and linked parent. Empty: waiting for a parent.';
+comment on column horsegpt.creator_earnings.payee_id is 'Who is paid. Set by the database from the earner''s age and linked parent. Empty: waiting for a parent.';
+comment on column horsegpt.learn_affiliate_earnings.payee_id is 'Who is paid. Set by the database from the earner''s age and linked parent. Empty: waiting for a parent.';
+create index if not exists idx_affiliate_ledger_payee on horsegpt.affiliate_ledger (payee_id, status);
+create index if not exists idx_creator_earnings_payee on horsegpt.creator_earnings (payee_id);
+create index if not exists idx_learn_affiliate_earnings_payee on horsegpt.learn_affiliate_earnings (payee_id);
+
+-- The one argument is the table's column that names the earner.
+create or replace function horsegpt.set_payee()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  new.payee_id := horsegpt.payout_person((to_jsonb(new) ->> tg_argv[0])::uuid);
+  return new;
+end $$;
+revoke all on function horsegpt.set_payee() from public, anon, authenticated;
+drop trigger if exists affiliate_ledger_payee on horsegpt.affiliate_ledger;
+create trigger affiliate_ledger_payee before insert on horsegpt.affiliate_ledger
+  for each row execute function horsegpt.set_payee('recipient_id');
+drop trigger if exists creator_earnings_payee on horsegpt.creator_earnings;
+create trigger creator_earnings_payee before insert on horsegpt.creator_earnings
+  for each row execute function horsegpt.set_payee('creator_id');
+drop trigger if exists learn_affiliate_earnings_payee on horsegpt.learn_affiliate_earnings;
+create trigger learn_affiliate_earnings_payee before insert on horsegpt.learn_affiliate_earnings
+  for each row execute function horsegpt.set_payee('affiliate_id');
+
+-- Earnings kept before today get a payee too, the same way.
+update horsegpt.affiliate_ledger set payee_id = horsegpt.payout_person(recipient_id) where payee_id is null and status in ('held', 'payable');
+update horsegpt.creator_earnings set payee_id = horsegpt.payout_person(creator_id) where payee_id is null and paid_out_at is null;
+update horsegpt.learn_affiliate_earnings set payee_id = horsegpt.payout_person(affiliate_id) where payee_id is null and paid_out_at is null;
+
+-- The person being paid can see what they are being paid for.
+drop policy if exists affiliate_ledger_payee_read on horsegpt.affiliate_ledger;
+create policy affiliate_ledger_payee_read on horsegpt.affiliate_ledger for select to authenticated using (payee_id = (select auth.uid()));
+drop policy if exists creator_earnings_payee_read on horsegpt.creator_earnings;
+create policy creator_earnings_payee_read on horsegpt.creator_earnings for select to authenticated using (payee_id = (select auth.uid()));
+drop policy if exists learn_affiliate_earnings_payee_read on horsegpt.learn_affiliate_earnings;
+create policy learn_affiliate_earnings_payee_read on horsegpt.learn_affiliate_earnings for select to authenticated using (payee_id = (select auth.uid()));
+
+-- Releasing pays what is owed to p_owner, not what p_owner earned. The checks on the payout are the payee's own.
+create or replace function horsegpt.lane4_release_payout(p_owner uuid, p_payout uuid)
+returns text language plpgsql volatile security definer set search_path = '' as $$
+declare v_need integer;
+declare v_sigs integer;
+declare v_ofac text;
+begin
+  if not horsegpt.lane4_gate2_ready(p_owner) then
+    return 'held';
+  end if;
+  select s.ofac_status into v_ofac from horsegpt.payout_screens s
+   where s.payout_id = p_payout order by s.created_at desc limit 1;
+  if v_ofac is distinct from 'clear' then return 'held'; end if;
+  v_need := coalesce(horsegpt.commerce_rule_int('payout_dual_key_count'), 2);
+  select count(*) into v_sigs from horsegpt.payout_signatures where payout_id = p_payout;
+  if v_sigs < v_need then return 'held'; end if;
+  -- A birthday or a new parent link since the sale changes who is owed.
+  update horsegpt.affiliate_ledger set payee_id = horsegpt.payout_person(recipient_id)
+   where status = 'held' and (payee_id is null or p_owner in (recipient_id, payee_id));
+  update horsegpt.affiliate_gate2 set stage = 'released' where owner_id = p_owner;
+  update horsegpt.affiliate_ledger set status = 'payable'
+   where payee_id = p_owner and status = 'held' and hold_until <= now();
+  return 'released';
+end $$;
+
+create or replace function horsegpt.svc_learn_affiliate_mark_paid_out(p_ids uuid[], p_payout_id text)
+returns integer language plpgsql security definer set search_path = '' as $$
+declare v_n int;
+begin
+  if char_length(coalesce(p_payout_id, '')) < 3 then raise exception 'Payout id required' using errcode = '22023'; end if;
+  update horsegpt.learn_affiliate_earnings set payee_id = horsegpt.payout_person(affiliate_id) where id = any (p_ids) and payout_id is null;
+  update horsegpt.learn_affiliate_earnings set payout_id = p_payout_id, paid_out_at = now()
+  where id = any (p_ids) and payout_id is null and available_on <= current_date and not test_mode and payee_id is not null;
+  get diagnostics v_n = row_count;
+  return v_n;
+end $$;
+
+create or replace function horsegpt.svc_learn_mark_paid_out(p_ids uuid[], p_payout_id text)
+returns integer language plpgsql security definer set search_path = '' as $$
+declare v_n int;
+begin
+  if char_length(coalesce(p_payout_id, '')) < 3 then raise exception 'Payout id required' using errcode = '22023'; end if;
+  update horsegpt.creator_earnings set payee_id = horsegpt.payout_person(creator_id) where id = any (p_ids) and payout_id is null;
+  update horsegpt.creator_earnings set payout_id = p_payout_id, paid_out_at = now()
+  where id = any (p_ids) and payout_id is null and available_on <= current_date and not test_mode and payee_id is not null;
+  get diagnostics v_n = row_count;
+  return v_n;
+end $$;

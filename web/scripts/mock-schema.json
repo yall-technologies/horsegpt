@@ -120,7 +120,8 @@
    "hold_until",
    "status",
    "tax_year",
-   "created_at"
+   "created_at",
+   "payee_id"
   ],
   "affiliate_tax_year": [
    "id",
@@ -1441,7 +1442,8 @@
    "stripe_ref",
    "payout_id",
    "paid_out_at",
-   "created_at"
+   "created_at",
+   "payee_id"
   ],
   "crewpay_runs": [
    "id",
@@ -3183,7 +3185,8 @@
    "stripe_ref",
    "payout_id",
    "paid_out_at",
-   "created_at"
+   "created_at",
+   "payee_id"
   ],
   "learn_courses": [
    "id",
@@ -17899,6 +17902,18 @@
     ]
    }
   ],
+  "payout_person": [
+   {
+    "args": [
+     "p_earner"
+    ],
+    "required": [
+     "p_earner"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "payout_rule_ok_nbha": [
    {
     "args": [
@@ -20307,6 +20322,14 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "set_payee": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "setting": [
