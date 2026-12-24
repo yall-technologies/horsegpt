@@ -1,4 +1,4 @@
-// A buyer checks a horse's microchip against its ad without ever seeing the number (migration 20261224103000).
+// A buyer checks a horse's microchip against its ad without ever seeing the number (migration 20261224143000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_ad_chip_match.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

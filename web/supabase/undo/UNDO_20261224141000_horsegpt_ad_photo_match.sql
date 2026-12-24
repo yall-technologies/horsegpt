@@ -1,4 +1,4 @@
--- Undoes 20261224101000. Ads go live without their photos being compared. No ad is changed; the photo prints and staff's answers are dropped.
+-- Undoes 20261224141000. Ads go live without their photos being compared. No ad is changed; the photo prints and staff's answers are dropped.
 drop policy if exists horsegpt_listings_keep_checked_insert on storage.objects;
 drop policy if exists horsegpt_listings_keep_checked_update on storage.objects;
 drop trigger if exists zz_guard_ad_photos on horsegpt.listings;

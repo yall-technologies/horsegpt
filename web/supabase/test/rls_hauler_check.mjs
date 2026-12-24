@@ -1,4 +1,4 @@
-// A member's federal hauling record (migration 20261224102000): only the server writes it, others see it only once proven.
+// A member's federal hauling record (migration 20261224142000): only the server writes it, others see it only once proven.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_hauler_check.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

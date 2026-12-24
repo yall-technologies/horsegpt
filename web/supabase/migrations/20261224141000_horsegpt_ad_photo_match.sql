@@ -1,5 +1,5 @@
 -- An ad that uses a photo already in another member's live ad does not go live until staff decide. Additive.
--- Undo: supabase/undo/UNDO_20261224101000_horsegpt_ad_photo_match.sql
+-- Undo: supabase/undo/UNDO_20261224141000_horsegpt_ad_photo_match.sql
 -- The server reads each photo into a 256-bit print; members can't write or read prints. The match itself is made here, in the
 -- database, so no other way of putting an ad up gets past it. Changes no ad and no member data.
 create table if not exists horsegpt.listing_photo_hashes (

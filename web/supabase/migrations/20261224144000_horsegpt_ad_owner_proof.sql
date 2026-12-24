@@ -1,5 +1,5 @@
 -- A seller can point their ad at the horse page they already proved they own, and buyers see that proof. Additive; changes no ad.
--- Undo: supabase/undo/UNDO_20261224105000_horsegpt_ad_owner_proof.sql
+-- Undo: supabase/undo/UNDO_20261224144000_horsegpt_ad_owner_proof.sql
 -- The proof is the existing "Claim this page": a match with the registry's phone, email or owner record, or a person's review. Nothing new is asked.
 alter table horsegpt.listings add column if not exists owner_page_slug text;
 comment on column horsegpt.listings.owner_page_slug is 'The claimed registry horse page the seller says this horse is. It counts only while the seller holds that page as owner; see listing_owner_proof.';

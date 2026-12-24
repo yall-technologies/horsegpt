@@ -1,5 +1,5 @@
 -- What the federal carrier lists say about a member's USDOT number, for the hauling board. Additive. Changes no member data.
--- Undo: supabase/undo/UNDO_20261224102000_horsegpt_hauler_check.sql
+-- Undo: supabase/undo/UNDO_20261224142000_horsegpt_hauler_check.sql
 -- Only the server writes a record, after reading the lists itself. Other members see one only when the number was proven to be that member's.
 create table if not exists horsegpt.hauler_records (
   row_uuid uuid not null unique default gen_random_uuid(),

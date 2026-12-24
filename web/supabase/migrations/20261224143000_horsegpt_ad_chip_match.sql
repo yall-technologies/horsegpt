@@ -1,5 +1,5 @@
 -- A buyer standing by the horse can check that its microchip is the one on file for the ad. The number itself is never shown. Additive.
--- Undo: supabase/undo/UNDO_20261224103000_horsegpt_ad_chip_match.sql
+-- Undo: supabase/undo/UNDO_20261224143000_horsegpt_ad_chip_match.sql
 create or replace function horsegpt.listing_has_chip(p_listing uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.can_view_listing(p_listing) and exists (

@@ -1,4 +1,4 @@
-// A seller can show buyers the horse page they proved they own (migration 20261224105000).
+// A seller can show buyers the horse page they proved they own (migration 20261224144000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_ad_owner_proof.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

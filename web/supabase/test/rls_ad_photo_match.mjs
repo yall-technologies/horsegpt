@@ -1,4 +1,4 @@
-// An ad with a photo from another member's live ad waits for staff (migration 20261224101000).
+// An ad with a photo from another member's live ad waits for staff (migration 20261224141000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_ad_photo_match.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";
