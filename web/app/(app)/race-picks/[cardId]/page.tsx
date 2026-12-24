@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -94,7 +95,7 @@ export default async function Race({ params, searchParams }: { params: Promise<{
                       <form action={scratchAction}><input type="hidden" name="entry" value={e.id} /><input type="hidden" name="card" value={card.id} /><input type="hidden" name="on" value={e.scratched ? "0" : "1"} />
                         <Button type="submit" size="sm" variant="ghost">{e.scratched ? "Put back in" : "Scratch"}<span className="sr-only"> {e.horse_name}</span></Button></form>
                       <form action={deleteEntryAction}><input type="hidden" name="entry" value={e.id} /><input type="hidden" name="card" value={card.id} />
-                        <Button type="submit" size="sm" variant="ghost" icon="trash">Remove<span className="sr-only"> {e.horse_name}</span></Button></form>
+                        <SureButton type="submit" size="sm" variant="ghost" icon="trash">Remove<span className="sr-only"> {e.horse_name}</span></SureButton></form>
                     </div>
                   )}
                 </li>
@@ -110,7 +111,7 @@ export default async function Race({ params, searchParams }: { params: Promise<{
           runners.length < 2 ? <p className="text-muted">Picks open once the race has at least two horses.</p> : (
             <Card>
               <PickForm cardId={card.id} options={runners.map((e) => ({ id: e.id, label: label(e) }))} mine={mine} />
-              {mine && <form action={deletePickAction} className="mt-3"><input type="hidden" name="card" value={card.id} /><Button type="submit" size="sm" variant="ghost" icon="trash">Take back my pick</Button></form>}
+              {mine && <form action={deletePickAction} className="mt-3"><input type="hidden" name="card" value={card.id} /><SureButton again="Tap again to take it back" type="submit" size="sm" variant="ghost" icon="trash">Take back my pick</SureButton></form>}
             </Card>
           )
         ) : mine ? <PickLine p={mine} name={name} finish={finish} official={card.status === "official"} /> : <p className="text-muted">Picks are closed for this race.</p>}
@@ -129,7 +130,7 @@ export default async function Race({ params, searchParams }: { params: Promise<{
           {open && <Card><h3 className="mb-3 text-[17px]">Add a horse</h3><AddEntryForm cardId={card.id} /></Card>}
           {runners.length > 0 && <Card><h3 className="mb-3 text-[17px]">{card.status === "official" ? "Fix the results" : "Enter results"}</h3>
             <ResultsForm cardId={card.id} entries={entries.map((e) => ({ id: e.id, label: label(e), finish: e.finish_pos, scratched: e.scratched }))} /></Card>}
-          <form action={deleteCardAction}><input type="hidden" name="card" value={card.id} /><Button type="submit" variant="danger" icon="trash">Delete this race</Button></form>
+          <form action={deleteCardAction}><input type="hidden" name="card" value={card.id} /><SureButton again="Tap again to delete" type="submit" variant="danger" icon="trash">Delete this race</SureButton></form>
         </section>
       )}
     </>

@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useId, useRef, useState, useTransition } from "react";
 import { addPinAction, deletePinAction } from "@/app/(app)/event/actions";
 import { Button } from "@core/ui/button";
@@ -89,7 +90,7 @@ export function MapEditor({ eventId, url, pins: start }: { eventId: string; url:
             <li key={p.id} className="flex items-center gap-3 rounded-[12px] border border-line bg-card px-3 py-1.5">
               <span aria-hidden="true" className="grid h-7 w-7 shrink-0 place-items-center rounded-full bg-teal text-[13px] font-bold text-white">{i + 1}</span>
               <span className="min-w-0 flex-1 long-text"><span className="font-semibold">{p.label}</span> <span className="text-muted">· {pinLabel(p.kind)}</span></span>
-              <Button variant="ghost" size="sm" icon="trash" onClick={() => remove(p)} disabled={p.id.startsWith("tmp-")}>Remove<span className="sr-only"> {p.label}</span></Button>
+              <SureButton variant="ghost" size="sm" icon="trash" onClick={() => remove(p)} disabled={p.id.startsWith("tmp-")}>Remove<span className="sr-only"> {p.label}</span></SureButton>
             </li>
           ))}
         </ol>

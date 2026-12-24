@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useId, useMemo, useState, useTransition } from "react";
 import { useAccount, whereNote } from "./use-account";
 import { makeMonthAction, type MoneyResult } from "@/app/(app)/money/actions";
@@ -41,7 +42,7 @@ export function RecurringPanel({ userId, horses, month }: { userId: string; hors
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] border border-line px-4 py-3">
                 <span className="min-w-0 flex-1"><span className="long-text block font-semibold">{r.label}: {dollars(r.cents)}</span>
                   <span className="long-text block text-[14.5px] text-muted">{KIND_LABEL[r.kind as keyof typeof KIND_LABEL] ?? r.kind}, on day {r.day}{r.vendor ? `, ${r.vendor}` : ""}{r.horses.length ? `, ${r.horses.map((h) => horses.find((x) => x.id === h)?.name ?? "a horse").join(" and ")}` : ""}</span></span>
-                <Button size="sm" variant="ghost" aria-label={`Remove ${r.label}`} onClick={() => persist(list.filter((x) => x.id !== r.id))}>Remove</Button>
+                <SureButton size="sm" variant="ghost" aria-label={`Remove ${r.label}`} onClick={() => persist(list.filter((x) => x.id !== r.id))}>Remove</SureButton>
               </li>
             ))}
           </ul>

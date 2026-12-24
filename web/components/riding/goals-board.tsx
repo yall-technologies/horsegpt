@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useOptimistic, useState, useTransition } from "react";
 import { deleteGoalAction, deleteGoalLogAction, logGoalAction, saveGoalAction, setGoalPublicAction, type ActionResult } from "@/app/(app)/goals/actions";
@@ -125,7 +126,7 @@ export function GoalsBoard({ goals, logs, horses, today, extras = {} }: { goals:
                           <span className="num w-20 shrink-0 text-[15px] text-muted">{fmtDay(l.on)}</span>
                           <span className="min-w-0 flex-1 text-[15px] long-text">{l.auto ? "Ride from your log" : `${g.counts === "days" ? "Done" : `+${l.amount}`}${l.note ? ` · ${l.note}` : ""}`}</span>
                           {!l.auto && !l.id.startsWith("tmp-") && (
-                            <Button size="sm" variant="ghost" onClick={() => remove(l)} aria-label={`Remove the log from ${fmtDay(l.on)}`}>Remove</Button>
+                            <SureButton size="sm" variant="ghost" onClick={() => remove(l)} aria-label={`Remove the log from ${fmtDay(l.on)}`}>Remove</SureButton>
                           )}
                         </li>
                       ))}

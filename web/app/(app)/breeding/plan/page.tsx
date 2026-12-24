@@ -161,7 +161,7 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
                       <Link href={`/breeding/plan?m=${encodeURIComponent(m)}&s=${encodeURIComponent(s)}${names}`} className="font-semibold long-text">{p.label ?? "Planned cross"}</Link>
                       {p.note && <p className="text-[15px] text-muted long-text">{p.note}</p>}
                     </div>
-                    <ActionForm action={deletePlanAction} submit="Remove" icon="trash" hidden={{ id: p.id }} className="flex flex-wrap items-center gap-2" variant="secondary" />
+                    <ActionForm action={deletePlanAction} sure="Tap again to remove" submit="Remove" icon="trash" hidden={{ id: p.id }} className="flex flex-wrap items-center gap-2" variant="secondary" />
                   </li>
                 );
               })}

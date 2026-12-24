@@ -50,6 +50,7 @@ test("plan a trip with a horse, check papers, tick the checklist, put it on the 
   await page.getByRole("button", { name: "Add", exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "Extra hay net" })).toBeVisible();
   await page.getByRole("button", { name: "Remove Fly spray and sunscreen" }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByRole("checkbox", { name: /Fly spray/ })).toHaveCount(0);
   await expect(page.getByText(/2\s+of 16 packed/)).toBeVisible();
   await expect(page.getByText("All changes saved")).toBeVisible();
@@ -305,6 +306,7 @@ test("add a barn camera link and open it; make a calendar link that serves the c
   expect(body).toContain("SUMMARY:Leave for the rodeo");
   await page.reload();
   await page.getByRole("button", { name: "Turn off" }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByRole("button", { name: "Turn off" })).toHaveCount(0);
   expect((await request.get(url)).status() === 200 && !(await (await request.get(url)).text()).includes("Leave for the rodeo")).toBe(true);
 });

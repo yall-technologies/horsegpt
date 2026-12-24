@@ -37,7 +37,7 @@ export function SemenLog({ animalId, rows, today, bookings }: { animalId: string
                   r.facility, r.mare_name ? `mare ${r.mare_name}` : null, r.cost_cents != null ? money(r.cost_cents) : null, r.note,
                 ].filter(Boolean).join(" · ")}</p>
               </div>
-              <ActionForm action={semenDeleteAction} submit="Remove" icon="trash" variant="secondary" hidden={{ entry: r.id, stallion: animalId }} className="flex items-center gap-2" />
+              <ActionForm action={semenDeleteAction} sure="Tap again to remove" submit="Remove" icon="trash" variant="secondary" hidden={{ entry: r.id, stallion: animalId }} className="flex items-center gap-2" />
             </li>
           ))}
         </ul>

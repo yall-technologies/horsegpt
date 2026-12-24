@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -81,7 +82,7 @@ export default async function StockPage({ params, searchParams }: { params: Prom
                     <span className="min-w-0 flex-1"><span className="font-semibold">{longDate(u.used_on)}</span> · {u.runs} {u.runs === 1 ? "run" : "runs"}{u.what ? ` · ${u.what}` : ""}
                       {days.find((d) => d.day === u.used_on && d.runs > s.max_runs_per_day) && <span className="ml-2"><Badge tone="danger">Over limit that day</Badge></span>}</span>
                     <form action={deleteLineAction}><input type="hidden" name="row" value={u.id} /><input type="hidden" name="id" value={s.id} /><input type="hidden" name="table" value="use" />
-                      <Button type="submit" size="icon" variant="ghost" icon="trash" aria-label={`Delete ${u.runs} runs on ${longDate(u.used_on)}`} /></form>
+                      <SureButton again="Tap again to delete" type="submit" size="icon" variant="ghost" icon="trash" aria-label={`Delete ${u.runs} runs on ${longDate(u.used_on)}`} /></form>
                   </li>
                 ))}
               </ul>
@@ -99,7 +100,7 @@ export default async function StockPage({ params, searchParams }: { params: Prom
                 <li key={h.id} className="flex items-start gap-3 rounded-[12px] border border-line bg-card px-3 py-2">
                   <span className="min-w-0 flex-1 long-text"><span className="font-semibold">{longDate(h.noted_on)}</span> · {h.note}</span>
                   <form action={deleteLineAction}><input type="hidden" name="row" value={h.id} /><input type="hidden" name="id" value={s.id} /><input type="hidden" name="table" value="health" />
-                    <Button type="submit" size="icon" variant="ghost" icon="trash" aria-label={`Delete note from ${longDate(h.noted_on)}`} /></form>
+                    <SureButton again="Tap again to delete" type="submit" size="icon" variant="ghost" icon="trash" aria-label={`Delete note from ${longDate(h.noted_on)}`} /></form>
                 </li>
               ))}
             </ul>
@@ -111,7 +112,7 @@ export default async function StockPage({ params, searchParams }: { params: Prom
         <div className="grid gap-5">
           <Card><h2 className="mb-3 text-[17px]">Status</h2><StatusForm stock={s} today={today} /></Card>
           <Card><h2 className="mb-3 text-[17px]">Details</h2><StockForm stock={s} /></Card>
-          <form action={deleteStockAction}><input type="hidden" name="id" value={s.id} /><Button type="submit" variant="danger" icon="trash">Delete this animal</Button></form>
+          <form action={deleteStockAction}><input type="hidden" name="id" value={s.id} /><SureButton again="Tap again to delete" type="submit" variant="danger" icon="trash">Delete this animal</SureButton></form>
         </div>
       )}
     </>

@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useActionState, useRef, useState, type ReactNode } from "react";
 import type { BreedingResult } from "@/app/(app)/breeding/actions";
 import { Button } from "@core/ui/button";
@@ -24,9 +25,9 @@ export function useBreedingAction(action: Action, resetOnSave: boolean) {
 }
 
 /** A form that runs one breeding action and says what happened under it. Fields come in as children. */
-export function ActionForm({ action, submit, icon = "check", children, hidden, className, resetOnSave = true, variant = "primary" }: {
+export function ActionForm({ action, submit, icon = "check", children, hidden, className, resetOnSave = true, variant = "primary", sure = null }: {
   action: Action; submit: string; icon?: IconName; children?: ReactNode; hidden?: Record<string, string>; className?: string; resetOnSave?: boolean;
-  variant?: "primary" | "secondary";
+  variant?: "primary" | "secondary"; sure?: string | null;
 }) {
   const { form, state: [result, run, pending] } = useBreedingAction(action, resetOnSave);
   return (
@@ -34,7 +35,7 @@ export function ActionForm({ action, submit, icon = "check", children, hidden, c
       {Object.entries(hidden ?? {}).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
       <div className="flex flex-wrap items-center gap-3">
-        <Button type="submit" variant={variant} icon={icon} disabled={pending}>{pending ? "Saving…" : submit}</Button>
+        <SureButton type="submit" again={sure} variant={variant} icon={icon} disabled={pending}>{pending ? "Saving…" : submit}</SureButton>
       </div>
       <FormNote result={result} />
     </form>

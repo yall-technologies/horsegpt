@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { StopList } from "@/components/travel/stops";
@@ -30,7 +31,7 @@ export default async function StopsPage({ searchParams }: { searchParams: Promis
   const actions = Object.fromEntries(visible.filter((s) => s.mine && s.status === "pending").map((s) => [s.id, (
     <form key={s.id} action={removeStopAction}>
       <input type="hidden" name="stop" value={s.id} />
-      <Button type="submit" size="sm" variant="ghost" icon="trash">Remove my stop</Button>
+      <SureButton type="submit" size="sm" variant="ghost" icon="trash">Remove my stop</SureButton>
     </form>
   )]));
   return (

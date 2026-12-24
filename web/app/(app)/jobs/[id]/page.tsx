@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -81,7 +82,7 @@ export default async function JobPage({ params, searchParams }: { params: Promis
             ) : job.status === "filled" || job.status === "closed" ? (
               <form action={setJobStatus}><input type="hidden" name="job" value={job.id} /><input type="hidden" name="what" value="open" /><Button type="submit" size="sm">Open it again</Button></form>
             ) : null}
-            <form action={setJobStatus}><input type="hidden" name="job" value={job.id} /><input type="hidden" name="what" value="delete" /><Button type="submit" size="sm" variant="danger" icon="trash">Delete</Button></form>
+            <form action={setJobStatus}><input type="hidden" name="job" value={job.id} /><input type="hidden" name="what" value="delete" /><SureButton again="Tap again to delete" type="submit" size="sm" variant="danger" icon="trash">Delete</SureButton></form>
           </div>
           {job.status === "hidden" && <p className="text-[15px]">Members reported this post, so it&rsquo;s hidden until a person reviews it.</p>}
         </Card>

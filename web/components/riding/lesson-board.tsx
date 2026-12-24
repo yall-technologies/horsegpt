@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import Link from "next/link";
 import { useActionState, useEffect, useId, useOptimistic, useState, useTransition } from "react";
 import { deleteUseAction, logUseAction, removeLimitsAction, saveLimitsAction, type ActionResult } from "@/app/(app)/lesson-horses/actions";
@@ -86,7 +87,7 @@ export function LessonBoard({ lessons, uses, horses, today }: { lessons: LessonH
                     {todays.map((u) => (
                       <li key={u.id} className="flex min-h-12 items-center gap-3 px-3 py-1.5 text-[15px]">
                         <span className="min-w-0 flex-1 long-text">{KIND_WORD[u.kind] ?? u.kind}{u.minutes ? `, ${u.minutes} min` : ""}{u.rider ? ` · ${u.rider}` : ""}</span>
-                        {!u.id.startsWith("tmp-") && <Button size="sm" variant="ghost" onClick={() => remove(u)} aria-label={`Remove ${KIND_WORD[u.kind] ?? u.kind}${u.rider ? ` with ${u.rider}` : ""}`}>Remove</Button>}
+                        {!u.id.startsWith("tmp-") && <SureButton size="sm" variant="ghost" onClick={() => remove(u)} aria-label={`Remove ${KIND_WORD[u.kind] ?? u.kind}${u.rider ? ` with ${u.rider}` : ""}`}>Remove</SureButton>}
                       </li>
                     ))}
                   </ul>

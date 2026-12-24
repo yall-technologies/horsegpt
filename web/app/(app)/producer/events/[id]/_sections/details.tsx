@@ -100,7 +100,7 @@ export async function DetailsSection({ a, tz }: { a: EventAccess; tz: string }) 
         <section aria-labelledby="del-h" className="grid gap-2">
           <h2 id="del-h" className="text-[19px]">Delete this draft</h2>
           <p className="text-[15.5px]">Removes the event and everything in it. Only drafts can be deleted.</p>
-          <OfficeForm action={deleteEventAction} hidden={{ event: e.id }} submit="Delete draft event" variant="danger" label="Delete draft" />
+          <OfficeForm action={deleteEventAction} sure="Tap again to delete" hidden={{ event: e.id }} submit="Delete draft event" variant="danger" label="Delete draft" />
         </section>
       )}
     </div>

@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useActionState, useState, useTransition } from "react";
 import { addSuggestionAction, deleteSuggestionAction, voteSuggestionAction, type SuggestResult } from "@/app/(app)/areas/[slug]/suggestion-actions";
 import { Button } from "@core/ui/button";
@@ -50,7 +51,7 @@ export function SuggestionsBox({ area, areaName, rows, state }: { area: string; 
                   <div className="min-w-0 flex-1">
                     <p className="long-text">{r.body}</p>
                     <p className="text-[14.5px] text-muted">{r.mine ? "You" : r.author_name ?? "A member"}
-                      {r.mine && <button type="button" onClick={() => del(r)} disabled={busy} className="ml-3 min-h-11 font-semibold text-teal-dark underline">Delete</button>}</p>
+                      {r.mine && <SureButton variant="ghost" size="sm" again="Tap again to delete" onClick={() => del(r)} disabled={busy} className="ml-3">Delete</SureButton>}</p>
                   </div>
                 </li>
               ))}

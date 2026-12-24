@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import Link from "next/link";
 import { useActionState, useState, useTransition } from "react";
 import { clockAction, deleteShiftAction, handoffAction, shiftAction, type Result } from "@/app/(app)/barn/team/actions";
@@ -82,7 +83,7 @@ export function ShiftWeek({ barn, weekStart, shifts, people, canEdit, me, today 
               <div key={`${s.eventId}${s.date}`} className="rounded-[10px] bg-white p-2 text-[14.5px]">
                 <p className="font-semibold">{clock12(s.start)}{s.end ? ` to ${clock12(s.end)}` : ""}</p>
                 <p className="long-text">{s.userIds.map((u) => names.get(u) ?? "Team member").join(", ")}</p>
-                {canEdit && <Button size="sm" variant="ghost" disabled={del} onClick={() => startDel(async () => setDr(await deleteShiftAction(s.eventId)))} aria-label={`Remove shift ${dayShort(d)} ${clock12(s.start)}`}>Remove</Button>}
+                {canEdit && <SureButton size="sm" variant="ghost" disabled={del} onClick={() => startDel(async () => setDr(await deleteShiftAction(s.eventId)))} aria-label={`Remove shift ${dayShort(d)} ${clock12(s.start)}`}>Remove</SureButton>}
               </div>
             ))}
             {!shifts.some((s) => s.date === d) && <p className="text-[14px] text-muted">No shifts</p>}

@@ -31,7 +31,7 @@ export async function TicketsTab({ id, hidden }: { id: string; hidden: Record<st
                       <p className="font-semibold long-text">{t.name} · <span className="num">{t.sale === "free" ? "Free" : dollars(t.price_cents)}</span></p>
                       <p className="text-[15px] text-muted long-text">{SALE_LABEL[t.sale]}{t.buy_url ? ` · ${t.buy_url}` : ""}</p>
                     </div>
-                    <ActForm action={deleteTicketAction} hidden={{ ...hidden, ticket: t.id }} submit={<>Remove<span className="sr-only"> {t.name}</span></>} variant="ghost" size="sm" inline />
+                    <ActForm action={deleteTicketAction} sure="Tap again to remove" hidden={{ ...hidden, ticket: t.id }} submit={<>Remove<span className="sr-only"> {t.name}</span></>} variant="ghost" size="sm" inline />
                   </li>
                 ))}
               </ul>

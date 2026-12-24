@@ -53,6 +53,7 @@ test("goals: add a goal, log today, see progress and the badge, change it, remov
   await expect(card.getByText("of 4 this week")).toBeVisible();
   await card.getByText(/^Recent/).click();
   await card.getByRole("button", { name: /Remove the log/ }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(card.getByRole("button", { name: "Log today" })).toBeVisible();
   await card.getByRole("button", { name: "Edit" }).click();
   await page.getByRole("button", { name: "Delete goal" }).click();
@@ -151,6 +152,7 @@ test("lesson horses: set limits, log lessons, see the at-limit and over-limit wa
   await expect(card.getByText("Over limit", { exact: true })).toBeVisible();
   await checkA11y(page, "lesson-over");
   await card.getByRole("button", { name: /^Remove Lesson/ }).first().click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(card.getByText("At limit", { exact: true })).toBeVisible();
   await card.getByRole("button", { name: "Limits" }).click();
   await page.getByRole("button", { name: "Stop tracking this horse" }).click();
@@ -184,6 +186,7 @@ test("weather: save the barn by ZIP, see now, 3 days and care tips on Weather an
   await expect(page.getByText(/United States only/).first()).toBeVisible();
   await page.goto("/settings");
   await page.getByRole("button", { name: "Remove location" }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByText("Barn location removed.")).toBeVisible();
 });
 

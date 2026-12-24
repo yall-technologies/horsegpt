@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import type { Metadata } from "next";
 import { cancelJoinRequest, claimPage, requestAccess } from "@/lib/data/people";
 import { getMyJoinRequest } from "@/lib/data/page-people";
@@ -68,7 +69,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
               <p className="text-[15px]">The page&rsquo;s owners see it in Needs you. You get a notice when they answer.</p>
               <form action={cancelJoinRequest}>
                 <input type="hidden" name="page" value={c.profile.id} /><input type="hidden" name="back" value={here} />
-                <Button type="submit" variant="secondary" className="w-full sm:w-auto">Take back my request</Button>
+                <SureButton again="Tap again to take it back" type="submit" variant="secondary" className="w-full sm:w-auto">Take back my request</SureButton>
               </form>
             </Card>
           ) : (

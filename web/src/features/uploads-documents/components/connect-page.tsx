@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FeedMaker } from "./connect/feed-maker";
@@ -57,7 +58,7 @@ export async function ConnectPage() {
                       <span className="block text-[14.5px] text-muted">Made {longDate(ymdIn(f.createdAt, tz))}{f.lastUsedAt ? ` · last read ${longDate(ymdIn(f.lastUsedAt, tz))}` : " · not used yet"}</span></span>
                     <form action={revokeFeedAction}>
                       <input type="hidden" name="id" value={f.id} />
-                      <Button type="submit" size="sm" variant="danger">Turn off</Button>
+                      <SureButton type="submit" size="sm" variant="danger" again="Tap again to turn off">Turn off</SureButton>
                     </form>
                   </li>
                 ))}

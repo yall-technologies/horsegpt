@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useEffect, useId, useState, useTransition, type ComponentProps } from "react";
 import { Sheet } from "@/components/care/sheet";
 import { useSubmit } from "./use-submit";
@@ -103,8 +104,8 @@ export function ReadingList({ readings, horseId }: { readings: Reading[]; horseI
           <li key={r.id} className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-[12px] border border-line bg-card px-3 py-2">
             <span className="num font-semibold">{longDate(r.date)}</span>
             <span className="min-w-0 flex-1 long-text">{parts(r)}{r.note ? ` · ${r.note}` : ""}</span>
-            <Button variant="ghost" size="sm" disabled={pending} aria-label={`Remove the reading from ${longDate(r.date)}`}
-              onClick={() => start(async () => { try { setResult(await deleteVitalsAction(r.id, horseId)); } catch { setResult({ ok: false, message: "No signal. Nothing was removed." }); } })}>Remove</Button>
+            <SureButton variant="ghost" size="sm" disabled={pending} aria-label={`Remove the reading from ${longDate(r.date)}`}
+              onClick={() => start(async () => { try { setResult(await deleteVitalsAction(r.id, horseId)); } catch { setResult({ ok: false, message: "No signal. Nothing was removed." }); } })}>Remove</SureButton>
           </li>
         ))}
       </ul>

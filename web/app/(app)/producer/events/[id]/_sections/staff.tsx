@@ -23,7 +23,7 @@ export async function StaffSection({ a, tz }: { a: EventAccess; tz: string }) {
             {staff.rows.map((s) => (
               <li key={`${s.user_id}-${s.role}`} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-line bg-card px-3 py-2">
                 <span className="min-w-0 flex-1"><strong>{s.name}</strong> · {label(STAFF_ROLES, s.role)}</span>
-                {a.isOwner && <OfficeForm action={removeStaffAction} hidden={{ event: id, user: s.user_id, role: s.role }} variant="ghost" size="sm" reset={false} inline label={`Remove ${s.name}`} submit={<>Remove<span className="sr-only">: {s.name}</span></>} />}
+                {a.isOwner && <OfficeForm action={removeStaffAction} sure="Tap again to remove" hidden={{ event: id, user: s.user_id, role: s.role }} variant="ghost" size="sm" reset={false} inline label={`Remove ${s.name}`} submit={<>Remove<span className="sr-only">: {s.name}</span></>} />}
               </li>
             ))}
           </ul>

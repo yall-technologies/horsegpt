@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useActionState, useOptimistic, useRef, useTransition } from "react";
 import { addItemAction, removeItemAction, toggleItemAction, type FormResult } from "@/app/(app)/travel/actions";
 import { Icon, cx } from "@core/ui";
@@ -54,9 +55,7 @@ export function Checklist({ tripId, items }: { tripId: string; items: CheckItem[
             <form action={(fd) => start(() => { apply({ t: "remove", key: i.key }); remove(fd); })}>
               <input type="hidden" name="trip" value={tripId} />
               <input type="hidden" name="key" value={i.key} />
-              <button type="submit" className="grid h-12 w-12 place-items-center rounded-[10px] text-muted hover:bg-soft hover:text-error">
-                <Icon name="trash" size={18} /><span className="sr-only">Remove {i.label}</span>
-              </button>
+              <SureButton type="submit" size="icon" variant="ghost" icon="trash" aria-label={`Remove ${i.label}`} />
             </form>
           </li>
         ))}

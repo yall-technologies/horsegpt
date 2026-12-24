@@ -141,6 +141,7 @@ test("calendar link: turn it on, copy it, see the steps, turn it off", async ({ 
   const list = page.getByRole("list", { name: "Active calendar links" });
   await expect(list.getByRole("listitem")).toHaveCount(1);
   await list.getByRole("button", { name: /^Turn off/ }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByText(/Calendar link turned off/)).toBeVisible();
   await page.reload();
   await expect(page.getByRole("list", { name: "Active calendar links" })).toHaveCount(0);

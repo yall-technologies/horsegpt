@@ -72,7 +72,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
         <Card tone="cream" className="grid gap-2">
           <h2>Changed your mind?</h2>
           <p className="text-[15.5px]">Withdrawing closes the claim. It doesn&apos;t count against you.</p>
-          <ActionForm action={withdrawAction} hidden={{ claim: c.id }} submit="Withdraw claim" variant="secondary" />
+          <ActionForm action={withdrawAction} sure="Tap again to withdraw" hidden={{ claim: c.id }} submit="Withdraw claim" variant="secondary" />
         </Card>
       )}
       {appealOpen && (

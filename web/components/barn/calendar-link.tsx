@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useActionState } from "react";
 import { createFeedAction, revokeFeedAction } from "@features/accounts-signin";
 import { Field, Select } from "@/components/care/fields";
@@ -26,7 +27,7 @@ export function CalendarLinkCard({ feeds, barns }: { feeds: FeedRow[]; barns: { 
               </div>
               <form action={revoke}>
                 <input type="hidden" name="id" value={f.id} />
-                <Button type="submit" variant="danger" size="sm" icon="trash" disabled={pending2} aria-label={`Turn off ${f.label || "calendar link"}`}>Turn off</Button>
+                <SureButton again="Tap again to turn off" type="submit" variant="danger" size="sm" icon="trash" disabled={pending2} aria-label={`Turn off ${f.label || "calendar link"}`}>Turn off</SureButton>
               </form>
             </li>
           ))}

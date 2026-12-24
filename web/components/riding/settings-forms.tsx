@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useActionState, useId, useState } from "react";
 import { saveBarnAction, saveUnitsAction } from "@features/accounts-signin";
 import { Field, TextInput } from "@/components/care/fields";
@@ -80,7 +81,7 @@ export function BarnForm({ current }: { current: { label: string; lat: number; l
         <Note r={r} />
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="primary" disabled={pending} className="max-md:w-full">{pending ? "Saving..." : "Save barn location"}</Button>
-          {current && <Button type="submit" name="clear" value="1" variant="danger" className="max-md:w-full">Remove location</Button>}
+          {current && <SureButton type="submit" name="clear" value="1" variant="danger" className="max-md:w-full">Remove location</SureButton>}
         </div>
       </form>
       <p className="text-[14.5px] text-muted">Weather comes from the US National Weather Service, so it works for barns in the United States only. Place search uses <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">OpenStreetMap</a>.</p>

@@ -50,7 +50,7 @@ export async function TimingTab({ id, hidden }: { id: string; hidden: Record<str
                         {(r.issues ?? []).map((x) => <span key={x} className="block font-semibold text-error">{x}</span>)}
                       </td>
                       <td className="px-3 py-2">
-                        {bad && <ActForm action={removeRowAction} hidden={{ ...hidden, upload: u.id, row: r.id }} variant="ghost" size="sm" inline note={false}
+                        {bad && <ActForm action={removeRowAction} sure="Tap again to remove" hidden={{ ...hidden, upload: u.id, row: r.id }} variant="ghost" size="sm" inline note={false}
                           submit={<>Remove<span className="sr-only"> row {r.row_no}</span></>} />}
                       </td>
                     </tr>
@@ -65,7 +65,7 @@ export async function TimingTab({ id, hidden }: { id: string; hidden: Record<str
                 <TextInput id={`pn-${u.id}`} name="name" required maxLength={120} autoComplete="name" />
               </Field>
             </ActForm>
-            <ActForm action={discardUploadAction} hidden={{ ...hidden, upload: u.id }} submit="Throw away draft" variant="ghost" />
+            <ActForm action={discardUploadAction} sure="Tap again to delete" hidden={{ ...hidden, upload: u.id }} submit="Throw away draft" variant="ghost" />
           </div>
         </section>
       ))}

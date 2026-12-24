@@ -80,6 +80,7 @@ test("feeding: add a feed plan, tick the horse on the feed board, it stays ticke
   await expect(page.getByRole("checkbox", { name: `${horse}, Noon` })).toHaveAttribute("aria-checked", "false");
   await page.goto("/barn/feed?view=plans");
   await page.getByRole("button", { name: new RegExp(`^Remove ${hay} from ${horse}, Noon`) }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByText(`2 flakes ${hay}`)).toHaveCount(0);
 });
 
@@ -176,7 +177,7 @@ test("ration calculator: ranges for a 1,000 lb horse, bad weight, save as a feed
   for (const t of ["Morning", "Evening", "Night"]) {
     for (let n = 0; n < 2; n++) {
       const b = page.getByRole("button", { name: new RegExp(`^Remove (Hay|Concentrate) from ${horse}, ${t}`) }).first();
-      if (await b.count()) { await b.click(); await page.waitForTimeout(300); }
+      if (await b.count()) { await b.click(); await page.getByRole("button", { name: /^Tap again/ }).click(); await page.waitForTimeout(300); }
     }
   }
 });

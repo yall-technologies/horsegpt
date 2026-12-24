@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useActionState, useEffect, useRef, type ReactNode } from "react";
 import { Button, type ButtonSize, type ButtonVariant } from "@core/ui/button";
 import { FormNote } from "@/components/care/fields";
@@ -26,9 +27,9 @@ function announceDone(message: string) {
   setTimeout(() => { if (el && el.textContent === mine) el.remove(); }, 8000);
 }
 
-export function ActForm({ action, hidden, submit, variant = "primary", size = "md", reset, children, className, note = true, inline }: {
+export function ActForm({ action, hidden, submit, variant = "primary", size = "md", reset, children, className, note = true, inline, sure = null }: {
   action: Act; hidden?: Record<string, string>; submit: ReactNode; variant?: ButtonVariant; size?: ButtonSize; reset?: boolean;
-  children?: ReactNode; className?: string; note?: boolean; inline?: boolean;
+  children?: ReactNode; className?: string; note?: boolean; inline?: boolean; sure?: string | null;
 }) {
   const ref = useRef<HTMLFormElement>(null);
   const [result, run, pending] = useActionState<ActResult, FormData>(async (prev, fd) => {
@@ -44,9 +45,9 @@ export function ActForm({ action, hidden, submit, variant = "primary", size = "m
       {Object.entries(hidden ?? {}).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       {children}
       <div className={cx(!inline && "flex flex-wrap items-center gap-3")}>
-        <Button type="submit" variant={variant} size={size} disabled={pending} className={cx(!inline && "w-full md:w-auto")}>
+        <SureButton type="submit" again={sure} variant={variant} size={size} disabled={pending} className={cx(!inline && "w-full md:w-auto")}>
           {pending ? "Saving…" : submit}
-        </Button>
+        </SureButton>
       </div>
       {note && !(inline && result?.ok) && <FormNote result={result} />}
     </form>

@@ -48,7 +48,11 @@ test("vitals: log vitals and weight, see the usual-range check and the chart, re
   await expect(page.getByRole("dialog").getByText(/That pulse doesn't look right/)).toBeVisible();
   await page.keyboard.press("Escape");
   // Remove both readings: back to the empty state.
-  for (let i = 0; i < 2; i++) await page.getByRole("button", { name: /^Remove the reading from/ }).first().click();
+  for (let i = 1; i >= 0; i--) {
+    await page.getByRole("button", { name: /^Remove the reading from/ }).first().click();
+    await page.getByRole("button", { name: /^Tap again/ }).click();
+    await expect(page.getByRole("button", { name: /Remove the reading from/ })).toHaveCount(i);
+  }
   await expect(page.getByRole("heading", { name: "No vitals or weights for Sample Pepper yet" })).toBeVisible();
 });
 

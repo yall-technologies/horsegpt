@@ -55,7 +55,7 @@ export function OweSection({ page }: { page: EventPage }) {
               {page.entryExtras.map((y) => (
                 <li key={y.id} className="flex flex-wrap items-center gap-2 rounded-[12px] bg-side px-3 py-1.5">
                   <span>{page.extras.find((z) => z.id === y.event_extra_id)?.label ?? "Extra"} × {y.qty} · {money(y.price_cents * y.qty)}</span>
-                  <EventForm action={removeExtraAction} hidden={{ slug: e.slug, id: y.id }} variant="ghost" size="sm" inline className="ml-auto" submit={<>Remove<span className="sr-only"> {page.extras.find((z) => z.id === y.event_extra_id)?.label}</span></>} />
+                  <EventForm action={removeExtraAction} sure="Tap again to remove" hidden={{ slug: e.slug, id: y.id }} variant="ghost" size="sm" inline className="ml-auto" submit={<>Remove<span className="sr-only"> {page.extras.find((z) => z.id === y.event_extra_id)?.label}</span></>} />
                 </li>
               ))}
             </ul>

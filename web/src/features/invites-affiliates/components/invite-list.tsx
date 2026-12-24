@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import { Badge, EmptyState } from "@core/ui";
 import { formatPhone, isE164 } from "@features/accounts-signin";
 import { revokeInvite } from "../actions/revoke-invite";
@@ -21,7 +22,7 @@ function InviteItem({ i }: { i: InviteRow }) {
       </div>
       {i.status === "ok" && (
         <form action={revokeInvite}><input type="hidden" name="id" value={i.id} />
-          <button className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-error bg-card px-4 font-semibold text-error hover:bg-error-soft">Turn off</button>
+          <SureButton type="submit" size="sm" variant="danger" again="Tap again to turn off">Turn off</SureButton>
         </form>
       )}
     </li>

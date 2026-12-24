@@ -119,6 +119,7 @@ test("patterns: barrel pattern drawing, practice mode, save your own pattern", a
   await expect(page.getByText("Pattern saved to your notes.")).toBeVisible();
   await expect(page.getByRole("link", { name: "Open pattern.png" })).toHaveAttribute("href", /records/);
   await page.getByRole("button", { name: "Remove Posted trail pattern" }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByText("Pattern removed.")).toBeVisible();
   await expect(page.getByText("Posted trail pattern")).toHaveCount(0);
 });

@@ -39,6 +39,7 @@ test("alerts: see alerts for my state, change state, an admin adds and removes o
   await expect(page.getByText("Added: Flu cases at a test arena (sample).")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Flu cases at a test arena (sample)" })).toBeVisible();
   await page.getByRole("button", { name: "Remove the alert: Flu cases at a test arena (sample)" }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByRole("heading", { name: "Flu cases at a test arena (sample)" })).toHaveCount(0);
 });
 

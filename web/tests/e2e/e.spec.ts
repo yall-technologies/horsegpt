@@ -52,6 +52,7 @@ test("race picks: add a race from CSV, pick, change the pick, enter results, see
   await page.goto("/race-picks");
   await page.getByRole("link", { name: new RegExp(`${track}, race 4`) }).click();
   await page.getByRole("button", { name: "Delete this race" }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByText("The race was deleted.")).toBeVisible();
 });
 
@@ -85,6 +86,7 @@ test("cattle and stock: add a steer, log runs with a rest warning, health note, 
   await expect(page.getByText("Status saved.")).toBeVisible();
   await checkA11y(page, "stock-details");
   await page.getByRole("button", { name: "Delete this animal" }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByText("Deleted.")).toBeVisible();
 });
 

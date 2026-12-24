@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import Link from "next/link";
 import { cancelInvite, makePrimary, removeLine, setAccess } from "@/lib/data/people";
 import { ACCESS_HELP, accessFor, pct, roleName, shortDate, statusTag, type Line, type PageState } from "@/lib/people";
@@ -55,7 +56,7 @@ export async function LineManage({ line: l, state, here, back, what, to }: { lin
           {owner && !state.frozen && (
             <form action={cancelInvite}>
               <input type="hidden" name="line" value={l.id} /><input type="hidden" name="back" value={back} />
-              <Button type="submit" variant="secondary">Cancel the invite</Button>
+              <SureButton type="submit" again="Tap again to cancel">Cancel the invite</SureButton>
             </form>
           )}
         </div>

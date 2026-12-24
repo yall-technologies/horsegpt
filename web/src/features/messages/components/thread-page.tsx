@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import { ReportBlock, PageHeader, Button, EmptyState } from "@core/ui";
 import { getThread, listMessages, markRead } from "@/lib/data/messages";
 import { isUuid, YOUTH_RULE_TEXT } from "@/lib/social-core";
@@ -59,7 +60,7 @@ export async function ThreadPage({ params, searchParams }: { params: Promise<{ i
             <form action={deleteMessageAction}>
               <input type="hidden" name="message" value={m.id} />
               <input type="hidden" name="thread" value={id} />
-              <button type="submit" className="text-[14px] font-semibold">Delete</button>
+              <SureButton type="submit" variant="ghost" size="sm" again="Tap again to delete">Delete</SureButton>
             </form>
           </li>
         ))}

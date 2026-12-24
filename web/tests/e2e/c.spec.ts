@@ -72,6 +72,7 @@ test("spectator visit: tickets, visitor info and venue map; edit and remove", as
 
   await page.goto(`/event/${id}/manage?tab=tickets`);
   await page.getByRole("button", { name: "Remove Adult day pass" }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByText("Ticket removed.")).toBeVisible();
   await expect(page.getByRole("button", { name: "Remove Adult day pass" })).toHaveCount(0);
 });
@@ -94,6 +95,7 @@ test("event video: add a live link, mark it live, watch it, remove it", async ({
 
   await page.goto(`/event/${id}/manage?tab=video`);
   await page.getByRole("button", { name: "Remove Main arena" }).click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByRole("button", { name: /Mark (not )?live/ })).toHaveCount(0);
 });
 
@@ -114,6 +116,7 @@ test("timing import: preview a timer file, save a draft, publish results, throw 
   await page.getByRole("button", { name: "Publish results" }).click();
   await expect(page.getByText("Some rows are flagged. Fix or remove them, then publish.")).toBeVisible();
   await page.getByRole("button", { name: /^Remove row/ }).first().click();
+  await page.getByRole("button", { name: /^Tap again/ }).click();
   await expect(page.getByRole("button", { name: /^Remove row/ })).toHaveCount(0);
 
   await page.getByLabel("Your name, to confirm you have the right to post these times").fill("Sample Producer");

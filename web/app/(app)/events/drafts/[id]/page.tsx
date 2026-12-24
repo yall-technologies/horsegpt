@@ -73,7 +73,7 @@ export default async function DraftPage({ params, searchParams }: { params: Prom
       </Card>
       <Card tone="cream" className="grid gap-2">
         <p><strong>Running this event?</strong> Approved organizers can publish it for entries from the <Link href="/producer" className="font-semibold text-teal-dark underline underline-offset-4">producer dashboard</Link>.</p>
-        <EventForm action={deleteDraftAction} hidden={{ id: e.id }} variant="danger" size="sm" submit="Delete this draft" />
+        <EventForm action={deleteDraftAction} sure="Tap again to delete" hidden={{ id: e.id }} variant="danger" size="sm" submit="Delete this draft" />
       </Card>
     </div>
   );

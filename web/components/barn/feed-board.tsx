@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useOptimistic, useState, useTransition } from "react";
 import { addFeedItemAction, feedTickAction, type ActionResult } from "@/app/(app)/barn/actions";
 import { changeFeedAction, stopFeedAction } from "@/app/(app)/barn/feed/actions";
@@ -107,7 +108,7 @@ export function FeedPlans({ plans, horses }: { plans: (FeedPlan & { upcoming?: n
                       <li key={i.id} className="flex min-h-12 items-center gap-2 px-3 py-1">
                         <span className="min-w-0 flex-1 long-text">{line({ ...i })}</span>
                         <Button size="sm" variant="ghost" onClick={() => setChanging(i)} aria-label={`Change ${i.product} for ${h.name}, ${TIME_LABEL[t]}`}>Change</Button>
-                        <Button size="sm" variant="ghost" onClick={() => remove(i.id)} aria-label={`Remove ${i.product} from ${h.name}, ${TIME_LABEL[t]}`}>Remove</Button>
+                        <SureButton size="sm" variant="ghost" onClick={() => remove(i.id)} aria-label={`Remove ${i.product} from ${h.name}, ${TIME_LABEL[t]}`}>Remove</SureButton>
                       </li>
                     ))}
                     {(mine.find((p) => p.time === t)?.items.length ?? 0) === 0 && <li className="px-3 py-2 text-muted">Nothing yet.</li>}

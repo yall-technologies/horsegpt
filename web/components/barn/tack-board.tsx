@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useMemo, useRef, useState, useTransition } from "react";
 import { deleteGearAction, lendAction, markAction, photoAction, removePhotoAction, repairAction, returnedAction, saveGearAction, type Result } from "@/app/(app)/barn/tack/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
@@ -240,7 +241,7 @@ function Photos({ g, onNote }: { g: Gear; onNote: (r: Result) => void }) {
       <div className="flex flex-wrap gap-2">
         <Button disabled={pending || g.photos.length >= 6} icon="camera" onClick={() => ref.current?.click()}>{pending ? "Uploading..." : "Add a photo"}</Button>
         {g.photos.map((p, i) => (
-          <Button key={p} variant="ghost" size="sm" disabled={pending} onClick={() => start(async () => { try { say(await removePhotoAction(g.id, p)); } catch { say({ ok: false, message: "No signal. Nothing changed: try again." }); } })}>Remove photo {i + 1}</Button>
+          <SureButton key={p} variant="ghost" size="sm" disabled={pending} onClick={() => start(async () => { try { say(await removePhotoAction(g.id, p)); } catch { say({ ok: false, message: "No signal. Nothing changed: try again." }); } })}>Remove photo {i + 1}</SureButton>
         ))}
       </div>
       <Note r={msg} />

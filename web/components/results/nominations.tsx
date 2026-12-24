@@ -21,7 +21,7 @@ export function NominationList({ rows, slugOf }: { rows: Nomination[]; slugOf?: 
               <p className="text-[14.5px]">{slug ? <Link href={`/programs/${encodeURIComponent(slug)}`} className="underline">{n.program}</Link> : n.program}{n.year ? ` · ${n.year}` : ""}{n.enrollment_no ? ` · No. ${n.enrollment_no}` : ""}</p>
               <p className="mt-1"><Badge tone={n.paid_status === "paid" || n.paid_status === "not_needed" ? "ok" : "warn"}>{PAID[n.paid_status] ?? n.paid_status}</Badge></p>
             </div>
-            <ActionForm action={removeNominationAction} hidden={{ id: n.id }} variant="ghost" buttonClassName="min-h-12" submit={<>Remove<span className="sr-only"> {n.horse} from {n.program}</span></>} />
+            <ActionForm action={removeNominationAction} sure="Tap again to remove" hidden={{ id: n.id }} variant="ghost" buttonClassName="min-h-12" submit={<>Remove<span className="sr-only"> {n.horse} from {n.program}</span></>} />
           </li>
         );
       })}

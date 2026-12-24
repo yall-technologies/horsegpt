@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
@@ -172,7 +173,7 @@ export function CoachPlayer({ logId, videoUrl, comments, canDelete }: { logId: s
                   <form action={deleteCommentAction} className="justify-self-end">
                     <input type="hidden" name="id" value={c.id} />
                     <input type="hidden" name="log" value={logId} />
-                    <Button type="submit" size="sm" variant="ghost" icon="trash" aria-label={`Delete comment at ${clock(c.atMs)}`}>Delete</Button>
+                    <SureButton again="Tap again to delete" type="submit" size="sm" variant="ghost" icon="trash" aria-label={`Delete comment at ${clock(c.atMs)}`}>Delete</SureButton>
                   </form>
                 )}
               </li>

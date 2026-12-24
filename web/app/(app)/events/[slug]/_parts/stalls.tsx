@@ -53,7 +53,7 @@ export function StallSection({ page, horses, open }: { page: EventPage; horses: 
                 <p className="text-[15px] text-muted">{dateRange(b.arrive_on, b.depart_on)}</p>
               </div>
               <Badge tone={b.status === "cancelled" ? "danger" : b.status === "requested" ? "warn" : "ok"}>{({ requested: "Asked for", confirmed: "Confirmed", checked_in: "Checked in", cancelled: "Cancelled" } as Record<string, string>)[b.status]}</Badge>
-              {b.status === "requested" && <EventForm action={cancelStallAction} hidden={{ slug: e.slug, id: b.id }} variant="ghost" size="sm" inline submit={<>Cancel<span className="sr-only"> {EXTRA_LABEL[b.kind]} booking</span></>} />}
+              {b.status === "requested" && <EventForm action={cancelStallAction} sure="Tap again to cancel" hidden={{ slug: e.slug, id: b.id }} variant="ghost" size="sm" inline submit={<>Cancel<span className="sr-only"> {EXTRA_LABEL[b.kind]} booking</span></>} />}
             </li>
           ))}
         </ul>

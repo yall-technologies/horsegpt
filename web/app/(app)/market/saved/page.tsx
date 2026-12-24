@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { alertsWithCounts, myAlerts, mySaves } from "@/lib/data/market";
@@ -42,7 +43,7 @@ export default async function SavedPage() {
                     </div>
                     <form action={removeAlertAction}>
                       <input type="hidden" name="id" value={a.id} />
-                      <Button type="submit" size="icon" variant="ghost" aria-label={`Stop watching: ${a.label}`}><Icon name="trash" /></Button>
+                      <SureButton type="submit" size="icon" variant="ghost" aria-label={`Stop watching: ${a.label}`}><Icon name="trash" /></SureButton>
                     </form>
                   </li>
                 );

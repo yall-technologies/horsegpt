@@ -1,4 +1,5 @@
 "use client";
+import { SureButton } from "@core/ui/confirm-button";
 import { useId, useState, useTransition } from "react";
 import { useSubmit } from "./use-submit";
 import { addAlertAction, deleteAlertAction, type ActionResult } from "@/app/(app)/health/actions";
@@ -36,8 +37,8 @@ export function RemoveAlert({ id, title }: { id: string; title: string }) {
   const [pending, start] = useTransition();
   return (
     <>
-      <Button variant="ghost" size="sm" disabled={pending} aria-label={`Remove the alert: ${title}`}
-        onClick={() => start(async () => { try { setResult(await deleteAlertAction(id)); } catch { setResult({ ok: false, message: "No signal. Nothing was removed." }); } })}>Remove</Button>
+      <SureButton variant="ghost" size="sm" disabled={pending} aria-label={`Remove the alert: ${title}`}
+        onClick={() => start(async () => { try { setResult(await deleteAlertAction(id)); } catch { setResult({ ok: false, message: "No signal. Nothing was removed." }); } })}>Remove</SureButton>
       {result && !result.ok && <Note r={result} />}
     </>
   );

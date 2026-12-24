@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PATTERNS, patternByKey } from "@/lib/rules/patterns";
@@ -98,7 +99,7 @@ export default async function PatternsPage({ searchParams }: { searchParams: Pro
                   <form method="post" action="/api/rules/patterns">
                     <input type="hidden" name="action" value="delete" />
                     <input type="hidden" name="id" value={s.id} />
-                    <button type="submit" className={buttonClass("ghost", "sm")} aria-label={`Remove ${s.title}`}><Icon name="trash" size={18} />Remove</button>
+                    <SureButton type="submit" variant="ghost" size="sm" icon="trash" aria-label={`Remove ${s.title}`}>Remove</SureButton>
                   </form>
                 </li>
               ))}

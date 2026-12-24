@@ -146,7 +146,7 @@ async function VideoTab({ id, hidden }: { id: string; hidden: Record<string, str
                         <ActForm action={streamLiveAction} hidden={{ ...hidden, stream: x.id, on: x.is_live ? "0" : "1" }} variant={x.is_live ? "secondary" : "primary"} size="sm" inline
                           submit={<>{x.is_live ? "Mark not live" : "Mark live now"}<span className="sr-only">: {x.title}</span></>} />
                       )}
-                      <ActForm action={deleteStreamAction} hidden={{ ...hidden, stream: x.id }} variant="ghost" size="sm" inline submit={<>Remove<span className="sr-only"> {x.title}</span></>} />
+                      <ActForm action={deleteStreamAction} sure="Tap again to remove" hidden={{ ...hidden, stream: x.id }} variant="ghost" size="sm" inline submit={<>Remove<span className="sr-only"> {x.title}</span></>} />
                     </div>
                   </li>
                 ))}

@@ -1,3 +1,4 @@
+import { SureButton } from "@core/ui/confirm-button";
 import Link from "next/link";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { claimRegistryPage, decideRegistryClaim, leaveRegistryPage, withdrawRegistryClaim } from "@/lib/data/registry-claims";
@@ -71,7 +72,7 @@ export async function ClaimPanel({ kind, slug, name, state, msg, wrong }: {
         <form action={withdrawRegistryClaim} className="flex flex-wrap items-center gap-3">
           <Hidden kind={kind} slug={slug} /><input type="hidden" name="claim" value={state?.my_claim_id ?? ""} />
           <span className="font-semibold">Your claim is waiting for a review.</span>
-          <Button type="submit" variant="ghost" size="sm">Take back my claim</Button>
+          <SureButton again="Tap again to take it back" type="submit" variant="ghost" size="sm">Take back my claim</SureButton>
         </form>
       ) : !me ? (
         <p><Link href={`/sign-in?next=${encodeURIComponent(`/${kind}/${slug}`)}`} className="font-semibold underline">Sign in</Link> to claim this {what}.</p>

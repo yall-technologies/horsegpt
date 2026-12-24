@@ -52,7 +52,7 @@ export function PlanSection({ page, tz, horses }: { page: EventPage; tz: string;
           </ol>
           <div className="flex flex-wrap items-start gap-2">
             <a href={`/events/plan/${p.id}/ics`} className={buttonClass("secondary", "sm")} download><Icon name="calendar" />Add to my calendar</a>
-            <EventForm action={deletePlanAction} hidden={{ slug: e.slug, id: p.id }} variant="ghost" size="sm" inline submit="Delete plan" />
+            <EventForm action={deletePlanAction} sure="Tap again to delete" hidden={{ slug: e.slug, id: p.id }} variant="ghost" size="sm" inline submit="Delete plan" />
           </div>
         </Card>
       ))}
