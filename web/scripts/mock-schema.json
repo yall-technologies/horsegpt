@@ -3358,7 +3358,8 @@
    "debit_cents",
    "credit_cents",
    "status",
-   "created_at"
+   "created_at",
+   "reverses_tx"
   ],
   "legal_requests": [
    "id",
