@@ -15,6 +15,6 @@ export async function saveRecordAction(form: FormData): Promise<SaveRecordResult
   const sb = await supabaseServer();
   const { error } = await sb.from("barnboss_chores").insert({ owner_id: me.userId, barn_label, title });
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/barn/board");
+  revalidatePath("/barn");
   return { ok: true };
 }

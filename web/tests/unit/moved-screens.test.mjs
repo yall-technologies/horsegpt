@@ -26,7 +26,7 @@ test("no redirect is permanent, so taking a line out undoes it", () => {
 test("the menu and every link outside the copies' own folders skip the copies", () => {
   assert.deepEqual(NAV.filter((n) => hasMoved(n.href)), []);
   const copies = new RegExp("(href|action)[=:]\\s*\\{?[\"'`](" + Object.keys(MOVED_SCREENS).join("|") + ")[\"'`?#]");
-  const own = /features\/(corral|invites-affiliates|clubs|academy|safehaven|herdbook|ranchwatch|daysheet|haulroute|runclock|rideout|ridelog|posttime|prodesk|showoffice|safety)\/|showday-page|packet-page|statbook-page|tradingpost-page/;
+  const own = /features\/(corral|barnboss|vetvault|stallionrow|papertrail|invites-affiliates|clubs|academy|safehaven|herdbook|ranchwatch|daysheet|haulroute|runclock|rideout|ridelog|posttime|prodesk|showoffice|safety)\/|showday-page|packet-page|statbook-page|tradingpost-page/;
   const found = [...files("app"), ...files("src")].filter((f) => !own.test(f) && copies.test(readFileSync(join(root, f), "utf8")));
   assert.deepEqual(found, []);
 });

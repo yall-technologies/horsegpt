@@ -57,7 +57,7 @@ async function readPendingJobs(): Promise<OutboxJob[]> {
 }
 
 export function OutboxBoard() {
-  const [note, setNote] = useState("Outbox idle");
+  const [note, setNote] = useState("Notes are kept on this phone until you have signal.");
   const [vocabStatus, setVocabStatus] = useState("");
   const [feedNote, setFeedNote] = useState("");
   const [lang, setLang] = useState<"en" | "es">("en");

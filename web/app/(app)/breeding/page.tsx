@@ -15,6 +15,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { QuickCheck } from "@/components/breeding/action-form";
+import { TankSection } from "@features/stallionrow/server";
 import { DueCountdown, StatusBadge, daysWords } from "@/components/breeding/bits";
 import { addCheckAction } from "./actions";
 
@@ -167,6 +168,8 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
             </ul>
           )}
       </section>
+
+      <TankSection />
 
       <section aria-labelledby="tools-h" className="grid gap-3">
         <h2 id="tools-h">Plan a foal</h2>

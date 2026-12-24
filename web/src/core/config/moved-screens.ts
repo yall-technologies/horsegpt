@@ -25,6 +25,10 @@ export const MOVED_SCREENS: Readonly<Record<string, string>> = {
   "/showoffice": "/producer",
   "/showoffice/gate": "/producer",
   "/statbook": "/results",
+  "/barn/board": "/barn",
+  "/vet/vault": "/care",
+  "/breeding/row": "/breeding",
+  "/papers": "/uploads",
   "/safety/family": "/parent/kids",
   "/safety/minors": "/parent",
 };
