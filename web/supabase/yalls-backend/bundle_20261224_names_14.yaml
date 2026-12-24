@@ -1,0 +1,13 @@
+# Bundle: horses that share a barn name get a page each (yalls-backend), Dec 24, 2026.
+# Goes after bundle_20261224_names_12.yaml. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_names_14_shared_horses.sql
+    does: adds the tables ent_horse_shared and ent_horse_part, four settings and the rule names_horses(). Splits nothing by itself
+  - file: 20261224_names_15_shared_horses_read.sql
+    does: points the site's lookups, the yearly horse board and the nightly run at the split, then runs it once. Adds a page per horse to ent_horse; a shared page's old numbers are kept in ent_horse_shared.before. Deletes no result, person or horse
+undo: [UNDO_20261224_names_15_shared_horses_read.sql, UNDO_20261224_names_14_shared_horses.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/shared_horses_test.py

@@ -15,6 +15,8 @@ from scratch import (
     UNDO_CLAIMS,
     UNDO_KEEP,
     UNDO_PAGES,
+    UNDO_SHARED,
+    UNDO_SHARED_READ,
     apply,
     build,
     call,
@@ -219,7 +221,15 @@ class NamesTest(unittest.TestCase):
 
     def test_undo_puts_everything_back(self):
         people = sql(PEOPLE)
-        for undo in (UNDO_PAGES, UNDO_APART, UNDO_CLAIMS, UNDO_KEEP, UNDO):  # newest first
+        for undo in (
+            UNDO_SHARED_READ,
+            UNDO_SHARED,
+            UNDO_PAGES,
+            UNDO_APART,
+            UNDO_CLAIMS,
+            UNDO_KEEP,
+            UNDO,
+        ):  # newest first
             sql(undo.read_text())
         self.assertEqual((functions(), sql(ADDED), sql(PEOPLE)), (self.before, "0", people))
         apply()

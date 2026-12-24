@@ -16,7 +16,7 @@ insert into horsegpt_read.access values (encode(extensions.digest('k', 'sha256')
   (encode(extensions.digest('admin', 'sha256'), 'hex'), true);
 create table barrel_db.results (:cols, points numeric, pulled_at timestamptz, row_uuid uuid default gen_random_uuid());
 create view barrel_db.results_money as select :names from barrel_db.results where dup_reason is null;
-create table barrel_db.horses (horse_key text, horse_name text, sire text, dam text, results bigint, usd_won numeric, breed text, dob text);
+create table barrel_db.horses (horse_key text, horse_name text, sire text, dam text, results bigint, usd_won numeric, breed text, dob text, riders bigint);
 create table barrel_db.riders (rider_key text, rider_name text, hometown text, results bigint, usd_won numeric);
 create table prca_db.rodeos (rodeo_id text, season int, name text, city text, state text, start_date date, end_date date);
 create table prca_db.event_codes (code text, event text, timed boolean);
