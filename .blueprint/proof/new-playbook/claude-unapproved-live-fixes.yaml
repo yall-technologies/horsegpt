@@ -26,5 +26,8 @@ steps:
     status: awaiting
     why: the reviewer has not given a verdict on this code
   NP-5:
-    status: awaiting
-    why: Kinnon's yes on putting this change live
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DMU4us54nRty8Gt3gtwFTtd
+      commit: 33f6bf12179f78e2d4c4b8125390b52294ab9b33

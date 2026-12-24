@@ -52,6 +52,14 @@ steps:
     status: missing
   MA-12:
     status: missing
+  MA-13:
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DMU4us54nRty8Gt3gtwFTtd
+      commit: 33f6bf12179f78e2d4c4b8125390b52294ab9b33
+    - kind: commit
+      ref: the merge commit, written after the merge
 saas_commit: 33f6bf12179f78e2d4c4b8125390b52294ab9b33
 saas_people:
   built_by: session_01VXTDZxtuWbfurDkv6QMkuC
@@ -226,4 +234,4 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
   STEP-13: {"status": "fail", "why": "The outside reviewer sent 7 findings on the last code. They are answered in this code, and the reviewer has yet to look at it"}
-  STEP-15: {"status": "fail", "why": "Kinnon has said yes to the look, not yet to putting this change live with its undo and gaps shown"}
+  STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-unapproved-live-fixes-looks.txt"}
