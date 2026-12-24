@@ -9,6 +9,7 @@ import { Badge, ButtonLink, EmptyState, Icon, buttonClass, cx } from "@core/ui";
 import { Failed, Notice, PhotoBox, Stars } from "@/components/market/bits";
 import { ContactPanel } from "@/components/market/contact-panel";
 import { SaveButton } from "@/components/market/save-button";
+import { ReportSheet } from "@/components/social/report-sheet";
 import { FeatureForm, StatusButtons } from "@/components/market/forms";
 
 export const metadata: Metadata = { title: "Ad" };
@@ -166,6 +167,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               {sellerHref && <Link href={sellerHref} className="inline-flex min-h-11 items-center font-semibold">Reviews and other ads</Link>}
               {l.seller_profile_slug && <Link href={`/profiles/${l.seller_profile_slug}`} className="inline-flex min-h-11 items-center font-semibold">Their page</Link>}
             </div>
+            {!l.is_mine && <ReportSheet kind="listing" id={l.id} what="this ad" compact />}
           </section>
         </aside>
       </div>

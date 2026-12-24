@@ -160,7 +160,7 @@ export async function appealAction(_: FormState, form: FormData): Promise<FormSt
 }
 
 // ---- reporting a post, comment, message or member (report_item takes all of these) ----
-const KINDS = ["post", "comment", "message", "member"] as const;
+const KINDS = ["post", "comment", "message", "member", "listing"] as const;
 export async function reportSocialAction(_: FormState, form: FormData): Promise<FormState> {
   const kind = String(form.get("kind") ?? "");
   const id = String(form.get("id") ?? "");
@@ -174,7 +174,7 @@ export async function reportSocialAction(_: FormState, form: FormData): Promise<
     if (error) {
       const m = error.message ?? "";
       if (m.includes("HG_REPORT_LIMIT")) return { error: "You've sent 10 reports today. You can send more tomorrow, or email support@horsegpt.com." };
-      if (m.includes("HG_OWN_ITEM")) return { error: "You can't report your own post or message." };
+      if (m.includes("HG_OWN_ITEM")) return { error: "You can't report something of your own." };
       if (m.includes("HG_NOT_FOUND")) return { error: "That's no longer here, so there's nothing to report." };
       return { error: "The report didn't send. Try again." };
     }

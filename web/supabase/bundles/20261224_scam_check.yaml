@@ -1,0 +1,10 @@
+# One scam check for ads, private messages and pages. Run it before the code of this branch.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_scam_check
+branch: claude/fix-scam-checks
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224213000_horsegpt_scam_check.sql
+    does: Adds one table, three columns and new functions, and replaces four report functions so ads can be reported. Changes no saved row.
+    undo: undo/UNDO_20261224213000_horsegpt_scam_check.sql
+undo_in_order: [20261224213000]

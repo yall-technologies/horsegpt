@@ -1,6 +1,8 @@
 // Trust, Privacy and Legal: server-only door (route pages).
 import "server-only";
 
+export { chatWarnings } from "./services/chat-warnings";
+export { ScamWarning } from "./components/scam-warning";
 export { TrustPage } from "./components/record-labels-page";
 export { InstallPage } from "./components/install-page";
 export { HelpPage } from "./components/help-page";
