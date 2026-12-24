@@ -1,5 +1,5 @@
 # Bundle: office notes that still show as horses and people (yalls-backend), Dec 24, 2026.
-# Goes after bundle_20261224_names_16.yaml. Only on the owner's yes by name.
+# Goes after bundle_20261224_names_14.yaml (files 14 and 15), with psql --single-transaction. Undo 18 and 17 before 15. Only on the owner's yes by name.
 project: yalls-backend
 files:
   - file: 20261224_names_17_leftovers.sql

@@ -5,6 +5,7 @@ set local statement_timeout = 0;
 do $do$
 declare e record;
 begin
+  if to_regclass('horsegpt_read.ent_fn_line') is not null then raise exception 'files 17 and 18 are on; run their undos first'; end if;
   for e in select * from horsegpt_read.ent_fn_edit order by fn loop
     if md5(pg_get_functiondef(e.fn::regprocedure)) <> e.after_md5 then raise exception '% was changed later; undo that change first', e.fn; end if;
     execute e.before;

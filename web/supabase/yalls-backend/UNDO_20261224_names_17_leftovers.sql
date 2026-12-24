@@ -1,4 +1,4 @@
--- Undo of 20261224_names_17_leftovers.sql: takes back its lines, last one first, then its lists. The pages show again. Run before the undo of file 16.
+-- Undo of 20261224_names_17_leftovers.sql: takes back its lines, last one first, then its lists. The pages show again. Run before the undo of file 15.
 -- A name set to is_on = false on ent_no_person is a person's choice and would be lost, so the undo stops if one exists.
 begin;
 set local statement_timeout = 0;
@@ -20,6 +20,7 @@ delete from horsegpt_read.ent_word where list in ('not_a_horse', 'not_a_person')
 alter table horsegpt_read.ent_word drop constraint ent_word_list_check;
 alter table horsegpt_read.ent_word add constraint ent_word_list_check check (list in ('placeholder_horse', 'name_marker', 'business', 'shared_nick'));
 select horsegpt_read.names_placeholders();
+select horsegpt_read.names_horses();
 drop function horsegpt_read.names_notes();
 drop function horsegpt_read.names_no_person(text);
 drop table horsegpt_read.ent_fn_line;

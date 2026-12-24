@@ -1,7 +1,9 @@
 -- A no-time is not a best time. Barrel offices type a no-time or a penalty as a very large number (99.999, 777, 916.198), and some BBR
 -- futurity sheets came in with another number standing in the time column. The pages read both as seconds. From here a run whose time meets
 -- a line of ent_time_rule shows no seconds, and says "No time" when the line says so. The rows keep what the source printed (time_raw).
--- is_on = false on a line, or another number in it, changes the pages at once. Runs after file 17.
+-- is_on = false on a line, or another number in it, changes the pages at once. Runs after file 17,
+-- inside one transaction (psql --single-transaction). A run of 100 to 899 seconds that is not a known code keeps its seconds: it may be a small
+-- child's real time, or a penalty added to one, and the source doesn't say which.
 set local statement_timeout = 0;
 
 create table if not exists horsegpt_read.ent_time_rule (
@@ -15,7 +17,14 @@ insert into horsegpt_read.ent_time_rule (id, platform, low, high, whole_only, sa
   ('bbr_slipped_high', 'BBR', 31, null, true, null, 2, 'the same sheets, larger numbers'),
   ('code_77', null, 77.777, 77.777, false, 'No time', 3, 'a no-time code'),
   ('code_88', null, 88.888, 88.888, false, 'No time', 4, 'a no-time code'),
-  ('no_time', null, 99, null, false, 'No time', 5, '99.999, 777, 888 and 999 are codes; 9xx.xxx is a time with a penalty added')
+  ('code_99', null, 99, 100, false, 'No time', 5, '99.999, 99.99, 99 and 100 flat'),
+  ('code_120', null, 120, 120, false, 'No time', 6, '120 flat, never paid'),
+  ('code_two', null, 199.998, 199.998, false, 'No time', 7, 'two no-times added up'),
+  ('code_three', null, 299.997, 299.997, false, 'No time', 8, 'three no-times added up'),
+  ('code_whole', null, 200, 899, true, 'No time', 9, 'flat numbers such as 400, 600, 777 and 888'),
+  ('code_888', null, 888.888, 888.888, false, 'No time', 10, 'a no-time code'),
+  ('code_777', null, 777.777, 777.777, false, 'No time', 11, 'a no-time code'),
+  ('no_time', null, 900, null, false, 'No time', 12, '999 is a code; 9xx.xxx reads as a time with a penalty added')
 on conflict (id) do nothing;
 
 create or replace function horsegpt_read.names_time_rule(p_platform text, p_time numeric) returns horsegpt_read.ent_time_rule

@@ -31,12 +31,15 @@ insert into horsegpt_read.ent_person (slug, name, name_norm, roles, results, mon
   ('q3', 'Rider Testington', 'rider testington', '{rider}', 2, 0, '{"equine": ["802"]}');
 insert into horsegpt_read.ent_horse_person values ('n5', 'q2', 'rider', 1, null, null),
   ('n5', 'q3', 'rider', 1, null, null);
-insert into equine_db.horses (id, name) values (701, 'Horse Not Licensed 1'), (703, 'Mock Showhorse');
-insert into equine_db.people (id, display_name) values (801, 'Rider Designated'), (802, 'Rider Testington');
+insert into equine_db.horses (id, name, name_norm) values
+  (701, 'Horse Not Licensed 1', 'horse not licensed 1'), (703, 'Mock Showhorse', 'mock showhorse');
+insert into equine_db.people (id, display_name, name_norm) values
+  (801, 'Rider Designated', 'rider designated'), (802, 'Rider Testington', 'rider testington');
 insert into equine_db.events (id, name, year) values (901, 'Mock Reining', 2020);
 insert into equine_db.results (horse_id, rider_id, event_id, place) values (701, 802, 901, 1), (703, 801, 901, 2);
 insert into barrel_db.results (source_platform, source_event_id, event_date, rider_name, rider_key,
   horse_name, horse_key) values ('MOCK', '88', '2024-01-01', 'Horse 1', 'horse 1', 'Horse 1 Mls', 'horse 1 mls');
+insert into barrel_db.riders (rider_key, rider_name, results) values ('horse 1', 'Horse 1', 4);
 insert into horsegpt_read.barrel_events values ('88', 'Mock Left', '2024-01-01', null, null, 'MOCK', 1, 0, null);
 """
 
@@ -70,6 +73,16 @@ class LeftoversTest(unittest.TestCase):
         self.assertEqual(one("horsegpt_entity_person", "k", "q3")["slug"], "q3")
         self.assertEqual(self.found("horse 1"), {"n3"})
         self.assertEqual(self.found("rider"), {"q3"})
+
+    def test_the_finder_leaves_notes_out(self):
+        for words in ("horse not licensed", "rider designated", "horse 1"):
+            names = {r["name"] for r in call("horsegpt_results_find", "k", words)}
+            self.assertFalse(names & {"Horse Not Licensed 1", "Rider Designated", "Horse 1", "Horse 1 Mls"}, names)
+        self.assertIn("Rider Testington", {r["name"] for r in call("horsegpt_results_find", "k", "rider")})
+
+    def test_an_early_undo_of_file_15_is_refused(self):
+        with self.assertRaisesRegex(RuntimeError, "run their undos first"):
+            sql(file("UNDO_20261224_names_15_shared_horses_read.sql"))
 
     def test_no_link_leads_to_a_note(self):
         show = {r["place_n"]: r for r in call("horsegpt_event_results", "k", "equine", "901")}

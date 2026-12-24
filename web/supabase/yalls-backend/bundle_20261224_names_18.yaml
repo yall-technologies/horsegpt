@@ -1,9 +1,9 @@
 # Bundle: no-times stop counting as best times (yalls-backend), Dec 24, 2026.
-# Goes after bundle_20261224_names_17.yaml. Only on the owner's yes by name.
+# Goes after bundle_20261224_names_17.yaml. Same transaction rule. Only on the owner's yes by name.
 project: yalls-backend
 files:
   - file: 20261224_names_18_no_times.sql
-    does: adds the list ent_time_rule and reads barrel times through it, so 99.999 or 916.198 shows as No time and never as a best time. Changes no result row
+    does: adds the list ent_time_rule and reads barrel times through it, so 99.999, 777 or 916.198 shows as No time and never as a best time; a run of 100 to 899 seconds that is no known code keeps its seconds. Changes no result row
 undo: [UNDO_20261224_names_18_no_times.sql]
 before:
   - full backup

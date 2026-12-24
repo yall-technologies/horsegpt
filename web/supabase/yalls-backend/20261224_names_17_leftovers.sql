@@ -1,7 +1,8 @@
 -- What the live look of Dec 24 still showed: "Horse Not Licensed 1" and "Horse 1 Mls" as horses, and people called "Horse 1" or "Rider
 -- Designated". A name on these lists is an office's note, not a horse or a person: it gets no page, no search line and no link. The results
 -- keep the words the source printed for a rider. No row is deleted; is_on = false on a name or a word brings its pages back.
--- "Horse 1 Keller" and the like stay for the name check: the last word may be a real name. Runs after files 15 and 16.
+-- "Horse 1 Keller" and the like stay for the name check: the last word may be a real name. Runs after file 15, before or
+-- after file 16, inside one transaction (psql --single-transaction).
 set local statement_timeout = 0;
 
 create table if not exists horsegpt_read.ent_no_person (
@@ -54,7 +55,7 @@ revoke all on function horsegpt_read.names_no_person(text), horsegpt_read.names_
 
 do $do$
 declare e text[]; res text := 'public.horsegpt_results_for(text,text,text,text,integer,integer)'; ev text := 'public.horsegpt_event_results(text,text,text)';
-  sea text := 'public.horsegpt_entity_search(text,text,text,integer,integer)'; plc text := 'horsegpt_read.names_placeholders()';
+  fnd text := 'public.horsegpt_results_find(text,text)'; sea text := 'public.horsegpt_entity_search(text,text,text,integer,integer)'; plc text := 'horsegpt_read.names_placeholders()';
   hid text := 'exists (select 1 from horsegpt_read.ent_no_person np where np.is_on and ';
   eq_old text := 'coalesce(h.name, r.horse_name_raw), r.horse_id::text, coalesce(p.display_name, r.rider_name_raw), r.rider_id::text';
   eq_new text := 'case when not horsegpt_read.names_no_horse(coalesce(h.name, r.horse_name_raw)) then coalesce(h.name, r.horse_name_raw) end,'
@@ -71,6 +72,10 @@ begin
     ['public.horsegpt_entity_person(text,text)', 'where m.slug = horsegpt_read.names_main(p_slug)', 'where m.slug = horsegpt_read.names_main(p_slug) and not ' || hid || 'm.slug = any (np.slugs))'],
     ['public.horsegpt_entity_horse_people(text,text)', 'where true group by', 'where not ' || hid || 'p.slug = any (np.slugs)) group by'],
     [sea, 'where true %s %s order by 2 desc', 'where not ' || hid || 'np.name_norm = p.name_norm and p.slug = any (np.slugs)) %s %s order by 2 desc'],
+    -- Find results, the racing page and the chat look names up here
+    [fnd, 'where h.name_norm like q || ''%'' and h.merged_into is null', 'where h.name_norm like q || ''%'' and not horsegpt_read.names_no_horse(h.name) and h.merged_into is null'],
+    [fnd, 'where p.name_norm like q || ''%'' and p.merged_into is null', 'where p.name_norm like q || ''%'' and not horsegpt_read.names_no_person(p.display_name) and p.merged_into is null'],
+    [fnd, 'where b.rider_key like q || ''%'' order', 'where b.rider_key like q || ''%'' and not horsegpt_read.names_no_person(b.rider_name) order'],
     -- the offspring number in search leaves out hidden pages, as the horse's own page does
     [sea, 'then h.offspring||'' offspring'' end', 'then nullif(h.offspring - (select count(*) from horsegpt_read.ent_placeholder x join horsegpt_read.ent_horse c on c.slug = any (x.slugs)'
       || E'\n                    and c.name_norm = x.name_norm where x.is_on and h.slug in (c.sire_slug, c.dam_slug)), 0)||'' offspring'' end']
@@ -81,4 +86,5 @@ begin
     end if;
   end loop;
   perform horsegpt_read.names_placeholders();
+  perform horsegpt_read.names_horses(); -- a note split by rider in file 15 goes back to one page, which is hidden
 end $do$;
