@@ -66,6 +66,8 @@ export const SETTINGS = {
   daysheet_due_list_cap: { table: S, kind: "integer", owner: "today-reminders", min: 10, max: 200 },
   ai_monthly_cap_usd: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   ai_default_cap_usd: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
+  ai_reader_daily_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 500 },
+  waitlist_daily_per_visitor: { table: S, kind: "integer", owner: "accounts-signin", min: 1, max: 100 },
   vision_daily_limit: { table: S, kind: "integer", owner: "video-ai", min: 1, max: 500 },
   vision_match_photos: { table: S, kind: "integer", owner: "video-ai", min: 1, max: 12 },
   max_seats: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 5000 },

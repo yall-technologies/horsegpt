@@ -1,0 +1,10 @@
+# A daily limit on the AI readers outside chat and on the public waitlist form. Goes before the code, which asks these functions.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_ai_reader_limits
+branch: claude/fix-ai-reader-limits
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224093000_horsegpt_ai_reader_limits.sql
+    does: Adds two Admin settings and the functions that hold them, and makes the shared try counter count one caller at a time. Changes no member data.
+    undo: undo/UNDO_20261224093000_horsegpt_ai_reader_limits.sql
+undo_in_order: [20261224093000]
