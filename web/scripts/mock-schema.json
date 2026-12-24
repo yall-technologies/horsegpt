@@ -4271,7 +4271,8 @@
    "label",
    "daily_used",
    "enabled",
-   "created_at"
+   "created_at",
+   "recent_calls"
   ],
   "public_api_messages": [
    "id",
@@ -8417,6 +8418,38 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "api_key_give_back": [
+   {
+    "args": [
+     "p_meter"
+    ],
+    "required": [
+     "p_meter"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "api_key_take": [
+   {
+    "args": [
+     "p_key_hash",
+     "p_route"
+    ],
+    "required": [
+     "p_key_hash",
+     "p_route"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "outcome",
+     "retry_after",
+     "meter_id",
+     "owner_user_id"
+    ]
    }
   ],
   "app_run_request_verify": [

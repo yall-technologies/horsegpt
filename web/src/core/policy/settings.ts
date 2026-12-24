@@ -21,6 +21,7 @@ export const SETTINGS = {
   learn_platform_fee_bps: { table: S, kind: "integer", owner: "legacy:learn", min: 0, max: 10_000 },
   chat_per_minute_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 1000 },
   chat_daily_safety_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
+  partner_per_minute_limit: { table: S, kind: "integer", owner: "open-ag", min: 1, max: 1000 },
   // Chat and web-search dials (change file 20261219042200; Kinnon confirmed Dec 19).
   chat_max_steps: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 30 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },

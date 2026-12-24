@@ -1,0 +1,9 @@
+# A one-minute limit for each partner key, with a wait time (SAAS-184). Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_partner_burst_limit
+branch: claude/fix-partner-burst
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224200000_horsegpt_partner_burst_limit.sql
+    does: Adds one column to partner keys, one Admin setting (10 calls a minute) and two server-only functions. No saved row changes.
+    undo: undo/UNDO_20261224200000_horsegpt_partner_burst_limit.sql
+undo_in_order: [20261224200000]

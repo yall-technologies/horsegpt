@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { claimGreeting, channelAllowed, daysheetCard } from "../../src/features/proactive-ai/domain/nudge-cards.ts";
-import { meterOk, connectionJoin, persistVerifiedFind } from "../../src/features/open-ag/domain/public-api.ts";
+import { connectionJoin, persistVerifiedFind } from "../../src/features/open-ag/domain/public-api.ts";
 import { singleReadExit } from "../../src/features/ingestion/domain/worker-gate.ts";
 
 test("claim greeting keeps filled facts, 1 to 3 gaps, and invites", () => {
@@ -13,9 +13,7 @@ test("claim greeting keeps filled facts, 1 to 3 gaps, and invites", () => {
   assert.equal(channelAllowed({ push_on: false, sms_on: false }, "daysheet"), true);
 });
 
-test("public API meter and connection string join", () => {
-  assert.equal(meterOk(2, 100, true), true);
-  assert.equal(meterOk(100, 100, true), false);
+test("connection string join and verified finds", () => {
   assert.equal(connectionJoin("abc", [{ connection_code: "abc", status: "active" }])?.connection_code, "abc");
   assert.equal(persistVerifiedFind(true, "https://example.com/rule"), true);
 });
