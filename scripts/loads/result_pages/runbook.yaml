@@ -1,0 +1,19 @@
+# Runbook: results pages read again, column by column, to put right the runs an earlier pull saved in the wrong place.
+slug: result_pages
+name: Results pages, every column
+url: https://ebarrelracing.com
+login: none
+steps:
+  - Save every page once (pull.py), four at a time with a pause. Run again after a break and it goes on where it stopped.
+  - Read each table by its own headings (ebr_columns.py, bbr.py). A heading nobody has placed is kept as unread and never guessed.
+  - Load the rows into raw.result_pages and raw.result_page_rows. A page read again replaces its own rows.
+  - records.plan_run_fixes(source) pairs page rows with the runs we hold, only on proof, and lists old and new values.
+  - records.apply_run_fixes(source) makes the change, only on the owner's yes. records.undo_run_fixes(source) puts it back.
+pull:
+  script: pull.py
+  resumable: true
+  max_minutes: 120
+markers:
+  sign_in: []
+  blocked: ["access denied", "captcha"]
+fix_login: ""

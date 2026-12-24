@@ -1,0 +1,64 @@
+"""Save results pages once each, gzipped, in a folder, with a pages.txt that load.py reads. It goes on where it stopped.
+
+Usage: python pull.py folder urls.txt
+"""
+
+import concurrent.futures
+import gzip
+import re
+import sys
+import time
+from pathlib import Path
+
+import requests
+
+AGENT = "results-reader/1.0"
+AT_ONCE = 4
+PAUSE_S = 1
+WAIT_S = 20
+TRIES = 3
+TIMEOUT_S = 90
+STYLE = re.compile(r"<style.*?</style>", re.S)
+
+
+def fetch(url):
+    """One page's HTML without its styles, or None when the site won't give it after a few tries."""
+    for attempt in range(1, TRIES + 1):
+        try:
+            got = requests.get(url, timeout=TIMEOUT_S, headers={"User-Agent": AGENT})
+            got.raise_for_status()
+            return STYLE.sub("", got.text)
+        except requests.RequestException as err:
+            print("try", attempt, url, type(err).__name__, file=sys.stderr)
+            time.sleep(WAIT_S * attempt)
+    return None
+
+
+def save(folder, url):
+    """'file url' once the page is in the folder; None when it could not be read."""
+    path = folder / (url.rstrip("/").rsplit("/", 1)[-1] + ".gz")
+    if not path.exists():
+        text = fetch(url)
+        if text is None:
+            return None
+        part = path.with_suffix(".part")
+        part.write_bytes(gzip.compress(text.encode()))
+        part.rename(path)
+        time.sleep(PAUSE_S)
+    return f"{path.name} {url}"
+
+
+def main(folder, urls):
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    wanted = [u for u in Path(urls).read_text().split() if u]
+    with concurrent.futures.ThreadPoolExecutor(AT_ONCE) as pool:
+        saved = [s for s in pool.map(lambda u: save(folder, u), wanted) if s]
+    (folder / "pages.txt").write_text("\n".join(saved) + "\n")
+    print(f"{len(saved)} of {len(wanted)} pages saved", file=sys.stderr)
+    if len(saved) < len(wanted):
+        sys.exit("some pages could not be read: run it again")
+
+
+if __name__ == "__main__":
+    main(*sys.argv[1:3])

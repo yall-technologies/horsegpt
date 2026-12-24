@@ -1,0 +1,16 @@
+# Bundle: results pages read again, and the runs we hold put right from them (yalls-backend), Dec 24, 2026.
+# Runs after records_8, one transaction. Only on the owner's yes by name; making the change itself is the last step and is named on its own.
+project: yalls-backend
+files:
+  - file: 20261224_records_9_pages.sql
+    does: adds a home for the pages' own rows, three columns on barrel results (division, go-round, horse points), and a list of fixes that keeps the old and the new values of every run. Changes no result until apply_run_fixes is called
+then:
+  - load the saved pages (scripts/loads/result_pages/load.py ebr and bbr)
+  - select records.plan_run_fixes('ebr'), records.plan_run_fixes('bbr'), and read the list
+  - select records.apply_run_fixes('ebr'), records.apply_run_fixes('bbr')
+undo: [UNDO_20261224_records_9_pages.sql]
+undo_the_change_only: select records.undo_run_fixes('ebr'), records.undo_run_fixes('bbr')
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/run_fixes_test.py

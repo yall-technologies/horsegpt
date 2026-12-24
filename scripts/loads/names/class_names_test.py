@@ -48,12 +48,14 @@ NAMES = {
     "Circuit Finals (Barrels)": {"sport": "Barrels"},
     "Barrels (Barrels)": {"sport": "Barrels"},
 }
-ADD = """insert into barrel_db.results (source_platform, class_name) select 'MOCK', n from json_array_elements_text(:'names') n"""
+ADD = """insert into barrel_db.results (source_platform, class_name) select 'MOCK', n
+from json_array_elements_text(:'names') n"""
 READ = """select json_object_agg(printed_name, to_jsonb(c)) from records.class_names c"""
 SHAPE = """select md5(string_agg(entity_kind || field_key || label, '' order by entity_kind, field_key)
   || (select pg_get_constraintdef(oid) from pg_constraint where conname = 'fields_entity_kind_check')
   || (select string_agg(p.proname, '' order by p.proname) from pg_proc p where p.pronamespace = 'records'::regnamespace)
-  || (select string_agg(relname, '' order by relname) from pg_class where relnamespace = 'records'::regnamespace)) from records.fields"""
+  || (select string_agg(relname, '' order by relname) from pg_class
+    where relnamespace = 'records'::regnamespace)) from records.fields"""
 
 
 @unittest.skipUnless(os.environ.get("NAMES_DB_URL"), "needs NAMES_DB_URL (a scratch database that may be wiped)")
@@ -82,7 +84,8 @@ class ClassNamesTest(unittest.TestCase):
 
     def test_the_three_horse_names_are_three_fields(self):
         names = sql(
-            "select string_agg(field_key, ' ' order by sort) from records.fields where entity_kind = 'horse' and sort < 40"
+            "select string_agg(field_key, ' ' order by sort) from records.fields "
+            "where entity_kind = 'horse' and sort < 40"
         )
         self.assertEqual(names, "printed_name registered_name barn_name")
 
