@@ -16,6 +16,13 @@ export const es: Dict = {
   "shell.showAll": "Mostrar todos los lugares",
   "shell.foldAll": "Plegar lugares",
   "shell.yourChats": "Tus chats",
+  "chatSearch.label": "Busca en tus chats",
+  "chatSearch.button": "Buscar",
+  "chatSearch.busy": "Buscando…",
+  "chatSearch.none": "No se encontraron chats para “{q}”.",
+  "chatSearch.found": "Encontrados",
+  "chatSearch.short": "Escribe al menos 2 letras.",
+  "chatSearch.failed": "La búsqueda no funcionó. Inténtalo de nuevo.",
   "shell.skip": "Ir al contenido",
 
   "account.menu": "Menú de la cuenta",

@@ -95,7 +95,6 @@ known:
     - "chat_limits"
     - "chat_message_meta"
     - "chat_move"
-    - "chat_search"
     - "chat_set_citations"
     - "chat_truncate"
     - "chat_update"
