@@ -1,0 +1,10 @@
+# Undoing a settled sale works once, and takes back everything the sale paid. Ships before the code, which only words the answers.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_ledger_reversal
+branch: claude/fix-money-reversal
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224090000_horsegpt_ledger_reversal.sql
+    does: An admin can undo a settled sale once. The ledger, the inviters' shares, the order and the seller's books all follow. Changes no member data.
+    undo: undo/UNDO_20261224090000_horsegpt_ledger_reversal.sql
+undo_in_order: [20261224090000]
