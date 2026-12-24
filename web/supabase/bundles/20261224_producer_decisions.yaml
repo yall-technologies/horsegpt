@@ -1,0 +1,10 @@
+# Staff's answers to producer requests and event claims reach the member and the audit log. Safe before or after the code.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_producer_decisions
+branch: claude/fix-producer-approvals
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224107000_horsegpt_producer_decisions.sql
+    does: Replaces two functions so a decision is logged and the member is told. Changes no saved row.
+    undo: undo/UNDO_20261224107000_horsegpt_producer_decisions.sql
+undo_in_order: [20261224107000]
