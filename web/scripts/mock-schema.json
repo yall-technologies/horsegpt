@@ -22163,6 +22163,30 @@
     "type": "void"
    }
   ],
+  "tell_business_link": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "tell_tie_waiting": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "tell_transfer_waiting": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "test_row_visible": [
    {
     "args": [
