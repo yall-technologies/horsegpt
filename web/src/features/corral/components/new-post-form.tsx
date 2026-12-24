@@ -1,6 +1,6 @@
 "use client";
 import { unstable_rethrow } from "next/navigation";
-import { useActionState } from "react";
+import { startTransition, useActionState, type FormEvent } from "react";
 import { Button } from "@core/ui";
 import { createPost, type PostState } from "../actions/create-post";
 import { PostAsSwitcher, type ManagedPageOption, type TaggableEntityOption } from "./post-as-switcher";
@@ -22,8 +22,14 @@ async function shareOrKeep(before: PostState, form: FormData): Promise<PostState
 /** The post form. If a post doesn't save it says why and keeps what was typed. */
 export function NewPostForm({ managedPages, connectedEntities }: Props) {
   const [state, share, sharing] = useActionState<PostState, FormData>(shareOrKeep, {});
+  // React empties a form after its action runs, which put "Post as" back to the member. Sending it here keeps every choice.
+  function send(event: FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    startTransition(() => share(form));
+  }
   return (
-    <form action={share} className="grid gap-3">
+    <form action={share} onSubmit={send} className="grid gap-3">
       {state.error && <p role="alert" className="error-box">{state.error}</p>}
       <PostAsSwitcher managedPages={managedPages} connectedEntities={connectedEntities} />
       <label htmlFor="body">Post</label>
