@@ -275,7 +275,7 @@ guard_names:  # settings a checking tool picks up by file name, in any folder; a
    '[tj]sconfig.*\.json', '\.dependency-cruiser.*', 'deno\.(jsonc?|lock)', 'package\.json', 'pyproject\.toml', 'setup\.cfg',
    'tox\.ini', 'pytest\.ini', 'conftest\.py', '(site|user)customize\.py', '\.env(?!\.example$).*', '\.(node|python)-version',
    '\.nvmrc', '\.tool-versions', 'bunfig\.toml', 'config\.toml', 'vercel\.json']
-test_folders: [web/tests/, web/supabase/test/]  # tests may be added with any work; a line changed or cut is signed for
+test_folders: [web/tests/, web/supabase/test/]  # new test files are free; any edit to an existing one is signed for
 look_covers: [web/, scripts/loads/]  # a change to the app or its data means every check without a job gets its own look
 proof_jobs:  # by the word a check's "by" starts with: the GitHub jobs that prove it, their file, what they cover
   unit: { jobs: { "lint, typecheck, build": web-ci.yml }, covers: [web/] }

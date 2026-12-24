@@ -4,17 +4,14 @@ Each one found blocks unless the inspector's verdict signs for it by name (saas_
 import json
 import re
 import sys
-from collections import Counter
 
 from proof_check import git, merge_base
 
 RANK = {"after": 0, "owner": 1, "read": 1, "part": 2, "full": 3}
 LISTS = ("rule_files", "guard_names", "test_folders", "look_covers")
-BAIL = re.compile(
-    r"process\.exit|\bexit\s*\(?\s*0|^\s*return\s*;|\bskip\b|\btodo\b|\bonly\s*\(|\bif\s*\(\s*false|\\q\b",
-    re.IGNORECASE | re.MULTILINE)
 PY_TEST = "_test.py"
 PACKAGE, LOCKFILE = "web/package.json", "web/package-lock.json"
+UNREAD = {"node_modules", ".next", "eslint", "__pycache__"}  # folders the scans skip, so nothing may be saved in one
 APP_PART = "dependencies"  # the one part of package.json that is plain app work; the rest steers the checks
 IMPORTED = sys.stdlib_module_names | {"yaml"}  # a file of this name in scripts/ would be loaded in its place
 
@@ -25,19 +22,12 @@ def text_at(ref: str, path: str) -> str | None:
 
 
 def test_cuts(changed: set[str], registry: dict, base: str) -> dict[str, str]:
-    """Tests that were there before and lost or changed a line, or can now stop early. Adding is always fine."""
+    """Tests that were there before and were touched at all, as one added line can empty a file. New files are free."""
     root, out = merge_base(base, "HEAD") or base, {}
     tests = tuple(registry["test_folders"])
     for path in sorted(f for f in changed if f.startswith(tests) or f.endswith(PY_TEST)):
-        old, new = text_at(root, path), text_at("HEAD", path)
-        if old is None:
-            continue
-        if new is None:
-            out[path] = "this test was removed"
-        elif len(BAIL.findall(new)) > len(BAIL.findall(old)):
-            out[path] = "this test can now stop early or skip"
-        elif Counter(old.splitlines()) - Counter(new.splitlines()):
-            out[path] = "lines of this test were changed or removed"
+        if text_at(root, path) is not None:
+            out[path] = "this test was removed" if text_at("HEAD", path) is None else "this existing test was edited"
     return out
 
 
@@ -51,9 +41,11 @@ def package_changes(changed: set[str], base: str) -> set[str]:
 
 
 def settings(changed: set[str], registry: dict) -> set[str]:
-    """Files a checking tool reads by name wherever they lie, new ones too, and files that would replace a module."""
+    """Files a checking tool reads by name wherever they lie, new ones too, files that would replace a module, and
+    files in a folder the scans skip."""
     named = re.compile("|".join(registry["guard_names"]))
     out = {f for f in changed - {PACKAGE} if named.fullmatch(f.rsplit("/", 1)[-1])}
+    out |= {f for f in changed if UNREAD & set(f.split("/")[:-1])}
     return out | {f for f in changed if f.startswith("scripts/") and f.split("/")[1].removesuffix(".py") in IMPORTED}
 
 
@@ -68,6 +60,8 @@ def registry_cuts(old: dict, new: dict) -> dict[str, str]:
             out[c["id"]] = f"went from {before['enforced']} to {c['enforced']}"
         elif before and before.get("by") and c.get("by") != before["by"]:
             out[c["id"]] = "is proven by something else than before"
+        elif before and any(c.get(k) != before.get(k) for k in ("covers", "dept")):
+            out[c["id"]] = "covers something else than before"
     for name in LISTS:
         if gone := set(old.get(name) or []) - set(new.get(name) or []):
             out[name] = f"no longer lists {', '.join(sorted(gone))}"

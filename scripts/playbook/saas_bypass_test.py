@@ -98,23 +98,25 @@ class Cuts(Harness):
         self.made_on = self.sha = self.commit(path, new)
         return saas_loosen.test_cuts({path}, REG, "main")
 
-    def test_emptying_a_test(self) -> None:
-        cuts = self.change(GUARD, "test('a', () => assert.ok(true));\n")
-        self.assertIn("lines of this test", cuts[GUARD])
-        found = " ".join(self.found(self.answers()))
-        self.assertIn("must sign for it by name", found)
+    def test_any_edit_to_an_existing_test(self) -> None:
+        edits = ("test('a', () => assert.ok(true));\n", TEST.replace("ok(x)", "ok(true)"),
+                 TEST + TEST, "return;\n" + TEST,
+                 TEST.replace("  assert.ok", "  if (process.env.CI) return;\n  assert.ok"),
+                 TEST + "for (const k of Object.keys(assert)) assert[k] = () => {};\n")
+        for n, new in enumerate(edits):
+            for path in (f"web/tests/unit/a{n}.test.mjs", f"web/tests/e2e/a{n}.spec.ts", f"scripts/a{n}_test.py"):
+                self.assertIn("was edited", self.change(path, new)[path])
+        self.change(GUARD, TEST + TEST)
+        self.assertIn("must sign for it by name", " ".join(self.found(self.answers())))
 
-    def test_a_test_that_stops_early(self) -> None:
-        for n, line in enumerate(("process.exit(0);\n", "return;\n", "if (false) \n")):
-            path = f"web/tests/unit/plain-{n}.test.mjs"
-            self.assertIn("stop early", self.change(path, line + TEST)[path])
+    def test_a_new_test_file_is_free(self) -> None:
+        self.commit(PLAIN, TEST)
+        self.assertEqual(saas_loosen.test_cuts({PLAIN}, REG, "main"), {})
 
-    def test_swapping_a_real_assertion_in_any_test(self) -> None:
-        for path in (GUARD, PLAIN, "web/tests/e2e/any.spec.ts", "scripts/bloat_guard_test.py"):
-            self.assertIn("lines of this test", self.change(path, TEST.replace("ok(x)", "ok(true)"))[path])
-
-    def test_adding_to_a_test_is_fine(self) -> None:
-        self.assertEqual(self.change(GUARD, TEST + TEST), {})
+    def test_a_file_in_a_folder_the_scans_skip(self) -> None:
+        new = {"web/tests/node_modules/x/index.js", "web/app/.next/a.ts", "web/app/eslint/a.ts",
+               "scripts/__pycache__/a.pyc"}
+        self.assertEqual(saas_loosen.settings(new | {"web/app/horses/page.tsx"}, REG), new)
 
     def test_a_signed_cut_counts_only_for_that_file(self) -> None:
         self.change(PLAIN, "")
@@ -161,6 +163,9 @@ class Registry(Harness):
         self.assertEqual(len(self.edited(enforced="after")), len(BEFORE))
         self.assertEqual(self.edited(), {})
 
+    def test_pointing_a_check_at_nothing(self) -> None:
+        self.assertEqual(set(self.edited(covers=["no/such/folder/"])), {c["id"] for c in REG["checks"]})
+
     def test_shrinking_the_lists(self) -> None:
         cuts = saas_loosen.registry_cuts(REG, {**REG, "rule_files": [], "proof_jobs": {}})
         self.assertIn("rule_files", cuts)
@@ -188,6 +193,14 @@ class Jobs(Harness):
     def test_the_step_the_pipeline_reads_is_in_the_gate(self) -> None:
         from common import ROOT  # the real repository, not the test one
         self.assertIn(f'- name: "{CODE_STEP}"\n', (ROOT / ".github/workflows/gate.yml").read_text())
+
+    def test_a_database_change_can_not_switch_a_check_off(self) -> None:
+        from common import ROOT, load_yaml
+        steps = load_yaml(ROOT / ".github/workflows/gate.yml")["jobs"]["gate"]["steps"]
+        applied = [i for i, s in enumerate(steps) if "migrations/*.sql" in s.get("run", "")]
+        self.assertIn("$RUNNER_TEMP\"/base/web/supabase/migrations", steps[applied[0]]["run"])
+        self.assertEqual(applied[1:], [len(steps) - 1])  # the branch's own come after every check
+        self.assertNotIn("/5432/branch", str(steps[:-1]))
 
     def test_a_job_run_for_another_base_branch(self) -> None:
         a = self.answers()
