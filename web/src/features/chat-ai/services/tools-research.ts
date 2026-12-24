@@ -1,5 +1,5 @@
 import "server-only";
-import { webSearch } from "@core/ai";
+import { searchWords, webSearch } from "@core/ai";
 import { saveSearch } from "./save-search";
 import { savedSearch } from "./saved-search";
 import { findFacts } from "./find-facts";
@@ -38,7 +38,9 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
       queries: z.array(z.string().min(2).max(200)).min(1).max(BARE_4),
       recency: z.enum(["day", "week", "month", "year"]).optional().describe("Only for news or 'latest' questions."),
     }),
-    execute: async ({ queries, recency }) => {
+    execute: async ({ queries: asked, recency }) => {
+      const queries = searchWords(asked);
+      if (queries.length === 0) return { found: 0, note: "Private numbers and emails can't be searched on the web. Search for the horse, event or topic instead." };
       try {
         // The same searches inside their reuse window come back from what we saved: no new web search.
         if (wiki?.savedFirst) {

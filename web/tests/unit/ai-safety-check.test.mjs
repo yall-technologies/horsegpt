@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { searchWords } from "../../src/core/ai/search-words.ts";
 import { guardTools } from "../../src/core/ai/guardTools.ts";
 import { checkQuestion as check, cleanAnswer, SafeAnswer } from "../../src/core/ai/safetyCheck.ts";
 
@@ -84,6 +85,15 @@ test("a streamed answer never shows any part of a private number, whatever size 
     assert.ok(cleanAnswer(text).text.startsWith(screens.at(-1)), "the screen doesn't match the saved answer");
     if (size < 40) assert.ok(screens.some((s) => s.length > 60), "nothing was shown while streaming");
   }
+});
+
+test("a member's email, phone, card and social security numbers never leave in a web search", () => {
+  assert.deepEqual(searchWords([
+    "2026 NFR barrel racing results", "Sample Rider 555-010-0123 sample@example.test futurity", "ssn 123-45-6789", "sample@example.test",
+  ]), ["2026 NFR barrel racing results", "Sample Rider futurity", "ssn"]);
+  assert.deepEqual(searchWords(["2026-12-22 standings", "985112345678903 microchip"]), ["2026-12-22 standings", "985112345678903 microchip"]);
+  const src = readFileSync(new URL("../../src/features/chat-ai/services/tools-research.ts", import.meta.url), "utf8");
+  assert.ok(src.indexOf("searchWords(asked)") < src.indexOf("webSearch(queries"), "a search leaves before it is cleaned");
 });
 
 test("orders hidden in a web page stop the tools that change records, not the lookups", async () => {
