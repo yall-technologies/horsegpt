@@ -1,6 +1,6 @@
 -- Tells people when something waits for their yes, and tells the asker the answer. Before, a horse offered to a member, a person added to a horse and
 -- a member linked to a business sat on the "Invites and requests" page with no alert. Three triggers and two replaced functions, no saved row changes.
--- Undo: supabase/undo/UNDO_20261224109000_horsegpt_tell_people_to_answer.sql
+-- Undo: supabase/undo/UNDO_20261224164000_horsegpt_tell_people_to_answer.sql
 
 create or replace function horsegpt.tell_tie_waiting() returns trigger
 language plpgsql security definer set search_path to ''

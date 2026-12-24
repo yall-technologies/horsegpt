@@ -1,4 +1,4 @@
--- Undo 20261224092000: takes the stop off, puts the old function back and removes the three settings (the old code then uses the same numbers).
+-- Undo 20261224161000: takes the stop off, puts the old function back and removes the three settings (the old code then uses the same numbers).
 drop trigger if exists crm_broadcast_text_guard_insert on horsegpt.crm_broadcasts;
 drop trigger if exists crm_broadcast_text_guard_update on horsegpt.crm_broadcasts;
 drop function if exists horsegpt.crm_broadcast_text_guard();

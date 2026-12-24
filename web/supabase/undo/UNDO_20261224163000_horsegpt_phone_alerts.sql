@@ -1,4 +1,4 @@
--- Undoes 20261224106000. Nothing is sent to phones; every notice stays in the app. Phones members turned on have to be turned on again if this comes back.
+-- Undoes 20261224163000. Nothing is sent to phones; every notice stays in the app. Phones members turned on have to be turned on again if this comes back.
 -- The pg_net extension stays installed, because other jobs may use it.
 do $$ begin
   if exists (select 1 from pg_extension where extname = 'pg_cron') then

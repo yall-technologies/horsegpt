@@ -2,7 +2,7 @@
 -- A text can be written at any hour. It can't be queued or sent in quiet hours, or past the day's limit. Email and in-app messages have no
 -- quiet hours. Whatever sends the texts one by one must also ask sms_quiet_now with each person's own time zone; nothing sends them today.
 -- The hours and the time zone become Admin settings with the values already in use. Changes no member data.
--- Undo: web/supabase/undo/UNDO_20261224092000_horsegpt_text_quiet_hours.sql
+-- Undo: web/supabase/undo/UNDO_20261224161000_horsegpt_text_quiet_hours.sql
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, nullable, label, category, unit) values
   ('sms_quiet_start_hour', '21'::jsonb, false, false, 'No texts to followers from this hour on, on a 24-hour clock.', 'integer', 0, 23, false, 'Text quiet hours start', 'Texts', 'hour'),

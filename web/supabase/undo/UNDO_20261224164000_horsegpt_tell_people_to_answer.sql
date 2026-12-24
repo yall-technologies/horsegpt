@@ -1,4 +1,4 @@
--- Undoes 20261224109000: no alerts for things that wait for an answer.
+-- Undoes 20261224164000: no alerts for things that wait for an answer.
 drop trigger if exists animal_ties_tell on horsegpt.animal_ties;
 drop trigger if exists animal_transfers_tell on horsegpt.animal_transfers;
 drop trigger if exists business_links_tell on horsegpt.business_links;

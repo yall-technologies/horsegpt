@@ -1,5 +1,5 @@
 -- Real alerts on a member's phone or computer, also when HorseGPT is closed. Every notice that already lands in the app's bell can go out;
--- the member turns it on per phone and picks the kinds. Additive. Undo: supabase/undo/UNDO_20261224106000_horsegpt_phone_alerts.sql
+-- the member turns it on per phone and picks the kinds. Additive. Undo: supabase/undo/UNDO_20261224163000_horsegpt_phone_alerts.sql
 -- How it runs: a new notice queues one alert per phone, the database pings the app's sender once, and a check every minute sends what was missed.
 create table if not exists horsegpt.push_devices (
   id uuid primary key default gen_random_uuid(),

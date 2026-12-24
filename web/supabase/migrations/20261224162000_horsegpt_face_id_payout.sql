@@ -1,4 +1,4 @@
--- Face ID (a passkey) before a payout is released. Additive. Undo: supabase/undo/UNDO_20261224100000_horsegpt_face_id_payout.sql
+-- Face ID (a passkey) before a payout is released. Additive. Undo: supabase/undo/UNDO_20261224162000_horsegpt_face_id_payout.sql
 -- Keys and checks are written only by the server after it has verified the device's answer. Members can see their own keys, nothing else.
 create table if not exists horsegpt.user_passkeys (
   id uuid primary key default gen_random_uuid(),

@@ -1,4 +1,4 @@
-// Texts to a page's followers stop in quiet hours (migration 20261224092000).
+// Texts to a page's followers stop in quiet hours (migration 20261224161000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_text_quiet_hours.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";
