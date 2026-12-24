@@ -8,7 +8,7 @@ import { PostAsSwitcher, type ManagedPageOption, type TaggableEntityOption } fro
 
 type Props = { managedPages: readonly ManagedPageOption[]; connectedEntities: readonly TaggableEntityOption[] };
 
-const NO_SIGNAL = "No signal, so your post may not have been shared. Tap Share again when you're back online. It won't post twice.";
+const NO_SIGNAL = "No signal, so your post may not have been shared. Tap Share again when you're back online. If you don't change it, it won't post twice.";
 type FormState = PostState & Partial<SentPost>;
 
 /** No signal or a dropped connection must not throw the form away with the words in it. */

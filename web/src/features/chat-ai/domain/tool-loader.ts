@@ -20,7 +20,7 @@ export function pickApps(utterance: string, registry: readonly ToolManifestRow[]
   const text = plainWords(utterance);
   const score = new Map<string, number>();
   for (const row of registry) {
-    const hits = (row.words ?? []).filter((w) => text.includes(plainWords(w).trimEnd())).length + (onPage(row, page) ? Infinity : 0);
+    const hits = (row.words ?? []).map((w) => plainWords(w).trimEnd()).filter((w) => w && text.includes(w)).length + (onPage(row, page) ? Infinity : 0);
     if (hits > 0) score.set(row.app_id, (score.get(row.app_id) ?? 0) + hits);
   }
   const picked = [...score].sort((x, y) => (y[1] === x[1] ? x[0].localeCompare(y[0]) : y[1] - x[1])).slice(0, maxApps).map(([app]) => app);

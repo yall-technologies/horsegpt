@@ -65,6 +65,7 @@ test("Spanish questions load the same apps as English ones, with or without acce
     assert.ok(a.every((app) => b.includes(app)), `${es}: ${b} instead of ${a}`);
     assert.deepEqual(pickApps(es.normalize("NFD").replace(/\p{M}/gu, ""), rows, rows.length), b);
   }
+  assert.deepEqual(pickApps("hello there", [{ tool_key: "x", app_id: "money", enabled: true, risk_tier: "read", words: ["-", " "] }]), ["chat-ai"]);
   assert.ok(!pickApps("How long is turnout", rows, rows.length).includes("draft_show_entry"));
 });
 

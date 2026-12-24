@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import { SETTINGS } from "./settings";
+import { SettingMissing, liveValues, textIn, type Live } from "./live-values";
 
 // Live values of number and text settings, read from horsegpt.system_settings (the admin panel writes them, logged to
 // audit_log). Code holds no copy of the values: a missing row or a value outside the registry's outer bounds
@@ -12,11 +13,9 @@ export type TextSetting = { [K in keyof Settings]: Settings[K]["kind"] extends "
 const LIVE_KINDS: ReadonlySet<string> = new Set(["integer", "number", "text"]);
 
 const CACHE_MS = 30_000;
-const CLEARED = "";
-type Live = Map<string, number | string>;
 let cache: { at: number; values: Live } | null = null;
 
-export class SettingMissing extends Error {}
+export { SettingMissing };
 
 async function load(): Promise<Live> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.values;
@@ -25,8 +24,7 @@ async function load(): Promise<Live> {
   const keys = (Object.keys(SETTINGS) as (keyof Settings)[]).filter((k) => LIVE_KINDS.has(SETTINGS[k].kind));
   const { data, error } = await sb.from("system_settings").select("key, value").in("key", keys);
   if (error) throw new SettingMissing(`settings: ${error.message}`);
-  const values = new Map() as Live;
-  for (const r of (data ?? []) as { key: string; value: unknown }[]) if (r.value === null || typeof r.value === "number" || typeof r.value === "string") values.set(r.key, r.value ?? CLEARED);
+  const values = liveValues((data ?? []) as { key: string; value: unknown }[]);
   cache = { at: Date.now(), values };
   return values;
 }
@@ -47,9 +45,7 @@ export async function liveNumbers<K extends NumberSetting>(keys: readonly K[]): 
 
 /** One text setting. Empty when Admin cleared it; a missing row stops the caller. */
 export async function liveText(key: TextSetting): Promise<string> {
-  const v = (await load()).get(key);
-  if (typeof v !== "string") throw new SettingMissing(`setting ${key} is missing`);
-  return v;
+  return textIn(await load(), key);
 }
 
 export function forgetLiveSettings() { cache = null; }
