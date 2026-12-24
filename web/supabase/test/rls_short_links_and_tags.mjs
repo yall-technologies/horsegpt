@@ -68,23 +68,4 @@ await check("tags stop at the Admin number", async () => {
   await mustFail(post, [[randomUUID(), randomUUID()]], /HG_TOO_MANY_TAGS/);
 });
 
-await check("a post shared again after a lost answer is saved once; another member's same ID and a post with no ID still save", async () => {
-  await asOwner();
-  const [rider, friend] = [await member(), await member()];
-  const plain = `select horsegpt.corral_create_post('Hello', 'none', null, null, $1) id`;
-  const asPage = `select horsegpt.corral_create_post_as_page('Hello', 'none', null, null, null, null, '{}', $1) id`;
-  for (const save of [plain, asPage]) {
-    const ref = randomUUID();
-    await as("authenticated", rider);
-    const first = (await one(save, [ref])).id;
-    assert((await one(save, [ref])).id === first, "saved twice");
-    assert((await one(save, [null])).id !== (await one(save, [null])).id, "a post with no ID was dropped");
-    await as("authenticated", friend);
-    const theirs = (await one(save, [ref])).id;
-    assert(theirs && theirs !== first, "another member's post was dropped or given away");
-  }
-  await asOwner();
-  assert(await count(`select count(*) n from horsegpt.corral_posts where author_id = $1`, [rider]) === 6, "wrong number of posts");
-});
-
 await finish();

@@ -1406,8 +1406,7 @@
    "created_at",
    "posted_as_thing_uuid",
    "posted_as_kind",
-   "tagged_entity_uuids",
-   "client_ref"
+   "tagged_entity_uuids"
   ],
   "countertop_tickets": [
    "id",
@@ -10757,8 +10756,7 @@
      "p_body",
      "p_media_kind",
      "p_media_path",
-     "p_group",
-     "p_client_ref"
+     "p_group"
     ],
     "required": [
      "p_body",
@@ -10779,8 +10777,7 @@
      "p_group",
      "p_posted_as_thing_uuid",
      "p_posted_as_kind",
-     "p_tagged_entity_uuids",
-     "p_client_ref"
+     "p_tagged_entity_uuids"
     ],
     "required": [
      "p_body"

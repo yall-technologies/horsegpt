@@ -92,28 +92,6 @@ begin
   select v_resolved_uuid as thing_uuid, v_namespace as namespace, coalesce(v_slug, v_resolved_uuid::text) as canonical_slug, v_merged_into as merged_into;
 end $function$;
 
-drop function if exists horsegpt.corral_create_post(text, text, text, uuid, uuid);
-CREATE OR REPLACE FUNCTION horsegpt.corral_create_post(p_body text, p_media_kind text, p_media_path text, p_group uuid)
- RETURNS uuid
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare v_id uuid; v_uid uuid := (select auth.uid());
-begin
-  if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
-  insert into horsegpt.corral_posts (author_id, group_id, body, media_kind, media_path)
-  values (v_uid, p_group, btrim(p_body), coalesce(p_media_kind, 'none'), p_media_path)
-  returning id into v_id;
-  insert into ident.things (entity_type, kind, home_table, home_key, claim_status, owner_user_id)
-  values ('post_media_content', 'post', 'horsegpt.corral_posts', v_id::text, 'claimed', v_uid)
-  on conflict (home_table, home_key) do nothing;
-  return v_id;
-end $function$;
-revoke all on function horsegpt.corral_create_post(text, text, text, uuid) from public, anon;
-grant execute on function horsegpt.corral_create_post(text, text, text, uuid) to authenticated;
-
-drop function if exists horsegpt.corral_create_post_as_page(text, text, text, uuid, uuid, text, uuid[], uuid);
 CREATE OR REPLACE FUNCTION horsegpt.corral_create_post_as_page(p_body text, p_media_kind text DEFAULT 'none'::text, p_media_path text DEFAULT NULL::text, p_group uuid DEFAULT NULL::uuid, p_posted_as_thing_uuid uuid DEFAULT NULL::uuid, p_posted_as_kind text DEFAULT NULL::text, p_tagged_entity_uuids uuid[] DEFAULT '{}'::uuid[])
  RETURNS uuid
  LANGUAGE plpgsql
@@ -159,8 +137,6 @@ end $function$;
 
 revoke all on function horsegpt.corral_create_post_as_page(text, text, text, uuid, uuid, text, uuid[]) from public, anon;
 grant execute on function horsegpt.corral_create_post_as_page(text, text, text, uuid, uuid, text, uuid[]) to authenticated;
-drop index if exists horsegpt.corral_posts_author_client_ref;
-alter table horsegpt.corral_posts drop column if exists client_ref;
 
 alter policy slug_history_public_read on core.slug_history
   using (horsegpt.is_admin() or (select auth.uid()) is not null
