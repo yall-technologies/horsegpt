@@ -1,4 +1,5 @@
 import "server-only";
+import { supabaseService } from "@core/supabase/service";
 import { getSwitches } from "@core/switches/get-switches";
 import { matchHotPath } from "../domain/hot-paths";
 import { toolIsLive, twoStepLoad, type ToolManifestRow } from "../domain/tool-loader";
@@ -51,7 +52,7 @@ export async function runCenterRouter(
   const [switches, { data: tools }, { data: specs }, { data: runtime }] = await Promise.all([
     getSwitches(),
     sb.from("ai_tool_registry").select("tool_key, app_id, enabled, risk_tier"),
-    sb.from("ai_specialists").select("slug, label, system_prompt, model_route, allowed_tool_keys, max_hops, enabled, owner_only, host"),
+    (supabaseService() ?? sb).from("ai_specialists").select("slug, label, system_prompt, model_route, allowed_tool_keys, max_hops, enabled, owner_only, host"),
     sb.from("ai_runtime_settings").select("key, value_int"),
   ]);
   const runtimeRows = (runtime ?? []) as RuntimeRow[];
