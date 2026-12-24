@@ -1,5 +1,5 @@
 // Screens that were built a second time. Each old address opens the screen that already existed, so there is one
-// screen per job. next.config.ts reads this list; the Apps list leaves these out. Take a line out to undo it.
+// screen per job. proxy.ts reads this list; the Apps list leaves these out. Take a line out to undo it.
 export const MOVED_SCREENS: Readonly<Record<string, string>> = {
   "/corral": "/feed",
   "/corral/new": "/feed/new",

@@ -18,10 +18,9 @@ test("every moved address was a screen, and opens a screen that exists and hasn'
   }
 });
 
-test("no redirect is permanent, so taking a line out undoes it", () => {
-  const config = readFileSync(join(root, "next.config.ts"), "utf8");
-  assert.match(config, /Object\.entries\(MOVED_SCREENS\).*permanent: false/);
-  assert.doesNotMatch(config, /permanent: true/);
+test("the proxy sends moved addresses on with a temporary redirect, so taking a line out undoes it", () => {
+  const proxy = readFileSync(join(root, "proxy.ts"), "utf8");
+  assert.match(proxy, /if \(hasMoved\(request\.nextUrl\.pathname\)\) \{[^}]*to\.pathname = MOVED_SCREENS\[request\.nextUrl\.pathname\];\s*return NextResponse\.redirect\(to\);/);
 });
 
 test("the menu and every link outside the copies' own folders skip the copies", () => {
