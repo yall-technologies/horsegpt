@@ -5,6 +5,7 @@ import {
   ageLabel, detailPairs, draftInquiry, isFeatured, isHorseKind, isUuid, KIND_LABEL, nextStatuses, NO_PAYMENT_NOTE, placeLine, priceLabel, ratingLabel, sinceWords, STATUS_LABEL, titleWord, usd,
 } from "@/lib/market/core";
 import { researchPrompt } from "@/lib/market/intent";
+import { OwnerProof } from "@features/marketplace/server";
 import { Badge, ButtonLink, EmptyState, Icon, buttonClass, cx } from "@core/ui";
 import { Failed, Notice, PhotoBox, Stars } from "@/components/market/bits";
 import { ContactPanel } from "@/components/market/contact-panel";
@@ -77,6 +78,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               </dl>
             </section>
           )}
+
+          {horse && <OwnerProof listingId={l.id} mine={Boolean(l.is_mine)} />}
 
           {horse && (l.sire || l.dam) && (
             <section aria-labelledby="ped-h" className="grid gap-1">
