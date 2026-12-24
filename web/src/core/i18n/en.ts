@@ -17,6 +17,13 @@ export const en = {
   "shell.showAll": "Show all places",
   "shell.foldAll": "Fold up places",
   "shell.yourChats": "Your chats",
+  "chatSearch.label": "Search your chats",
+  "chatSearch.button": "Search",
+  "chatSearch.busy": "Searching…",
+  "chatSearch.none": "No chats found for “{q}”.",
+  "chatSearch.found": "Found",
+  "chatSearch.short": "Type at least 2 letters.",
+  "chatSearch.failed": "The search didn't work. Try again.",
   "shell.skip": "Skip to content",
 
   // Account menu
