@@ -145,7 +145,7 @@ export function OutboxBoard() {
       const res = await saveFreeTextAction(new FormData(formEl));
       if (res?.ok) {
         formEl.reset();
-        setVocabStatus(lang === "es" ? "Guardado en la lista del establo" : "Saved to the barn list");
+        setVocabStatus(lang === "es" ? "Guardado en tus palabras" : "Saved with your words");
       } else {
         setVocabStatus(res?.error || (lang === "es" ? "No se pudo guardar" : "Could not save words"));
       }
@@ -157,7 +157,7 @@ export function OutboxBoard() {
   return (
     <div className="grid gap-3">
       <Card>
-        <p>{lang === "es" ? "Tablero de alimento" : "Feed board"}</p>
+        <p>{lang === "es" ? "Nota de alimento" : "Feed note"}</p>
         <div className="mt-2 grid gap-2">
           <input
             className="input min-h-12"
@@ -183,7 +183,7 @@ export function OutboxBoard() {
           }}
           className="grid gap-2"
         >
-          <p>{lang === "es" ? "Escribe alimento, raza, disciplina o meta con tus palabras. BarnBoss lo pasa a la lista del establo." : "Type a feed, breed, discipline or goal in your own words. BarnBoss maps it to the barn list."}</p>
+          <p>{lang === "es" ? "Escribe alimento, raza, disciplina o meta con tus palabras." : "Type a feed, breed, discipline or goal in your own words."}</p>
           <select className="input min-h-12" name="kind" defaultValue="feed" required>
             <option value="feed">{lang === "es" ? "Alimento" : "Feed"}</option>
             <option value="breed">{lang === "es" ? "Raza" : "Breed"}</option>

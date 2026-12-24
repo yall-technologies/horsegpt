@@ -3,6 +3,7 @@ import { useCallback, useMemo, useSyncExternalStore } from "react";
 import type { IconName } from "@core/ui/icons";
 import { hasMoved } from "@core/config/moved-screens";
 import { STORE } from "@features/catalog";
+import { currentPins } from "./current-pins";
 
 const PINNED_STORAGE_KEY = "hg.apps.pinned";
 const PINNED_EVENT = "hg-apps-pinned";
@@ -137,7 +138,7 @@ export function usePinnedApps() {
     try {
       const parsed: unknown = JSON.parse(raw);
       if (Array.isArray(parsed)) {
-        const clean = parsed.filter((v): v is string => typeof v === "string");
+        const clean = currentPins(parsed.filter((v): v is string => typeof v === "string"));
         if (clean.length > 0) return clean;
       }
     } catch {

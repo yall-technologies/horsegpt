@@ -23,6 +23,6 @@ export async function saveRecordAction(form: FormData): Promise<SaveRecordResult
   if (!owned) return { ok: false, error: "Stallion not found on your account." };
   const { error } = await sb.from("stallionrow_tanks").insert({ owner_id: me.userId, stallion_id, tank_label, straw_count });
   if (error) return { ok: false, error: error.message };
-  revalidatePath("/breeding");
+  revalidatePath("/breeding/row");
   return { ok: true };
 }

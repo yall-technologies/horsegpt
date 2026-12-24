@@ -5,7 +5,6 @@ import { test, expect, SEED_MEMBER, checkA11y, pageAlert } from "./member";
 // a Coggins test are saved there with Care's own form.
 test("VetVault's old address opens Care, where the same records are shown and saved", async ({ page }) => {
   const tag = randomUUID().slice(0, 8);
-  const day = new Date().toISOString().slice(0, 10);
   await page.goto("/vet/vault");
   await expect(page).toHaveURL(/\/care$/);
   await checkA11y(page, "care");
@@ -18,19 +17,21 @@ test("VetVault's old address opens Care, where the same records are shown and sa
   await page.goto(`${horse}?tab=vet&add=vet_visit`);
   const record = page.getByRole("dialog");
   await record.getByLabel("What happened").selectOption({ label: "Vet visit" });
-  await record.getByLabel("Date").fill(day);
   await record.getByLabel("Notes").fill(`Checkup ${tag}`);
   await record.getByRole("button", { name: "Save record" }).click();
   await expect(page.getByText(/^Saved: Vet visit/)).toBeVisible();
 
   await page.goto(`${horse}?tab=vaccines&add=coggins`);
   const coggins = page.getByRole("dialog");
-  await coggins.getByLabel("Date").fill(day);
   await coggins.getByLabel("Result").fill("Negative");
+  await coggins.getByLabel("Notes").fill(`Coggins ${tag}`);
   await coggins.getByRole("button", { name: "Save record" }).click();
   await expect(page.getByText(/^Saved: Coggins test/)).toBeVisible();
 
   await page.goto(horse);
-  for (const title of [`Checkup ${tag}`, "Coggins test"]) await expect(page.getByRole("listitem").filter({ hasText: title }).filter({ visible: true }).first()).toBeVisible();
+  const saved = (note: string) => page.getByRole("listitem").filter({ hasText: note }).filter({ visible: true }).first();
+  await expect(saved(`Checkup ${tag}`)).toBeVisible();
+  await expect(saved(`Coggins ${tag}`)).toContainText("Coggins test");
+  await expect(saved(`Coggins ${tag}`)).toContainText("Negative");
   await expect(pageAlert(page)).toHaveCount(0);
 });

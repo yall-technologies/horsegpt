@@ -12,7 +12,7 @@ export async function loadInvitePage() {
   const [me, sb, switches] = await Promise.all([getMe(), supabaseServer(), getSwitches()]);
   const [inv, cnt, chain] = await Promise.all([sb.rpc("my_invites"), sb.rpc("my_invite_counts"), sb.rpc("invite_chain")]);
   const { data: account } = await sb.from("accounts").select("username").eq("user_id", me?.userId ?? "").maybeSingle();
-  const username = (account as { username?: string | null } | null)?.username ?? me?.handle ?? "";
+  const username = (account as { username?: string | null } | null)?.username;
   const joinPath = username ? `/join/@${username}` : null;
   const upRaw = ((chain.data ?? []) as ChainLink[]).filter((l) => l.depth > 0).sort((a, b) => b.depth - a.depth);
   const handles = await memberHandles(upRaw.map((l) => l.user_id));

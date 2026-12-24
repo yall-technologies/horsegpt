@@ -5,6 +5,8 @@ import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { MOVED_SCREENS, hasMoved } from "../../src/core/config/moved-screens.ts";
 import { NAV } from "../../src/features/app-shell/config/nav.ts";
+import { currentPins } from "../../src/features/app-shell/config/current-pins.ts";
+import { STORE } from "../../src/features/catalog.ts";
 
 const root = new URL("../../", import.meta.url).pathname;
 const page = (path) => existsSync(join(root, "app/(app)", path, "page.tsx"));
@@ -25,8 +27,15 @@ test("the proxy sends moved addresses on with a temporary redirect, so taking a 
 
 test("the menu and every link outside the copies' own folders skip the copies", () => {
   assert.deepEqual(NAV.filter((n) => hasMoved(n.href)), []);
-  const copies = new RegExp("(href|action)[=:]\\s*\\{?[\"'`](" + Object.keys(MOVED_SCREENS).join("|") + ")[\"'`?#]");
+  const copies = new RegExp("(?:(?:href|action)[=:]\\s*\\{?|(?:push|replace|redirect)\\()[\"'`](" + Object.keys(MOVED_SCREENS).join("|") + ")[\"'`?#]");
   const own = /features\/(corral|barnboss|vetvault|stallionrow|papertrail|invites-affiliates|clubs|academy|safehaven|herdbook|ranchwatch|daysheet|haulroute|runclock|rideout|ridelog|posttime|prodesk|showoffice|safety)\/|showday-page|packet-page|statbook-page|tradingpost-page/;
   const found = [...files("app"), ...files("src")].filter((f) => !own.test(f) && copies.test(readFileSync(join(root, f), "utf8")));
   assert.deepEqual(found, []);
+});
+
+test("a pinned app whose screen moved becomes the app that holds it, once, and takes no dead slot", () => {
+  assert.deepEqual(currentPins(["corral", "social-feed", "money"]), ["social-feed", "money"]);
+  const moved = Object.entries(STORE).filter(([, row]) => hasMoved(row.universalPath)).map(([id]) => id);
+  assert.ok(moved.length > 0);
+  for (const id of currentPins(moved)) assert.ok(!hasMoved(STORE[id].universalPath), `${id} has moved`);
 });
