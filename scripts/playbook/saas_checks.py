@@ -26,7 +26,7 @@ import yaml
 
 from common import ROOT, load_yaml, slug
 from proof_check import PROOF_ONLY, git, names
-from saas_proof import commit_problem, fetch, job_facts, load_strict, look_problem, people_problem
+from saas_proof import commit_problem, fetch, job_facts, load_strict, look_problem, people_problem, seen
 
 REGISTRY = Path(__file__).with_name("saas_departments.yaml")  # main's copy judges, never the one being checked
 BY_JOB = ("full", "part")
@@ -111,9 +111,10 @@ def added_files(base: str) -> set[str]:
     return names("--diff-filter=A", f"{base}...HEAD") or set()
 
 
-def rule_problem(changed: set[str], rules: tuple[str, ...]) -> str | None:
+def rule_problem(changed: set[str], registry: dict, removed: set[str]) -> str | None:
     """The checks can't be edited in the same pull request as the work they judge."""
-    ours = {f for f in changed if f.startswith(rules)}
+    ours = {f for f in changed if f.startswith(tuple(registry["rule_files"]))}
+    ours |= {f for f in removed if f.startswith(tuple(registry["test_folders"]))}
     other = {f for f in changed - ours if not f.startswith(".blueprint/")}
     return f"{', '.join(sorted(ours))}: a change to these checks needs its own pull request" if ours and other else None
 
@@ -132,7 +133,7 @@ def answer_problem(check: dict, got: dict, ctx: dict) -> str | None:
             return "a GitHub job covers this, so looking is not enough"
         return look_problem(check["id"], str(got.get("proof") or "").strip(), ctx["added"])
     covers = tuple(check.get("covers") or (kind.get("covers") if check["enforced"] in BY_JOB
-                                           else ctx["registry"]["dept_covers"].get(check["dept"])) or ())
+                                           else check["dept"] != STEPS and ctx["registry"]["look_covers"]) or ())
     if check["dept"] == STEPS and not covers:
         return "a step can't be untouched"
     if hit := sorted(f for f in ctx["changed"] if covers and f.startswith(covers)):
@@ -145,7 +146,7 @@ def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
     changed = {f for f in changed if not f.startswith(PROOF_ONLY)}
     checks = {c["id"]: c for c in registry["checks"]}
     on_branch = cache(lambda sha: commit_problem(sha, base))
-    rules = rule_problem(changed, tuple(registry["rule_files"]))
+    rules = rule_problem(changed, registry, names("--diff-filter=D", f"{base}...HEAD") or set())
     out = state_problems(registry, tracked())
     out += [f"{i}: not a check in the registry" for i in answers if i not in checks]
     whole = (rules, people_problem(record.get("saas_people") or {}))
@@ -165,10 +166,9 @@ def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
             continue
         if bad := answer_problem(check, got, ctx):
             out.append(f"{cid} {check['name']}: {bad}")
-        elif got["status"] != "tested":
-            reasons[str(got["why"]).strip().lower()].add(check["dept"])
-    if any(f.startswith("web/") for f in changed):  # one reason can be true everywhere only when the app is unchanged
-        out += [f"one reason copied across {len(d)} departments: '{w[:60]}'" for w, d in reasons.items() if len(d) > 1]
+        elif got["status"] == "looked":
+            reasons[seen(cid, str(got["proof"]).strip())].add(check["dept"])
+    out += [f"one look copied across {len(d)} departments: '{w[:60]}'" for w, d in reasons.items() if len(d) > 1]
     return out
 
 

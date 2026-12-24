@@ -264,17 +264,11 @@ rule_files:  # the checks themselves: changed in their own pull request, never w
    scripts/bloat_guard.py, scripts/saas_dept_gate.py, scripts/db_guard, scripts/uuid_graph_guard.py, scripts/client_door.py,
    scripts/events_check.py, scripts/language_law.py, scripts/line_law.py, web/scripts/magic-numbers.mjs, scripts/no_md.py,
    scripts/manifest_check.py, scripts/pinned_apps_guard.py, scripts/policy_check.py, scripts/shard_check.py,
-   scripts/three_way_match.py]
-dept_covers:  # a change here means someone must look at that department's checks; untouched is refused
-  DEPT-01: [web/app/api/, web/supabase/migrations/]
-  DEPT-02: &ui [web/app/, web/components/, web/public/]
-  DEPT-03: [web/src/core/ai/, web/app/api/chat/]
-  DEPT-04: [web/supabase/migrations/, scripts/loads/]
-  DEPT-05: &money ["web/app/(app)/wallet/", web/app/api/billing/, web/app/api/stripe/, web/app/api/webhooks/,
-    web/components/billing/, web/src/features/plans-billing/, web/src/features/money/, web/src/features/marketplace/]
-  DEPT-06: *money
-  DEPT-07: [web/supabase/migrations/, web/app/auth/, web/proxy.ts]
-  DEPT-11: *ui
+   scripts/three_way_match.py, scripts/ai_golden_eval.py, scripts/roadmap_order_gate.py, scripts/db_apply.py,
+   scripts/backup_restore.py, scripts/blueprint/, web/scripts/, web/eslint.config.mjs, web/playwright.config.ts,
+   web/tsconfig.json]
+test_folders: [web/tests/, web/supabase/test/]  # tests may be added with any work, removed only on their own
+look_covers: [web/, scripts/loads/]  # a change to the app or its data means every check without a job gets its own look
 proof_jobs:  # by the word a check's "by" starts with: the GitHub jobs that prove it, their file, what they cover
   unit: { jobs: { "lint, typecheck, build": web-ci.yml }, covers: [web/] }
   db: &rows { jobs: { "row security tests (signed-in user)": web-ci.yml }, covers: [web/supabase/] }

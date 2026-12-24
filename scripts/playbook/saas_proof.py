@@ -76,12 +76,19 @@ def commit_problem(sha: str, base: str) -> str | None:
     return None
 
 
+def seen(cid: str, proof: str) -> str:
+    """What a proof file says was seen for one check, on that check's own line."""
+    text = (ROOT / proof).read_text(errors="replace")
+    if "saas_checks:" in text:
+        return ""  # answers can't prove themselves
+    said = re.search(rf"\b{re.escape(cid)}\b(.*)", text)
+    return said[1].strip(" :-'\"").lower() if said else ""
+
+
 def look_problem(cid: str, proof: str, files: set[str]) -> str | None:
-    """A look needs its own line, naming the check and what was seen, in a file of the proof folder."""
     if proof not in files or not proof.startswith(PROOF_ONLY):
         return "needs a proof file"
-    said = re.search(rf"\b{re.escape(cid)}\b(.*)", (ROOT / proof).read_text(errors="replace"))
-    return None if said and len(said[1].strip(" :-'\"")) >= MIN_SEEN else f"{proof} doesn't say what was seen for {cid}"
+    return None if len(seen(cid, proof)) >= MIN_SEEN else f"{proof} doesn't say what was seen for {cid}"
 
 
 def people_problem(people: dict) -> str | None:

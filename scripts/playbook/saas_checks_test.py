@@ -41,7 +41,7 @@ class Attacks(unittest.TestCase):
         self.git("checkout", "-qb", "work")
         self.sha = self.commit("a.txt", "2")
         self.made_on, self.job = self.sha, {"conclusion": "success"}
-        self.commit(SHOWN, "\n".join(f"{c['id']}: opened the page for this and it holds" for c in BEFORE))
+        self.commit(SHOWN, "\n".join(f"{c['id']}: opened the page for {c['name']} and it holds" for c in BEFORE))
 
     def git(self, *args: str) -> str:
         cmd = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args]
@@ -152,10 +152,9 @@ class Attacks(unittest.TestCase):
     def untouched(self) -> dict:
         return {i: {"status": "untouched", "why": "this change does not touch it at all"} for i in self.answers()}
 
-    def test_one_excuse_for_everything(self) -> None:
+    def test_untouched_everywhere_on_a_new_screen(self) -> None:
         self.made_on = self.commit("web/app/page.tsx", "x")
         found = self.found(self.untouched())
-        self.assertIn("one reason copied", found[-1])
         self.assertTrue(any("untouched is wrong: web/app/page.tsx" in p for p in found))
 
     def test_untouched_where_the_gate_covers_every_file(self) -> None:
@@ -166,13 +165,29 @@ class Attacks(unittest.TestCase):
     def test_untouched_look_checks_on_a_new_screen(self) -> None:
         self.made_on = self.commit("web/app/page.tsx", "x")
         found = " ".join(self.found(self.untouched()))
-        for cid in ("SAAS-014", "SAAS-207", "STEP-12", "STEP-13", "STEP-15"):
+        for cid in ("SAAS-014", "SAAS-080", "SAAS-207", "STEP-12", "STEP-13", "STEP-15"):
             self.assertIn(cid, found)
+
+    def test_removing_a_test_along_with_other_work(self) -> None:
+        gone, work = "web/tests/unit/a.test.mjs", "web/app/a.tsx"
+        self.assertIn("own pull request", sc.rule_problem({gone, work}, REG, {gone}))
+        self.assertIsNone(sc.rule_problem({gone, work}, REG, set()))
+
+    def test_answers_used_as_their_own_proof(self) -> None:
+        path = ".blueprint/proof/mini-app/work.yaml"
+        self.commit(path, "saas_checks:\n  SAAS-014: {status: looked, why: opened the page and it was quick}")
+        a = self.answers()
+        a["SAAS-014"]["proof"] = path
+        self.assertIn("doesn't say what was seen", self.found(a)[0])
+
+    def test_one_sentence_for_every_look(self) -> None:
+        self.commit(SHOWN, "\n".join(f"{c['id']}: opened it and it all holds up fine" for c in BEFORE))
+        self.assertIn("one look copied", self.found(self.answers())[-1])
 
     def test_every_path_in_the_registry_exists(self) -> None:
         here = Path(__file__).resolve().parents[2]
         files = subprocess.run(["git", "ls-files"], cwd=here, capture_output=True, text=True, check=True).stdout.split()
-        folders = [*REG["rule_files"], *(p for v in REG["dept_covers"].values() for p in v)]
+        folders = [*REG["rule_files"], *REG["test_folders"], *REG["look_covers"]]
         self.assertEqual([p for p in folders if not any(f.startswith(p) for f in files)], [])
 
     def test_empty_list_of_jobs(self) -> None:
@@ -188,7 +203,7 @@ class Attacks(unittest.TestCase):
 
     def test_editing_the_gate_or_the_checks_with_other_work(self) -> None:
         for rule, work in (("scripts/gate.sh", "web/app/a.tsx"), ("scripts/playbook/x.py", "scripts/load_x.py")):
-            self.assertIn("own pull request", sc.rule_problem({rule, work}, tuple(REG["rule_files"])))
+            self.assertIn("own pull request", sc.rule_problem({rule, work}, REG, set()))
 
     def test_job_of_the_same_name_from_another_workflow(self) -> None:
         self.job["path"] = ".github/workflows/fake.yml"
