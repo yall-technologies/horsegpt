@@ -2,6 +2,7 @@ import Link from "next/link";
 import { supabaseServer } from "@core/supabase/server";
 import { getInvitePreview } from "@features/invites-affiliates/server";
 import { SetupFrame } from "./setup-frame";
+import { RememberInvite } from "./remember-invite";
 import { JoinForm } from "./join-form";
 import { JoinPhoneForm, ResumeJoinForm } from "./join-phone-form";
 import { enabledProviders } from "../domain/providers";
@@ -53,6 +54,7 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
         </div>
       ) : status === "ok" ? (
         <div className="grid gap-6">
+          <RememberInvite code={safe} />
           <div className="grid gap-2">
             <h1 className="text-[32px] leading-[1.1] md:text-[34px]">You&rsquo;ve been invited to HorseGPT</h1>
             <p className="text-[17px] text-muted">

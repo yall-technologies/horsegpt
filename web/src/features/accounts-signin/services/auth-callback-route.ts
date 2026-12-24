@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { supabaseServer } from "@core/supabase/server";
+import { forgetInvite } from "./forget-invite";
 import { nextForHost } from "../domain/safe-next";
 import { requestHost } from "@core/supabase/cookie-options";
 import { oauthFailure } from "../domain/providers";
@@ -21,6 +22,7 @@ export async function authCallbackRoute(request: NextRequest) {
     const sb = await supabaseServer();
     const { error } = await sb.auth.exchangeCodeForSession(code);
     if (!error) {
+      await forgetInvite();
       to.pathname = next.split("?")[0] ?? "/";
       return NextResponse.redirect(to);
     }

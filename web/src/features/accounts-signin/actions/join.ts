@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { supabaseServer } from "@core/supabase/server";
 import { isState } from "@core/config/states";
 import { isAgeGroup } from "@features/trust-safety";
+import { forgetInvite } from "../services/forget-invite";
 import { usernameFromJoin } from "../domain/join-code";
 
 const BARE_10 = 10;
@@ -51,5 +52,6 @@ export async function join(_: JoinState, form: FormData): Promise<JoinState> {
     if (/password/i.test(error.message)) return { error: "Pick a stronger password (at least 10 characters, not a common one).", field: "password", fields };
     return { error: "Sign-up didn't go through. Check your details and try again.", fields };
   }
+  await forgetInvite();
   redirect("/setup/claim");
 }

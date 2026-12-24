@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { supabaseServer } from "@core/supabase/server";
 import { requestHost } from "@core/supabase/cookie-options";
+import { forgetInvite } from "../services/forget-invite";
 import { nextForHost } from "../domain/safe-next";
 import { cleanCode, isE164 } from "../domain/phone";
 import { phoneSignInOn } from "./phone-sign-in-on";
@@ -27,6 +28,7 @@ export async function verifyPhoneCode(_: PhoneState, f: FormData): Promise<Phone
   const sb = await supabaseServer();
   const { data, error } = await sb.auth.verifyOtp({ phone, token: code, type: "sms" });
   if (error || !data.session) return { ...keep, error: verifyProblem(error), field: "code" };
+  await forgetInvite();
   // After joining, ask once for a backup email (skippable). Anyone who already has an email goes straight on.
   redirect(f.get("join") ? (data.user?.email ? "/setup" : "/setup/email") : nextForHost(requestHost((await headers()).get("host")), f.get("next")));
 }

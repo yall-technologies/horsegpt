@@ -3,6 +3,7 @@ import { Logo } from "@core/ui/logo";
 import { SignInForm } from "./sign-in-form";
 import { PhoneSignInForm } from "./phone-sign-in-form";
 import { PublicPage } from "@features/app-shell";
+import { KeptInvite } from "./kept-invite";
 import { OAuthButtons } from "./oauth-buttons";
 import { enabledProviders } from "../domain/providers";
 import { nextForHost } from "../domain/safe-next";
@@ -34,6 +35,7 @@ export async function SignInPage({ searchParams }: { searchParams: Promise<{ nex
       <div className="flex flex-wrap items-center justify-between gap-2"><Logo /><LangSwitch lang={lang} /></div>
       <h1>{t("auth.signIn")}</h1>
       {oauth && OAUTH_MESSAGES[oauth] && <p role="alert" className="error-box">{OAUTH_MESSAGES[oauth]}</p>}
+      <KeptInvite />
       {phone ? (
         <>
           <PhoneSignInForm next={to} countries={await phoneCountries()} />
