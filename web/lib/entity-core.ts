@@ -22,7 +22,7 @@ export function exactMatches<T extends { name: string }>(hits: T[], name: string
 export type Sources = { barrel?: string[]; equine?: string[]; prca?: string[]; roping?: string[]; allbreed?: string[] };
 export type ResultRef = { src: "barrel" | "equine" | "prca"; ref: string };
 /** The refs the existing results function can answer for, in a stable order, capped so a page stays fast. */
-export function resultRefs(sources: unknown, allowed: ResultRef["src"][] = ["barrel", "equine", "prca"], cap = 4): ResultRef[] {
+export function resultRefs(sources: unknown, allowed: ResultRef["src"][] = ["barrel", "equine", "prca"], cap = 8): ResultRef[] {
   const s = (sources && typeof sources === "object" ? sources : {}) as Record<string, unknown>;
   const out: ResultRef[] = [];
   for (const src of allowed) {
@@ -31,6 +31,14 @@ export function resultRefs(sources: unknown, allowed: ResultRef["src"][] = ["bar
     for (const r of v) if (typeof r === "string" && r.trim()) out.push({ src, ref: r.trim() });
   }
   return out.slice(0, cap);
+}
+
+/** Which name or number a list of results was published under. Null when one plain title is clear enough. */
+export function listedUnder(r: ResultRef, refs: ResultRef[], names: string[]): string | null {
+  const several = refs.filter((x) => x.src === r.src).length > 1;
+  if (r.src !== "barrel") return several ? `#${r.ref}` : null; // these sources know people by number
+  if (!several && names.length < 2) return null;
+  return names.find((n) => normName(n) === normName(r.ref)) ?? r.ref.replace(/(^|[\s-])\p{L}/gu, (c) => c.toUpperCase());
 }
 
 export const ROLE_LABEL: Record<string, string> = {

@@ -2,10 +2,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@core/supabase/server";
-import { sameDecide, type SameStatus } from "@/lib/directory-admin";
+import { decideSame, type SameStatus } from "@/lib/names-admin";
 import type { AdminState } from "./save-listing-action";
 
-// Mark a "possibly the same" pair as same / different / not checked. Never merges pages (Kinnon: no auto-merge of rider IDs).
+// Decide a "possibly the same" pair. For people "same" joins the pages and "different" takes a join back; both can be changed later.
 const BARE_160 = 160;
 export async function decidePair(_: AdminState, f: FormData): Promise<AdminState> {
   const me = await getMe();
@@ -16,7 +16,7 @@ export async function decidePair(_: AdminState, f: FormData): Promise<AdminState
   const kind = s("kind");
   if (kind !== "person" && kind !== "horse") return { error: "Unknown page type." };
   try {
-    const ok = await sameDecide(me.userId, kind, s("a"), s("b"), status, s("note") || null);
+    const ok = await decideSame(me.userId, kind, s("a"), s("b"), status, s("note") || null);
     if (!ok) return { error: "That pair wasn't found. Reload the list." };
   } catch (e) { return { error: e instanceof Error ? e.message : "That didn't save. Try again." }; }
   revalidatePath("/admin/same-names");

@@ -1,0 +1,15 @@
+# Bundle: an admin's "same person" decision counts every night, taking it back breaks nothing else, and claims look through joined names (yalls-backend), Dec 24, 2026.
+# Goes after bundle_20261223_names.yaml, which is live and is never run again. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_names_9_keep_decisions.sql
+    does: adds one empty column (own_main) to ent_join and text to names_prove() and names_join() so the two whole groups of an admin's "same" end up on one page, or both stay as they were and the Admin list says they clash. Closes one reader's grant to everyone. Changes no saved record until the next nightly run
+  - file: 20261224_names_10_claims_see_joins.sql
+    does: replaces horsegpt_entity_claim_check() so a claim counts horses and contacts listed under a person's joined names. Changes no saved record
+  - file: 20261224_names_11_apart.sql
+    does: adds three functions and a few lines to names_undo() and horsegpt_entity_maybe_same_decide(), so taking back an admin's "same person" parts the two groups at that decision and leaves each side's proven names together. Changes no saved record until an admin takes a join back
+undo: [UNDO_20261224_names_11_apart.sql, UNDO_20261224_names_10_claims_see_joins.sql, UNDO_20261224_names_9_keep_decisions.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/names_test.py and python3 scripts/loads/names/decisions_test.py
