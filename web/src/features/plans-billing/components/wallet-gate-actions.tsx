@@ -20,7 +20,8 @@ export function WalletGateActions({ canRelease, isAdmin, ownerId }: { canRelease
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ tx_id: txId, reason: "admin ledger reverse" }),
     });
-    setNote(res.ok ? "Ledger reversed." : "Ledger reverse failed.");
+    const body = (await res.json().catch(() => null)) as { error?: string } | null;
+    setNote(res.ok ? "Sale reversed." : body?.error ?? "The reversal didn't go through. Nothing was changed.");
   }
   return (
     <div className="mt-4 grid gap-2">
