@@ -15,6 +15,7 @@ test("service states show as plain words", () => {
 });
 
 test("the admin home has no developer words", () => {
-  for (const file of ["app/(studio)/layout.tsx", ...["studio-home", "telemetry-strip", "studio-tabs", "command-palette", "ai-chats-page"].map((f) => `src/features/admin-studio/components/${f}.tsx`)])
-    assert.doesNotMatch(read(file), /Founder OS|command plane|Token unset|DLQ|Drift \$|PII/, file);
+  for (const file of ["app/(studio)/layout.tsx", ...["studio-home", "telemetry-strip", "studio-tabs", "command-palette", "ai-chats-page", "ai-chats-client", "evening-page"].map((f) => `src/features/admin-studio/components/${f}.tsx`),
+    "components/admin/RealTimeCommandCenter.tsx", "app/api/admin/command-center/route.ts"])
+    assert.doesNotMatch(read(file), /Founder OS|command plane|Token unset|DLQ|Drift \$|"PII|PII Red|No SHA|Merge Train|Latency<|heartbeat recorded|published to/, file);
 });

@@ -102,7 +102,7 @@ async function fetchRepoSnapshot(): Promise<CommandCenterRepoSnapshot> {
       latestCommitAtIso: null,
       openPrCount: 0,
       openPrs: [],
-      note: "GitHub API request did not complete; will retry on the next 15s tick.",
+      note: "GitHub didn't answer. Trying again in 15 seconds.",
     };
   }
 
@@ -179,12 +179,12 @@ async function fetchDbBackedTelemetry(): Promise<{
   const migrationCount = asNumber(map.get("db_migration_count"));
 
   const database: CommandCenterDatabaseSnapshot = pingError
-    ? { status: "degraded", migrationCount, latencyMs, note: "Supabase health query returned an error." }
+    ? { status: "degraded", migrationCount, latencyMs, note: "The database answered with an error." }
     : {
         status: "healthy",
         migrationCount,
         latencyMs,
-        note: migrationCount === null ? "DB healthy; migration counter not published to system_settings." : null,
+        note: migrationCount === null ? "The number of database changes isn't saved in Settings yet." : null,
       };
 
   const hbObj = asRecord(map.get("mac_studio_runner_heartbeat"));
@@ -196,7 +196,7 @@ async function fetchDbBackedTelemetry(): Promise<{
     version: asString(hbObj?.version) ?? asString(process.env.MAC_STUDIO_VERSION) ?? DEFAULT_RUNNER_VERSION,
     lastHeartbeatIso,
     ageSeconds: hbEval.ageSeconds,
-    note: lastHeartbeatIso ? null : "No runner heartbeat recorded yet; publish mac_studio_runner_heartbeat.",
+    note: lastHeartbeatIso ? null : "The Mac Studio hasn't reported in yet.",
   };
 
   const scObj = asRecord(map.get("command_center_scorecards"));
@@ -209,7 +209,7 @@ async function fetchDbBackedTelemetry(): Promise<{
     checklistUrl: WAVE_1_CHECKLIST_URL,
     summary:
       asString(scObj?.summary) ??
-      "Dynamic multi-department SaaS audit enforced in CI; open Wave 1 checklist for live sheet rows.",
+      "The results are in the wave 1 checklist.",
   };
 
   return { database, runner, scorecards };

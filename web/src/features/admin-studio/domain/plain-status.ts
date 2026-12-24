@@ -4,6 +4,8 @@ const WORDS: Record<string, string> = {
   timed_out: "checks took too long", action_required: "checks need you", in_progress: "checks running", queued: "checks waiting",
   READY: "Working", ERROR: "Update failed", BUILDING: "Updating now", QUEUED: "Update waiting", INITIALIZING: "Updating now", CANCELED: "Update stopped",
   healthy: "Working", online: "Working", stale: "Not heard from lately", offline: "Off", no_heartbeat: "Not heard from", heartbeat_recorded: "Working", unconfigured: "Not connected",
+  live: "Working", degraded: "Not fully working", unknown: "Not known yet",
+  passing: "Checks passed", pending: "Checks running", failing: "Checks failed", attention: "Needs a look",
 };
 
 /** A state we don't know still shows, without underscores or capitals. */

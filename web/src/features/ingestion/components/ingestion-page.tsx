@@ -15,7 +15,7 @@ export async function IngestionPage() {
     <>
       <PageHeader title="Imports" sub="Jobs that bring in records, and whether each one is on." />
       {scrapers.rows.length === 0
-        ? <EmptyState icon="clock" title="No scrapers configured" body="Run the Lane 5 ingestion change file to register workers." />
+        ? <EmptyState icon="clock" title="No imports set up" body="Jobs that bring in records show here once they are added." />
         : (
           <ul className="grid gap-2">
             {scrapers.rows.map((s) => (
