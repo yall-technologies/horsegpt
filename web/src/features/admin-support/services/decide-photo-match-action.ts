@@ -1,5 +1,4 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { supabaseServer } from "@core/supabase/server";
 import { isAdminNow } from "../server/admin";
@@ -20,6 +19,6 @@ export async function decidePhotoMatchAction(_: FormState, f: FormData): Promise
   if (!reason || reason.length < await readAuditReasonMin()) return { error: "Write a reason that meets the audit reason minimum. It goes in the log." };
   const { error } = await (await supabaseServer()).rpc("admin_photo_match_decide", { p_listing: id, p_action: action, p_reason: reason });
   if (error) return { error: error.message.includes("HG_NOT_OPEN") ? "This one was already decided. Reload the list." : "That didn't save. Try again." };
-  revalidatePath("/market", "layout");
+  // The card keeps showing the answer; it leaves the list on the next visit.
   return { done: DONE[action] };
 }
