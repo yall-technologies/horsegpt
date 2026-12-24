@@ -10848,6 +10848,14 @@
     ]
    }
   ],
+  "crm_broadcast_text_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "d_cutoffs": [
    {
     "args": [
@@ -20638,6 +20646,16 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "sms_quiet_now": [
+   {
+    "args": [
+     "p_recipient_tz"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "social_animal_visible": [
