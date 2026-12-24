@@ -9,8 +9,8 @@ import { createServerClient } from "@supabase/ssr";
 const NEED = ["ANSWER_TEST_EMAIL", "ANSWER_TEST_PASSWORD", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "APP_URL"];
 const missing = NEED.filter((k) => !process.env[k]);
 if (missing.length) {
-  console.log(`Answer test skipped: missing settings ${missing.join(", ")}.`);
-  process.exit(0);
+  console.log(`No question was asked: missing settings ${missing.join(", ")}.`);
+  process.exit(1); // a test that asked nothing is never green
 }
 const env = process.env;
 const appUrl = env.APP_URL.replace(/\/+$/, "");
@@ -35,7 +35,7 @@ const limit = Number(env.ANSWER_TEST_LIMIT) || 1000;
 const { data: questions, error: qErr } = await sb.from("answer_test_questions")
   .select("id,question,topic,expects_source,expected_contains").eq("active", true).order("id").limit(limit);
 if (qErr) throw new Error(`Could not read questions (is this account an admin?): ${qErr.message}`);
-if (!questions.length) { console.log("No active questions."); process.exit(0); }
+if (!questions.length) { console.log("No question was asked: none is switched on."); process.exit(1); }
 
 const { data: runId, error: startErr } = await sb.rpc("answer_test_start", { p_model: env.ANSWER_TEST_MODEL || "app default" });
 if (startErr) throw new Error(`Could not start a run: ${startErr.message}`);

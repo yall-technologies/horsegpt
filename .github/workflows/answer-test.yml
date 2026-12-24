@@ -25,25 +25,18 @@ jobs:
       APP_URL: ${{ secrets.APP_URL }}
     steps:
       - name: Check settings
-        id: settings
         run: |
           missing=""
           for k in ANSWER_TEST_EMAIL ANSWER_TEST_PASSWORD NEXT_PUBLIC_SUPABASE_URL NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY APP_URL; do
             if [ -z "${!k}" ]; then missing="$missing $k"; fi
           done
           if [ -n "$missing" ]; then
-            echo "::notice::Answer test skipped. Missing repository secrets:$missing"
-            echo "ready=no" >> "$GITHUB_OUTPUT"
-          else
-            echo "ready=yes" >> "$GITHUB_OUTPUT"
+            echo "::error::No question was asked. Missing repository secrets:$missing" # a test that asked nothing is never green
+            exit 1
           fi
         working-directory: .
       - uses: actions/checkout@v4
-        if: steps.settings.outputs.ready == 'yes'
       - uses: actions/setup-node@v4
-        if: steps.settings.outputs.ready == 'yes'
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - run: npm ci
-        if: steps.settings.outputs.ready == 'yes'
       - run: node scripts/answer-test.mjs
-        if: steps.settings.outputs.ready == 'yes'
