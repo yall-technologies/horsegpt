@@ -67,6 +67,14 @@ steps:
       by: session_01VXTDZyQVW93yvFDbAsJYm1
       ref: cmsg_01WW137n9H7GCZqBpA7dWu7DWdmhTqX2AQYwooxUE3bobG
       verdict: VERIFIED for commit 47a75a84171bae0240c2297a75deccd449d9b005
+  MA-13:
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7D1NT82otbZ6bPaZPbgyXBfS
+      commit: 47a75a84171bae0240c2297a75deccd449d9b005
+    - kind: commit
+      ref: the merge commit, written after the merge
 saas_commit: 47a75a84171bae0240c2297a75deccd449d9b005
 saas_people:
   built_by: session_01VXTDa22De1rPzKHAJQ93Py
