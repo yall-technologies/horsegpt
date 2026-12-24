@@ -13,7 +13,7 @@ import { BlockButton } from "@features/trust-safety";
 import { FollowButton } from "@/components/profiles/follow-button";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
-import { Badge, ButtonLink, Card, EmptyState, Icon } from "@core/ui";
+import { Badge, ButtonLink, Card, DynamicFields, EmptyState, Icon } from "@core/ui";
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
@@ -177,6 +177,7 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
             {p.about ? <p className="whitespace-pre-wrap long-text">{p.about}</p> : <p className="text-muted">{mine ? "Add a short note about your program, horses and services." : "Nothing here yet."}</p>}
             {p.website && <p><a href={p.website} rel="noopener noreferrer nofollow" target="_blank" className="long-text">{p.website.replace(/^https:\/\//, "")} (opens a new tab)</a></p>}
           </Card>
+          <DynamicFields entityType="organization" entityUuid={p.id} />
           {mine ? (
             <form action={deleteProfile}><input type="hidden" name="slug" value={p.slug} /><ConfirmButton label="Delete page" confirmLabel="Tap again to delete this page" /></form>
           ) : (

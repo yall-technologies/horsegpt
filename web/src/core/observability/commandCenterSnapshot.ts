@@ -190,7 +190,7 @@ function defaultScorecardsSnapshot(): CommandCenterScorecardsSnapshot {
     activeDepartments: DEFAULT_ACTIVE_DEPARTMENTS,
     departmentAuditStatus: "unknown",
     checklistUrl: WAVE_1_CHECKLIST_URL,
-    summary: "Open the Wave 1 checklist for full milestone and department audit details.",
+    summary: "The results are in the wave 1 checklist.",
   };
 }
 
@@ -202,8 +202,8 @@ export function aggregateCommandCenterSnapshot(
 
   let repo: CommandCenterRepoSnapshot;
   if (!input.repo || input.repo instanceof Error) {
-    const note = input.repo instanceof Error ? input.repo.message : "Repository telemetry unavailable.";
-    warnings.push(`repo: ${note}`);
+    const note = input.repo instanceof Error ? input.repo.message : "GitHub didn't load.";
+    warnings.push(note);
     repo = defaultRepoSnapshot(note);
   } else {
     repo = input.repo;
@@ -211,8 +211,8 @@ export function aggregateCommandCenterSnapshot(
 
   let database: CommandCenterDatabaseSnapshot;
   if (!input.database || input.database instanceof Error) {
-    const note = input.database instanceof Error ? input.database.message : "Database telemetry unavailable.";
-    warnings.push(`database: ${note}`);
+    const note = input.database instanceof Error ? input.database.message : "The database check didn't load.";
+    warnings.push(note);
     database = defaultDatabaseSnapshot(note);
   } else {
     database = input.database;
@@ -220,8 +220,8 @@ export function aggregateCommandCenterSnapshot(
 
   let runner: CommandCenterRunnerSnapshot;
   if (!input.runner || input.runner instanceof Error) {
-    const note = input.runner instanceof Error ? input.runner.message : "Runner heartbeat unavailable.";
-    warnings.push(`runner: ${note}`);
+    const note = input.runner instanceof Error ? input.runner.message : "The Mac Studio check didn't load.";
+    warnings.push(note);
     runner = defaultRunnerSnapshot(note);
   } else {
     runner = input.runner;
@@ -229,8 +229,8 @@ export function aggregateCommandCenterSnapshot(
 
   let scorecards: CommandCenterScorecardsSnapshot;
   if (!input.scorecards || input.scorecards instanceof Error) {
-    const note = input.scorecards instanceof Error ? input.scorecards.message : "Scorecards unavailable.";
-    warnings.push(`scorecards: ${note}`);
+    const note = input.scorecards instanceof Error ? input.scorecards.message : "The company checks didn't load.";
+    warnings.push(note);
     scorecards = defaultScorecardsSnapshot();
   } else {
     scorecards = input.scorecards;

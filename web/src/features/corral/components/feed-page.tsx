@@ -22,7 +22,7 @@ export async function FeedPage({ searchParams }: FeedPageProps = {}) {
     <div className="mx-auto grid max-w-[680px] gap-3">
       <PageHeader
         title="Corral"
-        sub="Unified graph-ranked feed across follows, 2nd-degree connections, and tagged pages."
+        sub="Posts from the people, horses and farms you follow, and others you might like."
         action={<ButtonLink href="/corral/new" variant="primary">New post</ButtonLink>}
       />
       <p className="flex flex-wrap gap-3">
@@ -31,7 +31,7 @@ export async function FeedPage({ searchParams }: FeedPageProps = {}) {
         <ButtonLink href="/corral">Refresh</ButtonLink>
       </p>
       <Tabs
-        label="Feed ranking view"
+        label="Which posts to show"
         current={tab}
         items={[
           { key: "all", label: "All", href: "/corral" },

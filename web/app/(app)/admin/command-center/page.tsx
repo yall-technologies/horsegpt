@@ -5,7 +5,7 @@ import { RealTimeCommandCenter } from "@/components/admin/RealTimeCommandCenter"
 export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
-  title: "Command Center · Admin",
+  title: "Live numbers · Admin",
 };
 
 export default async function AdminCommandCenterPage() {

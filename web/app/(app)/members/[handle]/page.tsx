@@ -9,7 +9,7 @@ import { messageBlockedReason } from "@/lib/social-core";
 import { KIND_LABEL, type Kind } from "@/lib/profiles";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
-import { ButtonLink, EmptyState, Icon } from "@core/ui";
+import { ButtonLink, DynamicFields, EmptyState, Icon } from "@core/ui";
 import { PostCard } from "@/components/social/post-card";
 import { NoteForm } from "@/components/social/note-form";
 import { FollowMemberButton, MuteButton } from "@/components/social/toggle-forms";
@@ -76,6 +76,8 @@ export default async function MemberPage({ params }: { params: Promise<{ handle:
         )}
         {self && <ButtonLink href="/account" variant="secondary" icon="pencil" className="justify-self-start">Edit your profile</ButtonLink>}
       </header>
+
+      {!blocked && <DynamicFields entityType="person" entityUuid={userId} />}
 
       {blocked && <p className="notice">You blocked this member. Their posts, pages and horses are hidden from you, and you can&rsquo;t message each other.</p>}
       {rel?.muted && !blocked && <p className="notice">You muted {p.display_name}. Their posts don&rsquo;t show in your feed. They aren&rsquo;t told.</p>}

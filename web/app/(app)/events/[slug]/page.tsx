@@ -12,6 +12,7 @@ import { Badge } from "@core/ui/badge";
 import { ButtonLink, buttonClass } from "@core/ui/button";
 import { Card } from "@core/ui/card";
 import { ErrorState } from "@core/ui/error-state";
+import { DynamicFields } from "@core/ui/dynamic-fields";
 import { Icon } from "@core/ui/icons";
 import { EventForm } from "@/components/events/event-form";
 import { LiveRefresh } from "@/components/events/live-refresh";
@@ -105,6 +106,8 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
           {flyerUrl && <p><a href={flyerUrl} target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-dark underline underline-offset-4">See the flyer<span className="sr-only"> (opens in a new tab)</span></a></p>}
         </section>
       )}
+
+      <DynamicFields entityType="event_show" entityUuid={e.id} />
 
       <section id="bill" aria-labelledby="bill-h" className="grid scroll-mt-20 gap-3">
         <h2 id="bill-h">Show bill and class schedule</h2>
