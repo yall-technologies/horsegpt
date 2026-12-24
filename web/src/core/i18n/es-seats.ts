@@ -1,0 +1,33 @@
+import type { enSeats } from "@core/i18n/en-seats";
+
+// Spanish for en-seats.ts, same keys.
+export const esSeats: Record<keyof typeof enSeats, string> = {
+  "seats.title": "Tu equipo",
+  "seats.count": "{used} de {total} lugares en uso.",
+  "seats.email": "Su correo",
+  "seats.emailHint": "Entra con este correo y toma el lugar en Planes, o en Invitaciones y solicitudes. Si aún no está en HorseGPT, invítalo también.",
+  "seats.role": "Qué puede hacer",
+  "seats.member": "Miembro",
+  "seats.manager": "Encargado",
+  "seats.owner": "Dueño",
+  "seats.managerLong": "Encargado: también agrega y quita personas",
+  "seats.add": "Agregar al equipo",
+  "seats.added": "Lugar reservado. Se activa cuando acepte.",
+  "seats.someone": "Alguien",
+  "seats.waiting": "Aún no acepta",
+  "seats.makeManager": "Hacer encargado",
+  "seats.makeMember": "Hacer miembro",
+  "seats.remove": "Quitar",
+  "seats.removeSure": "Toca otra vez para quitar",
+  "seats.fullOwner": "No quedan lugares. Agrega más con Manage billing arriba, o quita a alguien.",
+  "seats.invite": "{name} te reservó un lugar de {plan}",
+  "seats.inviteSub": "Tú recibes los límites de IA del plan y esa persona lo paga. Tus caballos, registros y chats siguen siendo tuyos.",
+  "seats.accept": "Tomar el lugar",
+  "seats.err.full": "No quedan lugares. El dueño del plan puede agregar más.",
+  "seats.err.email": "Escribe un correo completo.",
+  "seats.err.twice": "Esa persona ya está en este plan.",
+  "seats.err.inactive": "Este plan no está activo. Arregla el pago primero.",
+  "seats.err.allowed": "Solo el dueño del plan o un encargado puede hacerlo.",
+  "seats.err.notYours": "Este lugar era para otro correo, o ya lo quitaron.",
+  "seats.err.failed": "No se guardó. Inténtalo de nuevo.",
+};

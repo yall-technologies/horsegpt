@@ -9,6 +9,6 @@ export const PLAN_KEYS = ["free", "starter", "plus", "pro", "max", "business"] a
 // No row (or an unknown slug) means Free.
 export type MyPlan = {
   plan_slug: string | null; plan_name: string | null; source: string | null; status: string | null; billing_interval: string | null;
-  seats: number | null;
+  seats: number | null; subscription_id: string | null;
   daily_cap: number | null; questions_left_today: number | null; current_period_end: string | null; cancel_at_period_end: boolean | null;
 };

@@ -20,6 +20,8 @@ export { stripeConnectWebhookRoute } from "./services/stripe-connect-webhook-rou
 export { payIntentRoute } from "./services/pay-intent-route";
 export { walletReleaseRoute } from "./services/wallet-release-route";
 export { walletReverseRoute } from "./services/wallet-reverse-route";
+export { getTeamInvites } from "./services/get-team-invites";
+export { TeamInvites } from "./components/team-invites";
 export { PlansPage } from "./components/plans-page";
 export { PayPage } from "./components/pay-page";
 export { WalletPage } from "./components/wallet-page";
