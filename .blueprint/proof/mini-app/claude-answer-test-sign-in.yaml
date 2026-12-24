@@ -936,7 +936,6 @@ saas_checks:
     - https://github.com/yall-technologies/horsegpt/actions/runs/51566589883/job/159374629960
     - https://github.com/yall-technologies/horsegpt/actions/runs/51670033076/job/159719858247
     - https://github.com/yall-technologies/horsegpt/actions/runs/51566589836/job/159374631583
-    - https://github.com/yall-technologies/horsegpt/actions/runs/51566589852/job/159374629190
     - https://github.com/yall-technologies/horsegpt/actions/runs/51566589759/job/159374629684
   STEP-15:
     status: looked
