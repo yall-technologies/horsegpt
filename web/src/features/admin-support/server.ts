@@ -12,6 +12,7 @@ export { listAiPool } from "./services/list-ai-pool";
 export { requireAdmin, isAdminNow } from "./server/admin";
 export { myBlocks, myReports } from "./server/support";
 export { adminInvitesExport } from "./services/admin-invites-export-route";
+export { adminTaxFile } from "./services/admin-tax-file-route";
 export { supportDataExport } from "./services/support-data-export-route";
 export { AiCost } from "./components/admin-ai-page";
 export { AnswerTest } from "./components/admin-answer-test-page";

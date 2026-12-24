@@ -6399,6 +6399,39 @@
     "type": "void"
    }
   ],
+  "admin_1099_file": [
+   {
+    "args": [
+     "p_year"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tax_year",
+     "member_no",
+     "member_name",
+     "legal_name",
+     "tin_last4",
+     "paid_cents",
+     "form_state"
+    ]
+   }
+  ],
+  "admin_1099_summary": [
+   {
+    "args": [
+     "p_year"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "admin_ack_alert": [
    {
     "args": [
@@ -21912,6 +21945,25 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "tax_1099_lines": [
+   {
+    "args": [
+     "p_year"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "paid_cents",
+     "w9_name",
+     "w9_last4",
+     "form_state"
+    ]
    }
   ],
   "team_accept": [

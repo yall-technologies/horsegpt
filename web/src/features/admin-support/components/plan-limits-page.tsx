@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@core/ui";
 import { Section } from "./bits";
 import { listPlanLimits } from "../services/list-plan-limits";
+import { TaxFiles } from "./tax-files";
 import { PlanLimitsForm } from "./plan-limits-form";
 
 export const planLimitsMetadata: Metadata = { title: "Plans" };
@@ -18,6 +19,7 @@ export async function PlanLimitsPage() {
           <div className="rounded-[12px] border border-line p-4"><PlanLimitsForm row={r} /></div>
         </Section>
       ))}
+      <TaxFiles />
     </>
   );
 }
