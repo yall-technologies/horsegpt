@@ -9,28 +9,28 @@ steps:
     status: done
     evidence:
     - kind: spec_link
-      ref: "Kinnon, Dec 23 2026: duplicate people and placeholder horses fixed across the platform; card answer 'Build it, join only proven ones' (22:20 UTC)"
+      ref: "Kinnon, Dec 23 2026: duplicate people and placeholder horses fixed across the platform; card answer 'Build it, join only proven ones' (22:20 UTC), then 'Yes, put it live' (23:17 UTC) for the plan as it stood"
   DB-2:
     status: done
     evidence:
     - kind: undo_file
       ref: web/supabase/undo/UNDO_20261223086000_horsegpt_names_review_prompt.sql
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+      ref: 'python3 scripts/preflight.py on e56d6592: 9 passed, 0 failed'
   DB-3:
     status: done
     evidence:
     - kind: test_log
-      ref: "apply, undo, redo on a local Postgres 16: names_test.py 18 of 18 pass for yalls-backend; the prompt row goes 1, 0, 1 in the app database"
+      ref: "apply, undo, redo on a local Postgres 16: names_test.py 21 of 21 pass for yalls-backend; the prompt row goes 1, 0, 1 in the app database"
   DB-4:
     status: done
     evidence:
     - kind: commit
-      ref: "web/supabase/bundles/20261223_names_review_prompt.yaml and web/supabase/yalls-backend/bundle_20261223_names.yaml"
+      ref: "web/supabase/bundles/20261223_names_review_prompt.yaml web/supabase/yalls-backend/bundle_20261223_names.yaml (live since 2026-12-23 23:24 UTC) and web/supabase/yalls-backend/bundle_20261224_names_9.yaml (not applied)"
   DB-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: "deadends check: 354, at the ceiling, none added"
+      ref: "deadends check on e56d6592: 351, at the ceiling, none added"
   DB-6:
     status: missing

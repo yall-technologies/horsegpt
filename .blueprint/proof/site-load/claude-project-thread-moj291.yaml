@@ -9,20 +9,20 @@ steps:
     status: done
     evidence:
     - kind: spec_link
-      ref: "Kinnon, Dec 23 2026: duplicate people and placeholder horses fixed across the platform; card answer 'Build it, join only proven ones' (22:20 UTC)"
+      ref: "Kinnon, Dec 23 2026: duplicate people and placeholder horses fixed across the platform; card answer 'Build it, join only proven ones' (22:20 UTC), then 'Yes, put it live' (23:17 UTC) for the plan as it stood"
   SL-2:
     status: done
     evidence:
     - kind: undo_file
       ref: web/supabase/yalls-backend/UNDO_20261223_names.sql
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+      ref: 'python3 scripts/preflight.py on e56d6592: 9 passed, 0 failed'
   SL-6:
     status: done
     evidence:
     - kind: screenshot
-      ref: "event page and events-by-producer page opened on phone and laptop with sample data; the live load has not run"
+      ref: "event page and events-by-producer page opened on phone and laptop with sample data; the live load ran on 2026-12-23: 23,587 events from 2014 on"
     - kind: gate_log
-      ref: 'entities.spec.ts: person to event to producer, green on phone and laptop'
+      ref: 'name-pages.spec.ts: person to event to producer, green on phone and laptop'
   SL-7:
     status: missing

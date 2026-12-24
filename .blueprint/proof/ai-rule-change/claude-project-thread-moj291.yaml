@@ -9,12 +9,12 @@ steps:
     status: done
     evidence:
     - kind: spec_link
-      ref: "Kinnon, Dec 23 2026: duplicate people and placeholder horses fixed across the platform; card answer 'Build it, join only proven ones' (22:20 UTC)"
+      ref: "Kinnon, Dec 23 2026: duplicate people and placeholder horses fixed across the platform; card answer 'Build it, join only proven ones' (22:20 UTC), then 'Yes, put it live' (23:17 UTC) for the plan as it stood"
   AI-2:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py: Stage-0 checks green'
+      ref: 'python3 scripts/preflight.py on e56d6592: 9 passed, 0 failed'
   AI-3:
     status: missing
   AI-5:
