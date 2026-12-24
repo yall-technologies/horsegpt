@@ -55,8 +55,8 @@ async function settledSale() {
   const [seller, buyer, inviter] = [await member(), await member(), await member()];
   const order = randomUUID();
   await asOwner();
-  await db.query(`insert into horsegpt.tradingpost_orders (id, seller_id, buyer_id, amount_cents, status, idempotency_key)
-    values ($1, $2, $3, $4, 'paid', $5)`, [order, seller, buyer, CENTS, `rev-${order}`]);
+  await db.query(`insert into horsegpt.tradingpost_orders (id, seller_id, buyer_id, amount_cents, status, idempotency_key, released_at)
+    values ($1, $2, $3, $4, 'paid', $5, now())`, [order, seller, buyer, CENTS, `rev-${order}`]);
   await db.query(`select horsegpt.lane4_settle_marketplace_sale($1)`, [order]);
   // The share is written here, not worked out, so this test doesn't depend on how shares are counted.
   await db.query(`insert into horsegpt.affiliate_ledger (tx_id, recipient_id, tier, split_bps, amount_cents, hold_until, status)
