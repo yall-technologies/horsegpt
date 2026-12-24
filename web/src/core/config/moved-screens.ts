@@ -34,7 +34,3 @@ export const MOVED_SCREENS: Readonly<Record<string, string>> = {
 };
 
 export const hasMoved = (path: string): boolean => Object.hasOwn(MOVED_SCREENS, path);
-
-// Not permanent: browsers keep a permanent one for good, which would make an undo impossible.
-export const movedRedirects = () =>
-  Object.entries(MOVED_SCREENS).map(([source, destination]) => ({ source, destination, permanent: false }));
