@@ -10,32 +10,38 @@ from unittest import mock
 
 import proof_check
 import saas_checks as sc
+import saas_proof
 from common import load_yaml
 
 REG = load_yaml(sc.REGISTRY)
 SITE = "https://github.com/yall-technologies/horsegpt"
 BEFORE = [c for c in REG["checks"] if c["enforced"] != sc.AFTER]
-JOB_IDS = {name: str(i) for i, name in enumerate(sorted({n for v in REG["proof_jobs"].values() for n in v}), 100)}
+NAMES = sorted({n for v in REG["proof_jobs"].values() for n in v["jobs"]})
+JOB_IDS = {name: str(i) for i, name in enumerate(NAMES, 100)}
+FILES = {JOB_IDS[n]: f".github/workflows/{f}" for v in REG["proof_jobs"].values() for n, f in v["jobs"].items()}
+ME, OTHER = "session_" + "a" * 24, "session_" + "b" * 24
+SHOWN = ".blueprint/proof/mini-app/seen.yaml"
 
 
 def job(name: str) -> str:
-    return f"{SITE}/actions/runs/1/job/{JOB_IDS[name]}"
+    return f"{SITE}/actions/runs/{JOB_IDS[name]}/job/{JOB_IDS[name]}"
 
 
 class Attacks(unittest.TestCase):
     def setUp(self) -> None:
         self.tmp = tempfile.TemporaryDirectory()
-        self.root, self.kept = Path(self.tmp.name), proof_check.ROOT
-        proof_check.ROOT = self.root
+        self.root = Path(self.tmp.name)
+        for mod in (proof_check, saas_proof, sc):
+            patch = mock.patch.object(mod, "ROOT", self.root)
+            patch.start()
+            self.addCleanup(patch.stop)
+        self.addCleanup(self.tmp.cleanup)
         self.git("init", "-qb", "main")
         self.commit("a.txt", "1")
         self.git("checkout", "-qb", "work")
         self.sha = self.commit("a.txt", "2")
-        self.job = {"conclusion": "success"}
-
-    def tearDown(self) -> None:
-        proof_check.ROOT = self.kept
-        self.tmp.cleanup()
+        self.made_on, self.job = self.sha, {"conclusion": "success"}
+        self.commit(SHOWN, "seen: yes")
 
     def git(self, *args: str) -> str:
         cmd = ["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args]
@@ -50,23 +56,24 @@ class Attacks(unittest.TestCase):
         return self.git("rev-parse", "HEAD")
 
     def get(self, url: str) -> dict:
-        name = next(n for n, i in JOB_IDS.items() if url.endswith(f"/{i}"))
-        return {"run_id": 1, "name": name, "head_sha": self.sha, **self.job}
+        name, num = next((n, i) for n, i in JOB_IDS.items() if url.endswith(f"/{i}"))
+        if "/runs/" in url:
+            return {"path": self.job.get("path") or FILES[num]}
+        return {"run_id": num, "name": name, "head_sha": self.sha, **self.job}
 
     def answers(self) -> dict:
         out = {}
         for c in BEFORE:
-            kind = str(c.get("by") or "").split(" ")[0].rstrip(":;,")
             if c["enforced"] in sc.BY_JOB:
-                out[c["id"]] = {"status": "pass", "proof": job(REG["proof_jobs"][kind][0])}
+                out[c["id"]] = {"status": "tested", "proof": [job(n) for n in sc.kind_of(c, REG)["jobs"]]}
             else:
                 seen = f"opened it for {c['id']} and it holds"
-                out[c["id"]] = {"status": "looked", "why": seen, "proof": "a.txt"}
+                out[c["id"]] = {"status": "looked", "why": seen, "proof": SHOWN}
         return out
 
-    @staticmethod
-    def record(answers: dict, built: str = "session-a", reviewed: str = "session-b") -> dict:
-        return {"saas_checks": answers, "saas_people": {"built_by": built, "reviewed_by": reviewed}}
+    def record(self, answers: dict, built: str = ME, reviewed: str = OTHER) -> dict:
+        people = {"built_by": built, "reviewed_by": reviewed}
+        return {"saas_checks": answers, "saas_people": people, "saas_commit": self.made_on}
 
     def found(self, answers: dict) -> list[str]:
         return sc.problems(REG, self.record(answers), "main", self.get)
@@ -83,7 +90,7 @@ class Attacks(unittest.TestCase):
         self.assertEqual(len(self.found(a)), 1)
 
     def test_typed_words_instead_of_proof(self) -> None:
-        a = {i: {"status": "pass", "proof": "trust me, never ran it"} for i in self.answers()}
+        a = {i: {"status": "tested", "proof": "trust me, never ran it"} for i in self.answers()}
         self.assertEqual(len(self.found(a)), len(BEFORE))
 
     def test_link_to_a_failed_job(self) -> None:
@@ -103,6 +110,10 @@ class Attacks(unittest.TestCase):
         self.commit("a.txt", "3")
         self.assertIn("code changed", self.found(self.answers())[0])
 
+    def test_looks_go_stale_when_code_changes(self) -> None:
+        self.sha = self.commit("a.txt", "3")
+        self.assertEqual([p[:11] for p in self.found(self.answers())], ["saas_commit"])
+
     def test_adding_only_the_record_after_the_proof_is_fine(self) -> None:
         self.commit(".blueprint/proof/mini-app/work.yaml", "x: 1")
         self.assertEqual(self.found(self.answers()), [])
@@ -113,19 +124,19 @@ class Attacks(unittest.TestCase):
         self.assertIn("looking is not enough", self.found(a)[0])
 
     def test_looking_with_nothing_to_show(self) -> None:
-        for proof in ("", "I checked", "no/such/file.png", "http://x"):
+        for proof in ("", "I checked", "no/such/file.png", "http://x", "https://a.b", "https://github.com/", "a.txt"):
             a = self.answers()
             a["SAAS-014"]["proof"] = proof
-            self.assertIn("needs a file or link", self.found(a)[0])
+            self.assertIn("needs a proof file", self.found(a)[0])
 
     def test_builder_reviews_own_work_or_names_nobody(self) -> None:
-        for built, reviewed in (("session-a", "Session-A"), ("session-a", ""), ("", "session-b")):
+        for built, reviewed in ((ME, ME), (ME, ""), ("", OTHER), ("a", "b"), ("session-a", "session a")):
             found = sc.problems(REG, self.record(self.answers(), built, reviewed), "main", self.get)
             self.assertEqual(len(found), 1)
 
-    def test_calling_a_look_a_pass(self) -> None:
+    def test_calling_a_look_a_test(self) -> None:
         a = self.answers()
-        a["SAAS-014"] = {"status": "pass", "proof": job("gate")}
+        a["SAAS-014"] = {"status": "tested", "proof": job("gate")}
         self.assertIn("use looked", self.found(a)[0])
 
     def test_this_job_only_counts_inside_the_gate_job(self) -> None:
@@ -138,27 +149,58 @@ class Attacks(unittest.TestCase):
             a["SAAS-132"]["proof"] = "this job"
             self.assertEqual(len(self.found(a)), 1)
 
+    def untouched(self) -> dict:
+        return {i: {"status": "untouched", "why": "this change does not touch it at all"} for i in self.answers()}
+
     def test_one_excuse_for_everything(self) -> None:
-        a = {i: {"status": "na", "why": "this change does not touch it at all"} for i in self.answers()}
-        self.assertIn("one reason copied", self.found(a)[0])
+        self.made_on = self.commit("web/app/page.tsx", "x")
+        found = self.found(self.untouched())
+        self.assertIn("one reason copied", found[-1])
+        self.assertTrue(any("untouched is wrong: web/app/page.tsx" in p for p in found))
+
+    def test_untouched_where_the_gate_covers_every_file(self) -> None:
+        covered = [c for c in BEFORE if c["enforced"] in sc.BY_JOB and "" in sc.kind_of(c, REG)["covers"]]
+        self.assertEqual(len(self.found(self.untouched())), len(covered))
+
+    def test_job_of_the_same_name_from_another_workflow(self) -> None:
+        self.job["path"] = ".github/workflows/fake.yml"
+        self.assertIn("doesn't cover this check", self.found(self.answers())[0])
+
+    def test_only_one_of_the_jobs_a_check_needs(self) -> None:
+        a = self.answers()
+        a["STEP-14"]["proof"] = job("process proof")
+        self.assertIn("also needs", self.found(a)[0])
+
+    def test_editing_the_checks_along_with_the_work(self) -> None:
+        self.sha = self.made_on = self.commit("scripts/playbook/saas_departments.yaml", "checks: []")
+        self.assertIn("needs its own pull request", self.found(self.answers())[0])
+
+    def test_fail_hidden_by_writing_the_check_twice(self) -> None:
+        twice = "saas_checks:\n  SAAS-001: {status: fail}\n  SAAS-001: {status: untouched}\n"
+        self.commit(".blueprint/proof/mini-app/work.yaml", twice)
+        self.assertIn("written twice: SAAS-001", sc.own_record("work", "main")[1])
 
     def test_marked_fail(self) -> None:
         a = self.answers()
         a["SAAS-001"] = {"status": "fail"}
         self.assertIn("FAIL", self.found(a)[0])
 
-    def test_open_only_for_what_was_not_passing_and_only_when_allowed(self) -> None:
+    def test_calling_anything_a_pass(self) -> None:
         a = self.answers()
-        a["SAAS-055"] = {"status": "open", "why": "sales tax is not built yet"}  # not passing in the sheet
-        for allowed, bad in ((True, 0), (False, 1)):
-            self.assertEqual(len(sc.problems({**REG, "allow_open": allowed}, self.record(a), "main", self.get)), bad)
-        a["SAAS-001"] = {"status": "open", "why": "pretending this never worked before"}  # passing in the sheet
-        found = sc.problems({**REG, "allow_open": True}, self.record(a), "main", self.get)
-        self.assertIn("open is not accepted", found[0])
+        a["SAAS-001"]["status"] = "pass"
+        self.assertIn("not answered", self.found(a)[0])
+
+    def test_calling_a_check_proven_without_a_link(self) -> None:
+        checks = [{**REG["checks"][0], "state": "proven"}, *REG["checks"][1:]]
+        self.assertIn("proven needs a proof link", sc.state_problems({**REG, "checks": checks})[0])
+
+    def test_unfinished_checks_block_unless_allowed(self) -> None:
+        unfinished = [c for c in REG["checks"] if c["dept"] != sc.STEPS and c["state"] != "proven"]
+        self.assertEqual(len(sc.state_problems({**REG, "allow_unfinished": False})), len(unfinished))
 
     def test_old_record_of_a_reused_branch(self) -> None:
         self.git("checkout", "-q", "main")
-        self.commit(".blueprint/proof/mini-app/work.yaml", "saas_checks: {SAAS-001: {status: pass}}")
+        self.commit(".blueprint/proof/mini-app/work.yaml", "saas_checks: {SAAS-001: {status: tested}}")
         self.git("checkout", "-qB", "work")
         self.commit("a.txt", "9")
         self.assertIn("found 0", sc.own_record("work", "main")[1])

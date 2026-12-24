@@ -29,6 +29,7 @@ on:
         default: true
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: db-apply
   cancel-in-progress: false
@@ -53,6 +54,7 @@ jobs:
         with:
           ref: ${{ inputs.source_ref }}
           path: src
+          fetch-depth: 0
       - name: Guard (owner, main, typed bundle, source_ref)
         run: python3 scripts/db_guard.py
       - name: Pin source_ref to one commit
@@ -62,6 +64,14 @@ jobs:
           sha=$(git rev-parse HEAD)
           echo "source_ref $SOURCE_REF is commit $sha; every later job uses it"
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
+      - name: Every SaaS check and step answered before anything live changes
+        if: ${{ inputs.source_ref != 'main' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PLAYBOOK_ROOT: ${{ github.workspace }}/src
+        run: |
+          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+          python3 scripts/playbook/saas_checks.py --base origin/main --branch "$SOURCE_REF"
       - name: Install psql
         run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
       - name: Plan

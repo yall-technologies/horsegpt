@@ -253,256 +253,274 @@ departments:
         rationale: Customer telemetry and feedback capture must respect consent flags and scrub PII before dispatch.
 
 # The 216 checks of the tracker tab "SaaS Dept Audit" (same ids; the full wording and how to prove each live there).
-# Every pull request answers every one of them, with proof (scripts/playbook/saas_checks.py). was: the status in the sheet.
+# state is about the whole app, never about one pull request: proven = fully wired and working end to end, with a proof
+# link; unfinished = anything else. What is missing on each one is in the tracker only: this repository is public.
+# A pull request says separately, with evidence, which checks it touches (scripts/playbook/saas_checks.py).
 # enforced: full = a required GitHub check covers it; part = a check covers some of it; read = a person or AI must look;
-# owner = needs Kinnon, an attorney, an outside account or a real phone; none = nothing checks it yet.
-allow_open: true  # a check that was not passing before this change may be marked open, and is counted (Kinnon, 2026-12-24)
-proof_jobs:  # which GitHub job can prove a check, by the word its "by" starts with
-  unit: ["lint, typecheck, build"]
-  db: ["row security tests (signed-in user)"]
-  row: ["row security tests (signed-in user)"]
-  e2e: ["click-through + accessibility (phone)", "click-through + accessibility (laptop)"]
-  phone: ["click-through + accessibility (phone)", "click-through + accessibility (laptop)"]
-  click-through: ["click-through + accessibility (phone)", "click-through + accessibility (laptop)"]
-  gate: ["gate"]
-  gitleaks: ["gitleaks"]
-  process: ["process proof"]
-  db-apply: ["dry run, apply, record"]
+# owner = needs Kinnon, an attorney, an outside account or a real phone; after = done once the change is live.
+allow_unfinished: true  # a change may merge while other checks are unfinished; they are counted (Kinnon, 2026-12-24)
+look_hosts: [github.com, horsegpt.com, docs.google.com]  # where a link that shows a look may point
+proof_jobs:  # by the word a check's "by" starts with: the GitHub jobs that prove it, their file, what they cover
+  unit: { jobs: { "lint, typecheck, build": web-ci.yml }, covers: [web/] }
+  db: &rows { jobs: { "row security tests (signed-in user)": web-ci.yml }, covers: [web/supabase/] }
+  row: *rows
+  e2e: &screens
+    all: true
+    jobs: { "click-through + accessibility (phone)": web-ci.yml, "click-through + accessibility (laptop)": web-ci.yml }
+    covers: [web/app/, web/src/, web/components/, web/lib/, web/public/]
+  phone: *screens
+  click-through: *screens
+  gate: { jobs: { gate: gate.yml }, covers: [""] }
+  gitleaks: { jobs: { gitleaks: backend-ci.yml }, covers: [""] }
+  process: { jobs: { "process proof": process-proof.yml }, covers: [""] }
+  db-apply: { jobs: { "dry run, apply, record": db-apply.yml }, covers: [web/supabase/migrations/] }
+  every:  # gate and the three-way match can't be linked from inside the gate; GitHub itself requires both to merge
+    all: true
+    jobs:
+      "lint, typecheck, build": web-ci.yml
+      "row security tests (signed-in user)": web-ci.yml
+      "click-through + accessibility (phone)": web-ci.yml
+      "click-through + accessibility (laptop)": web-ci.yml
+      gitleaks: backend-ci.yml
+      "process proof": process-proof.yml
+      "roadmap yaml": process-proof.yml
+      "uuid graph guard": uuid-graph-guard.yml
+    covers: [""]
 checks:
-  - { id: SAAS-001, dept: DEPT-01, was: pass, enforced: full, by: "gate: boundaries, client-doors", name: "Mini-app boundaries, no circular imports" }
-  - { id: SAAS-002, dept: DEPT-01, was: pass, enforced: part, by: "gate: new-table-guard; uuid graph guard", name: "UUID keys and graph links on every table" }
-  - { id: SAAS-003, dept: DEPT-01, was: pass, enforced: part, by: "unit: api-guard", name: "Member addresses refuse signed-out calls" }
-  - { id: SAAS-004, dept: DEPT-01, was: partial, enforced: part, by: "db: rls_lane4_cascade", name: "Database connection pooling and 5s timeouts" }
-  - { id: SAAS-005, dept: DEPT-01, was: partial, enforced: part, by: "unit: lane4-commerce", name: "Safe repeats, outbox and retry queue" }
-  - { id: SAAS-006, dept: DEPT-01, was: partial, enforced: part, by: "process proof: dead ends list may only shrink", name: "Zero dead ends" }
-  - { id: SAAS-007, dept: DEPT-01, was: partial, enforced: part, by: "row security tests", name: "Barn and business data kept apart" }
-  - { id: SAAS-008, dept: DEPT-01, was: partial, enforced: part, by: "unit: chat-limit", name: "Rate limits on sign-in, texts, AI, claims, uploads" }
-  - { id: SAAS-009, dept: DEPT-01, was: partial, enforced: none, name: "Main pages answer in under 200ms" }
-  - { id: SAAS-010, dept: DEPT-01, was: pass, enforced: part, by: "unit: lane5-proactive-open-ag", name: "API versions and retirement policy" }
-  - { id: SAAS-011, dept: DEPT-02, was: pass, enforced: part, by: "phone click-through", name: "Phone-first layout, no sideways scroll" }
-  - { id: SAAS-012, dept: DEPT-02, was: pass, enforced: part, by: "e2e: wave6-platform", name: "Works offline in barns and arenas" }
-  - { id: SAAS-013, dept: DEPT-02, was: partial, enforced: part, by: "click-through + accessibility", name: "Readable contrast and screen reader use" }
-  - { id: SAAS-014, dept: DEPT-02, was: partial, enforced: none, name: "Page speed on 4G" }
-  - { id: SAAS-015, dept: DEPT-02, was: partial, enforced: part, by: "e2e: wave6-spanish-all", name: "Spanish matches English everywhere" }
-  - { id: SAAS-016, dept: DEPT-02, was: partial, enforced: part, by: "unit: lane3-papertrail", name: "Location stripped from uploaded photos" }
-  - { id: SAAS-017, dept: DEPT-02, was: partial, enforced: read, name: "App links open the app" }
-  - { id: SAAS-018, dept: DEPT-02, was: partial, enforced: part, by: "phone and laptop click-through", name: "No broken buttons, dead pages or console errors" }
-  - { id: SAAS-019, dept: DEPT-02, was: partial, enforced: read, name: "Empty states, loading states and undo" }
-  - { id: SAAS-020, dept: DEPT-02, was: partial, enforced: read, name: "Installable app and store wrapper" }
-  - { id: SAAS-021, dept: DEPT-03, was: pass, enforced: part, by: "unit: model-route, ai-pool-order", name: "AI router, tool loader and failover" }
-  - { id: SAAS-022, dept: DEPT-03, was: pass, enforced: part, by: "gate: golden eval (never asks the AI)", name: "200-question AI accuracy test" }
-  - { id: SAAS-023, dept: DEPT-03, was: pass, enforced: part, by: "unit: ai-safety-check", name: "Prompt injection and data leak defense" }
-  - { id: SAAS-024, dept: DEPT-03, was: pass, enforced: part, by: "db: rls_chat_support_3", name: "Search with sources cited" }
-  - { id: SAAS-025, dept: DEPT-03, was: partial, enforced: read, name: "Every member action available to the AI" }
-  - { id: SAAS-026, dept: DEPT-03, was: partial, enforced: part, by: "unit: chat-limit", name: "AI quotas and daily spend stop" }
-  - { id: SAAS-027, dept: DEPT-03, was: partial, enforced: part, by: "unit: extract, coggins-scan", name: "PDFs read correctly" }
-  - { id: SAAS-028, dept: DEPT-03, was: partial, enforced: owner, name: "Barn voice logging on a real phone" }
-  - { id: SAAS-029, dept: DEPT-03, was: partial, enforced: part, by: "e2e: private-test", name: "Private chat and scrubbing before training" }
-  - { id: SAAS-030, dept: DEPT-03, was: partial, enforced: part, by: "unit: ai-failover", name: "AI account health and failover" }
-  - { id: SAAS-031, dept: DEPT-04, was: gap, enforced: read, name: "November data sets loaded" }
-  - { id: SAAS-032, dept: DEPT-04, was: partial, enforced: part, by: "unit: lane2-statbook", name: "No double-counted winnings" }
-  - { id: SAAS-033, dept: DEPT-04, was: pass, enforced: part, by: "unit: name-variants, horse-names", name: "Horse and rider matching, no false merges" }
-  - { id: SAAS-034, dept: DEPT-04, was: partial, enforced: part, by: "unit: timing-import", name: "Horse data cleaning rules" }
-  - { id: SAAS-035, dept: DEPT-04, was: partial, enforced: none, name: "Results database changes tracked" }
-  - { id: SAAS-036, dept: DEPT-04, was: partial, enforced: part, by: "unit: analytics-events", name: "Sign-up to retention tracking" }
-  - { id: SAAS-037, dept: DEPT-04, was: partial, enforced: part, by: "db: rls_research_memory_1", name: "Every shown fact has a source and date" }
-  - { id: SAAS-038, dept: DEPT-04, was: partial, enforced: read, name: "Data loaders with limits and stop switches" }
-  - { id: SAAS-039, dept: DEPT-04, was: partial, enforced: read, name: "Daily and weekly founder report" }
-  - { id: SAAS-040, dept: DEPT-04, was: partial, enforced: none, name: "Results database backup and restore" }
-  - { id: SAAS-041, dept: DEPT-05, was: pass, enforced: read, name: "Stripe for subscriptions only" }
-  - { id: SAAS-042, dept: DEPT-05, was: partial, enforced: part, by: "db: rls_lane4_cascade", name: "Double-entry ledger, daily match" }
-  - { id: SAAS-043, dept: DEPT-05, was: partial, enforced: part, by: "unit: lane4-commerce", name: "No double payouts" }
-  - { id: SAAS-044, dept: DEPT-05, was: pass, enforced: part, by: "db: rls_billing_admin_1", name: "Signed payment messages, no repeats" }
-  - { id: SAAS-045, dept: DEPT-05, was: partial, enforced: part, by: "db: rls_billing_admin_3", name: "Payout holds, limits and freeze" }
-  - { id: SAAS-046, dept: DEPT-05, was: partial, enforced: part, by: "db: rls_billing_admin_2", name: "Refunds and disputes reverse the ledger" }
-  - { id: SAAS-047, dept: DEPT-05, was: partial, enforced: none, name: "Failed payout recovery" }
-  - { id: SAAS-048, dept: DEPT-05, was: partial, enforced: part, by: "db: rls_billing_admin_2", name: "Failed renewal grace period" }
-  - { id: SAAS-049, dept: DEPT-05, was: partial, enforced: read, name: "Seller paid only after delivery" }
-  - { id: SAAS-050, dept: DEPT-05, was: partial, enforced: part, by: "unit: money-plus", name: "Exact cents in all money math" }
-  - { id: SAAS-051, dept: DEPT-06, was: partial, enforced: none, name: "One verified W-9 across payers" }
-  - { id: SAAS-052, dept: DEPT-06, was: partial, enforced: part, by: "unit: lane2-showoffice", name: "1099 creation and tax ID match" }
-  - { id: SAAS-053, dept: DEPT-06, was: blocked, enforced: owner, name: "CPA ruling on 1099 timing" }
-  - { id: SAAS-054, dept: DEPT-06, was: partial, enforced: none, name: "Automatic tax deductions summary" }
-  - { id: SAAS-055, dept: DEPT-06, was: partial, enforced: none, name: "Marketplace sales tax" }
-  - { id: SAAS-056, dept: DEPT-06, was: partial, enforced: none, name: "Under-13 payouts go to the parent" }
-  - { id: SAAS-057, dept: DEPT-06, was: pass, enforced: owner, name: "Company books kept separate" }
-  - { id: SAAS-058, dept: DEPT-06, was: pass, enforced: read, name: "Profit per member" }
-  - { id: SAAS-059, dept: DEPT-06, was: partial, enforced: owner, name: "Cash reserve policy" }
-  - { id: SAAS-060, dept: DEPT-06, was: partial, enforced: read, name: "7-year financial log" }
-  - { id: SAAS-061, dept: DEPT-07, was: pass, enforced: part, by: "row security tests", name: "Row security on private tables" }
-  - { id: SAAS-062, dept: DEPT-07, was: partial, enforced: read, name: "Shared Yalls identity" }
-  - { id: SAAS-063, dept: DEPT-07, was: blocked, enforced: owner, name: "Real text code sign-in live" }
-  - { id: SAAS-064, dept: DEPT-07, was: pass, enforced: part, by: "db: rls_registry_claims", name: "No claim takeovers" }
-  - { id: SAAS-065, dept: DEPT-07, was: blocked, enforced: owner, name: "2-step sign-in on every owner account" }
-  - { id: SAAS-066, dept: DEPT-07, was: gap, enforced: owner, name: "Outside security test" }
-  - { id: SAAS-067, dept: DEPT-07, was: pass, enforced: full, by: "gitleaks", name: "No secrets in code" }
-  - { id: SAAS-068, dept: DEPT-07, was: pass, enforced: part, by: "db: rls_minor_messages", name: "Child safety locks" }
-  - { id: SAAS-069, dept: DEPT-07, was: partial, enforced: part, by: "db: rls_keep_closed_accounts", name: "Account closing and data export" }
-  - { id: SAAS-070, dept: DEPT-07, was: pass, enforced: read, name: "Breach and key-change runbook" }
-  - { id: SAAS-071, dept: DEPT-08, was: blocked, enforced: owner, name: "Text messaging registration and review" }
-  - { id: SAAS-072, dept: DEPT-08, was: blocked, enforced: owner, name: "Legal sign-off on contact export" }
-  - { id: SAAS-073, dept: DEPT-08, was: blocked, enforced: owner, name: "Legal sign-off on under-13 AI training" }
-  - { id: SAAS-074, dept: DEPT-08, was: blocked, enforced: owner, name: "Affiliate terms review" }
-  - { id: SAAS-075, dept: DEPT-08, was: blocked, enforced: owner, name: "Legal company name on terms" }
-  - { id: SAAS-076, dept: DEPT-08, was: blocked, enforced: owner, name: "Horse auction licensing" }
-  - { id: SAAS-077, dept: DEPT-08, was: blocked, enforced: owner, name: "Content ownership and takedown agent" }
-  - { id: SAAS-078, dept: DEPT-08, was: partial, enforced: owner, name: "Money transmitter memo" }
-  - { id: SAAS-079, dept: DEPT-08, was: partial, enforced: part, by: "unit: laminitis", name: "Vet and liability wording" }
-  - { id: SAAS-080, dept: DEPT-08, was: gap, enforced: owner, name: "Trademark filings" }
-  - { id: SAAS-081, dept: DEPT-09, was: blocked, enforced: owner, name: "Uptime monitoring" }
-  - { id: SAAS-082, dept: DEPT-09, was: blocked, enforced: owner, name: "Error alerts to Slack" }
-  - { id: SAAS-083, dept: DEPT-09, was: blocked, enforced: owner, name: "Offsite backups and recovery" }
-  - { id: SAAS-084, dept: DEPT-09, was: pass, enforced: read, name: "Fast GitHub checks" }
-  - { id: SAAS-085, dept: DEPT-09, was: partial, enforced: none, name: "Show-day load test" }
-  - { id: SAAS-086, dept: DEPT-09, was: gap, enforced: owner, name: "Spending alerts" }
-  - { id: SAAS-087, dept: DEPT-09, was: partial, enforced: owner, name: "Cloudflare protection" }
-  - { id: SAAS-088, dept: DEPT-09, was: partial, enforced: part, by: "db-apply dry run", name: "One-click rollback" }
-  - { id: SAAS-089, dept: DEPT-09, was: partial, enforced: none, name: "Alerts when a scheduled job stops" }
-  - { id: SAAS-090, dept: DEPT-09, was: partial, enforced: none, name: "Settings match across environments" }
-  - { id: SAAS-091, dept: DEPT-10, was: pass, enforced: full, by: "phone and laptop click-through", name: "Phone and laptop tests on every pull request" }
-  - { id: SAAS-092, dept: DEPT-10, was: pass, enforced: part, by: "row security tests", name: "Every database change tested apply, undo, apply" }
-  - { id: SAAS-093, dept: DEPT-10, was: pass, enforced: full, by: "unit, contract and mock-schema tests", name: "Unit and contract tests" }
-  - { id: SAAS-094, dept: DEPT-10, was: partial, enforced: part, by: "row security tests", name: "Negative tests for bad input" }
-  - { id: SAAS-095, dept: DEPT-10, was: partial, enforced: part, by: "unit: switches", name: "Switches turn features off cleanly" }
-  - { id: SAAS-096, dept: DEPT-10, was: gap, enforced: read, name: "No overlapping text or broken images" }
-  - { id: SAAS-097, dept: DEPT-10, was: partial, enforced: read, name: "No sample data shown to members" }
-  - { id: SAAS-098, dept: DEPT-10, was: gap, enforced: owner, name: "Works on Safari and Android" }
-  - { id: SAAS-099, dept: DEPT-10, was: partial, enforced: read, name: "No duplicate pages" }
-  - { id: SAAS-100, dept: DEPT-10, was: partial, enforced: none, name: "Live site test after every release" }
-  - { id: SAAS-101, dept: DEPT-11, was: pass, enforced: part, by: "process proof: roadmap order", name: "One ordered roadmap" }
-  - { id: SAAS-102, dept: DEPT-11, was: partial, enforced: read, name: "Consistent look across apps" }
-  - { id: SAAS-103, dept: DEPT-11, was: pass, enforced: owner, name: "First win in under 60 seconds" }
-  - { id: SAAS-104, dept: DEPT-11, was: pass, enforced: part, by: "unit: plans", name: "Clear pricing, no surprise paywalls" }
-  - { id: SAAS-105, dept: DEPT-11, was: partial, enforced: part, by: "e2e: wave4-market", name: "Listing to sale to review" }
-  - { id: SAAS-106, dept: DEPT-11, was: pass, enforced: read, name: "Competitor gaps tracked" }
-  - { id: SAAS-107, dept: DEPT-11, was: partial, enforced: read, name: "Feedback items closed" }
-  - { id: SAAS-108, dept: DEPT-11, was: gap, enforced: read, name: "Every screen has a plan row" }
-  - { id: SAAS-109, dept: DEPT-11, was: pass, enforced: read, name: "Ready for other Yalls brands" }
-  - { id: SAAS-110, dept: DEPT-11, was: gap, enforced: owner, name: "Kinnon's full phone walkthrough" }
-  - { id: SAAS-111, dept: DEPT-12, was: pass, enforced: part, by: "db: rls_profiles_social_2", name: "Invite tracking" }
-  - { id: SAAS-112, dept: DEPT-12, was: pass, enforced: part, by: "e2e: phone-signup", name: "One-tap text invite" }
-  - { id: SAAS-113, dept: DEPT-12, was: partial, enforced: part, by: "unit: canonical-slugs", name: "Public pages search engines can read" }
-  - { id: SAAS-114, dept: DEPT-12, was: partial, enforced: part, by: "unit: bidirectional-graph-compliance", name: "Opt-in alerts by text, push and email" }
-  - { id: SAAS-115, dept: DEPT-12, was: pass, enforced: read, name: "New members never see an empty feed" }
-  - { id: SAAS-116, dept: DEPT-12, was: pass, enforced: part, by: "unit: lane4-commerce", name: "Referral cheating blocked" }
-  - { id: SAAS-117, dept: DEPT-12, was: pass, enforced: part, by: "db: rls_profiles_social_3", name: "Followers become contacts with consent" }
-  - { id: SAAS-118, dept: DEPT-12, was: partial, enforced: none, name: "Day 1, 7 and 30 retention" }
-  - { id: SAAS-119, dept: DEPT-12, was: partial, enforced: read, name: "HorseGPT and Yalls wording" }
-  - { id: SAAS-120, dept: DEPT-12, was: partial, enforced: owner, name: "App store listing ready" }
-  - { id: SAAS-121, dept: DEPT-13, was: partial, enforced: part, by: "unit: lane4-commerce", name: "Commission split exact to the penny" }
-  - { id: SAAS-122, dept: DEPT-13, was: pass, enforced: part, by: "unit: lane4-commerce", name: "W-9 lock before earning payouts" }
-  - { id: SAAS-123, dept: DEPT-13, was: pass, enforced: part, by: "e2e: wave3-producer", name: "Free producer tools" }
-  - { id: SAAS-124, dept: DEPT-13, was: pass, enforced: part, by: "db: rls_rulebook", name: "Association rulebooks verified" }
-  - { id: SAAS-125, dept: DEPT-13, was: partial, enforced: part, by: "e2e: wave4-stallions", name: "Horses tied to incentives" }
-  - { id: SAAS-126, dept: DEPT-13, was: partial, enforced: part, by: "db: rls_business_directory", name: "Verified service directory" }
-  - { id: SAAS-127, dept: DEPT-13, was: partial, enforced: read, name: "Listing moderation" }
-  - { id: SAAS-128, dept: DEPT-13, was: pass, enforced: part, by: "unit: lane5-proactive-open-ag", name: "Partner API" }
-  - { id: SAAS-129, dept: DEPT-13, was: partial, enforced: owner, name: "Sponsor and video revenue rules" }
-  - { id: SAAS-130, dept: DEPT-13, was: partial, enforced: owner, name: "Pay subscription from commissions" }
-  - { id: SAAS-131, dept: DEPT-14, was: pass, enforced: part, by: "db: rls_wave5_social", name: "Report, block and mute" }
-  - { id: SAAS-132, dept: DEPT-14, was: pass, enforced: part, by: "db: rls_minor_messages", name: "Adult to minor message block" }
-  - { id: SAAS-133, dept: DEPT-14, was: pass, enforced: part, by: "db: rls_screen_gaps_1", name: "Moderation desk" }
-  - { id: SAAS-134, dept: DEPT-14, was: partial, enforced: part, by: "db: rls_research_memory_2", name: "Ownership and result disputes" }
-  - { id: SAAS-135, dept: DEPT-14, was: partial, enforced: part, by: "db: rls_chat_support_3", name: "Support tickets" }
-  - { id: SAAS-136, dept: DEPT-14, was: partial, enforced: part, by: "unit: social-core", name: "Scam and impersonation detection" }
-  - { id: SAAS-137, dept: DEPT-14, was: partial, enforced: read, name: "Help guides" }
-  - { id: SAAS-138, dept: DEPT-14, was: partial, enforced: none, name: "Public status page" }
-  - { id: SAAS-139, dept: DEPT-14, was: partial, enforced: part, by: "db: rls_billing_admin_2", name: "Cancel and pause" }
-  - { id: SAAS-140, dept: DEPT-14, was: partial, enforced: owner, name: "Law enforcement requests" }
-  - { id: SAAS-141, dept: DEPT-15, was: pass, enforced: read, name: "One tracker" }
-  - { id: SAAS-142, dept: DEPT-15, was: partial, enforced: read, name: "Drive kept clean" }
-  - { id: SAAS-143, dept: DEPT-15, was: pass, enforced: read, name: "Decision log kept current" }
-  - { id: SAAS-144, dept: DEPT-15, was: pass, enforced: read, name: "Subscriptions and trials tracked" }
-  - { id: SAAS-145, dept: DEPT-15, was: pass, enforced: part, by: "db: rls_screen_gaps_2", name: "Ownership history and names" }
-  - { id: SAAS-146, dept: DEPT-15, was: pass, enforced: part, by: "e2e: vetvault, coggins-scan", name: "Private vet records" }
-  - { id: SAAS-147, dept: DEPT-15, was: pass, enforced: part, by: "e2e: wave4-breeding", name: "Breeding and stallions" }
-  - { id: SAAS-148, dept: DEPT-15, was: pass, enforced: part, by: "unit: barrel-gates", name: "Payout splits and gate check-in" }
-  - { id: SAAS-149, dept: DEPT-15, was: pass, enforced: read, name: "Ranch tools" }
-  - { id: SAAS-150, dept: DEPT-15, was: pass, enforced: read, name: "Path from HorseGPT to Yalls" }
-  - { id: SAAS-151, dept: DEPT-03, was: pass, enforced: part, by: "unit: ai-safety-guards", name: "Uploads can't redirect the AI" }
-  - { id: SAAS-152, dept: DEPT-03, was: partial, enforced: part, by: "unit: ai-safety-guards", name: "AI tools limited to what they need" }
-  - { id: SAAS-153, dept: DEPT-03, was: partial, enforced: part, by: "unit: agent-policy", name: "AI never exceeds the member's access" }
-  - { id: SAAS-154, dept: DEPT-03, was: partial, enforced: part, by: "unit: ai-safety-guards", name: "Members' AI memory kept apart" }
-  - { id: SAAS-155, dept: DEPT-03, was: pass, enforced: part, by: "unit: ai-safety-guards", name: "Private data scrubbed both ways" }
-  - { id: SAAS-156, dept: DEPT-03, was: pass, enforced: part, by: "unit: ai-safety-guards", name: "AI decisions logged" }
-  - { id: SAAS-157, dept: DEPT-03, was: pass, enforced: part, by: "unit: ai-safety-guards", name: "Vet and legal advice limits" }
-  - { id: SAAS-158, dept: DEPT-03, was: partial, enforced: part, by: "db: rls_chat_support_1", name: "Prompt versions and rollback" }
-  - { id: SAAS-159, dept: DEPT-05, was: partial, enforced: none, name: "Payment steps can't be skipped" }
-  - { id: SAAS-160, dept: DEPT-05, was: partial, enforced: none, name: "Timeouts never charge twice" }
-  - { id: SAAS-161, dept: DEPT-05, was: pass, enforced: read, name: "Who holds which money record" }
-  - { id: SAAS-162, dept: DEPT-05, was: partial, enforced: part, by: "unit: lane4-commerce", name: "Money problems fixed without code" }
-  - { id: SAAS-163, dept: DEPT-05, was: partial, enforced: owner, name: "Sponsor bank papers" }
-  - { id: SAAS-164, dept: DEPT-05, was: gap, enforced: owner, name: "Stripe settings confirmed live" }
-  - { id: SAAS-165, dept: DEPT-09, was: partial, enforced: none, name: "Speed, traffic, errors and load measured" }
-  - { id: SAAS-166, dept: DEPT-09, was: partial, enforced: read, name: "Uptime targets and alerts" }
-  - { id: SAAS-167, dept: DEPT-09, was: partial, enforced: part, by: "unit: ai-failover", name: "Outside services fail safely" }
-  - { id: SAAS-168, dept: DEPT-09, was: partial, enforced: none, name: "Failure drill" }
-  - { id: SAAS-169, dept: DEPT-09, was: partial, enforced: none, name: "Traceable logs with no private data" }
-  - { id: SAAS-170, dept: DEPT-09, was: partial, enforced: owner, name: "Recovery time proven" }
-  - { id: SAAS-171, dept: DEPT-07, was: pass, enforced: read, name: "Pinned build tools and vulnerability alerts" }
-  - { id: SAAS-172, dept: DEPT-07, was: pass, enforced: read, name: "No real member data in test systems" }
-  - { id: SAAS-173, dept: DEPT-07, was: partial, enforced: part, by: "db: rls_billing_admin_3", name: "Access reviews and view-as log" }
-  - { id: SAAS-174, dept: DEPT-08, was: blocked, enforced: owner, name: "Colorado AI law review" }
-  - { id: SAAS-175, dept: DEPT-08, was: partial, enforced: owner, name: "Published list of data vendors" }
-  - { id: SAAS-176, dept: DEPT-16, was: gap, enforced: none, name: "Sensor alerts survive lost signal" }
-  - { id: SAAS-177, dept: DEPT-16, was: partial, enforced: none, name: "Stolen device shut off" }
-  - { id: SAAS-178, dept: DEPT-16, was: gap, enforced: none, name: "Low battery and dead sensor alerts" }
-  - { id: SAAS-179, dept: DEPT-16, was: partial, enforced: none, name: "Two people editing offline" }
-  - { id: SAAS-180, dept: DEPT-16, was: gap, enforced: none, name: "Video uploads resume" }
-  - { id: SAAS-181, dept: DEPT-17, was: partial, enforced: part, by: "db: rls_oauth", name: "Partner apps kept in their lane" }
-  - { id: SAAS-182, dept: DEPT-17, was: partial, enforced: none, name: "Partner app stop switch" }
-  - { id: SAAS-183, dept: DEPT-17, was: gap, enforced: owner, name: "Apple review checklist" }
-  - { id: SAAS-184, dept: DEPT-17, was: gap, enforced: none, name: "Partner API speed limits" }
-  - { id: SAAS-185, dept: DEPT-17, was: partial, enforced: part, by: "unit: chat-limit", name: "AI spend caps per member" }
-  - { id: SAAS-186, dept: DEPT-18, was: gap, enforced: none, name: "Horse sale escrow" }
-  - { id: SAAS-187, dept: DEPT-18, was: gap, enforced: none, name: "Dispute evidence pack" }
-  - { id: SAAS-188, dept: DEPT-18, was: partial, enforced: none, name: "Seller verification over $2,500" }
-  - { id: SAAS-189, dept: DEPT-18, was: gap, enforced: none, name: "No double draw positions" }
-  - { id: SAAS-190, dept: DEPT-18, was: gap, enforced: none, name: "Text delivery alerts" }
-  - { id: SAAS-191, dept: DEPT-19, was: gap, enforced: none, name: "Source label on every record" }
-  - { id: SAAS-192, dept: DEPT-19, was: gap, enforced: none, name: "Shut off one data source" }
-  - { id: SAAS-193, dept: DEPT-19, was: gap, enforced: none, name: "One horse across associations" }
-  - { id: SAAS-194, dept: DEPT-19, was: partial, enforced: none, name: "AI training opt-out proven" }
-  - { id: SAAS-195, dept: DEPT-19, was: partial, enforced: part, by: "row security tests", name: "One barn can't see another" }
-  - { id: SAAS-196, dept: DEPT-20, was: gap, enforced: none, name: "Failed searches become fixes" }
-  - { id: SAAS-197, dept: DEPT-20, was: gap, enforced: none, name: "Error spikes become tasks" }
-  - { id: SAAS-198, dept: DEPT-20, was: gap, enforced: none, name: "Live screens catch up after a drop" }
-  - { id: SAAS-199, dept: DEPT-20, was: pass, enforced: read, name: "Light checks on GitHub's computers" }
-  - { id: SAAS-200, dept: DEPT-20, was: pass, enforced: read, name: "Weekly red team loop" }
-  - { id: SAAS-201, dept: DEPT-03, was: pass, enforced: part, by: "unit: ai-failover", name: "Backup AI key and model" }
-  - { id: SAAS-202, dept: DEPT-02, was: gap, enforced: none, name: "Camera allowed, clean phone top bar" }
-  - { id: SAAS-203, dept: DEPT-01, was: partial, enforced: part, by: "unit: admin-host", name: "One admin site" }
-  - { id: SAAS-204, dept: DEPT-12, was: partial, enforced: part, by: "unit: canonical-slugs", name: "Clean web addresses" }
-  - { id: SAAS-205, dept: DEPT-01, was: partial, enforced: part, by: "unit: bidirectional-graph-compliance", name: "Links walk both ways" }
-  - { id: SAAS-206, dept: DEPT-08, was: partial, enforced: part, by: "unit: bidirectional-graph-compliance", name: "Minor and quiet-hour rules" }
-  - { id: SAAS-207, dept: DEPT-11, was: gap, enforced: none, name: "Native look, no AI slop" }
-  - { id: SAAS-208, dept: DEPT-11, was: gap, enforced: none, name: "Rich feed posts" }
-  - { id: SAAS-209, dept: DEPT-14, was: gap, enforced: none, name: "Horse ownership proof on listings" }
-  - { id: SAAS-210, dept: DEPT-05, was: gap, enforced: none, name: "Buyer-approved release of money" }
-  - { id: SAAS-211, dept: DEPT-13, was: gap, enforced: none, name: "Live auction protections" }
-  - { id: SAAS-212, dept: DEPT-08, was: gap, enforced: none, name: "Apple payment rules" }
-  - { id: SAAS-213, dept: DEPT-07, was: gap, enforced: none, name: "Face ID and push" }
-  - { id: SAAS-214, dept: DEPT-02, was: gap, enforced: none, name: "Offline double-dose warning" }
-  - { id: SAAS-215, dept: DEPT-12, was: gap, enforced: none, name: "Sitemap and search data" }
-  - { id: SAAS-216, dept: DEPT-03, was: gap, enforced: none, name: "Typo-proof search and plan picker" }
+  - { id: SAAS-001, dept: DEPT-01, state: unfinished, enforced: full, by: "gate: boundaries, client-doors", name: "Mini-app boundaries, no circular imports" }
+  - { id: SAAS-002, dept: DEPT-01, state: unfinished, enforced: part, by: "gate: new-table-guard; uuid graph guard", name: "UUID keys and graph links on every table" }
+  - { id: SAAS-003, dept: DEPT-01, state: unfinished, enforced: part, by: "unit: api-guard", name: "Member addresses refuse signed-out calls" }
+  - { id: SAAS-004, dept: DEPT-01, state: unfinished, enforced: part, by: "db: rls_lane4_cascade", name: "Database connection pooling and 5s timeouts" }
+  - { id: SAAS-005, dept: DEPT-01, state: unfinished, enforced: part, by: "unit: lane4-commerce", name: "Safe repeats, outbox and retry queue" }
+  - { id: SAAS-006, dept: DEPT-01, state: unfinished, enforced: part, by: "process proof: dead ends list may only shrink", name: "Zero dead ends" }
+  - { id: SAAS-007, dept: DEPT-01, state: unfinished, enforced: part, by: "row security tests", name: "Barn and business data kept apart" }
+  - { id: SAAS-008, dept: DEPT-01, state: unfinished, enforced: part, by: "unit: chat-limit", name: "Rate limits on sign-in, texts, AI, claims, uploads" }
+  - { id: SAAS-009, dept: DEPT-01, state: unfinished, enforced: read, name: "Main pages answer in under 200ms" }
+  - { id: SAAS-010, dept: DEPT-01, state: unfinished, enforced: part, by: "unit: lane5-proactive-open-ag", name: "API versions and retirement policy" }
+  - { id: SAAS-011, dept: DEPT-02, state: unfinished, enforced: part, by: "phone click-through", name: "Phone-first layout, no sideways scroll" }
+  - { id: SAAS-012, dept: DEPT-02, state: unfinished, enforced: part, by: "e2e: wave6-platform", name: "Works offline in barns and arenas" }
+  - { id: SAAS-013, dept: DEPT-02, state: unfinished, enforced: part, by: "click-through + accessibility", name: "Readable contrast and screen reader use" }
+  - { id: SAAS-014, dept: DEPT-02, state: unfinished, enforced: read, name: "Page speed on 4G" }
+  - { id: SAAS-015, dept: DEPT-02, state: unfinished, enforced: part, by: "e2e: wave6-spanish-all", name: "Spanish matches English everywhere" }
+  - { id: SAAS-016, dept: DEPT-02, state: unfinished, enforced: part, by: "unit: lane3-papertrail", name: "Location stripped from uploaded photos" }
+  - { id: SAAS-017, dept: DEPT-02, state: unfinished, enforced: read, name: "App links open the app" }
+  - { id: SAAS-018, dept: DEPT-02, state: unfinished, enforced: part, by: "phone and laptop click-through", name: "No broken buttons, dead pages or console errors" }
+  - { id: SAAS-019, dept: DEPT-02, state: unfinished, enforced: read, name: "Empty states, loading states and undo" }
+  - { id: SAAS-020, dept: DEPT-02, state: unfinished, enforced: read, name: "Installable app and store wrapper" }
+  - { id: SAAS-021, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: model-route, ai-pool-order", name: "AI router, tool loader and failover" }
+  - { id: SAAS-022, dept: DEPT-03, state: unfinished, enforced: part, by: "gate: golden eval (never asks the AI)", name: "200-question AI accuracy test" }
+  - { id: SAAS-023, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: ai-safety-check", name: "Prompt injection and data leak defense" }
+  - { id: SAAS-024, dept: DEPT-03, state: unfinished, enforced: part, by: "db: rls_chat_support_3", name: "Search with sources cited" }
+  - { id: SAAS-025, dept: DEPT-03, state: unfinished, enforced: read, name: "Every member action available to the AI" }
+  - { id: SAAS-026, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: chat-limit", name: "AI quotas and daily spend stop" }
+  - { id: SAAS-027, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: extract, coggins-scan", name: "PDFs read correctly" }
+  - { id: SAAS-028, dept: DEPT-03, state: unfinished, enforced: owner, name: "Barn voice logging on a real phone" }
+  - { id: SAAS-029, dept: DEPT-03, state: unfinished, enforced: part, by: "e2e: private-test", name: "Private chat and scrubbing before training" }
+  - { id: SAAS-030, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: ai-failover", name: "AI account health and failover" }
+  - { id: SAAS-031, dept: DEPT-04, state: unfinished, enforced: read, name: "November data sets loaded" }
+  - { id: SAAS-032, dept: DEPT-04, state: unfinished, enforced: part, by: "unit: lane2-statbook", name: "No double-counted winnings" }
+  - { id: SAAS-033, dept: DEPT-04, state: unfinished, enforced: part, by: "unit: name-variants, horse-names", name: "Horse and rider matching, no false merges" }
+  - { id: SAAS-034, dept: DEPT-04, state: unfinished, enforced: part, by: "unit: timing-import", name: "Horse data cleaning rules" }
+  - { id: SAAS-035, dept: DEPT-04, state: unfinished, enforced: read, name: "Results database changes tracked" }
+  - { id: SAAS-036, dept: DEPT-04, state: unfinished, enforced: part, by: "unit: analytics-events", name: "Sign-up to retention tracking" }
+  - { id: SAAS-037, dept: DEPT-04, state: unfinished, enforced: part, by: "db: rls_research_memory_1", name: "Every shown fact has a source and date" }
+  - { id: SAAS-038, dept: DEPT-04, state: unfinished, enforced: read, name: "Data loaders with limits and stop switches" }
+  - { id: SAAS-039, dept: DEPT-04, state: unfinished, enforced: read, name: "Daily and weekly founder report" }
+  - { id: SAAS-040, dept: DEPT-04, state: unfinished, enforced: read, name: "Results database backup and restore" }
+  - { id: SAAS-041, dept: DEPT-05, state: unfinished, enforced: read, name: "Stripe for subscriptions only" }
+  - { id: SAAS-042, dept: DEPT-05, state: unfinished, enforced: part, by: "db: rls_lane4_cascade", name: "Double-entry ledger, daily match" }
+  - { id: SAAS-043, dept: DEPT-05, state: unfinished, enforced: part, by: "unit: lane4-commerce", name: "No double payouts" }
+  - { id: SAAS-044, dept: DEPT-05, state: unfinished, enforced: part, by: "db: rls_billing_admin_1", name: "Signed payment messages, no repeats" }
+  - { id: SAAS-045, dept: DEPT-05, state: unfinished, enforced: part, by: "db: rls_billing_admin_3", name: "Payout holds, limits and freeze" }
+  - { id: SAAS-046, dept: DEPT-05, state: unfinished, enforced: part, by: "db: rls_billing_admin_2", name: "Refunds and disputes reverse the ledger" }
+  - { id: SAAS-047, dept: DEPT-05, state: unfinished, enforced: read, name: "Failed payout recovery" }
+  - { id: SAAS-048, dept: DEPT-05, state: unfinished, enforced: part, by: "db: rls_billing_admin_2", name: "Failed renewal grace period" }
+  - { id: SAAS-049, dept: DEPT-05, state: unfinished, enforced: read, name: "Seller paid only after delivery" }
+  - { id: SAAS-050, dept: DEPT-05, state: unfinished, enforced: part, by: "unit: money-plus", name: "Exact cents in all money math" }
+  - { id: SAAS-051, dept: DEPT-06, state: unfinished, enforced: read, name: "One verified W-9 across payers" }
+  - { id: SAAS-052, dept: DEPT-06, state: unfinished, enforced: part, by: "unit: lane2-showoffice", name: "1099 creation and tax ID match" }
+  - { id: SAAS-053, dept: DEPT-06, state: unfinished, enforced: owner, name: "CPA ruling on 1099 timing" }
+  - { id: SAAS-054, dept: DEPT-06, state: unfinished, enforced: read, name: "Automatic tax deductions summary" }
+  - { id: SAAS-055, dept: DEPT-06, state: unfinished, enforced: read, name: "Marketplace sales tax" }
+  - { id: SAAS-056, dept: DEPT-06, state: unfinished, enforced: read, name: "Under-13 payouts go to the parent" }
+  - { id: SAAS-057, dept: DEPT-06, state: unfinished, enforced: owner, name: "Company books kept separate" }
+  - { id: SAAS-058, dept: DEPT-06, state: unfinished, enforced: read, name: "Profit per member" }
+  - { id: SAAS-059, dept: DEPT-06, state: unfinished, enforced: owner, name: "Cash reserve policy" }
+  - { id: SAAS-060, dept: DEPT-06, state: unfinished, enforced: read, name: "7-year financial log" }
+  - { id: SAAS-061, dept: DEPT-07, state: unfinished, enforced: part, by: "row security tests", name: "Row security on private tables" }
+  - { id: SAAS-062, dept: DEPT-07, state: unfinished, enforced: read, name: "Shared Yalls identity" }
+  - { id: SAAS-063, dept: DEPT-07, state: unfinished, enforced: owner, name: "Real text code sign-in live" }
+  - { id: SAAS-064, dept: DEPT-07, state: unfinished, enforced: part, by: "db: rls_registry_claims", name: "No claim takeovers" }
+  - { id: SAAS-065, dept: DEPT-07, state: unfinished, enforced: owner, name: "2-step sign-in on every owner account" }
+  - { id: SAAS-066, dept: DEPT-07, state: unfinished, enforced: owner, name: "Outside security test" }
+  - { id: SAAS-067, dept: DEPT-07, state: unfinished, enforced: full, by: "gitleaks", name: "No secrets in code" }
+  - { id: SAAS-068, dept: DEPT-07, state: unfinished, enforced: part, by: "db: rls_minor_messages", name: "Child safety locks" }
+  - { id: SAAS-069, dept: DEPT-07, state: unfinished, enforced: part, by: "db: rls_keep_closed_accounts", name: "Account closing and data export" }
+  - { id: SAAS-070, dept: DEPT-07, state: unfinished, enforced: read, name: "Breach and key-change runbook" }
+  - { id: SAAS-071, dept: DEPT-08, state: unfinished, enforced: owner, name: "Text messaging registration and review" }
+  - { id: SAAS-072, dept: DEPT-08, state: unfinished, enforced: owner, name: "Legal sign-off on contact export" }
+  - { id: SAAS-073, dept: DEPT-08, state: unfinished, enforced: owner, name: "Legal sign-off on under-13 AI training" }
+  - { id: SAAS-074, dept: DEPT-08, state: unfinished, enforced: owner, name: "Affiliate terms review" }
+  - { id: SAAS-075, dept: DEPT-08, state: unfinished, enforced: owner, name: "Legal company name on terms" }
+  - { id: SAAS-076, dept: DEPT-08, state: unfinished, enforced: owner, name: "Horse auction licensing" }
+  - { id: SAAS-077, dept: DEPT-08, state: unfinished, enforced: owner, name: "Content ownership and takedown agent" }
+  - { id: SAAS-078, dept: DEPT-08, state: unfinished, enforced: owner, name: "Money transmitter memo" }
+  - { id: SAAS-079, dept: DEPT-08, state: unfinished, enforced: part, by: "unit: laminitis", name: "Vet and liability wording" }
+  - { id: SAAS-080, dept: DEPT-08, state: unfinished, enforced: owner, name: "Trademark filings" }
+  - { id: SAAS-081, dept: DEPT-09, state: unfinished, enforced: owner, name: "Uptime monitoring" }
+  - { id: SAAS-082, dept: DEPT-09, state: unfinished, enforced: owner, name: "Error alerts to Slack" }
+  - { id: SAAS-083, dept: DEPT-09, state: unfinished, enforced: owner, name: "Offsite backups and recovery" }
+  - { id: SAAS-084, dept: DEPT-09, state: unfinished, enforced: read, name: "Fast GitHub checks" }
+  - { id: SAAS-085, dept: DEPT-09, state: unfinished, enforced: read, name: "Show-day load test" }
+  - { id: SAAS-086, dept: DEPT-09, state: unfinished, enforced: owner, name: "Spending alerts" }
+  - { id: SAAS-087, dept: DEPT-09, state: unfinished, enforced: owner, name: "Cloudflare protection" }
+  - { id: SAAS-088, dept: DEPT-09, state: unfinished, enforced: part, by: "db-apply dry run", name: "One-click rollback" }
+  - { id: SAAS-089, dept: DEPT-09, state: unfinished, enforced: read, name: "Alerts when a scheduled job stops" }
+  - { id: SAAS-090, dept: DEPT-09, state: unfinished, enforced: read, name: "Settings match across environments" }
+  - { id: SAAS-091, dept: DEPT-10, state: unfinished, enforced: full, by: "phone and laptop click-through", name: "Phone and laptop tests on every pull request" }
+  - { id: SAAS-092, dept: DEPT-10, state: unfinished, enforced: part, by: "row security tests", name: "Every database change tested apply, undo, apply" }
+  - { id: SAAS-093, dept: DEPT-10, state: unfinished, enforced: full, by: "unit, contract and mock-schema tests", name: "Unit and contract tests" }
+  - { id: SAAS-094, dept: DEPT-10, state: unfinished, enforced: part, by: "row security tests", name: "Negative tests for bad input" }
+  - { id: SAAS-095, dept: DEPT-10, state: unfinished, enforced: part, by: "unit: switches", name: "Switches turn features off cleanly" }
+  - { id: SAAS-096, dept: DEPT-10, state: unfinished, enforced: read, name: "No overlapping text or broken images" }
+  - { id: SAAS-097, dept: DEPT-10, state: unfinished, enforced: read, name: "No sample data shown to members" }
+  - { id: SAAS-098, dept: DEPT-10, state: unfinished, enforced: owner, name: "Works on Safari and Android" }
+  - { id: SAAS-099, dept: DEPT-10, state: unfinished, enforced: read, name: "No duplicate pages" }
+  - { id: SAAS-100, dept: DEPT-10, state: unfinished, enforced: read, name: "Live site test after every release" }
+  - { id: SAAS-101, dept: DEPT-11, state: unfinished, enforced: part, by: "process proof: roadmap order", name: "One ordered roadmap" }
+  - { id: SAAS-102, dept: DEPT-11, state: unfinished, enforced: read, name: "Consistent look across apps" }
+  - { id: SAAS-103, dept: DEPT-11, state: unfinished, enforced: owner, name: "First win in under 60 seconds" }
+  - { id: SAAS-104, dept: DEPT-11, state: unfinished, enforced: part, by: "unit: plans", name: "Clear pricing, no surprise paywalls" }
+  - { id: SAAS-105, dept: DEPT-11, state: unfinished, enforced: part, by: "e2e: wave4-market", name: "Listing to sale to review" }
+  - { id: SAAS-106, dept: DEPT-11, state: unfinished, enforced: read, name: "Competitor gaps tracked" }
+  - { id: SAAS-107, dept: DEPT-11, state: unfinished, enforced: read, name: "Feedback items closed" }
+  - { id: SAAS-108, dept: DEPT-11, state: unfinished, enforced: read, name: "Every screen has a plan row" }
+  - { id: SAAS-109, dept: DEPT-11, state: unfinished, enforced: read, name: "Ready for other Yalls brands" }
+  - { id: SAAS-110, dept: DEPT-11, state: unfinished, enforced: owner, name: "Kinnon's full phone walkthrough" }
+  - { id: SAAS-111, dept: DEPT-12, state: unfinished, enforced: part, by: "db: rls_profiles_social_2", name: "Invite tracking" }
+  - { id: SAAS-112, dept: DEPT-12, state: unfinished, enforced: part, by: "e2e: phone-signup", name: "One-tap text invite" }
+  - { id: SAAS-113, dept: DEPT-12, state: unfinished, enforced: part, by: "unit: canonical-slugs", name: "Public pages search engines can read" }
+  - { id: SAAS-114, dept: DEPT-12, state: unfinished, enforced: part, by: "unit: bidirectional-graph-compliance", name: "Opt-in alerts by text, push and email" }
+  - { id: SAAS-115, dept: DEPT-12, state: unfinished, enforced: read, name: "New members never see an empty feed" }
+  - { id: SAAS-116, dept: DEPT-12, state: unfinished, enforced: part, by: "unit: lane4-commerce", name: "Referral cheating blocked" }
+  - { id: SAAS-117, dept: DEPT-12, state: unfinished, enforced: part, by: "db: rls_profiles_social_3", name: "Followers become contacts with consent" }
+  - { id: SAAS-118, dept: DEPT-12, state: unfinished, enforced: read, name: "Day 1, 7 and 30 retention" }
+  - { id: SAAS-119, dept: DEPT-12, state: unfinished, enforced: read, name: "HorseGPT and Yalls wording" }
+  - { id: SAAS-120, dept: DEPT-12, state: unfinished, enforced: owner, name: "App store listing ready" }
+  - { id: SAAS-121, dept: DEPT-13, state: unfinished, enforced: part, by: "unit: lane4-commerce", name: "Commission split exact to the penny" }
+  - { id: SAAS-122, dept: DEPT-13, state: unfinished, enforced: part, by: "unit: lane4-commerce", name: "W-9 lock before earning payouts" }
+  - { id: SAAS-123, dept: DEPT-13, state: unfinished, enforced: part, by: "e2e: wave3-producer", name: "Free producer tools" }
+  - { id: SAAS-124, dept: DEPT-13, state: unfinished, enforced: part, by: "db: rls_rulebook", name: "Association rulebooks verified" }
+  - { id: SAAS-125, dept: DEPT-13, state: unfinished, enforced: part, by: "e2e: wave4-stallions", name: "Horses tied to incentives" }
+  - { id: SAAS-126, dept: DEPT-13, state: unfinished, enforced: part, by: "db: rls_business_directory", name: "Verified service directory" }
+  - { id: SAAS-127, dept: DEPT-13, state: unfinished, enforced: read, name: "Listing moderation" }
+  - { id: SAAS-128, dept: DEPT-13, state: unfinished, enforced: part, by: "unit: lane5-proactive-open-ag", name: "Partner API" }
+  - { id: SAAS-129, dept: DEPT-13, state: unfinished, enforced: owner, name: "Sponsor and video revenue rules" }
+  - { id: SAAS-130, dept: DEPT-13, state: unfinished, enforced: owner, name: "Pay subscription from commissions" }
+  - { id: SAAS-131, dept: DEPT-14, state: unfinished, enforced: part, by: "db: rls_wave5_social", name: "Report, block and mute" }
+  - { id: SAAS-132, dept: DEPT-14, state: unfinished, enforced: part, by: "db: rls_minor_messages", name: "Adult to minor message block" }
+  - { id: SAAS-133, dept: DEPT-14, state: unfinished, enforced: part, by: "db: rls_screen_gaps_1", name: "Moderation desk" }
+  - { id: SAAS-134, dept: DEPT-14, state: unfinished, enforced: part, by: "db: rls_research_memory_2", name: "Ownership and result disputes" }
+  - { id: SAAS-135, dept: DEPT-14, state: unfinished, enforced: part, by: "db: rls_chat_support_3", name: "Support tickets" }
+  - { id: SAAS-136, dept: DEPT-14, state: unfinished, enforced: part, by: "unit: social-core", name: "Scam and impersonation detection" }
+  - { id: SAAS-137, dept: DEPT-14, state: unfinished, enforced: read, name: "Help guides" }
+  - { id: SAAS-138, dept: DEPT-14, state: unfinished, enforced: read, name: "Public status page" }
+  - { id: SAAS-139, dept: DEPT-14, state: unfinished, enforced: part, by: "db: rls_billing_admin_2", name: "Cancel and pause" }
+  - { id: SAAS-140, dept: DEPT-14, state: unfinished, enforced: owner, name: "Law enforcement requests" }
+  - { id: SAAS-141, dept: DEPT-15, state: unfinished, enforced: read, name: "One tracker" }
+  - { id: SAAS-142, dept: DEPT-15, state: unfinished, enforced: read, name: "Drive kept clean" }
+  - { id: SAAS-143, dept: DEPT-15, state: unfinished, enforced: read, name: "Decision log kept current" }
+  - { id: SAAS-144, dept: DEPT-15, state: unfinished, enforced: read, name: "Subscriptions and trials tracked" }
+  - { id: SAAS-145, dept: DEPT-15, state: unfinished, enforced: part, by: "db: rls_screen_gaps_2", name: "Ownership history and names" }
+  - { id: SAAS-146, dept: DEPT-15, state: unfinished, enforced: part, by: "e2e: vetvault, coggins-scan", name: "Private vet records" }
+  - { id: SAAS-147, dept: DEPT-15, state: unfinished, enforced: part, by: "e2e: wave4-breeding", name: "Breeding and stallions" }
+  - { id: SAAS-148, dept: DEPT-15, state: unfinished, enforced: part, by: "unit: barrel-gates", name: "Payout splits and gate check-in" }
+  - { id: SAAS-149, dept: DEPT-15, state: unfinished, enforced: read, name: "Ranch tools" }
+  - { id: SAAS-150, dept: DEPT-15, state: unfinished, enforced: read, name: "Path from HorseGPT to Yalls" }
+  - { id: SAAS-151, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: ai-safety-guards", name: "Uploads can't redirect the AI" }
+  - { id: SAAS-152, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: ai-safety-guards", name: "AI tools limited to what they need" }
+  - { id: SAAS-153, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: agent-policy", name: "AI never exceeds the member's access" }
+  - { id: SAAS-154, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: ai-safety-guards", name: "Members' AI memory kept apart" }
+  - { id: SAAS-155, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: ai-safety-guards", name: "Private data scrubbed both ways" }
+  - { id: SAAS-156, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: ai-safety-guards", name: "AI decisions logged" }
+  - { id: SAAS-157, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: ai-safety-guards", name: "Vet and legal advice limits" }
+  - { id: SAAS-158, dept: DEPT-03, state: unfinished, enforced: part, by: "db: rls_chat_support_1", name: "Prompt versions and rollback" }
+  - { id: SAAS-159, dept: DEPT-05, state: unfinished, enforced: read, name: "Payment steps can't be skipped" }
+  - { id: SAAS-160, dept: DEPT-05, state: unfinished, enforced: read, name: "Timeouts never charge twice" }
+  - { id: SAAS-161, dept: DEPT-05, state: unfinished, enforced: read, name: "Who holds which money record" }
+  - { id: SAAS-162, dept: DEPT-05, state: unfinished, enforced: part, by: "unit: lane4-commerce", name: "Money problems fixed without code" }
+  - { id: SAAS-163, dept: DEPT-05, state: unfinished, enforced: owner, name: "Sponsor bank papers" }
+  - { id: SAAS-164, dept: DEPT-05, state: unfinished, enforced: owner, name: "Stripe settings confirmed live" }
+  - { id: SAAS-165, dept: DEPT-09, state: unfinished, enforced: read, name: "Speed, traffic, errors and load measured" }
+  - { id: SAAS-166, dept: DEPT-09, state: unfinished, enforced: read, name: "Uptime targets and alerts" }
+  - { id: SAAS-167, dept: DEPT-09, state: unfinished, enforced: part, by: "unit: ai-failover", name: "Outside services fail safely" }
+  - { id: SAAS-168, dept: DEPT-09, state: unfinished, enforced: read, name: "Failure drill" }
+  - { id: SAAS-169, dept: DEPT-09, state: unfinished, enforced: read, name: "Traceable logs with no private data" }
+  - { id: SAAS-170, dept: DEPT-09, state: unfinished, enforced: owner, name: "Recovery time proven" }
+  - { id: SAAS-171, dept: DEPT-07, state: unfinished, enforced: read, name: "Pinned build tools and vulnerability alerts" }
+  - { id: SAAS-172, dept: DEPT-07, state: unfinished, enforced: read, name: "No real member data in test systems" }
+  - { id: SAAS-173, dept: DEPT-07, state: unfinished, enforced: part, by: "db: rls_billing_admin_3", name: "Access reviews and view-as log" }
+  - { id: SAAS-174, dept: DEPT-08, state: unfinished, enforced: owner, name: "Colorado AI law review" }
+  - { id: SAAS-175, dept: DEPT-08, state: unfinished, enforced: owner, name: "Published list of data vendors" }
+  - { id: SAAS-176, dept: DEPT-16, state: unfinished, enforced: read, name: "Sensor alerts survive lost signal" }
+  - { id: SAAS-177, dept: DEPT-16, state: unfinished, enforced: read, name: "Stolen device shut off" }
+  - { id: SAAS-178, dept: DEPT-16, state: unfinished, enforced: read, name: "Low battery and dead sensor alerts" }
+  - { id: SAAS-179, dept: DEPT-16, state: unfinished, enforced: read, name: "Two people editing offline" }
+  - { id: SAAS-180, dept: DEPT-16, state: unfinished, enforced: read, name: "Video uploads resume" }
+  - { id: SAAS-181, dept: DEPT-17, state: unfinished, enforced: part, by: "db: rls_oauth", name: "Partner apps kept in their lane" }
+  - { id: SAAS-182, dept: DEPT-17, state: unfinished, enforced: read, name: "Partner app stop switch" }
+  - { id: SAAS-183, dept: DEPT-17, state: unfinished, enforced: owner, name: "Apple review checklist" }
+  - { id: SAAS-184, dept: DEPT-17, state: unfinished, enforced: read, name: "Partner API speed limits" }
+  - { id: SAAS-185, dept: DEPT-17, state: unfinished, enforced: part, by: "unit: chat-limit", name: "AI spend caps per member" }
+  - { id: SAAS-186, dept: DEPT-18, state: unfinished, enforced: read, name: "Horse sale escrow" }
+  - { id: SAAS-187, dept: DEPT-18, state: unfinished, enforced: read, name: "Dispute evidence pack" }
+  - { id: SAAS-188, dept: DEPT-18, state: unfinished, enforced: read, name: "Seller verification over $2,500" }
+  - { id: SAAS-189, dept: DEPT-18, state: unfinished, enforced: read, name: "No double draw positions" }
+  - { id: SAAS-190, dept: DEPT-18, state: unfinished, enforced: read, name: "Text delivery alerts" }
+  - { id: SAAS-191, dept: DEPT-19, state: unfinished, enforced: read, name: "Source label on every record" }
+  - { id: SAAS-192, dept: DEPT-19, state: unfinished, enforced: read, name: "Shut off one data source" }
+  - { id: SAAS-193, dept: DEPT-19, state: unfinished, enforced: read, name: "One horse across associations" }
+  - { id: SAAS-194, dept: DEPT-19, state: unfinished, enforced: read, name: "AI training opt-out proven" }
+  - { id: SAAS-195, dept: DEPT-19, state: unfinished, enforced: part, by: "row security tests", name: "One barn can't see another" }
+  - { id: SAAS-196, dept: DEPT-20, state: unfinished, enforced: read, name: "Failed searches become fixes" }
+  - { id: SAAS-197, dept: DEPT-20, state: unfinished, enforced: read, name: "Error spikes become tasks" }
+  - { id: SAAS-198, dept: DEPT-20, state: unfinished, enforced: read, name: "Live screens catch up after a drop" }
+  - { id: SAAS-199, dept: DEPT-20, state: unfinished, enforced: read, name: "Light checks on GitHub's computers" }
+  - { id: SAAS-200, dept: DEPT-20, state: unfinished, enforced: read, name: "Weekly red team loop" }
+  - { id: SAAS-201, dept: DEPT-03, state: unfinished, enforced: part, by: "unit: ai-failover", name: "Backup AI key and model" }
+  - { id: SAAS-202, dept: DEPT-02, state: unfinished, enforced: read, name: "Camera allowed, clean phone top bar" }
+  - { id: SAAS-203, dept: DEPT-01, state: unfinished, enforced: part, by: "unit: admin-host", name: "One admin site" }
+  - { id: SAAS-204, dept: DEPT-12, state: unfinished, enforced: part, by: "unit: canonical-slugs", name: "Clean web addresses" }
+  - { id: SAAS-205, dept: DEPT-01, state: unfinished, enforced: part, by: "unit: bidirectional-graph-compliance", name: "Links walk both ways" }
+  - { id: SAAS-206, dept: DEPT-08, state: unfinished, enforced: part, by: "unit: bidirectional-graph-compliance", name: "Minor and quiet-hour rules" }
+  - { id: SAAS-207, dept: DEPT-11, state: unfinished, enforced: read, name: "Native look, no AI slop" }
+  - { id: SAAS-208, dept: DEPT-11, state: unfinished, enforced: read, name: "Rich feed posts" }
+  - { id: SAAS-209, dept: DEPT-14, state: unfinished, enforced: read, name: "Horse ownership proof on listings" }
+  - { id: SAAS-210, dept: DEPT-05, state: unfinished, enforced: read, name: "Buyer-approved release of money" }
+  - { id: SAAS-211, dept: DEPT-13, state: unfinished, enforced: read, name: "Live auction protections" }
+  - { id: SAAS-212, dept: DEPT-08, state: unfinished, enforced: read, name: "Apple payment rules" }
+  - { id: SAAS-213, dept: DEPT-07, state: unfinished, enforced: read, name: "Face ID and push" }
+  - { id: SAAS-214, dept: DEPT-02, state: unfinished, enforced: read, name: "Offline double-dose warning" }
+  - { id: SAAS-215, dept: DEPT-12, state: unfinished, enforced: read, name: "Sitemap and search data" }
+  - { id: SAAS-216, dept: DEPT-03, state: unfinished, enforced: read, name: "Typo-proof search and plan picker" }
   # The 19 steps, joined with the handover rules (HO), pre-checks (PF), playbook steps and GitHub workflows they repeat.
   # enforced: after = owed after the merge, so it is listed as still to do and never blocks the pull request.
-  - { id: STEP-01, dept: STEPS, was: partial, enforced: read, also: "HO-2", name: "Newest words from Kinnon, corrections, decisions and handoffs read" }
-  - { id: STEP-02, dept: STEPS, was: partial, enforced: read, also: "HO-2", name: "Live code, site, database and open pull requests checked first" }
-  - { id: STEP-03, dept: STEPS, was: partial, enforced: read, name: "The ask and what done looks like said back in plain words" }
-  - { id: STEP-04, dept: STEPS, was: partial, enforced: read, also: "HO-3, HO-6", name: "Nobody else holds this work and nothing settled is reopened" }
-  - { id: STEP-05, dept: STEPS, was: partial, enforced: read, name: "Best companies compared and every department considered" }
-  - { id: STEP-06, dept: STEPS, was: partial, enforced: read, also: "HO-2", name: "Kinnon told what is live, half done and next, and said go" }
-  - { id: STEP-07, dept: STEPS, was: partial, enforced: part, by: "gate stale-overwrite", also: "HO-4, PF-10", name: "Started from today's main, no old copies pasted back" }
-  - { id: STEP-08, dept: STEPS, was: partial, enforced: read, also: "HO-1", name: "Saved in small steps with a handoffs row each" }
-  - { id: STEP-09, dept: STEPS, was: partial, enforced: part, by: "gate bare-numbers, weakening-scan", also: "PF-4", name: "Nothing hard-coded, no check weakened" }
-  - { id: STEP-10, dept: STEPS, was: partial, enforced: read, name: "Stopped and told Kinnon if the same check failed twice" }
-  - { id: STEP-11, dept: STEPS, was: partial, enforced: part, by: "gate", also: "PF-1, PF-2, PF-3, PF-5, PF-6, PF-7, PF-8, PF-9", name: "Every pre-check run and its real output kept" }
-  - { id: STEP-12, dept: STEPS, was: partial, enforced: read, also: "MA-8", name: "Every changed screen looked at on a phone and a laptop" }
-  - { id: STEP-13, dept: STEPS, was: partial, enforced: read, also: "MA-12, NP-4", name: "Reviewed by someone who did not build it" }
-  - { id: STEP-14, dept: STEPS, was: partial, enforced: part, by: "process proof", also: "web-ci, gate, process-proof, uuid-graph-guard, three-way-match, secrets-scan", name: "All 6 GitHub workflows green on the exact commit" }
-  - { id: STEP-15, dept: STEPS, was: partial, enforced: read, also: "NP-5", name: "Kinnon shown the change, the undo and the gaps, and said yes to this item" }
-  - { id: STEP-16, dept: STEPS, was: partial, enforced: after, by: "db-apply", also: "DB-5", name: "Backed up first, database changed through the pipeline only" }
-  - { id: STEP-17, dept: STEPS, was: partial, enforced: after, by: "three-way match", also: "DB-6", name: "Code, site and database match" }
-  - { id: STEP-18, dept: STEPS, was: partial, enforced: after, also: "HO-5", name: "Used on horsegpt.com like a real person before calling it working" }
-  - { id: STEP-19, dept: STEPS, was: partial, enforced: after, also: "HO-1, HO-5", name: "Tracker and handoffs updated, Kinnon told what works and what doesn't" }
+  - { id: STEP-01, dept: STEPS, enforced: read, also: "HO-2", name: "Newest words from Kinnon, corrections, decisions and handoffs read" }
+  - { id: STEP-02, dept: STEPS, enforced: read, also: "HO-2", name: "Live code, site, database and open pull requests checked first" }
+  - { id: STEP-03, dept: STEPS, enforced: read, name: "The ask and what done looks like said back in plain words" }
+  - { id: STEP-04, dept: STEPS, enforced: read, also: "HO-3, HO-6", name: "Nobody else holds this work and nothing settled is reopened" }
+  - { id: STEP-05, dept: STEPS, enforced: read, name: "Best companies compared and every department considered" }
+  - { id: STEP-06, dept: STEPS, enforced: read, also: "HO-2", name: "Kinnon told what is live, half done and next, and said go" }
+  - { id: STEP-07, dept: STEPS, enforced: part, by: "gate stale-overwrite", also: "HO-4, PF-10", name: "Started from today's main, no old copies pasted back" }
+  - { id: STEP-08, dept: STEPS, enforced: read, also: "HO-1", name: "Saved in small steps with a handoffs row each" }
+  - { id: STEP-09, dept: STEPS, enforced: part, by: "gate bare-numbers, weakening-scan", also: "PF-4", name: "Nothing hard-coded, no check weakened" }
+  - { id: STEP-10, dept: STEPS, enforced: read, name: "Stopped and told Kinnon if the same check failed twice" }
+  - { id: STEP-11, dept: STEPS, enforced: part, by: "gate", also: "PF-1, PF-2, PF-3, PF-5, PF-6, PF-7, PF-8, PF-9", name: "Every pre-check run and its real output kept" }
+  - { id: STEP-12, dept: STEPS, enforced: read, also: "MA-8", name: "Every changed screen looked at on a phone and a laptop" }
+  - { id: STEP-13, dept: STEPS, enforced: read, also: "MA-12, NP-4", name: "Reviewed by someone who did not build it" }
+  - { id: STEP-14, dept: STEPS, enforced: part, by: "every workflow", also: "web-ci, gate, process-proof, uuid-graph-guard, three-way-match, secrets-scan", name: "All 6 GitHub workflows green on the exact commit" }
+  - { id: STEP-15, dept: STEPS, enforced: read, also: "NP-5", name: "Kinnon shown the change, the undo and the gaps, and said yes to this item" }
+  - { id: STEP-16, dept: STEPS, enforced: after, by: "db-apply", also: "DB-5", name: "Backed up first, database changed through the pipeline only" }
+  - { id: STEP-17, dept: STEPS, enforced: after, by: "three-way match", also: "DB-6", name: "Code, site and database match" }
+  - { id: STEP-18, dept: STEPS, enforced: after, also: "HO-5", name: "Used on horsegpt.com like a real person before calling it working" }
+  - { id: STEP-19, dept: STEPS, enforced: after, also: "HO-1, HO-5", name: "Tracker and handoffs updated, Kinnon told what works and what doesn't" }
