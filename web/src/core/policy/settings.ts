@@ -100,5 +100,6 @@ export const SETTINGS = {
   stale_guard_days: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 90 },
   stale_guard_min_lines: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 200 },
   stale_guard_share_percent: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
+  search_spelling_closeness: { table: S, kind: "integer", owner: "app-shell", min: 30, max: 90 },
   graph_claim_invite_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
 } as const satisfies Record<string, PolicySpec>;

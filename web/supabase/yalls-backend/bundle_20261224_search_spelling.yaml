@@ -1,0 +1,11 @@
+# Bundle: close spellings for a horse or person search that found nothing (yalls-backend), Dec 24, 2026.
+# Only on the owner's yes by name. The app works without it: a search that finds nothing says so, as today.
+project: yalls-backend
+files:
+  - file: 20261224_search_spelling.sql
+    does: adds two functions that read the horse and person name index already there. Changes no saved record and no existing function
+undo: [UNDO_20261224_search_spelling.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/spelling_test.py

@@ -2,6 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { matchesForYou, markAlertSeen, myAlerts, searchListings } from "@/lib/data/market";
+import { memberSpelling } from "@/lib/data/spelling";
+import { withSpelling } from "@/lib/spelling-core";
+import { SpellingNote } from "@/components/entities/spelling-note";
 import { activeFilterCount, describeFilters, filtersToQuery, isUuid, KIND_LABEL, marketHref, NO_PAYMENT_NOTE, PAGE_SIZE, parseFilters, TABS, tabOf } from "@/lib/market/core";
 import { ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { CardGrid, Failed, ListingCard, MarketNav, NotOn } from "@/components/market/bits";
@@ -29,7 +32,10 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
   const alertId = typeof sp.alert === "string" && isUuid(sp.alert) ? sp.alert : null;
   if (alertId) await markAlertSeen(alertId);
   const plain = activeFilterCount(f) === 0 && !f.kind && f.page === 1;
-  const [r, alerts] = await Promise.all([searchListings(f), plain ? myAlerts() : Promise.resolve(null)]);
+  const [{ found: r, spelling }, alerts] = await Promise.all([
+    withSpelling(f.q ?? "", (q) => searchListings({ ...f, q }), (x) => f.page === 1 && x.state === "ok" && !x.rows.length, (q) => memberSpelling(q, ["listing"])),
+    plain ? myAlerts() : Promise.resolve(null),
+  ]);
   // Stallion service: also list stallions members stand at stud (their stallion pages) and breeding stations from the business directory.
   const ssOn = f.kind === "stallion_service";
   const ship = ssOn && typeof sp.ship === "string" && ["fresh_cooled", "frozen", "live_cover", "ai_on_farm"].includes(sp.ship) ? sp.ship : "";
@@ -126,6 +132,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
               </EmptyState>
             ) : (
               <>
+                <SpellingNote typed={f.q ?? ""} spelling={spelling} />
                 {standingRows.length > 0 && <StandingStallions rows={standingRows} />}
                 {stations.length > 0 && <BreedingStations rows={stations} />}
                 {r.rows.length > 0 && ssOn && extras > 0 && <h2 className="text-[19px]">Ads from members</h2>}
@@ -138,9 +145,9 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
                 </>)}
                 {(f.page > 1 || to < total) && (
                   <nav aria-label="More ads" className="flex items-center justify-between gap-2 pt-2">
-                    {f.page > 1 ? <ButtonLink href={marketHref(f, { page: f.page - 1 })} icon="chevronLeft">Previous page</ButtonLink> : <span />}
+                    {f.page > 1 ? <ButtonLink href={marketHref(f, { page: f.page - 1, q: spelling ?? f.q })} icon="chevronLeft">Previous page</ButtonLink> : <span />}
                     <span className="text-[15px] text-muted">Page {f.page} of {Math.max(1, Math.ceil(total / PAGE_SIZE))}</span>
-                    {to < total ? <ButtonLink href={marketHref(f, { page: f.page + 1 })} variant="secondary">Next page<Icon name="chevronRight" /></ButtonLink> : <span />}
+                    {to < total ? <ButtonLink href={marketHref(f, { page: f.page + 1, q: spelling ?? f.q })} variant="secondary">Next page<Icon name="chevronRight" /></ButtonLink> : <span />}
                   </nav>
                 )}
               </>

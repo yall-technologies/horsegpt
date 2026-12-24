@@ -1,0 +1,9 @@
+# Search that forgives typing mistakes (SAAS-216). Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_search_spelling
+branch: claude/fix-typo-search
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224188000_horsegpt_search_spelling.sql
+    does: Adds five functions that suggest a close spelling from names the member may already see, and the Admin setting for how close it must be. Changes no existing search and no saved record.
+    undo: undo/UNDO_20261224188000_horsegpt_search_spelling.sql
+undo_in_order: [20261224188000]

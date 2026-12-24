@@ -1,15 +1,14 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { supabaseServer } from "@core/supabase/server";
-import type { AppHorse } from "@features/uploads-documents/server";
-import { findAppHorses } from "@features/uploads-documents/server";
 import { horsePath } from "@features/uploads-documents/server";
-import { searchEntities, type EntityHit } from "@/lib/data/entities";
 import { entityHref } from "@/lib/entity-core";
-import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";
-import { searchEvents, type EventHit } from "@/lib/data/events";
+import { type FoundMember, type FoundPage } from "@/lib/data/profiles";
+import type { EventHit } from "@/lib/data/events";
 import { NAV } from "@features/app-shell";
 import { EmptyState, Icon, PageHeader } from "@core/ui";
+import { SpellingNote } from "@/components/entities/spelling-note";
+import { CLOSE_SPELLINGS } from "@/lib/spelling-core";
+import { searchAll } from "../services/search-all";
 
 // One search box for the whole app (the search button in the top bar on every screen).
 // Searches, as the signed-in member (row security decides what they see): screens in the menu, the member's own
@@ -51,18 +50,12 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?:
   const q = ((await searchParams).q ?? "").trim().slice(0, BARE_80);
   const ok = q.length >= 2;
   const lower = q.toLowerCase();
-  const [mine, records, people, events] = ok
-    ? await Promise.all([
-        supabaseServer().then((sb) => findAppHorses(sb, q, BARE_8)).catch((): AppHorse[] => []),
-        searchEntities(q, "all", BARE_8).catch(() => ({ rows: [] as EntityHit[] })),
-        findPeople(q).catch(() => null),
-        searchEvents({ q, limit: 8 }).catch(() => ({ rows: [] as EventHit[] })),
-      ])
-    : [[] as AppHorse[], { rows: [] as EntityHit[] }, null, { rows: [] as EventHit[] }];
-
   const screens: Hit[] = ok
     ? NAV.filter((n) => n.label.toLowerCase().includes(lower)).slice(0, BARE_8).map((n) => ({ href: n.href, name: n.label, sub: "Screen" }))
     : [];
+  const { found: { mine, records, people, events }, spelling } = await searchAll(q, screens.length === 0);
+  const words = spelling && spelling !== CLOSE_SPELLINGS ? spelling : q;
+
   const myHorses: Hit[] = mine.map((h) => ({ href: horsePath(h), name: h.name, sub: join(h.barn_name && `"${h.barn_name}"`, h.breed, h.sex, h.foal_year) }));
   const recordHits: Hit[] = (records.rows ?? []).map((e) => ({
     href: entityHref(e.kind, e.slug), name: e.name,
@@ -87,12 +80,13 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?:
       </form>
       {!ok && <p className="text-muted">Type at least 2 letters.</p>}
       {ok && total === 0 && <EmptyState title={`Nothing found for "${q}"`} body="Check the spelling, or try part of the name." />}
-      {ok && total > 0 && <p className="text-[15px] text-muted" role="status">{total} found for “{q}”</p>}
+      <SpellingNote typed={q} spelling={spelling} />
+      {ok && total > 0 && <p className="text-[15px] text-muted" role="status">{total} found for “{words}”</p>}
       <Group title="Screens" hits={screens} />
       <Group title="My horses" hits={myHorses} more={myHorses.length ? { href: "/horses", label: "All my horses" } : undefined} />
-      <Group title="Horses and people in HorseGPT records" hits={recordHits} more={recordHits.length ? { href: `/horse?q=${encodeURIComponent(q)}`, label: "More horses and people" } : undefined} />
-      <Group title="Members and pages" hits={peopleHits} more={peopleHits.length ? { href: `/people?q=${encodeURIComponent(q)}`, label: "More people" } : undefined} />
-      <Group title="Events" hits={eventHits} more={eventHits.length ? { href: `/events?q=${encodeURIComponent(q)}`, label: "More events" } : undefined} />
+      <Group title="Horses and people in HorseGPT records" hits={recordHits} more={recordHits.length ? { href: `/horse?q=${encodeURIComponent(words)}`, label: "More horses and people" } : undefined} />
+      <Group title="Members and pages" hits={peopleHits} more={peopleHits.length ? { href: `/people?q=${encodeURIComponent(words)}`, label: "More people" } : undefined} />
+      <Group title="Events" hits={eventHits} more={eventHits.length ? { href: `/events?q=${encodeURIComponent(words)}`, label: "More events" } : undefined} />
     </div>
   );
 }

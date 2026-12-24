@@ -2,6 +2,9 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { searchDirectory } from "@/lib/data/directory";
+import { memberSpelling } from "@/lib/data/spelling";
+import { withSpelling } from "@/lib/spelling-core";
+import { SpellingNote } from "@/components/entities/spelling-note";
 import { US_STATES, isState } from "@core/config/states";
 import { Button, ButtonLink, EmptyState, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
@@ -44,10 +47,11 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
   const lat = sp.lat && Math.abs(Number(sp.lat)) <= 90 ? Number(sp.lat) : null;
   const lng = sp.lng && Math.abs(Number(sp.lng)) <= 180 ? Number(sp.lng) : null;
   const near = lat !== null && lng !== null && Number.isFinite(lat) && Number.isFinite(lng);
-  const [r, biz] = await Promise.all([
-    type && !proKind ? Promise.resolve<Awaited<ReturnType<typeof searchDirectory>>>({ rows: [], state: "ok" }) : searchDirectory({ q, kind: proKind, state, city, lat: near ? lat : null, lng: near ? lng : null }),
-    directoryMatches({ q, type, discipline, state, city, lat: near ? lat : null, lng: near ? lng : null }),
+  const find = (words: string) => Promise.all([
+    type && !proKind ? Promise.resolve<Awaited<ReturnType<typeof searchDirectory>>>({ rows: [], state: "ok" }) : searchDirectory({ q: words, kind: proKind, state, city, lat: near ? lat : null, lng: near ? lng : null }),
+    directoryMatches({ q: words, type, discipline, state, city, lat: near ? lat : null, lng: near ? lng : null }),
   ]);
+  const { found: [r, biz], spelling } = await withSpelling(q, find, ([own, listed]) => own.state === "ok" && !own.rows.length && !listed.rows.length, (words) => memberSpelling(words, ["page"]));
   const bizMore = directoryHref({ q: q || city, state: state || null, type: type || null, discipline: discipline || null, group: "equine", open: true, lat: near ? lat : null, lng: near ? lng : null, mi: near ? 100 : null });
   const filtered = Boolean(q || kind || discipline || state || city);
   const self = `/directory?${new URLSearchParams(Object.entries({ q, kind, discipline, state, city }).filter(([, v]) => v) as [string, string][])}`;
@@ -56,6 +60,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     <div className="mx-auto grid max-w-[760px] gap-1">
       <PageHeader title="Find a pro" sub="Vets, farriers, trainers, boarding barns, haulers and feed stores on HorseGPT."
         action={<ButtonLink href="/directory/list" icon="plus" className="max-md:hidden">List my business</ButtonLink>} />
+      <SpellingNote typed={q} spelling={spelling} />
       <DirectoryChips q={q} />
       <form role="search" action="/directory" className="mb-4 grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
         <div className="field">

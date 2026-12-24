@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";
+import { findPeopleSpelled, type FoundMember, type FoundPage } from "@/lib/data/profiles";
+import { SpellingNote } from "@/components/entities/spelling-note";
 import { initials } from "@/lib/social-core";
 import { Avatar, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
@@ -28,7 +29,7 @@ const place = (a: string | null, b: string | null) => [a, b].filter(Boolean).joi
 
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? "").trim().slice(0, 80);
-  const res = q.length >= 2 ? await findPeople(q) : null;
+  const { found: res, spelling } = q.length >= 2 ? await findPeopleSpelled(q) : { found: null, spelling: null };
   const members: FoundMember[] = res?.members.state === "ok" ? res.members.rows.filter((m) => m.handle) : [];
   const pages: FoundPage[] = res?.pages.state === "ok" ? res.pages.rows : [];
   const failed = res && res.members.state === "error" && res.pages.state === "error";
@@ -52,6 +53,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
         <EmptyState icon="user" title={`No one found for "${q}"`} body="Try a first or last name, or part of a farm name." />
       ) : (
         <>
+          <SpellingNote typed={q} spelling={spelling} />
           {members.length > 0 && (
             <section aria-labelledby="h-members" className="mb-4">
               <h2 id="h-members" className="mb-2 text-[17px]">Members</h2>

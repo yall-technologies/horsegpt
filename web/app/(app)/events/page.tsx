@@ -2,6 +2,9 @@ import { fixedStatusTag } from "@/lib/event-status";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { findEvents, type EventHit as PastHit } from "@/lib/data/results-read";
+import { memberSpelling } from "@/lib/data/spelling";
+import { withSpelling } from "@/lib/spelling-core";
+import { SpellingNote } from "@/components/entities/spelling-note";
 import { myDrafts, myEntries, searchEvents, type EventHit, type MyEntry } from "@/lib/data/events";
 import { getTz } from "@core/config/tz";
 import { isYmd, todayIn } from "@/lib/care-dates";
@@ -108,20 +111,21 @@ async function Upcoming({ view, tz, today, o, filtered }: {
   view: "upcoming" | "map"; tz: string; today: string; filtered: boolean;
   o: { q: string; state: string; from: string; to: string | null; kind: string; lat: number | null; lng: number | null; radiusKm: number | null };
 }) {
-  const [found, entries, drafts] = await Promise.all([
-    searchEvents({ ...o, limit: 120 }), view === "upcoming" ? myEntries() : Promise.resolve({ rows: [] as MyEntry[], failed: false }),
+  const [{ found, spelling }, entries, drafts] = await Promise.all([
+    withSpelling(o.q, (q) => searchEvents({ ...o, q, limit: 120 }), (r) => !r.failed && !r.rows.length, (q) => memberSpelling(q, ["event"])), view === "upcoming" ? myEntries() : Promise.resolve({ rows: [] as MyEntry[], failed: false }),
     view === "upcoming" ? myDrafts() : Promise.resolve({ rows: [], failed: false }),
   ]);
   if (found.failed) return <ErrorState title="Events can't be read right now" body="Nothing is lost. Try again in a minute." />;
   const now = new Date();
   const rows = found.rows.map((e) => ({ ...e, status_tag: fixedStatusTag(e.status_tag, { startsOn: e.starts_on, endsOn: e.ends_on }, now) })).filter((e) => e.status !== "cancelled" || filtered);
-  if (view === "map") return <MapView rows={rows} near={o.lat != null} />;
+  if (view === "map") return <div className="grid gap-3"><SpellingNote typed={o.q} spelling={spelling} /><MapView rows={rows} near={o.lat != null} /></div>;
   const live = rows.filter((e) => e.status_tag === "live_now");
   const closing = rows.filter((e) => /^closes_in_/.test(e.status_tag)).sort((a, b) => (a.entries_close_at ?? "").localeCompare(b.entries_close_at ?? ""));
   const mine = entries.rows.filter((e) => e.starts_on >= today && e.status !== "cancelled");
   const enteredIds = new Set(mine.map((e) => e.event_id));
   return (
     <div className="grid gap-7">
+      <SpellingNote typed={o.q} spelling={spelling} />
       {closing.length > 0 && (
         <div role="status" className="flex gap-3 rounded-[16px] border border-gold-line bg-gold-soft px-4 py-3.5">
           <Icon name="bell" className="mt-1 shrink-0 text-gold-ink" />

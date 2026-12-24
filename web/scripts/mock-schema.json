@@ -16732,6 +16732,31 @@
     ]
    }
   ],
+  "member_search_near": [
+   {
+    "args": [
+     "p_q",
+     "p_limit"
+    ],
+    "required": [
+     "p_q"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "member_no",
+     "display_name",
+     "roles",
+     "city",
+     "residence_state",
+     "photo_path",
+     "public_handle",
+     "full_name",
+     "is_test"
+    ]
+   }
+  ],
   "member_suggestion_window": [
    {
     "args": [],
@@ -19968,6 +19993,39 @@
     ]
    }
   ],
+  "search_norm": [
+   {
+    "args": [
+     "t"
+    ],
+    "required": [
+     "t"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "search_spelling": [
+   {
+    "args": [
+     "p_q",
+     "p_kinds"
+    ],
+    "required": [
+     "p_q"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
+  "search_spelling_min": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "real"
+   }
+  ],
   "self_referral_blocked": [
    {
     "args": [
@@ -20830,6 +20888,22 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "spelling_fix": [
+   {
+    "args": [
+     "p_q",
+     "p_names",
+     "p_min"
+    ],
+    "required": [
+     "p_q",
+     "p_names",
+     "p_min"
+    ],
+    "returns": "value",
+    "type": "text[]"
    }
   ],
   "sponsors_allowed": [

@@ -21,7 +21,7 @@ export default async function HorseIndexPage({ searchParams }: { searchParams: P
   const line = stats.state === "ok" && stats.rows.length
     ? stats.rows.filter((s) => STAT_LABEL[s.kind] && s.total > 0).map((s) => `${count(s.total)} ${STAT_LABEL[s.kind]}`).join(" · ")
     : "";
-  const pageHref = (p: number) => `/horse?${new URLSearchParams({ q, ...(tab !== "all" ? { kind: tab } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`;
+  const pageHref = (p: number, words: string) => `/horse?${new URLSearchParams({ q: words, ...(tab !== "all" ? { kind: tab } : {}), ...(p > 1 ? { page: String(p) } : {}) })}`;
   const href = (key: string) => `/horse?${new URLSearchParams({ ...(q ? { q } : {}), ...(key !== "all" ? { kind: key } : {}) })}`.replace(/\?$/, "");
   return (
     <div className="mx-auto grid max-w-[1000px] gap-4">
