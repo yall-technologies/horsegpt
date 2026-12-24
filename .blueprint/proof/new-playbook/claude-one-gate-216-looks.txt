@@ -11,5 +11,5 @@ STEP-04: The audit thread holds this work, as its Handoffs row says. The earlier
 STEP-05: Not fully met. All 20 departments in the sheet are asked about. The Google production readiness review and GitHub's own required checks were used as models, but no written comparison was saved.
 STEP-06: Kinnon picked 'On, unbuilt ones stay marked open' on the decision card at 2026-12-24 00:12 UTC, before this pull request was opened. That yes covers turning the gate on, not this exact change.
 STEP-08: Partly met. Work was saved as 11 separate commits, but only three Handoffs rows were written for them, not one after each step.
-STEP-10: The gate and process proof stayed red on each commit for one known reason: this record was not written yet.
+STEP-10: The gate and process proof stayed red on each earlier commit for one known reason: this record was not written yet. Process proof went green once it was. The gate is still red because the inspection and Kinnon's yes are missing.
 STEP-13: A session that did not build it reviewed the code at 4729271, 332ff1f, 67f988c, badedfe5 and d915c8c0, then the change in 32cc9abe. The first three were not ready, the fourth found one more break, and it had no objection to 32cc9abe. It also read a draft of these answers and found untrue lines, which were rewritten; it has not reread them. That is a review, not a Verified verdict.
