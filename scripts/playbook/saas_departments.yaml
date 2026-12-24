@@ -485,3 +485,24 @@ checks:
   - { id: SAAS-214, dept: DEPT-02, was: gap, enforced: none, name: "Offline double-dose warning" }
   - { id: SAAS-215, dept: DEPT-12, was: gap, enforced: none, name: "Sitemap and search data" }
   - { id: SAAS-216, dept: DEPT-03, was: gap, enforced: none, name: "Typo-proof search and plan picker" }
+  # The 19 steps, joined with the handover rules (HO), pre-checks (PF), playbook steps and GitHub workflows they repeat.
+  # enforced: after = owed after the merge, so it is listed as still to do and never blocks the pull request.
+  - { id: STEP-01, dept: STEPS, was: partial, enforced: read, also: "HO-2", name: "Newest words from Kinnon, corrections, decisions and handoffs read" }
+  - { id: STEP-02, dept: STEPS, was: partial, enforced: read, also: "HO-2", name: "Live code, site, database and open pull requests checked first" }
+  - { id: STEP-03, dept: STEPS, was: partial, enforced: read, name: "The ask and what done looks like said back in plain words" }
+  - { id: STEP-04, dept: STEPS, was: partial, enforced: read, also: "HO-3, HO-6", name: "Nobody else holds this work and nothing settled is reopened" }
+  - { id: STEP-05, dept: STEPS, was: partial, enforced: read, name: "Best companies compared and every department considered" }
+  - { id: STEP-06, dept: STEPS, was: partial, enforced: read, also: "HO-2", name: "Kinnon told what is live, half done and next, and said go" }
+  - { id: STEP-07, dept: STEPS, was: partial, enforced: part, by: "gate stale-overwrite", also: "HO-4, PF-10", name: "Started from today's main, no old copies pasted back" }
+  - { id: STEP-08, dept: STEPS, was: partial, enforced: read, also: "HO-1", name: "Saved in small steps with a handoffs row each" }
+  - { id: STEP-09, dept: STEPS, was: partial, enforced: part, by: "gate bare-numbers, weakening-scan", also: "PF-4", name: "Nothing hard-coded, no check weakened" }
+  - { id: STEP-10, dept: STEPS, was: partial, enforced: read, name: "Stopped and told Kinnon if the same check failed twice" }
+  - { id: STEP-11, dept: STEPS, was: partial, enforced: part, by: "gate", also: "PF-1, PF-2, PF-3, PF-5, PF-6, PF-7, PF-8, PF-9", name: "Every pre-check run and its real output kept" }
+  - { id: STEP-12, dept: STEPS, was: partial, enforced: read, also: "MA-8", name: "Every changed screen looked at on a phone and a laptop" }
+  - { id: STEP-13, dept: STEPS, was: partial, enforced: read, also: "MA-12, NP-4", name: "Reviewed by someone who did not build it" }
+  - { id: STEP-14, dept: STEPS, was: partial, enforced: part, by: "process proof", also: "web-ci, gate, process-proof, uuid-graph-guard, three-way-match, secrets-scan", name: "All 6 GitHub workflows green on the exact commit" }
+  - { id: STEP-15, dept: STEPS, was: partial, enforced: read, also: "NP-5", name: "Kinnon shown the change, the undo and the gaps, and said yes to this item" }
+  - { id: STEP-16, dept: STEPS, was: partial, enforced: after, by: "db-apply", also: "DB-5", name: "Backed up first, database changed through the pipeline only" }
+  - { id: STEP-17, dept: STEPS, was: partial, enforced: after, by: "three-way match", also: "DB-6", name: "Code, site and database match" }
+  - { id: STEP-18, dept: STEPS, was: partial, enforced: after, also: "HO-5", name: "Used on horsegpt.com like a real person before calling it working" }
+  - { id: STEP-19, dept: STEPS, was: partial, enforced: after, also: "HO-1, HO-5", name: "Tracker and handoffs updated, Kinnon told what works and what doesn't" }

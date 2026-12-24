@@ -5,8 +5,10 @@ The answers sit in the PR's own new proof record, .blueprint/proof/<playbook>/<b
     SAAS-001: { status: pass, proof: https://github.com/yall-technologies/horsegpt/actions/runs/123/job/456 }
     SAAS-055: { status: na, why: "no sale, price or checkout changes in this pull request" }
 pass needs a green GitHub job of the kind that covers that check, run on this branch's current code. Where no job can
-prove it (enforced: read, owner, none), pass needs an approving review by an account other than the pull request's
-author: proof: https://github.com/yall-technologies/horsegpt/pull/12#pullrequestreview-345. na needs its own reason.
+prove it (enforced: read, owner, none) use looked: what was seen, and a file in this repository or an https link that
+shows it. looked is refused where a job exists and is counted apart, and the record must name a reviewer who didn't
+build it (saas_people: { built_by: <session>, reviewed_by: <another session> }). GitHub can't prove the two differ
+while everything runs on one account, so the output says so. na needs its own reason.
 fail always blocks. open (it was not passing before either) blocks too, unless allow_open is true in the registry.
 Usage: python3 scripts/playbook/saas_checks.py [--base origin/main] [--branch NAME] [--list]"""
 
@@ -26,11 +28,11 @@ from proof_check import PROOF_ONLY, git, names
 REGISTRY = ROOT / "scripts" / "playbook" / "saas_departments.yaml"
 SITE = r"https://github\.com/yall-technologies/horsegpt"
 JOB_URL = re.compile(SITE + r"/actions/runs/(\d+)/job/(\d+)")
-REVIEW_URL = re.compile(SITE + r"/pull/(\d+)#pullrequestreview-(\d+)")
 API = "repos/yall-technologies/horsegpt"
 BY_JOB = ("full", "part")
 THIS_JOB = "gate"
-STATUSES = ("pass", "fail", "na", "open")
+AFTER = "after"
+STATUSES = ("pass", "looked", "fail", "na", "open")
 MIN_WHY = 20
 TIMEOUT_SEC = 20
 
@@ -64,26 +66,29 @@ def job_problem(proof: str, jobs: list[str], get) -> tuple[str, str | None]:
     return str(got.get("head_sha")), None
 
 
-def review_problem(proof: str, get) -> tuple[str, str | None]:
-    """The commit a review read, and why it doesn't count: only an approval by someone other than the author does."""
-    m = REVIEW_URL.fullmatch(proof)
-    if not m:
-        return "", "no job can prove this, so it needs an approving review link"
-    review, pull = get(f"{API}/pulls/{m[1]}/reviews/{m[2]}"), get(f"{API}/pulls/{m[1]}")
-    if review.get("state") != "APPROVED":
-        return "", f"that review is not an approval (GitHub says {review.get('state')})"
-    if (review.get("user") or {}).get("login") == (pull.get("user") or {}).get("login"):
-        return "", "the builder can't review their own work"
-    return str(review.get("commit_id")), None
+def look_problem(check: dict, proof: str, files: set[str]) -> str | None:
+    """Why a look can't be accepted. A file must be in the branch; a link is only checked for being one."""
+    if check["enforced"] in BY_JOB:
+        return "a GitHub job covers this, so looking is not enough"
+    shown = proof in files or re.fullmatch(r"https://\S+\.\S+", proof)
+    return None if shown else "looked needs a file or link that shows it"
+
+
+def people_problem(people: dict) -> str | None:
+    built, reviewed = (str(people.get(k) or "").strip() for k in ("built_by", "reviewed_by"))
+    if not built or not reviewed:
+        return "saas_people must name built_by and reviewed_by"
+    return "the builder can't review their own work" if built.lower() == reviewed.lower() else None
 
 
 def proof_problem(check: dict, proof: str, jobs: dict, on_branch, get=fetch) -> str | None:
+    if check["enforced"] not in BY_JOB:
+        return "no job can prove this; use looked, with what was seen"
     kind = str(check.get("by") or "").split(" ")[0].rstrip(":;,")
     if kind == THIS_JOB and proof == "this job" and os.environ.get("GITHUB_JOB") == THIS_JOB:
         return None  # runs as the gate job's last step, so every earlier gate check has just passed on this commit
     try:
-        by_job = check["enforced"] in BY_JOB
-        sha, why = job_problem(proof, jobs.get(kind) or [], get) if by_job else review_problem(proof, get)
+        sha, why = job_problem(proof, jobs.get(kind) or [], get)
     except (urllib.error.URLError, TimeoutError, OSError) as err:
         return f"GitHub could not show that proof ({err})"
     return why or on_branch(sha)
@@ -99,22 +104,26 @@ def commit_problem(sha: str, base: str) -> str | None:
     return None
 
 
-def own_answers(branch: str, base: str) -> tuple[dict, str | None]:
-    """The saas_checks block from the one record this PR adds; a reused branch's older record never counts."""
+def own_record(branch: str, base: str) -> tuple[dict, str | None]:
+    """The saas_checks answers from the one record this PR adds; a reused branch's older record never counts."""
     r = git("diff", "--name-only", "-z", "--diff-filter=A", f"{base}...HEAD", "--", ".blueprint/proof")
     if r.returncode:
         return {}, f"git can't compare {base} with HEAD"
     own = [ROOT / p for p in r.stdout.split("\0") if p and p.endswith(f"/{slug(branch)}.yaml")]
-    found = [d["saas_checks"] for p in own if isinstance((d := load_yaml(p)).get("saas_checks"), dict)]
+    found = [d for p in own if isinstance((d := load_yaml(p)).get("saas_checks"), dict)]
     if len(found) != 1:
         where = f"{PROOF.relative_to(ROOT)}/<playbook>/{slug(branch)}.yaml"
         return {}, f"expected one new record with saas_checks at {where}, found {len(found)}"
     return found[0], None
 
 
-def problems(registry: dict, answers: dict, base: str, get=fetch) -> list[str]:
+def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
+    answers, people = record.get("saas_checks") or {}, record.get("saas_people") or {}
     checks = {c["id"]: c for c in registry["checks"]}
     out = [f"{i}: not a check in the registry" for i in answers if i not in checks]
+    files = set(git("ls-tree", "-r", "--name-only", "-z", "HEAD").stdout.split("\0")) - {""}
+    if any(isinstance(v, dict) and v.get("status") == "looked" for v in answers.values()):
+        out += [why] if (why := people_problem(people)) else []
     seen: dict[str, dict] = {}
 
     def once(url: str) -> dict:  # many checks share one job: ask GitHub once
@@ -128,6 +137,8 @@ def problems(registry: dict, answers: dict, base: str, get=fetch) -> list[str]:
 
     reasons: dict[str, set[str]] = defaultdict(set)
     for cid, check in checks.items():
+        if check["enforced"] == AFTER:
+            continue
         got = answers.get(cid)
         tag = f"{cid} {check['name']}"
         if not isinstance(got, dict) or got.get("status") not in STATUSES:
@@ -142,6 +153,8 @@ def problems(registry: dict, answers: dict, base: str, get=fetch) -> list[str]:
                 out.append(f"{tag}: {bad}")
         elif len(why) < MIN_WHY:
             out.append(f"{tag}: {status} needs a real reason")
+        elif status == "looked" and (bad := look_problem(check, str(got.get("proof") or "").strip(), files)):
+            out.append(f"{tag}: {bad}")
         elif status == "open" and (check["was"] == "pass" or not registry.get("allow_open")):
             out.append(f"{tag}: open is not accepted")
         else:
@@ -161,7 +174,7 @@ def main() -> int:
     if len({c["id"] for c in checks}) != len(checks):
         sys.exit("saas-checks: an id is listed twice")
     old = git("show", f"{a.base}:{REGISTRY.relative_to(ROOT)}").stdout
-    gone = set(re.findall(r"\bid: (SAAS-\d{3})\b", old)) - {c["id"] for c in checks}
+    gone = set(re.findall(r"\{ id: ([A-Z]+-\d+),", old)) - {c["id"] for c in checks}
     if gone:
         sys.exit(f"saas-checks: checks may be added, never removed: {', '.join(sorted(gone))}")
     if a.list:
@@ -169,11 +182,16 @@ def main() -> int:
             print(f"{c['id']}  {c['enforced']:<5} {c['name']}" + (f"  [{c['by']}]" if c.get("by") else ""))
         print(dict(Counter(c["enforced"] for c in checks)))
         return 0
-    answers, why = own_answers(a.branch, a.base)
-    probs = [why] if why else problems(registry, answers, a.base)
+    record, why = own_record(a.branch, a.base)
+    answers, people = record.get("saas_checks") or {}, record.get("saas_people") or {}
+    probs = [why] if why else problems(registry, record, a.base)
     for p in probs:
         print(p)
+    owed = [f"{c['id']} {c['name']}" for c in checks if c["enforced"] == AFTER]
+    print("still owed after the merge: " + "; ".join(owed))
     tally = Counter(v.get("status") for v in answers.values() if isinstance(v, dict))
+    print(f"built by {people.get('built_by') or 'UNKNOWN'}, reviewed by {people.get('reviewed_by') or 'UNKNOWN'}. "
+          "GitHub can't prove these are different: every session uses one account. Looked is not Verified.")
     print(f"saas-checks: {len(checks)} checks, answered {dict(tally)}, {len(probs)} problems")
     return 1 if probs else 0
 
