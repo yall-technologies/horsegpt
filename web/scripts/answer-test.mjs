@@ -4,7 +4,7 @@
 // Env: ANSWER_TEST_EMAIL, ANSWER_TEST_PASSWORD, NEXT_PUBLIC_SUPABASE_URL, NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, APP_URL
 // Optional: ANSWER_TEST_LIMIT (ask only the first N), ANSWER_TEST_NOTES.
 // Usage: node scripts/answer-test.mjs
-import { createClient } from "@supabase/supabase-js";
+import { createServerClient } from "@supabase/ssr";
 
 const NEED = ["ANSWER_TEST_EMAIL", "ANSWER_TEST_PASSWORD", "NEXT_PUBLIC_SUPABASE_URL", "NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY", "APP_URL"];
 const missing = NEED.filter((k) => !process.env[k]);
@@ -17,9 +17,14 @@ const appUrl = env.APP_URL.replace(/\/+$/, "");
 const WAIT_MS = 7000; // chat limit is 10 a minute and 200 a day per member
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const sb = createClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
+// The app's front door (proxy.ts) takes the sign-in cookie a browser sends, so this keeps the same cookies, in memory only.
+const jar = new Map();
+const sb = createServerClient(env.NEXT_PUBLIC_SUPABASE_URL, env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY, {
   db: { schema: "horsegpt" },
-  auth: { persistSession: false, autoRefreshToken: true },
+  cookies: {
+    getAll: () => [...jar].map(([name, value]) => ({ name, value })),
+    setAll: (list) => { for (const { name, value } of list) if (value) jar.set(name, value); else jar.delete(name); },
+  },
 });
 const { error: signInErr } = await sb.auth.signInWithPassword({ email: env.ANSWER_TEST_EMAIL, password: env.ANSWER_TEST_PASSWORD });
 if (signInErr) throw new Error(`Sign-in failed: ${signInErr.message}`);
@@ -35,12 +40,11 @@ if (startErr) throw new Error(`Could not start a run: ${startErr.message}`);
 console.log(`Run ${runId}: ${questions.length} questions against ${appUrl}`);
 
 async function ask(message) {
-  const { data } = await sb.auth.getSession();
-  const token = data.session?.access_token;
-  if (!token) throw new Error("Signed out during the run");
+  const { data } = await sb.auth.getSession(); // refreshes the cookies when the sign-in has run out
+  if (!data.session) throw new Error("Signed out during the run");
   const res = await fetch(`${appUrl}/api/chat`, {
     method: "POST",
-    headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+    headers: { "Content-Type": "application/json", Cookie: [...jar].map(([name, value]) => `${name}=${value}`).join("; ") },
     body: JSON.stringify({ message }),
   });
   const body = await res.json().catch(() => ({}));
