@@ -19,9 +19,9 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: 'e19ffd9b'
+      ref: '84b7f4c7'
     - kind: gate_log
-      ref: 'Local on e19ffd9b: preflight 9 of 9, tsc, build, 968 unit tests, 32 screen tests on phone and laptop size'
+      ref: 'Local on 84b7f4c7: preflight 9 of 9, tsc, eslint, build, 971 unit tests, 14 name screen tests on phone and laptop size'
   NP-4:
     status: missing
   NP-5:

@@ -14,23 +14,23 @@ steps:
     status: done
     evidence:
     - kind: undo_file
-      ref: web/supabase/undo/UNDO_20261223086000_horsegpt_names_review_prompt.sql
+      ref: "web/supabase/yalls-backend/UNDO_20261223_names.sql, UNDO_20261224_names_9_keep_decisions.sql and UNDO_20261224_names_10_claims_see_joins.sql beside it"
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on 84b7f4c7: 9 passed, 0 failed'
   DB-3:
     status: done
     evidence:
     - kind: test_log
-      ref: "apply, undo, redo on a local Postgres 16: names_test.py 21 of 21 and decisions_test.py 5 of 5 pass for yalls-backend; the prompt row goes 1, 0, 1 in the app database"
+      ref: "apply, undo, redo on a local Postgres 16: names_test.py 21 of 21 and decisions_test.py 5 of 5 pass for yalls-backend; no app database change is in this pull request"
   DB-4:
     status: done
     evidence:
     - kind: commit
-      ref: "web/supabase/bundles/20261223_names_review_prompt.yaml web/supabase/yalls-backend/bundle_20261223_names.yaml (live since 2026-12-23 23:24 UTC) and web/supabase/yalls-backend/bundle_20261224_names_9.yaml (files 9 and 10, not applied)"
+      ref: "web/supabase/yalls-backend/bundle_20261223_names.yaml (live since 2026-12-23 23:24 UTC) and web/supabase/yalls-backend/bundle_20261224_names_9.yaml (files 9 and 10, not applied)"
   DB-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: "deadends check on e19ffd9b: 351, at the ceiling, none added"
+      ref: "deadends check on 84b7f4c7: 351, at the ceiling, none added. One live results function, horsegpt_entity_pair_ai, has no caller until the AI name check's own pull request"
   DB-6:
     status: missing

@@ -9,7 +9,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on 84b7f4c7: 9 passed, 0 failed'
   MA-2:
     status: done
     evidence:
@@ -29,29 +29,29 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on 84b7f4c7: 9 passed, 0 failed'
   MA-6:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on 84b7f4c7: 9 passed, 0 failed'
   MA-7:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'python3 scripts/preflight.py on e19ffd9b: 9 passed, 0 failed'
+      ref: 'python3 scripts/preflight.py on 84b7f4c7: 9 passed, 0 failed'
   MA-8:
     status: done
     evidence:
     - kind: screenshot
-      ref: person, horse, event, producer, my claims, review queue and both Admin name lists opened on phone and laptop size with sample data on e56d6592, and the person page again on e19ffd9b, the only screen edited since
+      ref: person, horse, event, producer, my claims, review queue and both Admin name lists opened on phone and laptop size with sample data on e56d6592, and the person page again on e19ffd9b, and both Admin name lists again on 84b7f4c7, the only screens edited since
   MA-9:
     status: missing
   MA-10:
     status: done
     evidence:
     - kind: undo_file
-      ref: "web/supabase/undo/UNDO_20261223086000_horsegpt_names_review_prompt.sql, web/supabase/yalls-backend/UNDO_20261223_names.sql"
+      ref: "web/supabase/yalls-backend/UNDO_20261223_names.sql, web/supabase/yalls-backend/UNDO_20261224_names_9_keep_decisions.sql, web/supabase/yalls-backend/UNDO_20261224_names_10_claims_see_joins.sql"
   MA-11:
     status: na
     why: this PR is a track PR, not the join-up PR
