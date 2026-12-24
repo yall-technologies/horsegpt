@@ -65,6 +65,7 @@ steps:
     status: na
     why: this PR is a track PR, not the join-up PR
   MA-12: {"status": "done", "evidence": [{"kind": "inspector_verdict", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "ref": "message from the inspector session to the builder", "verdict": "VERIFIED for commit 4a1135dc8e3f42bd8effc27cbaa151d509fc4476", "signs": ["web/tests/e2e/wave3-results.spec.ts"]}]}
+  MA-13: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DMprjJhmRSAt9dAntT5nsRy", "commit": "4a1135dc8e3f42bd8effc27cbaa151d509fc4476"}, {"kind": "commit", "ref": "the merge commit, written after the merge"}]}
 saas_commit: f52e349592cd9d7f6087fe5f222a2180d567c121
 saas_people:
   built_by: session_01VXTDZxDmYq2FHFbSNALK2k
