@@ -6938,6 +6938,14 @@
     ]
    }
   ],
+  "admin_member_cost": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "admin_member_detail": [
    {
     "args": [

@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@core/ui";
 import { Section } from "./bits";
 import { listPlanLimits } from "../services/list-plan-limits";
+import { MemberCost } from "./member-cost";
 import { PlanLimitsForm } from "./plan-limits-form";
 
 export const planLimitsMetadata: Metadata = { title: "Plans" };
@@ -12,6 +13,7 @@ export async function PlanLimitsPage() {
   return (
     <>
       <PageHeader title="Plans" sub="Every app feature is free on every plan. Plans only change AI limits and storage. A change works from the next question and is saved in the audit log." />
+      <MemberCost />
       {error && <p role="alert" className="error-box">{error}</p>}
       {rows.map((r) => (
         <Section key={r.slug} id={`plan-${r.slug}`} title={r.active ? r.name : `${r.name} (off)`}>

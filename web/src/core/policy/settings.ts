@@ -4,6 +4,9 @@ import type { PolicySpec } from "./types";
 const S = "system_settings" as const;
 
 export const SETTINGS = {
+  monthly_hosting_cost_usd: { table: S, kind: "number", owner: "admin-support", min: 0, max: 1_000_000 },
+  monthly_text_cost_usd: { table: S, kind: "number", owner: "admin-support", min: 0, max: 1_000_000 },
+  monthly_other_cost_usd: { table: S, kind: "number", owner: "admin-support", min: 0, max: 1_000_000 },
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },

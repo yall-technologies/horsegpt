@@ -14,6 +14,7 @@ import http from "node:http";
 import { randomUUID } from "node:crypto";
 import { SCHEMA, hasFunction, hasTable, rows, setRows, store, tableRequest, emptyAnswer, calendarRange } from "./mock-real.mjs";
 import { rpcR2, seedR2 } from "./mock-data-r2.mjs";
+import { memberCost } from "./mock-member-cost.mjs";
 import { rpcAiPool } from "./mock-ai-pool.mjs"; // fake AI accounts pool
 import { careTables } from "./mock-care.mjs";
 import { controlR5, seedR5, r5Fails } from "./mock-data-r5.mjs";
@@ -223,6 +224,7 @@ function answerRpc(req, res, name, body) {
   if (!hasFunction(name)) return send(res, 404, notFoundFn(name));
   const gate = r6Gate(name);
   if (gate) return send(res, gate.code, gate.body);
+  if (name === "admin_member_cost") return send(res, 200, memberCost());
   const pool = rpcAiPool(name, body);
   if (pool !== undefined) return send(res, pool === null ? 204 : 200, pool);
   const port = rpcPort(name, body, ME);
