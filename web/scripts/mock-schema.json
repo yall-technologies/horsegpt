@@ -3458,7 +3458,8 @@
    "views",
    "expires_at",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "owner_page_slug"
   ],
   "management_areas": [
    "code",
@@ -16248,6 +16249,37 @@
     "type": "boolean"
    }
   ],
+  "listing_owner_page_set": [
+   {
+    "args": [
+     "p_listing",
+     "p_slug"
+    ],
+    "required": [
+     "p_listing",
+     "p_slug"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "listing_owner_proof": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "slug",
+     "page_name",
+     "proof_kind"
+    ]
+   }
+  ],
   "listing_photo_visible": [
    {
     "args": [
@@ -19576,6 +19608,14 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "reset_owner_page": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "resolve_canonical_slug": [
