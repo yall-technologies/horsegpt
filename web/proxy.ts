@@ -12,7 +12,7 @@ import {
   studioPathForHost,
   verticalPackForHost,
 } from "@core/hosts";
-import { MOVED_SCREENS, hasMoved } from "@core/config/moved-screens";
+import { movedTo } from "@core/config/moved-screens";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
 import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
 
@@ -62,9 +62,10 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(to);
   }
   // A screen built twice opens the one that already existed. The redirect is temporary, so an undo takes effect at once.
-  if (hasMoved(request.nextUrl.pathname)) {
+  const moved = movedTo(request.nextUrl.pathname);
+  if (moved) {
     const to = request.nextUrl.clone();
-    to.pathname = MOVED_SCREENS[request.nextUrl.pathname];
+    to.pathname = moved;
     return NextResponse.redirect(to);
   }
   const cookieOptions = authCookieOptions(host);

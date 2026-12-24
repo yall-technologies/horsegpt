@@ -33,4 +33,5 @@ export const MOVED_SCREENS: Readonly<Record<string, string>> = {
   "/safety/minors": "/parent",
 };
 
-export const hasMoved = (path: string): boolean => Object.hasOwn(MOVED_SCREENS, path);
+export const movedTo = (path: string): string | undefined => (Object.hasOwn(MOVED_SCREENS, path) ? MOVED_SCREENS[path] : undefined);
+export const hasMoved = (path: string): boolean => movedTo(path) !== undefined;
