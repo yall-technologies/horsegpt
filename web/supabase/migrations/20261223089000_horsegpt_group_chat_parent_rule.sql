@@ -1,0 +1,169 @@
+-- The parent rule (Decision log D-44, "the same in every message system") also covers shared chats: group chat, group
+-- posts and the barn team chat. With only two people in one it is a private chat, so an adult and a teen need the same
+-- follow or team, and a linked parent. A linked parent also sees the group and barn team messages their teen gets.
+-- Chats with three or more people work as before. Changes no member data.
+-- Undo: web/supabase/undo/UNDO_20261223089000_horsegpt_group_chat_parent_rule.sql
+
+create or replace function horsegpt.pair_chat_rule(p_people uuid[]) returns text
+    language sql stable security definer
+    set search_path to ''
+    as $$
+  select case when count(*) = 1 then min(horsegpt.youth_message_rule((select auth.uid()), u.id)) else 'ok' end
+    from (select distinct x as id from unnest(p_people) x) u
+   where u.id <> (select auth.uid()) and horsegpt.account_active(u.id);
+$$;
+comment on function horsegpt.pair_chat_rule(uuid[]) is
+  'The parent rule for a shared chat: ok, or youth_rule when the caller is alone in it with one person they may not message.';
+revoke all on function horsegpt.pair_chat_rule(uuid[]) from public, anon, authenticated;
+
+CREATE OR REPLACE FUNCTION horsegpt.group_chat_send(p_group uuid, p_body text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := horsegpt_lockbox.my_link(); v_id uuid;
+begin
+  if v_me is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if not horsegpt.in_group(p_group) then raise exception 'HG_NOT_MEMBER: join the group to chat' using errcode = '42501'; end if;
+  if horsegpt.pair_chat_rule(array(select m.user_id from horsegpt.group_members m where m.group_id = p_group and m.status = 'active')) <> 'ok' then
+    raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
+  end if;
+  if coalesce(char_length(btrim(p_body)), 0) = 0 then raise exception 'HG_EMPTY: write a message first' using errcode = '22023'; end if;
+  if not horsegpt.is_admin() and (select count(*) from horsegpt_lockbox.group_messages d
+       where d.sender_link = v_me and d.created_at > now() - interval '1 day') >= 200 then
+    raise exception 'HG_RATE_LIMIT: 200 group messages a day; try again tomorrow' using errcode = '54000';
+  end if;
+  insert into horsegpt_lockbox.group_messages (group_id, sender_link, body)
+  values (p_group, v_me, left(btrim(p_body), 2000)) returning id into v_id;
+  update horsegpt.group_members set chat_read_at = now() where group_id = p_group and user_id = (select auth.uid());
+  return v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.group_post_add(p_group uuid, p_body text, p_share_kind text DEFAULT NULL::text, p_share jsonb DEFAULT NULL::jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_id uuid; r record; g horsegpt.groups%rowtype;
+begin
+  if not horsegpt.in_group(p_group) then raise exception 'HG_NOT_MEMBER: join the group to post' using errcode = '42501'; end if;
+  if horsegpt.pair_chat_rule(array(select m.user_id from horsegpt.group_members m where m.group_id = p_group and m.status = 'active')) <> 'ok' then
+    raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
+  end if;
+  if not horsegpt.is_admin() and (select count(*) from horsegpt.group_posts p
+       where p.author = v_me and p.created_at > now() - interval '1 day') >= 30 then
+    raise exception 'HG_RATE_LIMIT: 30 a day; try again tomorrow' using errcode = '54000';
+  end if;
+  insert into horsegpt.group_posts (group_id, author, body, share_kind, share_snapshot)
+  values (p_group, v_me, nullif(left(btrim(coalesce(p_body, '')), 3000), ''), p_share_kind, p_share)
+  returning id into v_id;
+  select * into g from horsegpt.groups where id = p_group;
+  for r in select m.user_id from horsegpt.group_members m where m.group_id = p_group and m.status = 'active' and m.user_id <> v_me
+             limit 500 loop
+    perform horsegpt.notify(r.user_id, 'comments', 'group_post', 'New post in ' || g.name, null, '/groups/' || g.slug, v_me, 'group_post', v_id);
+  end loop;
+  return v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.barn_message_send(p_barn uuid, p_body text, p_to uuid DEFAULT NULL::uuid, p_animal uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_id uuid;
+begin
+  if not horsegpt._barn_access(v_me, p_barn, 'any') then
+    raise exception 'HG_NOT_ALLOWED: you are not on this barn' using errcode = '42501';
+  end if;
+  if p_to is null then
+    if not horsegpt._barn_access(v_me, p_barn, 'team') then
+      raise exception 'HG_NOT_ALLOWED: the group chat is for the barn team; send a direct message instead' using errcode = '42501';
+    end if;
+    if horsegpt.pair_chat_rule(array(
+         select x.u from (select p.owner_id as u from horsegpt.profiles p where p.id = p_barn
+                          union select m.user_id from horsegpt.barn_members m where m.barn_id = p_barn) x
+          where horsegpt._barn_access(x.u, p_barn, 'team'))) <> 'ok' then
+      raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
+    end if;
+  else
+    if p_to = v_me or not horsegpt._barn_access(p_to, p_barn, 'any') then
+      raise exception 'HG_NOT_ON_TEAM: that person is not on this barn' using errcode = '22023';
+    end if;
+    if exists (select 1 from horsegpt.blocks b where (b.blocker = p_to and b.blocked = v_me) or (b.blocker = v_me and b.blocked = p_to)) then
+      raise exception 'HG_BLOCKED: you cannot message this person' using errcode = '42501';
+    end if;
+    if horsegpt.youth_message_rule(v_me, p_to) <> 'ok' then
+      raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
+    end if;
+  end if;
+  if p_animal is not null and not horsegpt._horse_can(v_me, p_animal, null, false) then
+    raise exception 'HG_NOT_ALLOWED: pick a horse you look after' using errcode = '42501';
+  end if;
+  if (select count(*) from horsegpt.barn_messages m where m.sender_id = v_me and m.created_at > now() - interval '1 day') >= 500 then
+    raise exception 'HG_RATE_LIMIT: 500 messages a day; try again tomorrow' using errcode = '54000';
+  end if;
+  insert into horsegpt.barn_messages (barn_id, sender_id, to_user_id, animal_id, body)
+  values (p_barn, v_me, p_to, p_animal, left(btrim(p_body), 4000)) returning id into v_id;
+  return v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.guardian_teen_activity(p_teen uuid, p_limit integer DEFAULT 100)
+ RETURNS TABLE(kind text, at timestamp with time zone, ref uuid, detail text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_t uuid := horsegpt.guardian_teen_link(p_teen); v_n int := greatest(1, least(coalesce(p_limit, 100), 500));
+begin
+  if v_t is null then raise exception 'HG_NOT_PARENT: only a linked parent can see this' using errcode = '42501'; end if;
+  insert into horsegpt_lockbox.guardian_views (guardian_link, minor_link, what) values (horsegpt_lockbox.my_link(), v_t, 'activity');
+  return query
+    select * from (
+      select 'follows'::text, f.created_at, f.target_id,
+             f.target_kind || ': ' || coalesce((select a.first_name || ' ' || a.last_name from horsegpt.accounts a
+                                                where f.target_kind = 'member' and a.user_id = f.target_id),
+                                               (select p.name from horsegpt.profiles p where p.id = f.target_id), '')
+        from horsegpt.follows f where f.follower = p_teen
+      union all
+      select 'followed_by', f.created_at, f.follower,
+             coalesce((select a.first_name || ' ' || a.last_name from horsegpt.accounts a where a.user_id = f.follower), '')
+        from horsegpt.follows f where f.target_kind = 'member' and f.target_id = p_teen
+      union all
+      select 'post', p.created_at, p.id, left(coalesce(p.body, ''), 500) from horsegpt.posts p where p.author = p_teen
+      union all
+      select 'group_message', g.created_at, g.group_id, left(coalesce(g.body, ''), 500)
+        from horsegpt_lockbox.group_messages g where g.sender_link = v_t
+      union all
+      select 'group_message_received', g.created_at, g.group_id,
+             left(horsegpt.safe_name(horsegpt.user_of_link(g.sender_link)) || ': ' || coalesce(g.body, ''), 500)
+        from horsegpt_lockbox.group_messages g
+        join horsegpt.group_members gm on gm.group_id = g.group_id and gm.user_id = p_teen and gm.status = 'active'
+       where g.sender_link <> v_t and g.hidden_at is null
+      union all
+      select case when p.author = p_teen then 'group_message' else 'group_message_received' end, p.created_at, p.group_id,
+             left(horsegpt.safe_name(p.author) || ': ' || coalesce(p.body, ''), 500)
+        from horsegpt.group_posts p
+        join horsegpt.group_members gm on gm.group_id = p.group_id and gm.user_id = p_teen and gm.status = 'active'
+       where p.hidden_at is null
+      union all
+      select case when m.sender_id = p_teen then 'group_message' else 'group_message_received' end, m.created_at, m.barn_id,
+             left(horsegpt.safe_name(m.sender_id) || ': ' || m.body, 500)
+        from horsegpt.barn_messages m
+       where m.to_user_id is null and (m.sender_id = p_teen or horsegpt._barn_access(p_teen, m.barn_id, 'team'))
+      union all
+      select 'direct_message', d.created_at, d.thread_id, left(coalesce(d.body, ''), 500)
+        from horsegpt_lockbox.dm_messages d where d.sender_link = v_t
+      union all
+      select case when b.sender_id = p_teen then 'direct_message' else 'direct_message_received' end, b.created_at, b.thread_id,
+             left(horsegpt.safe_name(case when t.member_a = p_teen then t.member_b else t.member_a end) || ': ' || b.body, 500)
+        from horsegpt.barnline_messages b join horsegpt.barnline_threads t on t.id = b.thread_id
+       where p_teen in (t.member_a, t.member_b)
+      union all
+      select case when m.sender_id = p_teen then 'direct_message' else 'direct_message_received' end, m.created_at, m.barn_id,
+             left(horsegpt.safe_name(case when m.sender_id = p_teen then m.to_user_id else m.sender_id end) || ': ' || m.body, 500)
+        from horsegpt.barn_messages m where m.to_user_id is not null and p_teen in (m.sender_id, m.to_user_id)
+    ) x order by 2 desc limit v_n;
+end $function$;

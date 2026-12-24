@@ -34,7 +34,7 @@ export async function ThreadPage({ params, searchParams }: { params: Promise<{ i
             );
           })}
         </ol>
-        {note && NOT_SENT[note] && <p role="alert">{NOT_SENT[note]}</p>}
+        {note && Object.hasOwn(NOT_SENT, note) && <p role="alert">{NOT_SENT[note]}</p>}
         <form action={sendDm} className="grid gap-2">
           <input type="hidden" name="thread_id" value={id} />
           <label htmlFor="body">Message</label>
