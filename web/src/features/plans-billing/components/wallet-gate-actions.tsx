@@ -1,17 +1,26 @@
 "use client";
 import { useState } from "react";
+import { checkFaceId } from "@features/accounts-signin";
 import { Button } from "@core/ui";
+
+const FACE_ID_NEEDED = 403;
 
 export function WalletGateActions({ canRelease, isAdmin, ownerId }: { canRelease: boolean; isAdmin: boolean; ownerId: string }) {
   const [payoutId, setPayoutId] = useState(ownerId);
   const [txId, setTxId] = useState("");
   const [note, setNote] = useState<string | null>(null);
+  const ask = () => fetch("/wallet/release", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ payout_id: payoutId }),
+  });
   async function release() {
-    const res = await fetch("/wallet/release", {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ payout_id: payoutId }),
-    });
+    let res = await ask();
+    if (res.status === FACE_ID_NEEDED) {
+      const face = await checkFaceId();
+      if (!face.ok) return setNote(face.message);
+      res = await ask();
+    }
     setNote(res.ok ? "Payout release requested." : "Payout is still locked.");
   }
   async function reverse() {

@@ -1,0 +1,9 @@
+# Face ID before a payout is released. Goes before the code that uses it. Nobody has a linked device yet, so nothing changes until someone links one.
+bundle: 20261224_face_id_payout
+branch: claude/fix-face-id
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224100000_horsegpt_face_id_payout.sql
+    does: Keeps members' Face ID keys and one-time checks, adds the two Admin settings, and holds a payout release until a fresh check
+    undo: undo/UNDO_20261224100000_horsegpt_face_id_payout.sql
+undo_in_order: [20261224100000]
