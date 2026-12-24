@@ -83,6 +83,9 @@ jobs:
         run: |
           python3 scripts/bloat_guard_test.py
           python3 scripts/bloat_guard.py --stale-base "origin/${{ github.base_ref || 'main' }}"
+      - name: The live site check still catches every fault it is for
+        if: ${{ success() || steps.answers.outcome == 'failure' }}
+        run: python3 scripts/live_smoke_test.py
       - name: "Run the gate: code checks"
         if: ${{ success() || steps.answers.outcome == 'failure' }}
         env:

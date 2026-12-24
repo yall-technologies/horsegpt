@@ -30,3 +30,13 @@ jobs:
           THREE_WAY_WAIT_SECONDS: ${{ github.event_name == 'push' && '240' || '0' }}
           THREE_WAY_POLL_INTERVAL_SECONDS: "15"
         run: python3 scripts/three_way_match.py
+
+  smoke:
+    # After the release above is live (and every day): look at the live site as a signed-out visitor. Reads only.
+    name: live site smoke
+    needs: match
+    if: ${{ !cancelled() && github.event_name != 'pull_request' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 -m scripts.live_smoke
