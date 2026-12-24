@@ -42,6 +42,8 @@ export const SETTINGS = {
   ai_account_failures_to_trip: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
   ai_max_tries: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
   ai_model_list_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 2, max: 25 },
+  ad_photo_match: { table: S, kind: "text", owner: "marketplace", maxLength: 4 },
+  ad_photo_match_bits: { table: S, kind: "integer", owner: "marketplace", min: 0, max: 64 },
   audit_reason_min: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 40 },
   upload_reader_batch: { table: S, kind: "integer", owner: "uploads-documents", min: 0, max: 50 },
   rule_uuid_everywhere: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },

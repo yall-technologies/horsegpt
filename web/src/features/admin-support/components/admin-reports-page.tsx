@@ -5,6 +5,7 @@ import { reportedBody, reportLog, reportQueue, type ReportStatus } from "../serv
 import { REASON_LABEL } from "@features/trust-safety";
 import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, StatusBadge, td, when } from "./bits";
+import { PhotoMatches } from "./photo-matches";
 import { ReasonForm } from "./reason-form";
 import { resolveReportAction } from "../services/resolve-report-action";
 
@@ -73,6 +74,7 @@ async function renderAdminReports(searchParams: AdminReportsProps["searchParams"
             </ul>
           )}
       </Section>
+      <PhotoMatches />
       <Section id="log" title="Decision log" sub="Newest first. Nobody can change this list.">
         {log.state === "error" ? <ErrorState title="The log didn't load" body="Reload the page to try again." />
           : log.rows.length === 0 ? <p className="text-muted">No decisions yet.</p>

@@ -24,6 +24,7 @@ export default async function MyAdsPage({ searchParams }: { searchParams: Promis
       <PageHeader title="My ads" sub="Your ads, the questions and offers they bring, and where each buyer stands." action={<span className="hidden md:block"><ButtonLink href="/market/new" variant="primary" icon="plus">Post an ad</ButtonLink></span>} />
       <MarketNav current="mine" />
       {sp.saved === "draft" && <div className="mb-3"><Notice tone="gold">Draft saved. Publish it when you&rsquo;re ready.</Notice></div>}
+      {sp.saved === "photos" && <div className="mb-3"><Notice tone="gold">Your ad is saved as a draft. One of its photos is already in another member&rsquo;s ad, so HorseGPT staff will look at both and let you know. To go live now, use different photos.</Notice></div>}
       {sp.featured && <div className="mb-3"><Notice>Thanks. Your ad is featured as soon as the payment goes through.</Notice></div>}
       <nav aria-label="My ads sections" className="mb-4 flex gap-2">
         {([["ads", `Ads (${ads.rows.length})`], ["leads", `Questions and leads${newLeads ? ` (${newLeads} new)` : ""}`]] as const).map(([k, l]) => (

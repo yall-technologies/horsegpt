@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { answer } from "@core/ai";
 import { getMe } from "@core/supabase/server";
+import { holdAdPhotos, readAdPhotos } from "@features/marketplace/server";
 import {
   addAlert, addReview, contactSeller, getMyListing, removeAlert, replyToReview, saveListing, setLeadStatus, setListingStatus, setSaved,
   startFeature, type Photo,
@@ -69,7 +70,9 @@ export async function listingStatusAction(_: Done, form: FormData): Promise<Done
   const id = String(form.get("id") ?? "");
   const status = String(form.get("status") ?? "") as ListingStatus;
   if (!isUuid(id) || !LISTING_STATUSES.includes(status)) return { ok: false, message: "That change wasn't understood." };
+  if (status === "active") await readAdPhotos(id, ((await getMyListing(id)).listing?.photos ?? []).map((p) => p.path));
   const r = await setListingStatus(id, status);
+  if (!r.ok && r.held) await holdAdPhotos(id);
   if (!r.ok) return { ok: false, message: r.error };
   revalidatePath("/market/mine");
   revalidatePath(`/market/${id}`);
@@ -193,7 +196,8 @@ export async function saveAdAction(_: AdState, form: FormData): Promise<AdState>
   const animal = s("animal_id");
   const profile = s("profile_id");
   const horse = ["horse_sale", "horse_lease", "horse_share", "rehome", "stallion_service"].includes(kind);
-  const r = await saveListing({
+  if (publish) await readAdPhotos(id, photos.map((p) => p.path));
+  const ad: Parameters<typeof saveListing>[0] = {
     id, kind, status: publish ? "active" : "draft", title: input.title.slice(0, 120), description: input.description || null,
     price_cents: input.price_mode === "call" || input.price_mode === "free" ? null : priceToCents(input.price), price_mode: input.price_mode,
     animal_id: horse && isUuid(animal) ? animal : null, registry_horse_id: horse ? s("registry_horse_id").slice(0, 40) || null : null,
@@ -203,7 +207,13 @@ export async function saveAdAction(_: AdState, form: FormData): Promise<AdState>
     disciplines: horse ? input.disciplines : [], sire: horse ? input.sire || null : null, dam: horse ? input.dam || null : null,
     city: input.city.slice(0, 60) || null, state: input.state || null, details: readDetails(kind, s), photos, video_url: input.video_url || null,
     share_records: horse && form.get("share_records") === "yes",
-  }, isNew);
+  };
+  const r = await saveListing(ad, isNew);
+  if (!r.ok && r.held) {
+    // Nothing typed is lost: the ad is kept as a draft while staff look at the photos.
+    const kept = await saveListing({ ...ad, status: "draft" }, isNew);
+    if (kept.ok && await holdAdPhotos(id)) redirect("/market/mine?saved=photos");
+  }
   if (!r.ok) return { message: r.error };
   revalidatePath("/market");
   revalidatePath("/market/mine");

@@ -3,6 +3,7 @@
 // Run AS the signed-in role, never as the service key.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_wave4_1.mjs
 // Part 1 of 2.
+import { readPhoto } from "./harness/read-photo.mjs";
 import { randomUUID } from "node:crypto";
 import { check, db, as, asOwner, mustFail, finish } from "./harness/rls-harness.mjs";
 import { assert, one, rows, count, member, memberNo, ad, lot, bid, setPrices } from "./harness/wave4-helpers.mjs";
@@ -96,6 +97,9 @@ await check("sellers edit only their own ads, cannot set featured or views, and 
   const path = `${seller}/${randomUUID()}.jpg`;
   await db.query(`insert into storage.objects (bucket_id, name) values ('listings', $1)`, [path]);
   await mustFail(`insert into storage.objects (bucket_id, name) values ('listings', $1)`, [`${other}/y.jpg`], /row-level security/);
+  await asOwner();
+  await readPhoto(db, path);
+  await as("authenticated", seller);
   await db.query(`update horsegpt.listings set photos = $2 where id = $1`, [id, JSON.stringify([{ path }])]);
   const hidden = `${seller}/${randomUUID()}.jpg`;
   await db.query(`insert into storage.objects (bucket_id, name) values ('listings', $1)`, [hidden]);
