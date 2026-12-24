@@ -1,0 +1,9 @@
+# Stops every partner app, or one key, from the admin panel. Goes before the code that reads it: with no switch row the partner door stays shut.
+bundle: 20261224_partner_stop
+branch: claude/fix-partner-switch
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224099000_horsegpt_partner_stop.sql
+    does: Adds the partner_api_on switch (on), the check time setting, and an admin stop for one key with a reason in the log
+    undo: undo/UNDO_20261224099000_horsegpt_partner_stop.sql
+undo_in_order: [20261224099000]
