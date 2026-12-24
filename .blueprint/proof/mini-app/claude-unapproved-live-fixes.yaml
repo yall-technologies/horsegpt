@@ -19,7 +19,7 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: 2a880f40c49145c8c565b1b10bf9ab32f8c84f7d
+      ref: 33f6bf12179f78e2d4c4b8125390b52294ab9b33
   MA-5:
     status: done
     evidence:
@@ -47,12 +47,12 @@ steps:
     status: done
     evidence:
     - kind: screenshot
-      ref: '/mnt/project-files/fixes-2026-12-24/ pictures 1 to 6. Phone and laptop, with a failed load in picture 6. No offline state of their own is added: these screens need a connection, as on main, and that part of this step is still missing. No typing box is added; the search box already on AI Chats has no microphone, and SAAS-028 stays open'
+      ref: '/mnt/project-files/fixes-2026-12-24/ pictures 1 to 6. Phone and laptop, with a failed load in picture 6. Offline: with the connection cut in Chrome, the app-wide No signal banner showed on 6 of these screens, phone and laptop size. No typing box is added; the search box already on AI Chats has no microphone, and SAAS-028 stays open'
   MA-9:
     status: missing
   MA-12:
     status: missing
-saas_commit: 2a880f40c49145c8c565b1b10bf9ab32f8c84f7d
+saas_commit: 33f6bf12179f78e2d4c4b8125390b52294ab9b33
 saas_people:
   built_by: session_01VXTDZxtuWbfurDkv6QMkuC
 # Any check with no line here still waits for its GitHub job to pass on this code.
