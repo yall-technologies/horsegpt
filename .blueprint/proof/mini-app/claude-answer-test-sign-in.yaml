@@ -96,8 +96,8 @@ saas_checks:
     status: tested
     proof: https://github.com/yall-technologies/horsegpt/actions/runs/51566589680/job/159374807415
   SAAS-006:
-    status: fail
-    why: 'Not green on this code yet: process proof.'
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51670033076/job/159719858247
   SAAS-007:
     status: tested
     proof: https://github.com/yall-technologies/horsegpt/actions/runs/51566589680/job/159374807855
@@ -448,8 +448,8 @@ saas_checks:
     proof: .blueprint/proof/mini-app/claude-answer-test-sign-in-looks.txt
     why: See the line for this check in the looks file
   SAAS-101:
-    status: fail
-    why: 'Not green on this code yet: process proof.'
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51670033076/job/159719858247
   SAAS-102:
     status: looked
     proof: .blueprint/proof/mini-app/claude-answer-test-sign-in-looks.txt
@@ -927,8 +927,17 @@ saas_checks:
     proof: .blueprint/proof/mini-app/claude-answer-test-sign-in-looks.txt
     why: See the line for this check in the looks file
   STEP-14:
-    status: fail
-    why: 'Not green on this code yet: process proof.'
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51566589680/job/159374807415
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51566589680/job/159374807855
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51566589680/job/159376836201
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51566589680/job/159376836299
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51566589883/job/159374629960
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51670033076/job/159719858247
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51566589836/job/159374631583
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51566589852/job/159374629190
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51566589759/job/159374629684
   STEP-15:
     status: looked
     proof: .blueprint/proof/mini-app/claude-answer-test-sign-in-looks.txt
