@@ -7685,6 +7685,22 @@
     "type": "jsonb"
    }
   ],
+  "affiliate_tier_cents": [
+   {
+    "args": [
+     "p_pool_cents",
+     "p_before_bps",
+     "p_bps"
+    ],
+    "required": [
+     "p_pool_cents",
+     "p_before_bps",
+     "p_bps"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "agent_actions_guard": [
    {
     "args": [],
