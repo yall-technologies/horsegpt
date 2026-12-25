@@ -13,12 +13,16 @@ const ROUNDED = /(?:~|\b(?:about|around|roughly|nearly|over|almost|more than) ?)
 const SMALLEST_NUMBER = 13; // counts, places and steps below this are said in passing
 const NEVER_A_NAME_START = new Set("the a an his her its our your my this that these those if in on at for from by and or but so as is are was were what who which when where how why both here no yes not one two three also then she he they it we you".split(" "));
 
+const NEXT_QUESTIONS = new RegExp(`${FOLLOW_UPS}.*$`, "gm");
+const SOURCE_NUMBER = /\\?"source\\?":\s*\d+/g; // ours, not a fact
+const FEW_ENOUGH = 60; // with more numbers than this, any percentage would work out from some pair
+
 const words = (text: string) => text.toLowerCase().replace(/['’]/g, "").split(/[^\p{L}\d]+/u).filter(Boolean).map((w) => (w.length > 2 ? w.replace(/s$/, "") : w));
 const spaced = (list: readonly string[]) => ` ${list.join(" ")} `;
 const numberKey = (text: string) => String(Number(text.replace(/[$,]/g, "")));
 
 /** Only what the answer says: no headings, table heads, source numbers, addresses or next questions. */
-const statements = (answer: string) => answer.split(FOLLOW_UPS)[0]!
+const statements = (answer: string) => answer.replace(NEXT_QUESTIONS, "")
   .replace(/^\s*\|.*\|\s*\n(?=\s*\|[\s:|-]+\|)/gm, "").replace(/^#+ .*$/gm, "")
   .replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, "").replace(/\[[\d, ]+\]/g, "")
   .replace(/\*\*|__/g, "").replace(/[|()"“”;!?\n]|\. |, | [–—] /g, "$&\n");
@@ -36,14 +40,22 @@ function known(name: string, given: string): boolean {
   return all.length > 2 && (given.includes(spaced(all.slice(1))) || given.includes(spaced(all.slice(0, -1))));
 }
 
+const IN_PERCENT = /^[\d.]+(?: ?%| ?(?:to|and|[–-]) ?[\d.]+ ?%| percent)/;
+/** Every "a is x percent of b" for a few given numbers: 16.5 of 1,100 pounds is 1.5%. */
+function percentages(given: readonly number[]): Set<number> {
+  const real = given.filter((n) => n > 0);
+  return new Set(real.length > FEW_ENOUGH ? [] : real.flatMap((a) => real.filter((b) => b > a).map((b) => Math.round((a / b) * 1000) / 10)));
+}
+
 /** Names and numbers in the answer that `givenText` (instructions, question, lookups) does not hold, each once. */
 export function unsupported(answer: string, givenText: string): string[] {
   const said = statements(answer);
-  const given = givenText.replace(/\\[nrt]/g, " "); // a line break inside a lookup's JSON is not a letter
+  const given = givenText.replace(SOURCE_NUMBER, "").replace(/\\[nrt]/g, " "); // a line break inside a lookup's JSON is not a letter
   const givenWords = spaced(words(given));
   const givenNumbers = new Set((given.match(NUMBERS) ?? []).map(numberKey));
   const names = namesIn(said).filter((name) => !known(name, givenWords));
-  const numbers = (said.replace(ROUNDED, "").match(NUMBERS) ?? []).map((n) => n.replace(/,$/, ""))
+  const shares = percentages([...givenNumbers].map(Number));
+  const numbers = [...said.replace(ROUNDED, "").matchAll(NUMBERS)].filter((m) => !(shares.size && IN_PERCENT.test(said.slice(m.index)) && shares.has(Number(m[0])))).map((m) => m[0].replace(/,$/, ""))
     .filter((n) => (n.startsWith("$") || n.includes(".") || Number(numberKey(n)) >= SMALLEST_NUMBER) && !givenNumbers.has(numberKey(n)));
   return [...new Set([...names, ...numbers])];
 }

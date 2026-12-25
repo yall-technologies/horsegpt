@@ -189,8 +189,9 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
+  const appHelp = appHelpFor(message);
   const system = instructions([await systemPrompt(isLang(savedLang) ? savedLang : deviceLang), PARENT_RULE, specialistNote ? `\n${specialistNote}` : ""],
-    [parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "", appRecords, mine, saved, appHelpFor(message), NO_GUESS_RULE]);
+    [parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "", appRecords, mine, saved, appHelp, NO_GUESS_RULE]);
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
   const built: ToolSet = apiOwner ? {} : {
@@ -269,7 +270,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       }, BARE_1000);
       try {
         let model = "", unfinished = false;
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE })) {
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, mustLook: !appHelp && !parsed.data.page })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);

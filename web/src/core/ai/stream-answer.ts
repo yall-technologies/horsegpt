@@ -49,7 +49,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         return pass;
       };
       yield* checkedParts(so, {
-        asked: opts.messages, lookups, beside, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
+        asked: opts.messages, lookups, beside, mustLook: opts.mustLook ?? false, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
         start: (round) => start(round.messages, round.tools),
         writeNow: (replies) => start(askAgain(opts.messages, replies), false),
         stopped: () => opts.signal.aborted, hasTime: () => endsAt - Date.now() > LEAST_ROUND_MS,
