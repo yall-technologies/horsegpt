@@ -91,7 +91,7 @@ await check("Admin can switch the co-owner yes off, and back on", async () => {
 await check("Admin sets the days between owner changes and how many owners a horse can have", async () => {
   const o = await member(), b = await member();
   const set = async (key, v) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = to_jsonb($2::int) where key = $1`, [key, v]); await as("authenticated", o); };
-  const h = await horse(o); await as("authenticated", o); await propose(h, [{ user_id: o, share_pct: 100 }]);
+  const h = await horse(o); await as("authenticated", o); await answer(await propose(h, [{ user_id: o, share_pct: 100 }]));
   const two = [h, JSON.stringify([{ user_id: o, share_pct: 60 }, { user_id: b, share_pct: 40 }])];
   await mustFail(`select horsegpt.ownership_change_propose($1, $2)`, two, /HG_COOL_DOWN: wait 7 days/);
   await set("owner_change_wait_days", 3); await mustFail(`select horsegpt.ownership_change_propose($1, $2)`, two, /HG_COOL_DOWN: wait 3 days/);
