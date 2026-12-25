@@ -11,7 +11,9 @@ export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: Tool
   /** Tools that only put a button beside the answer. Text written along with them is the answer, not thinking out loud. */
   beside?: readonly string[];
   /** Does an answer cite a real source it was given? Set it when an answer from memory alone won't do. */
-  sourced?: (text: string) => boolean };
+  sourced?: (text: string) => boolean;
+  /** Looks the question up without the AI, for an answer that came from memory anyway. */
+  lookUp?: () => Promise<string> };
 
 // The route for an answer: the one asked for, else picked from the member's last question.
 export function routeOf(opts: AnswerOpts, dials: AnswerDials): Route {

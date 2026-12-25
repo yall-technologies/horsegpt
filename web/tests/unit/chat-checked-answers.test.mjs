@@ -2,7 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { unsupported } from "../../src/core/ai/unsupported.ts";
-import { checkedParts, NOT_MATCHED } from "../../src/core/ai/checked-parts.ts";
+import { checkedParts, NOT_CHECKED, NOT_MATCHED } from "../../src/core/ai/checked-parts.ts";
+import { reviewReply } from "../../src/core/ai/review-reply.ts";
+import { isSmallTalk } from "../../src/features/chat-ai/domain/small-talk.ts";
 import { nothingYet } from "../../src/core/ai/written-parts.ts";
 
 const GIVEN = JSON.stringify({ text: "SAMPLE DUSTY ECHO, foaled 2016.\nSample High Grove is the sire. Dam: Sample Cee Bee's Girl. Earned $109,702.50" });
@@ -41,10 +43,10 @@ test("a questions line in the middle hides nothing", () => {
 const step = (text, call) => [{ type: "start-step" }, { type: "text-delta", text }, ...(call ? [{ type: "tool-call", toolName: call }, { type: "tool-result", toolName: call, output: GIVEN }] : []), { type: "finish-step", finishReason: call ? "tool-calls" : "stop" }];
 const pass = (...parts) => ({ fullStream: (async function* () { for (const p of parts.flat()) { if (p instanceof Error) throw p; yield p; } })(), responseMessages: Promise.resolve([{ role: "assistant", content: "said" }]) });
 
-async function run(passes, hasTime = true, sourced = undefined) {
+async function run(passes, hasTime = true, sourced = undefined, lookUp = undefined) {
   const rounds = [], so = nothingYet();
   let screen = "";
-  for await (const ev of checkedParts(so, { asked: [{ role: "user", content: "q" }], given: "q", lookups: ["web_search"], beside: ["open_feature"], sourced, start: (r) => { rounds.push(r); return passes[rounds.length - 1]; }, writeNow: () => { throw new Error("not expected"); }, stopped: () => false, hasTime: () => hasTime })) {
+  for await (const ev of checkedParts(so, { asked: [{ role: "user", content: "q" }], given: "q", lookups: ["web_search"], beside: ["open_feature"], sourced, lookUp, start: (r) => { rounds.push(r); return passes[rounds.length - 1]; }, writeNow: () => { throw new Error("not expected"); }, stopped: () => false, hasTime: () => hasTime })) {
     if (ev.type === "step") screen = "";
     if (ev.type === "text") screen += ev.text;
   }
@@ -77,10 +79,10 @@ test("a correction with a new made-up name says so", async () => {
 });
 
 test("an answer from memory alone has to look it up, then is read again", async () => {
-  const real = (text) => text.includes("[104]"), list = "Martingales, blinkers and ear plugs are banned.";
+  const real = (text) => text.includes("[104]"), cited = `${GOOD} [104]`, list = "Martingales, blinkers and ear plugs are banned.";
   for (const said of [list, `${list} [199]`]) {
-    const r = await run([pass(step(said)), pass(step("", "web_search"), step(GOOD)), OK()], true, real);
-    assert.deepEqual([r.screen, r.rounds.map((x) => x.tools)], [GOOD, [true, true, false]]);
+    const r = await run([pass(step(said)), pass(step("", "web_search"), step(cited)), OK()], true, real);
+    assert.deepEqual([r.screen, r.rounds.map((x) => x.tools)], [cited, [true, true, false]]);
     assert.equal(r.rounds[2].roles, "user,assistant,user,assistant,user");
   }
   for (const fine of [pass(step(`${list} [104]`)), pass(step(list, "open_feature"), step("Tap it."))]) assert.equal((await run([fine], true, real)).rounds.length, 1);
@@ -98,4 +100,30 @@ test("no time left, or a second try that fails, keeps the answer; what doesn't m
   const r = await run([pass(step("", "web_search"), step(BAD)), broken()]);
   assert.deepEqual([r.screen, r.cut], [BAD + NOT_MATCHED, false]);
   assert.equal((await run([pass(step("", "web_search"), step(GOOD)), broken()])).screen, GOOD);
+});
+
+test("told to look it up, an AI that writes from memory again gets the software's own search, and what still has no source says so", async () => {
+  const real = (text) => text.includes("[104]"), memory = "Flu is a core vaccine.", list = "Rabies is a core vaccine [104].";
+  const found = JSON.stringify({ text: "Core vaccines: rabies", source: 104 });
+  const r = await run([pass(step(memory)), pass(step(list)), OK()], true, real, async () => found);
+  assert.equal(r.screen, list);
+  assert.match(r.rounds[1].last, /<looked_up>\n.*Core vaccines: rabies/);
+  assert.equal((await run([pass(step(memory)), pass(step(memory)), OK()], true, real, async () => found)).screen, memory + NOT_CHECKED);
+  assert.equal((await run([pass(step(memory)), pass(step(memory))], true, real, async () => { throw new Error("down"); })).screen, memory + NOT_CHECKED);
+  assert.equal((await run([pass(step(memory))], false, real)).screen, memory + NOT_CHECKED);
+});
+
+test("the review has to copy its source: the worklist is never shown, and a statement without one is said", async () => {
+  const list = "sire: Sample High Grove | 104 | is the sire\n";
+  const asked = (reply) => run([pass(step("", "web_search"), step(GOOD)), pass(step(reply))]);
+  assert.equal((await asked(`${list}===\nOK`)).screen, GOOD);
+  assert.equal((await asked(`${list}dam: X | NOT FOUND\n===\nOK`)).screen, GOOD + NOT_MATCHED);
+  assert.equal((await asked(`${list}===\nIt is by Sample High Grove, foaled 2016.`)).screen, "It is by Sample High Grove, foaled 2016.");
+  assert.deepEqual(reviewReply(`${list}dam: X | NOT FOUND`, GOOD), { better: null, quoted: 0, notFound: 0 });
+  assert.deepEqual(reviewReply(`${list}dam: X | NOT FOUND\n===\n${GOOD}`, GOOD), { better: GOOD, quoted: 1, notFound: 1 });
+});
+
+test("thanks and hello need no source; a question does", () => {
+  for (const said of ["Thanks!", "good morning", "ok great"]) assert.ok(isSmallTalk(said), said);
+  for (const said of ["Hi, can I give bute daily?", "What shots does my horse need"]) assert.ok(!isSmallTalk(said), said);
 });
