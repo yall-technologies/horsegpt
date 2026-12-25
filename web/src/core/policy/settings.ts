@@ -73,6 +73,8 @@ export const SETTINGS = {
   feed_page_size: { table: S, kind: "integer", owner: "social-feed", min: 5, max: 100 },
   upload_route_mib: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 100 },
   gestation_days: { table: S, kind: "integer", owner: "breeding-stallions", min: 300, max: 400 },
+  payout_day_cents: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 100_000_000 },
+  payout_day_count: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 100 },
   payout_first_pct: { table: S, kind: "integer", owner: "events-entries", min: 0, max: 100 },
   sms_consent_version: { table: S, kind: "text", owner: "accounts-signin", maxLength: 40 },
   ai_price_table: { table: S, kind: "json", owner: "chat-ai" },

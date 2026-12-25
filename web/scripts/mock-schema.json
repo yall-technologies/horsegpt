@@ -3865,6 +3865,13 @@
    "status",
    "created_at"
   ],
+  "payout_releases": [
+   "id",
+   "payout_id",
+   "owner_id",
+   "amount_cents",
+   "released_at"
+  ],
   "payout_screens": [
    "id",
    "payout_id",
@@ -17909,6 +17916,32 @@
      "office_cents",
      "purse_cents"
     ]
+   }
+  ],
+  "payout_ready_cents": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "payout_release_checks": [
+   {
+    "args": [
+     "p_owner",
+     "p_payout"
+    ],
+    "required": [
+     "p_owner",
+     "p_payout"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "payout_rule_ok_nbha": [
