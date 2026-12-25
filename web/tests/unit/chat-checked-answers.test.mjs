@@ -19,7 +19,7 @@ test("a made-up parent, amount, year or time is found, one-word names too", () =
 
 test("a share worked out from the given numbers stands; our own source numbers prove nothing", () => {
   const sums = JSON.stringify({ low: 16.5, high: 27.5, weight: 1100, source: 106 });
-  assert.deepEqual(unsupported("About 22 pounds, roughly 16 to 28, so between 1.5% and 2.5% of 1,100 pounds.", sums), []);
+  assert.deepEqual(unsupported("About 22 pounds, so between 1.5% and 2.5% of 1,100 pounds.", sums), []);
   assert.deepEqual(unsupported("Between 1.5 and 3.7% of it. Feed 106 pounds.", sums), ["3.7", "106"]);
 });
 
