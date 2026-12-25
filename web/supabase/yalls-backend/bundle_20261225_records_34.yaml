@@ -1,0 +1,39 @@
+# Bundle: WPRA's times, go-rounds and double lines (yalls-backend), Dec 25, 2026. Runs after records_32, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_34_wpra_times.sql
+    does: >-
+      reads the clock WPRA prints, which we held only as text, into the time of 441,570 lines, and the go-round of 423,518 lines from the saved copy of WPRA's own pages.
+      Gives 178 lines of riders with two last names their time and pay back. Hides 82,880 runs that were loaded twice since 2023, and opens one page
+      per rodeo whichever of its two addresses is asked for. Deletes no result; the old values are in records.second_fixes, wpra_lines and wpra_copies
+expect:  # counted on the live rows, read only, Dec 25
+  wpra_lines_with_a_go_round: 423518
+  wpra_com_times_filled: 380289  # 380,080 under 100 seconds and 209 no-time codes; up to 178 more for the two-last-name lines
+  archive_times_filled: 61281  # 61,275 and 6 codes
+  second_fixes_wpra_two_names: 178  # 21 hidden before; most of them come back
+  wpra_copies: 82880
+  payout_sum_rises_by_at_most: 58754.91  # the pay of the 178 lines; every other pay stays
+moves:
+  runs: a rider's or horse's runs and class results fall where a run was in both loads. They never rise, except for the riders of the 178 lines
+  best_times: WPRA runs count for a best time for the first time
+  money: riders' totals lose what was in twice, at most 455,980.07 over all riders, and the riders of the 178 lines gain theirs
+  boards: nothing of WPRA's money boards changes; they read WPRA's standings
+stop_if:
+  - the number of results changed
+  - payout sum over all lines moved by anything but 0 to 58,754.91
+  - wpra_lines with a go_round is not 423518, or wpra_copies is not between 82800 and 82960
+  - any line of another source than wpra.com, wpra.com_archive or WPRA changed
+undo: [UNDO_20261225_records_34_wpra_times.sql]  # before the undo of records_32
+before:
+  - full backup
+  - not between 07:20 and 10:05 UTC, when the night's jobs run
+proof:
+  local_test: python3 scripts/loads/names/wpra_times_test.py
+known_limits:
+  - 0.000 stays empty (about 5,700 lines); WPRA prints it for a scratched rider and for a no time alike
+  - 236 clocks of 100 seconds or more are sums or codes nobody explains; they stay text
+  - 83 clocks under 8 seconds are misprints and show no time (setting low_time_never); about ten between 8 and 11 may be too and do show
+  - 14,708 lines are averages, sums of several runs. They show "Average", and still count as runs
+  - 157 lines of the archive of 2013 and 2014 are also on wpra.com's pages and count twice, as before
+  - about 85,000 breakaway, tie-down and team roping lines of the same pages were never loaded. Not part of this file
+  - the reader (scripts/loads/wpra/client.py) still loses the time of riders with two last names in new pulls
