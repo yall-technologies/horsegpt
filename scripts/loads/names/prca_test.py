@@ -107,6 +107,9 @@ class PrcaTest(unittest.TestCase):
         sql(FIX)
         sql("select records.apply_run_fixes('prca')")
 
+    def test_the_feed_s_empty_date_is_no_date(self):
+        self.assertEqual((load.day("0001-01-01T00:00:00"), load.day("2025-03-01T00:00:00")), (None, "2025-03-01"))
+
     def test_the_feed_is_read_without_its_people(self):
         self.assertEqual(
             [RODEOS[0][k] for k in ("name", "start_date", "rodeo_number")], ["Mock Days 90001", "2025-03-01", "77"]

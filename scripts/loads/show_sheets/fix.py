@@ -46,5 +46,5 @@ def unplaced(rows):
     by_class = collections.defaultdict(list)
     for row in rows:
         by_class[row["class_key"]].append(row)
-    slipped = {k for k, rs in by_class.items() if any(r["place_raw"] is None for r in rs)}
+    slipped = {k for k, rs in by_class.items() if any(r["place_raw"] is None and not r.get("sure") for r in rs)}
     return [{**r, "place": None, "place_raw": None} if r["class_key"] in slipped else r for r in rows]

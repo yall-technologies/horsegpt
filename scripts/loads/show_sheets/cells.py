@@ -8,9 +8,9 @@ HEADS = (
     ("owner", r"OWNER'?S? NAME|OWNER"),
     ("rider", r"RIDER/HANDLER|RIDER|EXHIBITOR"),
 )
-REG = re.compile(r"^(?:Q|A[X\d]?|PR|PC|BR?|BT|X)-?\d{3,}$|^\d{6,7}$")
+REG = re.compile(r"^(?:Q|A[X\d]?|PC|BR?|BT|X)-?\d{3,}$|^PR-?\d+$|^\d{6,7}$")
 PLACE = re.compile(
-    r"^\s*((?:Eq\.?|=)?\s*(\d{1,3})(?:st|nd|rd|th|=)?|CH|RES|Champ(?: CH)?|Reserve(?: RCH)?)(?=\s|$)", re.IGNORECASE
+    r"^\s*((?:Eq\.?|=)?\s*(\d{1,3})(?:st|nd|rd|th|rh|=)?|CH|RES|Champ(?: CH)?|Reserve(?: RCH)?)(?=\s|$)", re.IGNORECASE
 )
 NEAR = 6
 
@@ -37,6 +37,14 @@ def reg_no(text):
     text = text.replace(" ", "")
     text = re.sub(r"^A([123])(?=\d{4,}$)", r"A\1-", text)
     return re.sub(r"^([A-Z]+)(?=\d{4,}$)", r"\1-", text)
+
+
+def person(text):
+    """A person's name without the number that ran into it, and the number when it can be a registration."""
+    said = re.match(r"^((?:[A-Z]{1,2}\d?-)?\d+) (?=[A-Z])", text)
+    if not said:
+        return text, None
+    return text[said.end() :], said.group(1) if REG.match(said.group(1)) or len(said.group(1)) > 4 else None
 
 
 def columns(line, cols):

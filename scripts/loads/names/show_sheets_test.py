@@ -45,6 +45,7 @@ Place   Horse                                        Rider                      
 002 Mock Trail                                                             No Entries: 1
   1     M OCK SPARK                     Q-79485      BEA MOCK                                BEA MOCK
   2     MOCK SPARK                      Q-79485      CAT MOCK                                BEA MOCK
+  3     WHOLLY OTHER                    Q-79485      CAT MOCK                                BEA MOCK
 """
 # event, address, horse, rider, owner as they stood: one column off
 HELD = """insert into equine_db.events (id, name) values (701, 'mock_file_1'), (702, 'mock_file_1b'),
@@ -105,11 +106,12 @@ class ShowSheetsTest(unittest.TestCase):
                 ("Mock Halter", 2, "MOCK DOT", "CAT MOCK"),
                 ("Mock Trail", 1, "MOCK SPARK", "BEA MOCK"),
                 ("Mock Trail", 2, "MOCK SPARK", "CAT MOCK"),
+                ("Mock Trail", 3, "WHOLLY OTHER", "CAT MOCK"),
             ],
         )
-        self.assertEqual(len({r["horse_ref"] for r in rows}), 2)
+        self.assertEqual(len({r["horse_ref"] for r in rows}), 3)
         (event,) = call("horsegpt_event_get", "k", "equine", "701")
-        self.assertEqual((event["name"], event["results"]), ("Mock Nationals", 4))
+        self.assertEqual((event["name"], event["results"]), ("Mock Nationals", 5))
         classes = sql("select json_agg(array[discipline_id, entries::text] order by id) from equine_db.event_classes")
         self.assertEqual(json.loads(classes)[-2:], [["halter", "4"], ["trail", "1"]])
 

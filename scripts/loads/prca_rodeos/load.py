@@ -28,7 +28,13 @@ COLS = {
     "in_progress": "InProgress",
 }
 DATES = ("start_date", "end_date")
+NO_DATE = "0001-"
 BATCH = 500
+
+
+def day(said):
+    """A date as printed, or None for the feed's way of saying it has none (the year 1)."""
+    return None if not said or said.startswith(NO_DATE) else said[:10]
 
 
 def row(text, url):
@@ -41,7 +47,7 @@ def row(text, url):
         raise ValueError(f"asked for {url}, got rodeo {got['rodeo_id']}")
     got = {k: (v.strip() or None) if isinstance(v, str) else v for k, v in got.items()}
     got["rodeo_number"] = str(got["rodeo_number"]) if got["rodeo_number"] is not None else None
-    return {**got, **{k: got[k] and got[k][:10] for k in DATES}, "source_url": url}
+    return {**got, **{k: day(got[k]) for k in DATES}, "source_url": url}
 
 
 def sql(rows):

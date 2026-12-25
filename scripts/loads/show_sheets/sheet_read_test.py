@@ -4,6 +4,7 @@ Made-up horses and people. Usage: python3 sheet_read_test.py"""
 
 import unittest
 
+import cells
 import sheet_read
 
 REPORT = """
@@ -43,6 +44,11 @@ LISTED = """
                       2 2 yr old Mock Trail
                  DRAW Horse Name    #         Owner Name                 #          Exhibitor
     2          1    430 MOCK DOT                 Cat Mock                              Cat         Mock
+2   EQ 2       234 MOCK INK              AX-947    Dee Mock          439192 Dee      Mock    439192
+2      3           MOCK FERN             42139     Dee Mock          439192 Ann      Mock    439193
+2              162 MOCK MOSS             Q76387    Bea Mock          465983 Bea      Mock    465983
+2      5       209 MOCK REED             Q80230    Bea Mock          471830
+    Champ            MOCK REED
 """
 SLIPPED = """
 Event: 129 Mock Hack
@@ -106,6 +112,11 @@ class ReadTest(unittest.TestCase):
             [
                 ("1", "Mock Dressage 1.2", 1, "MOCK SPARK", "A1-8595", "Bea Mock", "Ann Mock"),
                 ("2", "2 yr old Mock Trail", 1, "MOCK DOT", None, "Cat Mock", "Cat Mock"),
+                ("2", "2 yr old Mock Trail", 2, "MOCK INK", "AX-947", "Dee Mock", "Dee Mock"),
+                ("2", "2 yr old Mock Trail", 3, "MOCK FERN", "42139", "Dee Mock", "Ann Mock"),
+                ("2", "2 yr old Mock Trail", None, "MOCK MOSS", "Q-76387", "Bea Mock", "Bea Mock"),
+                ("2", "2 yr old Mock Trail", 5, "MOCK REED", "Q-80230", "Bea Mock", None),
+                ("2", "2 yr old Mock Trail", None, "MOCK REED", None, None, None),
             ],
         )
 
@@ -114,6 +125,12 @@ class ReadTest(unittest.TestCase):
         self.assertEqual(
             rows, [("Mock Spark", None, "Ann Mock"), ("Mock Dot", None, "Cat Mock"), ("Mock Ink", None, None)]
         )
+
+    def test_a_number_that_ran_into_a_name_is_the_registration(self):
+        self.assertEqual(cells.person("5574528 Ann Mock"), ("Ann Mock", "5574528"))
+        self.assertEqual(cells.person("PR-42 ANN MOCK"), ("ANN MOCK", "PR-42"))
+        self.assertEqual(cells.person("4 Ann Mock"), ("Ann Mock", None))
+        self.assertEqual(cells.person("A & B Mock"), ("A & B Mock", None))
 
     def test_cattle_and_timed_classes(self):
         rows, _ = got(BACK, "class_name", "place", "place_raw", "horse", "reg_no", "rider", "score", "time_sec")

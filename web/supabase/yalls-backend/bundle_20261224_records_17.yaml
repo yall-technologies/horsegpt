@@ -4,7 +4,7 @@ files:
   - file: 20261224_records_17_show_sheets.sql
     does: adds the tables, the swap and its undo, and two readers that skip what is set aside. Changes no result yet
 then:
-  - load the output of scripts/loads/show_sheets/load.py (25 addresses, 24 sheets, 11,608 placings)
+  - load the output of scripts/loads/show_sheets/load.py (25 addresses, 24 sheets, 11,606 placings)
   - select * from records.apply_show_sheets(); it lists held, read and swapped per sheet. 13,829 held lines are set aside, none deleted
 undo: [UNDO_20261224_records_17_show_sheets.sql]
 before:
@@ -12,6 +12,6 @@ before:
 proof:
   local_test: python3 scripts/loads/show_sheets/sheet_read_test.py; python3 scripts/loads/names/show_sheets_test.py
 known_gaps:
-  - 28 placings of the Q10 sheet have a horse and no owner or rider; classes whose places slipped off their rows show none
+  - 25 placings of the Q10 sheet have a horse and no owner or rider; classes whose places slipped off their rows show none
   - 44 lines of the Q10 sheet and 17 of the others could not be read and are not loaded
   - Q9 to Q13 and Q17 print no dates

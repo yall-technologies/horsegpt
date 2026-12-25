@@ -35,13 +35,16 @@ begin
   return query select s.source_url, s.held, s.lines, s.same_as is not null or 100.0 * s.lines / s.held >= least from t_sheet s order by 1;
   delete from t_sheet s where s.same_as is null and 100.0 * s.lines / s.held < least;
 
-  -- one horse per registration number, or per registered name where the sheet prints no number: a registry gives a name once
+  -- one horse per registration number, or per registered name where the sheet prints no number: a registry gives a name once.
+  -- Two names on one number are one horse only when they start or end alike (a misspelling); otherwise one of the numbers is a misprint
   create temp table t_line on commit drop as
     select l.*, s.platform, s.event_id, s.source_id, records.plain_name(l.horse) hn, replace(records.plain_name(l.horse), ' ', '') hk, null::text key, null::bigint horse_id, null::bigint class_id
     from raw.show_sheet_lines l join t_sheet s using (source_url) where s.same_as is null;
   update t_line l set key = 'name ' || l.hk where l.hk is not null;
   update t_line l set key = k.reg_no from (select s.platform, replace(records.plain_name(b.horse), ' ', '') hk, mode() within group (order by b.reg_no) reg_no
     from raw.show_sheet_lines b join raw.show_sheets s using (source_url) where b.reg_no is not null and b.horse is not null group by 1, 2) k where k.platform = l.platform and k.hk = l.hk;
+  update t_line l set key = 'name ' || l.hk from (select platform, key, mode() within group (order by hk) hk from t_line where key not like 'name %' group by 1, 2) m
+    where m.platform = l.platform and m.key = l.key and left(m.hk, 5) <> left(l.hk, 5) and right(m.hk, 5) <> right(l.hk, 5);
   analyze t_line;
   create temp table t_horse on commit drop as
     select platform, key, mode() within group (order by horse) as name, max(reg_no) filter (where reg_no = key) reg_no, null::bigint id from t_line where key is not null group by 1, 2;
