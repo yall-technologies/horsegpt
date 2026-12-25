@@ -11,6 +11,9 @@ import { PageHeader } from "@core/ui/page-header";
 import { ClaimBadge, ClaimPanel, claimState } from "@/components/entities/claim-panel";
 import { count, usd } from "@/components/results/format";
 import { BackLink, Figure, Note, Section } from "@/components/entities/bits";
+import { resultLists } from "@/lib/data/result-lists";
+import { fullest } from "@/lib/run-words";
+import { RunCountText } from "@/components/entities/run-count";
 import { ResultsBlock } from "@/components/entities/results-block";
 import { OtherNames } from "@/components/entities/other-names";
 import { MaybeSameSection } from "@/components/entities/maybe-same";
@@ -33,6 +36,8 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
 
   const where = [x.city, x.state].filter(Boolean).join(", ");
   const refs = resultRefs(x.sources, ["barrel", "equine", "prca"]);
+  const lists = await resultLists("rider", refs);
+  const both = fullest(lists.map((l) => l.count));
   const aka = names.rows.filter((r) => r.what === "name").map((r) => r.name);
   const many = refs.length > 1; // the totals above are one list, never a sum: the same run can be in two lists
   const byRole = groupBy(hs.rows, (h) => h.role);
@@ -44,8 +49,9 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
 
       <ClaimPanel kind="person" slug={x.slug} name={x.name} state={claim} msg={sp.claim} wrong={{ kind: "horse", id: x.slug, label: `${x.name} (person page)`, imported: true, fields: ["not_real", "owner"] }} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
-        <Figure label={many ? "Results in the longest list" : "Results"} value={x.results != null ? count(x.results) : "0"} note={many ? "Not a total. Every list is below." : undefined} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Figure label={many ? "Runs in the longest list" : "Runs"} value={count(both.runs)} note={many ? "Not a total. Every list is below." : "Every time they competed, counted once."} />
+        <Figure label={many ? "Class results in the longest list" : "Class results"} value={count(both.class_results)} note="One run can count in several classes." />
         <Figure label={many ? "Money in the biggest list" : "Money counted"} value={x.money ? usd(x.money) : "None listed"} note={many ? "Not a total. The same run can be in two lists, so we don't add them up." : "Only results we hold; not lifetime earnings."} />
         <Figure label="Horses" value={count(x.horses ?? hs.rows.length)} />
       </div>
@@ -55,7 +61,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
       <MaybeSameSection kind="person" slug={x.slug} />
 
       <Section id="res-h" title="Published results">
-        <ResultsBlock kind="rider" refs={refs} names={[x.name, ...aka]} />
+        <ResultsBlock kind="rider" lists={lists} names={[x.name, ...aka]} />
       </Section>
 
       <Section id="hs-h" title="Horses">
@@ -72,7 +78,7 @@ export default async function PersonPage({ params, searchParams }: { params: Pro
                         <span className="block font-semibold underline long-text">{h.name}</span>
                         <span className="block text-[14.5px] text-muted">{[sexLabel(h.sex), h.foal_year, h.sire_name ? `by ${h.sire_name}` : null].filter(Boolean).join(" · ")}</span>
                       </span>
-                      <span className="shrink-0 text-right text-[14.5px] text-muted num">{h.money ? <strong className="block text-ink">{usd(h.money)}</strong> : null}{h.results ? `${count(h.results)} results` : ""}</span>
+                      <span className="shrink-0 text-right text-[14.5px] text-muted num">{h.money ? <strong className="block text-ink">{usd(h.money)}</strong> : null}{h.results ? <RunCountText results={h.results} both={h.both} /> : null}</span>
                       <Icon name="chevronRight" size={18} className="text-muted" />
                     </Link>
                   </li>
