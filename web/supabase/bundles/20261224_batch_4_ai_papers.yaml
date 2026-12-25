@@ -2,7 +2,7 @@
 # Not run live. Waits for Kinnon's go by name.
 bundle: 20261224_batch_4_ai_papers
 branch: claude/batch-4-ai-papers
-after_live_entry: "20261223087900"
+after_live_entry: "20261223088160"
 apply_in_order:
   - file: migrations/20261224151000_horsegpt_ai_reader_limits.sql
     does: Adds two Admin settings and the functions that hold them, and makes the shared try counter count one caller at a time. Changes no member data.
