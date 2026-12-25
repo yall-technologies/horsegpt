@@ -2636,7 +2636,8 @@
    "team_role",
    "expiry_reminded_at",
    "unopened_reminded_at",
-   "invitee_phone_hash"
+   "invitee_phone_hash",
+   "replaced_by"
   ],
   "invite_share_links": [
    "user_id",
@@ -8963,11 +8964,11 @@
    {
     "args": [
      "p_barn",
-     "p_written"
+     "p_author"
     ],
     "required": [
      "p_barn",
-     "p_written"
+     "p_author"
     ],
     "returns": "value",
     "type": "boolean"
@@ -13155,11 +13156,11 @@
    {
     "args": [
      "p_group",
-     "p_written"
+     "p_author"
     ],
     "required": [
      "p_group",
-     "p_written"
+     "p_author"
     ],
     "returns": "value",
     "type": "boolean"
@@ -17847,6 +17848,14 @@
      "due_at",
      "status"
     ]
+   }
+  ],
+  "my_replaced_invites": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid"
    }
   ],
   "my_reports": [
