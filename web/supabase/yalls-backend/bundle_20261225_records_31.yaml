@@ -14,7 +14,7 @@ stop_if:
 undo: [UNDO_20261225_records_31_time_as_pay.sql]  # before the undo of records_30
 before:
   - full backup
-known_limit: "two WPRA jackpot classes of 2015 and 2017 look the same (10 lines, $181.55) and were left alone: WPRA pays that little too"
+known_limit: "a third class, AVERAGE at ebr-10669, is one column off as well and gets its own file, because names change there; two WPRA jackpot classes of 2015 and 2017 look the same (10 lines, $181.55) and were left alone: WPRA pays that little too"
 proof:
   source_pages: both read on Dec 25 2026; the page prints the clock under Pay and 0.00 or nothing under Time
   local_test: python3 scripts/loads/names/time_as_pay_test.py

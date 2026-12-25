@@ -31,6 +31,15 @@ LINES = """select json_object_agg(rider_name, json_build_array(time_sec, payout)
 from barrel_db.results where rider_name like 'Mock Pay %'"""
 WON = "select coalesce(usd_won, 0)::float from barrel_db.horses where horse_key = 'mock payer'"
 
+# the Y.C. lines were mended once before, from their own page
+MENDED = """insert into records.run_fixes (run_uuid, source, page_id, seq, how, old, new, applied_at)
+select row_uuid, 'ebr', '3767', 9000 + row_number() over (order by source_result_id), 'same row',
+  jsonb_build_object('payout', null, 'class_name', null),
+  jsonb_build_object('payout', payout, 'class_name', 'Y.C.'), now()
+from barrel_db.results where source_event_id = 'ebr-3767' and class_name = 'Y.C.'"""
+FIRST = """select json_object_agg(rider_name, json_build_array(class_name, time_sec, time_raw, payout)
+  order by rider_name) from barrel_db.results where source_event_id = 'ebr-3767'"""
+
 
 @unittest.skipUnless(os.environ.get("NAMES_DB_URL"), "needs NAMES_DB_URL (a scratch database that may be wiped)")
 class TimeAsPayTest(unittest.TestCase):
@@ -43,6 +52,7 @@ class TimeAsPayTest(unittest.TestCase):
         sql(sport.NIGHT)
         for file in (out.FILE, word.FILE):
             sql(f"begin;\n{text(file)}\ncommit;")
+        sql(MENDED)
         self.state = [sql(q) for q in (BODIES, sport.RECORDS, LINES, WON)]
         sql(f"begin;\n{text(FILE)}\ncommit;")
 
@@ -64,6 +74,11 @@ class TimeAsPayTest(unittest.TestCase):
     def test_undo(self):
         sql(text(f"UNDO_{FILE}"))
         self.assertEqual([sql(q) for q in (BODIES, sport.RECORDS, LINES, WON)], self.state)
+        sql("select records.undo_run_fixes('ebr')")  # and the first mend still gives back the oldest values
+        self.assertEqual(
+            json.loads(sql(FIRST)),
+            {"Mock Pay Four": [None, None, None, None], "Mock Pay Five": [None, None, None, None]},
+        )
 
 
 if __name__ == "__main__":
