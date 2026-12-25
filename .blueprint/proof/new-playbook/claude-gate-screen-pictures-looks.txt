@@ -1,4 +1,4 @@
-What the builder saw for pull request 98, on code 6cff1331. None of it is Verified.
+What the builder saw for pull request 98, on code d57cbf80. None of it is Verified.
 Lines whose place is the tracker rest on the tracker's own result for that item, read again on 2026-12-25 for this change; the item itself was not tested again here.
 SAAS-009: open | where: tracker:SaaS Dept Audit | saw: the tracker's row says signed-in speed was never measured. | no worse: no page the app serves is edited
 SAAS-014: open | where: tracker:SaaS Dept Audit | saw: the tracker's row says speed on 4G still fails live, and a fix is on a side branch. | no worse: no page, picture or font is added
@@ -122,8 +122,8 @@ SAAS-213: open | where: tracker:SaaS Dept Audit | saw: its row was read for this
 SAAS-214: open | where: tracker:SaaS Dept Audit | saw: its row was read for this change, and column J keeps the item open. The findings on medicine or offline log stay in the tracker. | no worse: no medicine or offline log is in this change
 SAAS-215: open | where: tracker:SaaS Dept Audit | saw: the tracker's row says the search engine switch is off and on a side branch. | no worse: no address or search file changes
 SAAS-216: open | where: tracker:SaaS Dept Audit | saw: its row was read for this change, and column J keeps the item open. The findings on search or plan picker stay in the tracker. | no worse: no search or plan picker is in this change
-STEP-01: holds | where: tracker:Kinnon corrections | saw: read before the work, with the Decision log, the newest Handoffs rows and Kinnon's messages up to 2026-12-25 15:24 UTC.
-STEP-02: holds | where: https://github.com/yall-technologies/horsegpt/pulls | saw: main 93398384, 122 database changes live, the live site built from it, part one of this check merged in PR 108, and PR 84, 95, 98, 103 and 107 open. None of those is live.
+STEP-01: holds | where: tracker:Kinnon corrections | saw: read before the work, with the Decision log, the newest Handoffs rows and Kinnon's messages up to 2026-12-25 15:47 UTC.
+STEP-02: holds | where: https://github.com/yall-technologies/horsegpt/pulls | saw: main 2a969faa, 124 database changes live, the live site built from it, part one of this check merged in PR 108, and PR 84, 95, 98, 103 and 109 open. None of those is live.
 STEP-03: holds | where: https://github.com/yall-technologies/horsegpt/pull/98 | saw: the ask, what done is and what the check cannot see stand in the pull request text.
 STEP-04: holds | where: tracker:Handoffs | saw: the audit thread holds this work, and no other open pull request edits these check files.
 STEP-05: holds | where: tracker:SaaS Dept Audit | saw: read against Chromatic's page on required pull request checks (chromatic.com/docs/mandatory-pr-checks) on 2026-12-25. The same idea: a visual change waits until a person has looked. Different: Chromatic compares with the last accepted picture and marks what moved; this takes the picture and lists blank parts, and compares nothing.
