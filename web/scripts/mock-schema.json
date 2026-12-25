@@ -284,7 +284,11 @@
    "enabled",
    "hot_path",
    "description",
-   "updated_at"
+   "updated_at",
+   "always_on",
+   "ai_tools",
+   "words",
+   "pages"
   ],
   "ai_training_research_log": [
    "id",
@@ -3378,6 +3382,17 @@
    "viewer_id",
    "token_hash",
    "status",
+   "created_at"
+  ],
+  "link_claims": [
+   "id",
+   "thing_uuid",
+   "claimant",
+   "invited_by",
+   "status",
+   "decided_by",
+   "decided_at",
+   "decision_note",
    "created_at"
   ],
   "listing_alerts": [
@@ -6691,6 +6706,21 @@
     "type": "void"
    }
   ],
+  "admin_decide_link_claim": [
+   {
+    "args": [
+     "p_claim",
+     "p_approve",
+     "p_note"
+    ],
+    "required": [
+     "p_claim",
+     "p_approve"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_decide_producer": [
    {
     "args": [
@@ -6919,6 +6949,27 @@
     "columns": [
      "session_id",
      "expires_at"
+    ]
+   }
+  ],
+  "admin_link_claims": [
+   {
+    "args": [
+     "p_status"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "page_name",
+     "page_type",
+     "claimant_name",
+     "member_no",
+     "invited_by_name",
+     "status",
+     "decision_note",
+     "created_at"
     ]
    }
   ],
@@ -7859,6 +7910,28 @@
      "p_tools",
      "p_hops",
      "p_enabled",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "ai_save_tool": [
+   {
+    "args": [
+     "p_key",
+     "p_always",
+     "p_ai_tools",
+     "p_words",
+     "p_pages",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_always",
+     "p_ai_tools",
+     "p_words",
+     "p_pages",
      "p_reason"
     ],
     "returns": "value",
@@ -10372,6 +10445,22 @@
     "type": "boolean"
    }
   ],
+  "claim_link_page": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "page_name",
+     "state"
+    ]
+   }
+  ],
   "claim_match_after_otp": [
    {
     "args": [
@@ -10405,6 +10494,18 @@
      "claim_id",
      "website_code"
     ]
+   }
+  ],
+  "claimable_page": [
+   {
+    "args": [
+     "p_thing"
+    ],
+    "required": [
+     "p_thing"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "class_finalize": [
@@ -14062,6 +14163,18 @@
     "type": "boolean"
    }
   ],
+  "is_self_or_admin": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "is_suppressed": [
    {
     "args": [
@@ -14275,6 +14388,28 @@
      "url",
      "kind"
     ]
+   }
+  ],
+  "known_fact_showable": [
+   {
+    "args": [
+     "p_status",
+     "p_kind",
+     "p_ref",
+     "p_animal",
+     "p_event",
+     "p_rider"
+    ],
+    "required": [
+     "p_status",
+     "p_kind",
+     "p_ref",
+     "p_animal",
+     "p_event",
+     "p_rider"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "known_fact_visible": [
@@ -16077,6 +16212,42 @@
     "type": "boolean"
    }
   ],
+  "link_claim_ask": [
+   {
+    "args": [
+     "p_member",
+     "p_thing",
+     "p_inviter"
+    ],
+    "required": [
+     "p_member",
+     "p_thing",
+     "p_inviter"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "link_claim_give": [
+   {
+    "args": [
+     "p_member",
+     "p_thing",
+     "p_inviter",
+     "p_intent",
+     "p_campaign"
+    ],
+    "required": [
+     "p_member",
+     "p_thing",
+     "p_inviter",
+     "p_intent",
+     "p_campaign"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "link_target_ok": [
    {
     "args": [
@@ -17808,6 +17979,26 @@
     "type": "uuid"
    }
   ],
+  "page_link": [
+   {
+    "args": [
+     "p_token",
+     "p_entity"
+    ],
+    "required": [
+     "p_token",
+     "p_entity"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "inviter",
+     "intent",
+     "campaign",
+     "by_staff"
+    ]
+   }
+  ],
   "page_search": [
    {
     "args": [
@@ -18857,6 +19048,25 @@
     "required": [],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "read_smart_link": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "inviter_yalls_id",
+     "target_entity_uuid",
+     "intent",
+     "campaign_tag",
+     "status"
+    ]
    }
   ],
   "record_share_resolve": [
@@ -19929,6 +20139,22 @@
     "type": "text"
    }
   ],
+  "saved_facts_for": [
+   {
+    "args": [
+     "p_question",
+     "p_words",
+     "p_limit"
+    ],
+    "required": [
+     "p_question",
+     "p_words",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "horsegpt.known_facts"
+   }
+  ],
   "scrub_pii": [
    {
     "args": [
@@ -20638,6 +20864,18 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "smart_link_rate_ok": [
+   {
+    "args": [
+     "p_route"
+    ],
+    "required": [
+     "p_route"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "social_animal_visible": [

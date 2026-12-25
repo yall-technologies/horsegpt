@@ -220,6 +220,49 @@ await check("admin AI chats: an admin lists and opens a member's chat and it is 
   expect((await n(`select count(*)::int n from horsegpt.audit_log where actor = $1 and action = 'ai_chat.open'`, [boss])) === 1, "opening not logged once");
 });
 
+await check("AI tools: an admin changes what loads a tool and it is logged; members and anon can't", async () => {
+  const save = "select horsegpt.ai_save_tool($1, $2, $3, $4, $5, $6)";
+  const args = ["add_reminder", true, ["add_reminder"], ["nudge"], ["/reminders"], R];
+  const [a, boss] = [await member(), await admin()];
+  await as("authenticated", a);
+  await mustFail(save, args, /Only an admin/);
+  await as("anon");
+  await mustFail(save, args, /permission denied/);
+  await as("authenticated", boss);
+  await mustFail(save, ["no_such_tool", ...args.slice(1)], /No such AI tool/);
+  await mustFail(save, [...args.slice(0, -1), null], /HG_REASON/);
+  await db.query(save, args);
+  const row = (await db.query(`select always_on, ai_tools, words, pages from horsegpt.ai_tool_registry where tool_key = 'add_reminder'`)).rows[0];
+  expect(row.always_on && row.words.join() === "nudge" && row.ai_tools.join() === "add_reminder", "the change was not saved");
+  await asOwner();
+  expect((await n(`select count(*)::int n from horsegpt.audit_log where actor = $1 and action = 'ai.tool'`, [boss])) === 1, "change not logged once");
+});
+
+// Needs several real connections at once, so this one saves its member and removes it after.
+await check("questions sent at the same instant can't get past the daily limit", async () => {
+  await db.query("rollback");
+  const id = await member();
+  const line = async () => {
+    const c = new pg.Client({ connectionString: url });
+    await c.connect();
+    await c.query("select set_config('request.jwt.claims', $1, false)", [JSON.stringify({ sub: id, role: "authenticated" })]);
+    await c.query("set role authenticated");
+    return c;
+  };
+  const lines = await Promise.all(Array.from({ length: 10 }, line));
+  try {
+    const { rows: [chat] } = await lines[0].query("select horsegpt.chat_new('Sample') id");
+    const cap = await n("select horsegpt.plan_daily_cap('free')::int n");
+    const sent = await Promise.allSettled(lines.map((c) => c.query("select horsegpt.chat_add_message($1, 'user', 'Sample question')", [chat.id])));
+    const saved = sent.filter((r) => r.status === "fulfilled").length;
+    expect(cap < lines.length && saved === cap, `${saved} saved, the limit is ${cap}`);
+    expect(sent.every((r) => r.status === "fulfilled" || /HG_CHAT_LIMIT/.test(r.reason.message)), "refused for another reason");
+  } finally {
+    await Promise.all(lines.map((c) => c.end()));
+    await db.query("delete from auth.users where id = $1", [id]);
+  }
+});
+
 await db.end();
 console.log(`\n${passed} passed, ${failures.length} failed`);
 if (failures.length) process.exit(1);

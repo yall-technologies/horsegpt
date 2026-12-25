@@ -25,30 +25,47 @@ export type CommandCenterPrItem = {
 
 export type CommandCenterRepoSnapshot = {
   status: RepoSourceStatus;
+  /** When GitHub gave these numbers. */
+  readAtIso: string | null;
   owner: string;
   name: string;
   defaultBranch: string;
   latestCommitSha: string | null;
   latestCommitMessage: string | null;
   latestCommitAtIso: string | null;
+  /** The code this very site was built from, when it runs on Vercel. */
+  siteCommitSha: string | null;
+  /** How Vercel's build of the newest code stands. */
+  siteBuild: CiState;
+  siteBuildAtIso: string | null;
   openPrCount: number;
   openPrs: CommandCenterPrItem[];
   note: string | null;
 };
 
+/** The change files in the code, and GitHub's last check that code, site and database match. */
+export type DatabaseChanges = { count: number | null; compared: CiState; comparedAtIso: string | null };
+export const CHANGES_NOT_KNOWN: DatabaseChanges = { count: null, compared: "unknown", comparedAtIso: null };
+
 export type CommandCenterDatabaseSnapshot = {
   status: DatabaseHealthStatus;
+  /** Change files in the code. Live can be one ahead between a database release and its merge. */
   migrationCount: number | null;
+  changes: DatabaseChanges;
   latencyMs: number | null;
   note: string | null;
 };
 
+/** One job the Mac Studio ran, as GitHub recorded it. */
+export type RunnerJob = { name: string; result: CiState; atIso: string };
+
 export type CommandCenterRunnerSnapshot = {
   status: RunnerHeartbeatStatus;
   host: string;
-  version: string;
+  version: string | null;
   lastHeartbeatIso: string | null;
   ageSeconds: number | null;
+  jobs: RunnerJob[];
   note: string | null;
 };
 
@@ -58,6 +75,8 @@ export type CommandCenterScorecardsSnapshot = {
   totalMilestones: number | null;
   activeDepartments: number;
   departmentAuditStatus: AuditReadinessStatus;
+  /** Launch checks proven across the whole app, from the list the gate itself uses. */
+  checks: { proven: number; total: number } | null;
   checklistUrl: string;
   summary: string;
 };
@@ -147,15 +166,19 @@ export function normalizeCiStatus(raw: string | null | undefined): CiState {
   return "unknown";
 }
 
-function defaultRepoSnapshot(note: string): CommandCenterRepoSnapshot {
+export function defaultRepoSnapshot(note: string): CommandCenterRepoSnapshot {
   return {
     status: "degraded",
+    readAtIso: null,
     owner: "yall-technologies",
     name: "horsegpt",
     defaultBranch: "main",
     latestCommitSha: null,
     latestCommitMessage: null,
     latestCommitAtIso: null,
+    siteCommitSha: null,
+    siteBuild: "unknown",
+    siteBuildAtIso: null,
     openPrCount: 0,
     openPrs: [],
     note,
@@ -166,6 +189,7 @@ function defaultDatabaseSnapshot(note: string): CommandCenterDatabaseSnapshot {
   return {
     status: "unavailable",
     migrationCount: null,
+    changes: CHANGES_NOT_KNOWN,
     latencyMs: null,
     note,
   };
@@ -175,9 +199,10 @@ function defaultRunnerSnapshot(note: string): CommandCenterRunnerSnapshot {
   return {
     status: "offline",
     host: "Andys-Mac-Studio",
-    version: "unknown",
+    version: null,
     lastHeartbeatIso: null,
     ageSeconds: null,
+    jobs: [],
     note,
   };
 }
@@ -189,8 +214,9 @@ function defaultScorecardsSnapshot(): CommandCenterScorecardsSnapshot {
     totalMilestones: null,
     activeDepartments: DEFAULT_ACTIVE_DEPARTMENTS,
     departmentAuditStatus: "unknown",
+    checks: null,
     checklistUrl: WAVE_1_CHECKLIST_URL,
-    summary: "The results are in the wave 1 checklist.",
+    summary: "The company checks are in the wave 1 checklist.",
   };
 }
 

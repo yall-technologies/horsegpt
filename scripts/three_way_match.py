@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Three-way match (Company Standard Part 8): main = what runs live = the database's list of changes.
+A change that ran must also be the very file, with the very undo, that sits here (db_guard_seal.py).
 Read-only. Exits 1 on any miss so the job turns red and alerts.
 Needs (GitHub secrets): VERCEL_TOKEN, VERCEL_PROJECT_ID, VERCEL_TEAM_ID, SUPABASE_DB_URL_READONLY.
 When those are absent, fall back to GitHub deployments and DATABASE_URL so a local gate can still
@@ -7,15 +8,18 @@ prove main, live, and the change-file list. On push to main, polls Vercel for up
 THREE_WAY_WAIT_SECONDS (default 0 on PRs for instant checks) so a fresh deploy can finish."""
 import json
 import os
-import re
 import subprocess
 import sys
 import time
 import urllib.error
 import urllib.request
 from datetime import datetime, UTC
+from pathlib import Path
+
+from db_guard_seal import backdated, by_version, frozen, unsealed
 
 MIG_DIR = "web/supabase/migrations"
+UNDO_DIR = "web/supabase/undo"
 HTTP_TIMEOUT_SEC = 30
 SHA_SHORT = 7
 DEPLOY_PAGE = 10
@@ -149,25 +153,24 @@ def live_sha(target_sha: str) -> str | None:
     return last_sha
 
 
-def file_versions() -> list[str]:
-    return sorted(m.group(1) for f in os.listdir(MIG_DIR) if (m := re.match(r"^(\d{14})_.+\.sql$", f)))
-
-
-def live_versions() -> list[str] | None:
+def live_entries() -> dict[str, str] | None:
+    """Each version on live's list, with the seal recorded beside it."""
     url = env("SUPABASE_DB_URL_READONLY") or env("DATABASE_URL")
     if not url:
         miss_setting("SUPABASE_DB_URL_READONLY")
         return None
     try:
         out = subprocess.check_output(
-            ["psql", url, "-At", "-c", "select version from supabase_migrations.schema_migrations order by version"],
+            ["psql", url, "-At", "-F", " ", "-c",
+             "select version, case when statements[1] like 'change %' then replace(array_to_string(statements, ','),"
+             " chr(10), ' ') end from supabase_migrations.schema_migrations order by version"],
             text=True,
             stderr=subprocess.STDOUT,
         )
     except subprocess.CalledProcessError:
         misses.append("live migration list could not be read")
         return None
-    return [v for v in out.split() if v]
+    return dict(line.split(" ", 1) for line in out.splitlines() if line)
 
 
 def main() -> int:
@@ -175,7 +178,11 @@ def main() -> int:
     live_commit = live_sha(m)
     if live_commit and live_commit != m:
         misses.append(f"live runs {live_commit[:SHA_SHORT]}, main is {m[:SHA_SHORT]}")
-    files, live = file_versions(), live_versions()
+    (on_disk, bad), entries = by_version(Path(MIG_DIR)), live_entries()
+    files, live = list(on_disk), None if entries is None else list(entries)
+    misses.extend(bad + backdated("origin/main", on_disk) + frozen("origin/main", MIG_DIR, UNDO_DIR))
+    if entries is not None:
+        misses.extend(unsealed(on_disk, entries, Path(UNDO_DIR)))
     now = datetime.now(UTC).strftime("%Y%m%d%H%M%S")
     for v in files:
         if v > now:

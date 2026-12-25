@@ -3,13 +3,14 @@ import { supabaseService } from "@core/supabase/service";
 import { liveNumbers } from "@core/policy/live";
 import { makeProvider, type BillingSource, type ChatModel, type ProviderKind } from "../port";
 import { orderPool } from "./order";
-import { platformPicks, type FallbackRoute } from "./platform-default";
+import { keyRests, restKey } from "./key-health";
+import { platformKeys, platformPicks, type FallbackRoute } from "./platform-default";
 
 // The models to try for one preset, best first, read from the admin pool (horsegpt.ai_pool). Keys come from Vault
 // through the service role only. Healthy accounts only: the circuit breaker keeps cooling ones out.
 // When the pool has no usable account at all, the platform default (server environment keys) answers instead, so chat
 // stays up until an admin adds accounts. Each use of it is logged.
-export type Slot = { label: string; model: ChatModel; billing: BillingSource; account?: string };
+export type Slot = { label: string; model: ChatModel; billing: BillingSource; account?: string; rests?: () => boolean; failed?: (e: unknown) => void };
 type Row = { account_id: string; account_label: string; kind: ProviderKind; base_url: string; share_of_traffic: number; model_id: string; priority: number; api_key: string };
 
 export class NoModelAvailable extends Error {}
@@ -17,13 +18,15 @@ export class NoModelAvailable extends Error {}
 const FALLBACK_ROUTES: readonly string[] = ["fast", "tools", "deep", "vision"];
 
 async function platformSlots(preset: string, why: string): Promise<Slot[]> {
-  const maxTries = (await liveNumbers(["ai_max_tries"] as const)).ai_max_tries;
-  const picks = FALLBACK_ROUTES.includes(preset) ? platformPicks(preset as FallbackRoute, process.env, maxTries) : [];
+  const dials = await liveNumbers(["ai_platform_first_key", "ai_account_cooldown_seconds"] as const);
+  const keyCount = platformKeys(process.env).length;
+  const picks = FALLBACK_ROUTES.includes(preset) ? platformPicks(preset as FallbackRoute, process.env, Infinity, dials.ai_platform_first_key) : [];
   if (picks.length === 0) throw new NoModelAvailable(`No healthy AI account serves "${preset}" (${why}). Check Admin > AI accounts.`);
   console.warn("ai pool: using platform default account", preset, why);
   return Promise.all(picks.map(async (p) => {
     const provider = await makeProvider({ kind: "ollama", apiKey: p.apiKey, baseUrl: process.env.OLLAMA_BASE_URL, label: "Platform default", billing: "platform" });
-    return { label: `ollama/${p.model}${p.keyIndex ? " (backup key)" : ""}`, model: provider.chatModel(p.model), billing: provider.billing };
+    return { label: `ollama/${p.model}${p.keyIndex ? " (backup key)" : ""}`, model: provider.chatModel(p.model), billing: provider.billing,
+      rests: () => keyRests(p.keyIndex, keyCount), failed: (e: unknown) => restKey(p.keyIndex, e, dials.ai_account_cooldown_seconds) };
   }));
 }
 
