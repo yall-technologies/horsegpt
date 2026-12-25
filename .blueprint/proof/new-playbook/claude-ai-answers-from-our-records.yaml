@@ -19,7 +19,7 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: b08011bd5b3e03a8a11c776bc563a726f1a39370
+      ref: 55ffd0413c68c901f32dff75094bb63435ec171f
     - kind: gate_log
       ref: No playbook changed, so lock.yaml and the database copy stay as they are
   NP-4:

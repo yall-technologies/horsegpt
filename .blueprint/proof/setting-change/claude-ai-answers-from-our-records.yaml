@@ -9,7 +9,7 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: ai_platform_first_key, ai_emergency_words and post_tags_max in change files 087000 and 087500 and in core/policy/settings.ts
+      ref: ai_platform_first_key, ai_emergency_words, chat_lookup_seconds, post_tags_max and saved_facts_reach in change files 087000, 087500 and 087700 and in core/policy/settings.ts
     - kind: gate_log
       ref: Each has a kind, limits, label and group
   ST-2:
