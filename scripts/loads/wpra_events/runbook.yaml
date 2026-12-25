@@ -12,7 +12,7 @@ pull:
   script: pull.py
   args: ["{last_year}", "{next_year}"]
   resumable: false
-  max_minutes: 40
+  max_minutes: 15                 # three years is 36 pages, about 3 minutes; the very first run read 14 years
 records: rows.*
 expected_fields: [wpra_id, name, start_date, city, state, venue]
 normal:

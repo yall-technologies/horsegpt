@@ -11,13 +11,13 @@ import { EmptyState } from "@core/ui";
 export async function PeopleTab({ horse, msg, nameParam }: { horse: HorseRecord; msg?: string; nameParam?: string }) {
   const page = { kind: "animal" as const, ref: horse.ref };
   const [lines, st] = await Promise.all([getLines(page), getPageState(page)]);
-  const { base, q } = peopleBase("animal", horse.ref, nameParam || horse.name);
+  const { base, q, back } = peopleBase("animal", horse.ref, nameParam || horse.name);
   const short = horse.callName || horse.name;
   return (
     <section aria-labelledby="people" className="grid max-w-[720px] gap-4">
       <h2 id="people" className="sr-only">People</h2>
       <Flash msg={msg} />
-      <PeopleLists lines={lines.rows} state={st.state} load={lines.state} what={short} base={base} q={q} isHorse />
+      <PeopleLists lines={lines.rows} state={st.state} load={lines.state} what={short} base={base} q={q} isHorse dispute={{ page: horse.ref, back }} />
     </section>
   );
 }

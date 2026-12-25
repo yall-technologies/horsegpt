@@ -1,4 +1,6 @@
 "use client";
+import { withoutLocation } from "@core/photos/strip-location";
+
 // Ride videos go straight from the phone to the member's private folder in the "care-files" bucket (limit raised
 // to 500 MB by migration 20261217133000), with progress. The server never handles the file.
 export const VIDEO_LIMIT_BYTES = 500 * 1024 * 1024;
@@ -9,6 +11,7 @@ export async function uploadVideo(sb: { auth: { getSession: () => Promise<{ data
   const token = data.session?.access_token;
   if (!token) throw new Error("Sign in again to share.");
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const clean = await withoutLocation(file);
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${base}/storage/v1/object/care-files/${path.split("/").map(encodeURIComponent).join("/")}`);
@@ -24,6 +27,6 @@ export async function uploadVideo(sb: { auth: { getSession: () => Promise<{ data
         : /not found/i.test(xhr.responseText) ? "Video storage isn't switched on yet. Nothing was shared." : "The video didn't upload. Check your signal and try again."));
     };
     xhr.onerror = () => reject(new Error("The video didn't upload. Check your signal and try again."));
-    xhr.send(file);
+    xhr.send(clean);
   });
 }

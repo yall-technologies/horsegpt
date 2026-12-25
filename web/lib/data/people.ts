@@ -6,8 +6,8 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 import { isAccess, isRole, roleName, type Access, type Role } from "@/lib/people";
 import { isMissing } from "@core/data/safe";
 
-import { need } from "../../src/core/data/need.ts";
 import { PERMISSION, TEAM_ACCESS_ROLE, TIE_ROLE, UUID, animalId, call, day, done, joinRole, pageKind, partyOf, safeBack, teamLine, teamRole, text, withMsg, type Code } from "./people-helpers";
+import { withoutLocation } from "@core/photos/strip-location";
 // Writes for the People screens (shared ownership and roles). Reads are in lib/data/page-people.ts, with the tables
 // and how the screens' words map to the backend's. Every write is a request: nothing changes until the other side says yes.
 //
@@ -115,6 +115,7 @@ export async function answerItem(f: FormData) {
   else if (kind === "tr" && UUID.test(id)) ({ code } = await call("animal_transfer_respond", { p_transfer: id, p_accept: a === "yes", p_note: null }));
   else if (kind === "oc" && UUID.test(id)) ({ code } = await call("ownership_change_answer", { p_change: id, p_yes: a === "yes" }));
   else if (kind === "treq" && UUID.test(id)) ({ code } = await call("team_answer_request", { p_request: id, p_accept: a === "yes" }));
+  else if (kind === "blink" && UUID.test(id)) ({ code } = await call("business_link_respond", { p_link: id, p_accept: a === "yes" }));
   else if (kind === "lease" && UUID.test(id)) ({ code } = await call("lease_respond", { p_lease: id, p_accept: a === "yes" }));
   else if (kind === "team" && UUID.test(id)) {
     const me = await getMe();
@@ -174,29 +175,12 @@ async function uploadProof(file: FormDataEntryValue | null): Promise<string | nu
   const sb = await supabaseServer();
   const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-80) || "proof";
   const path = `${me.userId}/ownership/${randomUUID()}/${safeName}`;
-  const { error } = await sb.storage.from("records").upload(path, file, { contentType: file.type || "application/octet-stream" });
+  const { error } = await sb.storage.from("records").upload(path, await withoutLocation(file), { contentType: file.type || "application/octet-stream" });
   return error ? null : path;
 }
 
-// The buyer: a picked member ("u:<id>:<no>"), a member number ("#1234" or "1234"), or one exact name match.
-async function buyerId(party: string, who: string): Promise<string | null> {
-  const picked = party ? partyOf(party) : null;
-  if (picked?.user) return picked.user;
-  const sb = await supabaseServer();
-  const no = /^#?(\d{1,12})$/.exec(who.trim());
-  if (no) {
-    const { data } = await sb.rpc("member_lookup", { p_member_no: Number(no[1]) });
-    return (data as string | null) ?? null;
-  }
-  if (who.trim().length < 2) return null;
-  const { data } = await sb.rpc("member_search", { p_q: who.trim(), p_limit: 5 });
-  const exact = ((data ?? []) as { user_id: string; display_name: string }[]).filter((m) => m.display_name.toLowerCase() === who.trim().toLowerCase());
-  return exact.length === 1 ? need(exact[0], "exact[0]").user_id : null;
-}
-
-// Owner share change (from chat or the People tab) and sales.
-// A sale hands the whole horse to one member (animal_transfer_offer); they say yes in Needs you. Shares in percent
-// are not in the backend yet.
+// Owner share change (from chat or the People tab) and sales. A sale hands the whole horse to one member
+// (animal_transfer_offer); they and every co-owner say yes in Needs you.
 export type ChangeState = { error?: string };
 export async function proposeChange(_: ChangeState, f: FormData): Promise<ChangeState> {
   const me = await getMe();
@@ -213,30 +197,38 @@ export async function proposeChange(_: ChangeState, f: FormData): Promise<Change
     const sb = await supabaseServer();
     const ids = f.getAll("line").map(String).slice(0, 50).filter((id) => UUID.test(id) || id === "me");
     const tieIds = ids.filter((id) => id !== "me");
-    const { data: ties } = tieIds.length ? await sb.from("animal_ties").select("id,party_user_id").in("id", tieIds) : { data: [] };
-    const userOf = new Map(((ties ?? []) as { id: string; party_user_id: string | null }[]).map((t) => [t.id, t.party_user_id]));
+    const { data: ties } = tieIds.length ? await sb.from("animal_ties").select("id,party_user_id,party_profile_id").in("id", tieIds) : { data: [] };
+    type Holder = { user_id: string } | { profile_id: string };
+    const holder = new Map<string, Holder>();
+    for (const t of (ties ?? []) as { id: string; party_user_id: string | null; party_profile_id: string | null }[]) {
+      if (t.party_profile_id) holder.set(t.id, { profile_id: t.party_profile_id });
+      else if (t.party_user_id) holder.set(t.id, { user_id: t.party_user_id });
+    }
     // "me" = the owner on record with no owner line yet (2.108); the database checks they really own the horse.
-    if (ids.includes("me")) userOf.set("me", me.userId);
-    const lines: { user_id: string; share_pct: number }[] = [];
+    if (ids.includes("me")) holder.set("me", { user_id: me.userId });
+    const lines: (Holder & { share_pct: number })[] = [];
     for (const id of ids) {
       const after = Number(f.get(`after_${id}`) ?? "");
       if (!Number.isFinite(after) || after < 0 || after > 100) return { error: "Each share must be a number from 0 to 100." };
-      const user = userOf.get(id);
-      if (!user) return { error: "Every owner on the list has to be on HorseGPT before shares can change." };
-      if (after > 0) lines.push({ user_id: user, share_pct: after });
+      const who = holder.get(id);
+      if (!who) return { error: "Every owner on the list has to be on HorseGPT before shares can change." };
+      if (after > 0) lines.push({ ...who, share_pct: after });
     }
-    const newWho = text(f, "new_who", 120);
     const newPct = Number(text(f, "new_pct", 8) || "0");
-    if (newWho && newPct > 0) {
-      const buyer = await buyerId("", newWho);
-      if (!buyer) return { error: "Type the new owner's member number (it's on their Me page). They need to be on HorseGPT." };
-      if (lines.some((l) => l.user_id === buyer)) return { error: "That person is already on the list. Change their share above." };
-      lines.push({ user_id: buyer, share_pct: newPct });
+    if (newPct > 0) {
+      const picked = partyOf(text(f, "new_party", 90));
+      const who: Holder | null = picked?.profile ? { profile_id: picked.profile } : picked?.user ? { user_id: picked.user } : null;
+      if (!who) return { error: "Pick the new owner from the list: type their name, then tap it. They need to be on HorseGPT." };
+      const same = Object.values(who)[0];
+      if (lines.some((l) => ("profile_id" in l ? l.profile_id : l.user_id) === same)) return { error: "That person is already on the list. Change their share above." };
+      lines.push({ ...who, share_pct: newPct });
     }
-    const { code } = await call("ownership_change_propose", { p_animal: animal, p_lines: lines, p_kind: "share_sale", p_date_of_sale: date, p_note: null });
+    const { code, limit } = await call("ownership_change_propose", { p_animal: animal, p_lines: lines, p_kind: "share_sale", p_date_of_sale: date, p_note: null });
     if (code === "failed") return { error: "That didn't send. Check your signal and try again." };
     if (code === "over_100") return { error: "The shares have to add up to 100%." };
-    if (code === "cooldown") return { error: "Owners can change once every 7 days. Try again later." };
+    if (code === "one_holding") return { error: "One person can hold a share themselves or through one business, not both. Put it all in one place." };
+    if (code === "cooldown") return { error: `Owners can change once every ${limit ?? "few"} days. Try again later.` };
+    if (code === "too_many") return { error: `This horse can have up to ${limit ?? "its limit of"} owners. Take someone off the list first.` };
     if (code === "frozen") return { error: "This page is under review, so owners can't change right now." };
     if (code === "not_allowed") return { error: "Only the horse's owner can change who owns it." };
     done(back, code, "change_sent");
@@ -246,8 +238,8 @@ export async function proposeChange(_: ChangeState, f: FormData): Promise<Change
   if (sold !== 100) return { error: "Selling part of a horse isn't switched on yet. Pick All of the horse." };
   const animal = await animalId(text(f, "page", 80));
   if (!animal) return { error: "This horse needs its own HorseGPT page before it can be sold here." };
-  const buyer = await buyerId(text(f, "buyer", 90), text(f, "buyer_who", 120));
-  if (!buyer) return { error: "Type the buyer's member number (it's on their Me page). The buyer needs to be on HorseGPT." };
+  const buyer = partyOf(text(f, "buyer", 90))?.user;
+  if (!buyer) return { error: "Pick the buyer from the list: type their name, then tap it. The buyer needs to be on HorseGPT." };
   const doc = await uploadProof(f.get("proof"));
   if (doc === "too_big") return { error: "That file is over 15 MB. Take a smaller photo of the bill of sale." };
   const { code } = await call("animal_transfer_offer", { p_animal: animal, p_to_user: buyer, p_sale_date: date, p_note: doc ? `Bill of sale: ${doc}` : null });
@@ -352,5 +344,5 @@ export async function openDispute(f: FormData) {
   const animal = await animalId(text(f, "page", 80));
   if (!animal) return done(back, "failed", "");
   const { code } = await call("people_dispute_open", { p_animal: animal, p_reason: text(f, "reason", 1000) });
-  done(back, code, "sent");
+  done(back, code === "already" ? "frozen" : code, "dispute_sent");
 }

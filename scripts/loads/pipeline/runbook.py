@@ -1,6 +1,6 @@
 """Read and check each site's runbook.yaml: the written steps, login, pull command and what a good pull looks like.
 
-Every site folder under scripts/loaders/ that has a pull script must have a runbook.yaml. Usage:
+Every site folder under scripts/loads/ that has a pull script must have a runbook.yaml. Usage:
 python runbook.py --check   (exit 1 and list the problems when any runbook is missing or wrong)
 """
 
@@ -13,6 +13,8 @@ import yaml
 
 LOADERS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOT_SITES = {"pipeline"}
+SINCE_DAYS = 30  # default for pull.since_days: how far back {since} and {since_year} reach
+LONGEST_WHOLE = 35  # a pull that can't stop part-way only starts when all its minutes fit in the run's 45 less 5
 LOGINS = {"none", "own"}
 REQUIRED = ("slug", "name", "url", "login", "steps", "pull", "records", "expected_fields", "normal")
 
@@ -38,16 +40,25 @@ class Runbook:
     block_markers: tuple
     fix_login: str
     after_load: tuple = ()
+    since_days: int = SINCE_DAYS
+    only_new: bool = False
 
     def args(self, today=None):
-        """Pull arguments with {year}, {last_year} and {next_year} filled in."""
-        year = (today or datetime.date.today()).year
-        names = {"year": year, "last_year": year - 1, "next_year": year + 1}
-        return [str(a).format(**names) for a in self.pull_args]
+        """Pull arguments with their {names} filled in; one that repeats an earlier one is dropped."""
+        return fill_args(self.pull_args, self.since_days, today)
+
+
+def fill_args(args, since_days=SINCE_DAYS, today=None):
+    """Fill {year}, {last_year}, {next_year}, {since} (a date since_days back) and {since_year} (that date's year)."""
+    today = today or datetime.date.today()
+    since = today - datetime.timedelta(days=since_days)
+    names = {"year": today.year, "last_year": today.year - 1, "next_year": today.year + 1}
+    names |= {"since": since.isoformat(), "since_year": since.year}
+    return list(dict.fromkeys(str(a).format(**names) for a in args))
 
 
 def sites():
-    """Folders under scripts/loaders that hold a site's pull client."""
+    """Folders under scripts/loads that hold a site's pull client."""
     for name in sorted(os.listdir(LOADERS)):
         path = os.path.join(LOADERS, name)
         if name in NOT_SITES or not os.path.isdir(path):
@@ -64,12 +75,20 @@ def problems(module_dir):
     with open(path, encoding="utf-8") as fh:
         data = yaml.safe_load(fh) or {}
     found = [f"{module_dir}: missing {key}" for key in REQUIRED if key not in data]
+    if not str(data.get("records", "")).endswith("*"):  # a path to the list itself counts 0 rows and loads nothing
+        found.append(f"{module_dir}: records must end with *, the rows themselves")
     if data.get("login") not in LOGINS:
         found.append(f"{module_dir}: login must be one of {sorted(LOGINS)}")
     pull = data.get("pull") or {}
     script = pull.get("script", "pull.py")
     if not os.path.exists(os.path.join(LOADERS, module_dir, script)):
         found.append(f"{module_dir}: pull script {script} not found")
+    try:
+        fill_args(pull.get("args") or ())
+    except (KeyError, IndexError, ValueError) as err:
+        found.append(f"{module_dir}: pull args use a name the runner doesn't fill in: {err}")
+    if not pull.get("resumable") and int(pull.get("max_minutes", 45)) > LONGEST_WHOLE:
+        found.append(f"{module_dir}: not resumable, so max_minutes must be {LONGEST_WHOLE} or less or it never starts")
     if not isinstance(data.get("steps"), list) or not data.get("steps"):
         found.append(f"{module_dir}: steps must be a non-empty list")
     for step in data.get("after_load") or ():
@@ -106,6 +125,8 @@ def load(module_dir):
         block_markers=tuple(m.lower() for m in markers.get("blocked", ())),
         fix_login=data.get("fix_login", ""),
         after_load=tuple((step["sql"], bool(step.get("repeat", False))) for step in data.get("after_load") or ()),
+        since_days=int(pull.get("since_days", SINCE_DAYS)),
+        only_new=bool(normal.get("only_new", False)),
     )
 
 

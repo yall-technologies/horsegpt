@@ -6,6 +6,8 @@ import { draftFromFlyer } from "@features/uploads-documents";
 import { createDraftFromFlyer } from "@/lib/data/events";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
+import { aiReaderStop } from "@core/policy/ai-reader-gate";
+import { stripLocation } from "@core/photos/strip-location";
 
 export const maxDuration = 60;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -23,16 +25,18 @@ export async function POST(req: Request) {
   if (file.size > MAX_BYTES) return back("That file is over 4 MB. Send a smaller photo or the PDF.");
   const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
   if (!isPdf && !IMAGE.test(file.type)) return back("Send a JPG, PNG or WebP photo, or a PDF.");
+  const stop = await aiReaderStop();
+  if (stop) return back(`${stop} You can still fill in the event yourself.`);
   const bytes = new Uint8Array(await file.arrayBuffer());
 
   // Photos go in the photos bucket (members can see them once the event is published); PDFs stay private.
   const sb = await supabaseServer();
   const name = file.name.replace(/[^\w.-]+/g, "_").slice(-60) || "flyer";
   const path = `${me.userId}/event-flyers/${randomUUID()}-${name}`;
-  const up = await sb.storage.from(isPdf ? "records" : "photos").upload(path, bytes, { contentType: isPdf ? "application/pdf" : file.type, upsert: false });
+  const up = await sb.storage.from(isPdf ? "records" : "photos").upload(path, stripLocation(bytes).bytes, { contentType: isPdf ? "application/pdf" : file.type, upsert: false });
   if (up.error) console.error("[events] flyer store:", up.error.message);
 
-  const { read, error } = await readFlyer({ name: file.name, type: file.type }, bytes);
+  const { read, error } = await readFlyer({ name: file.name, type: file.type }, bytes, me.userId);
   if (!read) {
     console.error("[events] flyer read:", error);
     return back("I couldn't read that flyer. Try a sharper, straight-on photo, or the PDF.");

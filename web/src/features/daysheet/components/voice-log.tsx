@@ -1,38 +1,15 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Button, Card } from "@core/ui";
+import { recognitionCtor, type Recognition } from "@core/voice/recognition";
+import { speechLang } from "@core/voice/speech-lang";
 import { saveVoiceAction } from "../actions/save-voice";
-
-type SpeechAlt = { transcript?: string };
-type SpeechResult = { [index: number]: SpeechAlt | undefined };
-type SpeechEventLike = { results: { length: number; [index: number]: SpeechResult | undefined } };
-type SpeechErrorEventLike = { error?: string };
-type SpeechRecognitionLike = {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: ((ev: SpeechEventLike) => void) | null;
-  onerror: ((ev: SpeechErrorEventLike) => void) | null;
-  onend: (() => void) | null;
-  start: () => void;
-  stop: () => void;
-};
-type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
-
-function getSpeechCtor(): SpeechRecognitionCtor | null {
-  if (typeof window === "undefined") return null;
-  const w = window as unknown as {
-    SpeechRecognition?: SpeechRecognitionCtor;
-    webkitSpeechRecognition?: SpeechRecognitionCtor;
-  };
-  return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
-}
 
 export function VoiceLog() {
   const [recording, setRecording] = useState(false);
   const [transcript, setTranscript] = useState("");
   const [status, setStatus] = useState("Dictate or type a barn note to save.");
-  const recRef = useRef<SpeechRecognitionLike | null>(null);
+  const recRef = useRef<Recognition | null>(null);
   const transcriptRef = useRef("");
   useEffect(() => {
     transcriptRef.current = transcript;
@@ -75,7 +52,7 @@ export function VoiceLog() {
       await persistNote(clean);
       return;
     }
-    const Ctor = getSpeechCtor();
+    const Ctor = recognitionCtor();
     if (!Ctor) {
       setStatus("Live speech dictation is unavailable in this browser. Type your barn note below.");
       return;
@@ -84,7 +61,7 @@ export function VoiceLog() {
       const rec = new Ctor();
       rec.continuous = true;
       rec.interimResults = true;
-      rec.lang = "en-US";
+      rec.lang = speechLang();
       rec.onresult = (ev) => {
         const parts: string[] = [];
         for (let i = 0; i < ev.results.length; i += 1) {
@@ -97,7 +74,7 @@ export function VoiceLog() {
         setRecording(false);
         recRef.current = null;
         setStatus(
-          ev.error === "not-allowed"
+          ev?.error === "not-allowed"
             ? "Microphone access denied. Type your barn note below."
             : "Dictation interrupted. Review or type your barn note below.",
         );
@@ -131,7 +108,7 @@ export function VoiceLog() {
         <p>Quick Log by voice</p>
         <label className="grid gap-1">
           Barn note
-          <textarea
+          <textarea data-own-mic
             className="input min-h-20"
             value={transcript}
             onChange={(e) => setTranscript(e.target.value)}

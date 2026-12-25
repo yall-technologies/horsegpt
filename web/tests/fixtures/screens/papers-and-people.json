@@ -1,0 +1,35 @@
+{
+  "/uploads/[id]": {
+    "make": [
+      "insert into horsegpt.uploads (owner_id, file_path, file_name, mime_type, size_bytes, file_sha256, source, title, status) select :member, :member || '/sample-papers.pdf', 'sample-papers.pdf', 'application/pdf', 20000, repeat('ab', 32), 'area', 'Sample registration papers', 'needs_review' where not exists (select 1 from horsegpt.uploads where owner_id = :member and title = 'Sample registration papers')",
+      "insert into horsegpt.upload_fields (upload_id, seq, grp, field, label, value, confidence, quote) select u.id, v.seq, 'horse', v.field, v.label, v.value, v.sure, v.value from horsegpt.uploads u, (values (1, 'horse.name', 'Name', 'Sample Paper Horse', 0.98), (2, 'horse.color', 'Color', 'Sorrel', 0.72), (3, 'horse.foal_year', 'Foal year', '2018', 0.95)) as v(seq, field, label, value, sure) where u.title = 'Sample registration papers' and u.owner_id = :member and not exists (select 1 from horsegpt.upload_fields f where f.upload_id = u.id)"
+    ],
+    "address": "select '/uploads/' || id from horsegpt.uploads where owner_id = :member and title = 'Sample registration papers'"
+  },
+  "/members/[handle]/followers": {
+    "address": "select '/members/' || public_handle || '/followers' from horsegpt.accounts where user_id = :member"
+  },
+  "/members/[handle]/following": {
+    "address": "select '/members/' || public_handle || '/following' from horsegpt.accounts where user_id = :member"
+  },
+  "/community/fundraisers/[id]/thanks": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('organization', 'sample-rescue', 'Sample Rescue', :member) on conflict do nothing",
+      "insert into horsegpt.fundraisers (profile_id, created_by, title, story, goal_cents) select id, :member, 'New roof for the hay barn (sample)', 'The old roof leaks on the hay.', 250000 from horsegpt.profiles p where slug = 'sample-rescue' and not exists (select 1 from horsegpt.fundraisers f where f.profile_id = p.id)",
+      "insert into horsegpt.fundraiser_donations (fundraiser_id, donor_id, amount_cents, status, stripe_session, paid_at) select id, :member, 2500, 'paid', 'cs_test_sample', now() from horsegpt.fundraisers f where title = 'New roof for the hay barn (sample)' and not exists (select 1 from horsegpt.fundraiser_donations where stripe_session = 'cs_test_sample')"
+    ],
+    "address": "select '/community/fundraisers/' || fundraiser_id || '/thanks?gift=' || id || '&session_id=' || stripe_session from horsegpt.fundraiser_donations where stripe_session = 'cs_test_sample'"
+  },
+  "/sires/[key]": {
+    "address": "select '/sires/sample%20rusty%20drifter'"
+  },
+  "/results/events/[what]/[name]": {
+    "address": "select '/results/events/producer/Sample%20Barrels%20LLC'"
+  },
+  "/businesses/claim/[code]": {
+    "make": [
+      "insert into horsegpt.directory_claim_invites (token_hash, listing_id) values (encode(extensions.digest(repeat('ab12', 9), 'sha256'), 'hex'), 'mock-2') on conflict do nothing"
+    ],
+    "address": "select '/businesses/claim/' || repeat('ab12', 9)"
+  }
+}
