@@ -1,0 +1,41 @@
+name: data-pulls
+# Hourly: pull every results source that is due (pipeline.sources.next_pull_at <= now() in yalls-backend) and load it
+# add-only, with rows before and after, quality checks, alerts and the next pull time. Schedules, on/off switches and
+# limits are rows in that database (pipeline.sources, pipeline.settings), not here. Each site's written steps are in
+# scripts/loads/<site>/runbook.yaml. Runs on the Mac Studio runners: the horse sites refuse cloud computers.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: data-pulls
+  cancel-in-progress: false
+jobs:
+  pull:
+    # The database login only ever goes to main's code: a run started from any other branch stops here.
+    if: github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, linux, horsegpt]
+    environment: data-pulls
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check the tools and every site's runbook
+        run: |
+          python3 -c 'import requests, yaml'
+          command -v pdftotext || { sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils; }
+          python3 scripts/loads/pipeline/runbook.py --check
+      - name: Keep part-done pulls where all four runners can see them
+        run: |
+          shared=$(findmnt -t virtiofs -n -o TARGET | head -1)  # the Mac's own folder, the same one on every runner
+          test -n "$shared" || { echo "The Mac's shared folder is not mounted on this runner"; exit 1; }
+          mkdir -p "$shared/horsegpt-pulls" && chmod 700 "$shared/horsegpt-pulls"
+          echo "PULL_STATE_DIR=$shared/horsegpt-pulls" >> "$GITHUB_ENV"
+      - name: Run due sources
+        env:
+          BACKEND_DB_URL: ${{ secrets.BACKEND_DB_URL }}
+          DATA_PULL_BUDGET_MINUTES: "45"  # under timeout-minutes (55); a long pull goes on next hour
+        run: |
+          test -n "$BACKEND_DB_URL" || { echo "Secret BACKEND_DB_URL is not set in environment data-pulls"; exit 1; }
+          python3 scripts/loads/pipeline/run_due.py

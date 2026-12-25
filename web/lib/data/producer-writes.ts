@@ -1,6 +1,7 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { fail, ok, why, type Klass, type Res } from "./producer-shared";
+import { stripLocation } from "@core/photos/strip-location";
 
 // ---------- Writes on event parts (row security checks the runner) ----------
 
@@ -113,7 +114,7 @@ export async function storeEventImage(userId: string, eventId: string, kind: "fl
   const sb = await supabaseServer();
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
   const path = `${userId}/events/${eventId}/${kind}-${Date.now()}.${ext}`;
-  const { error } = await sb.storage.from("photos").upload(path, new Uint8Array(await file.arrayBuffer()), { contentType: file.type, upsert: false });
+  const { error } = await sb.storage.from("photos").upload(path, stripLocation(new Uint8Array(await file.arrayBuffer())).bytes, { contentType: file.type, upsert: false });
   return error ? { ok: false, error: "The picture didn't upload. Try again." } : ok(path);
 }
 

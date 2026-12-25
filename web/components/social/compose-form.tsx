@@ -10,6 +10,7 @@ import { supabaseBrowser } from "@core/supabase/client";
 import type { ResultCard, TagOption } from "@/lib/data/social";
 import { AUDIENCES, POST_FILES_MAX, POST_MAX, isPostMediaType, ordinal, type Audience } from "@/lib/social-core";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
+import { withoutLocation } from "@core/photos/strip-location";
 
 const DIRECT_OVER = 4 * 1024 * 1024; // bigger files go straight to the member's folder from the phone, like uploads
 type Picked = { key: string; file: File; original: File; url: string; caption: string; shape: CropShape; state: "ready" | "sending" | "failed" };
@@ -86,7 +87,7 @@ export function ComposeForm({ tags, result, initial }: {
         if (!data.user) throw new Error("Sign in again to post.");
         for (const [i, f] of big.entries()) {
           const path = `${data.user.id}/${postId.current}/big-${i}-${f.file.name.replace(/[^\w.-]+/g, "_").slice(-80)}`;
-          const { error: up } = await sb.storage.from("post-media").upload(path, f.file, { contentType: f.file.type, upsert: true });
+          const { error: up } = await sb.storage.from("post-media").upload(path, await withoutLocation(f.file), { contentType: f.file.type, upsert: true });
           if (up) {
             setFiles((cur) => cur.map((x) => (x.key === f.key ? { ...x, state: "failed" } : x)));
             throw new Error(/not found/i.test(up.message) ? "Photo and video storage isn't switched on yet, so nothing was posted." : `${f.file.name} didn't upload. Check your signal and try again.`);

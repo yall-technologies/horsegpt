@@ -12,7 +12,9 @@ export default async function ProfileLine({ params, searchParams }: { params: Pr
   const { msg } = await searchParams;
   const c = await profileCtx(Promise.resolve(p));
   const lines = await getLines(c.page);
-  const line = lines.rows.find((l) => l.id === p.line);
+  // A team line's id holds colons, and Next hands an address part over still encoded ("t%3A…").
+  const lineId = decodeURIComponent(p.line);
+  const line = lines.rows.find((l) => l.id === lineId);
   return (
     <SubPage back={c.team} backLabel={`Back to ${c.profile.name}`} title={line ? line.name : "Person"} sub={`On ${c.profile.name}'s team`}>
       <Flash msg={msg} />
