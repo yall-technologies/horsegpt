@@ -30,12 +30,13 @@ def post(site, page, url, params, form):
 
 
 def fetch(url):
-    """One page's HTML without its styles, or None when the site won't give it after a few tries."""
+    """One page's HTML without its styles, or None when the site won't give it after a few tries.
+    A day-old copy can carry a key that no longer opens the long tables, so a second try asks for a new copy."""
     for attempt in range(1, TRIES + 1):
         try:
             with requests.Session() as site:
                 site.headers["User-Agent"] = AGENT
-                got = site.get(url, timeout=TIMEOUT_S)
+                got = site.get(url, params={"fresh": time.time_ns()} if attempt > 1 else None, timeout=TIMEOUT_S)
                 got.raise_for_status()
                 return STYLE.sub("", whole.whole(got.text, lambda *ask: post(site, url, *ask)))
         except (requests.RequestException, ValueError) as err:
