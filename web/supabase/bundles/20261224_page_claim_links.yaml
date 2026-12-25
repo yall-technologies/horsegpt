@@ -1,0 +1,10 @@
+# Claiming a page by link: staff links claim at once, another member's link waits for staff.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_page_claim_links
+branch: claude/fix-page-claims
+after_live_entry: "20261223087700"
+apply_in_order:
+  - file: migrations/20261223087800_horsegpt_page_claim_links.sql
+    does: Adds a staff check for page claims that come by another member's link. Changes no member data.
+    undo: undo/UNDO_20261223087800_horsegpt_page_claim_links.sql
+undo_in_order: [20261223087800]
