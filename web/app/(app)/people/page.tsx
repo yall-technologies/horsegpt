@@ -37,7 +37,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const failed = res && res.members.state === "error" && res.pages.state === "error";
   const off = res && res.members.state === "missing" && res.pages.state === "missing";
   return (
-    <div className="mx-auto grid max-w-[680px] gap-1">
+    <div className="mx-auto grid max-w-[680px] grid-cols-[minmax(0,1fr)] gap-1">
       <PageHeader title="Find people" sub="Search members, farms and businesses by name, then follow them." />
       <form role="search" action="/people" className="mb-3 flex gap-2">
         <label htmlFor="people-q" className="sr-only">Name to search</label>
