@@ -1,0 +1,28 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: claude/ai-answers-from-our-records
+roadmap_item: S-2-01-07
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: No playbook is new or changed; this record is here because proof files are added
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: No playbook file changed; preflight 9 of 9 on this code
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 55ffd0413c68c901f32dff75094bb63435ec171f
+    - kind: gate_log
+      ref: No playbook changed, so lock.yaml and the database copy stay as they are
+  NP-4:
+    status: missing
+  NP-5:
+    status: missing
