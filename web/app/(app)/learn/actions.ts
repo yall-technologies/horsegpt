@@ -21,8 +21,8 @@ function friendly(message: string | undefined, fallback = "That didn't save. Che
   if (/HG_NO_MEMBER/.test(m)) return "No member has that number. Check it on their member card.";
   if (/HG_SELF/.test(m)) return "You can't send a voice note to yourself.";
   if (/HG_UNAVAILABLE/.test(m)) return "That member can't get voice notes right now.";
-  if (/HG_LESSON_LIMIT/.test(m)) return "A course can have up to 60 lessons.";
-  if (/HG_QUESTION_LIMIT/.test(m)) return "A quiz can have up to 20 questions.";
+  if (/HG_LESSON_LIMIT/.test(m)) return "This course has all the lessons it can hold.";
+  if (/HG_QUESTION_LIMIT/.test(m)) return "This quiz has all the questions it can hold.";
   if (/HG_EMPTY_QUIZ/.test(m)) return "This quiz has no questions yet.";
   if (/HG_NEEDS_LINK/.test(m)) return "Add the official link before publishing.";
   if (/HG_NOT_YOURS|row-level security|permission denied/i.test(m)) return "You can't change that.";

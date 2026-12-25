@@ -122,7 +122,7 @@ http.createServer((req, res) => {
     if (url.pathname === "/rest/v1/rpc/create_phone_invite") {
       const d = String(body.p_phone).replace(/\D/g, "");
       if (d === "14065550000") return send(res, 400, { message: "HG_BAD_PHONE" });
-      if (d === "14065550199") return send(res, 400, { message: "HG_INVITE_LIMIT" });
+      if (d === "14065550199") return send(res, 400, { message: "HG_INVITE_LIMIT: 25 invites a day; try again tomorrow" });
       if (d === TAKEN) return send(res, 400, { message: "HG_ALREADY_MEMBER" });
       const row = { id: randomUUID(), code: "phoneInviteCode", expires_at: new Date(Date.now() + 7 * 86_400_000).toISOString() };
       log.invites.push({ phone: body.p_phone, label: body.p_label, channel: body.p_channel, ...row });
