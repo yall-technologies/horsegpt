@@ -19,6 +19,13 @@ test("a long screen gives a tall picture that holds its last line", async ({ pag
   expect((await page.screenshot({ fullPage: true })).readUInt32BE(PNG_HEIGHT_AT) / scale).toBeGreaterThan(LONG);
 });
 
+test("a tab bar one pixel taller than its frame hides nothing", async ({ page }) => {
+  await page.setContent(`<body style="margin:0"><nav style="overflow-x:auto;height:47px"><div style="height:48px">Tabs</div></nav></body>`);
+  const before = page.viewportSize();
+  expect(await showWholePage(page)).toBeNull();
+  expect(page.viewportSize()).toEqual(before);
+});
+
 test("a screen too long for one picture says so", async ({ page }) => {
   await page.setContent(framed(ENDLESS));
   expect(await showWholePage(page)).toContain("goes on below");

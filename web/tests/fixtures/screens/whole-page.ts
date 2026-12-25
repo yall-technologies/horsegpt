@@ -5,6 +5,7 @@ import type { Page } from "@playwright/test";
 const TALLEST_PIXELS = 16_000; // the browser can't draw a taller picture in one piece
 const ROUNDS = 4; // a taller window can load more rows, which need a taller window again
 const SETTLE_MS = 4000;
+const EDGE_PIXELS = 2; // a tab bar is a pixel taller than its frame; nothing to read is hidden there
 
 /** Pixels the largest scrolling part of the page still hides below its edge. */
 const hidden = (page: Page) => page.evaluate(() => {
@@ -20,10 +21,10 @@ export async function showWholePage(page: Page): Promise<string | null> {
   let tall = height;
   for (let round = 0; round < ROUNDS && tall < tallest; round += 1) {
     const more = await hidden(page);
-    if (more <= 0) return null;
+    if (more <= EDGE_PIXELS) return null;
     tall = Math.min(tall + more, tallest);
     await page.setViewportSize({ width, height: tall });
     await page.waitForLoadState("networkidle", { timeout: SETTLE_MS }).catch(() => undefined);
   }
-  return (await hidden(page)) > 0 ? "the screen goes on below this picture" : null;
+  return (await hidden(page)) > EDGE_PIXELS ? "the screen goes on below this picture" : null;
 }
