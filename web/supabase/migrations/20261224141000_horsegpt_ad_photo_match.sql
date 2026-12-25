@@ -20,7 +20,6 @@ create index if not exists idx_listing_photo_hashes_matched on horsegpt.listing_
 create index if not exists idx_listing_photo_hashes_waiting on horsegpt.listing_photo_hashes (created_at) where review = 'waiting';
 alter table horsegpt.listing_photo_hashes enable row level security;
 alter table horsegpt.listing_photo_hashes force row level security;
-drop policy if exists listing_photo_hashes_admin on horsegpt.listing_photo_hashes;
 create policy listing_photo_hashes_admin on horsegpt.listing_photo_hashes for select to authenticated using (horsegpt.is_admin());
 revoke all on horsegpt.listing_photo_hashes from public, anon, authenticated;
 grant select on horsegpt.listing_photo_hashes to authenticated;
@@ -79,7 +78,6 @@ begin
   return new;
 end $$;
 -- Named to run after guard_listing.
-drop trigger if exists zz_guard_ad_photos on horsegpt.listings;
 create trigger zz_guard_ad_photos before insert or update of status, photos on horsegpt.listings
   for each row execute function horsegpt.guard_ad_photos();
 
@@ -142,10 +140,8 @@ create or replace function horsegpt.ad_photo_locked(p_name text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.ad_photo_check_on() and exists (select 1 from horsegpt.listing_photo_hashes where path = p_name);
 $$;
-drop policy if exists horsegpt_listings_keep_checked_insert on storage.objects;
 create policy horsegpt_listings_keep_checked_insert on storage.objects as restrictive for insert to authenticated
   with check (bucket_id <> 'listings' or not horsegpt.ad_photo_locked(name));
-drop policy if exists horsegpt_listings_keep_checked_update on storage.objects;
 create policy horsegpt_listings_keep_checked_update on storage.objects as restrictive for update to authenticated
   using (bucket_id <> 'listings' or not horsegpt.ad_photo_locked(name))
   with check (bucket_id <> 'listings' or not horsegpt.ad_photo_locked(name));
@@ -164,5 +160,4 @@ insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)
 values ('listing_photo_hashes', 'id', '{id}', 'listing_offer_order', 'listing_photo_hash', null, null, 'owner_id', 'belongs_to', true, true, 'Photo prints of ads, made a node when first looked up')
 on conflict (home_table) do nothing;
-drop trigger if exists listing_photo_hashes_node on horsegpt.listing_photo_hashes;
 create trigger listing_photo_hashes_node after delete on horsegpt.listing_photo_hashes for each row execute function core.sync_node_trigger();

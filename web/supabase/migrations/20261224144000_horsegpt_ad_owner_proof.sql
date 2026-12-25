@@ -41,7 +41,6 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists listings_owner_page_reset on horsegpt.listings;
 create trigger listings_owner_page_reset before update of title, animal_id, registry_horse_id, kind on horsegpt.listings
   for each row execute function horsegpt.reset_owner_page();
 

@@ -18,10 +18,8 @@ create table if not exists horsegpt.hauler_records (
 comment on column horsegpt.hauler_records.proven is 'The phone or email the member confirmed with us is the one on the federal record';
 alter table horsegpt.hauler_records enable row level security;
 alter table horsegpt.hauler_records force row level security;
-drop policy if exists hauler_records_read on horsegpt.hauler_records;
 create policy hauler_records_read on horsegpt.hauler_records for select to authenticated
   using (user_id = (select auth.uid()) or horsegpt.is_admin() or (proven and horsegpt.is_member() and horsegpt.test_row_visible(user_id) and not horsegpt.blocked_either(user_id)));
-drop policy if exists hauler_records_remove on horsegpt.hauler_records;
 create policy hauler_records_remove on horsegpt.hauler_records for delete to authenticated using (user_id = (select auth.uid()));
 revoke all on horsegpt.hauler_records from public, anon, authenticated;
 grant select, delete on horsegpt.hauler_records to authenticated;
@@ -43,5 +41,4 @@ insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)
 values ('hauler_records', 'row_uuid', '{user_id}', 'document_artifact', 'hauler_record', null, 'legal_name', 'user_id', 'belongs_to', true, true, 'Members'' federal hauling records, made a node when first looked up')
 on conflict (home_table) do nothing;
-drop trigger if exists hauler_records_node on horsegpt.hauler_records;
 create trigger hauler_records_node after delete on horsegpt.hauler_records for each row execute function core.sync_node_trigger();
