@@ -129,7 +129,7 @@ end $$;
 -- A member can hold more than one page now, so having one is no longer a reason to stop.
 create or replace function horsegpt.admin_decide_link_claim(p_claim uuid, p_approve boolean, p_note text default null)
 returns void language plpgsql security definer set search_path = '' as $$
-declare c horsegpt.link_claims%rowtype; v_me uuid := (select auth.uid()); v_note text := nullif(left(btrim(coalesce(p_note, '')), 500), '');
+declare c horsegpt.link_claims%rowtype; v_other record; v_me uuid := (select auth.uid()); v_note text := nullif(left(btrim(coalesce(p_note, '')), 500), '');
 begin
   if not horsegpt.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
   -- Two staff deciding two claims on one page go one after the other.
@@ -139,8 +139,13 @@ begin
   if c.claimant = v_me then raise exception 'HG_OWN_CLAIM: Another admin has to decide your own claim' using errcode = '42501'; end if;
   if p_approve then
     perform horsegpt.link_claim_give(c.claimant, c.thing_uuid, c.invited_by, 'friend_invite', null);
-    update horsegpt.link_claims set status = 'rejected', decided_by = v_me, decided_at = now(), decision_note = 'Another claim on this page was approved'
-     where thing_uuid = c.thing_uuid and status = 'pending' and id <> c.id;
+    -- Everybody else who asked for this page hears about it too.
+    for v_other in
+      update horsegpt.link_claims set status = 'rejected', decided_by = v_me, decided_at = now(), decision_note = 'Another claim on this page was approved'
+       where thing_uuid = c.thing_uuid and status = 'pending' and id <> c.id returning id, claimant, decision_note
+    loop
+      perform horsegpt.notify(v_other.claimant, 'account', 'claim_rejected', 'Your page claim was not approved', v_other.decision_note, null, v_me, 'link_claim', v_other.id);
+    end loop;
   end if;
   update horsegpt.link_claims set status = case when p_approve then 'approved' else 'rejected' end,
          decided_by = v_me, decided_at = now(), decision_note = v_note where id = c.id;
