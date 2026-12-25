@@ -87,18 +87,22 @@ export function fromPlacings(eventName: string | undefined, src: string, ref: st
   if (!name) return [];
   const path = `/results/event/${src}/${encodeURIComponent(ref)}`;
   const out: DbFact[] = [];
+  const times = new Map<string, Set<number>>();
   for (const p of rows) {
     if (divisionOrder(p.division) === 2) continue; // No time, Scratched, Disqualified: not a placing.
     const n = p.place_n ?? Number(p.place);
     if (!Number.isInteger(n) || n < 1 || n > BARE_3) continue;
     const who = [p.horse, p.rider].filter(Boolean).join(" / ");
     if (!who) continue;
+    const field = placeKey(p, n);
+    if (p.time_sec != null) times.set(field, (times.get(field) ?? new Set()).add(p.time_sec));
     const bits = [p.time_sec != null ? `${p.time_sec} sec` : "", p.score != null ? `score ${p.score}` : "", money(p.money)].filter(Boolean);
-    out.push({ kind: "event", subject: name, field: placeKey(p, n),
+    out.push({ kind: "event", subject: name, field,
       value: `${who}${bits.length ? ` (${bits.join(", ")})` : ""}`, as_of: isDate(date), url: p.source_url ?? null,
       quote: null, trust: dbTrust(p.source_url), cls: "final_result", path });
   }
-  return mergeFacts(out);
+  // One place with different times is no tie: the sheet left out what sets those runs apart, so nobody is saved as the winner.
+  return mergeFacts(out.filter((f) => (times.get(f.field)?.size ?? 0) <= 1));
 }
 
 // A sire's offspring found in results: each foal's sire (and dam), plus the sire's top earner.

@@ -25,3 +25,7 @@ test("a long class name is cut before the division and the place, so places neve
   assert.deepEqual(Object.values(saved), ["A", "B", "C"]);
   for (const f of Object.keys(saved)) assert.match(f, /^(?=.{1,60}$)[a-z0-9_]+_1d(_2)?_place_[12]$/);
 });
+test("two times in one place is no tie: when the sheet doesn't say why, nobody is saved; the same time is a tie", () => {
+  assert.deepEqual(save(row("A", null, { time_sec: 14.5 }), row("B", null, { time_sec: 13.9 })), {});
+  assert.deepEqual(save(row("A", "1D", { time_sec: 14.5 }), row("B", "1D", { time_sec: 14.5 })), { open_1d_place_1: "A (14.5 sec); B (14.5 sec)" });
+});

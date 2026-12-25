@@ -1,0 +1,10 @@
+# Rests saved barrel winners that mix two divisions or go-rounds in one place. Real ties stay. Nothing is deleted.
+# Not run live. Waits for the owner's go by name, and for the winners-by-division code to be live first.
+bundle: 20261224_mixed_winner_facts
+branch: claude/fix-winner-divisions
+after_live_entry: "20261223088100"
+apply_in_order:
+  - file: migrations/20261224219400_horsegpt_mixed_winner_facts.sql
+    does: Marks about 1,237 saved facts as retired. Deletes nothing and changes no result.
+    undo: undo/UNDO_20261224219400_horsegpt_mixed_winner_facts.sql
+undo_in_order: [20261224219400]
