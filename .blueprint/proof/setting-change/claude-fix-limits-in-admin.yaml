@@ -1,0 +1,10 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/fix-limits-in-admin
+roadmap_item: S-3-04-07
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "gate_log", "ref": "67 whole numbers, each with its row and its definition in the change file, from 1 up to its own top, starting at the number members have today"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "One limit, hauling posts a day, was changed on the Admin settings screen in a browser on a copy, and the member screen followed it. The database test changes six more, and follows a day, and each is followed. For all 67 it checks that a function reads the setting"}]}
+  ST-4: {"status": "awaiting", "why": "the inspector has not given a verdict"}
