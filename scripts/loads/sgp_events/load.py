@@ -1,12 +1,13 @@
 """Turn an SGP pull file (JSON lines) into add-only SQL for yalls-backend.
 
 Tables: raw.sgp_events_pull (one row per event) and raw.sgp_runs_pull (one row per run, with horse
-registration number and owner). Usage: python load.py pull.jsonl > load.sql. Re-runs skip loaded rows,
-except rows read before their show was over: those are replaced with the finished ones.
+registration number and owner). Usage: python load.py pull.jsonl > load.sql. Classes already held
+complete are left whole; rows read before their show was over are replaced with the finished ones.
 """
 import json
 import sys
 from pathlib import Path
+from string import Template
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import settled
@@ -24,6 +25,15 @@ EVENT_COLS = ["event_id", "year", "list_date", "event_name", "dates_text", "venu
               "source_url", "pulled_at"]
 RUN_COLS = ["place", "draw", "rider_name", "rider_site_id", "member_number", "horse_name", "horse_site_id",
             "registration_number", "owner_name", "time_raw", "result_code", "earnings"]
+RUN_KEY = ["event_id", "class_id", "row_no"]
+RUN_ROW = [*RUN_KEY, "class_name", *RUN_COLS, "source_url", "pulled_at"]
+CASTS = {"row_no": "int", "earnings": "numeric", "pulled_at": "timestamptz"}  # a list of only nulls reads as text
+EVENTS, RUNS = "raw.sgp_events_pull", "raw.sgp_runs_pull"
+ADD_RUNS = Template("""insert into $runs ($cols) select $picks from (values
+$values) v($cols)
+where not exists (select 1 from $runs h where h.event_id = v.event_id and h.class_id = v.class_id
+  and ${complete}h.pulled_at <> $at::timestamptz)
+on conflict ($key) do $clash;""")
 BASE = "https://www.sgpevents.net/?page=mainres&evt="
 
 
@@ -32,13 +42,30 @@ def lit(v):
     return sqllit.lit(v)
 
 
-def batches(table, cols, rows, key, over_on):
-    """Add-only, except held rows read before the show was over: those take the finished values."""
-    fresh = ", ".join(f"{c} = excluded.{c}" for c in cols if c not in key.split(", "))
-    clash = f"update set {fresh} where {table}.pulled_at < {lit(over_on.isoformat())}" if over_on else "nothing"
-    for i in range(0, len(rows), 1000):
-        values = ",\n".join("(" + ", ".join(lit(v) for v in r) + ")" for r in rows[i:i + 1000])
-        print(f"insert into {table} ({', '.join(cols)}) values\n{values}\non conflict ({key}) do {clash};")
+def clash(table, cols, key, over_on):
+    """What to do with a held row: keep it, unless it was read before the show was over. Then finish it."""
+    if not over_on:
+        return "nothing"
+    fresh = ", ".join(f"{c} = excluded.{c}" for c in cols if c not in key)
+    return f"update set {fresh} where {table}.pulled_at < {lit(over_on.isoformat())}"
+
+
+def add_event(event, over_on):
+    """One row for the show."""
+    values = ", ".join(lit(v) for v in event)
+    print(f"insert into {EVENTS} ({', '.join(EVENT_COLS)}) values\n({values})\n"
+          f"on conflict (event_id) do {clash(EVENTS, EVENT_COLS, ['event_id'], over_on)};")
+
+
+def add_runs(runs, at, over_on):
+    """Every run of a show, except in a class already held complete. The site lists riders without a time in a new
+    order on each visit, so adding only the missing row numbers would double some riders and lose others."""
+    complete = f"h.pulled_at >= {lit(over_on.isoformat())} and " if over_on else ""
+    picks = ", ".join(f"v.{c}::{CASTS[c]}" if c in CASTS else f"v.{c}" for c in RUN_ROW)
+    for i in range(0, len(runs), 1000):
+        values = ",\n".join("(" + ", ".join(lit(v) for v in r) + ")" for r in runs[i:i + 1000])
+        print(ADD_RUNS.substitute(runs=RUNS, cols=", ".join(RUN_ROW), picks=picks, values=values, complete=complete,
+                                  at=lit(at), key=", ".join(RUN_KEY), clash=clash(RUNS, RUN_ROW, RUN_KEY, over_on)))
 
 
 def main(path):
@@ -53,9 +80,8 @@ def main(path):
         event = [e["event_id"], e["year"], e["list_date"], e["event_name"], e["dates_text"], e["venue"],
                  e["city_state"], len(rec["classes"]), BASE + e["event_id"], at]
         over_on = settled.over_on(e["list_date"])
-        batches("raw.sgp_events_pull", EVENT_COLS, [event], "event_id", over_on)
-        batches("raw.sgp_runs_pull", ["event_id", "class_id", "row_no", "class_name"] + RUN_COLS
-                + ["source_url", "pulled_at"], runs, "event_id, class_id, row_no", over_on)
+        add_event(event, over_on)
+        add_runs(runs, at, over_on)
 
 
 if __name__ == "__main__":
