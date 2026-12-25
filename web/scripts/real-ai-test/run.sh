@@ -4,6 +4,7 @@
 # them, and the app here has no address or key of the live app database, Stripe, or email.
 set -u; cd "$(dirname "$0")/../.."; mkdir -p real-ai-out; OUT=$PWD/real-ai-out
 [ "${VERCEL_ENV:-}" = production ] && { echo "refused: not for production"; exit 1; }
+node scripts/real-ai-test/who.mjs || { echo "both accounts refused"; echo refused > $OUT/index.html; exit 0; }
 for d in /usr/lib/postgresql/16/bin /usr/bin; do [ -x $d/initdb ] && PG=$d && break; done
 if [ -z "${PG:-}" ]; then dnf install -y -q postgresql16-server postgresql16-contrib >/tmp/dnf.log 2>&1 || { tail -5 /tmp/dnf.log; exit 1; }; PG=/usr/bin; fi
 P=${TEST_PG_PORT:-55433}; D=/tmp/ratpg; mkdir -p $D && chown postgres $D
@@ -20,7 +21,7 @@ env -i "${BASE[@]}" node scripts/seed-test-member.mjs || exit 1
 "$PG/psql" -q "$DB" -v ON_ERROR_STOP=1 -f scripts/real-ai-test/facts.sql || exit 1
 "$PG/psql" -q "$DB" -v ON_ERROR_STOP=1 -f scripts/real-ai-test/sources.sql || exit 1
 ( while :; do env -i "${BASE[@]}" "${KEYS[@]}" npx next dev -p 3100; echo "app stopped ($?), starting it again"; sleep 1; done ) >/tmp/app.log 2>&1 & A=$!
-env -i "${BASE[@]}" OUT=$OUT LIMIT=${LIMIT:-100} IDS=${IDS-77,91,92,93,94,95,96,97,98,99,100,68,78} node scripts/real-ai-test/ask.mjs; R=$?
+env -i "${BASE[@]}" OUT=$OUT LIMIT=${LIMIT:-100} IDS=${IDS-} node scripts/real-ai-test/ask.mjs; R=$?
 grep -aiE "error|fail|refus|credits|search limit" /tmp/app.log | cut -c1-220 | sort | uniq -c | sort -rn | head -40 > $OUT/app-errors.txt
 grep -aE "app stopped|memory" /tmp/app.log | head -5; kill $A $S 2>/dev/null; pkill -f "next dev"; pkill -f next-server; as_pg "$PG/pg_ctl -D $D/data -m immediate stop >/dev/null"
 echo "<a href=answers.json>answers</a>" > $OUT/index.html; exit $R
