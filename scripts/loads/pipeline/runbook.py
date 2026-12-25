@@ -73,6 +73,8 @@ def problems(module_dir):
     with open(path, encoding="utf-8") as fh:
         data = yaml.safe_load(fh) or {}
     found = [f"{module_dir}: missing {key}" for key in REQUIRED if key not in data]
+    if not str(data.get("records", "")).endswith("*"):  # a path to the list itself counts 0 rows and loads nothing
+        found.append(f"{module_dir}: records must end with *, the rows themselves")
     if data.get("login") not in LOGINS:
         found.append(f"{module_dir}: login must be one of {sorted(LOGINS)}")
     pull = data.get("pull") or {}

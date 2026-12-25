@@ -48,13 +48,16 @@ def run_rows(event, pulled_at):
                run.get("final_time"), event["source_url"], pulled_at]
 
 
-def inserts(table, cols, rows, key):
+def inserts(table, cols, rows, key, replace_when=None):
+    """Add-only, except held rows that match replace_when: those take the new values."""
     rows = list(rows)
     if not rows:
         return ""
+    fresh = ", ".join(f"{c} = excluded.{c}" for c in cols if c != key)
+    clash = f"update set {fresh} where {replace_when}" if replace_when else "nothing"
     values = ",\n".join("(" + ", ".join(lit(v) for v in row) + ")" for row in rows)
     return (f"insert into {table} ({', '.join(cols)}) values\n{values}\n"
-            f"on conflict ({key}) do nothing;\n")
+            f"on conflict ({key}) do {clash};\n")
 
 
 def main(path):
@@ -65,7 +68,8 @@ def main(path):
     print(inserts("raw.barrelentrypro_classes", CLASS_COLS,
                   (r for ev in events for r in class_rows(ev, at)), "class_id"))
     print(inserts("raw.barrelentrypro_runs", RUN_COLS,
-                  (r for ev in events for r in run_rows(ev, at)), "entry_id"))
+                  (r for ev in events for r in run_rows(ev, at)), "entry_id",
+                  "raw.barrelentrypro_runs.event_name is null"))  # shows first read without their name and day
 
 
 if __name__ == "__main__":

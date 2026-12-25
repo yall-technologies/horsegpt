@@ -4,11 +4,17 @@ The site is a Next.js app with no JSON API: each page's server payload (RSC, ask
 the "RSC: 1" header) carries the classes, entries and runs as JSON. Found by capturing the
 site's own requests on Dec 19 2026. One request at a time with a pause between them.
 """
+import datetime
 import json
 import re
+import sys
 import time
+from pathlib import Path
 
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import settled
 
 BASE = "https://barrelentrypro.com"
 PAUSE_SECONDS = 1.5
@@ -61,17 +67,33 @@ def get_event(event_id):
         r'"city":"(?P<city>[^"]*)","state":"(?P<state>[^"]*)","event_date":"(?P<date>[^"]*)",'
         r'"status":"(?P<status>[^"]*)"', payload)
     entries = _json_after(payload, "initialEntries") or []
+    event = meta.groupdict() if meta else {}
+    if entries and not event:  # an older show the live page no longer lists by name
+        event = event_from_page(_get(f"/events/{event_id}"))
     for entry in entries:
         entry["profiles"] = _resolve(payload, entry.get("profiles"))
         entry["horses"] = _resolve(payload, entry.get("horses"))
     return {
         "event_id": event_id,
-        "event": meta.groupdict() if meta else {},
+        "event": event,
         "classes": _json_after(payload, "initialClasses") or [],
         "entries": entries,
         "runs": _json_after(payload, "initialRuns") or [],
         "source_url": f"{BASE}/live?id={event_id}",
     }
+
+
+def event_from_page(payload, today=None):
+    """A show's name, place and day from its own page; complete once that day is over. Empty when one is missing."""
+    name = re.search(r'\["\$","h1",null,\{[^{}]*"children":"([^"]+)"', payload)
+    place = re.search(r'"children":\["([^"]+)",\["\$","br",null,\{\}\],"[^"]*","([^"]+)",", ","([A-Z]{2})"\]', payload)
+    day = re.search(r'"(?:Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day, ([A-Z][a-z]+ \d{1,2}, \d{4})"', payload)
+    if not (name and place and day):
+        return {}
+    date = datetime.datetime.strptime(day[1], "%B %d, %Y").date()
+    today = today or datetime.datetime.now(datetime.UTC).date()
+    return {"name": name[1], "venue": place[1], "city": place[2].strip(), "state": place[3], "date": date.isoformat(),
+            "status": "complete" if date <= today - datetime.timedelta(days=settled.SETTLE_DAYS) else "open"}
 
 
 def get_event_details(event_id):

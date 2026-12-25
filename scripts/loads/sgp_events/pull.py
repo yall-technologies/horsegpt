@@ -6,8 +6,11 @@ import datetime
 import json
 import os
 import sys
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import client
+import settled
 
 
 def done_events(path):
@@ -22,7 +25,7 @@ def main(out_path, years):
     with open(out_path, "a", encoding="utf-8") as out:
         for year in years:
             for event in client.list_events(year):
-                if event["event_id"] in done:
+                if event["event_id"] in done or not settled.is_over(event["list_date"]):
                     continue
                 pulled_at = datetime.datetime.now(datetime.UTC).isoformat()
                 classes = []

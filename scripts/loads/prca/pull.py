@@ -7,8 +7,11 @@ import datetime
 import json
 import os
 import sys
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import client
+import settled
 
 
 def main(out_path, since, known_path=None):
@@ -18,7 +21,9 @@ def main(out_path, since, known_path=None):
             known |= {str(json.loads(line)["rodeo"]["RodeoId"]) for line in fh if line.strip()}
     with open(out_path, "a", encoding="utf-8") as out:
         for rodeo in client.results_list(since):
-            if str(rodeo["RodeoId"]) in known or rodeo.get("InProgress"):  # still going on: read once it is over
+            end = (rodeo.get("EndDate") or "")[:10]  # 2026-12-31 reads as 12/31/2026 below
+            over = settled.is_over("/".join([*end.split("-")[1:], end[:4]]))
+            if str(rodeo["RodeoId"]) in known or rodeo.get("InProgress") or not over:
                 continue
             pulled_at = datetime.datetime.now(datetime.UTC).isoformat()
             try:

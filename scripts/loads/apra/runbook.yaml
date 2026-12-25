@@ -13,7 +13,7 @@ pull:
   args: []
   resumable: true
   max_minutes: 600
-records: rows
+records: rows.*
 expected_fields: []
 normal:
   min_rows: 1

@@ -13,7 +13,7 @@ pull:
   args: ["hier"]
   resumable: true
   max_minutes: 60
-records: rows
+records: rows.*
 expected_fields: []
 normal:
   min_rows: 1

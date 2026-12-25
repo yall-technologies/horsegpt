@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import settled
 import sqllit
 
 COLS = ["row_key", "results_kind", "standing_year", "month", "rodeo_id", "rodeo", "rodeo_type", "go_name",
@@ -27,7 +28,7 @@ def main(path):
     data = json.load(open(path, encoding="utf-8"))
     seen, rows = set(), []
     for r in data["rows"]:
-        if r["results_kind"] != "pro_rodeo":
+        if r["results_kind"] != "pro_rodeo" or not settled.is_over(r["rodeo"]):
             continue
         raw_key = "|".join([str(r["rodeo_id"]), r["go_name"], r["line"]]).encode()
         key = hashlib.md5(raw_key, usedforsecurity=False).hexdigest()
