@@ -14,6 +14,8 @@ import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
 import { citer } from "../domain/source-numbers";
 import { tidyCitations } from "../domain/citations";
+import { allPages, type ReadPages } from "../domain/pages-read";
+import { learnFacts } from "./learn-facts";
 import { withoutUnnamedOwn } from "../domain/own-sources";
 import { memberLabel } from "@core/ai/model-route";
 import { instructions } from "@core/ai/question-part";
@@ -170,6 +172,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const citations: Citation[] = [];
   const actions: Action[] = [];
   const background: Promise<unknown>[] = [];
+  const read: ReadPages[] = [];
   const cite = citer(citations);
   // These lookups run side by side. Language: the member's saved setting, else this device's choice.
   // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
@@ -187,7 +190,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
   const built: ToolSet = apiOwner ? {} : {
-    ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
+    ...buildTools(sb, citations, actions, { question: message, conversationId, background, read, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...agentTools(actions, () => conversationId),
   };
@@ -197,8 +200,13 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     userId: me.userId, read: [JSON.stringify(parsed.data.pageContext ?? "")], changes: new Set(Object.keys(AGENT_ACTIONS)),
     onStop: (why) => { background.push(recordSafety([{ what: "tool_stopped", details: [why] }], { ...usage, startedAt: t0 })); },
   });
-  // Horse wiki: pages and facts found in this answer are saved after it is sent.
-  const learned = () => Promise.allSettled(background);
+  // Horse wiki: when the answer is done, facts are learned from the pages it read, in one job. Doing it sooner made two
+  // jobs share the AI and slowed the answer.
+  const learned = async () => {
+    await Promise.allSettled(background);
+    const { hits, ids } = allPages(read);
+    await learnFacts(message, hits, ids, usage);
+  };
   // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.
   const intent = parseIntent(message);
   const intentBtn = intent ? intentAction(intent) : null;

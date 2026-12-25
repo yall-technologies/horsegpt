@@ -9,14 +9,14 @@ import hmac
 import json
 import threading
 import time
-from http.client import HTTPConnection
+from http.client import HTTPConnection, HTTPResponse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 import settings
 from search import web_search
 from two_parts import two_parts
-from until_answer import Left, until_answer
+from while_asked import while_asked
 
 # What an answer request may hold. Anything else (a file path, an adapter) never reaches the model program.
 ALLOWED = {
@@ -45,6 +45,8 @@ def model_request(body: dict) -> dict:
     kept = {name: value for name, value in body.items() if name in ALLOWED}
     asked = body.get("max_tokens") or body.get("max_completion_tokens") or settings.MAX_ANSWER_TOKENS
     kept["messages"] = two_parts(body.get("messages"))
+    if not body.get("stream"):  # a background job, such as pulling facts out of pages: no hidden thinking first
+        kept["chat_template_kwargs"] = {"enable_thinking": False}
     return {**kept, "model": "default_model", "max_tokens": min(int(asked), settings.MAX_ANSWER_TOKENS)}
 
 
@@ -71,7 +73,7 @@ class Door(BaseHTTPRequestHandler):
                 self.reply(404, {"error": "not found"})
             else:
                 job()
-        except (Left, BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError):
             self.result = self.result or 499
         except LookupError as error:
             self.reply(404, {"error": str(error)})
@@ -126,18 +128,20 @@ class Door(BaseHTTPRequestHandler):
         link = HTTPConnection(to.hostname or "", to.port, timeout=settings.MODEL_WAIT_SECONDS)
         try:
             link.request("POST", "/v1/chat/completions", asked, {"Content-Type": "application/json"})
-            until_answer(self.connection, link.sock, settings.MODEL_WAIT_SECONDS)
-            reply = link.getresponse()
-            self.result = reply.status
-            self.send_response(reply.status)
-            self.send_header("Content-Type", reply.getheader("Content-Type", "application/json"))
-            self.send_header("Connection", "close")
-            self.end_headers()
-            while piece := reply.read1(65536):
-                self.wfile.write(piece)
-                self.wfile.flush()
+            with while_asked(self.connection, link.sock):
+                self.write_out(link.getresponse())
         finally:
             link.close()  # when the reader leaves, the model program stops writing too
+
+    def write_out(self, reply: HTTPResponse) -> None:
+        self.result = reply.status
+        self.send_response(reply.status)
+        self.send_header("Content-Type", reply.getheader("Content-Type", "application/json"))
+        self.send_header("Connection", "close")
+        self.end_headers()
+        while piece := reply.read1(65536):
+            self.wfile.write(piece)
+            self.wfile.flush()
 
     def log_message(self, *_: object) -> None:
         """The door writes its own line, without addresses."""
