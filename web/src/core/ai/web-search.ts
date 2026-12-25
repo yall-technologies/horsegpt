@@ -3,11 +3,13 @@ import { gateway, generateText, isStepCount } from "ai";
 import { relevantHits } from "./search-filter";
 import { recordUsage, type UsageCtx } from "./usage";
 import { liveNumbers } from "@core/policy/live";
+import { askSearch } from "./ask-search";
 import { reportAccount, searchAccounts, type SearchAccount } from "./pool";
 
 // Web lookups for the chat, like Perplexity: several search phrasings at once, fresh results, many sites.
 //   1. Ollama web search, with keys from the admin AI accounts pool (ollama.com accounts; Admin > AI accounts):
-//      every phrasing searched at once. A failing account reports to the circuit breaker and the next one is tried.
+//      or the platform keys while the pool is empty; every phrasing searched at once.
+//      A failing account reports to the circuit breaker and the next one is tried.
 //   2. Wikipedia (free, no key) for background.
 //   3. Perplexity Search through the AI Gateway, only when SEARCH_PERPLEXITY=1.
 // Results are trimmed so the model reads only what it needs.
@@ -83,21 +85,16 @@ async function wikipedia(query: string, limit: number, pageMs: number): Promise<
 
 async function ollamaOne(accounts: SearchAccount[], query: string, limit: number, searchMs: number): Promise<WebHit[]> {
   let lastErr = "no Ollama account for web search (Admin > AI accounts)";
-  for (const { account, apiKey } of accounts) {
-    const res = await fetch("https://ollama.com/api/web_search", {
-      method: "POST",
-      headers: { Authorization: `Bearer ${apiKey}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ query, max_results: limit }),
-      signal: AbortSignal.timeout(searchMs),
-    }).catch((e) => { lastErr = String(e); return null; });
-    if (!res || !res.ok) {
-      if (res) lastErr = `HTTP ${res.status}`;
-      await reportAccount(account, false, `web search: ${lastErr}`);
+  for (const { account, apiKey, failed } of accounts) {
+    const r = await askSearch(apiKey, { query, max_results: limit }, searchMs);
+    if (!r.ok) {
+      lastErr = r.error;
+      failed?.(new Error(r.error)); // an account out of credits rests, so the next search doesn't try it first
+      if (account) await reportAccount(account, false, `web search: ${lastErr}`);
       continue;
     }
-    await reportAccount(account, true);
-    const rows = ((await res.json())?.results ?? []) as { title?: string; url: string; content?: string }[];
-    return rows.map((r) => ({ title: r.title || r.url, url: r.url, text: trimAround(r.content ?? "", query) }));
+    if (account) await reportAccount(account, true);
+    return r.rows.map((row) => ({ title: row.title || row.url, url: row.url, text: trimAround(row.content ?? "", query) }));
   }
   if (accounts.length) throw new Error(`ollama web search: ${lastErr}`);
   return [];

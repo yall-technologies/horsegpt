@@ -23,9 +23,11 @@ export const SETTINGS = {
   chat_daily_safety_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   // Chat and web-search dials (change file 20261219042200; Kinnon confirmed Dec 19).
   chat_max_steps: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 30 },
+  chat_lookup_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 10, max: 80 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },
   chat_deep_over_chars: { table: S, kind: "integer", owner: "chat-ai", min: 50, max: 4000 },
   chat_question_max_chars: { table: S, kind: "integer", owner: "chat-ai", min: 200, max: 20_000 },
+  saved_facts_reach: { table: S, kind: "integer", owner: "chat-ai", min: 100, max: 20_000 },
   web_search_max_queries: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 10 },
   web_search_max_results: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 50 },
   // Waits stay under the hosting time limit, so the upper bound is 25 s, not 60.
@@ -40,9 +42,11 @@ export const SETTINGS = {
   // Admin AI accounts pool (change file 20261219042400; Kinnon, Dec 19): circuit breaker and tries.
   ai_account_cooldown_seconds: { table: S, kind: "integer", owner: "admin-support", min: 5, max: 3600 },
   ai_account_failures_to_trip: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
+  ai_platform_first_key: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 2 },
   ai_max_tries: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },
   ai_model_list_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 2, max: 25 },
   audit_reason_min: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 40 },
+  post_tags_max: { table: S, kind: "integer", owner: "corral", min: 0, max: 200 },
   upload_reader_batch: { table: S, kind: "integer", owner: "uploads-documents", min: 0, max: 50 },
   rule_uuid_everywhere: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
   rule_no_md: { table: S, kind: "text", owner: "admin-studio", maxLength: 5 },
@@ -76,6 +80,7 @@ export const SETTINGS = {
   payout_first_pct: { table: S, kind: "integer", owner: "events-entries", min: 0, max: 100 },
   sms_consent_version: { table: S, kind: "text", owner: "accounts-signin", maxLength: 40 },
   ai_price_table: { table: S, kind: "json", owner: "chat-ai" },
+  ai_emergency_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 4000 },
   fallback_model_fast: { table: S, kind: "text", owner: "chat-ai", maxLength: 80 },
   fallback_model_tools: { table: S, kind: "text", owner: "chat-ai", maxLength: 80 },
   fallback_model_deep: { table: S, kind: "text", owner: "chat-ai", maxLength: 80 },
