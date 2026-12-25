@@ -18,6 +18,7 @@ env -i "${BASE[@]}" node scripts/local-stack.mjs --reset >/tmp/stack.log 2>&1 & 
 for i in $(seq 90); do grep -q "API stand-in" /tmp/stack.log && break; sleep 1; done; tail -2 /tmp/stack.log
 env -i "${BASE[@]}" node scripts/seed-test-member.mjs || exit 1
 "$PG/psql" -q "$DB" -v ON_ERROR_STOP=1 -f scripts/real-ai-test/facts.sql || exit 1
+"$PG/psql" -q "$DB" -v ON_ERROR_STOP=1 -f scripts/real-ai-test/sources.sql || exit 1
 env -i "${BASE[@]}" "${KEYS[@]}" npx next dev -p 3100 >/tmp/app.log 2>&1 & A=$!
 env -i "${BASE[@]}" OUT=$OUT LIMIT=${LIMIT:-100} node scripts/real-ai-test/ask.mjs; R=$?
 grep -aiE "error|fail|refus|credits" /tmp/app.log | cut -c1-220 | sort | uniq -c | sort -rn | head -40 > $OUT/app-errors.txt
