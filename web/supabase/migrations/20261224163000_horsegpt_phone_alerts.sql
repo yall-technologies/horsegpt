@@ -55,13 +55,14 @@ grant select (push), insert (push), update (push) on horsegpt.notification_prefs
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('phone_alerts', '"on"'::jsonb, false, true, 'on: notices also go to the phones members turned alerts on for. off: nothing is sent to phones.', 'text', null, null, 3, false, 'Phone alerts', 'Notifications', null),
-  ('phone_alert_give_up_minutes', '60'::jsonb, false, true, 'An alert that couldn''t be sent for this long is dropped. It stays in the app.', 'integer', 1, 1440, null, false, 'Give up on a phone alert after', 'Notifications', 'minutes')
+  ('phone_alert_give_up_minutes', '60'::jsonb, false, true, 'An alert that couldn''t be sent for this long is dropped. It stays in the app.', 'integer', 1, 1440, null, false, 'Give up on a phone alert after', 'Notifications', 'minutes'),
+  ('phone_alert_devices_max', '20'::jsonb, false, true, 'The most phones and computers one member can get alerts on.', 'integer', 1, 100, null, false, 'Phones per member', 'Notifications', 'phones')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'app-shell', s.category, s.value_kind,
        case when s.value_kind = 'integer' then jsonb_build_object('min', s.min_value, 'max', s.max_value) else jsonb_build_object('max_length', s.max_length) end,
        s.unit, s.label, s.description, 'medium'
-  from horsegpt.system_settings s where s.key in ('phone_alerts', 'phone_alert_give_up_minutes')
+  from horsegpt.system_settings s where s.key in ('phone_alerts', 'phone_alert_give_up_minutes', 'phone_alert_devices_max')
 on conflict (key) do nothing;
 
 create or replace function horsegpt.phone_alerts_on()
@@ -75,7 +76,7 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_id uuid;
 begin
   if v_me is null or not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
-  if (select count(*) from horsegpt.push_devices where user_id = v_me and endpoint <> p_endpoint) >= 20 then
+  if (select count(*) from horsegpt.push_devices where user_id = v_me and endpoint <> p_endpoint) >= horsegpt.setting_int('phone_alert_devices_max', 20) then
     raise exception 'HG_TOO_MANY: turn alerts off on a phone you no longer use first' using errcode = '54000';
   end if;
   delete from horsegpt.push_devices where endpoint = p_endpoint and user_id <> v_me;

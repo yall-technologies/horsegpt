@@ -9,6 +9,7 @@ export const SETTINGS = {
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },
   phone_alerts: { table: S, kind: "text", owner: "app-shell", maxLength: 3 },
   phone_alert_give_up_minutes: { table: S, kind: "integer", owner: "app-shell", min: 1, max: 1440 },
+  phone_alert_devices_max: { table: S, kind: "integer", owner: "app-shell", min: 1, max: 100 },
   site_banner: { table: S, kind: "text", owner: "app-shell", maxLength: 280 },
   brand_draft: { table: S, kind: "json", owner: "admin-support" },
   brand: { table: S, kind: "json", owner: "admin-support" },

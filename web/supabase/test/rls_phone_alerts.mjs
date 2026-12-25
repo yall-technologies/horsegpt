@@ -69,6 +69,14 @@ await check("members see only their own phones, never the address or keys, and s
   await mustFail(`select horsegpt.push_device_save($1, $2, $3, 'x')`, [address("n"), P256, AUTH], /permission denied/);
 });
 
+await check("the most phones per member is an Admin setting", async () => {
+  const a = await member();
+  await asOwner();
+  await db.query(`update horsegpt.system_settings set value = '1'::jsonb where key = 'phone_alert_devices_max'`);
+  await turnOn(a, address("m1"));
+  await mustFail(`select horsegpt.push_device_save($1, $2, $3, 'x')`, [address("m2"), P256, AUTH], /HG_TOO_MANY/);
+});
+
 await check("a phone that changes hands stops getting the first member's alerts", async () => {
   const [a, b] = [await member(), await member()];
   await turnOn(a, address("shared"));

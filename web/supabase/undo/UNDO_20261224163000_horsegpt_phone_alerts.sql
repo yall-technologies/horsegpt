@@ -12,5 +12,5 @@ drop table if exists horsegpt_lockbox.push_queue;
 drop table if exists horsegpt_lockbox.push_keys;
 drop table if exists horsegpt.push_devices;
 alter table horsegpt.notification_prefs drop column if exists push;
-delete from horsegpt.setting_definitions where key in ('phone_alerts', 'phone_alert_give_up_minutes');
-delete from horsegpt.system_settings where key in ('phone_alerts', 'phone_alert_give_up_minutes');
+delete from horsegpt.setting_definitions where key in ('phone_alerts', 'phone_alert_give_up_minutes', 'phone_alert_devices_max');
+delete from horsegpt.system_settings where key in ('phone_alerts', 'phone_alert_give_up_minutes', 'phone_alert_devices_max');
