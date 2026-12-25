@@ -7952,6 +7952,21 @@
     ]
    }
   ],
+  "ai_search_places": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "account_id",
+     "account_label",
+     "base_url",
+     "share_of_traffic",
+     "api_key"
+    ]
+   }
+  ],
   "ai_set_tool_enabled": [
    {
     "args": [
