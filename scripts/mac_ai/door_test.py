@@ -8,12 +8,14 @@ import time
 import unittest
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
 
 import door
 import search
 import settings
 from page_text import page_text
 from public_page import PageRefused, public_address, read_page
+from two_parts import SPLIT, two_parts
 
 
 KEY = "k" * 40
@@ -128,6 +130,43 @@ class DoorTest(unittest.TestCase):
         for one in waiting:
             one.join()
         self.assertEqual(ask("/v1/chat/completions", CHAT)[0], 200)
+
+    def test_a_place_comes_back_when_the_asker_leaves(self) -> None:
+        hold.clear()
+        before, body = len(seen), json.dumps({**CHAT, "messages": "wait"})
+        head = (
+            f"POST /v1/chat/completions HTTP/1.1\r\nAuthorization: Bearer {KEY}\r\nContent-Length: {len(body)}\r\n\r\n"
+        )
+        askers = [socket.create_connection(("127.0.0.1", PORT)) for _ in range(settings.AT_ONCE)]
+        for one in askers:
+            one.sendall((head + body).encode())
+        while len(seen) < before + settings.AT_ONCE:
+            pass
+        for one in askers:
+            one.close()
+        time.sleep(0.3)
+        free = [door.answering.acquire(blocking=False) for _ in range(settings.AT_ONCE)]
+        for _ in filter(None, free):
+            door.answering.release()
+        hold.set()
+        self.assertTrue(all(free))
+
+    def test_the_parts_every_question_shares_come_first(self) -> None:
+        system = f"rules{SPLIT}one horse"
+        asked = [
+            {"role": "user", "content": "old"},
+            {"role": "assistant", "content": "ok"},
+            {"role": "user", "content": "new"},
+        ]
+        always, old, _, new = two_parts([{"role": "system", "content": system}, *asked])
+        self.assertEqual((always["content"], old["content"]), ("rules", "old"))
+        self.assertTrue("one horse" in new["content"] and new["content"].endswith("new"))
+        plain = [{"role": "system", "content": "rules"}, {"role": "user", "content": SPLIT}]
+        self.assertEqual(two_parts(plain), plain)
+
+    def test_the_app_uses_the_same_line(self) -> None:
+        app = (Path(__file__).parents[2] / "web/src/core/ai/question-part.ts").read_text()
+        self.assertIn(json.dumps(SPLIT), app)
 
     def test_search_never_reads_a_private_page(self) -> None:
         status, data = ask("/api/web_search", {"query": "x", "max_results": 5})

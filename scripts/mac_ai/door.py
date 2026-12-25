@@ -15,6 +15,8 @@ from urllib.parse import urlsplit
 
 import settings
 from search import web_search
+from two_parts import two_parts
+from until_answer import Left, until_answer
 
 # What an answer request may hold. Anything else (a file path, an adapter) never reaches the model program.
 ALLOWED = {
@@ -42,6 +44,7 @@ def model_request(body: dict) -> dict:
         raise LookupError("model not found")
     kept = {name: value for name, value in body.items() if name in ALLOWED}
     asked = body.get("max_tokens") or body.get("max_completion_tokens") or settings.MAX_ANSWER_TOKENS
+    kept["messages"] = two_parts(body.get("messages"))
     return {**kept, "model": "default_model", "max_tokens": min(int(asked), settings.MAX_ANSWER_TOKENS)}
 
 
@@ -68,7 +71,7 @@ class Door(BaseHTTPRequestHandler):
                 self.reply(404, {"error": "not found"})
             else:
                 job()
-        except (BrokenPipeError, ConnectionResetError):
+        except (Left, BrokenPipeError, ConnectionResetError):
             self.result = self.result or 499
         except LookupError as error:
             self.reply(404, {"error": str(error)})
@@ -123,6 +126,7 @@ class Door(BaseHTTPRequestHandler):
         link = HTTPConnection(to.hostname or "", to.port, timeout=settings.MODEL_WAIT_SECONDS)
         try:
             link.request("POST", "/v1/chat/completions", asked, {"Content-Type": "application/json"})
+            until_answer(self.connection, link.sock, settings.MODEL_WAIT_SECONDS)
             reply = link.getresponse()
             self.result = reply.status
             self.send_response(reply.status)

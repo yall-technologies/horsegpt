@@ -29,7 +29,8 @@ cp "$here/searxng.yaml" "$home/searxng.yaml"
 docker start horsegpt-search >/dev/null 2>&1 || docker run -d --name horsegpt-search --restart unless-stopped \
   -p 127.0.0.1:8022:8080 --env-file "$home/search-secret" -v "$home/searxng.yaml:/etc/searxng/settings.yml:ro" \
   searxng/searxng:2026.12.25-9d6818d9a@sha256:a49d5072fcdf5a5b3e907815e65103e44a155be986a8d92d617a5f6f38b39cf2 >/dev/null
-run model "${MAC_AI_PYTHON:-python3}" -m mlx_lm server --model "$MAC_AI_MODEL_PATH" --host 127.0.0.1 --port 8023
+run model "${MAC_AI_PYTHON:-python3}" -m mlx_lm server --model "$MAC_AI_MODEL_PATH" --host 127.0.0.1 --port 8023 \
+  --prompt-cache-size 200 --prompt-cache-bytes 60GB # what it has read, kept so the next answer starts sooner
 run door "$home/venv/bin/python" "$here/door.py"
 ready search http://127.0.0.1:8022/
 ready model http://127.0.0.1:8023/v1/models
