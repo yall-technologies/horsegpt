@@ -108,6 +108,8 @@ export const SETTINGS = {
   group_chat_messages_per_day: { table: S, kind: "integer", owner: "messages", min: 1, max: 10_000 },
   group_posts_per_day: { table: S, kind: "integer", owner: "messages", min: 1, max: 1000 },
   barn_messages_per_day: { table: S, kind: "integer", owner: "messages", min: 1, max: 10_000 },
+  parent_rule_chat_people: { table: S, kind: "integer", owner: "messages", min: 2, max: 100 },
+  parent_paid_under_age: { table: S, kind: "integer", owner: "plans-billing", min: 13, max: 18 },
   link_claims_per_day: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
   graph_claim_invite_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
   ai_calls_per_minute: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 10_000 },

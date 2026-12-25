@@ -11,10 +11,29 @@ returns text language sql stable security definer set search_path = '' as $$
               else horsegpt.member_age_group(p_user) end;
 $$;
 
+insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
+  ('parent_paid_under_age', '13'::jsonb, false, true, 'What a rider younger than this earns goes to their linked parent. From this age they are paid themselves. 13 is the lowest. A change counts for money not sent yet.', 'integer', 13, 18, null, false, 'Parent is paid for riders under', 'Payouts', 'years old')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'plans-billing', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value),
+       s.unit, s.label, s.description, 'high'
+  from horsegpt.system_settings s where s.key = 'parent_paid_under_age'
+on conflict (key) do nothing;
+
+-- Is a parent paid what this member earns? Always under 13, and up to the age set in Admin.
+create or replace function horsegpt.parent_paid(p_earner uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce(horsegpt.learn_age_group(p_earner) = 'under_13', false)
+      or (a.age >= 18 and horsegpt.is_minor_account(p_earner))
+      or exists (select 1 from horsegpt.accounts x where x.user_id = p_earner and x.adult_on > current_date + make_interval(years => 18 - a.age))
+    from (select horsegpt.setting_int('parent_paid_under_age', 13) as age) a;
+$$;
+revoke all on function horsegpt.parent_paid(uuid) from public, anon, authenticated;
+
 create or replace function horsegpt.payout_person(p_earner uuid)
 returns uuid language sql stable security definer set search_path = '' as $$
   select case
-    when horsegpt.learn_age_group(p_earner) is distinct from 'under_13' then p_earner
+    when not horsegpt.parent_paid(p_earner) then p_earner
     else (select lp.user_id
             from horsegpt_lockbox.guardian_links g
             join horsegpt_lockbox.links lp on lp.link_id = g.guardian_link
@@ -24,7 +43,7 @@ returns uuid language sql stable security definer set search_path = '' as $$
            order by g.approved_at, g.id limit 1)
   end;
 $$;
-comment on function horsegpt.payout_person(uuid) is 'Who is paid what this member earned: the member, or an under-13''s first approved parent. Null: under 13 with no parent linked.';
+comment on function horsegpt.payout_person(uuid) is 'Who is paid what this member earned: the member, or their first approved parent when parent_paid says so. Null: no parent linked yet.';
 revoke all on function horsegpt.payout_person(uuid) from public, anon, authenticated;
 
 alter table horsegpt.affiliate_ledger add column if not exists payee_id uuid;
@@ -42,15 +61,58 @@ create or replace function horsegpt.set_payee()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   new.payee_id := horsegpt.payout_person((to_jsonb(new) ->> tg_argv[0])::uuid);
+  if tg_argv[1] = 'route' then new.payout_route := case when horsegpt.parent_paid((to_jsonb(new) ->> tg_argv[0])::uuid) then 'parent' else 'member' end; end if;
   return new;
 end $$;
 revoke all on function horsegpt.set_payee() from public, anon, authenticated;
 create trigger affiliate_ledger_payee before insert on horsegpt.affiliate_ledger
   for each row execute function horsegpt.set_payee('recipient_id');
 create trigger creator_earnings_payee before insert on horsegpt.creator_earnings
-  for each row execute function horsegpt.set_payee('creator_id');
+  for each row execute function horsegpt.set_payee('creator_id', 'route');
 create trigger learn_affiliate_earnings_payee before insert on horsegpt.learn_affiliate_earnings
-  for each row execute function horsegpt.set_payee('affiliate_id');
+  for each row execute function horsegpt.set_payee('affiliate_id', 'route');
+
+-- The earnings page says who is paid, by the same rule.
+CREATE OR REPLACE FUNCTION horsegpt.learn_my_affiliate_summary()
+ RETURNS TABLE(sales integer, earned_cents bigint, pending_cents bigint, available_cents bigint, paid_out_cents bigint, pool_bps integer, tier_bps jsonb, payout_route text, test_only boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select count(*) filter (where x.entry_kind = 'sale')::int,
+         coalesce(sum(x.amount_cents), 0),
+         coalesce(sum(x.amount_cents) filter (where x.payout_id is null and x.available_on > current_date), 0),
+         coalesce(sum(x.amount_cents) filter (where x.payout_id is null and x.available_on <= current_date), 0),
+         coalesce(sum(x.amount_cents) filter (where x.payout_id is not null), 0),
+         coalesce((select (s.value #>> '{}')::int from horsegpt.system_settings s where s.key = 'learn_affiliate_pool_bps'), 2000),
+         coalesce((select s.value from horsegpt.system_settings s where s.key = 'learn_affiliate_tier_bps'), '[4000, 3000, 2000, 1000]'::jsonb),
+         case when horsegpt.parent_paid((select auth.uid())) then 'parent' else 'member' end,
+         coalesce(bool_and(x.test_mode), true)
+  from horsegpt.learn_affiliate_earnings x
+  where x.affiliate_id = (select auth.uid()) and horsegpt.is_member();
+$function$
+;
+
+CREATE OR REPLACE FUNCTION horsegpt.learn_my_earnings_summary()
+ RETURNS TABLE(sales integer, gross_cents bigint, fee_cents bigint, net_cents bigint, pending_cents bigint, available_cents bigint, paid_out_cents bigint, members integer, fee_bps integer, hold_days integer, payout_route text, test_only boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select count(*) filter (where e.entry_kind = 'sale')::int,
+         coalesce(sum(e.gross_cents), 0), coalesce(sum(e.platform_fee_cents), 0), coalesce(sum(e.net_cents), 0),
+         coalesce(sum(e.net_cents) filter (where e.payout_id is null and e.available_on > current_date), 0),
+         coalesce(sum(e.net_cents) filter (where e.payout_id is null and e.available_on <= current_date), 0),
+         coalesce(sum(e.net_cents) filter (where e.payout_id is not null), 0),
+         (select count(*)::int from horsegpt.learn_memberships m where m.creator_id = (select auth.uid()) and m.status in ('active', 'past_due')),
+         horsegpt.learn_fee_bps(),
+         coalesce((select (s.value #>> '{}')::int from horsegpt.system_settings s where s.key = 'learn_earnings_hold_days'), 14),
+         case when horsegpt.parent_paid((select auth.uid())) then 'parent' else 'member' end,
+         coalesce(bool_and(e.test_mode), true)
+  from horsegpt.creator_earnings e
+  where e.creator_id = (select auth.uid()) and horsegpt.is_member();
+$function$
+;
 
 -- Earnings kept before today get a payee too, the same way.
 update horsegpt.affiliate_ledger set payee_id = horsegpt.payout_person(recipient_id) where payee_id is null and status in ('held', 'payable');

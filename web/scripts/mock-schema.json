@@ -18093,6 +18093,18 @@
     "type": "uuid"
    }
   ],
+  "parent_paid": [
+   {
+    "args": [
+     "p_earner"
+    ],
+    "required": [
+     "p_earner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "parentage_trust": [
    {
     "args": [],

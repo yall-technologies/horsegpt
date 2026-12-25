@@ -8,23 +8,26 @@
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('group_chat_messages_per_day', '200'::jsonb, false, true, 'How many group chat messages one member can send in 24 hours, all groups together.', 'integer', 1, 10000, null, false, 'Group chat messages a day', 'Messages', 'messages'),
   ('group_posts_per_day', '30'::jsonb, false, true, 'How many posts one member can put in groups in 24 hours, all groups together.', 'integer', 1, 1000, null, false, 'Group posts a day', 'Messages', 'posts'),
-  ('barn_messages_per_day', '500'::jsonb, false, true, 'How many barn team messages one member can send in 24 hours, all barns together.', 'integer', 1, 10000, null, false, 'Barn team messages a day', 'Messages', 'messages')
+  ('barn_messages_per_day', '500'::jsonb, false, true, 'How many barn team messages one member can send in 24 hours, all barns together.', 'integer', 1, 10000, null, false, 'Barn team messages a day', 'Messages', 'messages'),
+  ('parent_rule_chat_people', '2'::jsonb, false, true, 'A group or barn team chat with this many people or fewer follows the parent rule for private messages: an adult and a rider under 18 write to each other only when a parent is linked. 2 is the lowest.', 'integer', 2, 100, null, false, 'Chat size that follows the parent rule', 'Messages', 'people')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'messages', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value),
        s.unit, s.label, s.description, 'low'
-  from horsegpt.system_settings s where s.key in ('group_chat_messages_per_day', 'group_posts_per_day', 'barn_messages_per_day')
+  from horsegpt.system_settings s where s.key in ('group_chat_messages_per_day', 'group_posts_per_day', 'barn_messages_per_day', 'parent_rule_chat_people')
 on conflict (key) do nothing;
 
 create or replace function horsegpt.pair_chat_rule(p_people uuid[]) returns text
     language sql stable security definer
     set search_path to ''
     as $$
-  select case when count(*) = 1 then horsegpt.youth_message_rule((select auth.uid()), min(u.id::text)::uuid) else 'ok' end
-    from (select distinct x as id from unnest(p_people) x where x <> (select auth.uid()) and horsegpt.account_active(x) limit 2) u;
+  select case when count(*) >= greatest(horsegpt.setting_int('parent_rule_chat_people', 2), 2) then 'ok'
+              when bool_and(horsegpt.youth_message_rule((select auth.uid()), u.id) = 'ok') is false then 'youth_rule' else 'ok' end
+    from (select distinct x as id from unnest(p_people) x where x <> (select auth.uid()) and horsegpt.account_active(x)
+           limit greatest(horsegpt.setting_int('parent_rule_chat_people', 2), 2)) u;
 $$;
 comment on function horsegpt.pair_chat_rule(uuid[]) is
-  'The parent rule for a shared chat: ok, or youth_rule when the caller is alone in it with one person they may not message.';
+  'The parent rule for a shared chat: ok, or youth_rule when it is small enough to count as private (parent_rule_chat_people) and someone in it may not be messaged by the caller.';
 revoke all on function horsegpt.pair_chat_rule(uuid[]) from public, anon, authenticated;
 
 CREATE OR REPLACE FUNCTION horsegpt.group_chat_send(p_group uuid, p_body text)

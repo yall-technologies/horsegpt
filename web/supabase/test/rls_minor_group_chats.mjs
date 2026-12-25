@@ -183,4 +183,18 @@ await check("how many a member can send in a day follows the Admin setting", asy
   }
 });
 
+await check("Admin can make the parent rule cover bigger chats, and it never goes below two people", async () => {
+  const { adult, teen, group } = await pair();
+  const other = await member();
+  await joinActive(group, other);
+  const size = async (n) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = $1::jsonb where key = 'parent_rule_chat_people'`, [String(n)]); };
+  await as("authenticated", teen); await db.query(CHAT, [group, "three of us"]);
+  await size(3);
+  await as("authenticated", teen); await mustFail(CHAT, [group, "hi"], RULE);
+  await as("authenticated", adult); await mustFail(CHAT, [group, "hi"], RULE);
+  await as("authenticated", other); await mustFail(CHAT, [group, "hi"], RULE);
+  await size(2);
+  await as("authenticated", teen); await db.query(CHAT, [group, "three again"]);
+});
+
 await finish();

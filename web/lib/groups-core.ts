@@ -3,8 +3,8 @@
 
 import { YOUTH_RULE_TEXT } from "./social-core.ts";
 
-/** What a sender reads when only two people are in a group or barn team chat and the parent rule stops the message. */
-export const PAIR_CHAT_TEXT = `With only two people here, this is a private chat. ${YOUTH_RULE_TEXT}`;
+/** What a sender reads when a group or barn team chat is small enough to count as private and the parent rule stops the message. */
+export const PAIR_CHAT_TEXT = `With so few people here, this counts as a private chat. ${YOUTH_RULE_TEXT}`;
 
 export const GROUP_KINDS = [
   { value: "club", label: "Club" },

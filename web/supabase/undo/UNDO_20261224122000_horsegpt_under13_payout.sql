@@ -55,6 +55,47 @@ begin
   return v_n;
 end $$;
 
+CREATE OR REPLACE FUNCTION horsegpt.learn_my_affiliate_summary()
+ RETURNS TABLE(sales integer, earned_cents bigint, pending_cents bigint, available_cents bigint, paid_out_cents bigint, pool_bps integer, tier_bps jsonb, payout_route text, test_only boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select count(*) filter (where x.entry_kind = 'sale')::int,
+         coalesce(sum(x.amount_cents), 0),
+         coalesce(sum(x.amount_cents) filter (where x.payout_id is null and x.available_on > current_date), 0),
+         coalesce(sum(x.amount_cents) filter (where x.payout_id is null and x.available_on <= current_date), 0),
+         coalesce(sum(x.amount_cents) filter (where x.payout_id is not null), 0),
+         coalesce((select (s.value #>> '{}')::int from horsegpt.system_settings s where s.key = 'learn_affiliate_pool_bps'), 2000),
+         coalesce((select s.value from horsegpt.system_settings s where s.key = 'learn_affiliate_tier_bps'), '[4000, 3000, 2000, 1000]'::jsonb),
+         case when horsegpt.learn_age_group((select auth.uid())) = 'under_13' then 'parent' else 'member' end,
+         coalesce(bool_and(x.test_mode), true)
+  from horsegpt.learn_affiliate_earnings x
+  where x.affiliate_id = (select auth.uid()) and horsegpt.is_member();
+$function$
+;
+
+CREATE OR REPLACE FUNCTION horsegpt.learn_my_earnings_summary()
+ RETURNS TABLE(sales integer, gross_cents bigint, fee_cents bigint, net_cents bigint, pending_cents bigint, available_cents bigint, paid_out_cents bigint, members integer, fee_bps integer, hold_days integer, payout_route text, test_only boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select count(*) filter (where e.entry_kind = 'sale')::int,
+         coalesce(sum(e.gross_cents), 0), coalesce(sum(e.platform_fee_cents), 0), coalesce(sum(e.net_cents), 0),
+         coalesce(sum(e.net_cents) filter (where e.payout_id is null and e.available_on > current_date), 0),
+         coalesce(sum(e.net_cents) filter (where e.payout_id is null and e.available_on <= current_date), 0),
+         coalesce(sum(e.net_cents) filter (where e.payout_id is not null), 0),
+         (select count(*)::int from horsegpt.learn_memberships m where m.creator_id = (select auth.uid()) and m.status in ('active', 'past_due')),
+         horsegpt.learn_fee_bps(),
+         coalesce((select (s.value #>> '{}')::int from horsegpt.system_settings s where s.key = 'learn_earnings_hold_days'), 14),
+         case when horsegpt.learn_age_group((select auth.uid())) = 'under_13' then 'parent' else 'member' end,
+         coalesce(bool_and(e.test_mode), true)
+  from horsegpt.creator_earnings e
+  where e.creator_id = (select auth.uid()) and horsegpt.is_member();
+$function$
+;
+
 CREATE OR REPLACE FUNCTION "horsegpt"."learn_age_group"("p_user" "uuid") RETURNS "text"
     LANGUAGE "sql" STABLE SECURITY DEFINER
     SET "search_path" TO ''
@@ -65,4 +106,7 @@ $$;
 
 drop function if exists horsegpt.set_payee();
 drop function if exists horsegpt.payout_person(uuid);
+drop function if exists horsegpt.parent_paid(uuid);
 drop function if exists horsegpt.refresh_payee();
+delete from horsegpt.setting_definitions where key = 'parent_paid_under_age';
+delete from horsegpt.system_settings where key = 'parent_paid_under_age';

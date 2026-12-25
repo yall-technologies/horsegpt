@@ -140,4 +140,20 @@ await check("a second parent is owed the money once the first one's account is c
   assert(after.status === "payable" && after.payee_id === second, JSON.stringify(after));
 });
 
+await check("Admin can raise the age a parent is paid for; under 13 always goes to the parent", async () => {
+  await asOwner();
+  const [adult, teen, kid, parent] = [await member(), await minor(), await child(), await member()];
+  await linkParent(parent, teen);
+  await linkParent(parent, kid);
+  const under = async (n) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = $1::jsonb where key = 'parent_paid_under_age'`, [String(n)]); };
+  for (const [age, who] of [[TEEN, teen], [TEEN + 1, parent], [18, parent], [13, teen]]) {
+    await under(age);
+    assert((await share(teen)).payee_id === who, `a ${TEEN}-year-old with the age at ${age}`);
+    assert((await share(kid)).payee_id === parent, `under 13 with the age at ${age}`);
+    assert((await share(adult)).payee_id === adult, `an adult with the age at ${age}`);
+    await as("authenticated", teen);
+    assert((await one(`select payout_route r from horsegpt.learn_my_earnings_summary()`)).r === (who === teen ? "member" : "parent"), `the page at ${age}`);
+  }
+});
+
 await finish();
