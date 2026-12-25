@@ -1,0 +1,10 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/fix-owner-shares
+roadmap_item: S-0-02-06
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "gate_log", "ref": "sale_needs_co_owners and owner_one_share_only are on or off and start on. owner_change_wait_days starts at 7, from 0 to 365. horse_owners_max starts at 20, from 1 to 200. All in the group Horses, each with its row and its definition in the change file"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The database test switches both off and back on and sales and share changes follow them, and changes both limits and the function behind the owner screens follows them. The settings screen in Admin lists every row of the settings table. These rows were not opened there by hand"}]}
+  ST-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DU6ZizBZKnM8dWURbpFUCys", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit 738690b5050a0dafbd184ac5174d78218aa5ec1f", "signs": ["web/tests/fixtures/screens/people.json", "web/tests/e2e/horse-owners.spec.ts", "web/tests/fixtures/screens/horse-life.json"]}]}
