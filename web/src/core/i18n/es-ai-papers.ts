@@ -7,7 +7,7 @@ export const esAiPapers: Record<keyof typeof enAiPapers, string> = {
   "rate.thanks": "Gracias. Eso nos ayuda a mejorar las respuestas.",
   "rate.sent": "Gracias. El equipo tiene una copia de esta pregunta y respuesta.",
   "rate.failed": "No se guardó. Inténtalo de nuevo.",
-  "rate.limit": "Puedes enviar 10 respuestas al día. Inténtalo mañana.",
+  "rate.limit": "Puedes enviar {n} respuestas al día. Inténtalo mañana.",
   "rate.what": "¿Qué estaba mal?",
   "rate.wrong": "Es incorrecta",
   "rate.no_source": "Sin fuente",

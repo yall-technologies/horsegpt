@@ -5,7 +5,7 @@ export const enAiPapers = {
   "rate.thanks": "Thanks. That helps us make answers better.",
   "rate.sent": "Thanks. The team has a copy of this question and answer.",
   "rate.failed": "That didn't save. Try again.",
-  "rate.limit": "You can send 10 answers a day. Try again tomorrow.",
+  "rate.limit": "You can send {n} answers a day. Try again tomorrow.",
   "rate.what": "What was wrong?",
   "rate.wrong": "It's wrong",
   "rate.no_source": "No source",

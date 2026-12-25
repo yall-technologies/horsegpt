@@ -20,7 +20,7 @@ export function WrongAnswerForm({ answer, onDone }: { answer: AnswerRef; onDone:
     setError("");
     const rated = await rateAnswer(answer, -1, reason, note);
     const sent = copy ? await reportAnswer(answer, note, copy) : undefined;
-    if (!rated.ok || (sent && !sent.ok)) return setError(t(sent?.limit ? "rate.limit" : "rate.failed"));
+    if (!rated.ok || (sent && !sent.ok)) return setError(sent?.limit ? t("rate.limit", { n: sent.limit }) : t("rate.failed"));
     onDone(t(copy ? "rate.sent" : "rate.thanks"));
   });
   return (
