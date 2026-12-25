@@ -58,22 +58,34 @@ on conflict (key) do nothing;
 -- How a class name is read. part = which column the word fills; not_when = the same word meaning something else. Lowest rank wins inside a part.
 create table records.class_words (
   id text primary key, part text not null check (part in ('counts', 'sport', 'who', 'day', 'session', 'side_pot', 'go_round')),
-  value text not null, words text not null, not_when text, rank integer not null default 100, is_on boolean not null default true,
+  value text not null, words text not null, not_when text, rank integer not null default 100, unless_timed boolean not null default false, is_on boolean not null default true,
   note text, updated_by text not null default 'seed', updated_at timestamptz not null default now(), row_uuid uuid not null default gen_random_uuid() unique);
 comment on table records.class_words is 'Reads the parts of a class name (day, class, side pot, go-round). Regular expressions, any case.';
+comment on column records.class_words.unless_timed is 'Left out when most runs of the class have a time: a warm-up race with times is a race, one without is practice.';
 insert into records.class_words (id, part, value, words, not_when, rank, note) values
-  ('exhibition', 'counts', 'Exhibition', '\mexhibitions?\M|\mexpos?\M', 'after exhib', 10, 'a practice run, never a result'),
+  ('exhibition', 'counts', 'Exhibition', '\me(xh|x)ibi|\mexhibs?\M|\mexb\M|\mexos?\M|\mexpos?\M|\mtimed? only', null, 10, 'a practice run, never a result'),
   ('warm_up', 'counts', 'Warm-up', '\mwarm[ -]?ups?\M', null, 20, 'a practice run'),
-  ('order_only', 'counts', 'Running order', 'running order only', null, 30, 'a draw list, nobody ran yet'),
+  ('order_only', 'counts', 'Running order', 'running order only', null, 5, 'a draw list, nobody ran yet'),
   ('practice', 'counts', 'Practice', '\m(training|ride) session\M', null, 35, null),
-  ('test_horse', 'counts', 'Test run', '\mtest horse\M|\mth (p[oó]s|am|premiado|s[aá]b|sext|quint|quart|ter|dom|seg)', null, 40, 'Brazil. Not settled whether these are practice, so nothing is left out for it'),
+  ('test_horse', 'counts', 'Test run', '\mteste? ?hors?e?\M|\mteste? (aberta|domingo|escol)|\mth (p[oó]s|am|premiado|s[aá]b|sext|quint|quart|ter|dom|seg)', null, 40, 'Brazil: the show rules on sgpsistema.com say it does not count as a run (não será computada como passada)'),
+  ('barrels', 'sport', 'Barrels', '\mbarrels?\M|\mbarrles\M|barrelrac|tr[eê]s tambores', null, 5, 'a class that says barrels is barrels, whatever else its name holds'),
   ('poles', 'sport', 'Poles', '\mpoles?\M|\mbalizas?\M|pole bending', null, 10, null),
   ('breakaway', 'sport', 'Breakaway', '\mbreakaway\M', null, 20, null),
   ('goats', 'sport', 'Goat tying', '\mgoats?\M', null, 30, null),
   ('tie_down', 'sport', 'Tie-down roping', '\mtie[ -]?down\M', null, 40, null),
   ('stake', 'sport', 'Stake race', '\mstakes? race\M', null, 50, null),
   ('five_barrels', 'sport', 'Five barrels', 'cinco tambores', null, 60, null),
-  ('barrels', 'sport', 'Barrels', '\mbarrels?\M|barrelrac|tr[eê]s tambores', null, 90, null),
+  ('team_roping', 'sport', 'Team roping', '\mteam roping\M', null, 42, null),
+  ('dummy_roping', 'sport', 'Dummy roping', '\mdummy roping\M', null, 44, null),
+  ('roping', 'sport', 'Roping', '\mroping\M', null, 46, null),
+  ('steer_wrestling', 'sport', 'Steer wrestling', '\msteer wrestling\M', null, 62, null),
+  ('steer_stopping', 'sport', 'Steer stopping', '\msteer stopping\M', null, 64, null),
+  ('bull_riding', 'sport', 'Bull riding', '\mbull riding\M', null, 66, null),
+  ('flags', 'sport', 'Flag race', '\mflags?\M', null, 68, null),
+  ('keyhole', 'sport', 'Keyhole race', '\mkeyhole\M', null, 70, null),
+  ('arena_race', 'sport', 'Arena race', '\marena race\M', null, 72, null),
+  ('relay', 'sport', 'Relay race', '\mrelay race\M', null, 74, null),
+  ('ranch_horse', 'sport', 'Ranch horse', '\mranch (reining|riding|trail|handling)\M', null, 76, null),
   ('futurity', 'who', 'Futurity', '\mfuturit(y|ies)\M|\mfut\M|potro do futuro', null, 10, null),
   ('derby', 'who', 'Derby', '\mderby\M', null, 20, null),
   ('maturity', 'who', 'Maturity', '\mmaturity\M', null, 30, null),
@@ -113,9 +125,13 @@ insert into records.class_words (id, part, value, words, not_when, rank, note) v
   ('go_3', 'go_round', '3', '\m(3rd|third) (long )?(go|round|rd)\M|\m(round|go) ?(3|three)\M|\m3 ?go\M', null, 60, null);
 
 -- A class can be for more than one group and run over more than one day, so those parts keep every word that fits; the others keep the first.
-create function records.class_part(p_part text, p_name text) returns text language sql stable set search_path to '' as $f$
+create function records.class_part(p_part text, p_name text, p_timed boolean default false) returns text language sql stable set search_path to '' as $f$
   select case when p_part in ('who', 'day', 'side_pot') then string_agg(w.value, ', ' order by w.rank) else (array_agg(w.value order by w.rank))[1] end
-  from records.class_words w where w.part = p_part and w.is_on and p_name ~* w.words and (w.not_when is null or p_name !~* w.not_when) $f$;
+  from records.class_words w where w.part = p_part and w.is_on and not (w.unless_timed and p_timed) and p_name ~* w.words and (w.not_when is null or p_name !~* w.not_when) $f$;
+
+-- SGP files everything under "Barrel Race - " or "Três Tambores - ", poles and flags too; a sponsor in brackets is not the class either.
+create function records.class_plain(p_name text) returns text language sql immutable set search_path to '' as $f$
+  select regexp_replace(regexp_replace(p_name, '^(barrel race|tr[eê]s tambores) - ', '', 'i'), '\(sponsor[^)]*\)', '', 'gi') $f$;
 
 create function records.class_ages(p_name text) returns text language sql immutable set search_path to '' as $f$
   select string_agg(lower(btrim(m[1])), ', ' order by o) from regexp_matches(p_name,
@@ -142,13 +158,14 @@ create function records.read_class_names() returns integer language plpgsql secu
 declare n integer; v_most numeric := (select value from records.settings where key = 'class_split_most');
 begin
   insert into records.class_names as c (platform, printed_name, counts, sport, who, ages, day, session, side_pot, go_round, divisions, division, runs)
-  select r.platform, r.name, coalesce(records.class_part('counts', r.name), 'Run'), records.class_part('sport', r.name), records.class_part('who', r.name), records.class_ages(r.name),
+  select r.platform, r.name, coalesce(records.class_part('counts', p.plain, r.timed), 'Run'),
+    coalesce(records.class_part('sport', p.plain), records.class_part('sport', r.name)), records.class_part('who', r.name), records.class_ages(r.name),
     records.class_part('day', r.name), records.class_part('session', r.name), records.class_part('side_pot', r.name), records.class_part('go_round', r.name),
     d.divisions, d.division, r.runs
   from (select g.*, case when max(g.ones) over same is null then false when g.runs <= max(g.ones) over same * v_most then true end split
-        from (select coalesce(source_platform, '') platform, class_name name, count(*)::int runs, case when class_name ~* '\m1\s?D\M' then count(*) end ones
+        from (select coalesce(source_platform, '') platform, class_name name, count(*)::int runs, count(time_sec) * 2 > count(*) timed, case when class_name ~* '\m1\s?D\M' then count(*) end ones
               from barrel_db.results where class_name is not null group by 1, 2) g window same as (partition by g.platform, records.class_base(g.name))) r
-  cross join lateral records.class_divisions(r.name, r.split) d
+  cross join lateral records.class_divisions(r.name, r.split) d cross join lateral (select records.class_plain(r.name) plain) p
   on conflict (platform, printed_name) do update set (counts, sport, who, ages, day, session, side_pot, go_round, divisions, division, runs, read_at)
     = (excluded.counts, excluded.sport, excluded.who, excluded.ages, excluded.day, excluded.session, excluded.side_pot, excluded.go_round, excluded.divisions, excluded.division, excluded.runs, now())
     where (c.counts, c.sport, c.who, c.ages, c.day, c.session, c.side_pot, c.go_round, c.divisions, c.division, c.runs)
@@ -158,6 +175,7 @@ end $f$;
 
 alter table records.class_words enable row level security; alter table records.class_names enable row level security;
 revoke all on records.class_words, records.class_names from public, anon, authenticated;
-revoke all on function records.class_part(text, text), records.class_ages(text), records.class_base(text), records.class_divisions(text, boolean), records.read_class_names() from public, anon, authenticated;
+revoke all on function records.class_part(text, text, boolean), records.class_plain(text), records.class_ages(text), records.class_base(text), records.class_divisions(text, boolean), records.read_class_names() from public, anon, authenticated;
+update records.class_words set unless_timed = true where id = 'warm_up';
 create trigger log_class_words after update or delete on records.class_words for each row execute function records.log_change();
 select records.read_class_names();

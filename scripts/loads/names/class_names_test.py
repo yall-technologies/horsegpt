@@ -17,7 +17,7 @@ PARTS = "counts sport who ages day session side_pot go_round divisions division"
 NAMES = {
     "Saturday Open 5D Results": {"who": "Open", "day": "Saturday", "divisions": 5},
     "Barrel Race - Exhibitions SAT": {"counts": "Exhibition", "sport": "Barrels", "day": "Saturday"},
-    "Barrel Race - After Exhibitions": {"sport": "Barrels"},
+    "Barrel Race - After Exhibitions": {"counts": "Exhibition", "sport": "Barrels"},
     "Barrel Race - Youth 4D (running order only)": {
         "counts": "Running order",
         "sport": "Barrels",

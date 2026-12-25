@@ -1,0 +1,15 @@
+# Bundle: poles, ropings, practice runs and running orders are labelled and leave the race counts (yalls-backend), Dec 25, 2026.
+# Runs after records_8 to 12, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_records_13_kinds.sql
+    does: gives every run its sport and what it counts as, read from its class name. Pages keep every run and say Exhibition, Test run, Warm-up, Running order or the sport; race counts, sire counts and the money board hold races only, and no longer count copies. Changes no result row
+then:
+  - time select horsegpt_read.refresh_summaries_live() before and after
+  - select records.recount_names()
+undo: [UNDO_20261224_records_13_kinds.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/class_kinds_test.py; python3 scripts/loads/names/class_names_test.py
+  practice_rule: '"A categoria TESTE HORSE não será computada como passada para o animal/conjunto" (show rules, sgpsistema.com, May 2026)'
