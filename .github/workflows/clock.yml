@@ -19,7 +19,7 @@ jobs:
     environment:
       name: clock
       deployment: false  # only for its wait; the three-way match reads the list of deployments
-    timeout-minutes: 5
+    timeout-minutes: 20
     permissions:
       actions: write  # to start the jobs and its own next round
       contents: read
@@ -29,9 +29,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Start what is due
+        timeout-minutes: 5  # so a slow GitHub never keeps the next round from being asked for
         run: python3 .github/clock/tick.py
       - name: Tell the owner about a job that failed
         if: always()
+        timeout-minutes: 5
         run: python3 .github/clock/tell.py
       - name: Ask for the next round
         if: always()
