@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { redirect } from "next/navigation";
 import { supabaseServer } from "@core/supabase/server";
 import { TrackOnView } from "@features/admin-support";
 import { getInvitePreview } from "@features/invites-affiliates/server";
@@ -29,6 +30,8 @@ export async function JoinPage({ params, searchParams }: { params: Promise<{ cod
   const sb = await supabaseServer();
   const opened = await sb.rpc("invite_open", { p_code: safe });
   const smart = opened.data === "ok" ? null : await resolveSmartLink(safe);
+  // A claim link isn't an invite, so nobody could finish joining with it.
+  if (smart?.status === "ok" && smart.targetEntityUuid) redirect(`/claim/${encodeURIComponent(safe)}`);
   const status = opened.data === "ok" || smart?.status === "ok" ? "ok" : opened.data;
   const error = opened.error;
   const preview = status === "ok" ? await getInvitePreview(safe) : { from: null, emailHint: null, phoneHint: null };
