@@ -21,6 +21,17 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
       </SetupFrame>
     );
   }
+  if (claim === "full") {
+    return (
+      <SetupFrame step={1}>
+        <div className="grid gap-4">
+          <h1>That&apos;s all your claims for today</h1>
+          <p role="status">Staff check each one by hand. Open this link again tomorrow to send this claim.</p>
+          <p><Link className="tap-link" href="/account">Go to your account</Link></p>
+        </div>
+      </SetupFrame>
+    );
+  }
   const link = await resolveSmartLink(token);
   const open = link.status === "ok" && claim !== "refused";
   const [phoneHint, pageName] = open ? await Promise.all([smartLinkHint(token, token, "phone"), claimPageName(token)]) : [null, null];

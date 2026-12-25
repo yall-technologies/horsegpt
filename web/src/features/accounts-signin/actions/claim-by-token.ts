@@ -13,6 +13,7 @@ export async function claimByToken(form: FormData): Promise<void> {
     p_entity: entity, p_inviter: null, p_intent: null, p_campaign: null, p_token: token,
   });
   if (error) console.error("[claims] link:", error.message);
-  if (error || !data) redirect(`/claim/${encodeURIComponent(token)}?claim=${error ? "refused" : "asked"}`);
+  const answer = error?.message.includes("LINK_CLAIMS_FULL") ? "full" : error ? "refused" : "asked";
+  if (error || !data) redirect(`/claim/${encodeURIComponent(token)}?claim=${answer}`);
   redirect("/account");
 }

@@ -7,8 +7,15 @@ CREATE OR REPLACE FUNCTION horsegpt.link_claim_give(p_member uuid, p_thing uuid,
 AS $function$
 declare t ident.things%rowtype; v_id uuid;
 begin
+  if not horsegpt.account_active(p_member) then
+    raise exception 'HG_NOT_MEMBER: Only an active member can hold a page' using errcode = '42501';
+  end if;
   select * into t from ident.things where thing_uuid = p_thing for update;
-  if not found or not horsegpt.claimable_page(p_thing) then
+  if t.home_table = 'horsegpt.animals' then perform 1 from horsegpt.animals where id::text = t.home_key for update;
+  elsif t.home_table = 'horsegpt.profiles' then perform 1 from horsegpt.profiles where id::text = t.home_key for update;
+  elsif t.home_table = 'horsegpt.horsepages_listings' then perform 1 from horsegpt.horsepages_listings where id::text = t.home_key for update;
+  end if;
+  if t.thing_uuid is null or not horsegpt.claimable_page(p_thing) then
     raise exception 'HG_CLAIM_CLOSED: This page is not open to claim' using errcode = '42501';
   end if;
   v_id := horsegpt.promote_ident_to_yalls_id(p_member, p_thing, p_inviter, null, null, null, null, p_intent, p_campaign);
@@ -33,9 +40,12 @@ CREATE OR REPLACE FUNCTION horsegpt.lane1_claim_bridge(p_entity uuid, p_inviter 
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare v_uid uuid := (select auth.uid()); v_thing uuid; v_link record; v_match boolean; v_claim uuid; v_minor boolean;
+declare v_uid uuid := (select auth.uid()); v_thing uuid; v_link record; v_match boolean; v_minor boolean;
 begin
   if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if not horsegpt.account_active(v_uid) then
+    raise exception 'HG_NOT_MEMBER: Only an active member can claim a page' using errcode = '42501';
+  end if;
   v_thing := horsegpt.graph_resolve_uuid(p_entity);
   if exists (select 1 from horsegpt.profile_claim_binds b where b.member_id = v_uid and b.target_entity_uuid = v_thing) then
     return (select b.id from horsegpt.profile_claim_binds b where b.member_id = v_uid and b.target_entity_uuid = v_thing);
@@ -62,9 +72,7 @@ begin
   if v_link.by_staff is null then
     raise exception 'HG_CLAIM_LINK: This link can''t claim this page. Ask the person who sent it for a new one.' using errcode = '42501';
   end if;
-  insert into horsegpt.link_claims (thing_uuid, claimant, invited_by) values (v_thing, v_uid, v_link.inviter)
-  on conflict (thing_uuid, claimant) where status = 'pending' do nothing
-  returning id into v_claim;
+  perform horsegpt.link_claim_ask(v_uid, v_thing, v_link.inviter);
   return null;
 end $function$;
 CREATE OR REPLACE FUNCTION horsegpt.lane1_claim_horse(p_animal uuid, p_barn_name text, p_token text DEFAULT NULL::text)
@@ -123,4 +131,29 @@ begin
     on conflict (member_id, barn_name) do nothing;
   end if;
   return 'claimed';
+end $function$;
+CREATE OR REPLACE FUNCTION horsegpt.admin_decide_link_claim(p_claim uuid, p_approve boolean, p_note text DEFAULT NULL::text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare c horsegpt.link_claims%rowtype; v_me uuid := (select auth.uid()); v_note text := nullif(left(btrim(coalesce(p_note, '')), 500), '');
+begin
+  if not horsegpt.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
+  select * into c from horsegpt.link_claims where id = p_claim for update;
+  if not found or c.status <> 'pending' then raise exception 'HG_NOT_OPEN: this claim is already decided' using errcode = '22023'; end if;
+  if c.claimant = v_me then raise exception 'HG_OWN_CLAIM: Another admin has to decide your own claim' using errcode = '42501'; end if;
+  if p_approve and exists (select 1 from horsegpt.profile_claim_binds b where b.member_id = c.claimant and b.target_entity_uuid <> c.thing_uuid) then
+    raise exception 'HG_HAS_PAGE: This member already claimed another page' using errcode = '22023';
+  end if;
+  if p_approve then
+    perform horsegpt.link_claim_give(c.claimant, c.thing_uuid, c.invited_by, 'friend_invite', null);
+    update horsegpt.link_claims set status = 'rejected', decided_by = v_me, decided_at = now(), decision_note = 'Another claim on this page was approved'
+     where thing_uuid = c.thing_uuid and status = 'pending' and id <> c.id;
+  end if;
+  update horsegpt.link_claims set status = case when p_approve then 'approved' else 'rejected' end,
+         decided_by = v_me, decided_at = now(), decision_note = v_note where id = c.id;
+  perform horsegpt.notify(c.claimant, 'account', case when p_approve then 'claim_approved' else 'claim_rejected' end,
+    case when p_approve then 'Your page claim was approved' else 'Your page claim was not approved' end, v_note, null, v_me, 'link_claim', c.id);
 end $function$;
