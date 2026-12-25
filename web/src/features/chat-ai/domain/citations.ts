@@ -42,5 +42,6 @@ export function tidyCitations(text: string, cites: Cite[]): { text: string; cita
     }
     return nums.length ? `[${nums.sort((a, b) => a - b).join(", ")}]` : "";
   });
-  return { text: out.replace(/(\S) {2,}(?=\S)/g, "$1 ").replace(/ +([.,;:!?])/g, "$1"), citations: kept };
+  // The same source twice in a row reads as one.
+  return { text: out.replace(/(\[[\d, ]+\])(?:\s*\1)+/g, "$1").replace(/(\S) {2,}(?=\S)/g, "$1 ").replace(/ +([.,;:!?])/g, "$1"), citations: kept };
 }

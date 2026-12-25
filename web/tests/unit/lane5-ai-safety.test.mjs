@@ -1,5 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { horseHref, matchHotPath, NAVIGATE, HOT_PATH_KEYS } from "../../src/features/chat-ai/domain/hot-paths.ts";
 import { applySafeWrite, decideTier, undoSafeWrite } from "../../src/features/chat-ai/domain/tool-tiers.ts";
 import { toolIsLive, twoStepLoad, pickApps } from "../../src/features/chat-ai/domain/tool-loader.ts";
@@ -36,12 +37,36 @@ test("Admin Studio tool kill switch disables a tool immediately", () => {
 
 test("2-step loader picks at most 2 apps and 8 hot paths exist", () => {
   assert.equal(HOT_PATH_KEYS.length, 8);
-  assert.equal(pickApps("log feed for this horse").length <= 2, true);
-  const loaded = twoStepLoad("search the graph", [
-    { tool_key: "search_graph", app_id: "chat-ai", enabled: true, risk_tier: "read" },
-    { tool_key: "add_reminder", app_id: "today-reminders", enabled: true, risk_tier: "safe_write" },
-  ]);
+  const rows = [
+    { tool_key: "check_horse_status", app_id: "my-horses", enabled: true, risk_tier: "read", words: ["horse"] },
+    { tool_key: "log_care_or_feed", app_id: "horse-health", enabled: true, risk_tier: "safe_write", words: ["feed", "care"] },
+    { tool_key: "add_expense_or_split", app_id: "money", enabled: true, risk_tier: "high_risk_write", words: ["bill"] },
+    { tool_key: "search_graph", app_id: "chat-ai", enabled: true, risk_tier: "read", words: ["search", "graph"] },
+  ];
+  assert.deepEqual(pickApps("log feed and care for this horse and bill it", rows), ["horse-health", "money"]);
+  assert.deepEqual(pickApps("hello", rows, 2, "/money"), ["chat-ai"]);
+  const loaded = twoStepLoad("search the graph", rows);
   assert.equal(loaded.tools.every((t) => loaded.apps.includes(t.app_id)), true);
+});
+
+test("Spanish questions load the same apps as English ones, with or without accents", () => {
+  const file = readFileSync(new URL("../../supabase/migrations/20261223087000_horsegpt_ai_tools_as_settings.sql", import.meta.url), "utf8");
+  const rows = [...file.matchAll(/\('(\w+)', (?:true|false),\s*'\{[^}]*\}'(?:::text\[\])?,\s*'\{([^}]*)\}'/g)]
+    .map(([, key, words]) => ({ tool_key: key, app_id: key, enabled: true, risk_tier: "read", words: words.split(",").filter(Boolean) }));
+  assert.equal(rows.length, 13);
+  for (const [en, es] of [
+    ["Remind me to deworm the mare", "Recuérdame desparasitar la yegua"],
+    ["I spent $40 on a saddle", "Gasté $40 en una montura"],
+    ["How many horses do I have", "¿Cuántos caballos tengo?"],
+    ["Which barrel race can I enter", "¿A qué carrera de barriles me puedo inscribir?"],
+    ["Share this with my vet", "Comparte esto con mi veterinario"],
+  ]) {
+    const [a, b] = [pickApps(en, rows, rows.length), pickApps(es, rows, rows.length)];
+    assert.ok(a.every((app) => b.includes(app)), `${es}: ${b} instead of ${a}`);
+    assert.deepEqual(pickApps(es.normalize("NFD").replace(/\p{M}/gu, ""), rows, rows.length), b);
+  }
+  assert.deepEqual(pickApps("hello there", [{ tool_key: "x", app_id: "money", enabled: true, risk_tier: "read", words: ["-", " "] }]), ["chat-ai"]);
+  assert.ok(!pickApps("How long is turnout", rows, rows.length).includes("draft_show_entry"));
 });
 
 test("7 specialists can run 1 to 3 in parallel", async () => {

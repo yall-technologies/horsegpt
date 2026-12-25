@@ -284,7 +284,11 @@
    "enabled",
    "hot_path",
    "description",
-   "updated_at"
+   "updated_at",
+   "always_on",
+   "ai_tools",
+   "words",
+   "pages"
   ],
   "ai_training_research_log": [
    "id",
@@ -7912,6 +7916,28 @@
     "type": "text"
    }
   ],
+  "ai_save_tool": [
+   {
+    "args": [
+     "p_key",
+     "p_always",
+     "p_ai_tools",
+     "p_words",
+     "p_pages",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_always",
+     "p_ai_tools",
+     "p_words",
+     "p_pages",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "ai_search_accounts": [
    {
     "args": [],
@@ -14364,6 +14390,28 @@
     ]
    }
   ],
+  "known_fact_showable": [
+   {
+    "args": [
+     "p_status",
+     "p_kind",
+     "p_ref",
+     "p_animal",
+     "p_event",
+     "p_rider"
+    ],
+    "required": [
+     "p_status",
+     "p_kind",
+     "p_ref",
+     "p_animal",
+     "p_event",
+     "p_rider"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "known_fact_visible": [
    {
     "args": [
@@ -20089,6 +20137,22 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "saved_facts_for": [
+   {
+    "args": [
+     "p_question",
+     "p_words",
+     "p_limit"
+    ],
+    "required": [
+     "p_question",
+     "p_words",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "horsegpt.known_facts"
    }
   ],
   "scrub_pii": [

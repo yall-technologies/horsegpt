@@ -1,0 +1,903 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: claude/ai-answers-from-our-records
+roadmap_item: S-2-01-07
+steps:
+  AI-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'The owner, Dec 23 23:37 and 23:40 UTC: every question must use our data and the web, follow the same rules whatever the model, and nothing may be hard-coded.
+        Moved from pull request 86 with the owner''s yes, Dec 24 04:22 UTC'
+  AI-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: horsegpt.ai_tool_registry and system_settings hold the rules; Admin edits them; code keeps the connector
+  AI-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: 'Before, the live site itself: 100 questions on horsegpt.com, 2026-12-24 23:55 to 2026-12-25 01:47 UTC, every answer read by hand. 27 useful, 29 ended
+        in the red answer-service error, 1 was lost to a dropped connection.'
+    - kind: test_log
+      ref: 'Before and after on two local copies, 2026-12-25 01:54 UTC, with a pretend AI: the first account out of credits, the second asking for a lookup every
+        time one is offered. The same 100 questions. Main 892723a1: 0 written answers, 87 red errors, 13 with only a button. This code: 100 written answers, 0 errors,
+        the empty account never tried, and all 20 lookups offered on every question. Main offered the saved facts on 6 of 100. Two questions no longer get save buttons
+        they never needed (20 and 66); no question lost a lookup. Files: project files, gate-logs/2026-12-25-pr90'
+    - kind: test_log
+      ref: 'After, with the real AI: the same 100 questions inside a Vercel test build with its own throwaway database, 2026-12-25 04:31 to 04:44 UTC, code fe69af44.
+        100 of 100 answered, script score 92, against 34 for the live site before. Every answer was read by hand and no question the live site passed fails now. The
+        8 misses are 83 to 90, about member pages and local events, and the test copy holds no member pages. Known faults: question 15 has one wrong dam in a pedigree
+        read from the web, and question 89 lists events without source numbers. Two earlier runs, on 3f8b6566 and b524329f, scored 96 and 85 and showed the faults
+        that were then fixed. Files: project files, gate-logs/2026-12-25-pr90'
+    - kind: test_log
+      ref: 'On this final code, 55ffd041: the 11 slowest or doubtful questions asked again the same way, 2026-12-25 05:47 UTC. 11 of 11 passed, the slowest 70 seconds
+        against 133 before, no app errors. One pedigree answer still calls a sire a dam (question 15). The full 100 were not repeated after this last change, which
+        only ends lookups sooner'
+    - kind: gate_log
+      ref: 'Where it ran: the answer test ran inside a Vercel test build, deployment dpl_5sHwz6L3LB1BhpcK9Lwg4pu3c1ER for the 100 and dpl_BAf5yXDjsKEGKfbWjsSLPVgLDyza
+        for the 11, because the AI keys are kept there. GitHub did not ask the AI. The GitHub run linked below is this commit''s phone click-through, with the pretend
+        AI'
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+  AI-5:
+    status: missing
+saas_commit: 55ffd0413c68c901f32dff75094bb63435ec171f
+saas_people:
+  built_by: session_01VXTDa22De1rPzKHAJQ93Py
+saas_checks:
+  SAAS-001:
+    status: tested
+    proof: this job
+  SAAS-002:
+    status: tested
+    proof: this job
+  SAAS-003:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-004:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-005:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-006:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122703/job/159907279461
+  SAAS-007:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-008:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-009:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-010:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-011:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-012:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-013:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-014:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-015:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-016:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-017:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-018:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-019:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-020:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-021:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-022:
+    status: tested
+    proof: this job
+    why: The job is a word check on 200 questions that never asks the AI. The real AI was asked 100 questions with this change in a Vercel test build and 92 passed,
+      against 34 on the live site before. The live site has not been asked again yet.
+  SAAS-023:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-024:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-025:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-026:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-027:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-028:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-029:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-030:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-031:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-032:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-033:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-034:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-035:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-036:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-037:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-038:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-039:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-040:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-041:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-042:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-043:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-044:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-045:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-046:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-047:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-048:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-049:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-050:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-051:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-052:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-053:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-054:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-055:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-056:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-057:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-058:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-059:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-060:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-061:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-062:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-063:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-064:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-065:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-066:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-067:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727116942/job/159907259986
+  SAAS-068:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-069:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-070:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-071:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-072:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-073:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-074:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-075:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-076:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-077:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-078:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-079:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-080:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-081:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-082:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-083:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-084:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-085:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-086:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-087:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-088:
+    status: tested
+    proof: this job
+  SAAS-089:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-090:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-091:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-092:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-093:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-094:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-095:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-096:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-097:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-098:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-099:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-100:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-101:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122703/job/159907279461
+  SAAS-102:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-103:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-104:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-105:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-106:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-107:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-108:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-109:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-110:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-111:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-112:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-113:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-114:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-115:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-116:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-117:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-118:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-119:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-120:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-121:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-122:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-123:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-124:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-125:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-126:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-127:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-128:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-129:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-130:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-131:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-132:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-133:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-134:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-135:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-136:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-137:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-138:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-139:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-140:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-141:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-142:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-143:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-144:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-145:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-146:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-147:
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+  SAAS-148:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-149:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-150:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-151:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-152:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-153:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-154:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-155:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-156:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-157:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-158:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-159:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-160:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-161:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-162:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-163:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-164:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-165:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-166:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-167:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-168:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-169:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-170:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-171:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-172:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-173:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-174:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-175:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-176:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-177:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-178:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-179:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-180:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-181:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-182:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-183:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-184:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-185:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-186:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-187:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-188:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-189:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-190:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-191:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-192:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-193:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-194:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-195:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+  SAAS-196:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-197:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-198:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-199:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-200:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-201:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-202:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-203:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-204:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-205:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-206:
+    status: tested
+    proof: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+  SAAS-207:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-208:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-209:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-210:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-211:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-212:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-213:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-214:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-215:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  SAAS-216:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  STEP-01:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  STEP-02:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  STEP-03:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  STEP-04:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  STEP-05:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  STEP-06:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  STEP-07:
+    status: tested
+    proof: this job
+  STEP-08:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  STEP-09:
+    status: tested
+    proof: this job
+  STEP-10:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  STEP-11:
+    status: tested
+    proof: this job
+  STEP-12:
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
+  STEP-13:
+    status: fail
+    why: The inspector passed the code before main moved. That pass is void, and this version has not been inspected yet.
+  STEP-14:
+    status: fail
+    why: 'Not all green on this code: match waits on the three unapplied database files, and the gate waits on these and the go-live yes.'
+  STEP-15:
+    status: fail
+    why: The owner's yes at 04:22 UTC on 2026-12-24 was for moving the work here. The yes to go live has not been asked for, because this isn't ready.
