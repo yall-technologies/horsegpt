@@ -14315,6 +14315,28 @@
     ]
    }
   ],
+  "known_fact_showable": [
+   {
+    "args": [
+     "p_status",
+     "p_kind",
+     "p_ref",
+     "p_animal",
+     "p_event",
+     "p_rider"
+    ],
+    "required": [
+     "p_status",
+     "p_kind",
+     "p_ref",
+     "p_animal",
+     "p_event",
+     "p_rider"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "known_fact_visible": [
    {
     "args": [

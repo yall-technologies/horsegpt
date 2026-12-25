@@ -10,6 +10,6 @@ apply_in_order:
     does: Short-link lookups stop giving signed-out visitors a teen's name and ID; a post can only tag what the poster can see, up to an Admin number. Changes no saved records
     undo: undo/UNDO_20261223087500_horsegpt_private_short_links_and_tags.sql
   - file: migrations/20261223087700_horsegpt_saved_facts_search.sql
-    does: The AI's lookup in our own saved facts answers in time instead of being cut off. Adds one index, one lookup function for the server only and one Admin setting. Changes no saved fact. Saving facts waits while the index is built, about 20 seconds on a copy with 1.5 million facts
+    does: The AI's lookup in our own saved facts answers in time instead of being cut off. It gives back only what members may see, by one shared rule. Adds one index, two functions for the server only and one Admin setting, and members' read rule now calls the shared rule. Changes no saved fact. Saving facts waits while the index is built, about 13 to 20 seconds on a copy with 1.5 million facts
     undo: undo/UNDO_20261223087700_horsegpt_saved_facts_search.sql
 undo_in_order: [20261223087700, 20261223087500, 20261223087000]

@@ -64,6 +64,41 @@ await check("retired facts stay out, and a question with no usable words finds n
   assert((await ask(HORSE, ["zzyx", "cash"])).length === 0, "a retired fact came back");
   assert((await ask("?!", [])).length === 0, "something came back");
 });
+await check("what members can't see, the AI isn't given: hidden people, horses, events and results", async () => {
+  const hide = [["person", "rider_name"], ["horse", "horse_name"], ["horse", "registry_horse"], ["horse", "animal"], ["event", "event"], ["result", "result"]];
+  for (const [kind, target] of hide) {
+    const ref = `Zzhid ${kind} ${target}`;
+    await asOwner();
+    await db.query(`insert into horsegpt.known_facts (subject_kind, subject_ref, field, value, trust_level, created_via) values ($1, $2, 'note', 'Zzhid story', 2, 'research')`, [kind, ref]);
+    assert((await ask(ref, ["zzhid", "story"])).some((r) => r.subject_ref === ref), `${ref} should be found before it is hidden`);
+    await asOwner();
+    await db.query(`insert into horsegpt.suppressions (target_kind, value) values ($1, upper($2))`, [target, ref]);
+    assert(!(await ask(ref, ["zzhid", "story"])).some((r) => r.subject_ref === ref), `${ref} came back after it was hidden`);
+  }
+});
+await check("facts tied to a hidden record or a minor's rider profile stay out", async () => {
+  await asOwner();
+  const animal = "00000000-0000-4000-8000-0000000000aa", event = "00000000-0000-4000-8000-0000000000bb";
+  const shown = async (args) => (await rows(`select horsegpt.known_fact_showable('official', 'other', 'Zzlink', $1, $2, $3) as ok`, args))[0].ok;
+  assert(await shown([animal, event, null]), "a linked fact should show");
+  await db.query(`insert into horsegpt.suppressions (target_kind, value) values ('animal', $1)`, [animal]);
+  assert(!(await shown([animal, null, null])) && (await shown([null, event, null])), "a hidden horse's fact showed");
+  await db.query(`insert into horsegpt.suppressions (target_kind, value) values ('event', $1)`, [event]);
+  assert(!(await shown([null, event, null])), "a hidden event's fact showed");
+  const owner = "00000000-0000-4000-8000-0000000000cc";
+  const [{ code }] = await rows(`insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash('zz.young@example.test')) returning code`);
+  await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'zz.young@example.test', $2)`,
+    [owner, { invite_code: code, first_name: "Test", last_name: "Rider", residence_state: "UT", is_18_plus: true }]);
+  const [{ id }] = await rows(`insert into horsegpt.profiles (owner_id, kind, slug, name, is_minor) values ($1, 'rider', 'rider-ab12cd', 'Z.Y.', true) returning id`, [owner]);
+  assert(!(await shown([null, null, id])), "a minor's fact showed");
+  await db.query(`update horsegpt.profiles set is_minor = false where id = $1`, [id]);
+  assert(await shown([null, null, id]), "a grown rider's fact should show");
+});
+await check("a very long question is still quick", async () => {
+  const t = Date.now();
+  await ask(Array.from({ length: 10000 }, (_, i) => String.fromCharCode(97 + (i % 26))).join(" "), Array.from({ length: 300 }, (_, i) => `zz${i}`));
+  assert(Date.now() - t < 2000, `took ${Date.now() - t} ms`);
+});
 await check("the Admin limit holds the lookup back", async () => {
   await asOwner();
   await db.query(`update horsegpt.system_settings set value = '100' where key = 'saved_facts_reach'`);
