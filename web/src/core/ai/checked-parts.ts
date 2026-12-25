@@ -9,7 +9,7 @@ import { nothingYet, writtenParts, type Written } from "./written-parts.ts";
 
 type Pass = { fullStream: AsyncIterable<TextStreamPart<ToolSet>>; responseMessages: PromiseLike<ModelMessage[]> };
 type Checks = {
-  asked: ModelMessage[]; given: string; lookups: readonly string[]; beside: readonly string[];
+  asked: ModelMessage[]; given: string; lookups: readonly string[]; beside: readonly string[]; ownListings?: readonly string[];
   start: (round: Round) => Pass; writeNow: (talk: ModelMessage[]) => Pass;
   /** Does the answer cite a real source it was given? Left out when it may come from anywhere, such as HorseGPT's own help. */
   sourced?: (text: string) => boolean;
@@ -27,7 +27,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const line = (text: string): AnswerEvent[] => (text ? [{ type: "text", text: `\n\n${text}` }] : []);
 
   let pass = c.start({ messages: talk, tools: true, think: true });
-  yield* writtenParts(so, pass, again(pass), c.stopped, c.lookups, c.beside);
+  yield* writtenParts(so, pass, again(pass), c.stopped, c.lookups, c.beside, c.ownListings);
   if (so.cut) return;
 
   const memory = !so.button && (onlyPromises(so.text, rules.promiseChars) || (!so.looked && uncited()));
@@ -45,7 +45,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
     talk.push(...round.messages.slice(talk.length));
     pass = c.start(round);
     try {
-      yield* writtenParts(so, pass, again(pass), c.stopped, c.lookups, c.beside);
+      yield* writtenParts(so, pass, again(pass), c.stopped, c.lookups, c.beside, c.ownListings);
     } catch (e) {
       if (c.stopped()) throw e;
       so.cut = true;
@@ -71,7 +71,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
     const reply = nothingYet(), quiet = c.start(round);
     talk.push(...round.messages.slice(talk.length));
     try {
-      for await (const ev of writtenParts(reply, quiet, () => Promise.reject(new Error("nothing written")), c.stopped, c.lookups, c.beside)) void ev;
+      for await (const ev of writtenParts(reply, quiet, () => Promise.reject(new Error("nothing written")), c.stopped, c.lookups, c.beside, c.ownListings)) void ev;
       if (reply.cut) return null;
       talk.push(...await quiet.responseMessages);
       return reply.text;
