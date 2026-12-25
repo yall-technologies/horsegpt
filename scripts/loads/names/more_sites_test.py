@@ -13,10 +13,14 @@ from more_sites_rows import BBR_CLASS, HELD_SHOW, LOAD, RAW, ROWS, SGP_SHOW, nam
 from no_times_test import BODIES, text
 from pulled_results_test import STATE, rows, waits
 from scratch import call, one, sql
+from show_sport_test import NIGHT
 
 FILE = "20261225_records_33_more_sites.sql"
 PLACES = "20261219_records_2_places.sql"
 NEW = "we hold this {}, and this line is new or changed since"
+TOTALS = (
+    "select concat_ws(' ', runs, class_results, money) from records.name_runs where kind = 'rider' and name_key = :'k'"
+)
 TWIN = "this run stands on the page of another site"
 
 
@@ -160,6 +164,18 @@ class MoreSitesTest(unittest.TestCase):
         self.assertEqual(night((BBR_CLASS, bbr)), 6)
         self.assertEqual(night((SGP_SHOW, {"runs": [*both, *named("Sgponly", 2)]})), 2)
         self.assertEqual((len(rows("sgp-77")), waits()["Mock Both1"], night()), (2, TWIN, 0))
+
+    def test_prize_money_of_a_shared_run_goes_in_once(self):
+        """SGP pays 500 for runs BBR lists without pay: the money goes in, the runs do not count twice."""
+        both = named("Both", 6)
+        bbr = {"class": 771, "show": 77, "name": "Open 4D Results", "runs": [*both[:4], *((*b, 80) for b in both[4:])]}
+        night((BBR_CLASS, bbr))
+        paid = [(*both[0], 500), (*both[1], 300), *both[2:4], (*both[4], 80.4), (*both[5], 200)]
+        self.assertEqual(night((SGP_SHOW, {"runs": paid})), 3)
+        sql(NIGHT)
+        got = [sql(TOTALS, k=f"mock both{n}") for n in range(1, 7)]
+        self.assertEqual(got, ["1 2 500", "1 2 300", "1 1 0", "1 1 0", "1 1 80", "1 2 280"])
+        self.assertEqual(night(), 0)
 
     def test_a_small_class_waits_every_night(self):
         """Two shared runs in the Open, two more that are a whole class: four of one show, on the second night too."""

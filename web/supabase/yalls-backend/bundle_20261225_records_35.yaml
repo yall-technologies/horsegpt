@@ -18,7 +18,7 @@ moves:
   money: nothing
 stop_if:
   - the count or the payout sum of barrel_db.results changed
-  - select count(*) from barrel_db.results_money where source_platform = 'SGP Brasil' and time_sec is null and place is not null is not 0
+  - select count(*) from barrel_db.results_money where source_platform = 'SGP Brasil' and time_sec is null and place is not null is not 4129
 undo: [UNDO_20261225_records_35_time_words.sql]  # before the undo of records_34
 before:
   - full backup
@@ -28,6 +28,7 @@ proof:
 sources:
   sat_and_nc: https://cbh.org.br/wp-content/uploads/2026/03/Regulamento_CBH_Tres_Tambores_-_2026_-_Versao_12-03.pdf
 known_limits:
+  - 4,129 Brazilian lines with a blank time, at 552 shows, keep their list position as a place; a blank says neither no time nor no show
   - TO, N/A, N/Q, NOAVG, "awaiting result" and "check-in not recorded" (about 1,900 lines) still say "Ran"; nobody has said what they mean
   - a no time with a place beside it keeps the place outside Brazil, SGP and BFA (NextGen 134, IBRA 198, eBarrelRacing 101, SADDL 32)
   - 79 eBarrelRacing scratches with a number for a place stay runs

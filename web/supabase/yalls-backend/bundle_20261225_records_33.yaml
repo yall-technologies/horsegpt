@@ -6,6 +6,7 @@ files:
     does: >-
       adds the pulled lines of shows (classes, for Better Barrel Races) we do not hold, under the master columns, once and then every night at 09:00 UTC.
       New or changed lines of a show we hold wait in records.pull_lines with the reason, and so does a run that already stands on another site's page; the rest of its show goes in.
+      A line with pay the other page does not show goes in for its money, and is no second run.
       Adds records.take_back_pulled(), which takes one site's lines back. Changes no held result.
       The same check now covers the four older sites (SGP, WPRA, APRA, BarrelEntryPro): from now on their new runs wait too when they stand on another page
 expect:
@@ -30,5 +31,6 @@ known_limits:
   - a no time on several side pots of a Stockyard show counts once per line, as for the other sites
   - the 79 Better Barrel Races lines that name a horse for a run we hold without one do not fill it in
   - two shows of two sites with one or two runs in common keep them on both pages (twin_runs is 3)
-  - when a run waits, its side pots and their pay wait with it, also when the other site lists only the main class
+  - when a run waits, its unpaid side pots wait with it, also when the other site lists only the main class
+  - pay that two sites give for one run and that differs by more than a dollar is added up as two classes; one site may have summed what the other splits. Of 1,345 shared runs held today, 321 differ
   - a post that grows after its undated wait keeps the later lines waiting, because the show is held by then

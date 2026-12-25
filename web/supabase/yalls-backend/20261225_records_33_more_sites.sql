@@ -5,6 +5,7 @@
 --   A run that already stands on another site's page of the same days waits too, so no run counts twice; the rest of its show goes in.
 --   That goes for the four older sites too (SGP, WPRA, APRA, BarrelEntryPro). In one night they go first; a night later their shared runs wait like any other.
 --   records.settings says how many shared runs make two pages meet. A line waits only for a run that is on a page, never for one that waits itself.
+--   Prize money never waits: a line with pay the other page does not show for that run goes in for its money. It is a class result and no second run.
 --   A show without a date waits a few days after it was read: nothing else says it is over.
 -- Better Barrel Races prints no places and its last heading mixes no times with slow runs, so neither is filled in.
 -- records.take_back_pulled(sources) takes a site's added lines back, should one turn out wrong. The undo uses it.
@@ -17,6 +18,7 @@ comment on column records.pull_readers.goes_first is 'When one night brings a sh
 insert into records.settings (key, value, note) values
   ('twin_runs', 3, 'two pages meet when at least this many runs, by rider and exact time, are on both: those runs go in once'),
   ('twin_days', 4, 'and the two shows are no more than this many days apart'),
+  ('twin_pay_apart', 1, 'the pay of one run on two pages is the same pay when it differs by no more than this'),
   ('twin_undated_runs', 5, 'when one of the two has no date, at least this many runs have to be on both'),
   ('twin_undated_share', 0.5, 'and those are at least this share of the shorter list'),
   ('undated_wait_days', 3, 'a show without a date waits this many days after it was read');
@@ -82,18 +84,18 @@ begin
   for s in select source, goes_first from records.pull_readers where is_on order by not goes_first, source loop
     drop table if exists pg_temp.fresh, pg_temp.tonight, pg_temp.on_page, pg_temp.meets;
     create temp table tonight on commit drop as select l.line_key, l.run ->> 'source_platform' platform, l.run ->> 'source_event_id' ref, l.run ->> 'rider_key' rider,
-        (l.run ->> 'time_sec')::numeric t, horsegpt_read.d(l.run ->> 'event_date') d from records.pull_lines l
+        (l.run ->> 'time_sec')::numeric t, horsegpt_read.d(l.run ->> 'event_date') d, coalesce((l.run ->> 'payout')::numeric, 0) pay from records.pull_lines l
       where l.source = s.source and l.added_at is null and (l.run ->> 'time_sec')::numeric > 0;
     create temp table fresh on commit drop as select x.* from (select * from pg_temp.tonight
-        union all select null, r.source_platform, r.source_event_id, r.rider_key, r.time_sec, horsegpt_read.d(r.event_date) from (select distinct platform, ref from pg_temp.tonight) h
+        union all select null, r.source_platform, r.source_event_id, r.rider_key, r.time_sec, horsegpt_read.d(r.event_date), 0 from (select distinct platform, ref from pg_temp.tonight) h
           join barrel_db.results r on r.source_event_id = h.ref and r.source_platform = h.platform where r.time_sec > 0 and r.dup_reason is null) x
       where (horsegpt_read.names_time_rule(x.platform, x.t)).says is null;
     analyze pg_temp.fresh;
     create temp table on_page on commit drop as
-      select distinct f.line_key, f.ref, f.rider, f.t, f.d, r.source_platform platform, coalesce(r.source_event_id, horsegpt_read.names_event_ref(r.event_name, r.event_date)) other, horsegpt_read.d(r.event_date) od, false tonight,
+      select distinct f.line_key, f.ref, f.rider, f.t, f.d, f.pay, coalesce(r.payout, 0) other_pay, r.source_platform platform, coalesce(r.source_event_id, horsegpt_read.names_event_ref(r.event_name, r.event_date)) other, horsegpt_read.d(r.event_date) od, false tonight,
           case when r.source_event_id is null then r.event_name end by_name, case when r.source_event_id is null then r.event_date end by_day
         from pg_temp.fresh f join barrel_db.results r on r.rider_key = f.rider and r.time_sec = f.t where r.source_platform <> f.platform and r.dup_reason is null
-      union select f.line_key, f.ref, f.rider, f.t, f.d, l.run ->> 'source_platform', l.run ->> 'source_event_id', horsegpt_read.d(l.run ->> 'event_date'), true, null, null
+      union select f.line_key, f.ref, f.rider, f.t, f.d, f.pay, coalesce((l.run ->> 'payout')::numeric, 0), l.run ->> 'source_platform', l.run ->> 'source_event_id', horsegpt_read.d(l.run ->> 'event_date'), true, null, null
         from pg_temp.fresh f join records.pull_lines l on l.run ->> 'rider_key' = f.rider and (l.run ->> 'time_sec')::numeric = f.t
           join records.pull_readers o on o.source = l.source where (not o.goes_first, o.source) < (not s.goes_first, s.source) and l.added_at is null and l.why is null;
     create temp table meets on commit drop as select o.ref, o.platform, o.other, o.tonight, bool_and(o.d is not null and o.od is not null) dated, count(distinct (o.rider, o.t)) hits, min(o.by_name) by_name, min(o.by_day) by_day
@@ -106,8 +108,14 @@ begin
           and l.run ->> 'source_event_id' = m.other and (l.run ->> 'time_sec')::numeric > 0)
         when m.by_name is not null then (select count(distinct (r.rider_key, r.time_sec)) from barrel_db.results r where r.source_event_id is null and (r.event_name, r.event_date) = (m.by_name, m.by_day) and r.time_sec > 0)
         else (select count(distinct (r.rider_key, r.time_sec)) from barrel_db.results r where r.source_event_id = m.other and r.time_sec > 0) end);
-    update records.pull_lines l set why = 'this run stands on the page of another site' from pg_temp.on_page o join pg_temp.meets m on (m.ref, m.platform, m.other, m.tonight) = (o.ref, o.platform, o.other, o.tonight)
-      where (l.source, l.line_key) = (s.source, o.line_key) and l.added_at is null and (l.why is null or l.why like '%new or changed since') and coalesce(abs(o.od - o.d) <= (select value from records.settings where key = 'twin_days'), true);
+    drop table if exists pg_temp.shared;
+    create temp table shared on commit drop as select o.line_key, bool_or(o.pay = 0 or abs(o.other_pay - o.pay) <= (select value from records.settings where key = 'twin_pay_apart')) nothing_new
+      from pg_temp.on_page o join pg_temp.meets m on (m.ref, m.platform, m.other, m.tonight) = (o.ref, o.platform, o.other, o.tonight)
+      where o.line_key is not null and coalesce(abs(o.od - o.d) <= (select value from records.settings where key = 'twin_days'), true) group by 1;
+    update records.pull_lines l set run = l.run || '{"run_type": "pay of a run on another page"}' from pg_temp.shared x
+      where (l.source, l.line_key) = (s.source, x.line_key) and l.added_at is null and l.why is null and not x.nothing_new;
+    update records.pull_lines l set why = 'this run stands on the page of another site' from pg_temp.shared x
+      where (l.source, l.line_key) = (s.source, x.line_key) and l.added_at is null and x.nothing_new and (l.why is null or l.why like '%new or changed since');
     get diagnostics n = row_count; done := done + n;
   end loop;
   return done;
@@ -117,6 +125,10 @@ select records.edit_fn('records.add_pulled()', array[['s.source, s.settle_days, 
   end loop;', 's.source, s.settle_days, s.fn::regproc);
   end loop;
   perform records.hold_twins();']], '33');
+-- the run is counted on the page it stood on first
+select records.edit_fn('records.read_name_runs()', array[
+  ['case when r.time_sec > 0 and not exists', 'case when r.time_sec > 0 and r.run_type is distinct from ''pay of a run on another page'' and not exists'],
+  ['coalesce(r.time_sec, 0) = 0 and records.pays_only(r.class_name) paid_only', 'coalesce(r.time_sec, 0) = 0 and records.pays_only(r.class_name) or r.run_type is not distinct from ''pay of a run on another page'' paid_only']], '33');
 
 -- what the sites named here added goes, with the pages made for it; the pulled lines stay in raw. Switch the site off in records.pull_readers first,
 -- or the next night adds them again

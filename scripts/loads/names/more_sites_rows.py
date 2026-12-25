@@ -108,15 +108,15 @@ ROWS = {
 SGP_SHOW = """
 insert into raw.sgp_events_pull select '77', 'Mock Both', '12/05/2026', 'Mock Pen', 'Mockton, TX';
 insert into raw.sgp_runs_pull (event_id, class_id, row_no, class_name, place, rider_name, horse_name, time_raw,
-    source_url, pulled_at)
-  select '77', '7', n, 'Open 4D', n::text, x->>0, x->>1, x->>2, 'https://sgp.example/?page=mainres&evt=77&categ=7',
+    earnings, source_url, pulled_at)
+  select '77', '7', n, 'Open 4D', n::text, x->>0, x->>1, x->>2, (x->>3)::numeric, 'https://sgp.example/?page=mainres&evt=77&categ=7',
     '2026-12-19' from json_array_elements(:'runs'::json) with ordinality a(x, n);
 """
 BBR_CLASS = """
 insert into raw.bbr_classes_pull values (:class, :'name', :show, 'Mock Both', 'Mockton, TX', '2026-12-05', null,
   'bbr/' || :class, '2026-12-19');
-insert into raw.bbr_runs_pull select :class, n, '1-D', x->>0, 'Mockton, MO', null, x->>2, 1, null, null, null,
-  'bbr/' || :class, '2026-12-19' from json_array_elements(:'runs'::json) with ordinality a(x, n);
+insert into raw.bbr_runs_pull select :class, n, '1-D', x->>0, 'Mockton, MO', null, x->>2, 1, (x->>3)::numeric,
+  null, null, 'bbr/' || :class, '2026-12-19' from json_array_elements(:'runs'::json) with ordinality a(x, n);
 """
 HELD_SHOW = """
 insert into barrel_db.results (row_uuid, source_platform, source_event_id, class_name, event_name, event_date,
