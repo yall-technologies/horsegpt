@@ -13,7 +13,6 @@ export type AppHorse = {
   foal_year: number | null; sire: string | null; dam: string | null; registry_ref: string | null; farm_id: string | null;
 };
 
-export const PAGE_COLS = "id,slug,kind,name,city,state,about,disciplines";
 export type AppPage = { id: string; slug: string; kind: string; name: string; city: string | null; state: string | null; about: string | null; disciplines?: string[] | null };
 
 
