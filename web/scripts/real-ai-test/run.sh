@@ -20,7 +20,7 @@ env -i "${BASE[@]}" node scripts/seed-test-member.mjs || exit 1
 "$PG/psql" -q "$DB" -v ON_ERROR_STOP=1 -f scripts/real-ai-test/facts.sql || exit 1
 "$PG/psql" -q "$DB" -v ON_ERROR_STOP=1 -f scripts/real-ai-test/sources.sql || exit 1
 env -i "${BASE[@]}" "${KEYS[@]}" npx next dev -p 3100 >/tmp/app.log 2>&1 & A=$!
-env -i "${BASE[@]}" OUT=$OUT LIMIT=${LIMIT:-8} node scripts/real-ai-test/ask.mjs; R=$?
+env -i "${BASE[@]}" OUT=$OUT LIMIT=${LIMIT:-100} node scripts/real-ai-test/ask.mjs; R=$?
 grep -aiE "error|fail|refus|credits|search limit" /tmp/app.log | cut -c1-220 | sort | uniq -c | sort -rn | head -40 > $OUT/app-errors.txt
 kill $A $S 2>/dev/null; as_pg "$PG/pg_ctl -D $D/data -m immediate stop >/dev/null"
 echo "<a href=answers.json>answers</a>" > $OUT/index.html; exit $R
