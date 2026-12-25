@@ -4,7 +4,7 @@ project: yalls-backend
 files:
   - file: 20261225_records_26_arena_377.sql
     does: puts the official time on runs with a tipped barrel, 999 (no time) on runs the sheet gives a no-time code, and the real places and pay on one class that was read one column off. Old values are kept in records.run_fixes
-expect: {tipped_barrel_runs: 4494, no_time_runs: 1138, class_one_column_off: 83, low_times_after: 1737}
+expect: {tipped_barrel_runs: 4494, no_time_runs: 1138, class_one_column_off: 83, low_times_after: 1732}
 stop_if:
   - records.run_fixes for sheet_377 is anything but 5,632, or for sheet_377_side anything but 83
   - the class's pay is anything but $7,380, or the payout of all results moved by anything but 7,380 less the class's old sum (about 1,508)

@@ -2,6 +2,11 @@ import { test, expect, type Page } from "@playwright/test";
 import { checkA11y, signUpMember } from "./helpers";
 
 // Runs and class results are two numbers everywhere a rider or horse is shown. Counts come from scripts/mock-run-counts.mjs (made-up names).
+const REGISTRY = process.env.REGISTRY_SUPABASE_URL ?? "http://localhost:4010";
+// entities.spec.ts leaves the shared stand-in failing
+test.beforeEach(async () => {
+  await fetch(`${REGISTRY}/rest/v1/rpc/__entities`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ p_key: "test-lookup-key", mode: "normal" }) }).catch(() => undefined);
+});
 const figure = (page: Page, label: string) => page.getByText(label, { exact: true }).first().locator("xpath=following-sibling::p[1]");
 const noHorizontalScroll = async (page: Page) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);

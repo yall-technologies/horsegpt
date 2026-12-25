@@ -3,11 +3,11 @@
 project: yalls-backend
 files:
   - file: 20261225_records_24_show_facts.sql
-    does: reads nine event lists the pages never asked and keeps what they say in one table, every night. eBarrelRacing shows take arena and producer from the yearly lists when most of their runs stand there. Changes no result row
-expect: {event_facts: 8600, list_shows: 924}
+    does: reads nine event lists the pages never asked and keeps what they say in one table, every night. eBarrelRacing shows take arena and producer from the yearly lists when most of their runs stand there, and its days only when they fit the date the show has. Changes no result row
+expect: {event_facts: 8750, list_shows: 1066}
 stop_if:
   - horsegpt_read.event_facts holds under 7,690 rows or over 9,500
-  - horsegpt_read.list_shows holds under 700 rows or over 1,200
+  - horsegpt_read.list_shows holds under 900 rows or over 1,200
   - it runs past 20 minutes
 then:
   - "list the BBR shows: select 'https://betterbarrelraces.com/shows/details/' || substr(source_event_id, 5) from barrel_db.results where source_event_id ~ '^bbr-[0-9]+$' group by source_event_id"

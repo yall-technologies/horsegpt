@@ -21,6 +21,9 @@ export type SportCount = RunCount & { sport: string; counts_as: string | null };
 const BARRELS = "Barrel racing";
 const ORDER_ONLY = "Running order"; // a draw list: nobody has run yet
 
+/** What stands where "Runs" would, for a show we only hold the draw of. */
+export const DRAWN = "In the running order";
+
 /** An event's figures: barrel runs and class results, then the runs of each other sport, then practice. A running order is none of these: it is only named when a show has nothing else. */
 export function eventFigures(all: SportCount[]): [string, number][] {
   const real = all.filter((c) => !c.counts_as);
@@ -31,5 +34,5 @@ export function eventFigures(all: SportCount[]): [string, number][] {
     ...(practice ? [["Practice runs", practice] as [string, number]] : []),
   ];
   const drawn = all.filter((c) => c.counts_as === ORDER_ONLY).reduce((t, c) => t + c.runs, 0);
-  return said.length || !drawn ? said : [["In the running order", drawn]];
+  return said.length || !drawn ? said : [[DRAWN, drawn]];
 }

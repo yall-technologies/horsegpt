@@ -46,6 +46,7 @@ SHOWS = [("SGP Brasil", "sgpbr-1"), ("SGP", "7"), ("bpitaly", "7"), ("APRA", "ap
 SHOWS += [("SaddleBook", "sb-6"), ("BBR", "bbr-1")]
 # show, runs, runs the list has, its arena, producer, day; the last show's runs stand under two arenas alike
 RACES = [("ebr-1", 20, 15, "MOCK COUNTY", "MCB", "05-0{}-24"), ("ebr-2", 20, 9, "Few", "FEW", "05-04-24")]
+RACES += [("ebr-4", 20, 20, "Three", "TRE", "05-04-24")]  # run in December, whatever the list says
 RACES += [("ebr-3", 20, 20, "One", "ONE", "05-04-24"), ("ebr-3", 0, 20, "Two", "TWO", "05-18-24")]
 ADD = """insert into barrel_db.results (source_platform, source_event_id, class_name, rider_name, rider_key, time_sec)
 select x->>0, x->>1, 'Open', x->>2, lower(x->>2), (x->>3)::numeric from json_array_elements(:'rows'::json) x"""
@@ -62,6 +63,7 @@ def add_rows():
         listed += [(day.format(4 + i % 2 * 0), arena, producer, f"MOCK {ref} {i}", 15 + i / 1000) for i in range(there)]
     sql(ADD, rows=json.dumps(rows))
     sql(YEARLY, rows=json.dumps(listed))
+    sql("update barrel_db.results set event_date = '2024-12-05' where source_event_id = 'ebr-4'")
 
 
 def page(ref):
@@ -136,7 +138,12 @@ class ShowFactsTest(unittest.TestCase):
             (got["producer"], got["venue"], got["details"]),
             ("MCB", "Mock County", [["Run days in the yearly list", "May 4, 2024"]]),
         )
-        self.assertEqual(sql("select string_agg(event_ref, ',') from horsegpt_read.list_shows"), "ebr-1")
+        self.assertEqual(
+            sql("select string_agg(event_ref, ',' order by event_ref) from horsegpt_read.list_shows"), "ebr-1,ebr-4"
+        )
+        late = page("ebr-4")
+        self.assertEqual((late["producer"], late["venue"], late["details"]), ("TRE", "Three", []))
+        self.assertIsNone(late["pulled_at"])
 
     def test_a_second_night_changes_nothing(self):
         self.assertEqual(sql("select horsegpt_read.names_events()"), "0")

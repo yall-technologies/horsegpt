@@ -27,6 +27,7 @@ ROWS = [
     ("MOCK", "low2", "11 - AMA REINING", "Mock Judged", 7.0, "4", 0),
     ("MOCK", "low2", "Ranch Reining, Open", "Mock Ranch", 69.5, "1", 0),
     ("MOCK", "low2", "Split Timing Fastest Home", "Mock Part", 3.1, "1", 20),
+    ("MOCK", "low2", "Barrel Race - Fun Event 9-12", "Mock Fun", 9.2, "1", 0),
     ("bpitaly", "bpit-1", "Campionato", "Mock Order", 10.001, "2", 0),
 ]
 
@@ -50,7 +51,7 @@ class OtherTimesTest(unittest.TestCase):
         sql(f"begin;\n{text(FILE)}\ncommit;")
 
     def test_other_sports_get_their_own_name(self):
-        said = {r[2]: sport(r[2]) for r in ROWS[:6]}
+        said = {r[2]: sport(r[2]) for r in ROWS[:7]}
         self.assertEqual(
             list(said.values()),
             [
@@ -60,6 +61,7 @@ class OtherTimesTest(unittest.TestCase):
                 "Judged class/Run",
                 "Ranch horse/Run",
                 "Part of a run",
+                "Fun event/Run",
             ],
         )
 

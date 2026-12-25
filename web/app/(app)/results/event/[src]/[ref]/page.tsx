@@ -4,6 +4,7 @@ import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, roundLabel, typ
 import { eventPage } from "@/lib/data/event-pages";
 import { classRules } from "@/lib/data/class-rules";
 import { eventCounts } from "@/lib/data/event-counts";
+import { DRAWN } from "@/lib/run-words";
 import { sameRuns } from "@/lib/same-run";
 import { ClassRules } from "@/components/results/class-rules";
 import { EventPageDetails } from "@/components/results/event-page-details";
@@ -64,6 +65,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const paid = pl.data.reduce((a, p) => a + (p.money ?? 0), 0);
   const fastest = pl.data.reduce<number | null>((a, p) => (p.time_sec != null && p.time_sec > 0 && (a == null || p.time_sec < a) ? p.time_sec : a), null);
   const figures: [string, number][] = counted.length ? counted : [["Runs", runs], ["Class results", pl.data.length]];
+  const lines = figures[0]?.[0] === DRAWN ? "lines" : "runs"; // a running order: nobody has run yet
   const facts: [string, string][] = [
     ["Classes", count(n(det?.num_classes) ?? groups.size)],
     ...figures.map(([k, v]) => [k, count(v)] as [string, string]),
@@ -108,14 +110,14 @@ export default async function EventResultsPage({ params, searchParams }: { param
           )}
           {groups.size > 1 && (
             <ul className="grid gap-1 text-[15px]">
-              {long && <li className="text-muted">{count(figures.find(([k]) => k === "Runs")?.[1] ?? runs)} runs. Pick a class to see all of its runs.</li>}
+              {long && <li className="text-muted">{count(figures.find(([k]) => k === "Runs" || k === DRAWN)?.[1] ?? runs)} {lines}. Pick a class to see all of its {lines}.</li>}
               {[...groups].map(([g, rows]) => {
                 const win = rows.find((r) => r.place_n === 1);
                 const pot = rows.reduce((a, r) => a + (r.money ?? 0), 0);
                 const name = long
                   ? <Link href={`?class=${encodeURIComponent(g)}#runs`} aria-current={one?.[0] === g ? "true" : undefined} className="inline-flex min-h-12 items-center font-semibold underline">{g}</Link>
                   : <span className="font-semibold">{g}</span>;
-                return <li key={g} className="long-text">{name}: {rows.length} runs{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(3)} s)` : ""}` : ""}</li>;
+                return <li key={g} className="long-text">{name}: {rows.length} {lines}{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(3)} s)` : ""}` : ""}</li>;
               })}
             </ul>
           )}

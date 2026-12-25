@@ -29,7 +29,8 @@ revoke all on raw.bbr_shows, horsegpt_read.list_shows, horsegpt_read.event_facts
 
 insert into records.settings (key, value, note) values
   ('list_show_runs', 10, 'an eBarrelRacing show takes its arena and producer from the yearly lists when at least this many of its runs stand there'),
-  ('list_show_pct', 60, 'and at least this percent of its timed runs') on conflict (key) do nothing;
+  ('list_show_pct', 60, 'and at least this percent of its timed runs'),
+  ('list_show_days', 10, 'the days a yearly list gives are left out when they span more days than this, or are further than this from the date the show has') on conflict (key) do nothing;
 
 -- "3-14-24", "03-14-24" or "03/14/2024" as a date; null when it is no real day
 create function horsegpt_read.us_day(p text) returns date language plpgsql immutable set search_path to '' as $f$
@@ -57,13 +58,16 @@ begin
     select o.ref, o.rider, o.time_sec, nullif(btrim(t.arena), '') arena, nullif(btrim(t.producer_code), '') producer, horsegpt_read.us_day(t.event_date_raw) "day"
     from pg_temp.ours o join barrel_db.ebr_combined_typed t on lower(btrim(t.rider)) = o.rider and t.time_sec = o.time_sec;
   insert into horsegpt_read.list_shows (event_ref, arena, producer, first_day, last_day, runs, runs_there)
-  select b.ref, case when b.arena = upper(b.arena) then initcap(b.arena) else b.arena end, b.producer, d.first_day, d.last_day, a.runs, b.runs
+  select b.ref, case when b.arena = upper(b.arena) then initcap(b.arena) else b.arena end, b.producer, case when k.fits then d.first_day end, case when k.fits then d.last_day end, a.runs, b.runs
   from (select ref, count(*) runs from pg_temp.ours group by 1) a
   join (select ref, arena, producer, count(distinct (rider, time_sec)) runs, row_number() over best nth, lead(count(distinct (rider, time_sec))) over best next_runs
         from pg_temp.met where arena is not null group by ref, arena, producer
         window best as (partition by ref order by count(distinct (rider, time_sec)) desc, producer nulls last, arena)) b on b.ref = a.ref and b.nth = 1
   cross join lateral (select min(x."day") first_day, max(x."day") last_day from (select "day" from pg_temp.met m where m.ref = b.ref and m.arena = b.arena
     and m.producer is not distinct from b.producer and "day" is not null group by 1 having count(*) >= (s->>'list_show_runs')::int) x) d
+  cross join lateral (select min(horsegpt_read.d(r.event_date)) own from barrel_db.results r where r.source_event_id = b.ref) o
+  -- a list's days can be typed wrong: a year off, or months apart
+  cross join lateral (select d.last_day - d.first_day <= days and (o.own is null or (d.first_day <= o.own + days and d.last_day >= o.own - days)) fits from (select (s->>'list_show_days')::int days) x) k
   where b.runs >= (s->>'list_show_runs')::int and b.runs * 100 >= a.runs * (s->>'list_show_pct')::int
     and coalesce(b.next_runs, 0) * 2 <= b.runs  -- the same runs listed under two arenas say nothing
   on conflict (event_ref) do nothing;
@@ -127,6 +131,6 @@ select records.edit_fn('horsegpt_read.names_events()', array[
 select records.edit_fn('public.horsegpt_event_details(text,text,text)', array[
   ['v.venue, x.address, x.end_date,', 'v.venue, coalesce(x.address, f.address), coalesce(x.end_date, f.end_date),'],
   ['coalesce(x.details, ''[]'')', 'coalesce(x.details, f.details, ''[]'')'],
-  ['coalesce(x.source_url, v.source_url), x.pulled_at', 'coalesce(x.source_url, v.source_url), coalesce(x.pulled_at, f.read_at)'],
+  ['coalesce(x.source_url, v.source_url), x.pulled_at', 'coalesce(x.source_url, v.source_url), coalesce(x.pulled_at, case when ''raw.bbr_shows'' = any (f.lists) then f.read_at end)'],
   ['on x.wpra_id = v.wpra_id where', 'on x.wpra_id = v.wpra_id left join horsegpt_read.event_facts f on f.event_ref = v.event_ref and f.platform = v.platform and not v.made where']], '24');
 select horsegpt_read.names_events();
