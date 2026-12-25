@@ -1,4 +1,4 @@
-"""Keeps the parts of a page that fit the question, in the order of the page. The model reads less and answers sooner."""
+"""Keeps the parts of a page that fit the question, in page order. The model reads less and answers sooner."""
 
 import re
 
