@@ -6,6 +6,9 @@
 // service role, which this function reads from the environment (never from code).
 // Deploy with JWT checks off (calendar apps cannot sign in): supabase functions deploy calendar-feed --no-verify-jwt
 
+// Give up on a service that has not answered by then, so this function never hangs.
+const ANSWER_WAIT_MS = 10_000;
+
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") ?? "";
 const SERVICE_KEY = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 
@@ -93,8 +96,9 @@ Deno.serve(async (req: Request) => {
       "Accept-Profile": "horsegpt",
     },
     body: JSON.stringify({ p_token: token }),
-  });
-  if (!res.ok) return new Response("Calendar unavailable", { status: 502 });
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
+  }).catch(() => null);
+  if (!res?.ok) return new Response("Calendar unavailable", { status: 502 });
   const rows = (await res.json()) as FeedRow[];
   if (!Array.isArray(rows) || rows.length === 0) {
     // Same answer for a wrong, turned-off or empty feed, so tokens cannot be probed.

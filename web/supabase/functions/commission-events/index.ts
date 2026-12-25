@@ -18,6 +18,9 @@ declare const Deno: {
   serve(handler: (req: Request) => Response | Promise<Response>): unknown;
 };
 
+// Give up on a service that has not answered by then, so this function never hangs.
+const ANSWER_WAIT_MS = 10_000;
+
 type Json = Record<string, unknown>;
 
 function reply(status: number, body: Json): Response {
@@ -39,6 +42,7 @@ async function rpc(fn: string, args: Json): Promise<unknown> {
       "content-profile": "horsegpt", "accept-profile": "horsegpt",
     },
     body: JSON.stringify(args),
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
   });
   if (!res.ok) throw new Error(`rpc ${fn} failed: ${res.status}`);
   const text = await res.text();

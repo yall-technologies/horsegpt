@@ -18,6 +18,9 @@ declare const Deno: {
   serve(handler: (req: Request) => Response | Promise<Response>): unknown;
 };
 
+// Give up on a service that has not answered by then, so this function never hangs.
+const ANSWER_WAIT_MS = 10_000;
+
 type Json = Record<string, unknown>;
 
 function reply(status: number, body: Json): Response {
@@ -39,6 +42,7 @@ async function rpc(fn: string, args: Json, userJwt?: string): Promise<unknown> {
       "content-profile": "horsegpt", "accept-profile": "horsegpt",
     },
     body: JSON.stringify(args),
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
   });
   if (!res.ok) throw new Error(`rpc ${fn} failed: ${res.status}`);
   const text = await res.text();
@@ -68,6 +72,7 @@ async function sendInviteEmail(inviteId: string): Promise<void> {
         `<p><a href="${esc(link)}">Accept your invite</a></p>` +
         `<p>This invite works once, only for this email address. HorseGPT is invite-only.</p>`,
     }),
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
   });
   if (!res.ok) throw new Error(`email failed: ${res.status}`);
   await rpc("service_mark_invite_sent", { p_id: inviteId });
@@ -76,7 +81,7 @@ async function sendInviteEmail(inviteId: string): Promise<void> {
 async function turnstileOk(token: string, ip: string | null): Promise<boolean> {
   const form = new URLSearchParams({ secret: env("TURNSTILE_SECRET"), response: token });
   if (ip) form.set("remoteip", ip);
-  const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form });
+  const res = await fetch("https://challenges.cloudflare.com/turnstile/v0/siteverify", { method: "POST", body: form, signal: AbortSignal.timeout(ANSWER_WAIT_MS) });
   const body = (await res.json()) as Json;
   return body.success === true;
 }

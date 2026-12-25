@@ -1,4 +1,5 @@
 import "server-only";
+import { ANSWER_WAIT_MS } from "@core/net/answer-wait";
 import { supabaseService } from "@core/supabase/service";
 
 const VERIFY_URL = "https://challenges.cloudflare.com/turnstile/v0/siteverify";
@@ -14,8 +15,13 @@ export async function turnstileOk(token: string): Promise<boolean> {
   if (data?.value !== true) return true;
   if (!token) return false;
   const body = new URLSearchParams({ secret, response: token });
-  const res = await fetch(VERIFY_URL, { method: "POST", body });
-  if (!res.ok) return false;
-  const json = await res.json() as { success?: boolean };
-  return json.success === true;
+  try {
+    const res = await fetch(VERIFY_URL, { method: "POST", body, signal: AbortSignal.timeout(ANSWER_WAIT_MS) });
+    if (!res.ok) return false;
+    const json = await res.json() as { success?: boolean };
+    return json.success === true;
+  } catch (e) {
+    console.error("[turnstile] no answer:", e instanceof Error ? e.name : e);
+    return false;
+  }
 }

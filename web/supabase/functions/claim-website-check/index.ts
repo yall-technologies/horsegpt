@@ -14,6 +14,9 @@ declare const Deno: {
   serve(handler: (req: Request) => Response | Promise<Response>): unknown;
 };
 
+// Give up on a service that has not answered by then, so this function never hangs.
+const ANSWER_WAIT_MS = 10_000;
+
 type Json = Record<string, unknown>;
 
 function reply(status: number, body: Json): Response {
@@ -30,6 +33,7 @@ async function rest(path: string, init: RequestInit, userJwt?: string): Promise<
   const apikey = userJwt ? env("SUPABASE_ANON_KEY") : env("SUPABASE_SERVICE_ROLE_KEY");
   const res = await fetch(`${env("SUPABASE_URL")}/rest/v1/${path}`, {
     ...init,
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
     headers: {
       apikey, authorization: `Bearer ${userJwt ?? apikey}`, "content-type": "application/json",
       "content-profile": "horsegpt", "accept-profile": "horsegpt",

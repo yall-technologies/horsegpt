@@ -1,3 +1,4 @@
+import { ANSWER_WAIT_MS } from "@core/net/answer-wait";
 import { stripe } from "@features/plans-billing/server";
 import { supabaseService } from "@core/supabase/service";
 import { keysResponse } from "@/lib/health-keys";
@@ -22,7 +23,7 @@ export async function GET() {
     resendDomains: async () => {
       const key = process.env.RESEND_API_KEY;
       if (!key) return { status: 0 };
-      const res = await fetch("https://api.resend.com/domains", { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" });
+      const res = await fetch("https://api.resend.com/domains", { headers: { Authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout(ANSWER_WAIT_MS) });
       const j = (await res.json().catch(() => ({}))) as { name?: string };
       return { status: res.status, name: typeof j.name === "string" ? j.name : undefined };
     },

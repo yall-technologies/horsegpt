@@ -1,4 +1,5 @@
 import "server-only";
+import { ANSWER_WAIT_MS } from "@core/net/answer-wait";
 import { formEncode, keyAllowed } from "../domain/billing-rules";
 import { StripeError } from "../domain/stripe-error";
 
@@ -18,6 +19,7 @@ export async function stripe<T = Record<string, unknown>>(
   const body = formEncode(params);
   const url = method === "GET" && body ? `${API}${path}?${body}` : `${API}${path}`;
   const res = await fetch(url, {
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
     method,
     headers: {
       Authorization: `Bearer ${key}`,

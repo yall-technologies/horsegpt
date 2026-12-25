@@ -1,4 +1,5 @@
 "use server";
+import { ANSWER_WAIT_MS } from "@core/net/answer-wait";
 import { revalidatePath } from "next/cache";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -169,6 +170,7 @@ export async function buyTicketAction(_: ActResult, f: FormData): Promise<ActRes
   try {
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST", headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/x-www-form-urlencoded" }, body, cache: "no-store",
+      signal: AbortSignal.timeout(ANSWER_WAIT_MS),
     });
     url = res.ok ? ((await res.json()) as { url?: string }).url ?? null : null;
   } catch { url = null; }

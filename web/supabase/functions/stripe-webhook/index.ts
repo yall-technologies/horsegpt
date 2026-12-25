@@ -25,6 +25,9 @@ declare const Deno: {
   serve(handler: (req: Request) => Response | Promise<Response>): unknown;
 };
 
+// Give up on a service that has not answered by then, so this function never hangs.
+const ANSWER_WAIT_MS = 10_000;
+
 type Json = Record<string, unknown>;
 
 function reply(status: number, body: Json): Response {
@@ -34,6 +37,7 @@ function reply(status: number, body: Json): Response {
 async function stripeGet(key: string, path: string): Promise<Json> {
   const res = await fetch(`${STRIPE_API}${path}`, {
     headers: { authorization: `Bearer ${key}`, "stripe-version": STRIPE_API_VERSION },
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
   });
   const body = (await res.json()) as Json;
   if (!res.ok) throw new Error(`Stripe GET ${path.split("?")[0]} failed: ${res.status}`);
@@ -79,6 +83,7 @@ async function serviceRpc(fn: string, args: Json): Promise<unknown> {
       "content-profile": "horsegpt", "accept-profile": "horsegpt",
     },
     body: JSON.stringify(args),
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
   });
   if (!res.ok) throw new Error(`${fn} failed: ${res.status}`);
   return await res.json().catch(() => null);
@@ -95,6 +100,7 @@ async function applyEvent(event: Json, extra: Json): Promise<string> {
       "content-profile": "horsegpt", "accept-profile": "horsegpt",
     },
     body: JSON.stringify({ p_event: event, p_extra: extra }),
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
   });
   if (!res.ok) throw new Error(`apply failed: ${res.status}`);
   return String(await res.json());

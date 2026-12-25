@@ -1,4 +1,5 @@
 import "server-only";
+import { ANSWER_WAIT_MS } from "@core/net/answer-wait";
 import { NextResponse } from "next/server";
 import { cronAuthorized } from "@/lib/barn-team";
 import { supabaseService } from "@core/supabase/service";
@@ -30,6 +31,7 @@ export async function remindersCronGet(req: Request) {
   for (const r of rows) {
     try {
       const res = await fetch("https://api.resend.com/emails", {
+        signal: AbortSignal.timeout(ANSWER_WAIT_MS),
         method: "POST",
         headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `reminder-${r.id}` },
         body: JSON.stringify({

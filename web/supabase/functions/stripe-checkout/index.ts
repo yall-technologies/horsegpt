@@ -27,6 +27,9 @@ declare const Deno: {
   serve(handler: (req: Request) => Response | Promise<Response>): unknown;
 };
 
+// Give up on a service that has not answered by then, so this function never hangs.
+const ANSWER_WAIT_MS = 10_000;
+
 type Json = Record<string, unknown>;
 
 function env(name: string): string {
@@ -52,7 +55,7 @@ async function stripe(key: string, method: "GET" | "POST" | "DELETE", path: stri
   const headers: Record<string, string> = { authorization: `Bearer ${key}`, "stripe-version": STRIPE_API_VERSION };
   if (params) headers["content-type"] = "application/x-www-form-urlencoded";
   if (idempotencyKey) headers["idempotency-key"] = idempotencyKey;
-  const res = await fetch(`${STRIPE_API}${path}`, { method, headers, body: params ? formEncode(params) : undefined });
+  const res = await fetch(`${STRIPE_API}${path}`, { method, headers, body: params ? formEncode(params) : undefined, signal: AbortSignal.timeout(ANSWER_WAIT_MS) });
   const body = (await res.json()) as Json;
   if (!res.ok) {
     const msg = ((body.error as Json | undefined)?.message as string | undefined) ?? `Stripe ${res.status}`;
@@ -74,6 +77,7 @@ async function rpc(fn: string, args: Json, jwt: string | null): Promise<unknown>
       "content-profile": "horsegpt", "accept-profile": "horsegpt",
     },
     body: JSON.stringify(args),
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
   });
   const body = await res.json().catch(() => null);
   if (!res.ok) {
@@ -87,6 +91,7 @@ async function rpc(fn: string, args: Json, jwt: string | null): Promise<unknown>
 async function selectAs(jwt: string, table: string, query: string): Promise<Json[]> {
   const res = await fetch(`${env("SUPABASE_URL")}/rest/v1/${table}?${query}`, {
     headers: { apikey: env("SUPABASE_ANON_KEY"), authorization: `Bearer ${jwt}`, "accept-profile": "horsegpt" },
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
   });
   if (!res.ok) throw new GuardError(res.status === 401 || res.status === 403 ? "forbidden" : "rpc", `read ${table} failed`);
   return (await res.json()) as Json[];
@@ -95,6 +100,7 @@ async function selectAs(jwt: string, table: string, query: string): Promise<Json
 async function callerId(jwt: string): Promise<string> {
   const res = await fetch(`${env("SUPABASE_URL")}/auth/v1/user`, {
     headers: { apikey: env("SUPABASE_ANON_KEY"), authorization: `Bearer ${jwt}` },
+    signal: AbortSignal.timeout(ANSWER_WAIT_MS),
   });
   if (!res.ok) throw new GuardError("forbidden", "Sign in first");
   const u = (await res.json()) as Json;

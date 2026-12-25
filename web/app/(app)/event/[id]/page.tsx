@@ -1,3 +1,4 @@
+import { ANSWER_WAIT_MS } from "@core/net/answer-wait";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -128,7 +129,7 @@ async function paidNote(session: string | undefined, eventId: string): Promise<s
   const key = process.env.STRIPE_SECRET_KEY;
   if (!session || !/^cs_test_[A-Za-z0-9]+$/.test(session) || !stripeTestReady(key)) return null;
   try {
-    const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${session}`, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store" });
+    const res = await fetch(`https://api.stripe.com/v1/checkout/sessions/${session}`, { headers: { Authorization: `Bearer ${key}` }, cache: "no-store", signal: AbortSignal.timeout(ANSWER_WAIT_MS) });
     const s = (await res.json()) as TicketSession;
     if (s.metadata?.event_id !== eventId || s.payment_status !== "paid") return null;
     const v = ticketOrderFromSession(s, eventId);
