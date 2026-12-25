@@ -83,5 +83,4 @@ insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)
 values ('empty_searches', 'id', '{id}', 'document_artifact', 'empty_search', null, null, null, 'belongs_to', true, true, 'Words nobody found anything for, one per week, made a node when first looked up')
 on conflict (home_table) do nothing;
-drop trigger if exists empty_searches_node on horsegpt.empty_searches;
 create trigger empty_searches_node after delete on horsegpt.empty_searches for each row execute function core.sync_node_trigger();
