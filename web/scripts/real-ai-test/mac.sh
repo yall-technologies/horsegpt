@@ -15,6 +15,7 @@ node scripts/local-stack.mjs --reset >"$OUT/stack.log" 2>&1 & S=$!
 for _ in $(seq 180); do grep -q "API stand-in" "$OUT/stack.log" && break; sleep 1; done; tail -2 "$OUT/stack.log"
 node scripts/seed-test-member.mjs || exit 1
 for f in facts sources; do docker exec -i $BOX psql -q -U postgres -d horsegpt_test -v ON_ERROR_STOP=1 <scripts/real-ai-test/$f.sql || exit 1; done
+for kv in ${SETTINGS-}; do docker exec -i $BOX psql -q -U postgres -d horsegpt_test -c "update horsegpt.system_settings set value='${kv#*=}'::jsonb where key='${kv%%=*}'" || exit 1; done # e.g. SETTINGS="chat_check_review_thinks=true"
 REGISTRY_PORT=54392 node scripts/real-ai-test/registry.mjs & R=$!
 M=ornith-1.5-122b # the key goes from its file straight to the app and is never shown
 OLLAMA_API_KEY="$(cat "$HOME/.horsegpt-mac-ai/key")" OLLAMA_BASE_URL=$DOOR MOCK_AI_BASE_URL=$DOOR OLLAMA_MODEL_FAST=$M OLLAMA_MODEL_TOOLS=$M \
