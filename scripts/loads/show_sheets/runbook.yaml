@@ -1,0 +1,17 @@
+# Runbook: show result sheets published as PDFs, read by their own column headings.
+slug: show_sheets
+name: Show result sheets (PDF)
+url: https://storage.googleapis.com/kms-au.appspot.com/sites/aqha/assets/
+login: none
+steps:
+  - List each sheet in sheets.yaml with the name, dates and place it prints. A sheet under two addresses names the first one in same_as.
+  - load.py fetches each PDF once and writes the placings for raw.show_sheet_lines. It prints how many lines it could not read; look at those.
+  - records.apply_show_sheets() swaps the held lines for these, only on the owner's yes. records.undo_show_sheets() turns it back.
+pull:
+  script: load.py
+  resumable: true
+  max_minutes: 10
+markers:
+  sign_in: []
+  blocked: ["access denied"]
+fix_login: ""

@@ -1,0 +1,31 @@
+# The result sheets read again, with what each says about its own show. Dates and places are only what the sheet prints.
+platform: AQHA Australia
+base: https://storage.googleapis.com/kms-au.appspot.com/sites/aqha/assets/
+sheets:
+  - {file: 0edc1855-da4b-4ffd-875c-029cb4eba520/Q8_Results.pdf, name: Q8 National Championships, start: 2008-09-24, end: 2008-09-28}
+  - {file: 9208716c-d3cd-4d90-9154-4e017ca165a2/Q9_RESULTS.pdf, name: Q9 National Championships}
+  - {file: dc1cdce1-bd70-46c7-9807-ac972ee4e531/Combined%20Q10%20events1_140results.pdf, name: Q10 National Championships}
+  - {file: 648664e0-4433-49cb-8bbb-064a5499cec5/Combined%20Q11%20CLASSES%2034%20-111.pdf, name: Q11 National Championships}
+  - file: 82593dce-2bfe-4e6b-b9cf-1dd6a49bce05/Combined%20Q11%20CLASSES%2034%20-111.pdf
+    name: Q11 National Championships
+    same_as: 648664e0-4433-49cb-8bbb-064a5499cec5/Combined%20Q11%20CLASSES%2034%20-111.pdf
+  - {file: ede55056-660f-4f35-a0c6-2d16aa32eac5/Q13_RESULTS.pdf, name: Q13 National Championships}
+  - {file: e51de33b-d709-48ce-bafd-7e8d939a56dd/Combined%20Q14_RESULTS%20%281%29.pdf, name: Q14 National Championships, start: 2014-04-15, end: 2014-04-19}
+  - {file: 39c551d9-5629-421d-8977-2bae5583a186/Q17%20RESULTS.pdf, name: Q17 National Championships}
+  - {file: 3dfac8c8-5dab-44c6-b1fa-13cbf5ac55fd/RESULTS.pdf, name: AQHA National Championship Show 2019, start: 2019-04-04}
+  - {file: 63c71f19-c0d4-4ea8-860d-93624621e36a/Q21%20AQHA%20NationalChampionships%20and%20VersatilityRanchShow.pdf, name: Q21 AQHA National Championships & Versatility Ranch Show, start: 2021-04-02}
+  - {file: 530e449e-2875-470f-a187-da67fb16af6b/AQHA%20Q21%20Cutting%20Campdraft%20WesternDressage.pdf, name: "AQHA Q21 Cutting, Campdraft & Western Dressage", start: 2021-03-31}
+  - {file: 58c30d30-8d12-4b84-b638-4c4ca2fb5dc9/Results_Q22NationalChampionship.pdf, name: Q22 National Championships, start: 2022-03-31}
+  - {file: 7a0d1087-1daa-470e-a9e0-12f7d2395722/Results_2022AQHAVERSATILITYRANCHCHAMPIONSHIPS.pdf, name: 2022 AQHA Versatility Ranch Championships, start: 2022-03-31}
+  - {file: 5aaf660e-2812-4e90-8a23-0b5245151353/Results_2022AQHACUTTINGCHAMPIONSHIPS.pdf, name: 2022 AQHA Cutting Championships, start: 2022-04-08}
+  - {file: 5b43ccd4-e97c-442a-9b88-8ea4068085c6/Results_2022AQHACAMPDRAFTCHAMPIONSHIPS.pdf, name: 2022 AQHA Campdraft Championships, start: 2022-04-02}
+  - {file: dbd5838f-9d02-43f9-8876-c0fb5954b27a/Q23NationalChampionships%20Results.pdf, name: Q23 National Championships, start: 2023-03-30}
+  - {file: 9461d0f9-f1d4-45b0-b208-a3a9e1a613cc/Results_Q23AQHANationalChampionshipShow-Cutting.pdf, name: Q23 AQHA National Championship Show - Cutting, start: 2023-04-08}
+  - {file: a1ccc16c-33ba-4282-b6dd-f4ae60f23850/ProgrammeResults_Q24NationalChampionships_08-May-2024.pdf, name: Q24 National Championships, start: 2024-04-04}
+  - {file: c215e6a2-b4b3-4f77-8ed7-f4df2402de03/ProgrammeResults_Q24AQHANationalChampionshipShow-Cutting_.pdf, name: Q24 AQHA National Championship Show - Cutting, start: 2024-04-13}
+  - {file: 928abc9e-aa71-4707-abd9-6132897186af/Q25%20National%20Championship%20results.pdf, name: Q25 National Championships, start: 2025-04-03}
+  - {file: cf4a7c24-da6e-411b-a240-ca024e3ca167/ProgrammeResults_Q25NCHACutting.pdf, name: Q25 NCHA Cutting, start: 2025-04-11}
+  - {file: 0910a078-6ce3-4426-8e34-bc1a89a17564/NSW_State_Show_Results_2011.pdf, name: NSW State QH Championships 2011, start: 2011-05-13, end: 2011-05-16, venue: SIEC}
+  - {file: 79afc46b-51b4-4823-ab30-82fc80457b83/NSW_STATE_2013_RESULTS.pdf, name: NSW State Show 2013, year: 2013}
+  - {file: 2129e629-0531-4b91-b93b-58b874208b84/NSW_State_Show_Results_2014.pdf, name: NSW State Quarter Horse Championships 2014, start: 2014-05-16, end: 2014-05-19}
+  - {file: 11cab110-f5a3-4f97-8a11-be0deaf0982a/NSW_State_Show_Results_2015.pdf, name: NSW State QH Championships 2015, start: 2015-05-15, end: 2015-05-18, venue: SIEC, city: Horsley Park, state: NSW}
