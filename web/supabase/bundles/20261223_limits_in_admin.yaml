@@ -5,6 +5,9 @@ branch: claude/fix-limits-in-admin
 after_live_entry: "20261223088100"
 apply_in_order:
   - file: migrations/20261223088150_horsegpt_limits_in_admin.sql
-    does: Adds 67 settings with their definitions and one small reader for the ad limit, and rewrites the functions that held those numbers so they read the settings. Changes no saved row.
+    does: Adds 67 settings with their definitions and one small reader for the ad limit, and rewrites the first half of the functions that held those numbers so they read the settings. Changes no saved row.
     undo: undo/UNDO_20261223088150_horsegpt_limits_in_admin.sql
-undo_in_order: [20261223088150]
+  - file: migrations/20261223088160_horsegpt_limits_in_admin_rest.sql
+    does: Rewrites the other half of those functions the same way. Changes no saved row.
+    undo: undo/UNDO_20261223088160_horsegpt_limits_in_admin_rest.sql
+undo_in_order: [20261223088160, 20261223088150]
