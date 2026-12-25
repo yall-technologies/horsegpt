@@ -1,0 +1,309 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/router-server-read
+roadmap_item: S-0-02-06
+steps:
+  MA-1:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: git status and the last 5 commits read; scripts/preflight.py 9 passed, 0 failed
+  MA-3:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: Kinnon's card answer of 2026-12-24, 22:46 UTC, and the comparison in STEP-05 of the looks file
+  MA-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 64a9bf3562c7a62f9ce979c301df503fdbf9d8f6
+  MA-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'boundaries: 0 violations; client_door.py: 0 problems; manifest_check.py: 0 problems; line law: 0 files over 300'
+  MA-6:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: preflight bare-numbers passes; no new limit, switch or prompt is added
+  MA-7:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'contract check: 400 calls match the backend, 0 problems; the dead-ends list doesn''t grow'
+  MA-10:
+    status: na
+    why: the PR has no database change file
+  MA-11:
+    status: na
+    why: this PR is a track PR, not the join-up PR
+  MA-2:
+    status: done
+    evidence:
+    - kind: catalog_row
+      ref: roadmap item S-0-02-06. This change is one part of it and does not finish the item
+  MA-8:
+    status: done
+    evidence:
+    - kind: screenshot
+      ref: 'No screen changes. The phone and laptop jobs opened the existing screens on this commit: https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213 and https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221'
+  MA-9:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: preflight 9 passed, 0 failed, 0 skipped
+    - kind: test_log
+      ref: 985 unit tests passed, 0 failed; lint, boundaries, contract check and build clean
+    - kind: test_log
+      ref: 'GitHub click-throughs on this code: the phone job and the laptop job both passed'
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221
+  MA-12:
+    status: missing
+  MA-13:
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7D7CD6BwRNLGdHmJ8oc7iZCJ
+      commit: 64a9bf3562c7a62f9ce979c301df503fdbf9d8f6
+    - kind: commit
+      ref: the merge commit, written after the merge
+saas_commit: 64a9bf3562c7a62f9ce979c301df503fdbf9d8f6
+saas_people:
+  built_by: session_01VXTDZxtuWbfurDkv6QMkuC
+# Any check with no line here still waits for its GitHub job to pass on this code.
+saas_checks:
+  SAAS-001: {"status": "tested", "proof": "this job"}
+  SAAS-002: {"status": "tested", "proof": "this job"}
+  SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-004: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Database connection pooling and 5s timeouts' changes"}
+  SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-007: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Barn and business data kept apart' changes"}
+  SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-009: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-010: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-011: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-012: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-013: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-014: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-015: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-016: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-017: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-018: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-019: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-020: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-021: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-022: {"status": "tested", "proof": "this job"}
+  SAAS-023: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-024: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Search with sources cited' changes"}
+  SAAS-025: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-026: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-027: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-028: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-029: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-030: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-031: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-032: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-033: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-034: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-035: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-036: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-037: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Every shown fact has a source and date' changes"}
+  SAAS-038: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-039: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-040: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-041: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-042: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Double-entry ledger, daily match' changes"}
+  SAAS-043: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-044: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Signed payment messages, no repeats' changes"}
+  SAAS-045: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Payout holds, limits and freeze' changes"}
+  SAAS-046: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Refunds and disputes reverse the ledger' changes"}
+  SAAS-047: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-048: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Failed renewal grace period' changes"}
+  SAAS-049: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-050: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-051: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-052: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-053: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-054: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-055: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-056: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-057: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-058: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-059: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-060: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-061: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Row security on private tables' changes"}
+  SAAS-062: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-063: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-064: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'No claim takeovers' changes"}
+  SAAS-065: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-066: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495735/job/159804040335"}
+  SAAS-068: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Child safety locks' changes"}
+  SAAS-069: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Account closing and data export' changes"}
+  SAAS-070: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-071: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-072: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-073: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-074: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-075: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-076: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-077: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-078: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-079: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-080: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-081: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-082: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-083: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-084: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-085: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-086: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-087: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-088: {"status": "tested", "proof": "this job"}
+  SAAS-089: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-090: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-091: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-092: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Every database change tested apply, undo, apply' changes"}
+  SAAS-093: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-094: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Negative tests for bad input' changes"}
+  SAAS-095: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-096: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-097: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-098: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-099: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-100: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-102: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-103: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-105: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-106: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-107: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-108: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-109: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-110: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-111: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Invite tracking' changes"}
+  SAAS-112: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-113: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-114: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-115: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-116: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-117: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Followers become contacts with consent' changes"}
+  SAAS-118: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-119: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-120: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-121: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-122: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-123: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-124: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Association rulebooks verified' changes"}
+  SAAS-125: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-126: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Verified service directory' changes"}
+  SAAS-127: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-128: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-129: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-130: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-131: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Report, block and mute' changes"}
+  SAAS-132: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Adult to minor message block' changes"}
+  SAAS-133: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Moderation desk' changes"}
+  SAAS-134: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Ownership and result disputes' changes"}
+  SAAS-135: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Support tickets' changes"}
+  SAAS-136: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-137: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-138: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-139: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Cancel and pause' changes"}
+  SAAS-140: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-141: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-142: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-143: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-144: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-145: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Ownership history and names' changes"}
+  SAAS-146: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-147: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221"]}
+  SAAS-148: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-149: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-150: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-151: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-152: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-153: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-154: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-155: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-156: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-157: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-158: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Prompt versions and rollback' changes"}
+  SAAS-159: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-160: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-161: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-162: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-163: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-164: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-165: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-166: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-167: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-168: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-169: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-170: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-171: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-172: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-173: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Access reviews and view-as log' changes"}
+  SAAS-174: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-175: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-176: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-177: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-178: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-179: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-180: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-181: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Partner apps kept in their lane' changes"}
+  SAAS-182: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-183: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-184: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-185: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-186: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-187: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-188: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-189: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-190: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-191: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-192: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-193: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-194: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-195: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'One barn can't see another' changes"}
+  SAAS-196: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-197: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-198: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-199: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-200: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-201: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-202: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-203: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-204: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-205: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-206: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-207: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-208: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-209: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-210: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-211: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-212: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-213: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-214: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-215: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-216: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-01: {"status": "looked", "why": "see the line for STEP-01 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-02: {"status": "looked", "why": "see the line for STEP-02 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-03: {"status": "looked", "why": "see the line for STEP-03 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-04: {"status": "looked", "why": "see the line for STEP-04 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-05: {"status": "looked", "why": "see the line for STEP-05 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-06: {"status": "looked", "why": "see the line for STEP-06 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-07: {"status": "tested", "proof": "this job"}
+  STEP-08: {"status": "looked", "why": "see the line for STEP-08 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-09: {"status": "tested", "proof": "this job"}
+  STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-11: {"status": "tested", "proof": "this job"}
+  STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-13: {"status": "fail", "why": "Nobody outside has reviewed this code yet"}
+  STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}

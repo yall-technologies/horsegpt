@@ -1,0 +1,29 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: claude/router-server-read
+roadmap_item: S-0-02-06
+steps:
+  AI-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: No AI rule, prompt, preset or model changes. The chat router reads its helper settings with the server client instead of the member's, and members keep the helpers they have on main
+  AI-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Helper prompts stay rows in ai_specialists, edited on the Admin Specialists screen. The code keeps only the read and the filter; preflight 9 passed, 0 failed
+  AI-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: 'Not the live answer test: its test account has no password yet. On a local copy with a stand-in AI, all 100 answer test questions and 3 more were sent to main and to 64a9bf3, as a member and as an admin. 206 of 206 gave the same reply, and the words, tools and settings handed to the AI were the same, so the AI gets the same question as before. No real AI answered'
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221
+  AI-5:
+    status: awaiting
+    why: the reviewer has not given a verdict on this code
