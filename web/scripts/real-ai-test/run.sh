@@ -20,7 +20,7 @@ env -i "${BASE[@]}" node scripts/seed-test-member.mjs || exit 1
 "$PG/psql" -q "$DB" -v ON_ERROR_STOP=1 -f scripts/real-ai-test/facts.sql || exit 1
 "$PG/psql" -q "$DB" -v ON_ERROR_STOP=1 -f scripts/real-ai-test/sources.sql || exit 1
 ( while :; do env -i "${BASE[@]}" "${KEYS[@]}" npx next dev -p 3100; echo "app stopped ($?), starting it again"; sleep 1; done ) >/tmp/app.log 2>&1 & A=$!
-env -i "${BASE[@]}" OUT=$OUT LIMIT=${LIMIT:-100} IDS=${IDS-69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100} node scripts/real-ai-test/ask.mjs; R=$?
+env -i "${BASE[@]}" OUT=$OUT LIMIT=${LIMIT:-100} IDS=${IDS-77,91,92,93,94,95,96,97,98,99,100,68,78} node scripts/real-ai-test/ask.mjs; R=$?
 grep -aiE "error|fail|refus|credits|search limit" /tmp/app.log | cut -c1-220 | sort | uniq -c | sort -rn | head -40 > $OUT/app-errors.txt
 grep -aE "app stopped|memory" /tmp/app.log | head -5; kill $A $S 2>/dev/null; pkill -f "next dev"; pkill -f next-server; as_pg "$PG/pg_ctl -D $D/data -m immediate stop >/dev/null"
 echo "<a href=answers.json>answers</a>" > $OUT/index.html; exit $R
