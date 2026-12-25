@@ -9,7 +9,7 @@ const words = (e: { message?: string; code?: string } | null): string => {
   if (isMissing(e)) return "This isn't switched on yet. Nothing was lost: try again later.";
   if (/HG_NOT_PRODUCER/.test(m)) return "Only approved producers can publish events. Ask to be a producer below, then publish.";
   if (/HG_RATE_LIMIT/.test(m)) return "That's the most for today. Try again tomorrow.";
-  if (/HG_TOO_MANY/.test(m)) return "That map already has 80 pins.";
+  if (/HG_TOO_MANY/.test(m)) return "That map has all the pins it can hold.";
   if (/HG_NAME_NEEDED/.test(m)) return "Type your name to confirm the file.";
   if (/HG_ROWS_NEED_REVIEW/.test(m)) return "Some rows are flagged. Fix or remove them, then publish.";
   if (/HG_BAD_STATUS/.test(m)) return "That file is already published.";

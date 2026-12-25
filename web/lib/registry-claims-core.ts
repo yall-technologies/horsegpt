@@ -30,7 +30,7 @@ export const CLAIM_MESSAGES: Record<string, { tone: "ok" | "warn" | "bad"; text:
   already_yours: { tone: "ok", text: "This page is already linked to you." },
   already_claimed: { tone: "warn", text: "Another member already holds this page. Your claim went to a person to sort out." },
   claim_open: { tone: "warn", text: "You already have a claim waiting on this page." },
-  limit: { tone: "warn", text: "You can send 5 claims a day. Try again tomorrow." },
+  limit: { tone: "warn", text: "That's all the claims you can send today. Try again tomorrow." },
   not_open: { tone: "warn", text: "That claim was already decided." },
   not_member: { tone: "bad", text: "Only active members can claim pages." },
   own_claim: { tone: "warn", text: "This is your own claim, so another admin has to decide it." },
