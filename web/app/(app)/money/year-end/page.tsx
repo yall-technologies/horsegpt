@@ -9,13 +9,16 @@ import { listExpenses } from "@/lib/data/money";
 import { incomeByHorse } from "@/lib/data/money-extra";
 import { KIND_LABEL, dollars, totals, type ExpenseKind } from "@/lib/expense-csv";
 import { horseProfit } from "@/lib/money-plus";
-import { SOURCES, scheduleFSummary } from "@/lib/schedule-f";
+import { earnedAgainstSpent } from "@/lib/earned-spent";
+import { SOURCES, isMileage, scheduleFSummary } from "@/lib/schedule-f";
+import { EarnedSpentSection } from "@/components/money/earned-spent";
+import { typedCents } from "@core/money/cents";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Year-end report" };
 
 // Printable year-end report: by category, by horse, income, and the Schedule F lines. Print, then Save as PDF.
-export default async function YearEnd({ searchParams }: { searchParams: Promise<{ year?: string }> }) {
+export default async function YearEnd({ searchParams }: { searchParams: Promise<{ year?: string; forms?: string }> }) {
   const sp = await searchParams;
   const today = todayIn(await getTz());
   const y = /^20\d\d$/.test(sp.year ?? "") ? sp.year! : today.slice(0, 4);
@@ -26,6 +29,8 @@ export default async function YearEnd({ searchParams }: { searchParams: Promise<
   const t = totals(list.rows.map((e) => ({ date: e.date, kind: e.kind, cents: e.cents, animalId: e.animalId, splits: e.splits })));
   const sf = scheduleFSummary(list.rows);
   const ids = [...new Set([...t.byHorse.map((r) => r.key), ...inc.map.keys()])];
+  const totalsNow = earnedAgainstSpent([...inc.map.values(), inc.loose], sf.total);
+  const bothCarCosts = list.rows.some(isMileage) && list.rows.some((e) => e.kind === "fuel" && !isMileage(e));
   const years = [Number(y) - 1, Number(y), Number(y) + 1].filter((n) => n <= Number(today.slice(0, 4)));
   return (
     <div className="print-sheet mx-auto grid max-w-4xl gap-5">
@@ -36,6 +41,8 @@ export default async function YearEnd({ searchParams }: { searchParams: Promise<
         <Link href="/money">Back to Money</Link>
         {years.map((n) => <Link key={n} href={`/money/year-end?year=${n}`} aria-current={String(n) === y ? "page" : undefined}>{n}</Link>)}</div>
       <header><h1>Year-end report, {y}</h1><p className="text-muted">{longDate(`${y}-01-01`)} to {longDate(to)} · printed {longDate(today)} · {list.rows.length} expenses · total {dollars(t.all)}</p></header>
+
+      <EarnedSpentSection year={y} totals={totalsNow} typedForms={sp.forms ?? ""} forms={typedCents(sp.forms)} incomeFailed={inc.failed} loose={inc.loose} bothCarCosts={bothCarCosts} />
 
       <section><h2 className="mb-2">Schedule F lines</h2>
         <p className="mb-2 text-[14.5px] text-muted">Your costs sorted into the expense lines of IRS Schedule F (Form 1040), Part II. This is a sorting aid for you and your accountant, not tax advice, and it does not decide whether your horses are a business. Lines marked Other expenses (32) list what is in them.</p>
