@@ -17,7 +17,8 @@ comment on function core.thing_visible(uuid) is 'May this person see that a reco
 revoke all on function core.thing_visible(uuid) from public;
 grant execute on function core.thing_visible(uuid) to anon, authenticated, service_role;
 
-alter policy slug_history_public_read on core.slug_history using (core.thing_visible(thing_uuid));
+-- The old rule stays as it is; this one narrows it. The database pipeline refuses edits to a rule that is already live.
+create policy slug_history_only_visible on core.slug_history as restrictive for select using (core.thing_visible(thing_uuid));
 
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, nullable, label, category, unit) values

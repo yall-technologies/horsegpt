@@ -138,9 +138,7 @@ end $function$;
 revoke all on function horsegpt.corral_create_post_as_page(text, text, text, uuid, uuid, text, uuid[]) from public, anon;
 grant execute on function horsegpt.corral_create_post_as_page(text, text, text, uuid, uuid, text, uuid[]) to authenticated;
 
-alter policy slug_history_public_read on core.slug_history
-  using (horsegpt.is_admin() or (select auth.uid()) is not null
-    or exists (select 1 from ident.things t where t.thing_uuid = slug_history.thing_uuid and t.claim_status in ('claimed', 'unclaimed')));
+drop policy if exists slug_history_only_visible on core.slug_history;
 drop function if exists core.thing_visible(uuid);
 delete from horsegpt.setting_definitions where key = 'post_tags_max';
 delete from horsegpt.system_settings where key = 'post_tags_max';
