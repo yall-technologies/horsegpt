@@ -5,7 +5,9 @@ export const TIMEOUT = "timeout";
 const EXIT_WORDS: Record<string, string> = { [NO_WORK]: "found nothing to do", [KILLED]: "was switched off", [TIMEOUT]: "ran out of time", worked: "did its work" };
 
 /** What one job last did. With no run on record it never ran, whatever its switch says. */
-export const lastRunWords = (exit: string, ranAt: string | null) => (ranAt ? `Last run ${EXIT_WORDS[exit] ?? "ended"}` : "Never run");
+export function lastRunWords(enabled: boolean, exit: string, ranAt: string | null): string {
+  return ranAt ? `Last run ${EXIT_WORDS[exit || singleReadExit(enabled, 0, false)] ?? "ended"}` : "Never run";
+}
 
 export function singleReadExit(enabled: boolean, pending: number, timedOut: boolean): string {
   if (!enabled) return KILLED;

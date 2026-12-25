@@ -22,8 +22,8 @@ test("a source says never loaded, overdue or needs a look, never just On", () =>
 });
 
 test("a job with no run on record never ran, whatever its last exit says", () => {
-  assert.equal(lastRunWords("no-work", null), "Never run");
-  assert.equal(lastRunWords("worked", "2026-12-25T00:00:00Z"), "Last run did its work");
+  assert.equal(lastRunWords(true, "no-work", null), "Never run");
+  assert.equal(lastRunWords(true, "worked", "2026-12-25T00:00:00Z"), "Last run did its work");
 });
 
 test("a limit nobody measured is never called fine", () => {

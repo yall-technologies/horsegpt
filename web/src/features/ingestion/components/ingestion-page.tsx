@@ -28,7 +28,7 @@ export async function IngestionPage() {
           <ul className="grid gap-2">
             {scrapers.rows.map((s) => (
               <li key={s.id} className="rounded-[12px] border border-line p-3">
-                {s.label} · {s.enabled ? "On" : "Off"} · {lastRunWords(s.last_exit, s.ingest_runs?.[0]?.fetched_at ?? null)}
+                {s.label} · {s.enabled ? "On" : "Off"} · {lastRunWords(s.enabled, s.last_exit, s.ingest_runs?.[0]?.fetched_at ?? null)}
               </li>
             ))}
           </ul>

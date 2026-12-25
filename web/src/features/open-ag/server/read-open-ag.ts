@@ -23,7 +23,7 @@ export async function listOpenAgCircles() {
 export async function listOpenAgWebFinds() {
   const sb = await supabaseServer();
   return loadRows<WebFindRow>(
-    sb.from("known_facts").select("id, subject_ref, field, value, web_sources(url_canonical, domain)")
+    sb.from("known_facts").select("id, subject_ref, field, value, web_sources!known_facts_source_id_fkey(url_canonical, domain)")
       .eq("created_via", "research").eq("status", "official").order("created_at", { ascending: false }).limit(PAGE),
   );
 }

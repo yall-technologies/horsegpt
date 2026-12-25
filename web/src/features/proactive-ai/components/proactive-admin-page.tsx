@@ -9,7 +9,7 @@ import { listSent } from "../server/read-sent";
 
 export const proactiveAdminMetadata: Metadata = { title: "Proactive AI" };
 
-const SAYS = { off: "Nothing sends this yet.", unknown: "Not known, the reading didn't load.", waiting: "Ready, but none was ever due." } as const;
+const SAYS = { off: "No notice goes out for this yet.", unknown: "Not known, the reading didn't load.", waiting: "Ready, but none was ever due." } as const;
 
 function Line({ line, tz }: { line: SentLine; tz: string }) {
   const state = lineState(line);
