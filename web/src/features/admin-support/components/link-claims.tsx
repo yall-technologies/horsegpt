@@ -7,13 +7,13 @@ const TYPES: Record<string, string> = {
   person: "Person", organization: "Business", animal: "Horse", place_venue: "Place", event_show: "Event",
 };
 
-/** Page claims that came by another member's link. A link isn't proof, so a person decides. */
+/** Page claims that came by another member's link or from setup. Neither is proof, so a person decides. */
 export async function LinkClaims({ status }: { status: string }) {
   const rows = await linkClaims(status);
   return (
     <section className="mb-8 grid gap-3">
-      <h2>Claims from a member&apos;s link</h2>
-      <p className="text-muted">Another member sent the link. Check that the page belongs to the person asking before you approve.</p>
+      <h2>Claims by link or from setup</h2>
+      <p className="text-muted">These came by another member&apos;s link, or from the setup screen without a sure match. Check that the page belongs to the person asking before you approve.</p>
       {!rows ? <ErrorState title="These claims can't be read right now" body="Try again in a minute." />
         : !rows.length ? <EmptyState icon="check" title="Nothing here" body="No claims in this list." />
         : (
@@ -26,7 +26,7 @@ export async function LinkClaims({ status }: { status: string }) {
                     <span className="text-muted">{TYPES[r.page_type] ?? "Page"}</span>
                     {r.status !== "pending" && <Badge>{r.status}</Badge>}
                   </p>
-                  <p>Claimed by <Link href={`/members/${r.member_no}`} className="underline">{r.claimant_name}</Link> · link from {r.invited_by_name ?? "a closed account"}</p>
+                  <p>Claimed by <Link href={`/members/${r.member_no}`} className="underline">{r.claimant_name}</Link> · {r.invited_by_name ? `link from ${r.invited_by_name}` : "from the setup screen"}</p>
                   {r.decision_note && <p className="text-[14.5px] text-muted">Decision: {r.decision_note}</p>}
                   {r.status === "pending" && (
                     <form action={decideLinkClaim} className="grid gap-2">
