@@ -1,4 +1,4 @@
-// Claiming a page by link: a staff link claims, another member's link waits for staff (migration 20261223088500).
+// Claiming a page by link: a staff link claims, another member's link waits for staff (migration 20261223087800).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_page_claim_links.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

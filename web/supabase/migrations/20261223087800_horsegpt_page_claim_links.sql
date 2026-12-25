@@ -1,6 +1,6 @@
 -- Claiming a page by link. A link staff made proves the claim; a link another member made asks staff to check it first.
 -- Changes no page anyone already holds.
--- Undo: web/supabase/undo/UNDO_20261223088500_horsegpt_page_claim_links.sql
+-- Undo: web/supabase/undo/UNDO_20261223087800_horsegpt_page_claim_links.sql
 
 create table horsegpt.link_claims (
   id uuid primary key default gen_random_uuid(),

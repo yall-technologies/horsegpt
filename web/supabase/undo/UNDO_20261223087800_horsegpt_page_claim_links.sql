@@ -1,4 +1,4 @@
--- Undoes 20261223088500. Any member's link claims a page by itself again. Pages already given stay with their members;
+-- Undoes 20261223087800. Any member's link claims a page by itself again. Pages already given stay with their members;
 -- the list of claims waiting for staff goes away.
 drop function if exists horsegpt.admin_link_claims(text);
 drop function if exists horsegpt.admin_decide_link_claim(uuid, boolean, text);
