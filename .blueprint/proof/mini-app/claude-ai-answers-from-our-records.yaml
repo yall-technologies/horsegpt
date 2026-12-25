@@ -9,7 +9,7 @@ steps:
     status: done
     evidence:
     - kind: gate_log
-      ref: Built on main f22fc4fa; live database read first, read-only
+      ref: Built on main 7322f1e6; live database read first, read-only
   MA-2:
     status: done
     evidence:
@@ -19,18 +19,18 @@ steps:
     status: done
     evidence:
     - kind: spec_link
-      ref: 'Kinnon, Dec 23 23:37 and 23:40 UTC: every question must use our data and the web, follow the same rules whatever the model, and nothing may be hard-coded.
-        Moved from pull request 86 with Kinnon''s yes, Dec 24 04:22 UTC'
+      ref: 'The owner, Dec 23 23:37 and 23:40 UTC: every question must use our data and the web, follow the same rules whatever the model, and nothing may be hard-coded.
+        Moved from pull request 86 with the owner''s yes, Dec 24 04:22 UTC'
   MA-4:
     status: done
     evidence:
     - kind: commit
-      ref: b08011bd5b3e03a8a11c776bc563a726f1a39370 and the commits before it, first ones brought over from claude/project-thread-3q3kf0
+      ref: 55ffd0413c68c901f32dff75094bb63435ec171f and the commits before it, first ones brought over from claude/project-thread-3q3kf0
   MA-5:
     status: done
     evidence:
     - kind: gate_log
-      ref: 'Local, 2026-12-24 on this code: types, 997 unit tests, preflight 9 of 9; magic numbers 0; dead ends 351 of 351; department gate 0 problems'
+      ref: 'Local, 2026-12-25 on this code: types, 1033 unit tests, preflight 9 of 9; magic numbers 0; dead ends 351 of 351; department gate 0 problems'
   MA-6:
     status: done
     evidence:
@@ -48,7 +48,21 @@ steps:
       ref: 'Project files, gate-logs/2026-12-24-pr90: the AI tools page and the sign-in code step, phone and laptop size. The fields these screens add have no voice
         button of their own'
   MA-9:
-    status: missing
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'Gate job on 55ffd041: the code checks step passed. Its answers step and its three-way match step are red until the review, the owner''s yes and the database
+        files are in'
+    - kind: test_log
+      ref: 'On GitHub for this commit: build, types and lint, row security, phone and laptop all passed. Local: 1033 of 1033 unit tests, preflight 9 of 9'
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - kind: ci_run
+      ref: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
   MA-10:
     status: done
     evidence:
@@ -56,8 +70,30 @@ steps:
       ref: web/supabase/undo/UNDO_20261223087000_horsegpt_ai_tools_as_settings.sql
     - kind: undo_file
       ref: web/supabase/undo/UNDO_20261223087500_horsegpt_private_short_links_and_tags.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223087700_horsegpt_saved_facts_search.sql
   MA-11:
     status: na
     why: this PR is a track PR, not the join-up PR
   MA-12:
-    status: missing
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DXtpDFoWG4kKcFe4vhasBdy
+      by: session_01VXTDZyQVW93yvFDbAsJYm1
+      verdict: VERIFIED for commit 55ffd0413c68c901f32dff75094bb63435ec171f
+      signs:
+      - web/supabase/test/rls_ai_pool.mjs
+      - web/supabase/test/rls_records_nodes.mjs
+      - web/tests/unit/ai-safety-check.test.mjs
+      - web/tests/unit/chat-limit.test.mjs
+      - web/tests/unit/health-keys.test.mjs
+      - web/tests/unit/lane5-ai-safety.test.mjs
+  MA-13:
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DYKuVXyfJAojPSeajMxDVot
+      commit: 55ffd0413c68c901f32dff75094bb63435ec171f
+    - kind: commit
+      ref: the merge commit, written after the merge

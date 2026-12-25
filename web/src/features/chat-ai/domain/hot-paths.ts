@@ -8,7 +8,8 @@ const CENTS = 100;
 const MIN_SHOW_IDS = 2;
 const FRAC_DIGITS = 2;
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i;
-const MONEY_RE = /\$?\s*(\d+)(?:\.(\d{1,2}))?/;
+// A number stuck to a letter ("4D", "2nd") is no amount of money.
+const MONEY_RE = /(?<![\w.,])\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?!\w|[.,]\d)/;
 const CTRL_RE = /[\r\n\t]/;
 
 export function isSafeRelativeHref(href: string): boolean {
@@ -17,6 +18,9 @@ export function isSafeRelativeHref(href: string): boolean {
   if (trimmed.includes("\\") || CTRL_RE.test(trimmed)) return false;
   return true;
 }
+
+// "How do I split $900 three ways?" wants an answer. "Split $900 three ways" and "Can you remind me to..." want something done.
+const QUESTION_RE = /^[\s¿¡"']*(how|what|why|when|where|which|who|should|is|are|does|do i|did|qué|que|cómo|como|cuál|cuáles|cuánto|cuándo|dónde|quién|por qué)(?=[\s',?]|$)/i;
 
 export const hotPathSchemas = {
   open_screen: z.object({
@@ -64,7 +68,7 @@ function firstUuid(text: string): string | undefined {
 export function amountCents(utterance: string): number | null {
   const match = utterance.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, " ").match(MONEY_RE);
   if (!match) return null;
-  const dollars = Number(match[1]);
+  const dollars = Number(match[1]?.replaceAll(",", ""));
   const frac = (match[2] ?? "").padEnd(FRAC_DIGITS, "0");
   const cents = dollars * CENTS + Number(frac || "0");
   return cents > 0 ? cents : null;
@@ -85,6 +89,8 @@ export function matchHotPath(
     hit = { key: "open_screen", input: { href: utterance.slice(utterance.indexOf("/")).trim() } };
   } else if (id && (text.includes("feed") || text.includes("care") || text.includes("log"))) {
     hit = { key: "log_care_or_feed", input: { horse_id: id, note: utterance } };
+  } else if (!id && QUESTION_RE.test(text)) {
+    return null;
   } else if (text.includes("remind")) {
     hit = { key: "add_reminder", input: { title: utterance } };
   } else if ((text.includes("expense") || text.includes("split")) && cents) {

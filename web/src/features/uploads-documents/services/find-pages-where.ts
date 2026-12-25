@@ -1,0 +1,16 @@
+import "server-only";
+import { AppPage, PAGE_COLS, Sb, like } from "../domain/app-records-shared";
+import { PageWhere, disciplineSpellings, stateCode } from "../domain/page-filter";
+
+/** Pages by what they are, where they are and what they do, not only by name. Null when the lookup itself failed. */
+export async function findPagesWhere(sb: Sb, where: PageWhere, kind: string | undefined, limit: number): Promise<AppPage[] | null> {
+  let q = sb.from("profiles").select(PAGE_COLS).order("name").limit(limit);
+  if (kind) q = q.eq("kind", kind);
+  if (where.words) { const w = like(where.words); q = q.or(`name.ilike.${w},about.ilike.${w},city.ilike.${w}`); }
+  if (where.city) q = q.ilike("city", like(where.city));
+  if (where.state) q = q.ilike("state", stateCode(where.state) ?? like(where.state));
+  if (where.discipline) q = q.overlaps("disciplines", disciplineSpellings(where.discipline));
+  const { data, error } = await q;
+  if (error) { console.error("app pages", error.message); return null; }
+  return (data ?? []) as AppPage[];
+}

@@ -2,6 +2,7 @@ import "server-only";
 import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE } from "@/lib/registry";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
+import { parentLines } from "../domain/parents";
 import type { ToolCtx } from "../domain/tool-ctx";
 
 const BARE_40 = 40;
@@ -29,7 +30,7 @@ export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
       try {
         const rows = await getPedigree(horse_id);
         const id = cite(`${name ?? "Horse"} pedigree`, `/horses/${encodeURIComponent(horse_id)}?name=${encodeURIComponent(name ?? "")}`);
-        return { source: id, from: REGISTRY_SOURCE, ancestors: rows.map((r) => ({ relation: pathLabel(r.path), ...r })) };
+        return { source: id, from: REGISTRY_SOURCE, parents: parentLines(name ?? "This horse", rows), ancestors: rows.map((r) => ({ relation: pathLabel(r.path), ...r })) };
       } catch (e) { return registryError(e); }
     },
   }),

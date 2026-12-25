@@ -33,5 +33,6 @@ export { appRecordsFor } from "./services/app-records-for";
 export { askedAbout } from "./services/asked-about";
 export { memberRecordsFor } from "./services/member-records-for";
 export { findAppPages } from "./services/find-app-pages";
+export { findPagesWhere } from "./services/find-pages-where";
 export { horseFacts } from "./services/horse-facts";
 export { horsesOfPage } from "./services/horses-of-page";
