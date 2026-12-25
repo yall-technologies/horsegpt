@@ -10,6 +10,7 @@ import { ConfirmButton } from "@core/ui/confirm-button";
 import { LoadFailed } from "@/components/social/states";
 import { GroupPostCard, YoungBadge } from "@/components/groups/cards";
 import { InviteForm, InviteOwnersForm, PostForm, RideShareForm } from "@/components/groups/forms";
+import { EditGroupForm } from "@/components/groups/edit-group-form";
 import { ReportButton } from "@/components/groups/report-button";
 import { answerRequestAction, deleteGroupAction, joinGroupAction, leaveGroupAction, setMemberAction } from "../actions";
 
@@ -77,6 +78,10 @@ function Header({ g }: { g: GroupPage }) {
         </div>
       )}
       <JoinBar g={g} />
+      {(g.my_role === "owner" || g.my_role === "admin") && (
+        <EditGroupForm id={g.id} slug={g.slug} name={g.name}
+          start={{ about: g.about, joinRule: g.join_rule, hidden: g.visibility === "hidden", city: g.city, state: g.state, donateUrl: g.donate_url }} />
+      )}
       <div className="flex flex-wrap items-start gap-2 border-t border-line pt-3" aria-label="Safety">
         {g.my_role !== "owner" && <ReportButton kind="group" id={g.id} what="this group" />}
         {g.my_role !== "owner" && <BlockButton userId={g.owner_id} back="/groups" label="Block the group's owner" />}

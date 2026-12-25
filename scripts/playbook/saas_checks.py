@@ -29,6 +29,7 @@ from proof_check import PROOF_ONLY, git, names
 from saas_look import bare, is_open, read_look
 from saas_loosen import package_changes, registry_cuts, rule_rows, settings, test_cuts, unsigned
 from saas_proof import commit_problem, fetch, gate_ran, job_facts, load_strict, people_problem
+from saas_screens import download, screen_problems
 from saas_signoff import merge_problems, signed, signoff_problems
 
 REGISTRY = Path(__file__).with_name("saas_departments.yaml")  # main's copy judges, never the one being checked
@@ -148,7 +149,7 @@ def answer_problem(check: dict, got: dict, ctx: dict) -> str | None:
     return None
 
 
-def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
+def problems(registry: dict, record: dict, base: str, get=fetch, grab=download) -> list[str]:
     answers, changed = record.get("saas_checks") or {}, names(f"{base}...HEAD") or set()
     changed = {f for f in changed if not f.startswith(PROOF_ONLY)}
     checks = {c["id"]: c for c in registry["checks"]}
@@ -164,6 +165,7 @@ def problems(registry: dict, record: dict, base: str, get=fetch) -> list[str]:
     out += [w for w in whole if w]
     if stale := on_branch(str(record.get("saas_commit") or "")):
         out.append(f"saas_commit, the commit these answers were made on: {stale}")
+    out += screen_problems(record, changed, base, on_branch, cache(get), grab)
     ctx = {"registry": registry, "changed": changed, "mixed": bool(rules),
            "added": added_files(base), "files": tracked(),
            "on_branch": on_branch, "get": cache(get)}  # many checks share one job: ask GitHub once

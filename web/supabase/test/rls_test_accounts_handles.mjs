@@ -43,6 +43,8 @@ async function follow(a, b) { await as("authenticated", a); await db.query(`inse
 async function ad(seller, title) {
   await asOwner();
   await readPhoto(db, `${seller}/x.jpg`);
+  // Sellers in these tests have a confirmed cell, which a high-price ad needs.
+  await db.query(`update auth.users set phone = $2, phone_confirmed_at = now() where id = $1`, [seller, `1801${String(Math.floor(Math.random() * 9_000_000) + 1_000_000)}`]);
   await as("authenticated", seller);
   const photos = JSON.stringify([{ path: `${seller}/x.jpg` }]);
   return (await one(`insert into horsegpt.listings (kind, status, title, price_cents, breed, photos) values ('horse_sale', 'active', $1, 1200000, 'Quarter Horse', $2) returning id`, [title, photos])).id;

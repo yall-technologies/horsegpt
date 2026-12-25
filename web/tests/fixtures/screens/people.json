@@ -11,5 +11,32 @@
     ],
     "address": "select '/chat/' || c.id from horsegpt_lockbox.conversations c join horsegpt_lockbox.links l on l.link_id = c.link_id where l.user_id = :member and c.title = 'Sample chat' order by c.created_at desc limit 1"
   },
-  "/parent/[teen]": {"as": "parent", "address": "select '/parent/' || id from auth.users where email = 'e2e.teen@example.test'"}
+  "/parent/[teen]": {
+    "as": "parent",
+    "address": "select '/parent/' || id from auth.users where email = 'e2e.teen@example.test'"
+  },
+  "/horses/[id]/people/new": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/people/sell": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/people/shares": {
+    "under": "/horses/[id]"
+  },
+  "/profiles/[slug]/people/new": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('organization', 'sample-rescue', 'Sample Rescue', :member) on conflict do nothing"
+    ],
+    "address": "select '/profiles/' || slug || '/people/new' from horsegpt.profiles where slug = 'sample-rescue'"
+  },
+  "/profiles/[slug]/claim": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) select 'organization', 'sample-riding-club', 'Sample Riding Club', id from auth.users where email = 'e2e.parent@example.test' on conflict do nothing"
+    ],
+    "address": "select '/profiles/' || slug || '/claim' from horsegpt.profiles where slug = 'sample-riding-club'"
+  },
+  "/admin/members/[no]": {
+    "address": "select '/admin/members/' || a.member_no from horsegpt.accounts a join auth.users u on u.id = a.user_id where u.email = 'e2e.parent@example.test'"
+  }
 }

@@ -4,6 +4,7 @@ import { myLeads, myListings } from "@/lib/data/market";
 import { INQUIRY_LABEL, isFeatured, LEAD_STATUSES, nextStatuses, priceLabel, sinceLabel, sinceWords, STATUS_LABEL, usd, type LeadStatus } from "@/lib/market/core";
 import { Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { Failed, MarketNav, NotOn, Notice, PhotoBox } from "@/components/market/bits";
+import { MySales } from "@features/marketplace/server";
 import { FeatureForm, LeadStatusForm, StatusButtons } from "@/components/market/forms";
 
 export const metadata: Metadata = { title: "My ads" };
@@ -26,6 +27,7 @@ export default async function MyAdsPage({ searchParams }: { searchParams: Promis
       {sp.saved === "draft" && <div className="mb-3"><Notice tone="gold">Draft saved. Publish it when you&rsquo;re ready.</Notice></div>}
       {sp.saved === "photos" && <div className="mb-3"><Notice tone="gold">Your ad is saved as a draft. One of its photos is already in another member&rsquo;s ad, so HorseGPT staff will look at both and let you know. To go live now, use different photos.</Notice></div>}
       {sp.featured && <div className="mb-3"><Notice>Thanks. Your ad is featured as soon as the payment goes through.</Notice></div>}
+      <MySales />
       <nav aria-label="My ads sections" className="mb-4 flex gap-2">
         {([["ads", `Ads (${ads.rows.length})`], ["leads", `Questions and leads${newLeads ? ` (${newLeads} new)` : ""}`]] as const).map(([k, l]) => (
           <Link key={k} href={k === "ads" ? "/market/mine" : "/market/mine?tab=leads"} aria-current={tab === k ? "page" : undefined}

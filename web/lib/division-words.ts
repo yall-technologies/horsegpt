@@ -1,8 +1,9 @@
 // Results sheets use the division column for more than divisions: "NT" for a run without a time, "SCR" for a horse that never ran, "-" for nothing at all.
 // These are the plain words for them. The stored value stays as the source wrote it.
 const NO_TIME = "No time";
+const NO_SHOW = "No show";
 const WORDS: Record<string, string> = {
-  nt: NO_TIME, "n/t": NO_TIME, scr: "Scratched", dq: "Disqualified", ns: "No show", "n/s": "No show", bp: "Broken pattern",
+  nt: NO_TIME, "n/t": NO_TIME, scr: "Scratched", dq: "Disqualified", ns: NO_SHOW, "n/s": NO_SHOW, bp: "Broken pattern",
 };
 const EMPTY = /^(-+0?|0|n\/?a)$/i;
 export const NO_DIVISION = "No division listed";
@@ -16,6 +17,8 @@ export function divisionLabel(division: string | null | undefined): string | nul
 
 /** The run didn't count: no time, scratched, disqualified. A clock reading on such a line is never the fastest time. */
 const isOut = (division: string | null | undefined) => Object.hasOwn(WORDS, (division ?? "").trim().toLowerCase());
+/** Scratched or never showed up: the horse didn't run, so the page never says it ran. */
+export const neverRan = (division: string | null | undefined) => ["Scratched", NO_SHOW].includes(divisionLabel(division) ?? "");
 export const saysNoTime = (division: string | null | undefined) => divisionLabel(division) === NO_TIME;
 
 /** Real divisions first, then lines without one, then the runs that didn't count. */

@@ -3,6 +3,7 @@ import { formatPhone, isE164 } from "@features/accounts-signin";
 import { revokeInvite } from "../actions/revoke-invite";
 import { inviteStatus, shortDate } from "../domain/invite-status";
 import type { InviteRow } from "../domain/types";
+import { RenewInvite } from "./renew-invite";
 
 function InviteItem({ i }: { i: InviteRow }) {
   const st = inviteStatus(i.status);
@@ -24,6 +25,7 @@ function InviteItem({ i }: { i: InviteRow }) {
           <button className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-error bg-card px-4 font-semibold text-error hover:bg-error-soft">Turn off</button>
         </form>
       )}
+      {(i.status === "expired" || i.status === "revoked") && <RenewInvite id={i.id} />}
     </li>
   );
 }

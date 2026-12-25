@@ -120,7 +120,9 @@
    "hold_until",
    "status",
    "tax_year",
-   "created_at"
+   "created_at",
+   "payee_id",
+   "share_bps"
   ],
   "affiliate_tax_year": [
    "id",
@@ -422,7 +424,9 @@
    "created_at",
    "decided_by",
    "decided_at",
-   "decision_note"
+   "decision_note",
+   "buyer_yes_at",
+   "owners_yes"
   ],
   "animals": [
    "id",
@@ -635,6 +639,16 @@
    "created_at",
    "updated_at"
   ],
+  "auction_bid_flags": [
+   "id",
+   "auction_id",
+   "lot_id",
+   "bidder_id",
+   "seller_id",
+   "ties",
+   "review",
+   "created_at"
+  ],
   "auction_bids": [
    "id",
    "lot_id",
@@ -643,6 +657,16 @@
    "amount_cents",
    "max_cents",
    "is_proxy",
+   "created_at"
+  ],
+  "auction_card_holds": [
+   "id",
+   "auction_id",
+   "bidder_id",
+   "payment_intent_id",
+   "hold_cents",
+   "status",
+   "held_until",
    "created_at"
   ],
   "auction_lots": [
@@ -1445,7 +1469,8 @@
    "stripe_ref",
    "payout_id",
    "paid_out_at",
-   "created_at"
+   "created_at",
+   "payee_id"
   ],
   "crewpay_runs": [
    "id",
@@ -3201,7 +3226,8 @@
    "stripe_ref",
    "payout_id",
    "paid_out_at",
-   "created_at"
+   "created_at",
+   "payee_id"
   ],
   "learn_courses": [
    "id",
@@ -3376,7 +3402,8 @@
    "debit_cents",
    "credit_cents",
    "status",
-   "created_at"
+   "created_at",
+   "reverses_tx"
   ],
   "legal_requests": [
    "id",
@@ -3788,7 +3815,9 @@
    "must_sign",
    "decision",
    "decided_at",
-   "row_uuid"
+   "row_uuid",
+   "party_profile_id",
+   "other_shares"
   ],
   "ownership_changes": [
    "id",
@@ -5645,7 +5674,12 @@
    "amount_cents",
    "status",
    "idempotency_key",
-   "created_at"
+   "created_at",
+   "released_at",
+   "released_by",
+   "problem_at",
+   "problem_by",
+   "problem_reason"
   ],
   "training_logs": [
    "id",
@@ -6663,6 +6697,22 @@
     ]
    }
   ],
+  "admin_bid_flag_decide": [
+   {
+    "args": [
+     "p_flag",
+     "p_action",
+     "p_reason"
+    ],
+    "required": [
+     "p_flag",
+     "p_action",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_claims": [
    {
     "args": [
@@ -6888,6 +6938,20 @@
     ]
    }
   ],
+  "admin_end_share": [
+   {
+    "args": [
+     "p_tie",
+     "p_reason"
+    ],
+    "required": [
+     "p_tie",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_fact_resolve": [
    {
     "args": [
@@ -7092,6 +7156,26 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "admin_member_shares": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tie_id",
+     "animal_id",
+     "horse",
+     "page_name",
+     "share_pct",
+     "sale_waits"
+    ]
    }
   ],
   "admin_node_links": [
@@ -7843,6 +7927,22 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "affiliate_tier_cents": [
+   {
+    "args": [
+     "p_pool_cents",
+     "p_before_bps",
+     "p_bps"
+    ],
+    "required": [
+     "p_pool_cents",
+     "p_before_bps",
+     "p_bps"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "agent_actions_guard": [
@@ -8713,6 +8813,53 @@
     ]
    }
   ],
+  "auction_hold_ok": [
+   {
+    "args": [
+     "p_user",
+     "p_auction"
+    ],
+    "required": [
+     "p_user",
+     "p_auction"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "auction_hold_state": [
+   {
+    "args": [
+     "p_auction"
+    ],
+    "required": [
+     "p_auction"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "needed",
+     "held",
+     "hold_cents"
+    ]
+   }
+  ],
+  "auction_holds_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "auction_lot_live": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "auction_lot_set_reserve": [
    {
     "args": [
@@ -8754,6 +8901,22 @@
      "your_max_cents",
      "has_reserve"
     ]
+   }
+  ],
+  "auction_ties": [
+   {
+    "args": [
+     "p_bidder",
+     "p_seller",
+     "p_animal"
+    ],
+    "required": [
+     "p_bidder",
+     "p_seller",
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text[]"
    }
   ],
   "audience_to_visibility": [
@@ -8900,6 +9063,20 @@
     ],
     "required": [
      "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "barn_chat_shows": [
+   {
+    "args": [
+     "p_barn",
+     "p_written"
+    ],
+    "required": [
+     "p_barn",
+     "p_written"
     ],
     "returns": "value",
     "type": "boolean"
@@ -9887,6 +10064,18 @@
     "type": "boolean"
    }
   ],
+  "can_watch_auction": [
+   {
+    "args": [
+     "p_topic"
+    ],
+    "required": [
+     "p_topic"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "care_due_soon": [
    {
     "args": [
@@ -10128,6 +10317,24 @@
      "all_day",
      "assignees",
      "record_kind"
+    ]
+   }
+  ],
+  "change_shares": [
+   {
+    "args": [
+     "p_change"
+    ],
+    "required": [
+     "p_change"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "party_user_id",
+     "party_profile_id",
+     "share_pct",
+     "joint_no_split"
     ]
    }
   ],
@@ -12382,6 +12589,14 @@
     "type": "trigger"
    }
   ],
+  "flag_tied_bid": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "flags": [
    {
     "args": [],
@@ -13045,6 +13260,20 @@
     "type": "void"
    }
   ],
+  "group_shows": [
+   {
+    "args": [
+     "p_group",
+     "p_written"
+    ],
+    "required": [
+     "p_group",
+     "p_written"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "group_slug_for": [
    {
     "args": [
@@ -13136,6 +13365,22 @@
    }
   ],
   "guard_auction_lot": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_bid_card": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_big_ad": [
    {
     "args": [],
     "required": [],
@@ -16133,6 +16378,14 @@
     "type": "text"
    }
   ],
+  "learn_share_exact": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "learn_steps_ok": [
    {
     "args": [
@@ -16417,6 +16670,20 @@
     ],
     "required": [
      "p_listing"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "listing_is_big": [
+   {
+    "args": [
+     "p_price",
+     "p_mode"
+    ],
+    "required": [
+     "p_price",
+     "p_mode"
     ],
     "returns": "value",
     "type": "boolean"
@@ -16876,6 +17143,27 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "member_by_number": [
+   {
+    "args": [
+     "p_no"
+    ],
+    "required": [
+     "p_no"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "member_no",
+     "display_name",
+     "roles",
+     "city",
+     "residence_state",
+     "photo_path"
+    ]
    }
   ],
   "member_card": [
@@ -18056,6 +18344,14 @@
     "type": "trigger"
    }
   ],
+  "one_share_each": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "outbreak_alerts_near": [
    {
     "args": [
@@ -18077,6 +18373,46 @@
      "source_name",
      "source_url"
     ]
+   }
+  ],
+  "owner_change_over": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "owner_change_page_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "owner_change_waits": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "owner_left": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "ownership_change_answer": [
@@ -18208,6 +18544,18 @@
     ]
    }
   ],
+  "pair_chat_rule": [
+   {
+    "args": [
+     "p_people"
+    ],
+    "required": [
+     "p_people"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "papertrail_save_format": [
    {
     "args": [
@@ -18222,6 +18570,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "parent_paid": [
+   {
+    "args": [
+     "p_earner"
+    ],
+    "required": [
+     "p_earner"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "parentage_trust": [
@@ -18270,6 +18630,18 @@
      "office_cents",
      "purse_cents"
     ]
+   }
+  ],
+  "payout_person": [
+   {
+    "args": [
+     "p_earner"
+    ],
+    "required": [
+     "p_earner"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "payout_rule_ok_nbha": [
@@ -19489,6 +19861,14 @@
     "type": "text"
    }
   ],
+  "refresh_payee": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "refund_ticket_order": [
    {
     "args": [
@@ -20315,6 +20695,72 @@
     ]
    }
   ],
+  "sale_answers": [
+   {
+    "args": [
+     "p_transfer"
+    ],
+    "required": [
+     "p_transfer"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "signer",
+     "party_profile_id",
+     "share_pct",
+     "said_yes"
+    ]
+   }
+  ],
+  "sale_asks_co_owners": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "sale_finish": [
+   {
+    "args": [
+     "p_transfer"
+    ],
+    "required": [
+     "p_transfer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "sale_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "needs_release",
+     "problem_freezes"
+    ]
+   }
+  ],
+  "sale_signers": [
+   {
+    "args": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "required": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "save_waitlist_lead": [
    {
     "args": [
@@ -20725,6 +21171,14 @@
     "type": "text"
    }
   ],
+  "set_payee": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "setting": [
    {
     "args": [
@@ -20975,6 +21429,20 @@
     "type": "void"
    }
   ],
+  "share_signer": [
+   {
+    "args": [
+     "p_profile",
+     "p_user"
+    ],
+    "required": [
+     "p_profile",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "share_team": [
    {
     "args": [
@@ -21038,6 +21506,22 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "signs_sale": [
+   {
+    "args": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "required": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "smart_link_hint": [
@@ -21831,6 +22315,51 @@
     "required": [],
     "returns": "value",
     "type": "numeric"
+   }
+  ],
+  "svc_auction_hold_released": [
+   {
+    "args": [
+     "p_payment_intent"
+    ],
+    "required": [
+     "p_payment_intent"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "svc_auction_hold_save": [
+   {
+    "args": [
+     "p_user",
+     "p_auction",
+     "p_payment_intent",
+     "p_cents"
+    ],
+    "required": [
+     "p_user",
+     "p_auction",
+     "p_payment_intent",
+     "p_cents"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "svc_auction_holds_due": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "text",
+    "columns": [
+     "payment_intent_id"
+    ]
    }
   ],
   "svc_billing_notices_due": [
@@ -22721,6 +23250,68 @@
    }
   ],
   "touch_updated_at": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "tradingpost_decide": [
+   {
+    "args": [
+     "p_order",
+     "p_release",
+     "p_reason"
+    ],
+    "required": [
+     "p_order",
+     "p_release",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "tradingpost_open_order": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "row",
+    "type": "horsegpt.tradingpost_orders"
+   }
+  ],
+  "tradingpost_problem": [
+   {
+    "args": [
+     "p_order",
+     "p_reason"
+    ],
+    "required": [
+     "p_order",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "tradingpost_release": [
+   {
+    "args": [
+     "p_order"
+    ],
+    "required": [
+     "p_order"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "tradingpost_settle_guard": [
    {
     "args": [],
     "required": [],

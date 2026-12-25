@@ -1,5 +1,6 @@
 import "server-only";
 import { addDays, todayIn, zonedToUtc } from "@/lib/care-dates";
+import { PAIR_CHAT_TEXT } from "@/lib/groups-core";
 import { getTz } from "@core/config/tz";
 import { db } from "@core/data/db";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
@@ -33,6 +34,7 @@ export type Done = { ok: true; data?: unknown } | { ok: false; error: string };
 
 /** Plain words for a database refusal (the functions raise "HG_CODE: words"). */
 export function friendly(message: string | undefined, fallback = "That didn't save. Check your signal and try again."): string {
+  if (/HG_DM_NOT_ALLOWED: youth_rule/.test(message ?? "")) return PAIR_CHAT_TEXT;
   const m = /HG_[A-Z_]+: (.+)$/.exec(message ?? "");
   if (m) return (m[1] ?? "");
   if (/Sign in first/.test(message ?? "")) return "Sign in again to do that.";

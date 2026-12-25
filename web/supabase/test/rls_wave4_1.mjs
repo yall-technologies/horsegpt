@@ -38,6 +38,8 @@ await check("signed-out visitors get nothing from the wave 4 tables and function
 await check("members read active ads only; the seller sees their drafts; search shows a label, never a name", async () => {
   const seller = await member();
   const buyer = await member();
+  await asOwner();
+  await db.query(`update horsegpt.system_settings set value = '50' where key = 'big_ads_per_day'`); // this seller posts more high-price ads than a day allows
   const live = await ad(seller, { title: "Bay gelding" });
   const draft = await ad(seller, { title: "Draft ad", status: "draft" });
   const old = await ad(seller, { title: "Old ad" });
