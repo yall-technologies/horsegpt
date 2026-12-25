@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";
+import { listFollowSuggestions } from "@/lib/data/follow-suggestions";
+import { FollowSuggestions } from "@/components/people/follow-suggestions";
 import { initials } from "@/lib/social-core";
 import { Avatar, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
@@ -29,6 +31,7 @@ const place = (a: string | null, b: string | null) => [a, b].filter(Boolean).joi
 export default async function PeoplePage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? "").trim().slice(0, 80);
   const res = q.length >= 2 ? await findPeople(q) : null;
+  const suggested = res ? [] : (await listFollowSuggestions()).rows;
   const members: FoundMember[] = res?.members.state === "ok" ? res.members.rows.filter((m) => m.handle) : [];
   const pages: FoundPage[] = res?.pages.state === "ok" ? res.pages.rows : [];
   const failed = res && res.members.state === "error" && res.pages.state === "error";
@@ -42,7 +45,9 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
           className="min-h-12 min-w-0 flex-1 rounded-[12px] border border-line bg-card px-4 text-[16px]" />
         <button className="min-h-12 rounded-[12px] bg-ink px-5 font-semibold text-white">Search</button>
       </form>
-      {!res ? (
+      {!res && suggested.length > 0 ? (
+        <FollowSuggestions list={suggested} back="/people" />
+      ) : !res ? (
         <EmptyState icon="user" title="Type at least 2 letters" body="Young riders show up only to people they're already connected with." />
       ) : failed ? (
         <LoadFailed what="search" href={`/people?q=${encodeURIComponent(q)}`} />

@@ -101,4 +101,5 @@ export const SETTINGS = {
   stale_guard_min_lines: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 200 },
   stale_guard_share_percent: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
   graph_claim_invite_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
+  follow_suggestions_shown: { table: S, kind: "integer", owner: "social-feed", min: 0, max: 50 },
 } as const satisfies Record<string, PolicySpec>;

@@ -121,7 +121,7 @@ let optedOut = false;
 const NOTES = { [P.dana.user_id]: "Met at the Abilene show. Sells good coastal hay; call before noon." };
 
 let mode = "normal";
-const NAMES = new Set(["social_posts", "social_comments", "social_notifications", "social_unread_count", "social_relation", "social_follow_list", "social_my_mutes",
+const NAMES = new Set(["social_posts", "social_comments", "social_notifications", "social_unread_count", "social_relation", "social_follow_list", "follow_suggestions", "social_my_mutes",
   "dm_threads", "dm_thread_card", "dm_messages", "dm_mark_read", "dm_send", "dm_open", "dm_delete_message", "member_search", "member_profile",
   "note_list", "note_set", "my_notification_prefs", "who_has_me", "contact_optout_set", "notifications_mark_read", "report_item", "support_ticket_create", "profile_follow_count", "profile_followers"]);
 const MISSING = Symbol("missing");
@@ -159,6 +159,9 @@ function rpc(name, b) {
       const p = who(b.p_user);
       return p ? [{ i_follow: Boolean(p.i_follow), follows_me: Boolean(p.follows_me), muted: p === P.riley, blocked: false, can_message: p.minor ? "youth_rule" : "ok" }] : [];
     }
+    case "follow_suggestions":
+      return empty ? [] : [{ kind: "profile", id: FARM.id, name: FARM.name, slug: FARM.slug, city: "Sample town", state: "TX", follows_you: false, shared: 2 },
+        ...PEOPLE.filter((p) => !p.minor && !p.i_follow).map((p) => ({ kind: "member", id: p.user_id, name: p.name, slug: null, city: "Sample town", state: "TX", follows_you: Boolean(p.follows_me), shared: 1 }))];
     case "social_follow_list": {
       if (empty) return [];
       const rows = b.p_which === "followers"

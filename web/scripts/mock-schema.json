@@ -12184,6 +12184,24 @@
     ]
    }
   ],
+  "follow_suggestions": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "name",
+     "slug",
+     "city",
+     "state",
+     "follows_you",
+     "shared"
+    ]
+   }
+  ],
   "follows_member": [
    {
     "args": [
