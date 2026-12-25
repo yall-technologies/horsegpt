@@ -1,7 +1,6 @@
 {
   "/": { "as": "visitor" },
   "/sign-in": { "as": "visitor" },
-  "/join": { "as": "visitor" },
   "/join/[code]": {
     "as": "visitor",
     "make": ["insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash('screens.invite@example.test'))"],

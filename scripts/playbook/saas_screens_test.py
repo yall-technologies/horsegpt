@@ -287,5 +287,10 @@ class Screens(Harness):
         self.assertEqual(ss.live_problems("main"), [])
 
 
+class Samples(unittest.TestCase):
+    def test_every_sample_is_for_a_real_screen(self) -> None:
+        self.assertEqual(cs.sample_screens({"web/tests/e2e/screens/changed.spec.ts"}) - cs.all_screens(), set())
+
+
 if __name__ == "__main__":
     unittest.main(argv=sys.argv[:1])

@@ -1,6 +1,6 @@
 {
   "/horses/[id]": {
-    "address": "select '/horses/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
+    "address": "select '/horses/a-' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
   },
   "/horses/[id]/edit": {"under": "/horses/[id]"},
   "/horses/[id]/share": {"under": "/horses/[id]"},
@@ -12,6 +12,9 @@
     "address": "select '/records/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
   },
   "/vet/[horseId]": {
-    "address": "select '/vet/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
+    "make": [
+      "insert into horsegpt.horse_shares (animal_id, user_id, role, can_edit, granted_by) select a.id, :member, 'vet', true, a.owner_id from horsegpt.animals a join auth.users u on u.id = a.owner_id where u.email = 'e2e.parent@example.test' order by a.created_at limit 1 on conflict (animal_id, user_id) do update set revoked_at = null, can_edit = true"
+    ],
+    "address": "select '/vet/' || animal_id from horsegpt.horse_shares where user_id = :member and revoked_at is null order by created_at limit 1"
   }
 }
