@@ -4,9 +4,9 @@ name: WPRA
 url: https://wpra.com
 login: none
 steps:
-  - For this season and next, read each month's pro rodeo results page (?type=pro&standingYear=YYYY&month=MM).
-  - Each page holds every rodeo of the month with each go-round and all placings (the hidden rows are in the page).
-  - The circuit and futurity pages return the same rows (checked Dec 19 2026), so only the pro rodeo page is read.
+  - For this season and next, read each month's results page (?type=all&standingYear=YYYY&month=MM).
+  - Each page holds every rodeo and jackpot up to that month, each go-round and all placings (hidden rows included).
+  - Read it with type=all. With type=pro the page leaves out every jackpot and half the rodeos (checked Dec 25 2026).
   - Write one JSON file; load.py adds new rows to raw.wpra_results_pull by row_key.
   - Known gap - the public pages show rider, time and money, not the horse.
 pull:

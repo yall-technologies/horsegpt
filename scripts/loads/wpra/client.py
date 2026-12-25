@@ -1,6 +1,6 @@
 """Read-only client for WPRA's public monthly results pages (wpra.com, WordPress, server-rendered).
 
-Each page /<results page>/?type=pro&standingYear=YYYY&month=MM holds every rodeo of that month with
+Each page /<results page>/?type=all&standingYear=YYYY&month=MM holds every rodeo and jackpot up to that month with
 each go-round and every placing (the "Click here for more" rows are in the page, only hidden).
 The pages show rider, time and money; they do not show the horse. One request at a time.
 """
@@ -11,8 +11,8 @@ import time
 import requests
 
 BASE = "https://wpra.com"
-PAGES = {  # results page path -> results kind. The circuit and futurity pages answer type=pro with the
-    "results-wpra-pro-rodeo": "pro_rodeo",  # same pro-rodeo rows (checked Dec 19 2026), so only this one is read.
+PAGES = {  # results page path -> results kind. With type=pro this page leaves out every jackpot
+    "results-wpra-pro-rodeo": "pro_rodeo",  # and half the rodeos (checked Dec 25 2026), so type=all is read.
 }
 PAUSE_SECONDS = 2.0
 RODEO = re.compile(r'<div class="results-rodeo" data-search="([^"]*)">(.*?)(?=<div class="results-rodeo"|$)', re.S)
@@ -23,7 +23,7 @@ LINE = re.compile(r"^\s*(?:(\d+)\.|--)\s*(.*?)\s+-\s+([\d,.]+|NT|[A-Z]+)?\s*-\s*
 
 
 def month_url(page, year, month):
-    return f"{BASE}/{page}/?type=pro&standingYear={year}&month={month:02d}"
+    return f"{BASE}/{page}/?type=all&standingYear={year}&month={month:02d}"
 
 
 def get_month(page, year, month):
