@@ -6,6 +6,7 @@ import { Flash } from "@/components/people/flash";
 import { FrozenBanner } from "@/components/people/people-lists";
 import { SubPage } from "@/components/people/sub-page";
 import { Button, ButtonLink, Card } from "@core/ui";
+import { TrackOnView, trackAttrs } from "@features/admin-support";
 import { profileCtx } from "../people/ctx";
 
 export const metadata: Metadata = { title: "Claim this page" };
@@ -30,6 +31,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
     <SubPage back={c.back} backLabel={`Back to ${name}`} title={s.claimed ? `Join ${name}` : `Is ${name} yours?`}
       sub={`${c.kindLabel} · ${s.frozen ? "Disputed: evidence under review" : s.claimed ? "Claimed" : "Not claimed yet"}`}>
       <Flash msg={msg} />
+      {msg === "claim_sent" && <TrackOnView event="claim_finished" once={`claim:${c.profile.id}`} props={{ kind: "page" }} />}
       {s.frozen && (
         <>
           <FrozenBanner />
@@ -42,7 +44,7 @@ export default async function Claim({ params, searchParams }: { params: Promise<
           <p className="notice">This page was made from registration papers a member uploaded. It only shows what was on the papers.</p>
           <Card className="grid gap-3">
             <h2>Is this your business?</h2>
-            <form action={claimPage} className="grid gap-3">
+            <form action={claimPage} className="grid gap-3" {...trackAttrs("claim_started", { kind: "page" })}>
               <input type="hidden" name="profile" value={c.profile.id} /><input type="hidden" name="back" value={here} />
               <fieldset className="grid gap-2">
                 <legend className="text-[15px] text-muted">Pick one way to show it. Most take a minute.</legend>

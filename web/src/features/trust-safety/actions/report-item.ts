@@ -6,7 +6,7 @@ import type { ReportState } from "../domain/report-state";
 
 const BARE_1000 = 1000;
 const ERRORS: [string, string][] = [
-  ["HG_REPORT_LIMIT", "You've sent 10 reports today. You can send more tomorrow, or email support@horsegpt.com."],
+  ["HG_REPORT_LIMIT", "You've sent all the reports you can today. You can send more tomorrow, or email support@horsegpt.com."],
   ["HG_OWN_ITEM", "You can't report your own page, horse or profile."],
 ];
 

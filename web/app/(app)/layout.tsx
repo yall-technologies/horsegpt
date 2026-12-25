@@ -4,7 +4,7 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 import { AppShell } from "@features/app-shell";
 import type { ChatSummary } from "@features/chat-ai";
 import { gateConfig, isTester } from "@features/accounts-signin";
-import { appVersion } from "@features/admin-support";
+import { appVersion, ReturnVisit } from "@features/admin-support";
 import { isVetPro } from "@/lib/data/vet";
 import { unreadCount } from "@/lib/data/unread";
 import { OfflineMember } from "@features/app-shell";
@@ -34,6 +34,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const planName = accountPlanName(plan?.plan_slug, plan?.plan_name);
   return (
     <AppShell me={{ firstName: me.firstName, lastName: me.lastName, handle: me.handle, isAdmin: me.isAdmin, isPro: me.isAdmin || pro, unread, planName }} chats={chats} feedback={feedback} phoneBanner={switches.phoneSignIn && !me.phone}>
+      <ReturnVisit />
       <OfflineMember id={me.memberNo} />
       {switches.voice && <SpeakButton />}
       {children}

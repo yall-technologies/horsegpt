@@ -17704,6 +17704,14 @@
     ]
    }
   ],
+  "new_ads_per_day": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "new_public_handle": [
    {
     "args": [],
