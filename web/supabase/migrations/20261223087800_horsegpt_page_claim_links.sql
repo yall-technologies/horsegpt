@@ -230,7 +230,7 @@ begin
   return v_token;
 end $$;
 
--- Reads a link without counting it. Only the functions below call it, after counting the opening once.
+-- Reads a link without counting it. Members can't call it; the functions below do.
 create or replace function horsegpt.read_smart_link(p_token text)
 returns table (inviter_yalls_id uuid, target_entity_uuid uuid, intent text, campaign_tag text, status text)
 language plpgsql stable security definer set search_path = '' as $$
@@ -285,27 +285,20 @@ begin
   return null;
 end $$;
 
--- What a live link is for, so the person sees what they are claiming: still open, theirs already, or closed, or busy when they
--- opened too many. Private and children's pages stay unnamed. One call is one opening.
+-- What a live link is for, so the person sees what they are claiming: still open, theirs already, or closed.
+-- Private and children's pages stay unnamed. No row when the link itself is closed. The app counts the opening first, with
+-- resolve_smart_link, so this doesn't count it again.
 create or replace function horsegpt.claim_link_page(p_token text)
-returns table (page_name text, state text, page_id uuid) language plpgsql volatile security definer set search_path = '' as $$
-declare v_link record; v_uid uuid := (select auth.uid());
-begin
-  select * into v_link from horsegpt.resolve_smart_link(p_token);
-  if v_link.status = 'rate_limited' then
-    return query select null::text, 'busy', null::uuid;
-  elsif v_link.status = 'ok' then
-    return query
-    select case when not t.is_minor and t.visibility in ('public', 'members') then coalesce(t.label, l.title) end,
-           case when t.owner_user_id = v_uid then 'mine'
-                when horsegpt.claimable_page(t.thing_uuid) and exists (select 1 from horsegpt.page_link(p_token, t.thing_uuid)) then 'open'
-                else 'closed' end,
-           t.thing_uuid
-      from ident.things t
-      left join horsegpt.horsepages_listings l on t.home_table = 'horsegpt.horsepages_listings' and l.id::text = t.home_key
-     where t.thing_uuid = horsegpt.graph_resolve_uuid(v_link.target_entity_uuid);
-  end if;
-end $$;
+returns table (page_name text, state text) language sql stable security definer set search_path = '' as $$
+  select case when not t.is_minor and t.visibility in ('public', 'members') then coalesce(t.label, l.title) end,
+         case when t.owner_user_id = (select auth.uid()) then 'mine'
+              when horsegpt.claimable_page(t.thing_uuid) and exists (select 1 from horsegpt.page_link(p_token, t.thing_uuid)) then 'open'
+              else 'closed' end
+    from horsegpt.read_smart_link(p_token) s
+    join ident.things t on t.thing_uuid = horsegpt.graph_resolve_uuid(s.target_entity_uuid)
+    left join horsegpt.horsepages_listings l on t.home_table = 'horsegpt.horsepages_listings' and l.id::text = t.home_key
+   where s.status = 'ok';
+$$;
 
 create or replace function horsegpt.admin_link_claims(p_status text default 'pending')
 returns table (id uuid, page_name text, page_type text, claimant_name text, member_no bigint, invited_by_name text, status text, decision_note text, created_at timestamptz)
