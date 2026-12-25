@@ -1,12 +1,11 @@
 import type { ReactNode } from "react";
 import { Badge, Card } from "@core/ui";
 import { plainStatus } from "@features/admin-studio";
+import { BUILD_WORDS, JOB_WORDS } from "@core/observability/plain-words";
 import type { CiState, CommandCenterSnapshot } from "@core/observability/commandCenterSnapshot";
 
 type Tone = "ok" | "warn" | "danger" | "neutral";
 const CI_TONE: Record<CiState, Tone> = { passing: "ok", pending: "warn", failing: "danger", unknown: "neutral" };
-const BUILD_WORDS: Record<CiState, string> = { passing: "Built", pending: "Building now", failing: "Build failed", unknown: "Not known" };
-const JOB_WORDS: Record<CiState, string> = { passing: "worked", pending: "running now", failing: "failed", unknown: "result not known" };
 const DB_TONE = { healthy: "ok", degraded: "warn", unavailable: "danger" } as const;
 const DAY: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" };
 

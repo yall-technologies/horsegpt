@@ -1,5 +1,6 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
+import { BUILD_WORDS, JOB_WORDS } from "@core/observability/plain-words";
 import { plainStatus } from "../domain/plain-status";
 import type { StudioTelemetrySnapshot } from "../server/telemetry";
 
@@ -65,14 +66,11 @@ export function TelemetryStrip() {
     );
   }
 
-  const ghSummary = !data.github.configured
-    ? NOT_CONNECTED
-    : !data.github.ok ? "GitHub didn't answer" : `${data.github.openPrCount} open, ${plainStatus(data.github.latestCi?.conclusion ?? data.github.latestCi?.status)}`;
-  const vercelSummary = !data.vercel.configured
-    ? NOT_CONNECTED
-    : data.vercel.latestDeploy
-      ? plainStatus(data.vercel.latestDeploy.state)
-      : "No update yet";
+  const ghSummary = !data.github.ok ? "GitHub didn't answer"
+    : data.github.openPrCount === 0 ? "None waiting" : `${data.github.openPrCount} waiting, ${plainStatus(data.github.checks).toLowerCase()}`;
+  const siteSummary = `${BUILD_WORDS[data.website.build]}${data.website.onNewest === null ? "" : data.website.onNewest ? ", on the newest code" : ", not on the newest code yet"}`;
+  const job = data.runner.lastJob;
+  const macSummary = job ? `Last job ${JOB_WORDS[job.result]}, ${new Date(job.atIso).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}` : "No job on record";
   const dbSummary = data.supabase.ok
     ? `Working, ${data.supabase.openDlq} failed jobs`
     : "Needs a look";
@@ -95,9 +93,9 @@ export function TelemetryStrip() {
       </div>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
         <MetricCell label="Code changes" value={ghSummary} />
-        <MetricCell label="Website" value={vercelSummary} />
+        <MetricCell label="Website" value={siteSummary} />
         <MetricCell label="Database" value={dbSummary} />
-        <MetricCell label="Mac Studio" value={plainStatus(data.runner.status)} />
+        <MetricCell label="Mac Studio" value={macSummary} />
         <MetricCell label="Payments" value={`${data.finance.stripeConfigured ? "Connected" : NOT_CONNECTED}, ${data.finance.ledgerEntries} records`} />
         <MetricCell label="AI cost this month" value={aiSummary} />
       </div>
