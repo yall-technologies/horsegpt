@@ -23,6 +23,7 @@ export const SETTINGS = {
   chat_daily_safety_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   // Chat and web-search dials (change file 20261219042200; Kinnon confirmed Dec 19).
   chat_max_steps: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 30 },
+  chat_lookup_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 10, max: 80 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },
   chat_deep_over_chars: { table: S, kind: "integer", owner: "chat-ai", min: 50, max: 4000 },
   chat_question_max_chars: { table: S, kind: "integer", owner: "chat-ai", min: 200, max: 20_000 },

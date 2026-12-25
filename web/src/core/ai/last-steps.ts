@@ -4,11 +4,19 @@
 import type { ModelMessage } from "ai";
 import { WRITE_NOW } from "./written-answer.ts";
 
-type Dials = { maxSteps: number };
+type Dials = { maxSteps: number; lookupMs?: number };
 const TOOL_FREE_LAST_STEPS = 2;
 const toolsStopAt = (d: Dials) => Math.max(0, d.maxSteps - TOOL_FREE_LAST_STEPS);
-export const stepTools = (d: Dials) => ({ stepNumber, messages }: { stepNumber: number; messages: ModelMessage[] }) => {
-  if (stepNumber < toolsStopAt(d)) return undefined;
-  // The note is added once: the messages of a step carry on into the next.
-  return stepNumber > 0 && stepNumber === toolsStopAt(d) ? { activeTools: [], messages: [...messages, WRITE_NOW] } : { activeTools: [] };
+
+/** Lookups end after so many steps or so much time, whichever comes first. Make one per try: it holds the start time. */
+export const stepTools = (d: Dials, now: () => number = Date.now) => {
+  const lookupsEnd = now() + (d.lookupMs ?? Infinity);
+  let told = false;
+  return ({ stepNumber, messages }: { stepNumber: number; messages: ModelMessage[] }) => {
+    if (!told && stepNumber < toolsStopAt(d) && now() < lookupsEnd) return undefined;
+    // The note is added once: the messages of a step carry on into the next.
+    const first = !told && stepNumber > 0;
+    told = true;
+    return first ? { activeTools: [], messages: [...messages, WRITE_NOW] } : { activeTools: [] };
+  };
 };
