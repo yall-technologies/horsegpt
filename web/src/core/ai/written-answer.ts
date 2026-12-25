@@ -4,22 +4,26 @@ import type { ModelMessage } from "ai";
 // Neither is an answer: the code is never shown, and the model gets one more turn, without tools, to write it.
 const OPEN = "<tool_call";
 const BLOCK = /<tool_call\b[\s\S]*?<\/tool_call>\s*/g;
-// Some models cite a lookup by its own name ("[search_app_horses]") instead of a source number, or write "[no match]".
-const LOOKUP_NAME = /\[(?:[a-z]+(?:_[a-z]+)+|no match)\](?!\()/g;
-const LOOKUP_NAME_STARTED = /\[(?:[a-z_]*|no(?: m?a?t?c?h?)?)\]?$/;
+// Some models cite a lookup by its own name ("[search_app_horses]") instead of a source number. Only this answer's own
+// lookups are taken out, so a letter that says "[horse_name]" keeps its words.
+const TAG_STARTED = /\[[a-z_]*$/;
+const withoutNames = (text: string, lookups: readonly string[]) =>
+  lookups.reduce((left, name) => left.replaceAll(new RegExp(`\\[${name}\\](?!\\()`, "g"), ""), text);
 export const FOLLOW_UPS = "<<follow-ups>>";
 
-/** The text without lookup code. Safe on a half-arrived answer: a tag that has only started is held back. */
-export function withoutLookupCode(text: string): string {
-  const done = text.replace(BLOCK, "").replace(LOOKUP_NAME, "");
+/** The text without lookup code. While an answer is still arriving, a tag that has only started is held back. */
+export function withoutLookupCode(text: string, lookups: readonly string[] = [], arriving = false): string {
+  const done = withoutNames(text.replace(BLOCK, ""), lookups);
   const open = done.indexOf(OPEN);
   if (open >= 0) return done.slice(0, open);
   const tail = done.lastIndexOf("<");
-  return tail >= 0 && done.length - tail > 1 && OPEN.startsWith(done.slice(tail)) ? done.slice(0, tail) : done.replace(LOOKUP_NAME_STARTED, "");
+  if (tail >= 0 && done.length - tail > 1 && OPEN.startsWith(done.slice(tail))) return done.slice(0, tail);
+  const tag = arriving ? TAG_STARTED.exec(done)?.[0] : undefined;
+  return tag && lookups.some((name) => `[${name}]`.startsWith(tag)) ? done.slice(0, -tag.length) : done;
 }
 
 /** True when something is left to read once lookup code and the suggested questions are taken out. */
-export const isWritten = (text: string) => withoutLookupCode(text).split(FOLLOW_UPS)[0]!.trim().length > 0;
+export const isWritten = (text: string, lookups: readonly string[] = []) => withoutLookupCode(text, lookups).split(FOLLOW_UPS)[0]!.trim().length > 0;
 
 export const WRITE_NOW: ModelMessage = {
   role: "user",

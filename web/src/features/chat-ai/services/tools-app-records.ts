@@ -33,7 +33,7 @@ export function toolsAppRecords({ sb, cite }: ToolCtx): ToolSet {
     },
   }),
   search_member_pages: tool({
-    description: "Search HorseGPT pages (farms, businesses, riders, trainers, events, producers) by name, words, city, state, discipline or kind. For 'riders from Oklahoma' or 'trainers who do barrel racing' fill state or discipline instead of guessing names; with only a kind it lists those pages. An empty list means no page fits. Each farm or business comes back WITH the horses listed on its page. Use for 'what horses does <farm> have'. These are HorseGPT's own records: cite them as the HorseGPT page.",
+    description: "Search HorseGPT pages (farms, businesses, riders, trainers, events, producers) by name, words, city, state, discipline or kind. For 'riders from Oklahoma' or 'trainers who do barrel racing' fill state or discipline instead of guessing names; with only a kind it lists those pages. An empty list means none was found with those words: say it that way, and don't say there are none at all. Each farm or business comes back WITH the horses listed on its page. Use for 'what horses does <farm> have'. These are HorseGPT's own records: cite them as the HorseGPT page.",
     inputSchema: z.object({
       query: z.string().min(2).max(BARE_80).optional(),
       kind: z.enum(["farm", "business", "rider", "trainer", "event", "producer"]).optional(),
