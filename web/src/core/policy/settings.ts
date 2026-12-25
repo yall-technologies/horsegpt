@@ -102,6 +102,7 @@ export const SETTINGS = {
   sale_needs_co_owners: { table: S, kind: "boolean", owner: "my-horses" },
   owner_change_wait_days: { table: S, kind: "integer", owner: "my-horses" },
   horse_owners_max: { table: S, kind: "integer", owner: "my-horses" },
+  owner_one_share_only: { table: S, kind: "boolean", owner: "my-horses" },
   graph_max_hops: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 12 },
   graph_page_size: { table: S, kind: "integer", owner: "admin-studio", min: 5, max: 100 },
   graph_health_alert_drift: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 1000 },

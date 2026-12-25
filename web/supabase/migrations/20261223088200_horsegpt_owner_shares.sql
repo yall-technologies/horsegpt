@@ -5,6 +5,9 @@
 alter table horsegpt.ownership_change_lines add column party_profile_id uuid references horsegpt.profiles (id) on delete cascade;
 comment on column horsegpt.ownership_change_lines.party_profile_id is
   'The business page that holds the share. party_user_id is then its owner, who answers. One person answers once for each change.';
+alter table horsegpt.ownership_change_lines add column other_shares jsonb not null default '[]'::jsonb;
+comment on column horsegpt.ownership_change_lines.other_shares is
+  'The other shares the same person answers for: their business pages and their own. Each has profile_id (null for their own), share_pct and joint_no_split.';
 create index ownership_change_lines_profile_idx on horsegpt.ownership_change_lines (party_profile_id);
 alter table horsegpt.animal_transfers add column buyer_yes_at timestamptz, add column owners_yes uuid[] not null default '{}';
 
@@ -12,12 +15,13 @@ alter table horsegpt.animal_transfers add column buyer_yes_at timestamptz, add c
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('sale_needs_co_owners', 'true'::jsonb, false, true, 'On: a horse with co-owners is sold only when every co-owner says yes. Off: the seller and the buyer are enough.', 'boolean', null, null, null, false, 'Co-owners say yes to a sale', 'Horses', null),
   ('owner_change_wait_days', '7'::jsonb, false, true, 'How many days a horse''s owners stay put after a change of owners or a sale. 0 means no wait.', 'integer', 0, 365, null, false, 'Days between owner changes', 'Horses', 'days'),
-  ('horse_owners_max', '20'::jsonb, false, true, 'The most owners one horse can have.', 'integer', 1, 200, null, false, 'Owners on one horse', 'Horses', 'owners')
+  ('horse_owners_max', '20'::jsonb, false, true, 'The most owners one horse can have.', 'integer', 1, 200, null, false, 'Owners on one horse', 'Horses', 'owners'),
+  ('owner_one_share_only', 'true'::jsonb, false, true, 'On: one person holds a share of a horse themselves or through one business. Off: they can hold several shares, their own and through businesses, and one yes answers for all of them.', 'boolean', null, null, null, false, 'One share for each person', 'Horses', null)
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind, '{}'::jsonb,
        s.unit, s.label, s.description, 'high'
-  from horsegpt.system_settings s where s.key = 'sale_needs_co_owners'
+  from horsegpt.system_settings s where s.key in ('sale_needs_co_owners', 'owner_one_share_only')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value),
@@ -28,6 +32,20 @@ on conflict (key) do nothing;
 create function horsegpt.sale_asks_co_owners() returns boolean
 language sql stable security definer set search_path = '' as $$
   select coalesce((select value <> 'false'::jsonb from horsegpt.system_settings where key = 'sale_needs_co_owners'), true);
+$$;
+
+create function horsegpt.one_share_each() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select value <> 'false'::jsonb from horsegpt.system_settings where key = 'owner_one_share_only'), true);
+$$;
+-- Every share in an owner change, one row each, however many one person answers for.
+create function horsegpt.change_shares(p_change uuid)
+returns table (party_user_id uuid, party_profile_id uuid, share_pct numeric, joint_no_split boolean)
+language sql stable security definer set search_path = '' as $$
+  select l.party_user_id, l.party_profile_id, l.share_pct, l.joint_no_split from horsegpt.ownership_change_lines l where l.change_id = p_change
+  union all
+  select l.party_user_id, (x ->> 'profile_id')::uuid, (x ->> 'share_pct')::numeric, (x ->> 'joint_no_split')::boolean
+  from horsegpt.ownership_change_lines l cross join lateral jsonb_array_elements(l.other_shares) x where l.change_id = p_change;
 $$;
 
 -- The member who answers for a share: themselves, or the owner of the business page that holds it.
@@ -76,7 +94,7 @@ language sql stable security definer set search_path = '' as $$
     and ((select auth.uid()) in (x.from_user, x.to_user) or horsegpt.can_manage_animal(x.animal_id)
          or horsegpt.signs_sale(x.animal_id, x.from_user, x.to_user) or horsegpt.is_admin());
 $$;
-revoke all on function horsegpt.sale_asks_co_owners(), horsegpt.share_signer(uuid, uuid), horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
+revoke all on function horsegpt.sale_asks_co_owners(), horsegpt.one_share_each(), horsegpt.change_shares(uuid), horsegpt.share_signer(uuid, uuid), horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
   horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_answers(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_answers(uuid) to authenticated;
 
@@ -159,26 +177,33 @@ begin
       raise exception 'HG_BAD_SHARE: each share is more than 0 and at most 100' using errcode = '22023';
     end if;
   end loop;
-  -- One person answers once, so they can't hold a share themselves and another through a business in the same list.
-  if (select count(distinct horsegpt.share_signer((x ->> 'profile_id')::uuid, (x ->> 'user_id')::uuid)) from jsonb_array_elements(p_lines) x) <> v_n then
+  if horsegpt.one_share_each() and (select count(distinct horsegpt.share_signer((x ->> 'profile_id')::uuid, (x ->> 'user_id')::uuid)) from jsonb_array_elements(p_lines) x) <> v_n then
     raise exception 'HG_ONE_HOLDING: one person can hold a share themselves or through one business, not both' using errcode = '22023';
   end if;
   insert into horsegpt.ownership_changes (animal_id, kind, date_of_sale, note, created_by)
   values (p_animal, p_kind, p_date_of_sale, nullif(left(btrim(coalesce(p_note, '')), 1000), ''), v_me)
   returning id into v_id;
-  insert into horsegpt.ownership_change_lines (change_id, party_user_id, party_profile_id, share_pct, joint_no_split, decision, decided_at)
-  select v_id, s.signer, (x ->> 'profile_id')::uuid, case when v_joint = 0 then (x ->> 'share_pct')::numeric end, v_joint > 0,
-         case when s.signer = v_me then 'yes' end, case when s.signer = v_me then now() end
-  from jsonb_array_elements(p_lines) x
-  cross join lateral (select horsegpt.share_signer((x ->> 'profile_id')::uuid, (x ->> 'user_id')::uuid) as signer) s;
-  -- A co-owner left off the list loses their share, so they are asked too.
-  insert into horsegpt.ownership_change_lines (change_id, party_user_id, party_profile_id, share_pct, decision, decided_at)
-  select v_id, s.signer, t.party_profile_id, 0, case when s.signer = v_me then 'yes' end, case when s.signer = v_me then now() end
-  from horsegpt.animal_ties t
-  cross join lateral (select horsegpt.share_signer(t.party_profile_id, t.party_user_id) as signer) s
-  where t.animal_id = p_animal and t.role = 'co_owner' and t.status = 'active' and s.signer is not null
-    and (coalesce(t.share_pct, 0) > 0 or t.joint_no_split)
-  on conflict do nothing;
+  -- One line for each person who answers, with every share they answer for. A co-owner left off the list loses their share, so they are asked too.
+  insert into horsegpt.ownership_change_lines (change_id, party_user_id, party_profile_id, share_pct, joint_no_split, other_shares, decision, decided_at)
+  select v_id, w.signer, (w.held -> 0 ->> 'profile_id')::uuid, (w.held -> 0 ->> 'share_pct')::numeric, (w.held -> 0 ->> 'joint_no_split')::boolean, w.held - 0,
+         case when w.signer = v_me then 'yes' end, case when w.signer = v_me then now() end
+  from (
+    select h.signer, jsonb_agg(jsonb_build_object('profile_id', h.profile, 'share_pct', h.pct, 'joint_no_split', h.joint)
+                               order by h.left_off, h.profile nulls first) as held
+    from (
+      select s.signer, (x ->> 'profile_id')::uuid as profile, case when v_joint = 0 then (x ->> 'share_pct')::numeric end as pct, v_joint > 0 as joint, false as left_off
+      from jsonb_array_elements(p_lines) x
+      cross join lateral (select horsegpt.share_signer((x ->> 'profile_id')::uuid, (x ->> 'user_id')::uuid) as signer) s
+      union all
+      select s.signer, t.party_profile_id, 0, false, true
+      from horsegpt.animal_ties t
+      cross join lateral (select horsegpt.share_signer(t.party_profile_id, t.party_user_id) as signer) s
+      where t.animal_id = p_animal and t.role = 'co_owner' and t.status = 'active' and s.signer is not null
+        and (coalesce(t.share_pct, 0) > 0 or t.joint_no_split)
+        and not exists (select 1 from jsonb_array_elements(p_lines) y
+                        where coalesce(y ->> 'profile_id', y ->> 'user_id') = coalesce(t.party_profile_id, t.party_user_id)::text)
+    ) h group by h.signer
+  ) w;
   perform horsegpt.notify(ln.party_user_id, 'horses', 'ownership_change', 'A change to a horse''s owners needs your answer',
                           null, '/horses/a-' || p_animal, v_me, 'animal', p_animal)
   from (select distinct w.party_user_id from horsegpt.ownership_change_lines w where w.change_id = v_id and w.party_user_id <> v_me) ln;
@@ -215,13 +240,13 @@ begin
   update horsegpt.animal_ties t set status = 'ended', end_date = greatest(current_date, coalesce(t.start_date, current_date)),
          share_pct = null, joint_no_split = false
    where t.animal_id = c.animal_id and t.role = 'co_owner' and t.status = 'active' and t.party_name is null
-     and not exists (select 1 from horsegpt.ownership_change_lines l where l.change_id = p_change and (l.joint_no_split or l.share_pct > 0)
+     and not exists (select 1 from horsegpt.change_shares(p_change) l where (l.joint_no_split or l.share_pct > 0)
                      and ((l.party_profile_id is null and l.party_user_id = t.party_user_id) or l.party_profile_id = t.party_profile_id));
   -- the owner on record who now holds everything through a business keeps the horse's page with a share of 0
   update horsegpt.animal_ties t set share_pct = 0, joint_no_split = false
    where t.animal_id = c.animal_id and t.role = 'owner' and t.party_user_id = v_owner and t.status = 'active'
-     and not exists (select 1 from horsegpt.ownership_change_lines l where l.change_id = p_change and l.party_user_id = v_owner and l.party_profile_id is null);
-  for ln in select * from horsegpt.ownership_change_lines l where l.change_id = p_change and (l.joint_no_split or l.share_pct > 0) loop
+     and not exists (select 1 from horsegpt.change_shares(p_change) l where l.party_user_id = v_owner and l.party_profile_id is null);
+  for ln in select * from horsegpt.change_shares(p_change) l where l.joint_no_split or l.share_pct > 0 loop
     if ln.party_user_id = v_owner and ln.party_profile_id is null then
       update horsegpt.animal_ties t set share_pct = ln.share_pct, joint_no_split = ln.joint_no_split
        where t.animal_id = c.animal_id and t.role = 'owner' and t.party_user_id = v_owner and t.status = 'active';

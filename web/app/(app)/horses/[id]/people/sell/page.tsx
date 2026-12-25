@@ -35,7 +35,7 @@ export default async function Sell({ params, searchParams }: {
       <ButtonLink href={c.back} variant="secondary">Back to {c.short}</ButtonLink>
     </EmptyState>);
   else if (s.cooldown_until) body = (
-    <EmptyState icon="clock" title="New owners wait 7 days" body={`You became an owner recently. You can sell or remove owners after ${s.cooldown_until}.`}>
+    <EmptyState icon="clock" title="New owners wait before selling" body={`You became an owner recently. You can sell or remove owners after ${s.cooldown_until}.`}>
       <ButtonLink href={c.back} variant="secondary">Back to {c.short}</ButtonLink>
     </EmptyState>);
   else if (owners.length === 0) body = (

@@ -3765,7 +3765,8 @@
    "decision",
    "decided_at",
    "row_uuid",
-   "party_profile_id"
+   "party_profile_id",
+   "other_shares"
   ],
   "ownership_changes": [
    "id",

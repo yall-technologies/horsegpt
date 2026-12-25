@@ -30,6 +30,26 @@ await check("one person can't hold a share themselves and another through a busi
   for (const lines of [[{ user_id: o, share_pct: 50 }, { profile_id: mine, share_pct: 50 }], [{ user_id: o, share_pct: 20 }, { user_id: b, share_pct: 40 }, { profile_id: llc, share_pct: 40 }]])
     await mustFail(`select horsegpt.ownership_change_propose($1, $2)`, [h, JSON.stringify(lines)], /HG_ONE_HOLDING/);
 });
+await check("with the Admin switch off, one person holds several shares, answers once for all of them, and a dropped one is shown to them", async () => {
+  const o = await member(), b = await member(); const llc = await page(b), mine = await page(o); const h = await horse(o);
+  const flip = async (on) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = $1::jsonb where key = 'owner_one_share_only'`, [JSON.stringify(on)]); };
+  await flip(false);
+  await as("authenticated", o);
+  const c = await propose(h, [{ user_id: o, share_pct: 30 }, { profile_id: mine, share_pct: 20 }, { user_id: b, share_pct: 25 }, { profile_id: llc, share_pct: 25 }]);
+  await as("authenticated", b);
+  expect(await n(`select count(*) n from horsegpt.ownership_change_lines where change_id = $1`, [c]) === 2, "one line for each person who answers");
+  expect(await answer(c) === "done", "one yes should cover both of their shares");
+  const now = Object.fromEntries((await owners(h)).map((t) => [t.who, t.s]));
+  expect(now[o] === 30 && now[mine] === 20 && now[b] === 25 && now[llc] === 25, JSON.stringify(now));
+  await asOwner(); await db.query(`update horsegpt.ownership_changes set decided_at = now() - interval '8 days' where id = $1`, [c]);
+  await as("authenticated", o); const d = await propose(h, [{ user_id: o, share_pct: 50 }, { profile_id: mine, share_pct: 25 }, { user_id: b, share_pct: 25 }]);
+  await as("authenticated", b); const line = await one(`select share_pct::float s, other_shares from horsegpt.ownership_change_lines where change_id = $1 and party_user_id = $2`, [d, b]);
+  expect(line.s === 25 && line.other_shares.length === 1 && line.other_shares[0].profile_id === llc && line.other_shares[0].share_pct === 0, JSON.stringify(line));
+  expect(await answer(d) === "done", "done");
+  const after = Object.fromEntries((await owners(h)).map((t) => [t.who, t.s]));
+  expect(after[o] === 50 && after[mine] === 25 && after[b] === 25 && !(llc in after), JSON.stringify(after));
+  await flip(true);
+});
 await check("the owner can hold all of it through their own business and keep the horse's page", async () => {
   const o = await member(); const llc = await page(o); const h = await horse(o);
   await as("authenticated", o); const c = await propose(h, [{ profile_id: llc, share_pct: 100 }]);

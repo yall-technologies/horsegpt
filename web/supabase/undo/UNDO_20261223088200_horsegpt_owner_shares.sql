@@ -242,15 +242,15 @@ begin
 end $function$;
 
 drop policy animal_transfers_co_owner_select on horsegpt.animal_transfers;
-delete from horsegpt.setting_definitions where key in ('sale_needs_co_owners', 'owner_change_wait_days', 'horse_owners_max');
-delete from horsegpt.system_settings where key in ('sale_needs_co_owners', 'owner_change_wait_days', 'horse_owners_max');
+delete from horsegpt.setting_definitions where key in ('sale_needs_co_owners', 'owner_change_wait_days', 'horse_owners_max', 'owner_one_share_only');
+delete from horsegpt.system_settings where key in ('sale_needs_co_owners', 'owner_change_wait_days', 'horse_owners_max', 'owner_one_share_only');
 drop function horsegpt.sale_answers(uuid), horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
   horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.share_signer(uuid, uuid),
-  horsegpt.sale_asks_co_owners();
+  horsegpt.sale_asks_co_owners(), horsegpt.one_share_each(), horsegpt.change_shares(uuid);
 delete from horsegpt.ownership_changes c where c.status = 'waiting'
-  and exists (select 1 from horsegpt.ownership_change_lines l where l.change_id = c.id and l.party_profile_id is not null);
-delete from horsegpt.ownership_change_lines where party_profile_id is not null;
+  and exists (select 1 from horsegpt.ownership_change_lines l where l.change_id = c.id and (l.party_profile_id is not null or l.other_shares <> '[]'::jsonb));
+delete from horsegpt.ownership_change_lines where party_profile_id is not null or other_shares <> '[]'::jsonb;
 drop index horsegpt.ownership_change_lines_profile_idx;
-alter table horsegpt.ownership_change_lines drop column party_profile_id;
+alter table horsegpt.ownership_change_lines drop column party_profile_id, drop column other_shares;
 alter table horsegpt.animal_transfers drop column buyer_yes_at, drop column owners_yes;
 

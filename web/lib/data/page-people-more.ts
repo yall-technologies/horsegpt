@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import type { Role } from "@/lib/people";
 import { loadRows, type Loaded } from "@core/data/safe";
+import { sharesIn, type ShareLine } from "@/lib/share-lines";
 import { UUID, animalIdOf, horseTies, memberCards, pageNames, tieRoleToRole, type PageRef, type TieRow } from "./page-people-shared";
 
 export type ChangeLine = {
@@ -37,14 +38,15 @@ export async function getOpenChange(page: PageRef): Promise<Loaded<ChangeLine>> 
       sb.from("ownership_changes").select("id,kind,date_of_sale,status").eq("animal_id", a.id).eq("status", "waiting").limit(1)),
   ]);
   const lines = oc.rows[0]
-    ? await loadRows<{ change_id: string; party_user_id: string; party_profile_id: string | null; share_pct: number | string | null; joint_no_split: boolean; must_sign: boolean; decision: string | null }>(
-        sb.from("ownership_change_lines").select("change_id,party_user_id,party_profile_id,share_pct,joint_no_split,must_sign,decision").eq("change_id", oc.rows[0].id))
+    ? await loadRows<ShareLine & { change_id: string; must_sign: boolean; decision: string | null }>(
+        sb.from("ownership_change_lines").select("change_id,party_user_id,party_profile_id,share_pct,joint_no_split,other_shares,must_sign,decision").eq("change_id", oc.rows[0].id))
     : { rows: [], state: "ok" as const };
+  const shares = lines.rows.flatMap(sharesIn);
   const now = oc.rows[0] ? await horseTies(a.id, ["active"]) : { rows: [] as TieRow[], state: "ok" as const };
   const signers = await saleAnswers(r.rows.map((x) => x.id));
   const [people, pages] = await Promise.all([
     memberCards([...r.rows.flatMap((x) => [x.from_user, x.to_user]), ...lines.rows.map((l) => l.party_user_id), ...signers.map((s) => s.signer)]),
-    pageNames([...lines.rows, ...signers].map((l) => l.party_profile_id)),
+    pageNames([...shares, ...signers].map((l) => l.party_profile_id)),
   ]);
   const party = (l: { party_profile_id: string | null }) => (l.party_profile_id ? "business" : "person");
   const nameOf = (user: string, page: string | null) => (page ? pages.get(page)?.name ?? "A business" : people.get(user)?.name ?? "Member");
@@ -59,7 +61,7 @@ export async function getOpenChange(page: PageRef): Promise<Loaded<ChangeLine>> 
   });
   if (oc.rows[0]) {
     const c = oc.rows[0];
-    for (const l of lines.rows) {
+    for (const l of shares) {
       const before = now.rows.find((t) => (l.party_profile_id ? t.party_profile_id === l.party_profile_id : t.party_user_id === l.party_user_id) && (t.role === "owner" || t.role === "co_owner"));
       rows.push({ change_id: c.id, kind: c.kind, date_of_sale: c.date_of_sale, status: c.status, sold_pct: null, party_kind: party(l), name: nameOf(l.party_user_id, l.party_profile_id),
         side: "owner", share_before: before?.share_pct == null ? null : Number(before.share_pct), share_after: l.share_pct == null ? null : Number(l.share_pct),
