@@ -1,9 +1,9 @@
 # How the data pull steps are recorded, versioned and watched - the way data teams run pipelines in production.
 # Failure cases with detection and response are in scenarios/operations.yaml (area D).
 record_in_git:                # everything that decides what a pull does lives in the repo, reviewed by pull request
-  source_config: one typed .yaml per source (scripts/loaders/targets.yaml today) - url, login needed, schedule,
+  source_config: one typed .yaml per source (scripts/loads/targets.yaml today) - url, login needed, schedule,
     client module, expected columns, row-count range, owner, runbook id. Changing it is a pull request with a reason.
-  client_code: scripts/loaders/<source>/pull.py (read the site) and load.py (write add-only SQL), one pair per source,
+  client_code: scripts/loads/<source>/pull.py (read the site) and load.py (write add-only SQL), one pair per source,
     each under 300 lines, shared helpers in one module (retries, paging, parsing, fingerprint)
   data_contract: per source, the columns and types we expect, required vs optional, allowed values, and the shared
     field each column maps to (records.field_sources). The load refuses or quarantines rows that break it.
@@ -11,7 +11,7 @@ record_in_git:                # everything that decides what a pull does lives i
     reads it; contract tests; a row-count test; run in CI on every change
   runbooks: one runbook.yaml per site (built, PR 26) plus the per-kind fix lines; no .md
   change_files: every database change is a file with an undo, applied by the pipeline (SYNC-1)
-  schedules: the hourly workflow (.github/workflows/data-pulls.yml) runs scripts/loaders/pipeline/run_due.py on the
+  schedules: the hourly workflow (.github/workflows/data-pulls.yml) runs scripts/loads/pipeline/run_due.py on the
     self-hosted runner; the schedule per source is a database row (pipeline.sources), edited in Admin Studio
   secrets: logins and keys live in 1Password and GitHub environment secrets, never in the repo, logs or chat;
     gitleaks runs on every push

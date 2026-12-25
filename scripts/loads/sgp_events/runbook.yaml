@@ -1,0 +1,28 @@
+# Runbook: how SGP Event Manager results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: sgp_events
+name: SGP Event Manager
+url: https://www.sgpevents.net
+login: none
+steps:
+  - Read the year's results list (?page=mainres&type=YYYY) for every event id, name, dates and venue.
+  - For each event, read its class list (?page=mainres&evt=E).
+  - For each class, read the results table (?page=mainres&evt=E&categ=C) - rider, horse, registration number, owner, time, earnings.
+  - One request at a time with a 1.5 second pause. The pull writes one line per event and picks up where it stopped.
+  - load.py adds new rows to raw.sgp_events_pull and raw.sgp_runs_pull.
+pull:
+  script: pull.py
+  args: ["{year}", "{since_year}"]   # in January this still reads late December's shows
+  resumable: true               # a full year takes about 4 hours; each hourly run continues the file
+  max_minutes: 45
+records: classes.*.rows.*
+expected_fields: [rider_name, horse_name, registration_number, owner_name]
+normal:
+  min_rows: 1
+markers:
+  sign_in: []
+  blocked: [cf-chl, just a moment]
+fix_login: ""
+after_load:                     # tie new horses to permanent IDs: exact registration number first, then scores
+  - sql: "select ident.link_sgp_by_reg();"
+  - sql: "select ident.link_sgp_horses(2000);"
+    repeat: true

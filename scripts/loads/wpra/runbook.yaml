@@ -1,0 +1,24 @@
+# Runbook: how WPRA results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: wpra
+name: WPRA
+url: https://wpra.com
+login: none
+steps:
+  - For this season and next, read each month's pro rodeo results page (?type=pro&standingYear=YYYY&month=MM).
+  - Each page holds every rodeo of the month with each go-round and all placings (the hidden rows are in the page).
+  - The circuit and futurity pages return the same rows (checked Dec 19 2026), so only the pro rodeo page is read.
+  - Write one JSON file; load.py adds new rows to raw.wpra_results_pull by row_key.
+  - Known gap - the public pages show rider, time and money, not the horse.
+pull:
+  script: pull.py
+  args: ["{year}", "{next_year}"]
+  resumable: false
+  max_minutes: 30
+records: rows.*
+expected_fields: [rodeo, rider_name, go_name]
+normal:
+  min_rows: 1
+markers:
+  sign_in: []
+  blocked: [cf-chl, just a moment]
+fix_login: ""
