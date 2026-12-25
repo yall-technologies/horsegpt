@@ -15,9 +15,9 @@ from scratch import call, sql
 
 FILE = "20261225_records_32_scored_sports.sql"
 ROWS = [
-    ("s1", "Mock Weekend", "Sr Bull Riding 1D", "Mock Bullrider", 78, 10),
-    ("s1", "Mock Weekend", "Sr Bull Riding NT", "Mock Bullrider", 0, 0),
-    ("s1", "Mock Weekend", sport.OPEN, "Mock Bullrider", 15.5, 10),
+    ("bull1", "Mock Weekend", "Sr Bull Riding 1D", "Mock Bullrider", 78, 10),
+    ("bull1", "Mock Weekend", "Sr Bull Riding NT", "Mock Bullrider", 0, 0),
+    ("bull1", "Mock Weekend", sport.OPEN, "Mock Bullrider", 15.5, 10),
 ]
 
 
@@ -34,7 +34,7 @@ class ScoredSportsTest(unittest.TestCase):
 
     def test_on_the_show_page_and_the_riders_page(self):
         for rows in (
-            call("horsegpt_event_runs", "k", "barrel", "s1", 500, 0),
+            call("horsegpt_event_runs", "k", "barrel", "bull1", 500, 0),
             call("horsegpt_results_for", "k", "rider", "barrel", "mock bullrider", 50, 0),
         ):
             got = {r["class_name"]: (r["time_sec"], r["score"]) for r in rows}
