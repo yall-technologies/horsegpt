@@ -135,7 +135,7 @@ export async function saveContact(c: { id?: string | null; name: string; phone: 
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const { data, error } = await sb.rpc("emergency_contact_save", { p_name: c.name, p_phone: c.phone, p_relation: c.relation, p_id: c.id ?? null });
   if (error) {
-    if (error.message?.includes("HG_LIMIT")) return { ok: false, error: "You can keep up to 10 emergency contacts. Remove one first." };
+    if (error.message?.includes("HG_LIMIT")) return { ok: false, error: "You have as many emergency contacts as you can keep. Remove one first." };
     if (error.message?.includes("HG_NOT_FOUND")) return { ok: false, error: "That contact isn't on your list any more." };
     return savedError(error, "saveContact");
   }
