@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Button, Card } from "@core/ui";
 import { POS_DB, POS_DB_VERSION, POS_STORE, quoteToPayReady, type PosTicket } from "../domain/pos-offline";
 import { YallsPayButton } from "@features/plans-billing";
+import { centsAboveZero } from "@core/money/cents";
 
 function openDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
@@ -27,8 +28,8 @@ export function CounterTopBooth() {
     }).catch(() => undefined);
   }, []);
   async function quote() {
-    const quoteCents = Number(amount);
-    if (!Number.isFinite(quoteCents) || quoteCents <= 0) { setNote("Enter an amount."); return; }
+    const quoteCents = centsAboveZero(amount);
+    if (!quoteCents) { setNote("Enter the amount in dollars, like 45 or 45.50."); return; }
     const next: PosTicket = { offlineKey: crypto.randomUUID(), quoteCents, status: "quoted" };
     const db = await openDb();
     db.transaction(POS_STORE, "readwrite").objectStore(POS_STORE).put(next);
@@ -46,8 +47,8 @@ export function CounterTopBooth() {
   return (
     <Card>
       <p className="mb-3">Booth POS works offline. Quotes stay in IndexedDB until quote-to-pay.</p>
-      <label className="mb-3 grid gap-1 text-[15px]">Amount in cents
-        <input className="input min-h-12" inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
+      <label className="mb-3 grid gap-1 text-[15px]">Amount in dollars
+        <input className="input min-h-12" inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} />
       </label>
       <div className="flex flex-wrap gap-2">
         <Button type="button" onClick={() => void quote()}>Save quote</Button>

@@ -8,6 +8,7 @@ import { Button } from "@core/ui/button";
 import { Card } from "@core/ui/card";
 import { EXPENSE_KINDS, KIND_LABEL, dollars } from "@/lib/expense-csv";
 import { parseRecurring, type Recurring } from "@/lib/money-plus";
+import { centsAboveZero } from "@core/money/cents";
 
 // Recurring bills (board, insurance...) are saved on the account (horsegpt.member_settings.recurring_bills), so they follow the member between devices.
 // "Make this month's bills" sends them to the server, which adds the month's expenses once (a bill already made for the month is skipped).
@@ -22,10 +23,10 @@ export function RecurringPanel({ userId, horses, month }: { userId: string; hors
   const id = useId();
   const persist = (n: Recurring[]) => store(JSON.stringify(n));
   const add = (fd: FormData) => {
-    const cents = Math.round(Number(String(fd.get("amount") ?? "").replace(/[$,\s]/g, "")) * 100);
+    const cents = centsAboveZero(fd.get("amount"));
     const day = Number(fd.get("day"));
     const label = String(fd.get("label") ?? "").trim();
-    if (!label || !(cents > 0) || !(day >= 1 && day <= 31)) { setFormNote("Give it a name, an amount more than 0, and a day of the month from 1 to 31."); return; }
+    if (!label || !cents || !(day >= 1 && day <= 31)) { setFormNote("Give it a name, an amount more than 0, and a day of the month from 1 to 31."); return; }
     setFormNote(null);
     persist([...list, { id: crypto.randomUUID().slice(0, 12), label, kind: String(fd.get("kind")), cents, vendor: String(fd.get("vendor") ?? "").trim() || null, day, horses: picked }]);
     setPicked([]);

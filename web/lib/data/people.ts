@@ -8,6 +8,7 @@ import { isMissing } from "@core/data/safe";
 
 import { need } from "../../src/core/data/need.ts";
 import { PERMISSION, TEAM_ACCESS_ROLE, TIE_ROLE, UUID, animalId, call, day, done, joinRole, pageKind, partyOf, safeBack, teamLine, teamRole, text, withMsg, type Code } from "./people-helpers";
+import { typedCents } from "@core/money/cents";
 // Writes for the People screens (shared ownership and roles). Reads are in lib/data/page-people.ts, with the tables
 // and how the screens' words map to the backend's. Every write is a request: nothing changes until the other side says yes.
 //
@@ -332,10 +333,11 @@ export async function addLien(f: FormData) {
   const animal = await animalId(text(f, "page", 80));
   const holder = text(f, "holder", 120);
   if (!animal || !holder) return done(back, "failed", "");
-  const dollars = Number(text(f, "amount", 12));
+  const cents = typedCents(text(f, "amount", 12));
+  if (cents === "bad") return done(back, "bad_amount", "");
   const sb = await supabaseServer();
   const { error } = await sb.from("animal_liens").insert({
-    animal_id: animal, holder_name: holder, amount_cents: Number.isFinite(dollars) && dollars > 0 ? Math.round(dollars * 100) : null, filed_on: day(f, "filed"), note: text(f, "note", 1000) || null,
+    animal_id: animal, holder_name: holder, amount_cents: cents || null, filed_on: day(f, "filed"), note: text(f, "note", 1000) || null,
   });
   done(back, error ? (isMissing(error) ? "not_ready" : "failed") : "ok", "sent");
 }

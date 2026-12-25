@@ -2,6 +2,7 @@
 // The database function horsegpt.auction_place_bid enforces the same rules, so a changed client can't cheat;
 // keep both in step (supabase/migrations/20261216330000_horsegpt_events_extra.sql). No money changes hands here:
 // winner and seller settle up themselves.
+import { typedCents } from "../src/core/money/cents.ts";
 
 export type LotRules = {
   status: "active" | "cancelled" | "closed";
@@ -111,9 +112,8 @@ export function dollars(cents: number | null): string {
 
 /** "$1,250" / "1250.50" / "1,250" -> cents; null when it isn't a dollar amount. */
 export function parseDollars(s: string): number | null {
-  const t = s.trim().replace(/^\$/, "").replace(/,/g, "");
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(t)) return null;
-  return Math.round(Number(t) * 100);
+  const cents = typedCents(s);
+  return cents === "bad" ? null : cents;
 }
 
 /** "3d 4h", "2h 05m", "4m 09s", "ended". */

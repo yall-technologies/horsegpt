@@ -1,7 +1,8 @@
 // Invoices for barns and vets: totals, plain-words status, the Stripe Checkout request (TEST MODE), and the check the
-// webhook runs before it marks an invoice paid. Pure functions with no imports, so the unit tests can run them.
+// webhook runs before it marks an invoice paid. Pure functions, so the unit tests can run them.
 // Backend tables: client_invoices (status draft | sent | paid | overdue | void) and invoice_lines (amount_cents is
 // qty x unit_cents, worked out by the database).
+import { centsAboveZero } from "../src/core/money/cents.ts";
 
 export type Line = { id?: string; description: string; qty: number; unitCents: number; cents: number; animalId: string | null; sourceKind: string; careRecordId: string | null };
 export type InvoiceStatus = "draft" | "sent" | "paid" | "overdue" | "void";
@@ -13,10 +14,8 @@ export const money = (cents: number) =>
 
 /** "120", "$120.50", "1,200.5" -> cents. null when it is not a money amount above zero. */
 export function parseCents(s: string): number | null {
-  const t = s.replace(/[\s$,]/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
-  const c = Math.round(Number(t) * 100);
-  return c > 0 && c <= 100_000_000 ? c : null;
+  const c = centsAboveZero(s);
+  return c !== null && c <= 100_000_000 ? c : null;
 }
 
 export const invoiceTotal = (lines: { cents: number }[]) => lines.reduce((n, l) => n + l.cents, 0);

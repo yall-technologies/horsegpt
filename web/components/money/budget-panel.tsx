@@ -6,6 +6,7 @@ import { Button } from "@core/ui/button";
 import { Badge } from "@core/ui/badge";
 import { budgetRows, parseBudgets, type Budgets } from "@/lib/money-plus";
 import { EXPENSE_KINDS, KIND_LABEL, dollars, type ExpenseKind } from "@/lib/expense-csv";
+import { centsAboveZero } from "@core/money/cents";
 
 // Monthly budget for each category, saved on the account (horsegpt.member_settings.budgets).
 // Over or under is worked out from this month's spending, which the page passes in.
@@ -16,7 +17,7 @@ export function BudgetPanel({ userId, spent }: { userId: string; spent: Record<s
   const [edit, setEdit] = useState(false);
   const save = (fd: FormData) => {
     const next: Budgets = {};
-    for (const k of EXPENSE_KINDS) { const v = Number(String(fd.get(k) ?? "").replace(/[$,\s]/g, "")); if (v > 0) next[k] = Math.round(v * 100); }
+    for (const k of EXPENSE_KINDS) { const cents = centsAboveZero(fd.get(k)); if (cents) next[k] = cents; }
     store(JSON.stringify(next));
     setEdit(false);
   };

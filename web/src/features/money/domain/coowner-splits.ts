@@ -1,4 +1,5 @@
 // Date-accurate co-owner splits from temporal owned_by edges (valid_from / valid_to).
+import { splitByShares } from "../../../core/money/split.ts";
 export type OwnedByEdge = {
   ownerUuid: string;
   validFrom: string;
@@ -16,9 +17,6 @@ export function ownersOnDate(edges: readonly OwnedByEdge[], onDate: string): Own
 export function splitCents(amountCents: number, edges: readonly OwnedByEdge[], onDate: string): { ownerUuid: string; cents: number }[] {
   const owners = ownersOnDate(edges, onDate);
   if (owners.length === 0) return [];
-  const totalBps = owners.reduce((n, e) => n + (e.shareBps || FULL_SHARE_BPS), 0) || FULL_SHARE_BPS;
-  return owners.map((e) => ({
-    ownerUuid: e.ownerUuid,
-    cents: Math.floor((amountCents * (e.shareBps || FULL_SHARE_BPS)) / totalBps),
-  }));
+  const cents = splitByShares(amountCents, owners.map((e) => e.shareBps || FULL_SHARE_BPS));
+  return owners.map((e, i) => ({ ownerUuid: e.ownerUuid, cents: cents[i] ?? 0 }));
 }

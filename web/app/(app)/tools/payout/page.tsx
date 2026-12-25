@@ -6,6 +6,7 @@ import { Card } from "@core/ui/card";
 import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { buttonClass } from "@core/ui/button";
+import { percentOf } from "@core/money/split";
 
 export const metadata: Metadata = { title: "Payout calculator" };
 
@@ -78,7 +79,7 @@ export default async function PayoutPage({ searchParams }: { searchParams: Promi
                   <thead className="text-[14px]"><tr><th scope="col" className="px-3 py-2">Place</th><th scope="col" className="px-3 py-2">Share</th><th scope="col" className="px-3 py-2 text-right">Pays</th></tr></thead>
                   <tbody>
                     {placePcts!.map((p, j) => (
-                      <tr key={j} className="border-t border-line"><td className="px-3 py-2 num">{j + 1}</td><td className="px-3 py-2 num">{p}%</td><td className="px-3 py-2 text-right num">{money(Math.floor((s * p) / 100))}</td></tr>
+                      <tr key={j} className="border-t border-line"><td className="px-3 py-2 num">{j + 1}</td><td className="px-3 py-2 num">{p}%</td><td className="px-3 py-2 text-right num">{money(percentOf(s, p))}</td></tr>
                     ))}
                   </tbody>
                 </table>

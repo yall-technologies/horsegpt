@@ -8,6 +8,7 @@ import { addCareRecord, callName, getHorse, listHorses, saveHelperAnswer, update
 import { addCalendarItem, addReminders, cancelCalendarItem, closeCalendarItem, getCalendarItem, moveCalendarItem, renameCalendarItem, restoreCalendarItem } from "@/lib/data/calendar";
 import { QUESTION_BY_KEY, fillName, whenToDate, type Effect } from "@features/chat-ai";
 import { getTz } from "@core/config/tz";
+import { typedCents } from "@core/money/cents";
 
 // Every write from the care screens. Each returns a plain-words result the form shows (and reads out).
 export type FormResult = { ok: boolean; message: string } | null;
@@ -54,8 +55,9 @@ export async function addRecordAction(_: FormResult, f: FormData): Promise<FormR
   }
   const until = str(f, "until", 10);
   if (isYmd(until)) details.until = until;
-  const costRaw = str(f, "cost", 12).replace(/[$,]/g, "");
-  const cost = costRaw && Number.isFinite(Number(costRaw)) ? Math.round(Number(costRaw) * 100) / 100 : null;
+  const costCents = typedCents(str(f, "cost", 14));
+  if (costCents === "bad") return { ok: false, message: "The cost should be dollars, like 85 or 85.50." };
+  const cost = costCents === null ? null : costCents / 100;
   const label = kindLabel(kind);
   const title = str(f, "title", 120) || (details.product ? `${details.product}` : label);
 

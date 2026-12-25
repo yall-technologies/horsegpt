@@ -1,4 +1,5 @@
 import { need } from "../src/core/data/need.ts";
+import { splitFirstTakesRest } from "../src/core/money/split.ts";
 // Pure helpers for the organizer (producer) screens. Safe on the client and the server.
 
 export const EVENT_KINDS = [
@@ -81,9 +82,7 @@ export function parsePctList(s: unknown, count?: number): number[] | null {
 
 /** Split a purse across divisions, cents that round off go to 1D. */
 export function splitCents(total: number, pcts: number[]): number[] {
-  const out = pcts.map((p) => Math.floor((total * p) / 100));
-  out[0] = (out[0] ?? 0) + (total - out.reduce((a, b) => a + b, 0));
-  return out;
+  return splitFirstTakesRest(total, pcts);
 }
 
 /** Times typed or exported by a timer: "15.234", "15,234", "0:15.234". */

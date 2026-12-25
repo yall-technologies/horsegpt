@@ -1,4 +1,5 @@
 // Online auction rules shown on screen (the database enforces the same rules in place_bid). Pure.
+import { centsAboveZero } from "../../src/core/money/cents.ts";
 
 export const ANTI_SNIPE_MS = 2 * 60_000;
 export const ANTI_SNIPE_TEXT = "Bids in the last 2 minutes add 2 minutes.";
@@ -50,10 +51,8 @@ export const inSnipeWindow = (endsAt: string | null, now: number) => {
 
 // Dollars typed by a member ("12,500", "$12500.00") to whole cents. Null when it isn't a positive amount.
 export function dollarsToCents(s: unknown): number | null {
-  const t = String(s ?? "").replace(/[$,\s]/g, "");
-  if (!/^\d+(\.\d{1,2})?$/.test(t)) return null;
-  const c = Math.round(Number(t) * 100);
-  return c > 0 && c <= 100_000_000_00 ? c : null;
+  const c = centsAboveZero(s);
+  return c !== null && c <= 100_000_000_00 ? c : null;
 }
 
 // Checks a bid before it is sent (the database checks again). Returns a plain-words problem or null.

@@ -1,4 +1,5 @@
 // Shared plain logic for the community screens (fundraisers, jobs, rescue, meet horse people). No server code here.
+import { centsAboveZero } from "../src/core/money/cents.ts";
 
 export const US_STATES = [
   "AL", "AK", "AZ", "AR", "CA", "CO", "CT", "DE", "FL", "GA", "HI", "ID", "IL", "IN", "IA", "KS", "KY", "LA", "ME", "MD",
@@ -34,10 +35,7 @@ export function money(cents: number): string {
 
 /** Cents from what someone typed ("$1,250", "25", "25.50"). Null if not a positive amount with at most 2 decimals. */
 export function parseDollars(input: string): number | null {
-  const s = String(input ?? "").trim().replace(/[$,\s]/g, "");
-  if (!/^\d{1,9}(\.\d{1,2})?$/.test(s)) return null;
-  const cents = Math.round(Number(s) * 100);
-  return cents > 0 ? cents : null;
+  return centsAboveZero(input);
 }
 
 /** Whole percent toward the goal, 0 to 100 (can say 100 when over). */

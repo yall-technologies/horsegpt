@@ -144,6 +144,7 @@ export const MESSAGES: Record<string, { text: string; error?: boolean }> = {
   already: { text: "You're already on this page's team.", error: true },
   too_many: { text: "You've sent a lot of requests today. Try again tomorrow.", error: true },
   request_cancelled: { text: "Request taken back. The owners won't see it any more." },
+  bad_amount: { text: "The amount should be in dollars, like 2500 or 2500.50. Nothing was saved.", error: true },
   not_ready: { text: "This isn't switched on yet. Nothing was changed: try again later.", error: true },
   failed: { text: "That didn't save. Check your signal and try again.", error: true },
   frozen: { text: "This page is under review, so nothing can be added, removed or sold right now.", error: true },

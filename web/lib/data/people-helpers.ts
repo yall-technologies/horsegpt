@@ -4,7 +4,7 @@ import { supabaseServer } from "@core/supabase/server";
 import type { Access, Role } from "@/lib/people";
 import { isMissing } from "@core/data/safe";
 
-export type Code = "ok" | "not_ready" | "failed" | "frozen" | "not_allowed" | "cooldown" | "over_100" | "already" | "too_many";
+export type Code = "ok" | "not_ready" | "failed" | "frozen" | "not_allowed" | "cooldown" | "over_100" | "bad_amount" | "already" | "too_many";
 
 export async function call(fn: string, args: Record<string, unknown>): Promise<{ code: Code; data: unknown }> {
   try {

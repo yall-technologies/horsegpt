@@ -13,6 +13,7 @@ import { addReading, deleteReading } from "./health";
 import { addExpense, deleteExpense } from "./money";
 import { addLog, deleteLog } from "./ride";
 import { randomUUID } from "node:crypto";
+import { splitByShares } from "@core/money/split";
 
 // Quick log: loads who the member can name (horses, clients), parses the sentence, and saves a confirmed draft through the data functions
 // that already exist (no database change). Every save returns an "undo" note that removes exactly what was just made.
@@ -89,10 +90,12 @@ export async function saveDraft(d: Draft, ctx: QuickCtx, origin: { shareUrl: (t:
 async function saveCare(d: CareDraft): Promise<SavedDraft> {
   const ids: string[] = [];
   const names: string[] = [];
+  const costs = d.centsTotal != null ? splitByShares(d.centsTotal, d.horseIds.map(() => 1)) : [];
   for (const [i, animalId] of d.horseIds.entries()) {
+    const cents = costs[i] ?? d.centsEach;
     const r = await addCareRecord({
       animalId, area: d.area as AreaSlug, kind: d.appKind, title: d.title, date: d.date, details: d.product ? { product: d.product } : {},
-      cost: d.centsEach != null ? d.centsEach / 100 : null, nextDueOn: d.nextDueOn,
+      cost: cents != null ? cents / 100 : null, nextDueOn: d.nextDueOn,
     });
     if (!r.ok) {
       if (ids.length) await undoDraft(token("care", ids)); // never leave half of a group saved

@@ -1,4 +1,5 @@
 // Pure helpers for lesson, stall and service booking (no server or browser imports, unit-tested).
+import { typedCents } from "../src/core/money/cents.ts";
 
 export type BookingKind = "lesson" | "stall" | "service";
 export type OpenTime = { dow: number; start: string; end: string };
@@ -36,11 +37,10 @@ export function priceText(cents: number | null | undefined): string | null {
   return cents === 0 ? "Free" : `$${(cents / 100).toLocaleString("en-US", { minimumFractionDigits: cents % 100 ? 2 : 0, maximumFractionDigits: 2 })}`;
 }
 
+const MOST_BOOKING_CENTS = 99_999_999;
 export function dollarsToCents(s: string): number | null | "bad" {
-  const t = s.replace(/[$,\s]/g, "");
-  if (!t) return null;
-  if (!/^\d{1,6}(\.\d{1,2})?$/.test(t)) return "bad";
-  return Math.round(Number(t) * 100);
+  const cents = typedCents(s);
+  return typeof cents === "number" && cents > MOST_BOOKING_CENTS ? "bad" : cents;
 }
 
 export function lengthText(minutes: number): string {

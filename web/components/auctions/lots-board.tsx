@@ -9,6 +9,7 @@ import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
 import { Photo } from "@core/ui";
+import { centsAboveZero } from "@core/money/cents";
 
 const usd = (c: number | null) => (c == null ? "–" : (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 const dollars = (c: number) => String(Math.round(c / 100));
@@ -139,7 +140,7 @@ function BidSheet({ lot, now, preset, onClose, onDone }: { lot: Lot | null; now:
     if (r?.ok) { setMax(""); await onDone(); }
   });
   const open = lot ? isOpen(lot, now) : false;
-  const cents = Math.round(Number(String(amount).replace(/[$,\s]/g, "")) * 100);
+  const cents = centsAboveZero(amount) ?? 0;
 
   return (
     <dialog ref={ref} aria-labelledby={`${id}-t`} onClose={() => { setTyped(null); setMax(""); setResult(null); onClose(); }}
