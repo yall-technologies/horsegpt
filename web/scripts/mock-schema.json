@@ -2434,6 +2434,21 @@
    "status",
    "created_at"
   ],
+  "hidden_items": [
+   "id",
+   "report_id",
+   "target_kind",
+   "target_id",
+   "owner",
+   "hidden_at",
+   "status",
+   "ask_note",
+   "asked_at",
+   "due_at",
+   "decided_at",
+   "decided_by",
+   "decision_note"
+  ],
   "homestead_places": [
    "id",
    "owner_id",
@@ -7289,6 +7304,43 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_second_look_decide": [
+   {
+    "args": [
+     "p_id",
+     "p_action",
+     "p_note"
+    ],
+    "required": [
+     "p_id",
+     "p_action",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_second_looks": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "report_id",
+     "target_kind",
+     "target_id",
+     "reason",
+     "staff_note",
+     "owner_name",
+     "ask_note",
+     "asked_at",
+     "due_at",
+     "late"
+    ]
    }
   ],
   "admin_set_ai_account_key": [
@@ -17173,6 +17225,26 @@
     ]
    }
   ],
+  "my_hidden_items": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "target_kind",
+     "target_id",
+     "reason",
+     "status",
+     "hidden_at",
+     "ask_note",
+     "asked_at",
+     "due_at",
+     "decided_at"
+    ]
+   }
+  ],
   "my_horse_groups": [
    {
     "args": [],
@@ -19338,6 +19410,18 @@
     "type": "text"
    }
   ],
+  "reported_words": [
+   {
+    "args": [
+     "p_kind"
+    ],
+    "required": [
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "research_cost_per_search": [
    {
     "args": [],
@@ -19978,6 +20062,22 @@
      "body",
      "score"
     ]
+   }
+  ],
+  "second_look_ask": [
+   {
+    "args": [
+     "p_kind",
+     "p_target",
+     "p_note"
+    ],
+    "required": [
+     "p_kind",
+     "p_target",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "self_referral_blocked": [
@@ -22173,6 +22273,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "tell_hidden_owner": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "test_row_visible": [

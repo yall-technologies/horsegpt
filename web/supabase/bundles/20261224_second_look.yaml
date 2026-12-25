@@ -1,0 +1,10 @@
+# Members are told when staff hide something of theirs and can ask once for a second look. Reports show when they are late.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261224_second_look
+branch: claude/fix-second-look
+after_live_entry: "20261223086500"
+apply_in_order:
+  - file: migrations/20261224219100_horsegpt_second_look.sql
+    does: Adds one table, four functions members and staff use, two inside helpers, one trigger and two Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261224219100_horsegpt_second_look.sql
+undo_in_order: [20261224219100]
