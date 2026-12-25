@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Button, EmptyState, EntityChip, PageHeader } from "@core/ui";
+import { TrackOnView, trackAttrs } from "@features/admin-support";
 import { loadClaimCards } from "../services/load-claim-cards";
 import { waitingClaims } from "../services/waiting-claims";
 import { CLAIM_RESULTS } from "../config/claim-results";
@@ -19,6 +20,7 @@ export async function ClaimHorsesPage({ searchParams }: { searchParams: Promise<
         <ul className="grid gap-3">
           {cards.map((card) => (
             <li key={card.animal_id} className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
+              {card.claim_status === "claimed" || waiting.has(card.animal_id) ? <TrackOnView event="claim_finished" once={`claim:${card.animal_id}`} props={{ kind: "horse" }} /> : null}
               <EntityChip
                 role="Horse"
                 label={card.horse_name}
@@ -30,7 +32,7 @@ export async function ClaimHorsesPage({ searchParams }: { searchParams: Promise<
               {waiting.has(card.animal_id) ? (
                 <p className="notice">Your claim is waiting for HorseGPT staff.</p>
               ) : (
-                <form action={claimHorse}>
+                <form action={claimHorse} {...trackAttrs("claim_started", { kind: "horse" })}>
                   <input type="hidden" name="animal_id" value={card.animal_id} />
                   <input type="hidden" name="barn_name" value={card.barn_name ?? card.horse_name} />
                   <Button type="submit" variant="primary">Claim this horse</Button>
