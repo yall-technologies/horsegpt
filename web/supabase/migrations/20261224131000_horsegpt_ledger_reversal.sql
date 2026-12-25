@@ -7,6 +7,8 @@
 
 alter table horsegpt.ledger_entries add column if not exists reverses_tx uuid;
 comment on column horsegpt.ledger_entries.reverses_tx is 'On an undo line: the ledger entry it takes back. Empty on every other line.';
+alter table horsegpt.affiliate_ledger add column if not exists share_bps integer check (share_bps between 0 and 10000);
+comment on column horsegpt.affiliate_ledger.share_bps is 'The share of the pool this line was paid at, as set in Admin that day. Empty on older lines: split_bps was the share.';
 create index if not exists idx_ledger_entries_reverses on horsegpt.ledger_entries (reverses_tx) where reverses_tx is not null;
 
 create or replace function horsegpt.lane4_reverse_ledger(p_tx uuid, p_reason text)
@@ -38,8 +40,8 @@ begin
   end if;
 
   -- Shares already paid out come off the inviter's next payout; shares not paid yet are simply cancelled.
-  insert into horsegpt.affiliate_ledger (tx_id, recipient_id, dual_recipient_business_id, tier, split_bps, amount_cents, hold_until, status)
-  select v_rev, a.recipient_id, a.dual_recipient_business_id, a.tier, a.split_bps, -a.amount_cents, now(), 'held'
+  insert into horsegpt.affiliate_ledger (tx_id, recipient_id, dual_recipient_business_id, tier, split_bps, share_bps, amount_cents, hold_until, status)
+  select v_rev, a.recipient_id, a.dual_recipient_business_id, a.tier, a.split_bps, a.share_bps, -a.amount_cents, now(), 'held'
     from horsegpt.affiliate_ledger a where a.tx_id = p_tx and a.status = 'paid';
   update horsegpt.affiliate_ledger set status = 'reversed' where tx_id = p_tx and status in ('held', 'payable');
   get diagnostics v_shares = row_count;

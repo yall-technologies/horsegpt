@@ -37,7 +37,6 @@ begin
   return new;
 end $$;
 -- Named to run after guard_listing, which settles the price first.
-drop trigger if exists zz_guard_big_ad on horsegpt.listings;
 create trigger zz_guard_big_ad before insert or update of status, price_cents, price_mode on horsegpt.listings
   for each row execute function horsegpt.guard_big_ad();
 revoke all on function horsegpt.listing_is_big(bigint, text) from public, anon, authenticated;

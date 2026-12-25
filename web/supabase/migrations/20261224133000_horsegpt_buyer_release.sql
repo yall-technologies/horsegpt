@@ -25,7 +25,6 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists tradingpost_settle_guard on horsegpt.tradingpost_orders;
 create trigger tradingpost_settle_guard before insert or update of status on horsegpt.tradingpost_orders
   for each row execute function horsegpt.tradingpost_settle_guard();
 

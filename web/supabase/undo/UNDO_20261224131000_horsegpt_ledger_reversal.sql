@@ -24,3 +24,8 @@ do $$ begin
     alter table horsegpt.ledger_entries drop column if exists reverses_tx;
   end if;
 end $$;
+do $$ begin
+  if not exists (select 1 from horsegpt.affiliate_ledger where share_bps is not null) then
+    alter table horsegpt.affiliate_ledger drop column if exists share_bps;
+  end if;
+end $$;

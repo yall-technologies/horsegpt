@@ -15,7 +15,6 @@ create index if not exists idx_auction_card_holds_bidder on horsegpt.auction_car
 create index if not exists idx_auction_card_holds_auction on horsegpt.auction_card_holds (auction_id) where status = 'held';
 alter table horsegpt.auction_card_holds enable row level security;
 alter table horsegpt.auction_card_holds force row level security;
-drop policy if exists auction_card_holds_mine on horsegpt.auction_card_holds;
 create policy auction_card_holds_mine on horsegpt.auction_card_holds for select to authenticated
   using (bidder_id = (select auth.uid()) or horsegpt.is_admin());
 revoke all on horsegpt.auction_card_holds from public, anon, authenticated;
@@ -39,7 +38,6 @@ create index if not exists idx_auction_bid_flags_bidder on horsegpt.auction_bid_
 create index if not exists idx_auction_bid_flags_seller on horsegpt.auction_bid_flags (seller_id);
 alter table horsegpt.auction_bid_flags enable row level security;
 alter table horsegpt.auction_bid_flags force row level security;
-drop policy if exists auction_bid_flags_admin on horsegpt.auction_bid_flags;
 create policy auction_bid_flags_admin on horsegpt.auction_bid_flags for select to authenticated using (horsegpt.is_admin());
 revoke all on horsegpt.auction_bid_flags from public, anon, authenticated;
 grant select on horsegpt.auction_bid_flags to authenticated;
@@ -86,7 +84,6 @@ begin
   end if;
   return new;
 end $$;
-drop trigger if exists auction_bids_card on horsegpt.auction_bids;
 create trigger auction_bids_card before insert on horsegpt.auction_bids for each row execute function horsegpt.guard_bid_card();
 
 -- How a bidder is tied to a seller, in plain codes. Vets and farriers visit many barns, so they don't count as barn mates.
@@ -153,7 +150,6 @@ begin
   end loop;
   return null;
 end $$;
-drop trigger if exists auction_bids_ties on horsegpt.auction_bids;
 create trigger auction_bids_ties after insert on horsegpt.auction_bids for each row execute function horsegpt.flag_tied_bid();
 
 -- Staff's answer: the bid is fine, or the lot is stopped and everyone in it is told. Logged with the reason.
@@ -217,7 +213,6 @@ begin
   end if;
   return null;
 end $$;
-drop trigger if exists auction_lots_live on horsegpt.auction_lots;
 create trigger auction_lots_live after update of current_cents, bid_count, ends_at, status on horsegpt.auction_lots
   for each row execute function horsegpt.auction_lot_live();
 
@@ -227,7 +222,6 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 do $$ begin
   if to_regclass('realtime.messages') is not null then
-    drop policy if exists horsegpt_watch_auction on realtime.messages;
     create policy horsegpt_watch_auction on realtime.messages for select to authenticated using (horsegpt.can_watch_auction((select realtime.topic())));
   end if;
 end $$;
@@ -245,7 +239,5 @@ values
   ('auction_card_holds', 'id', '{id}', 'listing_offer_order', 'auction_card_hold', null, null, 'bidder_id', 'belongs_to', true, true, 'Card holds of bidders, made a node when first looked up'),
   ('auction_bid_flags', 'id', '{id}', 'listing_offer_order', 'auction_bid_flag', null, null, null, 'belongs_to', true, true, 'Bids staff should look at, made a node when first looked up')
 on conflict (home_table) do nothing;
-drop trigger if exists auction_card_holds_node on horsegpt.auction_card_holds;
 create trigger auction_card_holds_node after delete on horsegpt.auction_card_holds for each row execute function core.sync_node_trigger();
-drop trigger if exists auction_bid_flags_node on horsegpt.auction_bid_flags;
 create trigger auction_bid_flags_node after delete on horsegpt.auction_bid_flags for each row execute function core.sync_node_trigger();

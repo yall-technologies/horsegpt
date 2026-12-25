@@ -120,7 +120,8 @@
    "hold_until",
    "status",
    "tax_year",
-   "created_at"
+   "created_at",
+   "share_bps"
   ],
   "affiliate_tax_year": [
    "id",
@@ -16048,6 +16049,14 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "learn_share_exact": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "learn_steps_ok": [
