@@ -14,15 +14,22 @@ from public_page import read_page
 SHORT_PAGE = 200  # letters; a page with less text than this is a wall or a loader, so the search snippet is kept
 
 
+class SearchRefused(Exception):
+    """The search sites turned this Mac away, which is not the same as finding nothing."""
+
+
 def find(query: str) -> list[dict]:
     asked = urlencode({"q": query, "format": "json", "language": "en-US", "safesearch": 1})
     to = urlsplit(settings.SEARCH_URL)
     link = HTTPConnection(to.hostname or "", to.port, timeout=settings.PAGE_WAIT_SECONDS * 2)
     try:
         link.request("GET", f"/search?{asked}")
-        return json.load(link.getresponse()).get("results", [])
+        found = json.load(link.getresponse())
     finally:
         link.close()
+    if not found.get("results") and found.get("unresponsive_engines"):
+        raise SearchRefused
+    return found.get("results", [])
 
 
 def with_text(hit: dict, query: str) -> dict:

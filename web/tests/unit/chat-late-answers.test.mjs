@@ -5,6 +5,7 @@ import { jsonSchema, isStepCount, simulateReadableStream, streamText, tool } fro
 import * as mocks from "ai/test";
 import { thinksInTime } from "../../src/core/ai/thinks-in-time.ts";
 import { reviewReply, stillSays } from "../../src/core/ai/review-reply.ts";
+import { stepTools } from "../../src/core/ai/last-steps.ts";
 import { relevantHits } from "../../src/core/ai/search-filter.ts";
 import { RULES } from "./chat-check-rules.mjs";
 
@@ -54,4 +55,12 @@ test("a page that shares one everyday word with the question is left out", () =>
   const hits = [page("https://a.example", "Press under the jaw to feel the pulse of a horse"), page("https://b.example", "They take off for the stars")];
   assert.deepEqual(relevantHits(hits, ["How do I take my horse's pulse?"], 2).map((h) => h.url), ["https://a.example"]);
   assert.equal(relevantHits([page("https://c.example", "Laminitis is a foot disease")], ["laminitis"], 2).length, 1);
+});
+
+test("two calls for a lookup that doesn't exist end the lookups, and the answer gets written", () => {
+  const next = stepTools({ maxSteps: 10, writeNow: { role: "user", content: RULES.writeNow } });
+  const lost = { toolCalls: [{ invalid: true }] }, fine = { toolCalls: [{}] };
+  assert.equal(next({ stepNumber: 2, messages: [], steps: [lost, fine] }), undefined);
+  const ended = next({ stepNumber: 3, messages: [], steps: [lost, fine, lost] });
+  assert.deepEqual([ended.activeTools, ended.messages.at(-1).content], [[], RULES.writeNow]);
 });

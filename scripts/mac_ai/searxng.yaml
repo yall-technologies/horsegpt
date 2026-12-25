@@ -11,3 +11,10 @@ search:
 server:
   limiter: false # only the door on this Mac can reach it
   image_proxy: false
+engines: # more places to look, so one that refuses this Mac for a while leaves others
+  - name: bing
+    disabled: false
+  - name: mojeek
+    disabled: false
+  - name: yahoo
+    disabled: false

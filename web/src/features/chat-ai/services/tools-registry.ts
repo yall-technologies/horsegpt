@@ -16,8 +16,11 @@ export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
     execute: async ({ name }) => {
       try {
         const hits = await searchHorses(name);
+        // The horse asked for comes with its parents, so nobody has to remember a second lookup for them.
+        const asked = hits.find((h) => h.name.toUpperCase() === name.trim().toUpperCase());
+        const parents = asked ? parentLines(asked.name, (await getPedigree(asked.horse_id).catch(() => [])).filter((a) => a.path.length === 1)) : [];
         return hits.map((h) => ({
-          ...h,
+          ...h, ...(h === asked && parents.length ? { parents } : {}),
           source: cite(`${h.name}, registry record`, `/horses/${encodeURIComponent(h.horse_id)}?name=${encodeURIComponent(h.name)}`),
         }));
       } catch (e) { return registryError(e); }
@@ -41,7 +44,7 @@ export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
       try {
         const rows = await getFoals(parent_name);
         const id = cite(`Foals of ${parent_name}`, `/horses?foals=${encodeURIComponent(parent_name)}`);
-        return { source: id, count: rows.length, foals: rows };
+        return { source: id, count: rows.length, foals: rows.map((f) => ({ ...f, says: `${f.name} is ${f.parent === "S" ? "by" : "out of"} ${parent_name}` })) };
       } catch (e) { return registryError(e); }
     },
   }),

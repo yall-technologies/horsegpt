@@ -14,7 +14,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 
 import settings
-from search import web_search
+from search import SearchRefused, web_search
 from turns import Turns
 from two_parts import two_parts
 from while_asked import while_asked
@@ -111,7 +111,13 @@ class Door(BaseHTTPRequestHandler):
         body = self.body()
         query = str(body["query"]).strip()[: settings.MAX_QUERY_CHARS]
         wanted = max(1, min(int(body.get("max_results") or 5), settings.MAX_RESULTS))
-        self.if_free(searching, lambda: self.reply(200, web_search(query, wanted)))
+        self.if_free(searching, lambda: self.found(query, wanted))
+
+    def found(self, query: str, wanted: int) -> None:
+        try:
+            self.reply(200, web_search(query, wanted))
+        except SearchRefused:
+            self.reply(429, {"error": "too many searches"})
 
     def chat(self) -> None:
         body = self.body()
