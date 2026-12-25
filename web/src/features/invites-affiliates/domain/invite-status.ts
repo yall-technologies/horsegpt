@@ -2,7 +2,7 @@
 type Tone = "neutral" | "ok" | "warn" | "danger";
 const STATUS: Record<string, { label: string; tone: Tone }> = {
   ok: { label: "Waiting", tone: "warn" }, used: { label: "Joined", tone: "ok" }, expired: { label: "Expired", tone: "neutral" },
-  revoked: { label: "Turned off", tone: "neutral" },
+  revoked: { label: "Turned off", tone: "neutral" }, replaced: { label: "Newer link made", tone: "neutral" },
 };
 const UNKNOWN = { label: "UNKNOWN", tone: "neutral" as Tone };
 
