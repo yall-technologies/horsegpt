@@ -20,7 +20,7 @@ export function isSafeRelativeHref(href: string): boolean {
 }
 
 // "How do I split $900 three ways?" wants an answer. "Split $900 three ways" and "Can you remind me to..." want something done.
-const QUESTION_RE = /^\W*(how|what|why|when|where|which|who|should|is|are|does|do i|did)\b/i;
+const QUESTION_RE = /^[\s¿¡"']*(how|what|why|when|where|which|who|should|is|are|does|do i|did|qué|que|cómo|como|cuál|cuáles|cuánto|cuándo|dónde|quién|por qué)(?=[\s',?]|$)/i;
 
 export const hotPathSchemas = {
   open_screen: z.object({
