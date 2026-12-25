@@ -1,9 +1,11 @@
+import { FOLLOW_UPS as FOLLOW } from "../../../core/ai/written-answer.ts";
+
 // Shared by the chat route and the chat screen: how source markers and follow-up questions sit in an answer.
 
 // Source markers look like [1] or [1, 2] (never a Markdown link "[text](url)").
 const BARE_3 = 3;
 const BARE_140 = 140;
-export const MARKER = /\[(\d{1,2}(?:\s*,\s*\d{1,2})*)\](?!\()/g;
+export const MARKER = /\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\](?!\()/g;
 
 export function citedIds(text: string): Set<number> {
   const out = new Set<number>();
@@ -12,7 +14,6 @@ export function citedIds(text: string): Set<number> {
 }
 
 // The model ends an answer with one line: "<<follow-ups>> question one | question two | question three".
-const FOLLOW = "<<follow-ups>>";
 
 export function splitFollowUps(text: string): { body: string; followUps: string[] } {
   const at = text.indexOf(FOLLOW);
