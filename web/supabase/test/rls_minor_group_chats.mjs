@@ -122,7 +122,7 @@ const hourBack = async (table, column, words) => {
   await db.query(`set local session_replication_role = origin`);
 };
 
-await check("words written while alone in a group stay unseen by the one who joins, until a parent is linked", async () => {
+await check("in a two-person group neither reads the other's words, in the lists or straight from the table, until a parent is linked", async () => {
   await asOwner();
   const [adult, teen] = [await member(), await teenAccount()];
   const group = (await makeGroup(adult)).id;
@@ -134,20 +134,21 @@ await check("words written while alone in a group stay unseen by the one who joi
   await joinActive(group, teen);
   const seen = async (who) => {
     await as("authenticated", who);
+    const table = await db.query(`select body from horsegpt.group_posts where group_id = $1`, [group]);
     const [chat, posts, mine] = [await db.query(`select body from horsegpt.group_chat_messages($1)`, [group]), await db.query(`select body from horsegpt.group_post_list($1)`, [group]),
       await one(`select unread from horsegpt.my_groups() where id = $1`, [group])];
-    return { chat: chat.rows.length, posts: posts.rows.length, unread: mine.unread };
+    return { chat: chat.rows.length, posts: posts.rows.length, table: table.rows.length, unread: mine.unread };
   };
   const before = await seen(teen);
-  assert(before.chat === 0 && before.posts === 0 && before.unread === 0, `the teen saw ${JSON.stringify(before)}`);
+  assert(before.chat === 0 && before.posts === 0 && before.table === 0 && before.unread === 0, `the teen saw ${JSON.stringify(before)}`);
   const own = await seen(adult);
-  assert(own.chat === 1 && own.posts === 1, "the writer lost their own words");
+  assert(own.chat === 1 && own.posts === 1 && own.table === 1, "the writer lost their own words");
   await asOwner();
   const parent = await member();
   await linkParent(parent, teen);
   await follow(teen, adult);
   const after = await seen(teen);
-  assert(after.chat === 1 && after.posts === 1, `with a parent: ${JSON.stringify(after)}`);
+  assert(after.chat === 1 && after.posts === 1 && after.table === 1, `with a parent: ${JSON.stringify(after)}`);
 });
 
 await check("the same in a barn team chat; an adult who joins sees the old words", async () => {
@@ -163,6 +164,66 @@ await check("the same in a barn team chat; an adult who joins sees the old words
     const got = (await db.query(`select body from horsegpt.barn_messages where barn_id = $1`, [barn])).rows.length;
     assert(got === expected, `${got} seen, ${expected} expected`);
   }
+});
+
+await check("no road into a barn team opens what was written before: made staff later, unblocked, or the writer has left", async () => {
+  const words = async (who, barn) => { await as("authenticated", who); return (await db.query(`select body from horsegpt.barn_messages where barn_id = $1`, [barn])).rows.length; };
+  await asOwner();
+  const [adult, teen] = [await member(), await teenAccount()];
+  const barn = await page(adult);
+  await asOwner();
+  const row = await one(`insert into horsegpt.barn_members (barn_id, user_id, role, invited_by, accepted_at) values ($1, $2, 'client', $3, now()) returning id`, [barn, teen, adult]);
+  await as("authenticated", adult);
+  await db.query(BARN, [barn, "just between us"]);
+  await db.query(`select horsegpt.barn_member_update($1, 'staff')`, [row.id]);
+  assert(await words(teen, barn) === 0, "a client made staff read it");
+  await as("authenticated", adult);
+  await db.query(`insert into horsegpt.blocks (blocker, blocked) values ($1, $2)`, [adult, teen]);
+  await db.query(BARN, [barn, "while blocked"]);
+  await db.query(`delete from horsegpt.blocks where blocker = $1`, [adult]);
+  assert(await words(teen, barn) === 0, "an unblocked teen read it");
+  await asOwner();
+  const helper = await member();
+  await db.query(`insert into horsegpt.barn_members (barn_id, user_id, role, invited_by, accepted_at) values ($1, $2, 'staff', $3, now())`, [barn, helper, adult]);
+  assert(await words(teen, barn) === 2, "with three on the team it is a team chat again");
+  await asOwner();
+  await linkParent(await member(), teen);
+  await follow(teen, adult);
+  await asOwner();
+  await db.query(`update horsegpt.barn_members set removed_at = now() where user_id = $1`, [helper]);
+  assert(await words(teen, barn) === 2, "with a parent linked the two may read each other");
+});
+
+await check("words left behind by an adult who is gone from the group stay unseen by the one teen in it", async () => {
+  const { adult, teen, group } = await pair();
+  await asOwner();
+  const third = await member();
+  await joinActive(group, third);
+  await as("authenticated", third);
+  await db.query(POST, [group, "bye all"]);
+  await asOwner();
+  await db.query(`delete from horsegpt.group_members where group_id = $1 and user_id = $2`, [group, third]);
+  await as("authenticated", teen);
+  assert((await db.query(`select 1 from horsegpt.group_posts where group_id = $1`, [group])).rows.length === 1, "three were part of it, so it stays a group's words");
+  await asOwner();
+  await db.query(`delete from horsegpt.group_members where group_id = $1 and user_id = $2`, [group, adult]);
+  await as("authenticated", teen);
+  assert((await db.query(`select 1 from horsegpt.group_posts where group_id = $1`, [group])).rows.length === 0, "the teen alone with a stranger's words");
+});
+
+await check("a busy group never pushes the teen's follows off the parent's page", async () => {
+  const { adult, teen, group } = await pair();
+  await asOwner();
+  const parent = await member();
+  await linkParent(parent, teen);
+  await db.query(`set local session_replication_role = replica`);
+  await db.query(`insert into horsegpt.group_posts (group_id, author, body, created_at) select $1, $2, 'post ' || n, now() + make_interval(secs => n) from generate_series(1, 60) n`, [group, adult]);
+  await db.query(`set local session_replication_role = origin`);
+  await as("authenticated", parent);
+  const seen = (await db.query(`select kind, detail from horsegpt.guardian_teen_activity($1, 50)`, [teen])).rows;
+  const of = (kind) => seen.filter((r) => r.kind === kind);
+  assert(of("follows").length === 1, "the follow is gone");
+  assert(of("group_message_received").length === 50 && of("group_message_received")[0].detail.includes("post 60"), "the newest 50 of the group");
 });
 
 await check("how many a member can send in a day follows the Admin setting", async () => {
