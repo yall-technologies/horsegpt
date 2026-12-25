@@ -3,6 +3,7 @@ import { zonedToUtc } from "@/lib/care-dates";
 import { type StopType } from "@/lib/travel/stop-types";
 import { readChecklist, type CheckItem } from "@/lib/travel/trip";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
+import { limitIn } from "@core/policy";
 import { YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { isId } from "./travel-shared";
 
@@ -213,7 +214,7 @@ export async function createHaulPost(p: Pick<HaulPost, "kind" | "fromCity" | "fr
     leave_on: p.leaveOn, spaces: p.spaces, notes: p.notes,
   }).select("id").single();
   if (error && /HG_RATE_LIMIT/.test(error.message ?? "")) {
-    return { ok: false, error: "You've reached today's limit for posts. You can post again tomorrow, or close an old post and edit your notes there." };
+    return { ok: false, error: `You've posted ${limitIn(error.message) ?? "many"} times today, the daily limit. You can post again tomorrow, or close an old post and edit your notes there.` };
   }
   if (error || !data) return savedError(error, "createHaulPost");
   return { ok: true, id: (data as { id: string }).id };
