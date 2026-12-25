@@ -943,6 +943,14 @@
    "calendar_event_id",
    "created_at"
   ],
+  "books_checks": [
+   "id",
+   "checked_on",
+   "checked_at",
+   "entries",
+   "problems",
+   "detail"
+  ],
   "brandbook_marks": [
    "id",
    "owner_id",
@@ -9113,6 +9121,19 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "books_problems": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "problem",
+     "ref",
+     "off_by"
+    ]
    }
   ],
   "breeding_board": [
@@ -19824,6 +19845,14 @@
    }
   ],
   "run_booking_reminders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "run_books_check": [
    {
     "args": [],
     "required": [],

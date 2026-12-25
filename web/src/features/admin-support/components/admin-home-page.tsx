@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { adminOverview, requireAdmin } from "../server/admin";
 import { aiUsage } from "../server/admin-quality";
+import { readBooksCheck } from "../server/read-books";
+import { BooksSection } from "./books-section";
 import { PageHeader } from "@core/ui";
 import { Section, StatTile, day, usd } from "./bits";
 
@@ -10,7 +12,7 @@ export const metadata: Metadata = { title: "Admin" };
 export async function AdminHome() {
   await requireAdmin();
   const monthDays = new Date().getUTCDate();
-  const [o, ai] = await Promise.all([adminOverview(), aiUsage(monthDays)]);
+  const [o, ai, books] = await Promise.all([adminOverview(), aiUsage(monthDays), readBooksCheck()]);
   const cost = ai.usage.rows.reduce((t, r) => t + Number(r.cost_cents ?? 0), 0);
   const calls = ai.usage.rows.reduce((t, r) => t + Number(r.calls ?? 0), 0);
   const run = o.lastRun.run;
@@ -24,8 +26,10 @@ export async function AdminHome() {
           <StatTile label="Open support tickets" n={o.openTickets.n} state={o.openTickets.state} href="/admin/support" linkLabel="Open support tickets" />
           <StatTile label="Open data requests" n={o.openDataRequests.n} state={o.openDataRequests.state} href="/admin/data-requests" linkLabel="Open data requests" sub="Each is due 30 days after it came in." />
           <StatTile label="Accounts on hold or banned" n={o.onHold.n} state={o.onHold.state} href="/admin/members?status=frozen" linkLabel="See accounts on hold" />
+          <StatTile label="Money books" n={books.words} state={books.state} href={books.last?.problems ? "#books" : undefined} linkLabel="See what doesn't add up" sub="Checked every night." />
         </div>
       </Section>
+      <BooksSection last={books.last} />
       <Section id="members" title="Members and invites">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatTile label="Members" n={o.members.n} state={o.members.state} href="/admin/members" linkLabel="Find a member" />
