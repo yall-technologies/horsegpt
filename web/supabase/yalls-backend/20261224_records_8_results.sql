@@ -58,10 +58,10 @@ on conflict (key) do nothing;
 -- How a class name is read. part = which column the word fills; not_when = the same word meaning something else. Lowest rank wins inside a part.
 create table records.class_words (
   id text primary key, part text not null check (part in ('counts', 'sport', 'who', 'day', 'session', 'side_pot', 'go_round')),
-  value text not null, words text not null, not_when text, rank integer not null default 100, unless_timed boolean not null default false, is_on boolean not null default true,
+  value text not null, words text not null, not_when text, rank integer not null default 100, unless_raced boolean not null default false, is_on boolean not null default true,
   note text, updated_by text not null default 'seed', updated_at timestamptz not null default now(), row_uuid uuid not null default gen_random_uuid() unique);
 comment on table records.class_words is 'Reads the parts of a class name (day, class, side pot, go-round). Regular expressions, any case.';
-comment on column records.class_words.unless_timed is 'Left out when most runs of the class have a time: a warm-up race with times is a race, one without is practice.';
+comment on column records.class_words.unless_raced is 'Left out when most runs of the class have a time or anyone was paid: a warm-up race that pays is a race, one with neither is practice.';
 insert into records.class_words (id, part, value, words, not_when, rank, note) values
   ('exhibition', 'counts', 'Exhibition', '\me(xh|x)ibi|\mexhibs?\M|\mexb\M|\mexos?\M|\mexpos?\M|\mtimed? only', null, 10, 'a practice run, never a result'),
   ('warm_up', 'counts', 'Warm-up', '\mwarm[ -]?ups?\M', null, 20, 'a practice run'),
@@ -73,7 +73,7 @@ insert into records.class_words (id, part, value, words, not_when, rank, note) v
   ('breakaway', 'sport', 'Breakaway', '\mbreakaway\M', null, 20, null),
   ('goats', 'sport', 'Goat tying', '\mgoats?\M', null, 30, null),
   ('tie_down', 'sport', 'Tie-down roping', '\mtie[ -]?down\M', null, 40, null),
-  ('stake', 'sport', 'Stake race', '\mstakes? race\M', null, 50, null),
+  ('stake', 'sport', 'Stake race', '\mstake race\M', '\m(high|hi|super|sweep) ?stake', 50, null),
   ('five_barrels', 'sport', 'Five barrels', 'cinco tambores', null, 60, null),
   ('team_roping', 'sport', 'Team roping', '\mteam roping\M', null, 42, null),
   ('dummy_roping', 'sport', 'Dummy roping', '\mdummy roping\M', null, 44, null),
@@ -124,11 +124,6 @@ insert into records.class_words (id, part, value, words, not_when, rank, note) v
   ('go_2', 'go_round', '2', '\m(2nd|second) (long )?(go|round|rd)\M|\m(round|go) ?(2|two)\M|\m2 ?go\M', null, 50, null),
   ('go_3', 'go_round', '3', '\m(3rd|third) (long )?(go|round|rd)\M|\m(round|go) ?(3|three)\M|\m3 ?go\M', null, 60, null);
 
--- A class can be for more than one group and run over more than one day, so those parts keep every word that fits; the others keep the first.
-create function records.class_part(p_part text, p_name text, p_timed boolean default false) returns text language sql stable set search_path to '' as $f$
-  select case when p_part in ('who', 'day', 'side_pot') then string_agg(w.value, ', ' order by w.rank) else (array_agg(w.value order by w.rank))[1] end
-  from records.class_words w where w.part = p_part and w.is_on and not (w.unless_timed and p_timed) and p_name ~* w.words and (w.not_when is null or p_name !~* w.not_when) $f$;
-
 -- SGP files everything under "Barrel Race - " or "Três Tambores - ", poles and flags too; a sponsor in brackets is not the class either.
 create function records.class_plain(p_name text) returns text language sql immutable set search_path to '' as $f$
   select regexp_replace(regexp_replace(p_name, '^(barrel race|tr[eê]s tambores) - ', '', 'i'), '\(sponsor[^)]*\)', '', 'gi') $f$;
@@ -154,18 +149,34 @@ create table records.class_names (
   read_at timestamptz not null default now(), unique (platform, printed_name));
 comment on table records.class_names is 'Every class name a source printed, read into its parts by records.class_words. Rebuilt by records.read_class_names().';
 
-create function records.read_class_names() returns integer language plpgsql security definer set search_path to '' as $f$
+-- A class can be for more than one group and run over more than one day, so those parts keep every word that fits; the others keep the first.
+create function records.read_class_names() returns integer language plpgsql security definer set search_path to '' set work_mem to '64MB' as $f$
 declare n integer; v_most numeric := (select value from records.settings where key = 'class_split_most');
 begin
+  drop table if exists pg_temp.printed, pg_temp.hits;
+  create temp table printed on commit drop as
+    select g.platform, g.name, g.runs,
+      -- "Warm Up Race NT" holds the no-times of "Warm Up Race 1D": the same race
+      bool_or(g.raced) over (partition by g.platform, regexp_replace(records.class_base(g.name), ' nt$', '')) raced, records.class_plain(g.name) plain,
+      case when max(g.ones) over same is null then false when g.runs <= max(g.ones) over same * v_most then true end split
+    from (select coalesce(source_platform, '') platform, class_name name, count(*)::int runs, case when class_name ~* '\m1\s?D\M' then count(*) end ones,
+            (count(time_sec) * 2 > count(*) or max(payout) > 0) is true raced
+          from barrel_db.results where class_name is not null group by 1, 2) g window same as (partition by g.platform, records.class_base(g.name));
+  -- one word at a time over all the names: a pattern is then worked out once, not once per name. The sport falls back on the heading
+  create temp table hits on commit drop as
+    select h.platform, h.name, w.part, w.value, w.rank + h.heading rank from records.class_words w cross join lateral (
+      select p.platform, p.name, case when w.part = 'sport' and not (p.plain ~* w.words and (w.not_when is null or p.plain !~* w.not_when)) then 1000 else 0 end heading
+      from pg_temp.printed p cross join lateral (select case when w.part = 'counts' then p.plain else p.name end said) s
+      where s.said ~* w.words and (w.not_when is null or s.said !~* w.not_when) and not (w.unless_raced and p.raced) offset 0) h where w.is_on;
   insert into records.class_names as c (platform, printed_name, counts, sport, who, ages, day, session, side_pot, go_round, divisions, division, runs)
-  select r.platform, r.name, coalesce(records.class_part('counts', p.plain, r.timed), 'Run'),
-    coalesce(records.class_part('sport', p.plain), records.class_part('sport', r.name)), records.class_part('who', r.name), records.class_ages(r.name),
-    records.class_part('day', r.name), records.class_part('session', r.name), records.class_part('side_pot', r.name), records.class_part('go_round', r.name),
-    d.divisions, d.division, r.runs
-  from (select g.*, case when max(g.ones) over same is null then false when g.runs <= max(g.ones) over same * v_most then true end split
-        from (select coalesce(source_platform, '') platform, class_name name, count(*)::int runs, count(time_sec) * 2 > count(*) timed, case when class_name ~* '\m1\s?D\M' then count(*) end ones
-              from barrel_db.results where class_name is not null group by 1, 2) g window same as (partition by g.platform, records.class_base(g.name))) r
-  cross join lateral records.class_divisions(r.name, r.split) d cross join lateral (select records.class_plain(r.name) plain) p
+  select r.platform, r.name, coalesce(k.counts, 'Run'), k.sport, k.who, records.class_ages(r.name), k.day, k.session, k.side_pot, k.go_round, d.divisions, d.division, r.runs
+  from pg_temp.printed r cross join lateral records.class_divisions(r.name, r.split) d
+  left join (select h.platform, h.name,
+      (array_agg(h.value order by h.rank) filter (where h.part = 'counts'))[1] counts, (array_agg(h.value order by h.rank) filter (where h.part = 'sport'))[1] sport,
+      string_agg(h.value, ', ' order by h.rank) filter (where h.part = 'who') who, string_agg(h.value, ', ' order by h.rank) filter (where h.part = 'day') "day",
+      (array_agg(h.value order by h.rank) filter (where h.part = 'session'))[1] "session", string_agg(h.value, ', ' order by h.rank) filter (where h.part = 'side_pot') side_pot,
+      (array_agg(h.value order by h.rank) filter (where h.part = 'go_round'))[1] go_round
+    from pg_temp.hits h group by 1, 2) k on (k.platform, k.name) = (r.platform, r.name)
   on conflict (platform, printed_name) do update set (counts, sport, who, ages, day, session, side_pot, go_round, divisions, division, runs, read_at)
     = (excluded.counts, excluded.sport, excluded.who, excluded.ages, excluded.day, excluded.session, excluded.side_pot, excluded.go_round, excluded.divisions, excluded.division, excluded.runs, now())
     where (c.counts, c.sport, c.who, c.ages, c.day, c.session, c.side_pot, c.go_round, c.divisions, c.division, c.runs)
@@ -175,7 +186,7 @@ end $f$;
 
 alter table records.class_words enable row level security; alter table records.class_names enable row level security;
 revoke all on records.class_words, records.class_names from public, anon, authenticated;
-revoke all on function records.class_part(text, text, boolean), records.class_plain(text), records.class_ages(text), records.class_base(text), records.class_divisions(text, boolean), records.read_class_names() from public, anon, authenticated;
-update records.class_words set unless_timed = true where id = 'warm_up';
+revoke all on function records.class_plain(text), records.class_ages(text), records.class_base(text), records.class_divisions(text, boolean), records.read_class_names() from public, anon, authenticated;
+update records.class_words set unless_raced = true where id = 'warm_up';
 create trigger log_class_words after update or delete on records.class_words for each row execute function records.log_change();
 select records.read_class_names();

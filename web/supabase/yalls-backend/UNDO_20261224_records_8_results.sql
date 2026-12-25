@@ -6,7 +6,6 @@ drop function records.class_divisions(text, boolean);
 drop function records.class_base(text);
 drop function records.class_ages(text);
 drop function records.class_plain(text);
-drop function records.class_part(text, text, boolean);
 drop table records.class_names;
 drop table records.class_words;
 delete from records.field_sources where entity_kind in ('horse', 'person', 'class', 'result');

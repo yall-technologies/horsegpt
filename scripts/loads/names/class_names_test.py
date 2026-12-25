@@ -24,6 +24,9 @@ NAMES = {
         "who": "Youth",
         "divisions": 4,
     },
+    "High Stake Race 3D": {"divisions": 3},
+    "Sunday Warm Up Race 1D": {"day": "Sunday", "division": "1D"},
+    "Sunday Warm Up Race NT": {"day": "Sunday"},
     "Friday Warm Up": {"counts": "Warm-up", "day": "Friday"},
     "17 & under Poles 4D 2D": {"sport": "Poles", "ages": "17 & under", "divisions": 4, "division": "2D"},
     "2nd Go 4 YO Futurity Results": {"who": "Futurity", "ages": "4 yo", "go_round": "2"},
@@ -48,7 +51,8 @@ NAMES = {
     "Circuit Finals (Barrels)": {"sport": "Barrels"},
     "Barrels (Barrels)": {"sport": "Barrels"},
 }
-ADD = """insert into barrel_db.results (source_platform, class_name) select 'MOCK', n
+ADD = """insert into barrel_db.results (source_platform, class_name, time_sec)
+select 'MOCK', n, case when n like '%Race 1D' then 15 end
 from json_array_elements_text(:'names') n"""
 READ = """select json_object_agg(printed_name, to_jsonb(c)) from records.class_names c"""
 SHAPE = """select md5(string_agg(entity_kind || field_key || label, '' order by entity_kind, field_key)
