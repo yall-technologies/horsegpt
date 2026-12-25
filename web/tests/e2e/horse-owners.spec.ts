@@ -63,3 +63,15 @@ test("owners: a business buys a share, then the horse is sold with every owner's
   await buyer.page.goto(`${base}/people/history`);
   await checkA11y(buyer.page, "owner-history");
 });
+
+// Manage always said the person had left: the id in the address was compared while still encoded.
+test("people: Manage on a business page opens the person who was tapped", async ({ browser }) => {
+  const tag = Math.random().toString(36).slice(2, 8);
+  const owner = await member(browser, "Teamlead");
+  await sql(`insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', $1, $2, $3)`, [`team-${tag}`, `Sample ${tag} Barn`, owner.id]);
+  await owner.page.goto(`/profiles/team-${tag}/people`);
+  await owner.page.locator(`a[href*="/profiles/team-${tag}/people/t"]`).filter({ visible: true }).first().click();
+  await expect(owner.page.getByRole("heading", { name: /^Sample T/, level: 1 })).toBeVisible({ timeout: 15_000 });
+  await expect(owner.page.getByText("This person isn't on the list anymore")).toHaveCount(0);
+  await checkA11y(owner.page, "manage-person");
+});
