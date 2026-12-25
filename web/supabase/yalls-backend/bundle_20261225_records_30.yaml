@@ -1,13 +1,14 @@
 # Bundle: a run without a time says "No time" (yalls-backend), Dec 25, 2026.
-# Runs after records_29, one transaction. Only on the owner's yes by name.
+# Runs after records_29 and after the website takes a rider's or horse's best time only from lines that count (web/lib/best-time.ts). One transaction. Only on the owner's yes by name.
 project: yalls-backend
 files:
   - file: 20261225_records_30_no_time.sql
     does: >-
       a line whose division says NT or N/T and that has no place says "No time" on the show's, the rider's and the horse's page, where it said "Ran".
-      DQ says "Disqualified" and BP "Broken pattern". It stays a run. Changes no held result and no count
+      BP says "No time" too and DQ says "DQ", which fits its column. It stays a run. Changes no held result and no count
 expect:
-  lines: 83603  # all eBarrelRacing: 83,522 no time, 48 disqualified, 33 broken pattern
+  lines_with_a_code: 83603  # all eBarrelRacing, none with a place: 83,522 no time, 48 disqualified, 33 broken pattern
+  lines_that_change: 38655  # the other 44,948 say "No time" already because of an office number
 stop_if:
   - the count or the payout sum of barrel_db.results changed
 undo: [UNDO_20261225_records_30_no_time.sql]  # before the undo of records_29

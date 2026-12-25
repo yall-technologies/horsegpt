@@ -25,8 +25,8 @@ ROWS = [
 SAYS = {
     "One": ["No time", "None"],
     "Two": ["No time"],
-    "Three": ["Disqualified"],
-    "Four": ["Broken pattern"],
+    "Three": ["DQ"],
+    "Four": ["No time"],
     "Five": ["3"],
     "Six": ["Out"],
 }
