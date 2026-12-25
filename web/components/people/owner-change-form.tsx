@@ -37,7 +37,7 @@ export function OwnerChangeForm({ owners, what, pageKind, page, back, preset, to
         <h2 className="text-[18px]">Owner change for {what}</h2>
         {s.error && <p role="alert" className="error-box">{s.error}</p>}
         <PersonPicker idPrefix="new-owner" fieldName="new_party" label="New owner" required={false} startText={preset?.newWho}
-          hint="A person or a business page. Type a name or a member number, then tap it. Leave it empty to change the shares above only."
+          hint="A person or a business page. Type a name, or # and a member number, then tap it. Leave it empty to change the shares above only."
           find={findOwners} onPick={(p) => setNewWho(p?.name ?? "")} />
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-[15px]">

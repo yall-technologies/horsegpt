@@ -6802,6 +6802,20 @@
     ]
    }
   ],
+  "admin_end_share": [
+   {
+    "args": [
+     "p_tie",
+     "p_reason"
+    ],
+    "required": [
+     "p_tie",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_fact_resolve": [
    {
     "args": [
@@ -7006,6 +7020,26 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "admin_member_shares": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tie_id",
+     "animal_id",
+     "horse",
+     "page_name",
+     "share_pct",
+     "sale_waits"
+    ]
    }
   ],
   "admin_node_links": [
@@ -16757,6 +16791,27 @@
     "type": "uuid"
    }
   ],
+  "member_by_number": [
+   {
+    "args": [
+     "p_no"
+    ],
+    "required": [
+     "p_no"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "member_no",
+     "display_name",
+     "roles",
+     "city",
+     "residence_state",
+     "photo_path"
+    ]
+   }
+  ],
   "member_card": [
    {
     "args": [
@@ -17992,6 +18047,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "owner_left": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "ownership_change_answer": [

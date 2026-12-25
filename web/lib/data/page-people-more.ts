@@ -97,9 +97,10 @@ export async function getLiens(page: PageRef): Promise<Loaded<LienRow>> {
 export async function searchParties(q: string): Promise<Loaded<PartyHit>> {
   const term = q.trim().slice(0, 80);
   if (term.length < 2) return { rows: [], state: "ok" };
+  const no = /^#?(\d{1,12})$/.exec(term)?.[1]; // a member number, with or without the #
   const sb = await supabaseServer();
   const [people, pages] = await Promise.all([
-    loadRows<{ user_id: string; member_no: number; display_name: string; city: string | null; residence_state: string | null }>(sb.rpc("member_search", { p_q: term, p_limit: 10 })),
+    loadRows<{ user_id: string; member_no: number; display_name: string; city: string | null; residence_state: string | null }>(no ? sb.rpc("member_by_number", { p_no: Number(no) }) : sb.rpc("member_search", { p_q: term, p_limit: 10 })),
     loadRows<{ id: string; kind: string; slug: string; name: string; city: string | null; state: string | null }>(sb.rpc("page_search", { p_q: term, p_kinds: null, p_state: null, p_limit: 10 })),
   ]);
   const where = (a: string | null, b: string | null) => [a, b].filter(Boolean).join(", ") || null;

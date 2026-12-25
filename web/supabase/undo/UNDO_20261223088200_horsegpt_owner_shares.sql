@@ -216,6 +216,18 @@ begin
   return case when p_accept then 'accepted' else 'declined' end;
 end $function$;
 
+CREATE OR REPLACE FUNCTION horsegpt.animal_transfer_cancel(p_transfer uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  update horsegpt.animal_transfers set status = 'cancelled', decided_at = now()
+   where id = p_transfer and status = 'pending' and created_by = (select auth.uid());
+  if not found then raise exception 'HG_NOT_PENDING: nothing to cancel' using errcode = '22023'; end if;
+end $function$;
+
 CREATE OR REPLACE FUNCTION horsegpt.animal_claim_with_code(p_code text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -273,6 +285,7 @@ drop trigger profiles_owner_change_page_gone on horsegpt.profiles;
 drop policy animal_transfers_co_owner_select on horsegpt.animal_transfers;
 delete from horsegpt.setting_definitions where key in ('sale_needs_co_owners', 'owner_change_wait_days', 'horse_owners_max', 'owner_one_share_only');
 delete from horsegpt.system_settings where key in ('sale_needs_co_owners', 'owner_change_wait_days', 'horse_owners_max', 'owner_one_share_only');
+drop function horsegpt.member_by_number(bigint), horsegpt.admin_end_share(uuid, text), horsegpt.admin_member_shares(uuid), horsegpt.owner_left(uuid);
 drop function horsegpt.sale_answers(uuid), horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
   horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.share_signer(uuid, uuid),
   horsegpt.sale_asks_co_owners(), horsegpt.one_share_each(), horsegpt.change_shares(uuid),

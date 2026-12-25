@@ -1,10 +1,4 @@
 {
-  "/barn/join/[code]": {
-    "make": [
-      "insert into horsegpt.care_invites (code, animal_id, role, created_by) select 'sample-join-code-0001', a.id, 'vet', a.owner_id from horsegpt.animals a join auth.users u on u.id = a.owner_id where u.email = 'e2e.parent@example.test' order by a.created_at limit 1 on conflict do nothing"
-    ],
-    "address": "select '/barn/join/sample-join-code-0001' from horsegpt.care_invites where code = 'sample-join-code-0001'"
-  },
   "/learn/courses/[slug]": {
     "make": [
       "insert into horsegpt.learn_courses (slug, title, summary, topic, author_id, status, published_at) values ('sample-barrel-basics', 'Sample barrel basics', 'A sample course about riding a clean pattern.', 'barrel', :member, 'published', now()) on conflict do nothing"

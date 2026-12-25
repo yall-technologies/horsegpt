@@ -15,7 +15,7 @@ const SOURCE: Record<string, string> = {
 };
 
 // One person or business on a page: what they can do, Primary contact, and removing them (R4, R7, R9).
-export async function LineManage({ line: l, state, here, back, what, to, sharesHref }: { line: Line | undefined; state: PageState; here: string; back: string; what: string; to?: string; sharesHref?: string }) {
+export async function LineManage({ line: l, state, here, back, what, to, sharesHref, endsSale }: { line: Line | undefined; state: PageState; here: string; back: string; what: string; to?: string; sharesHref?: string; endsSale?: boolean }) {
   if (!l) {
     return (
       <EmptyState icon="profiles" title="This person isn't on the list anymore"
@@ -117,6 +117,9 @@ export async function LineManage({ line: l, state, here, back, what, to, sharesH
           ) : (
             <form action={removeLine} className="grid gap-3">
               <input type="hidden" name="line" value={l.id} /><input type="hidden" name="back" value={back} />
+              {l.is_me && endsSale && (
+                <p className="notice">A sale of {what} is waiting only for your answer. If you leave, the sale goes through. To stop it, say no in <Link href="/needs-you">Needs you</Link> first.</p>
+              )}
               <p className="text-[15px]">
                 Their name stays on the history and on what they added.
               </p>
