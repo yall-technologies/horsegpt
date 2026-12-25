@@ -19,7 +19,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160116800626"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160116800532"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160116800626"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51795500684/job/160126452725"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160116800532"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160116800626"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-limits-in-admin-looks.txt"}
@@ -114,7 +114,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-limits-in-admin-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-limits-in-admin-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-limits-in-admin-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51795500684/job/160126452725"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-limits-in-admin-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-limits-in-admin-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160116800626"}
@@ -243,5 +243,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-limits-in-admin-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-limits-in-admin-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160116800626", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160116800532", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160117971767", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160117971748", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463575/job/160116800509", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463656/job/160116800754", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463647/job/160116800577"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160116800626", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160116800532", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160117971767", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463604/job/160117971748", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463575/job/160116800509", "https://github.com/yall-technologies/horsegpt/actions/runs/51795500684/job/160126452725", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463656/job/160116800754", "https://github.com/yall-technologies/horsegpt/actions/runs/51792463647/job/160116800577"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-limits-in-admin-looks.txt"}
