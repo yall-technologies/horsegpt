@@ -111,6 +111,11 @@ class DoorTest(unittest.TestCase):
             },
         )
 
+    def test_thinking_first_can_be_switched_off(self) -> None:
+        self.assertNotIn("chat_template_kwargs", door.model_request(QUESTION))
+        with unittest.mock.patch.object(settings, "THINK_FIRST", 0):
+            self.assertEqual(door.model_request(QUESTION)["chat_template_kwargs"], {"enable_thinking": False})
+
     def test_another_model_is_refused(self) -> None:
         before = len(seen)
         self.assertEqual(ask("/v1/chat/completions", {**CHAT, "model": "someone/else"})[0], 404)

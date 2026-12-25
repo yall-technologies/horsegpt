@@ -8,9 +8,12 @@ const SAID_ONCE = "Anything here without a source number is general knowledge, n
 // The line that starts the next questions, written with a bracket missing.
 const NEXT_QUESTIONS = /^[ \t]*<{1,2}follow-ups>{1,2}/gim;
 
+// A button's name written out as text ("<<open_feature>> reports") instead of asked for.
+const BUTTON_AS_TEXT = /^[ \t]*<<(?!follow-ups)[a-z_]+>>.*$\n?/gim;
+
 /** The answer without a model's private tags. */
 export function plainTags(text: string): string {
-  const clean = text.replace(NEXT_QUESTIONS, FOLLOW_UPS).replace(MADE_UP_SOURCE, "");
+  const clean = text.replace(NEXT_QUESTIONS, FOLLOW_UPS).replace(BUTTON_AS_TEXT, "").replace(MADE_UP_SOURCE, "");
   const plain = clean.replace(NOT_CHECKED, "");
   if (plain === clean) return clean;
   const [body = "", ...next] = plain.split(FOLLOW_UPS);
