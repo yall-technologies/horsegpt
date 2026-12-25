@@ -6,7 +6,7 @@ export function ClaimInviteButton({ entity }: { entity: string }) {
   const [note, setNote] = useState<string | null>(null);
   async function invite() {
     const token = await mintClaimInvite(entity);
-    if (!token) return;
+    if (!token) return setNote("This page can't be claimed by link.");
     const url = `${window.location.origin}/claim/${token}`;
     const text = `Know them? Claim this HorseGPT profile: ${url}`;
     if (navigator.share) {
