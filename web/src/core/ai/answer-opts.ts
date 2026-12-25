@@ -10,8 +10,8 @@ export type AnswerDials = { maxSteps: number; deepOverChars: number; lookupMs: n
 export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route; usage?: UsageCtx;
   /** Tools that only put a button beside the answer. Text written along with them is the answer, not thinking out loud. */
   beside?: readonly string[];
-  /** True when an answer from memory alone won't do: it has to look something up or use a source it was given. */
-  mustLook?: boolean };
+  /** Does an answer cite a real source it was given? Set it when an answer from memory alone won't do. */
+  sourced?: (text: string) => boolean };
 
 // The route for an answer: the one asked for, else picked from the member's last question.
 export function routeOf(opts: AnswerOpts, dials: AnswerDials): Route {
