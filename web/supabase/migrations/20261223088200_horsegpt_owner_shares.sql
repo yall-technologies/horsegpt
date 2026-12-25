@@ -10,11 +10,12 @@ comment on column horsegpt.ownership_change_lines.other_shares is
   'The other shares the same person answers for: their business pages and their own. Each has profile_id (null for their own), share_pct and joint_no_split.';
 create index ownership_change_lines_profile_idx on horsegpt.ownership_change_lines (party_profile_id);
 alter table horsegpt.animal_transfers add column buyer_yes_at timestamptz, add column owners_yes uuid[] not null default '{}';
+comment on column horsegpt.animal_transfers.buyer_yes_at is 'When the other side said yes: the buyer of a sale, or the owner of a horse someone claimed. Co-owners are in owners_yes.';
 
 -- Whether a sale waits for the co-owners is an Admin setting, on to start.
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('sale_needs_co_owners', 'true'::jsonb, false, true, 'On: a horse with co-owners is sold only when every co-owner says yes. Off: the seller and the buyer are enough.', 'boolean', null, null, null, false, 'Co-owners say yes to a sale', 'Horses', null),
-  ('owner_change_wait_days', '7'::jsonb, false, true, 'How many days a horse''s owners stay put after a change of owners or a sale. 0 means no wait.', 'integer', 0, 365, null, false, 'Days between owner changes', 'Horses', 'days'),
+  ('owner_change_wait_days', '7'::jsonb, false, true, 'How many days have to pass after a change of owners or a sale before the owners'' shares can be changed again. 0 means no wait.', 'integer', 0, 365, null, false, 'Days between owner changes', 'Horses', 'days'),
   ('horse_owners_max', '20'::jsonb, false, true, 'The most owners one horse can have.', 'integer', 1, 200, null, false, 'Owners on one horse', 'Horses', 'owners'),
   ('owner_one_share_only', 'true'::jsonb, false, true, 'On: one person holds a share of a horse themselves or through one business. Off: they can hold several shares, their own and through businesses, and one yes answers for all of them.', 'boolean', null, null, null, false, 'One share for each person', 'Horses', null)
 on conflict (key) do nothing;
@@ -61,12 +62,25 @@ language sql stable security definer set search_path = '' as $$
   where horsegpt.sale_asks_co_owners() and t.animal_id = p_animal and t.role = 'co_owner' and t.status = 'active'
     and s.signer is not null and s.signer <> p_seller and s.signer is distinct from p_buyer;
 $$;
--- Hands the horse over once the buyer and every co-owner have said yes; until then it answers 'waiting'.
+-- Must this horse's owners stay put for now (owner_change_wait_days)?
+create function horsegpt.owner_change_waits(p_animal uuid) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.ownership_changes c where c.animal_id = p_animal and c.status = 'done' and c.decided_at > w.since)
+      or exists (select 1 from horsegpt.animal_transfers x where x.animal_id = p_animal and x.status in ('accepted', 'approved') and x.decided_at > w.since)
+    from (select now() - make_interval(days => horsegpt.setting_int('owner_change_wait_days', 7)) as since) w;
+$$;
+-- Hands the horse over once the buyer (or the owner, when someone claimed the horse) and every co-owner have said yes; until then
+-- it answers 'waiting'. When the horse has another owner by now, the request is over.
 create function horsegpt.sale_finish(p_transfer uuid) returns text
 language plpgsql security definer set search_path = '' as $$
 declare t horsegpt.animal_transfers%rowtype; v_day date;
 begin
   select * into t from horsegpt.animal_transfers where id = p_transfer for update;
+  if t.status <> 'pending' then return t.status; end if;
+  if (select a.owner_id from horsegpt.animals a where a.id = t.animal_id) is distinct from t.from_user then
+    update horsegpt.animal_transfers set status = 'cancelled', decided_at = now() where id = t.id;
+    return 'cancelled';
+  end if;
   if t.buyer_yes_at is null
      or exists (select 1 from horsegpt.sale_signers(t.animal_id, t.from_user, t.to_user) s(signer) where s.signer <> all (t.owners_yes)) then
     return 'waiting';
@@ -90,17 +104,17 @@ language sql stable security definer set search_path = '' as $$
          horsegpt.share_signer(t.party_profile_id, t.party_user_id) = any (x.owners_yes || x.from_user)
   from horsegpt.animal_transfers x
   join horsegpt.animal_ties t on t.animal_id = x.animal_id and t.role = 'co_owner' and t.status = 'active' and t.party_name is null
-  where horsegpt.sale_asks_co_owners() and x.id = p_transfer and x.kind = 'offer' and x.status = 'pending'
+  where horsegpt.sale_asks_co_owners() and x.id = p_transfer and (x.kind = 'offer' or x.buyer_yes_at is not null) and x.status = 'pending'
     and ((select auth.uid()) in (x.from_user, x.to_user) or horsegpt.can_manage_animal(x.animal_id)
          or horsegpt.signs_sale(x.animal_id, x.from_user, x.to_user) or horsegpt.is_admin());
 $$;
-revoke all on function horsegpt.sale_asks_co_owners(), horsegpt.one_share_each(), horsegpt.change_shares(uuid), horsegpt.share_signer(uuid, uuid), horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
+revoke all on function horsegpt.sale_asks_co_owners(), horsegpt.one_share_each(), horsegpt.change_shares(uuid), horsegpt.owner_change_waits(uuid), horsegpt.share_signer(uuid, uuid), horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
   horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_answers(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_answers(uuid) to authenticated;
 
 -- Beside the read rule that is there: a co-owner who has to answer can see the sale.
 create policy animal_transfers_co_owner_select on horsegpt.animal_transfers for select to authenticated
-  using (kind = 'offer' and horsegpt.signs_sale(animal_id, from_user, to_user));
+  using ((kind = 'offer' or buyer_yes_at is not null) and horsegpt.signs_sale(animal_id, from_user, to_user));
 
 CREATE OR REPLACE FUNCTION horsegpt.tie_end(p_tie uuid, p_end date DEFAULT NULL::date)
  RETURNS void
@@ -118,7 +132,7 @@ begin
           or (t.party_profile_id is not null and horsegpt.owns_profile(t.party_profile_id))) then
     raise exception 'HG_NOT_ALLOWED' using errcode = '42501';
   end if;
-  if t.role = 'co_owner' and t.status = 'active' and (coalesce(t.share_pct, 0) > 0 or t.joint_no_split) and t.party_name is null
+  if t.role = 'co_owner' and t.status = 'active' and t.party_name is null
      and horsegpt.share_signer(t.party_profile_id, t.party_user_id) is distinct from (select auth.uid()) and not horsegpt.is_admin() then
     raise exception 'HG_NOT_ALLOWED: a co-owner leaves by a share change they say yes to' using errcode = '42501';
   end if;
@@ -126,6 +140,12 @@ begin
      set status = case when status = 'pending' then 'declined' else 'ended' end,
          end_date = greatest(coalesce(p_end, current_date), coalesce(start_date, coalesce(p_end, current_date)))
    where id = p_tie;
+  if t.role = 'co_owner' and t.status = 'active' then
+    -- The owners aren't who they were: a waiting share change is over, and a sale that waited only for this person goes through.
+    update horsegpt.ownership_changes set status = 'cancelled', decided_at = now() where animal_id = t.animal_id and status = 'waiting';
+    perform horsegpt.sale_finish(x.id) from horsegpt.animal_transfers x
+     where x.animal_id = t.animal_id and x.status = 'pending' and x.buyer_yes_at is not null;
+  end if;
 end $function$;
 
 CREATE OR REPLACE FUNCTION horsegpt.ownership_change_propose(p_animal uuid, p_lines jsonb, p_kind text DEFAULT 'share_sale'::text, p_date_of_sale date DEFAULT NULL::date, p_note text DEFAULT NULL::text)
@@ -135,7 +155,8 @@ CREATE OR REPLACE FUNCTION horsegpt.ownership_change_propose(p_animal uuid, p_li
  SET search_path TO ''
 AS $function$
 declare v_me uuid := (select auth.uid()); v_owner uuid; v_id uuid; v_sum numeric; v_joint int; v_n int; l jsonb;
-  v_wait int := horsegpt.setting_int('owner_change_wait_days', 7); v_most int := horsegpt.setting_int('horse_owners_max', 20);
+  v_wait int := horsegpt.setting_int('owner_change_wait_days', 7);
+  v_most int := horsegpt.setting_int('horse_owners_max', 20);
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select a.owner_id into v_owner from horsegpt.animals a where a.id = p_animal;
@@ -143,9 +164,7 @@ begin
   if horsegpt.animal_frozen(p_animal) then
     raise exception 'HG_FROZEN: ownership cannot change while a dispute is open' using errcode = '42501';
   end if;
-  if exists (select 1 from horsegpt.ownership_changes c where c.animal_id = p_animal and c.status = 'done' and c.decided_at > now() - make_interval(days => v_wait))
-     or exists (select 1 from horsegpt.animal_transfers x where x.animal_id = p_animal and x.status in ('accepted', 'approved')
-                and x.decided_at > now() - make_interval(days => v_wait)) then
+  if horsegpt.owner_change_waits(p_animal) then
     raise exception 'HG_COOL_DOWN: wait % days after the last ownership change', v_wait using errcode = '22023';
   end if;
   if p_kind not in ('share_sale', 'sale', 'gift', 'estate', 'divorce', 'business_close', 'recovery') then
@@ -199,7 +218,6 @@ begin
       from horsegpt.animal_ties t
       cross join lateral (select horsegpt.share_signer(t.party_profile_id, t.party_user_id) as signer) s
       where t.animal_id = p_animal and t.role = 'co_owner' and t.status = 'active' and s.signer is not null
-        and (coalesce(t.share_pct, 0) > 0 or t.joint_no_split)
         and not exists (select 1 from jsonb_array_elements(p_lines) y
                         where coalesce(y ->> 'profile_id', y ->> 'user_id') = coalesce(t.party_profile_id, t.party_user_id)::text)
     ) h group by h.signer
@@ -225,6 +243,13 @@ begin
     raise exception 'HG_NOT_PENDING: nothing to answer' using errcode = '22023';
   end if;
   if horsegpt.animal_frozen(c.animal_id) then raise exception 'HG_FROZEN' using errcode = '42501'; end if;
+  -- The horse, or a business page that holds a share, has another owner by now: nobody can answer for the list as it was sent.
+  if (select a.owner_id from horsegpt.animals a where a.id = c.animal_id) is distinct from c.created_by
+     or exists (select 1 from horsegpt.change_shares(p_change) s where s.party_profile_id is not null
+                and horsegpt.share_signer(s.party_profile_id, null) is distinct from s.party_user_id) then
+    update horsegpt.ownership_changes set status = 'cancelled', decided_at = now() where id = p_change;
+    return 'cancelled';
+  end if;
   update horsegpt.ownership_change_lines set decision = case when p_yes then 'yes' else 'no' end, decided_at = now()
    where change_id = p_change and party_user_id = v_me;
   if not p_yes then
@@ -235,6 +260,25 @@ begin
              and coalesce(l.decision, '') <> 'yes') then
     return 'waiting';
   end if;
+  -- Someone who became a co-owner after the list was sent would lose their share by it, so they are asked too.
+  for ln in
+    select s.signer, jsonb_agg(jsonb_build_object('profile_id', t.party_profile_id, 'share_pct', 0, 'joint_no_split', false)) as held
+    from horsegpt.animal_ties t
+    cross join lateral (select horsegpt.share_signer(t.party_profile_id, t.party_user_id) as signer) s
+    where t.animal_id = c.animal_id and t.role = 'co_owner' and t.status = 'active' and s.signer is not null
+      and not exists (select 1 from horsegpt.change_shares(p_change) h
+                      where coalesce(h.party_profile_id, h.party_user_id) = coalesce(t.party_profile_id, t.party_user_id))
+    group by s.signer
+  loop
+    insert into horsegpt.ownership_change_lines as l (change_id, party_user_id, party_profile_id, share_pct, joint_no_split, other_shares)
+    values (p_change, ln.signer, (ln.held -> 0 ->> 'profile_id')::uuid, 0, false, ln.held - 0)
+    on conflict (change_id, party_user_id) do update
+      set other_shares = l.other_shares || ln.held, decision = null, decided_at = null;
+    perform horsegpt.notify(ln.signer, 'horses', 'ownership_change', 'A change to a horse''s owners needs your answer',
+                            null, '/horses/a-' || c.animal_id, c.created_by, 'animal', c.animal_id);
+    v_owner := ln.signer;
+  end loop;
+  if v_owner is not null then return 'waiting'; end if;
   select a.owner_id into v_owner from horsegpt.animals a where a.id = c.animal_id;
   -- co-owners no longer on the list end today
   update horsegpt.animal_ties t set status = 'ended', end_date = greatest(current_date, coalesce(t.start_date, current_date)),
@@ -339,7 +383,7 @@ begin
   select * into t from horsegpt.animal_transfers where id = p_transfer for update;
   if not found or t.status <> 'pending' then raise exception 'HG_NOT_PENDING: nothing to answer' using errcode = '22023'; end if;
   select a.owner_id into v_owner from horsegpt.animals a where a.id = t.animal_id;
-  if t.kind = 'offer' and v_owner = t.from_user and t.to_user is distinct from v_me
+  if (t.kind = 'offer' or t.buyer_yes_at is not null) and v_owner = t.from_user and t.to_user is distinct from v_me
      and exists (select 1 from horsegpt.sale_signers(t.animal_id, t.from_user, t.to_user) s(signer) where s.signer = v_me) then
     if not coalesce(p_accept, false) then
       update horsegpt.animal_transfers set status = 'declined', decided_by = v_me, decided_at = now(), decision_note = left(p_note, 500) where id = t.id;
@@ -359,14 +403,17 @@ begin
     update horsegpt.animal_transfers set buyer_yes_at = now(), decision_note = left(p_note, 500) where id = t.id;
     return horsegpt.sale_finish(t.id);
   end if;
-  update horsegpt.animal_transfers
-     set status = case when p_accept then 'accepted' else 'declined' end, decided_by = v_me, decided_at = now(),
-         decision_note = left(p_note, 500)
-   where id = t.id;
   if p_accept then
-    perform horsegpt._animal_do_transfer(t.animal_id, t.to_user, coalesce(t.sale_date, current_date), 'transfer:' || t.id);
+    -- The owner says a claim is right. That hands the horse over like a sale does, so the co-owners are asked as well.
+    if t.buyer_yes_at is null then
+      perform horsegpt.notify(s.signer, 'horses', 'sale_to_sign', 'A horse you own part of is being handed over. It needs your answer', null, '/needs-you', v_me, 'animal', t.animal_id)
+      from horsegpt.sale_signers(t.animal_id, v_me, t.to_user) s(signer);
+    end if;
+    update horsegpt.animal_transfers set from_user = v_me, buyer_yes_at = coalesce(buyer_yes_at, now()), decision_note = left(p_note, 500) where id = t.id;
+    return horsegpt.sale_finish(t.id);
   end if;
-  return case when p_accept then 'accepted' else 'declined' end;
+  update horsegpt.animal_transfers set status = 'declined', decided_by = v_me, decided_at = now(), decision_note = left(p_note, 500) where id = t.id;
+  return 'declined';
 end $function$;
 
 CREATE OR REPLACE FUNCTION horsegpt.animal_claim_with_code(p_code text)
@@ -393,3 +440,60 @@ begin
   perform horsegpt.sale_finish(t.id);
   return t.animal_id;
 end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt._animal_do_transfer(p_animal uuid, p_to uuid, p_date date, p_ref text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_old uuid; v_date date := coalesce(p_date, current_date);
+  v_share numeric; v_joint boolean; v_mine numeric; v_shared boolean;
+begin
+  select owner_id into v_old from horsegpt.animals where id = p_animal for update;
+  if not found then raise exception 'HG_NOT_FOUND: horse not found' using errcode = '22023'; end if;
+  if v_old = p_to then return; end if;
+  if not exists (select 1 from horsegpt.accounts a where a.user_id = p_to and a.status = 'active') then
+    raise exception 'HG_NOT_MEMBER: the new owner must be an active member' using errcode = '22023';
+  end if;
+  perform set_config('horsegpt.allow_transfer', 'on', true);
+  perform set_config('horsegpt.change_source', 'transfer', true);
+  perform set_config('horsegpt.change_ref', coalesce(p_ref, ''), true);
+  update horsegpt.animals set owner_id = p_to, farm_id = null, photo_path = null, sale_status = 'not_for_sale' where id = p_animal;
+  -- Co-owners who are still on the horse keep their shares. The new owner takes over the old owner's, with their own share if they had one.
+  select t.share_pct, t.joint_no_split into v_share, v_joint from horsegpt.animal_ties t
+   where t.animal_id = p_animal and t.role = 'owner' and t.party_user_id = v_old and t.status = 'active' limit 1;
+  select t.share_pct into v_mine from horsegpt.animal_ties t
+   where t.animal_id = p_animal and t.role = 'co_owner' and t.party_user_id = p_to and t.status = 'active' limit 1;
+  update horsegpt.animal_ties set status = 'ended', end_date = greatest(coalesce(start_date, v_date), v_date)
+   where animal_id = p_animal and status = 'active'
+     and ((role = 'owner' and party_user_id = v_old) or (role = 'co_owner' and party_user_id = p_to));
+  v_shared := exists (select 1 from horsegpt.animal_ties t where t.animal_id = p_animal and t.role = 'co_owner' and t.status = 'active' and t.party_name is null);
+  insert into horsegpt.animal_ties (animal_id, party_user_id, role, permission, status, start_date, source, source_ref, created_by, responded_at, share_pct, joint_no_split)
+  values (p_animal, p_to, 'owner', 'manage', 'active', v_date, 'transfer', p_ref, p_to, now(),
+          case when v_shared then v_share + coalesce(v_mine, 0) end, v_shared and coalesce(v_joint, false));
+  perform set_config('horsegpt.allow_transfer', 'off', true);
+  perform set_config('horsegpt.change_source', '', true);
+  perform set_config('horsegpt.change_ref', '', true);
+end $function$;
+
+-- A waiting share change was written for the owner of that day. When the horse gets another owner, by any route, it is over.
+create function horsegpt.owner_change_over() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update horsegpt.ownership_changes set status = 'cancelled', decided_at = now() where animal_id = new.id and status = 'waiting';
+  return null;
+end $$;
+create trigger animals_owner_change_over after update of owner_id on horsegpt.animals
+  for each row when (old.owner_id is distinct from new.owner_id) execute function horsegpt.owner_change_over();
+-- The same when a business page that is on the list is deleted: its line goes with it, and the rest was agreed with that line there.
+create function horsegpt.owner_change_page_gone() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  update horsegpt.ownership_changes c set status = 'cancelled', decided_at = now()
+   where c.status = 'waiting' and exists (select 1 from horsegpt.change_shares(c.id) s where s.party_profile_id = old.id);
+  return old;
+end $$;
+create trigger profiles_owner_change_page_gone before delete on horsegpt.profiles
+  for each row execute function horsegpt.owner_change_page_gone();
+revoke all on function horsegpt.owner_change_over(), horsegpt.owner_change_page_gone() from public, anon, authenticated;

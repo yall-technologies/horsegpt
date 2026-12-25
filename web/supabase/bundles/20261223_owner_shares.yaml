@@ -5,6 +5,6 @@ branch: claude/fix-owner-shares
 after_live_entry: "20261223088160"
 apply_in_order:
   - file: migrations/20261223088200_horsegpt_owner_shares.sql
-    does: Adds four columns and seven functions, changes seven functions, adds one read rule for owner shares, sales and leases, and puts two switches and two limits in Admin settings. Changes no saved row.
+    does: Adds four columns, eleven functions and two triggers, changes eight functions, adds one read rule for owner shares, sales and leases, and puts two switches and two limits in Admin settings. Changes no saved row.
     undo: undo/UNDO_20261223088200_horsegpt_owner_shares.sql
 undo_in_order: [20261223088200]

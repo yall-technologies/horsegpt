@@ -241,16 +241,18 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
       out.push({ ...base, id: `tie:${t.id}`, kind: "access_request", ...page, from_name: nm(t.created_by), role: tieRoleToRole(t.role), access: "Can view", message: t.request_note });
     }
   }
-  const asked = await saleAnswers(transfers.rows.filter((x) => x.kind === "offer" && x.from_user !== uid && x.to_user !== uid).map((x) => x.id));
+  const asked = await saleAnswers(transfers.rows.filter((x) => x.kind === "offer" || x.buyer_yes_at).map((x) => x.id));
+  // My own yes is given and a co-owner still has to answer. Once nobody is left to ask, it is back with me to finish.
+  const waits = (x: { id: string; buyer_yes_at: string | null }) => x.buyer_yes_at != null && asked.some((s) => s.sale === x.id && !s.said_yes);
   for (const x of transfers.rows) {
     const h = horse(x.animal_id);
     const page = { page_kind: "animal" as const, page_ref: `a-${x.animal_id}`, page_name: h?.name ?? "A horse" };
     if (asked.some((s) => s.sale === x.id && s.signer === uid && !s.said_yes)) {
       out.push({ ...base, id: `tr:${x.id}`, kind: "sale", ...page, from_name: nm(x.from_user), subject_name: nm(x.to_user), role: "owner", access: "Full owner" });
-    } else if (x.kind === "offer" && x.to_user === uid && !x.buyer_yes_at) {
+    } else if (x.kind === "offer" && x.to_user === uid && !waits(x)) {
       out.push({ ...base, id: `tr:${x.id}`, kind: "invite", ...page, from_name: nm(x.from_user), role: "owner", access: "Full owner",
         message: [x.sale_date ? `Sold on ${x.sale_date}` : null, x.note].filter(Boolean).join(" · ") || "They are handing the horse over to you." });
-    } else if (x.kind === "claim" && h?.owner_id === uid) {
+    } else if (x.kind === "claim" && h?.owner_id === uid && !waits(x)) {
       out.push({ ...base, id: `tr:${x.id}`, kind: "access_request", ...page, from_name: nm(x.to_user), role: "owner", access: "Full owner",
         message: x.note ?? "Says this is their horse, with proof." });
     }

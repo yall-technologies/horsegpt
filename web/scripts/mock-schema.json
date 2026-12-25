@@ -17966,6 +17966,34 @@
     ]
    }
   ],
+  "owner_change_over": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "owner_change_page_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "owner_change_waits": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "ownership_change_answer": [
    {
     "args": [

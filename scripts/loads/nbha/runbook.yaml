@@ -1,0 +1,22 @@
+# Runbook: how NBHA's show index is pulled, what a good pull looks like, and what to do when it breaks.
+slug: nbha
+name: NBHA
+url: https://nbha.com
+login: none
+steps:
+  - Read nbha.com/results/ (one request) for each show's name, dates, place, total payout and results link.
+  - NBHA's results themselves are hosted on SaddleBook, which needs a sign-in (see the saddlebook source).
+  - load.py adds new shows to raw.nbha_show_index by show name.
+pull:
+  script: pull_show_index.py
+  args: []
+  resumable: false
+  max_minutes: 5
+records: shows.*
+expected_fields: [name, dates, place, payout]
+normal:
+  min_rows: 1
+markers:
+  sign_in: []
+  blocked: [cf-chl, just a moment]
+fix_login: ""

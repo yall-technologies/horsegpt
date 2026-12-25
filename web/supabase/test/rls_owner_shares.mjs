@@ -120,4 +120,85 @@ await check("Admin sets the days between owner changes and how many owners a hor
   await set("horse_owners_max", 20); expect(await propose(h, JSON.parse(two[1])), "no wait and room for two");
   await set("owner_change_wait_days", 7);
 });
+const status = async (t) => { await asOwner(); return (await one(`select status from horsegpt.animal_transfers where id = $1`, [t])).status; };
+const mainOwner = async (h) => { await asOwner(); return (await one(`select owner_id from horsegpt.animals where id = $1`, [h])).owner_id; };
+const offer = async (h, seller, buyer) => { await as("authenticated", seller); return (await one(`select transfer_id id from horsegpt.animal_transfer_offer($1, $2, current_date)`, [h, buyer])).id; };
+const claim = async (h, who) => { await as("authenticated", who); return (await one(`select horsegpt.animal_claim($1, $2) id`, [h, `${who}/papers.pdf`])).id; };
+async function plainCoOwner(h, seller, who) {
+  await as("authenticated", seller); const tie = (await one(`select horsegpt.tie_add(p_animal => $1, p_role => 'co_owner', p_permission => 'edit', p_party_user => $2) id`, [h, who])).id;
+  await as("authenticated", who); await one(`select horsegpt.tie_respond($1, true)`, [tie]);
+  return tie;
+}
+await check("a claim the owner accepts waits for the co-owner, who can stop it, and nobody stays on by mistake", async () => {
+  for (const yes of [true, false]) {
+    const o = await member(), b = await member(), buyer = await member(); const h = await shared(o, b); const t = await claim(h, buyer);
+    await as("authenticated", b); await mustFail(`select horsegpt.animal_transfer_respond($1, true)`, [t], /HG_NOT_ALLOWED/);
+    expect(await n(`select count(*) n from horsegpt.animal_transfers where id = $1`, [t]) === 0, "a co-owner sees a claim the owner hasn't answered");
+    await as("authenticated", o); expect(await respond(t) === "waiting", "the owner's yes alone moved the horse");
+    expect(await mainOwner(h) === o, "moved too early");
+    await as("authenticated", b); expect(await n(`select count(*) n from horsegpt.animal_transfers where id = $1`, [t]) === 1, "the co-owner can't see what they are asked");
+    expect(await respond(t, yes) === (yes ? "accepted" : "declined"), "the co-owner's answer");
+    expect(await mainOwner(h) === (yes ? buyer : o), "wrong owner");
+    expect((await owners(h)).length === (yes ? 1 : 2), "the co-owner's line");
+  }
+});
+await check("a claim staff approve swaps the main owner only: co-owners keep their shares", async () => {
+  const o = await member(), b = await member(), buyer = await member(), boss = await member(); const h = await shared(o, b);
+  await asOwner(); await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [boss]);
+  const t = await claim(h, buyer);
+  await as("authenticated", boss); await one(`select horsegpt.admin_decide_claim($1::uuid, true)`, [t]);
+  const now = Object.fromEntries((await owners(h)).map((r) => [r.who, r.s]));
+  expect(now[buyer] === 60 && now[b] === 40 && !(o in now), JSON.stringify(now));
+});
+await check("a share change sent before the horse changed hands is over", async () => {
+  const o = await member(), b = await member(), buyer = await member(), boss = await member(); const h = await shared(o, b);
+  await as("authenticated", o); const c = await propose(h, [{ user_id: o, share_pct: 50 }, { user_id: b, share_pct: 50 }]);
+  await asOwner(); await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [boss]);
+  const t = await claim(h, buyer);
+  await as("authenticated", boss); await one(`select horsegpt.admin_decide_claim($1::uuid, true)`, [t]);
+  await as("authenticated", b); await mustFail(`select horsegpt.ownership_change_answer($1, true)`, [c], /HG_NOT_PENDING/);
+  expect((await owners(h)).find((r) => r.who === buyer)?.s === 60, "the new owner's share moved without them");
+});
+await check("a co-owner with no share number can't be removed, dropped or sold past", async () => {
+  const o = await member(), b = await member(), buyer = await member(); const h = await horse(o); const tie = await plainCoOwner(h, o, b);
+  const t = await offer(h, o, buyer);
+  await as("authenticated", o); await mustFail(`select horsegpt.tie_end($1)`, [tie], /HG_NOT_ALLOWED/);
+  await as("authenticated", buyer); expect(await respond(t) === "waiting", "sold past them");
+  await as("authenticated", b); expect(await respond(t, false) === "declined", "their no");
+  await as("authenticated", o); const c = await propose(h, [{ user_id: o, share_pct: 100 }]);
+  expect((await owners(h)).length === 2, "dropped unasked");
+  await as("authenticated", b); expect(await answer(c) === "done", "their yes");
+  expect((await owners(h)).length === 1, "still on");
+});
+await check("someone who became a co-owner after a share change was sent is asked before it goes through", async () => {
+  const o = await member(), b = await member(), late = await member(); const h = await horse(o);
+  await as("authenticated", o); const c = await propose(h, [{ user_id: o, share_pct: 60 }, { user_id: b, share_pct: 40 }]);
+  await plainCoOwner(h, o, late);
+  await as("authenticated", b); expect(await answer(c) === "waiting", "the late co-owner was not asked");
+  await as("authenticated", late); expect(await answer(c) === "done", "their yes finishes it");
+  const now = (await owners(h)).map((r) => r.who); expect(now.length === 2 && !now.includes(late), JSON.stringify(now));
+});
+await check("a sale never gets stuck: it goes through when the last one asked leaves, or the buyer finishes it once Admin turns the rule off", async () => {
+  const o = await member(), b = await member(), buyer = await member(); const h = await shared(o, b); const t = await offer(h, o, buyer);
+  await as("authenticated", buyer); expect(await respond(t) === "waiting", "waits");
+  await asOwner(); const tie = (await one(`select id from horsegpt.animal_ties where animal_id = $1 and role = 'co_owner' and status = 'active'`, [h])).id;
+  await as("authenticated", b); await one(`select horsegpt.tie_end($1)`, [tie]);
+  expect(await status(t) === "accepted" && await mainOwner(h) === buyer, "stuck after the co-owner left");
+  const [o2, b2, buyer2] = [await member(), await member(), await member()]; const h2 = await shared(o2, b2); const t2 = await offer(h2, o2, buyer2);
+  await as("authenticated", buyer2); await respond(t2);
+  await asOwner(); await db.query(`update horsegpt.system_settings set value = 'false'::jsonb where key = 'sale_needs_co_owners'`);
+  await as("authenticated", buyer2); expect((await rows(`select * from horsegpt.sale_answers($1)`, [t2])).length === 0, "nobody left to ask");
+  expect(await respond(t2) === "accepted" && await mainOwner(h2) === buyer2, "stuck after the rule went off");
+});
+await check("when a business page on the list changes hands or is deleted, the waiting change is over and nobody loses a share", async () => {
+  for (const [sql, gone] of [[`update horsegpt.profiles set owner_id = $2 where id = $1`, false], [`delete from horsegpt.profiles where id = $1 and $2::uuid is not null`, true]]) {
+    const o = await member(), b = await member(), x = await member(), other = await member(); const llc = await page(x); const h = await shared(o, b);
+    await as("authenticated", o); const c = await propose(h, [{ user_id: o, share_pct: 50 }, { user_id: b, share_pct: 25 }, { profile_id: llc, share_pct: 25 }]);
+    await asOwner(); await db.query(`select set_config('horsegpt.allow_page_admin', 'on', true)`); await db.query(sql, [llc, other]);
+    await as("authenticated", b);
+    if (gone) await mustFail(`select horsegpt.ownership_change_answer($1, true)`, [c], /HG_NOT_PENDING/); else expect(await answer(c) === "cancelled", "the old list was still good");
+    await asOwner(); expect((await one(`select status from horsegpt.ownership_changes where id = $1`, [c])).status === "cancelled", "still open");
+    const now = Object.fromEntries((await owners(h)).map((r) => [r.who, r.s])); expect(now[o] === 60 && now[b] === 40, JSON.stringify(now));
+  }
+});
 await finish();
