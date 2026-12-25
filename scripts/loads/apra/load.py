@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import sqllit
+import whole
 
 CREATE = """create table if not exists raw.apra_results_files (
   media_id int primary key, posted_at timestamptz, title text, rodeo text, date_from text, date_to text,
@@ -44,8 +45,9 @@ def main(path):
     print(CREATE)
     batches("raw.apra_results_files", "media_id, posted_at, title, rodeo, date_from, date_to, page_text, row_count, "
             "source_url, pulled_at", files)
-    batches("raw.apra_results_rows", "media_id, row_no, event, round, place, competitor, code, mark, money, bonus, "
-            "source_url, pulled_at", rows)
+    cols = ["media_id", "row_no", "event", "round", "place", "competitor", "code", "mark", "money", "bonus",
+            "source_url", "pulled_at"]
+    print(*whole.insert_sql("raw.apra_results_rows", cols, rows, ["media_id"]), sep="\n")
 
 
 if __name__ == "__main__":

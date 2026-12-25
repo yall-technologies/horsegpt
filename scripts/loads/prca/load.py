@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import sqllit
+import whole
 
 CREATE = """create table if not exists raw.prca_rodeos_pull (
   rodeo_id int primary key, rodeo_number text, season_year int, name text, city text, state text, venue text,
@@ -50,8 +51,8 @@ def main(path):
     batches("raw.prca_rodeos_pull", ["rodeo_id", "rodeo_number", "season_year", "name", "city", "state", "venue",
                                      "start_date", "end_date", "payout", "circuit_id", "website", "in_progress",
                                      "run_count", "source_url", "pulled_at"], rodeos, "rodeo_id")
-    batches("raw.prca_runs_pull", ["rodeo_id", "row_no"] + RUN_COLS + ["source_url", "pulled_at"], runs,
-            "rodeo_id, row_no")
+    cols = ["rodeo_id", "row_no", *RUN_COLS, "source_url", "pulled_at"]
+    print(*whole.insert_sql("raw.prca_runs_pull", cols, runs, ["rodeo_id"]), sep="\n")
 
 
 if __name__ == "__main__":

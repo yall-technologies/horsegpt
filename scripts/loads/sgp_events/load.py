@@ -7,11 +7,11 @@ complete are left whole; rows read before their show was over are replaced with 
 import json
 import sys
 from pathlib import Path
-from string import Template
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import settled
 import sqllit
+import whole
 
 CREATE = """create table if not exists raw.sgp_events_pull (
   event_id text primary key, year int, list_date text, event_name text, dates_text text, venue text,
@@ -25,15 +25,7 @@ EVENT_COLS = ["event_id", "year", "list_date", "event_name", "dates_text", "venu
               "source_url", "pulled_at"]
 RUN_COLS = ["place", "draw", "rider_name", "rider_site_id", "member_number", "horse_name", "horse_site_id",
             "registration_number", "owner_name", "time_raw", "result_code", "earnings"]
-RUN_KEY = ["event_id", "class_id", "row_no"]
-RUN_ROW = [*RUN_KEY, "class_name", *RUN_COLS, "source_url", "pulled_at"]
-CASTS = {"row_no": "int", "earnings": "numeric", "pulled_at": "timestamptz"}  # a list of only nulls reads as text
-EVENTS, RUNS = "raw.sgp_events_pull", "raw.sgp_runs_pull"
-ADD_RUNS = Template("""insert into $runs ($cols) select $picks from (values
-$values) v($cols)
-where not exists (select 1 from $runs h where h.event_id = v.event_id and h.class_id = v.class_id
-  and ${complete}h.pulled_at <> $at::timestamptz)
-on conflict ($key) do $clash;""")
+RUN_ROW = ["event_id", "class_id", "row_no", "class_name", *RUN_COLS, "source_url", "pulled_at"]
 BASE = "https://www.sgpevents.net/?page=mainres&evt="
 
 
@@ -42,30 +34,14 @@ def lit(v):
     return sqllit.lit(v)
 
 
-def clash(table, cols, key, over_on):
-    """What to do with a held row: keep it, unless it was read before the show was over. Then finish it."""
-    if not over_on:
-        return "nothing"
-    fresh = ", ".join(f"{c} = excluded.{c}" for c in cols if c not in key)
-    return f"update set {fresh} where {table}.pulled_at < {lit(over_on.isoformat())}"
-
-
 def add_event(event, over_on):
-    """One row for the show."""
+    """One row for the show; a row read before the show was over takes the finished values."""
     values = ", ".join(lit(v) for v in event)
-    print(f"insert into {EVENTS} ({', '.join(EVENT_COLS)}) values\n({values})\n"
-          f"on conflict (event_id) do {clash(EVENTS, EVENT_COLS, ['event_id'], over_on)};")
-
-
-def add_runs(runs, at, over_on):
-    """Every run of a show, except in a class already held complete. The site lists riders without a time in a new
-    order on each visit, so adding only the missing row numbers would double some riders and lose others."""
-    complete = f"h.pulled_at >= {lit(over_on.isoformat())} and " if over_on else ""
-    picks = ", ".join(f"v.{c}::{CASTS[c]}" if c in CASTS else f"v.{c}" for c in RUN_ROW)
-    for i in range(0, len(runs), 1000):
-        values = ",\n".join("(" + ", ".join(lit(v) for v in r) + ")" for r in runs[i:i + 1000])
-        print(ADD_RUNS.substitute(runs=RUNS, cols=", ".join(RUN_ROW), picks=picks, values=values, complete=complete,
-                                  at=lit(at), key=", ".join(RUN_KEY), clash=clash(RUNS, RUN_ROW, RUN_KEY, over_on)))
+    fresh = ", ".join(f"{c} = excluded.{c}" for c in EVENT_COLS[1:])
+    early = f"raw.sgp_events_pull.pulled_at < {lit(over_on.isoformat())}" if over_on else ""
+    clash = f"update set {fresh} where {early}" if early else "nothing"
+    print(f"insert into raw.sgp_events_pull ({', '.join(EVENT_COLS)}) values\n({values})\n"
+          f"on conflict (event_id) do {clash};")
 
 
 def main(path):
@@ -81,7 +57,7 @@ def main(path):
                  e["city_state"], len(rec["classes"]), BASE + e["event_id"], at]
         over_on = settled.over_on(e["list_date"])
         add_event(event, over_on)
-        add_runs(runs, at, over_on)
+        print(*whole.insert_sql("raw.sgp_runs_pull", RUN_ROW, runs, ["event_id", "class_id"], over_on), sep="\n")
 
 
 if __name__ == "__main__":

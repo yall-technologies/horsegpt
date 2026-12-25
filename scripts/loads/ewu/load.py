@@ -10,6 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import sqllit
+import whole
 
 CREATE = """create table if not exists raw.ewu_results_files (
   source_url text primary key, year text, file text, page_text text, row_count int, pulled_at timestamptz not null,
@@ -42,7 +43,8 @@ def main(path):
         rows += [[f["source_url"], n, *(r[k] for k in FIELDS), f["pulled_at"]] for n, r in enumerate(f["rows"], 1)]
     print(CREATE)
     batches("raw.ewu_results_files", "source_url, year, file, page_text, row_count, pulled_at", files)
-    batches("raw.ewu_results_rows", "source_url, row_no, " + ", ".join(FIELDS) + ", pulled_at", rows)
+    cols = ["source_url", "row_no", *FIELDS, "pulled_at"]
+    print(*whole.insert_sql("raw.ewu_results_rows", cols, rows, ["source_url"]), sep="\n")
 
 
 if __name__ == "__main__":
