@@ -35,13 +35,13 @@ def lit(v):
 
 
 def add_event(event, over_on):
-    """One row for the show; a row read before the show was over takes the finished values."""
+    """One row for the show; a row read before the show was over, or with fewer classes, takes the new values."""
     values = ", ".join(lit(v) for v in event)
     fresh = ", ".join(f"{c} = excluded.{c}" for c in EVENT_COLS[1:])
-    early = f"raw.sgp_events_pull.pulled_at < {lit(over_on.isoformat())}" if over_on else ""
-    clash = f"update set {fresh} where {early}" if early else "nothing"
+    early = f"raw.sgp_events_pull.pulled_at < {lit(over_on.isoformat())} or " if over_on else ""
+    fewer = "raw.sgp_events_pull.class_count < excluded.class_count"
     print(f"insert into raw.sgp_events_pull ({', '.join(EVENT_COLS)}) values\n({values})\n"
-          f"on conflict (event_id) do {clash};")
+          f"on conflict (event_id) do update set {fresh} where {early}{fewer};")
 
 
 def main(path):

@@ -6,6 +6,7 @@ import datetime
 import re
 
 SETTLE_DAYS = 2
+LATE_DAYS = 30  # how long a show that is over but still lacks results is looked at again
 DAY = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
 
 
@@ -19,3 +20,16 @@ def is_over(text, today=None):
     """True once the show counts as over, or when the text names no day."""
     over = over_on(text)
     return over is None or over <= (today or datetime.datetime.now(datetime.UTC).date())
+
+
+def wanted(over_on, read_on, today, whole=True):
+    """True for a show to read now: it is over (`over_on` None: no day known) and we don't hold it as it stood then.
+    `read_on` is the day we read it, None when we don't hold it. One that lacked results (`whole` False) is read again
+    until LATE_DAYS after it was over, because some go up late."""
+    if over_on is None:
+        return read_on is None
+    if over_on > today:
+        return False
+    if read_on is None or read_on < over_on:
+        return True
+    return not whole and today <= over_on + datetime.timedelta(days=LATE_DAYS)
