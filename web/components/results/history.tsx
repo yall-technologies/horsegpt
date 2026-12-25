@@ -5,7 +5,8 @@ import {
 } from "@/lib/data/results-read";
 import { allResultsFor } from "@/lib/data/event-pages";
 import { countOf } from "@/lib/data/result-lists";
-import { bestTime } from "@/lib/best-time";
+import { bestResults } from "@/lib/best-results";
+import { bestRules } from "@/lib/data/best-rules";
 import { runCounts } from "@/lib/data/run-counts";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
@@ -16,27 +17,28 @@ import { EntityLinkCard } from "@/components/entities/bits";
 import { horseNameBySource } from "@/lib/data/entities";
 import { ResultsTabs } from "./results-tabs";
 import { MoneyCell } from "./money-cell";
+import { BestFigures, NoBestNote } from "./best-figures";
+import { Figure } from "./figure";
 import { SRC_LABEL, atHref, count, day, eventHref, historyHref, isRepeat, timeOrScore, usd } from "./format";
 
 const SHOW = 100;
 
-type Totals = { results: number; money: number; wins: number; best: ReturnType<typeof bestTime>; bestScore: number | null; repeats: number; years: { year: string; money: number; results: number }[] };
+type Totals = { results: number; money: number; wins: number; repeats: number; years: { year: string; money: number; results: number }[] };
 
 export function totalsOf(lines: ResultLine[]): Totals {
   const years = new Map<string, { money: number; results: number }>();
-  let money = 0, wins = 0, repeats = 0, bestScore: number | null = null;
+  let money = 0, wins = 0, repeats = 0;
   for (const l of lines) {
     if (l.money != null) money += l.money;
     if (isRepeat(l.money, l.source_label)) repeats++;
     if (l.place === "1") wins++;
-    if (l.score != null && (bestScore == null || l.score > bestScore)) bestScore = l.score;
     const y = l.event_date?.slice(0, 4) ?? "Year not listed";
     const t = years.get(y) ?? { money: 0, results: 0 };
     t.results++;
     t.money += l.money ?? 0;
     years.set(y, t);
   }
-  return { results: lines.length, money, wins, best: bestTime(lines), bestScore, repeats, years: [...years].map(([year, t]) => ({ year, ...t })).sort((a, b) => b.year.localeCompare(a.year)) };
+  return { results: lines.length, money, wins, repeats, years: [...years].map(([year, t]) => ({ year, ...t })).sort((a, b) => b.year.localeCompare(a.year)) };
 }
 
 // Standings boards this horse or rider appears on, in the seasons they have results (#86 points and qualification).
@@ -90,13 +92,15 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
   }
   const t = totalsOf(lines);
   const sire = kind === "horse" ? lines.find((l) => l.sire)?.sire ?? null : null;
-  const [boards, payouts, wpra, prca, nightly] = await Promise.all([
+  const [boards, payouts, wpra, prca, nightly, rules] = await Promise.all([
     boardsFor(kind, src, ref, lines),
     kind === "horse" ? incentivePayouts(name) : Promise.resolve(null),
     kind === "rider" && src === "barrel" ? wpraRiderSeasons(ref) : Promise.resolve(null),
     kind === "rider" && src === "prca" ? prcaRiderSeasons(ref) : Promise.resolve(null),
     src === "barrel" ? runCounts(kind, "barrel", [ref]) : Promise.resolve(null),
+    bestRules(),
   ]);
+  const best = bestResults(lines, rules);
   const both = countOf(lines, nightly?.get(ref));
   const prcaSeasons = prca?.ok ? prca.data.filter((s) => s.official != null) : [];
   const seasons = wpra?.ok ? wpra.data.filter((s) => s.money != null) : [];
@@ -117,9 +121,10 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
           <Figure label="Class results" value={count(both.class_results)} />
           <Figure label="Money counted" value={usd(t.money)} />
           <Figure label="Wins" value={count(t.wins)} />
-          <Figure label={t.best ? "Best time" : "Best score"} note={t.best?.sport ?? undefined} value={t.best ? `${t.best.time.toFixed(3)} s` : t.bestScore != null ? String(t.bestScore) : "—"} />
+          <BestFigures bests={best.bests} />
         </div>
         <p className="text-[15px] text-muted">Money only counts results we hold; it&apos;s never called lifetime earnings.{t.repeats ? ` ${t.repeats} ${t.repeats === 1 ? "run is" : "runs are"} listed by two WPRA sources and counted once.` : ""}{both.class_results > both.runs ? " One run can count in several classes, so there are more class results than runs. Money adds up every class." : ""}</p>
+        <NoBestNote sports={best.noRule} />
       </section>
 
       {sire && (
@@ -206,16 +211,6 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
         {lines.length > SHOW && !showAll && <p><Link href={`${base}?all=1`} className="inline-flex min-h-12 items-center font-semibold underline">Show all {count(lines.length)} results</Link></p>}
       </section>
     </div>
-  );
-}
-
-function Figure({ label, value, note }: { label: string; value: string; note?: string }) {
-  return (
-    <Card className="grid content-start gap-1.5">
-      <p className="text-[14.5px] font-semibold text-muted">{label}</p>
-      <p className="text-[26px] font-bold leading-none tracking-[-0.02em] num">{value}</p>
-      {note && <p className="text-[14px] text-muted">{note}</p>}
-    </Card>
   );
 }
 

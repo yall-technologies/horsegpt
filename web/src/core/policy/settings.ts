@@ -174,4 +174,7 @@ export const SETTINGS = {
   support_replies_per_day: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 1000 },
   upload_rereads_per_day: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 1000 },
   upload_links_per_day: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 1000 },
+  best_fastest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
+  best_highest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
+  best_lowest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
 } as const satisfies Record<string, PolicySpec>;

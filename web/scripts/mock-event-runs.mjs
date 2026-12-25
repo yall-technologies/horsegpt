@@ -40,8 +40,9 @@ export const classRules = ({ p_src, p_ref }) => (p_src === "barrel" && p_ref ===
   missing: [{ kind: "entry_fee", label: "Entry fee", ask: "What does it cost to enter?" }, { kind: "payout", label: "Payout", ask: "What percent pays back, and how many places?" }],
 }] : []);
 
-/** One rider who ropes and runs barrels, and was scratched once: each line as horsegpt_results_for gives it. */
-const riderLine = (discipline, place, time_sec) => ({ event_date: "2024-06-01", event_name: TWO_SPORTS.name, event_src: "barrel", event_ref: TWO_SPORTS.ref, city: null, state: null,
-  class_name: `Sample ${discipline}`, discipline, go_round: null, place, time_sec, score: null, money: null, horse: null, horse_ref: null, rider: "Sample Rider 1", rider_ref: "two-sports-rider",
+/** One rider in several sports, scratched once: each line as horsegpt_results_for gives it. */
+const riderLine = (discipline, place, time_sec, score = null) => ({ event_date: "2024-06-01", event_name: TWO_SPORTS.name, event_src: "barrel", event_ref: TWO_SPORTS.ref, city: null, state: null,
+  class_name: `Sample ${discipline}`, discipline, go_round: null, place, time_sec, score, money: null, horse: null, horse_ref: null, rider: "Sample Rider 1", rider_ref: "two-sports-rider",
   sire: null, source_label: "Barrel results", source_url: null });
-export const TWO_SPORTS_RIDER = [riderLine("Breakaway", "1", 2.42), riderLine("Barrel racing", "2", 15.2), riderLine("Barrel racing", "Out", 14.1)];
+export const TWO_SPORTS_RIDER = [riderLine("Breakaway", "1", 2.42), riderLine("Barrel racing", "2", 15.2), riderLine("Barrel racing", "Out", 14.1), riderLine("Bull riding", "1", null, 81.5),
+  riderLine("Bull riding", null, null, 243), riderLine("Eventing", "3", null, 29.4), riderLine("Eventing", "9", null, 51.6), riderLine("Ranch sorting", "1", 41.2)];
