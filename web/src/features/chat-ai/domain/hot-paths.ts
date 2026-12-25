@@ -8,7 +8,10 @@ const CENTS = 100;
 const MIN_SHOW_IDS = 2;
 const FRAC_DIGITS = 2;
 const UUID_RE = /[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}/i;
-const MONEY_RE = /\$?\s*(\d+)(?:\.(\d{1,2}))?/;
+// A number stuck to a letter ("4D", "2nd") is no amount of money.
+const MONEY_RE = /(?<![\w.,])\$?\s*(\d{1,3}(?:,\d{3})+|\d+)(?:\.(\d{1,2}))?(?!\w|[.,]\d)/;
+// "How is the purse split?" asks something. Only an order may open the money screen ("Can you split..." is an order).
+const ASKS_RE = /^[\s¿]*(who|what|when|where|which|why|how|is|are|does|did|qué|que|cómo|como|cuál|cuáles|cuánto|cuándo|dónde|quién)(?=[\s']|$)/i;
 const CTRL_RE = /[\r\n\t]/;
 
 export function isSafeRelativeHref(href: string): boolean {
@@ -64,7 +67,7 @@ function firstUuid(text: string): string | undefined {
 export function amountCents(utterance: string): number | null {
   const match = utterance.replace(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi, " ").match(MONEY_RE);
   if (!match) return null;
-  const dollars = Number(match[1]);
+  const dollars = Number(match[1]?.replaceAll(",", ""));
   const frac = (match[2] ?? "").padEnd(FRAC_DIGITS, "0");
   const cents = dollars * CENTS + Number(frac || "0");
   return cents > 0 ? cents : null;
@@ -87,7 +90,7 @@ export function matchHotPath(
     hit = { key: "log_care_or_feed", input: { horse_id: id, note: utterance } };
   } else if (text.includes("remind")) {
     hit = { key: "add_reminder", input: { title: utterance } };
-  } else if ((text.includes("expense") || text.includes("split")) && cents) {
+  } else if ((text.includes("expense") || text.includes("split")) && cents && !ASKS_RE.test(utterance)) {
     hit = { key: "add_expense_or_split", input: { amount_cents: cents, label: utterance } };
   } else if (ids.length >= MIN_SHOW_IDS && (text.includes("enter") || text.includes("show"))) {
     hit = { key: "draft_show_entry", input: { event_id: ids[0], horse_id: ids[1] } };

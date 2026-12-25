@@ -32,6 +32,6 @@ export { horsePath } from "./services/horse-path";
 export { appRecordsFor } from "./services/app-records-for";
 export { askedAbout } from "./services/asked-about";
 export { memberRecordsFor } from "./services/member-records-for";
-export { findAppPages } from "./services/find-app-pages";
+export { findAppPages, findPagesWhere } from "./services/find-app-pages";
 export { horseFacts } from "./services/horse-facts";
 export { horsesOfPage } from "./services/horses-of-page";

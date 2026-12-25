@@ -13,7 +13,7 @@ export type AppHorse = {
   foal_year: number | null; sire: string | null; dam: string | null; registry_ref: string | null; farm_id: string | null;
 };
 
-export type AppPage = { id: string; slug: string; kind: string; name: string; city: string | null; state: string | null; about: string | null };
+export type AppPage = { id: string; slug: string; kind: string; name: string; city: string | null; state: string | null; about: string | null; disciplines?: string[] | null };
 
 
 export const COLS = "id,name,barn_name,breed,sex,color,foal_year,sire,dam,registry_ref,farm_id";
