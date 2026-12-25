@@ -3380,6 +3380,17 @@
    "status",
    "created_at"
   ],
+  "link_claims": [
+   "id",
+   "thing_uuid",
+   "claimant",
+   "invited_by",
+   "status",
+   "decided_by",
+   "decided_at",
+   "decision_note",
+   "created_at"
+  ],
   "listing_alerts": [
    "id",
    "owner_id",
@@ -6691,6 +6702,21 @@
     "type": "void"
    }
   ],
+  "admin_decide_link_claim": [
+   {
+    "args": [
+     "p_claim",
+     "p_approve",
+     "p_note"
+    ],
+    "required": [
+     "p_claim",
+     "p_approve"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_decide_producer": [
    {
     "args": [
@@ -6919,6 +6945,27 @@
     "columns": [
      "session_id",
      "expires_at"
+    ]
+   }
+  ],
+  "admin_link_claims": [
+   {
+    "args": [
+     "p_status"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "page_name",
+     "page_type",
+     "claimant_name",
+     "member_no",
+     "invited_by_name",
+     "status",
+     "decision_note",
+     "created_at"
     ]
    }
   ],
@@ -10372,6 +10419,18 @@
     "type": "boolean"
    }
   ],
+  "claim_link_page_name": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "claim_match_after_otp": [
    {
     "args": [
@@ -10405,6 +10464,18 @@
      "claim_id",
      "website_code"
     ]
+   }
+  ],
+  "claimable_page": [
+   {
+    "args": [
+     "p_thing"
+    ],
+    "required": [
+     "p_thing"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "class_finalize": [
@@ -14062,6 +14133,18 @@
     "type": "boolean"
    }
   ],
+  "is_self_or_admin": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "is_suppressed": [
    {
     "args": [
@@ -16077,6 +16160,42 @@
     "type": "boolean"
    }
   ],
+  "link_claim_ask": [
+   {
+    "args": [
+     "p_member",
+     "p_thing",
+     "p_inviter"
+    ],
+    "required": [
+     "p_member",
+     "p_thing",
+     "p_inviter"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "link_claim_give": [
+   {
+    "args": [
+     "p_member",
+     "p_thing",
+     "p_inviter",
+     "p_intent",
+     "p_campaign"
+    ],
+    "required": [
+     "p_member",
+     "p_thing",
+     "p_inviter",
+     "p_intent",
+     "p_campaign"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "link_target_ok": [
    {
     "args": [
@@ -17806,6 +17925,26 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "page_link": [
+   {
+    "args": [
+     "p_token",
+     "p_entity"
+    ],
+    "required": [
+     "p_token",
+     "p_entity"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "inviter",
+     "intent",
+     "campaign",
+     "by_staff"
+    ]
    }
   ],
   "page_search": [
