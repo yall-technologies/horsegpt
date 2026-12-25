@@ -129,9 +129,6 @@ function generateTraceId(): string {
   return `trc_${ts}_${rand}`;
 }
 
-/** True when the words describe a horse in trouble right now (colic, down, bleeding, choking). */
-export const isHorseEmergency = (query: string): boolean => VET_EMERGENCY_RE.test(query);
-
 /** Evaluates off-policy veterinary, legal, and financial advice boundaries (SAAS-157). */
 export function evaluateAdviceBoundary(query: string): AdviceBoundaryResult {
   if (VET_PRESCRIPTIVE_RE.test(query) || VET_EMERGENCY_RE.test(query)) {
