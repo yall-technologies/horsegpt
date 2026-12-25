@@ -7,6 +7,7 @@ import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { seedTestMember, SEED_MEMBER } from "../../fixtures/seed";
 import { SEED_PARENT } from "../../fixtures/seed-parent";
 import { blankParts } from "../../fixtures/screens/blank-words";
+import { showWholePage } from "../../fixtures/screens/whole-page";
 import { belongs, loadSamples, lookerOf, type Who } from "../../fixtures/screens/samples";
 import { sql } from "../helpers";
 
@@ -70,7 +71,8 @@ for (const screen of SCREENS) {
     if (!screen.startsWith("/sign-in")) expect(landed, `${screen} asks for a sign-in`).not.toMatch(/^\/sign-in/);
     await expect(page.getByRole("heading", { name: NOT_THERE }), `${address} shows the screen itself`).toHaveCount(screen === LOST ? 1 : 0);
 
-    const found = [...await blankParts(page), ...failed];
+    const cut = await showWholePage(page);
+    const found = [...await blankParts(page), ...failed, ...(cut ? [cut] : [])];
     if (screen !== LOST && !belongs(screen, landed)) found.push(`opens another screen: ${landed}`);
     const name = `${SCREENS.indexOf(screen)}`;
     mkdirSync(OUT, { recursive: true });

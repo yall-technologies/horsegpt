@@ -45,11 +45,18 @@ class Touched(Screens):
         self.commit(SUMS, 'db.rpc("my_wallet")')
         for text in ("create or replace function horsegpt.my_wallet() returns int;",
                      "create policy p on horsegpt.my_wallet for select using (false);",
-                     "alter table horsegpt.my_wallet add column b int;"):
+                     "alter table horsegpt.my_wallet add column b int;", 'drop table "horsegpt"."my_wallet";',
+                     "alter table only horsegpt.my_wallet add column b int;", "drop function\n  horsegpt.my_wallet();",
+                     "set search_path = horsegpt;\ncreate function my_wallet() returns int;",
+                     "revoke all on function horsegpt.my_wallet() from anon;",
+                     "revoke select on horsegpt.my_wallet from anon;", "delete from horsegpt.my_wallet;",
+                     "insert into horsegpt.my_wallet values (1);", "update horsegpt.my_wallet set a = 1;"):
             with self.subTest(text):
                 self.commit(CHANGE, text)
                 self.assertEqual(self.touched(CHANGE), ["/wallet"])
         self.commit(CHANGE, "create function horsegpt.other() returns int;")
+        self.assertEqual(self.touched(CHANGE), [])
+        self.commit(CHANGE, "create function horsegpt.o() returns int as $$ delete from horsegpt.my_wallet; $$;")
         self.assertEqual(self.touched(CHANGE), [])
 
     def test_a_picture_file_the_front_door_and_a_moved_screen(self) -> None:
@@ -97,9 +104,12 @@ class Touched(Screens):
             cs.door_names.cache_clear()
             self.assertEqual(list(cs.screens({"web/src/other.tsx"}, "main")), ["/wallet"])
 
-    def test_plain_code_that_many_screens_share_need_one_picture(self) -> None:
+    def test_a_part_or_code_that_many_screens_share_needs_one_picture(self) -> None:
+        self.commit("web/src/head.tsx", "<h1>Title</h1>")
         for i in range(cs.SHARED + 1):
-            self.commit(f"web/app/s{i:02}/page.tsx", 'import { note } from "../../src/sums";')
+            self.commit(f"web/app/s{i:02}/page.tsx",
+                        'import { note } from "../../src/sums";\nimport { Head } from "../../src/head";')
+        self.assertEqual(self.touched("web/src/head.tsx"), ["/s00"])
         self.commit(SUMS, 'export const note = "Nothing to pay today";')
         self.assertEqual(self.touched(SUMS), ["/s00"])
 

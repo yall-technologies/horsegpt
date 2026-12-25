@@ -44,6 +44,8 @@ class Urgent(Screens):
     def test_a_database_run_changes_the_database(self) -> None:
         run = record({**GOOD, "kind": "database"})
         self.assertIn("not a database run", self.told(run)[0])
+        self.commit("web/supabase/migrations/1_a.sql", "-- only a note")
+        self.assertIn("not a database run", self.told(run)[0])
         self.commit("web/supabase/migrations/1_a.sql", "select 1;")
         self.assertEqual(self.told(run), [])
 

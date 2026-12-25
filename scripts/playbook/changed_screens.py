@@ -2,11 +2,12 @@
 """Which screens does this branch change? Worked out from the code, so nobody has to say it, or can leave one out.
 A screen is changed when anything it uses changed: a page, component, style, picture, plain code, a list of words, or a
 database function or table its code asks for by name. Comments don't count. Some things count once, for the shortest
-address they touch: plain code that more than SHARED screens use, a frame many screens share (a layout, the front door
-proxy.ts), and a frame that was taken away. A changed address in the moved-screens list counts for the screen it opens.
-The crash and loading screens only show up in a crash or for a moment, so the screen under them is pictured instead.
-Not seen from here: a setting changed on the admin panel, and a screen that was taken away. Used by
-saas_screens.py (the gate) and by the phone and laptop jobs, which take a picture of each one.
+address they touch: a part, style or code that more than SHARED screens use, a frame many screens share (a layout, the
+front door proxy.ts), and a frame that was taken away. A changed address in the moved-screens list counts for the
+screen it opens. The crash and loading screens only show up in a crash or for a moment, so the screen under them is
+pictured instead. Not seen from here: a setting changed on the admin panel, a screen that was taken away, and a
+database function that only another database function asks for. Used by saas_screens.py (the gate) and by the phone and
+laptop jobs, which take a picture of each one.
 Usage: python3 scripts/playbook/changed_screens.py [--base origin/main]   prints a JSON list of addresses"""
 
 import argparse
@@ -25,9 +26,11 @@ DRAWN = (".tsx", ".css")
 NOT_A_SCREEN = re.compile(r"/(?:api|opengraph-image|icon)(?:/|$)")
 PLAIN = (".ts", ".mjs", ".js", ".cjs", ".json")
 MIGRATIONS = "web/supabase/migrations/"
-IN_DATABASE = re.compile(
-    r"\b(?:function|(?:create|alter)\s+table|view|(?:policy|trigger)\s[^;]*?\son)\s+(?:if\s+(?:not\s+)?exists\s+)?"
-    r"horsegpt\.(\w+)", re.I)
+MADE = re.compile(  # a database part made, changed, taken away, or opened or closed to somebody
+    r"\b(?:function|table|view|(?:policy|trigger)\s[^;]*?\son|(?:grant|revoke)\s[^;]*?\son)\s+"
+    r"(?:(?:function|table)\s+)?(?:if\s+(?:not\s+)?exists\s+)?(?:only\s+)?(?:horsegpt\.)?(\w+)(?![\w.])", re.I)
+ROWS = re.compile(r"\b(?:insert\s+into|update|delete\s+from)\s+(?:only\s+)?horsegpt\.(\w+)", re.I)
+BODY = re.compile(r"\bas\s+(\$\w*\$).*?\1", re.I | re.S)  # what a function does later, not what this file does
 FRAMES = ("layout", "template", "loading", "error", "global-error")
 NOT_FOUND = "/not-found"
 SHARED = 10  # screens
@@ -89,23 +92,29 @@ def lines(base: str, file: str) -> str:
     return COMMENT.sub("", git("diff", "--no-renames", "--unified=0", f"{base}...HEAD", "--", file).stdout)
 
 
+def in_database(sql: str) -> set[str]:
+    """The functions and tables a migration changes, or changes rows of."""
+    text = re.sub(r"^[+-]", "", sql, flags=re.M).replace('"', "")
+    return {*MADE.findall(text), *ROWS.findall(BODY.sub("", text))}
+
+
 def asked_for(changed: set[str], base: str) -> set[str]:
     """The code that asks the database for a function or table this branch changes."""
-    held = {n for f in changed if f.startswith(MIGRATIONS) for n in IN_DATABASE.findall(lines(base, f))}
+    held = {n for f in changed if f.startswith(MIGRATIONS) for n in in_database(lines(base, f))}
     if not held:
         return set()
     names_it = re.compile(rf"""["'`](?:{'|'.join(sorted(held))})["'`]""")
     return {rel(p) for p in app_code() if p.name != "manifest.ts" and names_it.search(read(p))}
 
 
-def draws(changed: set[str], base: str) -> tuple[set[str], set[str]]:
-    """The changed files that can change what a screen shows, and which of them are plain code."""
+def draws(changed: set[str], base: str) -> set[str]:
+    """The changed files that can change what a screen shows."""
     ours = {f for f in changed if f.startswith("web/") and not f.startswith("web/tests/")}
     out = {f for f in ours if f.endswith(DRAWN) or "/app/" in f and Path(f).stem == "page"}
     plain = {f for f in ours - out if f.endswith(PLAIN) and CODE_LINE.search(lines(base, f))}
     plain |= asked_for(changed, base) - out
     pictures = [f.removeprefix("web/public") for f in ours if f.startswith("web/public/")]
-    return out | {rel(p) for p in app_code() if pictures and any(x in read(p) for x in pictures)} | plain, plain
+    return out | {rel(p) for p in app_code() if pictures and any(x in read(p) for x in pictures)} | plain
 
 
 def app_files() -> tuple[list[Path], list[Path]]:
@@ -129,13 +138,13 @@ def shortest(pages: list[Path], folder: Path) -> list[str]:
 
 def screens(changed: set[str], base: str) -> dict[str, list[str]]:
     """Each changed screen's address, and the changed files that touch it."""
-    drawn, plain = draws(changed, base)
+    drawn = draws(changed, base)
     out: dict[str, set[str]] = defaultdict(set)
     if not drawn | ({FRONT_DOOR, MOVED} & changed):
         return {}
     code, pages = app_files()
     touched = {page: {rel(f) for f in reach(page)} & drawn for page in pages}
-    for f in plain:  # code that many screens share counts like a frame: the shortest address, once
+    for f in drawn:  # what many screens share counts like a frame: the shortest address, once
         if len(users := [p for p in pages if f in touched[p]]) > SHARED:
             for page in users:
                 touched[page].discard(f)

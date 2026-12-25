@@ -9,6 +9,7 @@ message are a yes to this, can't be told from here: the inspector reads both."""
 
 import re
 
+from changed_screens import CODE_LINE, lines
 from common import APPROVAL_ID
 from proof_check import git
 from saas_signoff import evidence
@@ -18,14 +19,14 @@ FEWEST_WORDS = 5
 WORD = re.compile(r"[A-Za-z]{3,}")
 
 
-def asked_well(record: dict, changed: set[str]) -> str | None:
+def asked_well(record: dict, changed: set[str], base: str) -> str | None:
     """What is wrong with this record's own request, if anything."""
     asked = record.get("urgent")
     said = asked if isinstance(asked, dict) else {}
     kind, yes = said.get("kind"), str(said.get("approval") or "")
     if kind not in KINDS:
         return f"urgent: kind must be {' or '.join(KINDS)}"
-    if KINDS[kind] and not any(f.startswith(KINDS[kind]) for f in changed):
+    if KINDS[kind] and not any(f.startswith(KINDS[kind]) and CODE_LINE.search(lines(base, f)) for f in changed):
         return f"urgent: this changes nothing in {KINDS[kind]}, so it is not a {kind} run"
     if len({w.lower() for w in WORD.findall(str(said.get("why") or ""))}) < FEWEST_WORDS:
         return "urgent: why must say in real words what can't wait"
@@ -47,7 +48,7 @@ def went_ahead(urgents: dict[str, dict], owed: list[str], base: str) -> str | No
 
 
 def urgent_problem(record: dict, changed: set[str], urgents: dict[str, dict], owed: list[str], base: str) -> str | None:
-    if why := asked_well(record, changed):
+    if why := asked_well(record, changed, base):
         return why
     if first := went_ahead(urgents, owed, base):
         return f"urgent: {first} already went ahead of a look that is still owed; look at the live site first"

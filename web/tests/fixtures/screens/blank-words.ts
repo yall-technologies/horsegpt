@@ -9,8 +9,8 @@ const BLANK = [
   "sample data", "couldn.t load", "didn.t load", "something went wrong", "try again later",
 ].join("|");
 // A line that starts this way says a list is empty ("No feed plan.", "Nobody follows this page."), unless it is a choice
-// on a button or a promise that nothing happened ("Nothing was saved").
-const NONE = "^(?:no|none|nobody|no one|nothing)\\b(?!,| (?:thanks|problem|preference|reminder|fee needed|card needed)| (?:is|was) (?:lost|saved|charged|sent|changed|ever))";
+// on a button, a promise that nothing happened ("Nothing was saved") or the sign-in question "No account yet?".
+const NONE = "^(?:no|none|nobody|no one|nothing)\\b(?!,| (?:thanks|problem|preference|reminder|fee needed|card needed|(?:account|invite) yet\\?)| (?:is|was) (?:lost|saved|charged|sent|changed|ever))";
 const LOADING = "^(?:loading|checking|getting|fetching|reading|working|looking)\\b.{0,60}(?:\u2026|\\.\\.\\.)$";
 const GREY_SHAPE = ".animate-pulse.bg-soft, [aria-busy='true']";
 const LONGEST_LINE = 160;
