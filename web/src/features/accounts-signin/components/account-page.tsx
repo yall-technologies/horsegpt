@@ -30,7 +30,6 @@ export async function AccountPage({ searchParams }: { searchParams: Promise<{ we
   // null = the setting isn't in the database yet (migration 20261217080000 not applied): shown as "opens soon".
   const { data: tr, error: trErr } = await sb.from("accounts").select("ai_training_opt_out").eq("user_id", me.userId).single();
   const optedOut = trErr ? null : Boolean((tr as { ai_training_opt_out?: boolean } | null)?.ai_training_opt_out);
-  const { data: claimToken } = await sb.rpc("graph_claim_invite", { p_entity: me.userId });
   const share = `/members/${me.handle}`;
   const isWelcome = welcome === "1" || !me.setupDone;
 
@@ -40,7 +39,7 @@ export async function AccountPage({ searchParams }: { searchParams: Promise<{ we
       {isWelcome && <p className="notice">Set up your profile so other members know who you are. You can change it any time.</p>}
       <AccountForm welcome={isWelcome} acc={{ userId: me.userId, first_name: acc?.first_name ?? me.firstName, last_name: acc?.last_name ?? me.lastName,
         city: acc?.city ?? null, residence_state: acc?.residence_state ?? null, roles: acc?.roles ?? [], photoUrl }} />
-      <EntityShell entityType="person" entityUuid={me.userId} title={me.firstName} role="Owner" claimed claimToken={typeof claimToken === "string" ? claimToken : null} />
+      <EntityShell entityType="person" entityUuid={me.userId} title={me.firstName} role="Owner" claimed />
 
       <section id="look" className="panel grid scroll-mt-4 gap-3 p-4" aria-labelledby="look-h">
         <h2 id="look-h">{t("prefs.title")}</h2>

@@ -11,3 +11,17 @@ export async function readAll<T>(read: (limit: number, offset: number) => Promis
   }
   return { ok: false, error: "There are more results here than one page can add up.", offline: false };
 }
+
+/** Reads a list whose every line says how many there are in all: the first chunk, then the rest side by side. Ends in an error when fewer came back than it counts. */
+export async function readCounted<T extends { total: number }>(read: (limit: number, offset: number) => Promise<Chunk<T>>, chunk: number): Promise<Chunk<T>> {
+  const first = await read(chunk, 0);
+  if (!first.ok) return first;
+  const total = first.data[0]?.total ?? 0;
+  const rest = await Promise.all(Array.from({ length: Math.max(0, Math.ceil(total / chunk) - 1) }, (_, i) => read(chunk, (i + 1) * chunk)));
+  const out = [...first.data];
+  for (const r of rest) {
+    if (!r.ok) return r;
+    out.push(...r.data);
+  }
+  return out.length === total ? { ok: true, data: out } : { ok: false, error: "Some results didn't load. Try again in a minute.", offline: false };
+}
