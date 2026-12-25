@@ -5,6 +5,7 @@ import { generateText, isStepCount, jsonSchema, simulateReadableStream, streamTe
 import * as mocks from "ai/test";
 import { answeredBeside, besideOnly, fullest } from "../../src/core/ai/kept-answer.ts";
 import { plainTags } from "../../src/features/chat-ai/domain/plain-tags.ts";
+import { splitFollowUps } from "../../src/features/chat-ai/domain/answer-format.ts";
 import { nothingYet, writtenParts } from "../../src/core/ai/written-parts.ts";
 
 const Mock = mocks.MockLanguageModelV4 ?? mocks.MockLanguageModelV3;
@@ -76,6 +77,8 @@ test("the answer without a stream keeps the same text", async () => {
 test("a model's private tags are gone, and what was not checked is said once", () => {
   assert.equal(plainTags("The search came back empty [tool]. See [help](/help) and [1]."), "The search came back empty. See [help](/help) and [1].");
   assert.equal(plainTags("Yes.\n\n<follow-ups>> A? | B?"), "Yes.\n\n<<follow-ups>> A? | B?");
+  assert.equal(plainTags("Yes.\n\n<<open_feature>> reports_and_blocks"), "Yes.\n\n");
+  assert.deepEqual(splitFollowUps("Yes.\n\n<<follow-ups>> Is it so? | Why?\n\nAnd more."), { body: "Yes.\n\nAnd more.", followUps: ["Is it so?", "Why?"] });
   assert.equal(plainTags("Yes.\n\n<<follow-ups>> A?"), "Yes.\n\n<<follow-ups>> A?");
   assert.equal(plainTags("100 to 101 [general knowledge, not checked]. Gums are wet [general knowledge, not checked].\n\n<<follow-ups>> A?"),
     "100 to 101. Gums are wet.\n\nAnything here without a source number is general knowledge, not checked.\n\n<<follow-ups>> A?");

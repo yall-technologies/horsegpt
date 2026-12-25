@@ -47,7 +47,9 @@ def model_request(body: dict) -> dict:
     kept = {name: value for name, value in body.items() if name in ALLOWED}
     asked = body.get("max_tokens") or body.get("max_completion_tokens") or settings.MAX_ANSWER_TOKENS
     kept["messages"] = two_parts(body.get("messages"))
-    if not body.get("stream"):  # a background job, such as pulling facts out of pages: no hidden thinking first
+    if not (
+        body.get("stream") and settings.THINK_FIRST
+    ):  # or a background job, such as pulling facts out of pages: no hidden thinking first
         kept["chat_template_kwargs"] = {"enable_thinking": False}
     return {**kept, "model": "default_model", "max_tokens": min(int(asked), settings.MAX_ANSWER_TOKENS)}
 

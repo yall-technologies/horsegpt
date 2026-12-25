@@ -11,6 +11,7 @@ def number(name: str, default: int) -> int:
 PORT = number("MAC_AI_PORT", 8020)
 MODEL_NAME = os.environ.get("MAC_AI_MODEL_NAME", "ornith-1.5-122b")  # the only model name the door knows
 MODEL_URL = os.environ.get("MAC_AI_MODEL_URL", "http://127.0.0.1:8023")  # the model program, this Mac only
+THINK_FIRST = number("MAC_AI_THINK_FIRST", 1)  # 0: the model answers without hidden thinking, which is faster
 SEARCH_URL = os.environ.get("MAC_AI_SEARCH_URL", "http://127.0.0.1:8022")  # SearXNG, this Mac only
 KEY_FILE = Path(os.environ.get("MAC_AI_KEY_FILE", Path.home() / ".horsegpt-mac-ai" / "key"))
 AT_ONCE = number("MAC_AI_AT_ONCE", 6)  # answers being written at the same time; more are told to try elsewhere
