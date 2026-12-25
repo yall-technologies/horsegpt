@@ -73,7 +73,7 @@ export async function addStop(s: NewStop): Promise<Saved> {
     price_note: s.priceNote, notes: s.notes,
     ...(s.stopType !== "overnight" || s.mapUrl ? { stop_type: s.stopType, map_url: s.mapUrl } : {}),
   }).select("id").single();
-  if (error && /HG_LIMIT/.test(error.message ?? "")) return { ok: false, error: "You've added 20 stops today, the daily limit. You can add more tomorrow." };
+  if (error && /HG_LIMIT/.test(error.message ?? "")) return { ok: false, error: "You've added all the stops you can today. You can add more tomorrow." };
   if (error || !data) return savedError(error, "addStop");
   return { ok: true, id: (data as { id: string }).id };
 }

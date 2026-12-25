@@ -155,7 +155,7 @@ const ERRORS: [RegExp, string][] = [
   [/HG_NOT_IN_FIELD/, "Pick a horse and rider entered in this event."],
   [/HG_LOCKED/, "The official score is posted, so your score is locked."],
   [/HG_BAD_SCORE/, "Enter a score from 0 to 1000."],
-  [/HG_REPORT_LIMIT/, "You've sent 10 reports today. You can send more tomorrow."],
+  [/HG_REPORT_LIMIT/, "You've sent all the reports you can today. You can send more tomorrow."],
   [/HG_OWN_ITEM/, "You can't report yourself."],
   [/HG_NOT_ALLOWED/, "You don't have permission to do that."],
   [/HG_NOT_FOUND/, "That isn't here any more. Reload the page."],

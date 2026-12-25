@@ -1,0 +1,9 @@
+{
+  "/market/[id]": {
+    "make": [
+      "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode) select :member, 'tack', 'active', 'Sample barrel saddle', 'Used one season.', 90000, 'fixed' where not exists (select 1 from horsegpt.listings where seller_id = :member)"
+    ],
+    "address": "select '/market/' || id from horsegpt.listings where seller_id = :member order by created_at limit 1"
+  },
+  "/market/[id]/edit": {"under": "/market/[id]"}
+}
