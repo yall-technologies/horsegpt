@@ -24,7 +24,7 @@ screens:
   missing:
     /admin: ["What needs you today, from the live data. Nothing here is estimated.", "No runs yet", "No calls recorded"]
     /admin/settings: ["A parent pays for a child's plan (pick, not yet approved).", "the screen goes on below this picture"]
-    /audit: []
+    /audit: ["No proof was sent. Claims without proof go to whoever added the record as a question.", "the screen goes on below this picture"]
     /calendar: []
     /chat: []
     /join/[code]: []
@@ -37,7 +37,7 @@ screens:
     /studio/roadmap: ["No roadmap change requests yet.", "the screen goes on below this picture"]
     /studio/rules: ["No markdown files \u00b7 block", "No claims waiting.", "No failed webhooks.", "the screen goes on below this picture"]
     /studio/settings: ["A parent pays for a child's plan (pick, not yet approved).", "the screen goes on below this picture"]
-    /studio/starter: []
+    /studio/starter: ["the screen goes on below this picture"]
     /studio/switches: ["A parent pays for a child's plan (pick, not yet approved).", "the screen goes on below this picture"]
     /today: ["Nothing for you today. Add a reminder for yourself and it shows here.", "Nothing due today."]
     /uploads: []
@@ -49,7 +49,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012684"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012970"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012684"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51843955471/job/160280947959"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012970"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012684"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/mini-app/claude-best-by-sport-looks.txt"}
@@ -144,7 +144,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/mini-app/claude-best-by-sport-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/mini-app/claude-best-by-sport-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/mini-app/claude-best-by-sport-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51843955471/job/160280947959"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/mini-app/claude-best-by-sport-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/mini-app/claude-best-by-sport-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012684"}
@@ -273,5 +273,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-best-by-sport-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-best-by-sport-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012684", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012970", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160271154377", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160271154342", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532755/job/160270012406", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532776/job/160270012689", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532886/job/160270012761"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012684", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012970", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160271154377", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160271154342", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532755/job/160270012406", "https://github.com/yall-technologies/horsegpt/actions/runs/51843955471/job/160280947959", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532776/job/160270012689", "https://github.com/yall-technologies/horsegpt/actions/runs/51840532886/job/160270012761"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-best-by-sport-looks.txt"}
