@@ -11468,6 +11468,14 @@
     ]
    }
   ],
+  "email_cutoff": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
   "email_hash": [
    {
     "args": [
@@ -11476,6 +11484,14 @@
     "required": [
      "p_email"
     ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "emails_tick": [
+   {
+    "args": [],
+    "required": [],
     "returns": "value",
     "type": "text"
    }
@@ -16662,6 +16678,14 @@
     ]
    }
   ],
+  "member_emails_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "member_handle_of": [
    {
     "args": [
@@ -19895,6 +19919,14 @@
     "type": "text[]"
    }
   ],
+  "rule_pages_tick": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "rulebook_decide_link": [
    {
     "args": [
@@ -21995,6 +22027,39 @@
     "type": "integer"
    }
   ],
+  "svc_notice_email_result": [
+   {
+    "args": [
+     "p_ids",
+     "p_sent"
+    ],
+    "required": [
+     "p_ids",
+     "p_sent"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "svc_notice_emails": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "email",
+     "title",
+     "body",
+     "link"
+    ]
+   }
+  ],
   "svc_pending_jobs": [
    {
     "args": [],
@@ -22077,6 +22142,36 @@
     "type": "bigint"
    }
   ],
+  "svc_rule_page_read": [
+   {
+    "args": [
+     "p_url",
+     "p_status",
+     "p_hash",
+     "p_excerpt"
+    ],
+    "required": [
+     "p_url",
+     "p_status",
+     "p_hash",
+     "p_excerpt"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "svc_rule_pages_due": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "url",
+     "timeout_ms"
+    ]
+   }
+  ],
   "svc_search_record": [
    {
     "args": [
@@ -22112,6 +22207,20 @@
     "columns": [
      "source_id"
     ]
+   }
+  ],
+  "svc_site_job_ok": [
+   {
+    "args": [
+     "p_job",
+     "p_word"
+    ],
+    "required": [
+     "p_job",
+     "p_word"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "svc_source_upsert": [
@@ -22963,6 +23072,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "wake_site_job": [
+   {
+    "args": [
+     "p_job"
+    ],
+    "required": [
+     "p_job"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "watchers_for": [
