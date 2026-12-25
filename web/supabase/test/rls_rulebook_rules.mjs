@@ -50,7 +50,7 @@ async function makeUser(isAdmin = false) {
 
 await check("every rule line this change adds names its rulebook and links a source", async () => {
   const { rows } = await db.query("select title, detail, source_url, org_id from horsegpt.rulebook_rules where id::text like '55555555-%'");
-  assert(rows.length === 25, `expected 25 rule lines, got ${rows.length}`);
+  assert(rows.length === 36, `expected 36 rule lines, got ${rows.length}`);
   for (const r of rows) assert(r.org_id && r.detail && /^https:/.test(r.source_url), `${r.title} has no source`);
 });
 
