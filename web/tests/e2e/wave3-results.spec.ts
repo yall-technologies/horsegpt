@@ -23,7 +23,7 @@ test.describe("Wave 3: published results", () => {
     await expect(page).toHaveURL(/\/results\/find$/);
     await checkA11y(page, "find (empty)");
     await page.getByLabel("Horse or rider name").fill("sample q");
-    const hit = page.getByRole("link", { name: /SAMPLE QUICK DASH.*Barrel racing.*217 results/ }); // the horse's own page is listed above it
+    const hit = page.getByRole("link", { name: /SAMPLE QUICK DASH.*Barrel racing.*217 class results/ }); // the horse's own page is listed above it
     await expect(hit).toBeVisible();
     await checkA11y(page, "find (hits)");
     await hit.click();
@@ -52,6 +52,24 @@ test.describe("Wave 3: published results", () => {
     await checkA11y(page, "event");
     await page.getByRole("link", { name: "TESSA QUILLAN" }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "TESSA QUILLAN" })).toBeVisible();
+  });
+
+  test("A show with thousands of runs: every division opens whole", async ({ page }) => {
+    await signUpMember(page, "res-long");
+    await page.goto("/results/event/barrel/long-sample");
+    await expect(page.getByRole("heading", { level: 1, name: "Sample Long Show" })).toBeVisible();
+    await expect(page.getByText("2,101 runs. Pick a class to see all of its runs.")).toBeVisible();
+    const runs = page.locator("#runs li");
+    await expect(runs).toHaveCount(1050);
+    await noHorizontalScroll(page);
+    await checkA11y(page, "long event");
+    await expect(page.getByText("Not given by any source we hold: entry fee, payout.")).toBeVisible();
+    await expect(page.getByText("$500")).toBeVisible();
+    await expect(page.getByText("The same run also counted in Sample Youth")).toBeVisible();
+    await page.getByRole("link", { name: "Sample Open · 2D" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: /Sample Open · 2D/ })).toBeVisible();
+    await expect(runs).toHaveCount(1051);
+    await expect(page.getByText("SAMPLE 2D MOUNT 1051")).toBeAttached();
   });
 
   test("Rider page from PRCA results", async ({ page }) => {

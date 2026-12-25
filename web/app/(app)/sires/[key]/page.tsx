@@ -11,7 +11,8 @@ import { PageHeader } from "@core/ui/page-header";
 import { Field, Select } from "@/components/care/fields";
 import { TrustChip, TrustLegendLink } from "@features/uploads-documents";
 import { WrongButton } from "@/components/community/wrong-sheet";
-import { sireProgeny } from "@/lib/data/results-read";
+import { countedProgeny } from "@/lib/data/progeny";
+import { classResults } from "@/lib/run-words";
 import { ProgenyList } from "@/components/results/progeny-list";
 
 export const metadata: Metadata = { title: "Sire" };
@@ -26,7 +27,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
   const sp = await searchParams;
   const r = await getSire(key);
   const sireName = r.sire?.sire_name ?? key;
-  const published = <PublishedResults sire={sireName} r={await sireProgeny(sireName)} />;
+  const published = <PublishedResults sire={sireName} r={await countedProgeny(sireName)} />;
   if (r.state === "error") return <div className="mx-auto mt-4 grid max-w-[1000px] gap-5"><ErrorState title="This sire page didn't load" body="Nothing is lost. Try again in a minute." />{published}</div>;
   if (!r.sire) {
     return (
@@ -78,7 +79,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
               <FigureCard label="Money counted" value={usd(roll.money.value)} f={roll.money} mixLabel="Result sources" unit="results" />
               <FigureCard label="Average per earner" value={usd(roll.average)} f={roll.money} note="From the money counted" />
             </div>
-            <p className="text-[15px] num">{roll.runs.value} results, {roll.placings.value} placings. Money only counts what HorseGPT holds; it&apos;s never called lifetime earnings. <TrustLegendLink /></p>
+            <p className="text-[15px] num">{classResults(roll.runs.value)}, {roll.placings.value} placings. Money only counts what HorseGPT holds; it&apos;s never called lifetime earnings. <TrustLegendLink /></p>
           </section>
 
           <section aria-labelledby="top-h" className="grid gap-3">
@@ -98,7 +99,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 md:flex-col md:items-end">
                     <span className="text-[18px] font-bold num">{o.money ? usd(o.money) : <span className="text-[15px] font-normal text-muted">No checks</span>}</span>
-                    <span className="text-[14.5px] text-muted num">{o.runs} results · {o.placings} placed</span>
+                    <span className="text-[14.5px] text-muted num">{classResults(o.runs)} · {o.placings} placed</span>
                     <WrongButton target={{ kind: "parentage", id: `${key}:${o.horse}`, label: `${o.horse} by ${s.sire_name}`, current: { sire: s.sire_name, dam: o.dam } }} className="-mx-2" />
                   </div>
                 </li>
@@ -110,7 +111,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
 
       {roll.notCounted.horses > 0 && (
         <Card tone="cream" className="grid gap-1 text-[15.5px]">
-          <p className="font-semibold">Not counted: {roll.notCounted.results} results for {roll.notCounted.horses} {roll.notCounted.horses === 1 ? "horse" : "horses"}</p>
+          <p className="font-semibold">Not counted: {classResults(roll.notCounted.results)} for {roll.notCounted.horses} {roll.notCounted.horses === 1 ? "horse" : "horses"}</p>
           <p>They&apos;re left out because {roll.notCounted.why.join(", or ")}. They count once proof is added or the review ends.</p>
         </Card>
       )}
@@ -124,7 +125,7 @@ export default async function SirePage({ params, searchParams }: { params: Promi
 }
 
 // Offspring with published results from the results database (barrel, reining, cow horse, racing...).
-function PublishedResults({ sire, r }: { sire: string; r: Awaited<ReturnType<typeof sireProgeny>> }) {
+function PublishedResults({ sire, r }: { sire: string; r: Awaited<ReturnType<typeof countedProgeny>> }) {
   return (
     <section aria-labelledby="pub-h" className="grid gap-3">
       <h2 id="pub-h">Published results</h2>
