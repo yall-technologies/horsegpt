@@ -73,12 +73,21 @@ FIRST = [
     ("6001", TWO, "2024-06-01", BARRELS, "2nd Go", "8", "Mock Unpaid", "16.500", 0, None, None),
     ("6002", GONE, "2024-07-01", BARRELS, "1st Go", "5", "Mock Unpaid", "16.700", 0, None, None),
 ]
+# one rider, the same clock and pay in three rounds; the reader dropped the round and hid two. The last is a true double
+FIRST += [
+    ("6001", TWO, "2024-06-01", BARRELS, go, "1", "Mock Rounds", "13.480", 700, None, hidden)
+    for go, hidden in (("Round 2", None), ("Round 3", "x"), ("Round 9", "x"), ("Round 9", "x"))
+]
 # the second load: page, label, day, class, place, rider, clock, pay, hidden as
 SECOND = [
     ("wpra-prorodeo-6001", TWO, "2024-06-01", f"{BARRELS} - 1st Go", "1", "Mock Twice", 15.5, 900, "wpra_copy"),
     ("wpra-prorodeo-6001", TWO, "2024-06-01", f"{BARRELS} - 1st Go", "9", "Mock Unpaid", 16.5, 0, None),
     ("wpra-prorodeo-6001", TWO, "2024-06-01", f"{BARRELS} - 2nd Go", "8", "Mock Unpaid", 16.5, 0, None),
     ("wpra-prorodeo-6001", TWO, "2024-06-01", f"{BARRELS} - 3rd Go", "3", "Mock Third", 16.9, None, None),
+    *(
+        ("wpra-prorodeo-6001", TWO, "2024-06-01", f"{BARRELS} - {n}", "1", "Mock Rounds", 13.48, 700, None)
+        for n in "23"
+    ),
     ("wpra-prorodeo-6002", GONE, "2024-07-01", f"{BARRELS} - 1st Go", "5", "Mock Unpaid", 16.7, 0, None),
     ("wpra-prorodeo-6003", "Mockalone, TX", "2024-08-01", f"{BARRELS} - 1st Go", "5", "Mock Unpaid", 16.8, 0, None),
 ]
@@ -165,9 +174,16 @@ class WpraTimesTest(unittest.TestCase):
         self.assertEqual(sql(RUNS, k="mock unpaid"), "3 4 0")
         self.assertEqual(sql(RUNS, k="mock twice"), "1 1 900")
 
+    def test_rounds_with_the_same_clock_all_stand(self):
+        got = lines(page("wpra-6001"), "Mock Rounds")
+        self.assertEqual(got, [(f"Round {n}", 13.48, "1", 700) for n in (2, 3, 9)])
+        self.assertEqual(sql(RUNS, k="mock rounds"), "1 3 2100")
+
     def test_one_rodeo_has_one_page(self):
         whole = page("wpra-6001")
-        self.assertEqual(sorted(r["rider"] for r in whole), ["Mock Third", "Mock Twice", "Mock Unpaid", "Mock Unpaid"])
+        self.assertEqual(
+            sorted({r["rider"] for r in whole}), ["Mock Rounds", "Mock Third", "Mock Twice", "Mock Unpaid"]
+        )
         for ref, main in (("wpra-prorodeo-6001", "wpra-6001"), ("wpra-prorodeo-6002", "wpra-6002")):
             self.assertEqual(page(ref), page(main))
             self.assertEqual(one("horsegpt_event_get", "k", "barrel", ref)["ref"], main)

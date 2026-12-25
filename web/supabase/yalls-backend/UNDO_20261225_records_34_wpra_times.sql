@@ -5,7 +5,7 @@ set local statement_timeout = 0;
 set local work_mem = '256MB';
 create temp table moved on commit drop as select distinct r.source_event_id ref from records.wpra_copies c join barrel_db.results r on r.row_uuid = c.run_uuid;
 create temp table touched on commit drop as select distinct k.kind, k.k from barrel_db.results r cross join lateral (values ('rider', r.rider_key), ('horse', r.horse_key)) k(kind, k)
-  where k.k <> '' and (r.row_uuid in (select run_uuid from records.wpra_copies) or r.row_uuid in (select run_uuid from records.second_fixes where source = 'wpra_two_names'));
+  where k.k <> '' and (r.row_uuid in (select run_uuid from records.wpra_copies) or r.row_uuid in (select run_uuid from records.second_fixes where source in ('wpra_two_names', 'wpra_rounds')));
 do $do$
 declare b text;
 begin
@@ -19,7 +19,8 @@ update barrel_db.results r set dup_reason = null from records.wpra_copies c wher
 update barrel_db.results r set time_sec = case when l.time_sec is null then r.time_sec end, go_round = case when l.go_round is null then r.go_round end from records.wpra_lines l where l.run_uuid = r.row_uuid;
 update barrel_db.results r set time_sec = (f.old ->> 'time_sec')::numeric, time_raw = f.old ->> 'time_raw', payout = (f.old ->> 'payout')::numeric, dup_reason = f.old ->> 'dup_reason'
 from records.second_fixes f where f.source = 'wpra_two_names' and f.run_uuid = r.row_uuid;
-delete from records.second_fixes where source = 'wpra_two_names';
+update barrel_db.results r set dup_reason = f.old ->> 'dup_reason' from records.second_fixes f where f.source = 'wpra_rounds' and f.run_uuid = r.row_uuid;
+delete from records.second_fixes where source in ('wpra_two_names', 'wpra_rounds');
 drop table records.wpra_lines, records.wpra_copies;
 delete from records.settings where key = 'wpra_time_most';
 

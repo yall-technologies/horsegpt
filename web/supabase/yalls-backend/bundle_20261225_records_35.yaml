@@ -1,0 +1,33 @@
+# Bundle: the words in the time column (yalls-backend), Dec 25, 2026. Runs after records_34, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_35_time_words.sql
+    does: >-
+      reads what a sheet writes in the time column: sat, NT, SCR, NS, BP, DQ and the like (records.time_words, 19 words). A run without a time says "No time" or "DQ" and
+      shows no place it did not win; a horse that never ran says "Out" and is no run. The rider's and the horse's page show the go-round.
+      Changes no held result
+expect:  # counted on the live rows, read only, Dec 25
+  brazil_no_times: 206785  # each showed a place; now "No time"
+  brazil_no_shows: 11388  # now "Out", no run
+  us_scratches_no_run: 2664  # 2,651 eBarrelRacing, 8 EYRA, 5 sheets, without a scratch code in the division column
+  us_no_times_that_said_ran_or_a_time: 34003
+  clocks_of_no_times_that_could_be_a_best_time: 5646  # "nt15.234"; 5,602 of them eBarrelRacing
+moves:
+  runs: fall by up to about 14,000 class results (no shows and scratches), rise by up to 4,381 (no times that were read as a running order)
+  best_times: a clock typed beside "nt" is no best time any more
+  money: nothing
+stop_if:
+  - the count or the payout sum of barrel_db.results changed
+  - select count(*) from barrel_db.results_money where source_platform = 'SGP Brasil' and time_sec is null and place is not null is not 0
+undo: [UNDO_20261225_records_35_time_words.sql]  # before the undo of records_34
+before:
+  - full backup
+  - not between 07:20 and 10:05 UTC, when the night's jobs run
+proof:
+  local_test: python3 scripts/loads/names/time_words_test.py
+sources:
+  sat_and_nc: https://cbh.org.br/wp-content/uploads/2026/03/Regulamento_CBH_Tres_Tambores_-_2026_-_Versao_12-03.pdf
+known_limits:
+  - TO, N/A, N/Q, NOAVG, "awaiting result" and "check-in not recorded" (about 1,900 lines) still say "Ran"; nobody has said what they mean
+  - a no time with a place beside it keeps the place outside Brazil, SGP and BFA (NextGen 134, IBRA 198, eBarrelRacing 101, SADDL 32)
+  - 79 eBarrelRacing scratches with a number for a place stay runs

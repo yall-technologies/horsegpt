@@ -4,24 +4,26 @@ files:
   - file: 20261225_records_34_wpra_times.sql
     does: >-
       reads the clock WPRA prints, which we held only as text, into the time of 441,570 lines, and the go-round of 423,518 lines from the saved copy of WPRA's own pages.
-      Gives 178 lines of riders with two last names their time and pay back. Hides 82,880 runs that were loaded twice since 2023, and opens one page
+      Gives 178 lines of riders with two last names their time and pay back. Shows 845 wins and runs again that were hidden as doubles
+      because their round was not known. Hides about 82,980 runs that were loaded twice since 2023, and opens one page
       per rodeo whichever of its two addresses is asked for. Deletes no result; the old values are in records.second_fixes, wpra_lines and wpra_copies
 expect:  # counted on the live rows, read only, Dec 25
   wpra_lines_with_a_go_round: 423518
   wpra_com_times_filled: 380289  # 380,080 under 100 seconds and 209 no-time codes; up to 178 more for the two-last-name lines
   archive_times_filled: 61281  # 61,275 and 6 codes
   second_fixes_wpra_two_names: 178  # 21 hidden before; most of them come back
-  wpra_copies: 82880
-  payout_sum_rises_by_at_most: 58754.91  # the pay of the 178 lines; every other pay stays
+  second_fixes_wpra_rounds: 845  # $703,581.25 of pay that stood nowhere, 487 riders; 52 more stay hidden, they share round, clock and rider with a shown line
+  wpra_copies: 82982  # 82,880, and 102 of the 108 second-load lines that had no partner because it was hidden
+  payout_sum_rises_by: 58754.91  # over all lines, the pay of the 178 lines; every other pay stays. Fewer lines are hidden, so what the pages add up moves too
 moves:
-  runs: a rider's or horse's runs and class results fall where a run was in both loads. They never rise, except for the riders of the 178 lines
+  runs: fall where a run was in both loads; rise for the 178 lines and for rounds that come back with a clock of their own
   best_times: WPRA runs count for a best time for the first time
-  money: riders' totals lose what was in twice, at most 455,980.07 over all riders, and the riders of the 178 lines gain theirs
+  money: riders' totals lose what was in twice, at most 455,980.07 over all riders, and gain the rounds that come back (703,581.25) and the pay of the 178 lines (58,754.91)
   boards: nothing of WPRA's money boards changes; they read WPRA's standings
 stop_if:
   - the number of results changed
   - payout sum over all lines moved by anything but 0 to 58,754.91
-  - wpra_lines with a go_round is not 423518, or wpra_copies is not between 82800 and 82960
+  - wpra_lines with a go_round is not 423518, or wpra_copies is not between 82950 and 83000, or the lines with source wpra_rounds are not 845
   - any line of another source than wpra.com, wpra.com_archive or WPRA changed
 undo: [UNDO_20261225_records_34_wpra_times.sql]  # before the undo of records_32
 before:
@@ -32,8 +34,11 @@ proof:
 known_limits:
   - 0.000 stays empty (about 5,700 lines); WPRA prints it for a scratched rider and for a no time alike
   - 236 clocks of 100 seconds or more are sums or codes nobody explains; they stay text
-  - 83 clocks under 8 seconds are misprints and show no time (setting low_time_never); about ten between 8 and 11 may be too and do show
+  - 83 clocks under 8 seconds are misprints and show no time (setting low_time_never); four between 8 and 11 may be too and do show
   - 14,708 lines are averages, sums of several runs. They show "Average", and still count as runs
+  - several rounds with the same clock count as one run (they are one class result each), because a run is told by its clock
+  - 2,005 archive lines (2007 to 2013, 1,163,308.86) are hidden as doubles the same way; that list holds no round, so nobody can tell which are
+  - about six rodeos stand twice in the event search, both opening the same page
   - 157 lines of the archive of 2013 and 2014 are also on wpra.com's pages and count twice, as before
   - about 85,000 breakaway, tie-down and team roping lines of the same pages were never loaded. Not part of this file
-  - the reader (scripts/loads/wpra/client.py) still loses the time of riders with two last names in new pulls
+  - the four riders with two last names keep the page they have, under one of the two; joining it with their other spellings is the names job
