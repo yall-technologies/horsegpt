@@ -191,7 +191,8 @@ export function communityRoute(req, res, url, body, raw, send) {
     const f = new URLSearchParams(raw);
     const id = `cs_test_${randomUUID().replace(/-/g, "").slice(0, 24)}`;
     const host = req.headers.host;
-    const s = { id, url: `http://${host}/__stripe/${id}`, payment_status: "unpaid", amount_total: Number(f.get("line_items[0][price_data][unit_amount]")),
+    const s = { id, url: `http://${host}/__gift/${id}`, payment_status: "unpaid", amount_total: Number(f.get("line_items[0][price_data][unit_amount]")),
+      currency: f.get("line_items[0][price_data][currency]"),
       name: f.get("line_items[0][price_data][product_data][name]"), success_url: f.get("success_url"), cancel_url: f.get("cancel_url"),
       metadata: { donation_id: f.get("metadata[donation_id]"), fundraiser_id: f.get("metadata[fundraiser_id]") } };
     checkouts.set(id, s);
@@ -210,7 +211,7 @@ export function communityRoute(req, res, url, body, raw, send) {
     const s = checkouts.get(m[1]);
     return (s ? send(res, 200, s) : send(res, 404, { error: { message: "No such checkout.session" } })), true;
   }
-  m = /^\/__stripe\/([A-Za-z0-9_]+)$/.exec(p);
+  m = /^\/__gift\/([A-Za-z0-9_]+)$/.exec(p);
   if (m) {
     res.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
     return res.end(stripePage(m[1])), true;
