@@ -1,12 +1,13 @@
-# Bundle: a page for every rider and horse with a run, and today's totals on old pages (yalls-backend), Dec 25, 2026.
+# Bundle: every rider and horse with a run finds its page, and today's totals on old pages (yalls-backend), Dec 25, 2026.
 # Runs after records_20, one transaction. Only on the owner's yes by name.
 project: yalls-backend
 files:
   - file: 20261225_records_21_pages.sql
-    does: makes the missing pages, brings page totals up to date and links riders to the horses they rode, every night at 09:10 UTC. Names that are a whole printed line get no page. What a page said before is kept. Changes no result row
-expect: {people: 3430, horses: 15610}
+    does: adds names to the page they already have, makes a page where there is none, brings page totals up to date and links riders to the horses they rode, every night at 09:10 UTC. Second entries (Leo-2) join their horse or wait; printed lines and office notes get no page. What a page said before is kept. Changes no result row
+expect: {people: 2960, horses: 8600, added_to_a_page: 19100, waiting: 4600}
 stop_if:
-  - people is under 3200 or over 3600, or horses is under 14800 or over 16400
+  - people is under 2800 or over 3150, or horses is under 8000 or over 9200
+  - waiting is over 6000
   - it runs past 20 minutes
 then:
   - select horsegpt_read.names_run() is left to its own nightly time, 09:50 UTC
@@ -15,4 +16,4 @@ before:
   - full backup
 proof:
   local_test: python3 scripts/loads/names/new_pages_test.py
-  counted_on_live: Dec 25 2026, read only, before the last three words of records.no_page were added
+  counted_on_live: Dec 25 2026, read only, by separate counts of each group, not by a run of the file itself

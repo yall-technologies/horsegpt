@@ -3,6 +3,7 @@ import Link from "next/link";
 import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, roundLabel, type Placing } from "@/lib/data/results-read";
 import { eventPage } from "@/lib/data/event-pages";
 import { classRules } from "@/lib/data/class-rules";
+import { eventCounts } from "@/lib/data/event-counts";
 import { sameRuns } from "@/lib/same-run";
 import { ClassRules } from "@/components/results/class-rules";
 import { EventPageDetails } from "@/components/results/event-page-details";
@@ -33,7 +34,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const ref = param(raw);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
   if (!isSrc(src)) return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<EmptyState icon="flag" title="No event here" body="This link doesn't point to a results source we hold." /></div>;
-  const [ev, pl, extra, own, rules] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref), eventPage(src, ref), classRules(src, ref)]);
+  const [ev, pl, extra, own, rules, counted] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref), eventPage(src, ref), classRules(src, ref), eventCounts(src, ref)]);
   if (!ev.ok || !pl.ok) {
     const e = !ev.ok ? ev : !pl.ok ? pl : null;
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={e?.offline ? "Published results aren't connected yet" : "This event didn't load"} body={e?.error} /></div>;
@@ -62,9 +63,11 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const horses = new Set(pl.data.map((p) => (p.horse ?? p.horse_ref)?.toLowerCase()).filter(Boolean)).size;
   const paid = pl.data.reduce((a, p) => a + (p.money ?? 0), 0);
   const fastest = pl.data.reduce<number | null>((a, p) => (p.time_sec != null && p.time_sec > 0 && (a == null || p.time_sec < a) ? p.time_sec : a), null);
+  const figures: [string, number][] = counted.length ? counted : [["Runs", runs], ["Class results", pl.data.length]];
   const facts: [string, string][] = [
     ["Classes", count(n(det?.num_classes) ?? groups.size)],
-    ["Runs", count(n(det?.total_entries) ?? runs)],
+    ...figures.map(([k, v]) => [k, count(v)] as [string, string]),
+    ...(n(det?.total_entries) ? [["Entries", count(n(det?.total_entries)!)] as [string, string]] : []),
     ["Riders", count(riders)],
     ["Horses", horses ? count(horses) : "Not listed"],
     ["Paid out", usd(n(det?.total_paid_out) ?? head?.money ?? paid)],
@@ -105,7 +108,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
           )}
           {groups.size > 1 && (
             <ul className="grid gap-1 text-[15px]">
-              {long && <li className="text-muted">{count(runs)} runs. Pick a class to see all of its runs.</li>}
+              {long && <li className="text-muted">{count(figures.find(([k]) => k === "Runs")?.[1] ?? runs)} runs. Pick a class to see all of its runs.</li>}
               {[...groups].map(([g, rows]) => {
                 const win = rows.find((r) => r.place_n === 1);
                 const pot = rows.reduce((a, r) => a + (r.money ?? 0), 0);

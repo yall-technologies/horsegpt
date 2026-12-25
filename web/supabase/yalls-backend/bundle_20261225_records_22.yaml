@@ -1,0 +1,13 @@
+# Bundle: how many runs an event holds, practice and other sports apart (yalls-backend), Dec 25, 2026.
+# Runs after records_20, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_22_event_counts.sql
+    does: adds one function the event page reads. Changes no result row and no other function
+stop_if:
+  - it takes longer than a minute
+undo: [UNDO_20261225_records_22_event_counts.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/event_counts_test.py
