@@ -1,23 +1,34 @@
 "use client";
 import { useEffect } from "react";
 import posthog from "posthog-js";
-import { cleanEventProps, isTrackedEvent, parseTrackProps, type DirectoryEvent } from "../domain/analytics-events";
+import { cleanEventProps, isTrackedEvent, parseTrackProps, type TrackedEvent } from "../domain/analytics-events";
 
 // Sends one product event. Does nothing when analytics is off (no key, cookie notice declined, tests).
-const BARE_1500 = 1500;
-export function track(event: DirectoryEvent, props?: Record<string, unknown>) {
+export const ANALYTICS_START_MS = 1500;
+export function track(event: TrackedEvent, props?: Record<string, unknown>) {
   if (!posthog.__loaded) return;
   posthog.capture(event, cleanEventProps(props));
 }
 
-// Sends an event once when a page shows (search results, a listing, a finished claim).
-export function TrackOnView({ event, props }: { event: DirectoryEvent; props?: Record<string, unknown> }) {
+// True the first time this device asks about a thing, so a page opened twice counts once.
+function firstTime(once: string): boolean {
+  try {
+    if (localStorage.getItem(`hg-counted:${once}`)) return false;
+    localStorage.setItem(`hg-counted:${once}`, "1");
+  } catch { /* storage blocked: count it */ }
+  return true;
+}
+
+// Sends an event when a page shows (search results, a listing). With `once`, only the first time on this device.
+export function TrackOnView({ event, props, once }: { event: TrackedEvent; props?: Record<string, unknown>; once?: string }) {
   const key = JSON.stringify(props ?? {});
   useEffect(() => {
     // PostHog starts in the layout's effect; give it a moment on the very first page.
-    const t = setTimeout(() => track(event, JSON.parse(key)), posthog.__loaded ? 0 : BARE_1500);
+    const t = setTimeout(() => {
+      if (posthog.__loaded && (!once || firstTime(once))) track(event, JSON.parse(key));
+    }, posthog.__loaded ? 0 : ANALYTICS_START_MS);
     return () => clearTimeout(t);
-  }, [event, key]);
+  }, [event, key, once]);
   return null;
 }
 
