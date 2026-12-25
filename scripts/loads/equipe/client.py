@@ -27,14 +27,24 @@ def meetings():
     return api("meetings")[0]
 
 
+def has_results(section):
+    """True for a section marked as results, and for one the office never closed ("live") that ranks someone."""
+    if section["state"] != "live":
+        return section["state"] == "results"
+    starts = section.get("starts") or []
+    return any(s.get("rank") for start in starts for s in (start, *(start.get("starts") or [])))
+
+
 def meeting(meeting_id):
-    """Schedule, every class section with its starts, and the horse list for one meeting."""
+    """Schedule, every class section with results and its starts, and the horse list for one meeting that is over."""
     schedule, url = api(f"meetings/{meeting_id}/schedule")
     sections = []
     for cls in schedule.get("meeting_classes") or []:
         for sec in cls.get("class_sections") or []:
-            if sec.get("state") != "results":
+            if sec.get("state") not in ("results", "live"):  # "starts" is a start list, without a rank in it
                 continue
-            sections.append(api(f"class_sections/{sec['id']}")[0])
+            section = api(f"class_sections/{sec['id']}")[0]
+            if has_results(section):
+                sections.append(section)
     horses = api(f"meetings/{meeting_id}/horses")[0]
     return {"schedule": schedule, "sections": sections, "horses": horses, "source_url": url}

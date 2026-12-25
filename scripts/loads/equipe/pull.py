@@ -14,9 +14,20 @@ import pulls
 import settled
 
 
+UNMARKED = "select distinct meeting_id from raw.equipe_starts where section_state is null;"
+
+
+def holding():
+    """{show: (the day it was read, whether we hold it whole)}. One read before the class state was kept isn't whole:
+    it can lack a class its office never closed."""
+    held = db.held("raw.equipe_meetings", "meeting_id", "start_count")
+    unmarked = {int(line) for line in db.run(UNMARKED)} if held else set()
+    return {show: (day, whole and show not in unmarked) for show, (day, whole) in held.items()}
+
+
 def main(out_path):
     done = pulls.held(out_path, lambda rec: rec["id"])
-    held = db.held("raw.equipe_meetings", "meeting_id", "start_count")
+    held = holding()
     today, listed = datetime.datetime.now(datetime.UTC).date(), client.meetings()
     if not listed:
         raise SystemExit("the site lists no meetings: it has changed")

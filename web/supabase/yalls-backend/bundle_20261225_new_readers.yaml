@@ -4,7 +4,7 @@
 project: yalls-backend
 files:
   - file: 20261225_pipeline_new_readers.sql
-    does: names the reader of Better Barrel Races, eBarrelRacing, Equipe, PBR, Stockyard and USTRC. Canadian Pro Rodeo already has its name and stays switched off. Turns no source on or off and changes no saved result
+    does: names the reader of Better Barrel Races, eBarrelRacing, Equipe, PBR, Stockyard and USTRC. Canadian Pro Rodeo already has its name and stays switched off. Adds one empty column (section_state) to the saved Equipe starts. Turns no source on or off and changes no saved result
 expect: {sources_changed: 6, cpra_enabled: false}
 stop_if:
   - any of the six already names a reader, or the readers' code is not on main

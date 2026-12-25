@@ -7,6 +7,7 @@ steps:
   - Read /api/v1/meetings, a rolling list from six weeks back; oldest first, because older shows drop off it.
   - Open each show that has been over for 2 days and that we don't hold finished.
   - For each - /meetings/ID/schedule, /class_sections/ID for every section with results, /meetings/ID/horses.
+  - A class the office never closed stays "live". It is kept when someone in it has a rank, and section_state says so.
   - A section that fails skips the whole show until the next run, so no show is held with a class missing.
   - One request at a time with a 1 second pause; robots.txt allows these addresses.
   - load.py adds the rows to the raw.equipe_* tables. The site's own numbers name each row.

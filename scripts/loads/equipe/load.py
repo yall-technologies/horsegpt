@@ -2,6 +2,7 @@
 
 Tables: raw.equipe_meetings (one row per show), raw.equipe_starts (every start: class, rider, horse, rank, result,
 round results as JSON) and raw.equipe_horses (breed, sire, dam, owner, born year, per show).
+section_state is the site's own word for the start's class: "results", or "live" for one its office never closed.
 raw.equipe_team_members says which starts make up a team. The site's own numbers name every row; one read before
 its show was over takes the finished values. Usage: python load.py pull.jsonl > load.sql
 """
@@ -24,7 +25,7 @@ create table if not exists raw.equipe_starts (
   discipline text, fence_height text, class_date date, class_section_id int, rider_id bigint, rider_name text,
   rider_first_name text, rider_last_name text, horse_id bigint, horse_name text, nation text, start_no text,
   rank int, placed boolean, result_preview text, results jsonb, source_url text not null,
-  pulled_at timestamptz not null, row_uuid uuid not null default gen_random_uuid());
+  pulled_at timestamptz not null, row_uuid uuid not null default gen_random_uuid(), section_state text);
 create table if not exists raw.equipe_horses (
   meeting_id int not null, horse_id bigint not null, name text, breed text, sire text, dam text, dam_sire text,
   color text, sex text, born_year int, owner text, category text, raw jsonb, source_url text not null,
@@ -54,16 +55,17 @@ def pick(fields, item):
     return {ours: item.get(theirs) for ours, theirs in fields.items()}
 
 
-def insert(table, key, rows, over_on, size=None):
-    """The SQL adding `rows` (dicts with the same names); a row held from before `over_on`, or with less in its `size`
-    column, takes the new values."""
+def insert(table, key, rows, over_on, size=None, mark=None):
+    """The SQL adding `rows` (dicts with the same names); a row held from before `over_on`, with less in its `size`
+    column, or with nothing in its `mark` column, takes the new values."""
     fewer = f" or {table}.{size} < excluded.{size}" if size else ""
+    unmarked = f" or {table}.{mark} is null" if mark else ""
     for i in range(0, len(rows), BATCH):
         cols = list(rows[0])
         values = ",\n".join("(" + ", ".join(sqllit.lit(row[c]) for c in cols) + ")" for row in rows[i:i + BATCH])
         fresh = ", ".join(f"{c} = excluded.{c}" for c in cols if c not in key)
         yield (f"insert into {table} ({', '.join(cols)}) values\n{values}\non conflict ({', '.join(key)}) do update "
-               f"set {fresh} where {table}.pulled_at < {sqllit.lit(over_on.isoformat())}{fewer};")
+               f"set {fresh} where {table}.pulled_at < {sqllit.lit(over_on.isoformat())}{fewer}{unmarked};")
 
 
 def starts_and_teams(rec):
@@ -72,7 +74,7 @@ def starts_and_teams(rec):
                for section in cls.get("class_sections") or []}
     starts, members = {}, {}
     for section in rec["sections"]:
-        about = {"meeting_id": rec["id"], "class_section_id": section["id"],
+        about = {"meeting_id": rec["id"], "class_section_id": section["id"], "section_state": section["state"],
                  "source_url": f"{BASE}class_sections/{section['id']}", "pulled_at": rec["pulled_at"]}
         cls = pick(CLASS, classes.get(section["id"], {}))
         for start in section.get("starts") or []:
@@ -95,7 +97,7 @@ def statements(rec):
         "class_count": len(rec["schedule"].get("meeting_classes") or []), "start_count": len(starts),
         "horse_count": len(horses), "source_url": rec["source_url"], "pulled_at": at}
     yield from insert("raw.equipe_meetings", ["meeting_id"], [meeting], over_on, "start_count")
-    yield from insert("raw.equipe_starts", ["start_id"], starts, over_on)
+    yield from insert("raw.equipe_starts", ["start_id"], starts, over_on, mark="section_state")
     yield from insert("raw.equipe_team_members", ["team_start_id", "start_id"], members, over_on)
     yield from insert("raw.equipe_horses", ["meeting_id", "horse_id"], list(horses.values()), over_on)
 
