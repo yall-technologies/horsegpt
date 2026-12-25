@@ -13,6 +13,7 @@ export const metadata: Metadata = { title: "Page claims (admin)" };
 type Row = { id: string; kind: "person" | "horse"; slug: string; page_name: string; role: string; claimant_name: string; member_no: number;
   proof_kind: string; proof_note: string | null; member_note: string | null; status: string; decision_note: string | null; created_at: string };
 const TABS = [["pending", "Waiting"], ["approved", "Approved"], ["rejected", "Turned down"], ["all", "All"]] as const;
+const MESSAGE_BOX = { ok: "rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold", warn: "notice", bad: "error-box" } as const;
 const PROOF: Record<string, string> = { phone_match: "Phone matched", email_match: "Email matched", record_match: "Records match", review: "No match" };
 
 // Claims on horse and person pages built from public records. Matches are approved by themselves; these need a person.
@@ -27,7 +28,7 @@ export async function AdminClaims({ searchParams }: { searchParams: Promise<{ st
   return (
     <>
       <PageHeader title="Page claims" sub="Members claiming a horse or person page from the records. Phone, email or records matches are approved by themselves; these are the rest." />
-      {m && <p role="status" className="mb-4 rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold">{m.text}</p>}
+      {m && <p role={m.tone === "ok" ? "status" : "alert"} className={`mb-4 ${MESSAGE_BOX[m.tone]}`}>{m.text}</p>}
       <nav aria-label="Filter" className="mb-4 flex flex-wrap gap-2">
         {TABS.map(([k, l]) => (
           <Link key={k} href={`/admin/claims?status=${k}`} aria-current={status === k ? "page" : undefined}
