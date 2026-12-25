@@ -13,11 +13,11 @@ REFUSED = 300  # GitHub's answers from here up mean it did not do what was asked
 def ask(path, body=None):
     """GET, or POST when there is a body. Returns the answer, None when GitHub sends none."""
     connection = http.client.HTTPSConnection(HOST, timeout=TIMEOUT_SEC)
+    method, sent = ("GET", None) if body is None else ("POST", json.dumps(body))
     try:
-        connection.request("GET" if body is None else "POST", f"/repos/{os.environ['GITHUB_REPOSITORY']}/actions/{path}",
-                           None if body is None else json.dumps(body),
-                           {"Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "User-Agent": "horsegpt-clock",
-                            "Accept": "application/vnd.github+json"})
+        connection.request(method, f"/repos/{os.environ['GITHUB_REPOSITORY']}/actions/{path}", sent, {
+            "Authorization": f"Bearer {os.environ['GITHUB_TOKEN']}", "User-Agent": "horsegpt-clock",
+            "Accept": "application/vnd.github+json"})
         answer = connection.getresponse()
         text = answer.read()
     except http.client.HTTPException as err:
