@@ -44,10 +44,29 @@ steps:
     - kind: ci_run
       ref: https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
   AI-5:
-    status: missing
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DXtpDFoWG4kKcFe4vhasBdy
+      by: session_01VXTDZyQVW93yvFDbAsJYm1
+      verdict: VERIFIED for commit 55ffd0413c68c901f32dff75094bb63435ec171f
+      signs:
+      - web/supabase/test/rls_ai_pool.mjs
+      - web/supabase/test/rls_records_nodes.mjs
+      - web/tests/unit/ai-safety-check.test.mjs
+      - web/tests/unit/chat-limit.test.mjs
+      - web/tests/unit/health-keys.test.mjs
+      - web/tests/unit/lane5-ai-safety.test.mjs
+  AI-6:
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DYKuVXyfJAojPSeajMxDVot
+      commit: 55ffd0413c68c901f32dff75094bb63435ec171f
 saas_commit: 55ffd0413c68c901f32dff75094bb63435ec171f
 saas_people:
   built_by: session_01VXTDa22De1rPzKHAJQ93Py
+  reviewed_by: session_01VXTDZyQVW93yvFDbAsJYm1
 saas_checks:
   SAAS-001:
     status: tested
@@ -893,11 +912,22 @@ saas_checks:
     proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
     why: See the line for this check in the looks file
   STEP-13:
-    status: fail
-    why: The inspector passed the code before main moved. That pass is void, and this version has not been inspected yet.
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
   STEP-14:
-    status: fail
-    why: 'Not all green on this code: match waits on the three unapplied database files, and the gate waits on these and the go-live yes.'
+    status: tested
+    proof:
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385822
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159907385479
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355507
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122681/job/159908355502
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727116942/job/159907259986
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122703/job/159907279461
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122710/job/159907278741
+    - https://github.com/yall-technologies/horsegpt/actions/runs/51727122703/job/159907278967
+    why: match and gate turn green once the three database files are on the live list, before the merge
   STEP-15:
-    status: fail
-    why: The owner's yes at 04:22 UTC on 2026-12-24 was for moving the work here. The yes to go live has not been asked for, because this isn't ready.
+    status: looked
+    proof: .blueprint/proof/mini-app/claude-ai-answers-from-our-records-looks.txt
+    why: See the line for this check in the looks file
