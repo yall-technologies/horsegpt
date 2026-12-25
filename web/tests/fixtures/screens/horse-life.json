@@ -1,0 +1,83 @@
+{
+  "/barn/join/[code]": {
+    "make": [
+      "insert into horsegpt.care_invites (code, animal_id, role, created_by) select 'sample-join-code-0001', a.id, 'vet', a.owner_id from horsegpt.animals a join auth.users u on u.id = a.owner_id where u.email = 'e2e.parent@example.test' order by a.created_at limit 1 on conflict do nothing"
+    ],
+    "address": "select '/barn/join/sample-join-code-0001' from horsegpt.care_invites where code = 'sample-join-code-0001'"
+  },
+  "/ai/do/[id]": {
+    "make": [
+      "insert into horsegpt.agent_actions (user_id, action, risk, status, summary, args) select :member, 'add_reminder', 'confirm', 'pending', 'Add a reminder: Sample farrier visit on Friday', '{\"title\": \"Sample farrier visit\"}' where not exists (select 1 from horsegpt.agent_actions where user_id = :member and action = 'add_reminder')"
+    ],
+    "address": "select '/ai/do/' || id from horsegpt.agent_actions where user_id = :member and action = 'add_reminder' limit 1"
+  },
+  "/jobs/[id]": {
+    "make": [
+      "insert into horsegpt.job_posts (poster_id, title, kind, city, state, pay_text, description, expires_on) select :member, 'Sample barn hand', 'part_time', 'Stephenville', 'TX', 'Sample pay', 'A sample job: feed twice a day, clean stalls and turn out.', current_date + 30 where not exists (select 1 from horsegpt.job_posts where title = 'Sample barn hand')"
+    ],
+    "address": "select '/jobs/' || id from horsegpt.job_posts where title = 'Sample barn hand'"
+  },
+  "/profiles/[slug]/followers": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('organization', 'sample-rescue', 'Sample Rescue', :member) on conflict do nothing"
+    ],
+    "address": "select '/profiles/' || slug || '/followers' from horsegpt.profiles where slug = 'sample-rescue'"
+  },
+  "/breeding/[id]": {
+    "make": [
+      "insert into horsegpt.breedings (season_year, stallion_animal_id, stallion_name, mare_name, method, bred_dates, status, created_by) select extract(year from current_date)::int, a.id, a.name, 'Sample Broodmare', 'fresh_cooled', array[current_date - 30], 'bred', :member from horsegpt.animals a where a.owner_id = :member and not exists (select 1 from horsegpt.breedings where mare_name = 'Sample Broodmare') order by a.created_at limit 1"
+    ],
+    "address": "select '/breeding/' || id from horsegpt.breedings where mare_name = 'Sample Broodmare' limit 1"
+  },
+  "/breeding/stallion/[animalId]": {
+    "make": [
+      "insert into horsegpt.animals (owner_id, name, sex, visibility) select :member, 'Sample Studio Drifter', 'stallion', 'members' where not exists (select 1 from horsegpt.animals where name = 'Sample Studio Drifter')"
+    ],
+    "address": "select '/breeding/stallion/' || id from horsegpt.animals where name = 'Sample Studio Drifter' limit 1"
+  },
+  "/businesses/[slug]": {
+    "address": "select '/businesses/double-m-stables-abc123'"
+  },
+  "/connect/cameras/[id]": {
+    "make": [
+      "insert into horsegpt.barn_cameras (created_by, name, stream_url, kind) select :member, 'Sample stall camera', 'https://camera.example.test/stall.jpg', 'image' where not exists (select 1 from horsegpt.barn_cameras where name = 'Sample stall camera')"
+    ],
+    "address": "select '/connect/cameras/' || id from horsegpt.barn_cameras where name = 'Sample stall camera' limit 1"
+  },
+  "/horses/[id]/people/shares/racing": {
+    "under": "/horses/[id]"
+  },
+  "/incentives/[program]": {
+    "address": "select '/incentives/royal-crown'"
+  },
+  "/profiles/[slug]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-horse-farm', 'Sample Horse Farm', :member) on conflict do nothing"
+    ],
+    "address": "select '/profiles/' || slug from horsegpt.profiles where slug = 'sample-horse-farm'"
+  },
+  "/profiles/[slug]/animals/new": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-horse-farm', 'Sample Horse Farm', :member) on conflict do nothing"
+    ],
+    "address": "select '/profiles/' || slug || '/animals/new' from horsegpt.profiles where slug = 'sample-horse-farm'"
+  },
+  "/profiles/[slug]/edit": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-horse-farm', 'Sample Horse Farm', :member) on conflict do nothing"
+    ],
+    "address": "select '/profiles/' || slug || '/edit' from horsegpt.profiles where slug = 'sample-horse-farm'"
+  },
+  "/ride/[id]": {
+    "make": [
+      "insert into horsegpt.training_logs (animal_id, rider_id, kind, on_date, minutes, what) select a.id, :member, 'ride', current_date, 35, 'Sample ride: long trot and circles' from horsegpt.animals a where a.owner_id = :member and not exists (select 1 from horsegpt.training_logs where what like 'Sample ride:%') order by a.created_at limit 1"
+    ],
+    "address": "select '/ride/' || id from horsegpt.training_logs where what like 'Sample ride:%' limit 1"
+  },
+  "/sales/catalogs/[sale]": {
+    "address": "select '/sales/catalogs/Heritage%20Place%20Fall%20Sale%202026'"
+  },
+  "/stallions/[name]": {
+    "address": "select '/stallions/SAMPLE%20RUSTY%20DRIFTER'"
+  }
+}
