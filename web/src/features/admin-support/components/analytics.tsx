@@ -19,6 +19,7 @@ export function Analytics() {
       respect_dnt: true,
       disable_session_recording: true,
       disable_surveys: true,
+      advanced_disable_flags: true, // no feature flags are used, and that call repeats the page address uncleaned
       mask_all_text: true,
       mask_all_element_attributes: true,
       before_send: (event) => {
