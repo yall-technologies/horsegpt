@@ -69,4 +69,3 @@ end $function$;
 
 grant execute on function horsegpt.donation_confirm(uuid, text) to authenticated;
 grant execute on function horsegpt.self_referral_blocked(uuid, text, text, text, text) to authenticated;
-grant execute on function horsegpt.lane4_require_idempotency(text, text, uuid) to authenticated;
