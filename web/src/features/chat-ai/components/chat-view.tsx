@@ -32,6 +32,7 @@ const TOOL_STATUS: Record<string, string> = {
   horse_pedigree: "Reading the pedigree",
   horse_foals: "Finding foals",
   search_member_pages: "Searching member pages",
+  check_answer: "Checking the answer against its sources",
   search_rules_and_results: "Checking rulebooks and results",
 };
 

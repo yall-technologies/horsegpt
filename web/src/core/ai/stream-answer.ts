@@ -1,5 +1,5 @@
 import "server-only";
-import { streamText, isStepCount } from "ai";
+import { streamText, isStepCount, type ModelMessage } from "ai";
 import { memberLabel } from "./model-route";
 import { presetLabels } from "./pool/presets";
 import { recordUsage } from "./usage";
@@ -8,7 +8,8 @@ import { routeOf, stepTools, type AnswerOpts } from "./answer-opts";
 import { askAgain } from "./written-answer";
 import type { AnswerEvent } from "./answer-event";
 import { answeredBeside } from "./kept-answer";
-import { nothingYet, writtenParts } from "./written-parts";
+import { checkedParts } from "./checked-parts";
+import { nothingYet } from "./written-parts";
 import { sumTokens } from "./sum-tokens";
 import { trySlots } from "./try-slots";
 import { liveDials } from "./live-dials";
@@ -17,6 +18,8 @@ import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./fail
 const ERROR_CHARS = 200;
 // For the whole answer, every model tried included: the chat route is cut off at 120 seconds.
 const TOTAL_STREAM_MS = 100_000;
+// With less left than this, an answer that fails its check is marked instead of written again.
+const LEAST_ROUND_MS = 30_000;
 
 // Same as answer(), streamed piece by piece. Falls through to the next model only if the current one
 // fails before it has written any answer text.
@@ -39,11 +42,18 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
     try {
       const base = () => ({ model: slot.model, system: opts.system, maxRetries: 0, abortSignal: opts.signal, onError: () => {}, // errors arrive in the stream below
         timeout: { totalMs: Math.max(1, endsAt - Date.now()), firstChunkMs: dials.firstWordMs } });
-      const first = streamText({ ...base(), messages: opts.messages, tools: opts.tools, stopWhen: [isStepCount(dials.maxSteps), answeredBeside(beside)], prepareStep: stepTools(dials) });
-      passes.push(first);
-      // One more pass, without tools, when the first ended in lookup code or nothing to read.
-      const again = async () => { const r = streamText({ ...base(), messages: askAgain(opts.messages, await first.responseMessages) }); passes.push(r); return r; };
-      yield* writtenParts(so, first, again, () => opts.signal.aborted, lookups, beside);
+      const start = (messages: ModelMessage[], tools: boolean) => {
+        const looking = { tools: opts.tools, stopWhen: [isStepCount(dials.maxSteps), answeredBeside(beside)], prepareStep: stepTools(dials) };
+        const pass = streamText({ ...base(), messages, ...(tools ? looking : {}) });
+        passes.push(pass);
+        return pass;
+      };
+      yield* checkedParts(so, {
+        asked: opts.messages, lookups, beside, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
+        start: (round) => start(round.messages, round.tools),
+        writeNow: (replies) => start(askAgain(opts.messages, replies), false),
+        stopped: () => opts.signal.aborted, hasTime: () => endsAt - Date.now() > LEAST_ROUND_MS,
+      });
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
       console.info("chat steps", slot.label, so.wrote ? "wrote" : "no-text", `${Date.now() - t0}ms`, so.trace.join(" "));
       const backup = errors.length > 0;
