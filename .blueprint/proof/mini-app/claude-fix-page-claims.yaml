@@ -1,0 +1,19 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/fix-page-claims
+roadmap_item: S-0-02-06
+steps:
+  MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Session start: git log, the open pull requests, the live roadmap and the live list were read"}]}
+  MA-2: {"status": "done", "evidence": [{"kind": "catalog_row", "ref": "S-0-02-06, a page is only handed over to the right person"}]}
+  MA-3: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "Compared with how Google Business Profile and Facebook check who may take over a page that already exists"}]}
+  MA-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "fe734e88f1582bbd8beb65d41bdbd024d92695e9"}]}
+  MA-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No app code moves; the mini-app boundary check in https://github.com/yall-technologies/horsegpt/actions/runs/51741858920/job/159954394124"}]}
+  MA-6: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "One number is added and lives in Admin settings: how many claims by link a member can ask for in a day, 5 to start. No prompt or switch is added"}]}
+  MA-7: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/deadends/check.py: the count is at its ceiling in .blueprint/dead-ends.yaml, which only goes down"}]}
+  MA-8: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "the claim screen, the staff list of page claims and the join address, at phone and laptop size on sample data. The phone and laptop jobs opened the screens on this commit: https://github.com/yall-technologies/horsegpt/actions/runs/51741858920/job/159955611985 and https://github.com/yall-technologies/horsegpt/actions/runs/51741858920/job/159955611966"}]}
+  MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/preflight.py: 9 passed, 0 failed"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51741858920/job/159954394388"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51741858920/job/159955611985"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51741858920/job/159955611966"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51741858920/job/159954394124"}]}
+  MA-10: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261223087800_horsegpt_page_claim_links.sql"}]}
+  MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
+  MA-12: {"status": "awaiting", "why": "the inspector has not given a verdict"}
