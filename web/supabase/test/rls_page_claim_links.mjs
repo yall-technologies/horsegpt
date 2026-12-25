@@ -170,18 +170,15 @@ await check("a page another member keeps is never handed on by a link", async ()
   await as(staff);
   assert((await refusal(LINK, [target]))?.includes("HG_CLAIM_CLOSED"), "a link was made");
 });
-await check("the claim screen names the page, but never a private or a child's one", async () => {
-  const [staff, rider, target] = [await admin(), await member(), await page()];
-  await db.query("update ident.things set label = 'Sample Arena' where thing_uuid = $1", [target]);
-  const token = await linkFrom(staff, target);
-  const name = async () => { await as(rider); return (await one("select horsegpt.claim_link_page_name($1) as name", [token])).name; };
-  assert((await name()) === "Sample Arena", "no name");
-  for (const change of ["visibility = 'private'", "visibility = 'public', is_minor = true"]) {
-    await asOwner();
-    await db.query(`update ident.things set ${change} where thing_uuid = $1`, [target]);
-    assert((await name()) === null, `named with ${change}`);
-  }
+await check("a horse staff take back isn't handed over again on the saved barn name", async () => {
+  const [staff, rider] = [await admin(), await member()];
+  const { id: horse } = await one("insert into horsegpt.animals (owner_id, name, sex, claim_status) values ($1, 'SAMPLE RETURNED MARE', 'mare', 'unclaimed') returning id", [staff]);
+  await db.query("insert into horsegpt.lane1_name_memory (member_id, barn_name, animal_id) values ($1, 'sample', $2)", [rider, horse]);
+  await as(rider);
+  assert((await refusal(CLAIM, [horse, null]))?.includes("HG_CLAIM_LINK"), "claimed with no link");
+  assert((await one("select horsegpt.lane1_claim_horse($1, 'sample') as a", [horse])).a !== "claimed", "claimed by one tap");
 });
+
 await check("staff approve: the page is theirs, others waiting are told no", async () => {
   const { rider, target, token, claim } = await asked();
   const [late, staff] = [await member(), await admin()];

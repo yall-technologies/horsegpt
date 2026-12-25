@@ -10419,7 +10419,7 @@
     "type": "boolean"
    }
   ],
-  "claim_link_page_name": [
+  "claim_link_page": [
    {
     "args": [
      "p_token"
@@ -10427,8 +10427,12 @@
     "required": [
      "p_token"
     ],
-    "returns": "value",
-    "type": "text"
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "page_name",
+     "state"
+    ]
    }
   ],
   "claim_match_after_otp": [
@@ -18998,6 +19002,25 @@
     "type": "boolean"
    }
   ],
+  "read_smart_link": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "inviter_yalls_id",
+     "target_entity_uuid",
+     "intent",
+     "campaign_tag",
+     "status"
+    ]
+   }
+  ],
   "record_share_resolve": [
    {
     "args": [
@@ -20777,6 +20800,18 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "smart_link_rate_ok": [
+   {
+    "args": [
+     "p_route"
+    ],
+    "required": [
+     "p_route"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "social_animal_visible": [

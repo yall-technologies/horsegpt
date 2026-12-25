@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Button } from "@core/ui";
-import { claimPageName } from "../services/claim-page-name";
+import { getMe } from "@core/supabase/server";
+import { claimLinkPageState } from "../services/claim-link-page-state";
 import { resolveSmartLink } from "../services/resolve-smart-link";
 import { smartLinkHint } from "../services/smart-link-hint";
 import { claimByToken } from "../actions/claim-by-token";
@@ -32,16 +33,50 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
       </SetupFrame>
     );
   }
+  if (!(await getMe())) {
+    return (
+      <SetupFrame step={1}>
+        <div className="grid gap-4">
+          <h1>Sign in to claim this page</h1>
+          <p>Sign in and this link opens again. If you&apos;re new to HorseGPT, join with your invite first.</p>
+          <p><Link className="tap-link" href={`/sign-in?next=${encodeURIComponent(`/claim/${token}`)}`}>Sign in</Link></p>
+        </div>
+      </SetupFrame>
+    );
+  }
   const link = await resolveSmartLink(token);
-  const open = link.status === "ok" && claim !== "refused";
-  const [phoneHint, pageName] = open ? await Promise.all([smartLinkHint(token, token, "phone"), claimPageName(token)]) : [null, null];
+  if (link.status === "rate_limited") {
+    return (
+      <SetupFrame step={1}>
+        <div className="grid gap-4">
+          <h1>Give it a few minutes</h1>
+          <p role="status">You&apos;ve opened a lot of links in a short time. This one still works. Open it again in 10 minutes.</p>
+        </div>
+      </SetupFrame>
+    );
+  }
+  const page = await claimLinkPageState(token);
+  if (page.state === "mine") {
+    return (
+      <SetupFrame step={1}>
+        <div className="grid gap-4">
+          <h1>This page is yours</h1>
+          {page.name && <p className="text-[19px] font-semibold">{page.name}</p>}
+          <p role="status">It&apos;s in your name. There&apos;s nothing left to do with this link.</p>
+          <p><Link className="tap-link" href="/account">Go to your account</Link></p>
+        </div>
+      </SetupFrame>
+    );
+  }
+  const open = page.state === "open" && claim !== "refused";
+  const phoneHint = open ? await smartLinkHint(token, token, "phone") : null;
   return (
     <SetupFrame step={1}>
       <div className="grid gap-4">
         <h1>{open ? "Claim this profile" : "This link can't claim this page"}</h1>
         {open ? (
           <form action={claimByToken} className="grid gap-3">
-            {pageName && <p className="text-[19px] font-semibold">{pageName}</p>}
+            {page.name && <p className="text-[19px] font-semibold">{page.name}</p>}
             <p>
               Is this page yours? Claim it to keep it in your name.
               {phoneHint ? ` Phone ends in ${phoneHint}.` : ""}

@@ -66,6 +66,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 
 -- The live link behind a token, if it is for this page: made by staff, or by another member. A member's own link is never a proof.
+-- A claim uses up every link made before it, so a page staff take back needs a new link.
 create or replace function horsegpt.page_link(p_token text, p_entity uuid)
 returns table (inviter uuid, intent text, campaign text, by_staff boolean)
 language sql stable security definer set search_path = '' as $$
@@ -76,6 +77,10 @@ language sql stable security definer set search_path = '' as $$
      and s.token_hash = encode(sha256(convert_to(btrim(p_token), 'UTF8')), 'hex')
      and s.expires_at > now()
      and s.inviter_yalls_id is distinct from (select auth.uid())
+     and not exists (select 1 from horsegpt.profile_claim_binds b
+                      where b.target_entity_uuid = horsegpt.graph_resolve_uuid(s.target_entity_uuid) and b.claimed_at > s.created_at)
+     and not exists (select 1 from horsegpt.link_claims c
+                      where c.thing_uuid = horsegpt.graph_resolve_uuid(s.target_entity_uuid) and c.status = 'approved' and c.decided_at > s.created_at)
      and (
        horsegpt.graph_resolve_uuid(s.target_entity_uuid) = horsegpt.graph_resolve_uuid(p_entity)
        or exists (
@@ -90,6 +95,32 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.page_link(p_token, p_entity) l where l.by_staff);
 $$;
 
+-- A barn name saved with a claim counts only while the member holds the horse. After staff take a horse back it proves nothing.
+CREATE OR REPLACE FUNCTION horsegpt.lane1_horse_score(p_animal uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_uid uuid := (select auth.uid());
+  v_first text; v_last text; v_auto integer;
+  v_name text; v_barn text; v_sire text;
+begin
+  if v_uid is null then return 0; end if;
+  v_auto := horsegpt.setting_int('match_auto_link_min', 95);
+  select a.first_name, a.last_name into v_first, v_last from horsegpt.accounts a where a.user_id = v_uid;
+  select a.name, a.barn_name, a.sire into v_name, v_barn, v_sire from horsegpt.animals a where a.id = p_animal;
+  if exists (select 1 from horsegpt.lane1_name_memory m join horsegpt.animals h on h.id = m.animal_id
+              where m.member_id = v_uid and m.animal_id = p_animal and h.owner_id = v_uid) then
+    return v_auto;
+  end if;
+  if v_last is not null and lower(coalesce(v_barn, '')) like '%' || lower(v_last) || '%' then return 88; end if;
+  if v_last is not null and lower(coalesce(v_name, '')) like '%' || lower(v_last) || '%' then return 80; end if;
+  if v_first is not null and lower(coalesce(v_sire, '')) like '%' || lower(v_first) || '%' then return 70; end if;
+  return 0;
+end $function$;
+
 -- Gives an open page to a member, on the page's own row too, so the page and the register agree.
 create or replace function horsegpt.link_claim_give(p_member uuid, p_thing uuid, p_inviter uuid, p_intent text, p_campaign text)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -98,6 +129,7 @@ begin
   if not horsegpt.account_active(p_member) then
     raise exception 'HG_NOT_MEMBER: Only an active member can hold a page' using errcode = '42501';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended('link_claims:' || p_member::text, 0));
   select * into t from ident.things where thing_uuid = p_thing for update;
   if t.home_table = 'horsegpt.animals' then perform 1 from horsegpt.animals where id::text = t.home_key for update;
   elsif t.home_table = 'horsegpt.profiles' then perform 1 from horsegpt.profiles where id::text = t.home_key for update;
@@ -107,6 +139,8 @@ begin
     raise exception 'HG_CLAIM_CLOSED: This page is not open to claim' using errcode = '42501';
   end if;
   v_id := horsegpt.promote_ident_to_yalls_id(p_member, p_thing, p_inviter, null, null, null, null, p_intent, p_campaign);
+  -- The same member can be given a page back. The newest claim is the one that uses up older links.
+  update horsegpt.profile_claim_binds set claimed_at = now() where id = v_id;
   if t.home_table = 'horsegpt.animals' then
     perform horsegpt._animal_do_transfer(t.home_key::uuid, p_member, current_date, 'claim:' || v_id);
     update horsegpt.animals set claim_status = 'claimed' where id::text = t.home_key;
@@ -132,7 +166,9 @@ begin
   end if;
   perform pg_advisory_xact_lock(hashtextextended('link_claims:' || p_member::text, 0));
   if exists (select 1 from horsegpt.link_claims c where c.thing_uuid = p_thing and c.claimant = p_member and c.status = 'pending') then return; end if;
-  if (select count(*) from horsegpt.link_claims c where c.claimant = p_member and c.created_at > now() - interval '1 day')
+  if (select count(*) from horsegpt.link_claims c where c.claimant = p_member and c.created_at > now() - interval '1 day'
+        -- One a staff link gave at once took nobody's time, so it doesn't count.
+        and not (c.status = 'approved' and c.decided_by is null))
      >= horsegpt.setting_int('link_claims_per_day', 5) then
     raise exception 'HG_LINK_CLAIMS_FULL: You have sent all your claims for today. Try again tomorrow.' using errcode = '42501';
   end if;
@@ -142,16 +178,16 @@ end $$;
 -- Returns the claim when the page is theirs now, or nothing when staff will check it.
 create or replace function horsegpt.lane1_claim_bridge(p_entity uuid, p_inviter uuid, p_intent text, p_campaign text, p_token text default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_uid uuid := (select auth.uid()); v_thing uuid; v_link record; v_match boolean; v_minor boolean;
+declare v_uid uuid := (select auth.uid()); v_thing uuid; v_link record; v_match boolean; v_minor boolean; v_mine uuid;
 begin
   if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
   if not horsegpt.account_active(v_uid) then
     raise exception 'HG_NOT_MEMBER: Only an active member can claim a page' using errcode = '42501';
   end if;
   v_thing := horsegpt.graph_resolve_uuid(p_entity);
-  if exists (select 1 from horsegpt.profile_claim_binds b where b.member_id = v_uid and b.target_entity_uuid = v_thing) then
-    return (select b.id from horsegpt.profile_claim_binds b where b.member_id = v_uid and b.target_entity_uuid = v_thing);
-  end if;
+  select b.id into v_mine from horsegpt.profile_claim_binds b join ident.things t on t.thing_uuid = b.target_entity_uuid
+   where b.member_id = v_uid and b.target_entity_uuid = v_thing and t.owner_user_id = v_uid;
+  if v_mine is not null then return v_mine; end if;
   if not horsegpt.claimable_page(v_thing) then
     raise exception 'HG_CLAIM_CLOSED: This page is not open to claim' using errcode = '42501';
   end if;
@@ -196,14 +232,74 @@ begin
   return v_token;
 end $$;
 
--- The name of the page a live link is for, so the person sees what they are claiming. Private and children's pages stay unnamed.
-create or replace function horsegpt.claim_link_page_name(p_token text)
-returns text language sql stable security definer set search_path = '' as $$
-  select coalesce(t.label, l.title)
-    from horsegpt.resolve_smart_link(p_token) s
+-- Reads a link without counting it. Members can't call it; the functions below do.
+create or replace function horsegpt.read_smart_link(p_token text)
+returns table (inviter_yalls_id uuid, target_entity_uuid uuid, intent text, campaign_tag text, status text)
+language plpgsql stable security definer set search_path = '' as $$
+declare v_row horsegpt.smart_links%rowtype; v_status text := 'ok';
+begin
+  select * into v_row from horsegpt.smart_links s where s.token_hash = encode(sha256(convert_to(btrim(p_token), 'UTF8')), 'hex');
+  if not found then
+    return query select null::uuid, null::uuid, null::text, null::text, 'unknown';
+    return;
+  end if;
+  if v_row.expires_at <= now() or (v_row.intent = 'business_lead' and v_row.lead_hold_expires_at <= now()) then v_status := 'expired';
+  elsif v_row.intent = 'first_wave' and horsegpt.setting_int('wave_rollout_throttle', 100) <= 0 then v_status := 'throttled';
+  end if;
+  return query select v_row.inviter_yalls_id, v_row.target_entity_uuid, v_row.intent, v_row.campaign_tag, v_status;
+end $$;
+
+-- True while this person is under a link limit. A signed-in member is counted alone. The app's server asks for everybody,
+-- so counting by its address would shut every member out together.
+create or replace function horsegpt.smart_link_rate_ok(p_route text)
+returns boolean language plpgsql volatile security definer set search_path = '' as $$
+declare v_max integer; v_window integer;
+begin
+  select r.max_hits, r.window_seconds into v_max, v_window
+    from horsegpt.rate_limit_rules r where r.route_key = p_route and r.status = 'active';
+  return v_max is null or horsegpt_lockbox.rate_ok(
+    p_route, coalesce((select auth.uid())::text, horsegpt_lockbox.client_ip(), 'unknown'), v_max, make_interval(secs => v_window));
+end $$;
+
+-- Opening a link counts against the open limit, which writes a row. The app runs a function marked stable without the right to write,
+-- so every claim link failed. These are marked for what they do.
+create or replace function horsegpt.resolve_smart_link(p_token text)
+returns table (inviter_yalls_id uuid, target_entity_uuid uuid, intent text, campaign_tag text, status text)
+language plpgsql volatile security definer set search_path = '' as $$
+begin
+  if p_token is null or btrim(p_token) = '' then
+    return query select null::uuid, null::uuid, null::text, null::text, 'unknown';
+  elsif not horsegpt.smart_link_rate_ok('smart_link_open') then
+    return query select null::uuid, null::uuid, null::text, null::text, 'rate_limited';
+  else
+    return query select * from horsegpt.read_smart_link(p_token);
+  end if;
+end $$;
+
+create or replace function horsegpt.smart_link_hint(p_token text, p_invite_code text, p_kind text)
+returns text language plpgsql volatile security definer set search_path = '' as $$
+declare v_status text;
+begin
+  select l.status into v_status from horsegpt.read_smart_link(p_token) l;
+  if v_status is distinct from 'ok' or not horsegpt.smart_link_rate_ok('smart_link_hint') then return null; end if;
+  if p_kind = 'phone' then return horsegpt.invite_phone_hint(p_invite_code); end if;
+  if p_kind = 'email' then return horsegpt.invite_email_hint(p_invite_code); end if;
+  return null;
+end $$;
+
+-- What a live link is for, so the person sees what they are claiming: still open, theirs already, or closed.
+-- Private and children's pages stay unnamed. No row when the link itself is closed. The app counts the opening first, with
+-- resolve_smart_link, so this doesn't count it again.
+create or replace function horsegpt.claim_link_page(p_token text)
+returns table (page_name text, state text) language sql stable security definer set search_path = '' as $$
+  select case when not t.is_minor and t.visibility in ('public', 'members') then coalesce(t.label, l.title) end,
+         case when t.owner_user_id = (select auth.uid()) then 'mine'
+              when horsegpt.claimable_page(t.thing_uuid) and exists (select 1 from horsegpt.page_link(p_token, t.thing_uuid)) then 'open'
+              else 'closed' end
+    from horsegpt.read_smart_link(p_token) s
     join ident.things t on t.thing_uuid = horsegpt.graph_resolve_uuid(s.target_entity_uuid)
     left join horsegpt.horsepages_listings l on t.home_table = 'horsegpt.horsepages_listings' and l.id::text = t.home_key
-   where s.status = 'ok' and not t.is_minor and t.visibility in ('public', 'members') and horsegpt.claimable_page(t.thing_uuid);
+   where s.status = 'ok';
 $$;
 
 create or replace function horsegpt.admin_link_claims(p_status text default 'pending')
@@ -230,6 +326,8 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare c horsegpt.link_claims%rowtype; v_me uuid := (select auth.uid()); v_note text := nullif(left(btrim(coalesce(p_note, '')), 500), '');
 begin
   if not horsegpt.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
+  -- Two staff deciding two claims on one page go one after the other.
+  perform pg_advisory_xact_lock(hashtextextended('link_claim_page:' || l.thing_uuid::text, 0)) from horsegpt.link_claims l where l.id = p_claim;
   select * into c from horsegpt.link_claims where id = p_claim for update;
   if not found or c.status <> 'pending' then raise exception 'HG_NOT_OPEN: this claim is already decided' using errcode = '22023'; end if;
   if c.claimant = v_me then raise exception 'HG_OWN_CLAIM: Another admin has to decide your own claim' using errcode = '42501'; end if;
@@ -308,13 +406,15 @@ $$;
 revoke all on function horsegpt.promote_ident_to_yalls_id(uuid, uuid, uuid, text, text, text, text, text, text) from public, anon, authenticated;
 revoke all on function horsegpt.claimable_page(uuid) from public, anon, authenticated;
 revoke all on function horsegpt.page_link(text, uuid) from public, anon, authenticated;
+revoke all on function horsegpt.read_smart_link(text) from public, anon, authenticated;
+revoke all on function horsegpt.smart_link_rate_ok(text) from public, anon, authenticated;
 revoke all on function horsegpt.link_claim_ask(uuid, uuid, uuid) from public, anon, authenticated;
 revoke all on function horsegpt.link_claim_give(uuid, uuid, uuid, text, text) from public, anon, authenticated;
 revoke all on function horsegpt.lane1_token_matches(text, uuid) from public, anon, authenticated;
 revoke all on function horsegpt.lane1_claim_bridge(uuid, uuid, text, text, text) from public, anon;
 revoke all on function horsegpt.graph_claim_invite(uuid) from public, anon;
-revoke all on function horsegpt.claim_link_page_name(text) from public, anon;
-grant execute on function horsegpt.claim_link_page_name(text) to authenticated;
+revoke all on function horsegpt.claim_link_page(text) from public, anon;
+grant execute on function horsegpt.claim_link_page(text) to authenticated;
 revoke all on function horsegpt.admin_link_claims(text) from public, anon;
 revoke all on function horsegpt.admin_decide_link_claim(uuid, boolean, text) from public, anon;
 grant execute on function horsegpt.lane1_claim_bridge(uuid, uuid, text, text, text), horsegpt.graph_claim_invite(uuid),
