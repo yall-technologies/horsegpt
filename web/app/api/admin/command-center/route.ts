@@ -2,7 +2,9 @@ import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@core/supabase/api-guard";
 import { supabaseServer } from "@core/supabase/server";
 import { readProgress } from "@core/observability/read-progress";
+import { readChecks } from "@core/observability/read-checks";
 import { readRepo } from "@core/observability/read-repo";
+import { readRunnerJobs } from "@core/observability/read-runner";
 import {
   DEFAULT_ACTIVE_DEPARTMENTS,
   WAVE_1_CHECKLIST_URL,
@@ -49,7 +51,7 @@ async function fetchDbBackedTelemetry(): Promise<{
     .in("key", ["mac_studio_runner_heartbeat", "command_center_scorecards"]);
   const latencyMs = Math.max(0, Math.round(performance.now() - startMs));
 
-  const [{ data: changes }, progress] = await Promise.all([sb.rpc("admin_change_count"), readProgress(sb)]);
+  const [{ data: changes }, progress, jobs, checks] = await Promise.all([sb.rpc("admin_change_count"), readProgress(sb), readRunnerJobs(), readChecks()]);
 
   const map = new Map<string, unknown>();
   if (Array.isArray(rows)) {
@@ -76,7 +78,8 @@ async function fetchDbBackedTelemetry(): Promise<{
     version: asString(hbObj?.version) ?? asString(process.env.MAC_STUDIO_VERSION) ?? null,
     lastHeartbeatIso,
     ageSeconds: hbEval.ageSeconds,
-    note: lastHeartbeatIso ? null : "Nothing on the Mac Studio reports here yet, so this can't say if it is on.",
+    jobs: jobs ?? [],
+    note: jobs === null ? "GitHub didn't answer, so its last jobs aren't known." : lastHeartbeatIso ? null : "Between jobs this can't say if it is on: nothing on it reports in by itself.",
   };
 
   const scObj = asRecord(map.get("command_center_scorecards"));
@@ -86,6 +89,7 @@ async function fetchDbBackedTelemetry(): Promise<{
     totalMilestones: progress?.total ?? null,
     activeDepartments: asNumber(scObj?.active_departments) ?? DEFAULT_ACTIVE_DEPARTMENTS,
     departmentAuditStatus: parseAuditStatus(scObj?.department_audit_status),
+    checks,
     checklistUrl: WAVE_1_CHECKLIST_URL,
     summary:
       asString(scObj?.summary) ??

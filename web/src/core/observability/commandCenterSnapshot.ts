@@ -33,6 +33,9 @@ export type CommandCenterRepoSnapshot = {
   latestCommitAtIso: string | null;
   /** The code this very site was built from, when it runs on Vercel. */
   siteCommitSha: string | null;
+  /** How Vercel's build of the newest code stands. */
+  siteBuild: CiState;
+  siteBuildAtIso: string | null;
   openPrCount: number;
   openPrs: CommandCenterPrItem[];
   note: string | null;
@@ -45,12 +48,16 @@ export type CommandCenterDatabaseSnapshot = {
   note: string | null;
 };
 
+/** One job the Mac Studio ran, as GitHub recorded it. */
+export type RunnerJob = { name: string; result: CiState; atIso: string };
+
 export type CommandCenterRunnerSnapshot = {
   status: RunnerHeartbeatStatus;
   host: string;
   version: string | null;
   lastHeartbeatIso: string | null;
   ageSeconds: number | null;
+  jobs: RunnerJob[];
   note: string | null;
 };
 
@@ -60,6 +67,8 @@ export type CommandCenterScorecardsSnapshot = {
   totalMilestones: number | null;
   activeDepartments: number;
   departmentAuditStatus: AuditReadinessStatus;
+  /** Launch checks proven across the whole app, from the list the gate itself uses. */
+  checks: { proven: number; total: number } | null;
   checklistUrl: string;
   summary: string;
 };
@@ -159,6 +168,8 @@ function defaultRepoSnapshot(note: string): CommandCenterRepoSnapshot {
     latestCommitMessage: null,
     latestCommitAtIso: null,
     siteCommitSha: null,
+    siteBuild: "unknown",
+    siteBuildAtIso: null,
     openPrCount: 0,
     openPrs: [],
     note,
@@ -181,6 +192,7 @@ function defaultRunnerSnapshot(note: string): CommandCenterRunnerSnapshot {
     version: null,
     lastHeartbeatIso: null,
     ageSeconds: null,
+    jobs: [],
     note,
   };
 }
@@ -192,6 +204,7 @@ function defaultScorecardsSnapshot(): CommandCenterScorecardsSnapshot {
     totalMilestones: null,
     activeDepartments: DEFAULT_ACTIVE_DEPARTMENTS,
     departmentAuditStatus: "unknown",
+    checks: null,
     checklistUrl: WAVE_1_CHECKLIST_URL,
     summary: "The company checks are in the wave 1 checklist.",
   };
