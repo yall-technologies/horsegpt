@@ -6,23 +6,11 @@
     ],
     "address": "select '/uploads/' || id from horsegpt.uploads where owner_id = :member and title = 'Sample registration papers'"
   },
-  "/jobs/[id]": {
-    "make": [
-      "insert into horsegpt.job_posts (poster_id, title, kind, city, state, pay_text, description, expires_on) select :member, 'Sample barn hand', 'part_time', 'Stephenville', 'TX', 'Sample pay', 'A sample job: feed twice a day, clean stalls and turn out.', current_date + 30 where not exists (select 1 from horsegpt.job_posts where title = 'Sample barn hand')"
-    ],
-    "address": "select '/jobs/' || id from horsegpt.job_posts where title = 'Sample barn hand'"
-  },
   "/members/[handle]/followers": {
     "address": "select '/members/' || public_handle || '/followers' from horsegpt.accounts where user_id = :member"
   },
   "/members/[handle]/following": {
     "address": "select '/members/' || public_handle || '/following' from horsegpt.accounts where user_id = :member"
-  },
-  "/profiles/[slug]/followers": {
-    "make": [
-      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('organization', 'sample-rescue', 'Sample Rescue', :member) on conflict do nothing"
-    ],
-    "address": "select '/profiles/' || slug || '/followers' from horsegpt.profiles where slug = 'sample-rescue'"
   },
   "/community/fundraisers/[id]/thanks": {
     "make": [
