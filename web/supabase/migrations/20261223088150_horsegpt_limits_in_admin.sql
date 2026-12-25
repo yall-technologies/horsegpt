@@ -37,6 +37,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('new_lessons_per_day', '60'::jsonb, false, true, 'How many lessons one member can add in 24 hours.', 'integer', 1, 1000, null, false, 'New lessons a day', 'Learn', 'lessons'),
   ('learn_purchase_tries_per_hour', '20'::jsonb, false, true, 'How many times one member can start a Learn purchase in one hour.', 'integer', 1, 1000, null, false, 'Learn purchase tries an hour', 'Learn', 'tries'),
   ('quiz_questions_per_day', '100'::jsonb, false, true, 'How many quiz questions one member can add in 24 hours.', 'integer', 1, 5000, null, false, 'New quiz questions a day', 'Learn', 'questions'),
+  ('questions_per_quiz_max', '20'::jsonb, false, true, 'How many questions one quiz can have.', 'integer', 1, 500, null, false, 'Questions in one quiz', 'Learn', 'questions'),
   ('quiz_tries_per_day', '300'::jsonb, false, true, 'How many quizzes one member can hand in in 24 hours.', 'integer', 1, 10000, null, false, 'Quiz tries a day', 'Learn', 'tries'),
   ('voice_notes_per_day', '50'::jsonb, false, true, 'How many voice notes one coach can send in 24 hours.', 'integer', 1, 5000, null, false, 'Coach voice notes a day', 'Learn', 'notes'),
   ('seller_messages_per_day', '20'::jsonb, false, true, 'How many sellers one member can write to in 24 hours.', 'integer', 1, 1000, null, false, 'Messages to sellers a day', 'Daily limits', 'messages'),
@@ -57,7 +58,19 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('stallion_bookings_per_day', '20'::jsonb, false, true, 'How many stallion bookings one member can ask for in 24 hours.', 'integer', 1, 1000, null, false, 'Stallion booking requests a day', 'Breeding', 'requests'),
   ('support_questions_per_day', '10'::jsonb, false, true, 'How many support questions one member can send in 24 hours.', 'integer', 1, 1000, null, false, 'Support questions a day', 'Support', 'questions'),
   ('team_join_requests_per_day', '20'::jsonb, false, true, 'How many teams one member can ask to join in 24 hours.', 'integer', 1, 1000, null, false, 'Requests to join teams a day', 'Daily limits', 'requests'),
-  ('uploads_per_day', '200'::jsonb, false, true, 'How many files one member can upload in 24 hours.', 'integer', 1, 10000, null, false, 'Uploads a day', 'Uploads', 'files')
+  ('uploads_per_day', '200'::jsonb, false, true, 'How many files one member can upload in 24 hours.', 'integer', 1, 10000, null, false, 'Uploads a day', 'Uploads', 'files'),
+  ('page_claims_per_day', '5'::jsonb, false, true, 'How many pages one member can claim in 24 hours.', 'integer', 1, 1000, null, false, 'Page claims a day', 'Daily limits', 'claims'),
+  ('registry_claims_per_day', '5'::jsonb, false, true, 'How many registry records one member can claim in 24 hours.', 'integer', 1, 1000, null, false, 'Registry claims a day', 'Daily limits', 'claims'),
+  ('invites_per_day', '25'::jsonb, false, true, 'How many invites one member can make in 24 hours, email and phone together.', 'integer', 1, 5000, null, false, 'Invites a day', 'Invites', 'invites'),
+  ('typed_facts_per_day', '500'::jsonb, false, true, 'How many facts one member can add in 24 hours.', 'integer', 1, 10000, null, false, 'Typed facts a day', 'Daily limits', 'facts'),
+  ('record_disputes_per_day', '20'::jsonb, false, true, 'How many records one member can say are wrong in 24 hours.', 'integer', 1, 1000, null, false, 'Record corrections a day', 'Daily limits', 'corrections'),
+  ('job_posts_per_day', '5'::jsonb, false, true, 'How many jobs one member can post in 24 hours.', 'integer', 1, 1000, null, false, 'Job posts a day', 'Daily limits', 'posts'),
+  ('research_requests_per_day', '20'::jsonb, false, true, 'How many research requests one member can send in 24 hours.', 'integer', 1, 1000, null, false, 'Research requests a day', 'Daily limits', 'requests'),
+  ('service_requests_per_day', '5'::jsonb, false, true, 'How many service requests one member can send in 24 hours.', 'integer', 1, 1000, null, false, 'Service requests a day', 'Daily limits', 'requests'),
+  ('legal_requests_per_day', '5'::jsonb, false, true, 'How many privacy, copyright or correction requests one email address can send in 24 hours.', 'integer', 1, 1000, null, false, 'Legal requests a day', 'Daily limits', 'requests'),
+  ('support_replies_per_day', '50'::jsonb, false, true, 'How many replies one member can send to support in 24 hours.', 'integer', 1, 1000, null, false, 'Support replies a day', 'Support', 'replies'),
+  ('upload_rereads_per_day', '20'::jsonb, false, true, 'How many times one member can ask for a file to be read again in 24 hours.', 'integer', 1, 1000, null, false, 'Second reads a day', 'Uploads', 'reads'),
+  ('upload_links_per_day', '50'::jsonb, false, true, 'How many file links one member can make in 24 hours.', 'integer', 1, 1000, null, false, 'File links a day', 'Uploads', 'links')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, a.app, s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
@@ -97,6 +110,7 @@ select s.key, a.app, s.category, s.value_kind, jsonb_build_object('min', s.min_v
     ('new_lessons_per_day', 'learn'),
     ('learn_purchase_tries_per_hour', 'learn'),
     ('quiz_questions_per_day', 'learn'),
+    ('questions_per_quiz_max', 'learn'),
     ('quiz_tries_per_day', 'learn'),
     ('voice_notes_per_day', 'learn'),
     ('seller_messages_per_day', 'marketplace'),
@@ -117,7 +131,19 @@ select s.key, a.app, s.category, s.value_kind, jsonb_build_object('min', s.min_v
     ('stallion_bookings_per_day', 'breeding-stallions'),
     ('support_questions_per_day', 'admin-support'),
     ('team_join_requests_per_day', 'clubs'),
-    ('uploads_per_day', 'uploads-documents')) a(key, app) on a.key = s.key
+    ('uploads_per_day', 'uploads-documents'),
+    ('page_claims_per_day', 'horsepages'),
+    ('registry_claims_per_day', 'horsepages'),
+    ('invites_per_day', 'invites-affiliates'),
+    ('typed_facts_per_day', 'results-standings'),
+    ('record_disputes_per_day', 'results-standings'),
+    ('job_posts_per_day', 'directory-services'),
+    ('research_requests_per_day', 'chat-ai'),
+    ('service_requests_per_day', 'directory-services'),
+    ('legal_requests_per_day', 'trust-safety'),
+    ('support_replies_per_day', 'admin-support'),
+    ('upload_rereads_per_day', 'uploads-documents'),
+    ('upload_links_per_day', 'uploads-documents')) a(key, app) on a.key = s.key
 on conflict (key) do nothing;
 
 -- The ad rule runs as the seller, who can't read settings, so this one number has its own reader.
@@ -1212,7 +1238,7 @@ begin
     returning id into v_quiz;
   end if;
   select coalesce(max(qq.position), 0) + 1 into v_pos from horsegpt.learn_quiz_questions qq where qq.quiz_id = v_quiz;
-  if v_pos > 20 then raise exception 'HG_QUESTION_LIMIT: a quiz can have up to 20 questions' using errcode = '54000'; end if;
+  if v_pos > horsegpt.setting_int('questions_per_quiz_max', 20) then raise exception 'HG_QUESTION_LIMIT: a quiz can have up to % questions', horsegpt.setting_int('questions_per_quiz_max', 20) using errcode = '54000'; end if;
   insert into horsegpt.learn_quiz_questions (quiz_id, position, prompt, choices, answer, explanation)
   values (v_quiz, v_pos, btrim(p_prompt), (select array_agg(btrim(c) order by o) from unnest(p_choices) with ordinality u(c, o)),
           p_answer, coalesce(btrim(p_explanation), ''))
@@ -1959,4 +1985,538 @@ begin
   insert into horsegpt.extraction_jobs (upload_id, owner_id) values (v_id, v_me);
   perform horsegpt.records_log(v_id, null, 'created', null, p_mime, null);
   return query select v_id, false, (select u.created_at from horsegpt.uploads u where u.id = v_id);
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.claim_page(p_page uuid, p_proof text, p_note text DEFAULT NULL::text)
+ RETURNS TABLE(claim_id uuid, website_code text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_page horsegpt.profiles%rowtype; v_id uuid; v_code text;
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if not horsegpt.is_admin() and (select count(*) from horsegpt.page_claims c
+       where c.claimant = v_me and c.created_at > now() - interval '1 day') >= horsegpt.setting_int('page_claims_per_day', 5) then
+    raise exception 'HG_CLAIM_LIMIT: % claims a day; try again tomorrow', horsegpt.setting_int('page_claims_per_day', 5) using errcode = '54000';
+  end if;
+  select * into v_page from horsegpt.profiles p where p.id = p_page;
+  if not found or v_page.visibility = 'private' or v_page.hidden_at is not null then
+    raise exception 'HG_NOT_FOUND: page not found' using errcode = '22023';
+  end if;
+  if v_page.claim_status not in ('unclaimed', 'pending') then
+    raise exception 'HG_ALREADY_CLAIMED: this page already has an owner; contact support' using errcode = '22023';
+  end if;
+  if p_proof not in ('domain_email', 'public_phone', 'website_code', 'record_match', 'this_is_me') then
+    raise exception 'HG_BAD_PROOF: pick how you will prove it' using errcode = '22023';
+  end if;
+  if p_proof = 'website_code' then
+    if v_page.website is null then
+      raise exception 'HG_NO_WEBSITE: this page has no website; pick another proof' using errcode = '22023';
+    end if;
+    v_code := 'horsegpt-verify-' || encode(extensions.gen_random_bytes(10), 'hex');
+  end if;
+  insert into horsegpt.page_claims (page_id, claimant, proof_kind, proof_note, website_code)
+  values (p_page, v_me, p_proof, nullif(left(btrim(coalesce(p_note, '')), 1000), ''), v_code)
+  on conflict (page_id, claimant) where status = 'pending' do nothing
+  returning id into v_id;
+  if v_id is null then
+    raise exception 'HG_CLAIM_OPEN: you already have a claim waiting on this page' using errcode = '23505';
+  end if;
+  perform set_config('horsegpt.allow_page_admin', 'on', true);
+  update horsegpt.profiles set claim_status = 'pending' where id = p_page and claim_status = 'unclaimed';
+  perform set_config('horsegpt.allow_page_admin', 'off', true);
+  return query select v_id, v_code;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.service_directory_claim(p_user uuid, p_page uuid, p_phone_matched boolean, p_numbers_on_file integer, p_code text DEFAULT NULL::text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_page horsegpt.profiles%rowtype; v_claim uuid; v_phone_ok boolean; v_invite uuid; v_note text;
+begin
+  if p_user is null or not exists (select 1 from horsegpt.accounts a where a.user_id = p_user) then
+    raise exception 'HG_NOT_MEMBER' using errcode = '42501';
+  end if;
+  v_phone_ok := exists (select 1 from auth.users u where u.id = p_user and u.phone is not null and u.phone_confirmed_at is not null);
+  if not v_phone_ok then
+    raise exception 'HG_PHONE_NOT_VERIFIED: add and confirm your cell phone first' using errcode = '42501';
+  end if;
+  if (select count(*) from horsegpt.page_claims c where c.claimant = p_user and c.created_at > now() - interval '1 day') >= horsegpt.setting_int('page_claims_per_day', 5) then
+    raise exception 'HG_CLAIM_LIMIT: % claims a day; try again tomorrow', horsegpt.setting_int('page_claims_per_day', 5) using errcode = '54000';
+  end if;
+  select * into v_page from horsegpt.profiles p where p.id = p_page for update;
+  if not found or v_page.directory_ref is null or v_page.hidden_at is not null then
+    raise exception 'HG_NOT_FOUND: page not found' using errcode = '22023';
+  end if;
+  if v_page.claim_status not in ('unclaimed', 'pending') then
+    raise exception 'HG_ALREADY_CLAIMED: this business already has an owner; ask to be added instead' using errcode = '22023';
+  end if;
+  if p_code is not null then
+    update horsegpt.directory_claim_invites i set used_at = now(), used_by = p_user
+     where i.token_hash = encode(extensions.digest(p_code, 'sha256'), 'hex') and i.listing_id = v_page.directory_ref
+       and i.used_at is null and i.expires_at > now()
+    returning i.id into v_invite;
+  end if;
+  v_note := case when p_phone_matched then 'Verified phone matches one of ' || coalesce(p_numbers_on_file, 0) || ' listed number(s)'
+                 else 'Verified phone is not a listed number' end
+            || case when v_invite is not null then '; came from a claim invite' else '' end;
+  insert into horsegpt.page_claims (page_id, claimant, proof_kind, proof_note)
+  values (p_page, p_user, 'public_phone', v_note)
+  on conflict (page_id, claimant) where status = 'pending' do nothing
+  returning id into v_claim;
+  if v_claim is null then
+    raise exception 'HG_CLAIM_OPEN: you already have a claim waiting on this business' using errcode = '23505';
+  end if;
+  if coalesce(p_phone_matched, false) and coalesce(p_numbers_on_file, 0) between 1 and 3 then
+    perform horsegpt.approve_claim_internal(v_claim, false, null, 'Approved automatically: ' || v_note);
+    return 'approved';
+  end if;
+  perform set_config('horsegpt.allow_page_admin', 'on', true);
+  update horsegpt.profiles set claim_status = 'pending' where id = p_page and claim_status = 'unclaimed';
+  perform set_config('horsegpt.allow_page_admin', 'off', true);
+  return 'pending';
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.service_registry_claim(p_user uuid, p_kind text, p_slug text, p_name text, p_role text, p_phone_matched boolean, p_email_matched boolean, p_contacts_on_file integer, p_record_role text, p_member_note text DEFAULT NULL::text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_id uuid; v_proof text; v_note text; v_auto boolean := false; v_owners integer; o record;
+begin
+  if p_user is null or not exists (select 1 from horsegpt.accounts a where a.user_id = p_user and a.status = 'active') then
+    raise exception 'HG_NOT_MEMBER' using errcode = '42501';
+  end if;
+  if not exists (select 1 from auth.users u where u.id = p_user and u.phone is not null and u.phone_confirmed_at is not null) then
+    raise exception 'HG_PHONE_NOT_VERIFIED: add and confirm your cell phone first' using errcode = '42501';
+  end if;
+  if p_kind not in ('person', 'horse') or coalesce(p_slug, '') !~ '^[a-f0-9]{12}$' then raise exception 'HG_BAD_PAGE' using errcode = '22023'; end if;
+  if (p_kind = 'person') <> (p_role = 'self') or p_role not in ('self', 'owner', 'breeder', 'trainer', 'rider') then
+    raise exception 'HG_BAD_ROLE' using errcode = '22023';
+  end if;
+  if char_length(btrim(coalesce(p_name, ''))) not between 1 and 200 then raise exception 'HG_BAD_PAGE' using errcode = '22023'; end if;
+  if (select count(*) from horsegpt.registry_claims c where c.claimant = p_user and c.created_at > now() - interval '1 day') >= horsegpt.setting_int('registry_claims_per_day', 5) then
+    raise exception 'HG_CLAIM_LIMIT: % claims a day; try again tomorrow', horsegpt.setting_int('registry_claims_per_day', 5) using errcode = '54000';
+  end if;
+  if exists (select 1 from horsegpt.registry_links l where l.kind = p_kind and l.slug = p_slug and l.user_id = p_user
+               and l.status = 'active' and l.role = p_role) then
+    raise exception 'HG_ALREADY_YOURS' using errcode = '22023';
+  end if;
+  if p_kind = 'person' and exists (select 1 from horsegpt.registry_links l where l.kind = 'person' and l.slug = p_slug
+                                     and l.status = 'active' and l.role = 'self' and l.user_id <> p_user) then
+    -- someone already holds it: the claim goes to an admin (it may be a mix-up of two people with one name)
+    v_owners := 1;
+  else
+    select count(*) into v_owners from horsegpt.registry_links l where l.kind = p_kind and l.slug = p_slug
+      and l.status = 'active' and l.role in ('self', 'owner');
+  end if;
+
+  v_proof := case when coalesce(p_phone_matched, false) then 'phone_match'
+                  when coalesce(p_email_matched, false) then 'email_match'
+                  when p_kind = 'horse' and p_record_role in ('owner', 'breeder', 'stallion_owner') then 'record_match'
+                  else 'review' end;
+  v_note := case v_proof
+      when 'phone_match' then 'Verified phone matches a contact on file (' || coalesce(p_contacts_on_file, 0) || ' on file)'
+      when 'email_match' then 'Confirmed email matches a contact on file (' || coalesce(p_contacts_on_file, 0) || ' on file)'
+      when 'record_match' then 'Member holds the person page the records list as this horse''s ' || replace(p_record_role, '_', ' ')
+      else 'No contact on file matched (' || coalesce(p_contacts_on_file, 0) || ' on file); needs a review' end
+    || case when v_owners > 0 then '; page already has ' || v_owners || ' member(s) linked' else '' end;
+  v_auto := v_owners = 0 and (
+              (v_proof in ('phone_match', 'email_match') and coalesce(p_contacts_on_file, 0) between 1 and 3)
+           or (v_proof = 'record_match' and p_role in ('owner', 'breeder')));
+
+  insert into horsegpt.registry_claims (kind, slug, page_name, claimant, role, proof_kind, proof_note, member_note)
+  values (p_kind, p_slug, left(btrim(p_name), 200), p_user, p_role, v_proof, v_note,
+          nullif(left(btrim(coalesce(p_member_note, '')), 500), ''))
+  on conflict (kind, slug, claimant) where status = 'pending' do nothing
+  returning id into v_id;
+  if v_id is null then raise exception 'HG_CLAIM_OPEN: you already have a claim waiting on this page' using errcode = '23505'; end if;
+
+  if v_auto then
+    perform horsegpt.registry_link_internal(v_id, null, 'Approved automatically: ' || v_note);
+    return 'approved';
+  end if;
+  -- tell the members who already hold this horse page: they can say yes or no
+  if p_kind = 'horse' then
+    for o in select distinct l.user_id from horsegpt.registry_links l where l.kind = 'horse' and l.slug = p_slug
+               and l.status = 'active' and l.role = 'owner' and l.user_id <> p_user loop
+      perform horsegpt.notify(o.user_id, 'account', 'claim_request', 'A member asked to be added to ' || left(btrim(p_name), 120),
+        'Say yes or no on the horse page.', '/horse/' || p_slug, p_user, 'registry_claim', v_id);
+    end loop;
+  end if;
+  return 'pending';
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.create_invite(p_email text, p_label text DEFAULT NULL::text, p_channel text DEFAULT 'copy'::text)
+ RETURNS TABLE(id uuid, code text, expires_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_email text := lower(btrim(p_email)); v_id uuid;
+begin
+  if not horsegpt.is_member() then
+    raise exception 'Sign in first' using errcode = '42501';
+  end if;
+  if not horsegpt.is_admin() and (
+       select count(*) from horsegpt.invite_links i
+       where i.created_by = (select auth.uid()) and i.created_at > now() - interval '1 day') >= horsegpt.setting_int('invites_per_day', 25) then
+    raise exception 'HG_INVITE_LIMIT: % invites a day; try again tomorrow', horsegpt.setting_int('invites_per_day', 25) using errcode = '54000';
+  end if;
+  if v_email is null or v_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'HG_BAD_EMAIL: type the email of the person you are inviting' using errcode = '22023';
+  end if;
+  if horsegpt.is_admin()
+     and exists (select 1 from horsegpt.accounts a join auth.users u on u.id = a.user_id where lower(u.email) = v_email) then
+    raise exception 'HG_ALREADY_MEMBER: that email already has an account' using errcode = '23505';
+  end if;
+  insert into horsegpt.invite_links (created_by, label, invitee_email_hash, channel)
+  values ((select auth.uid()), nullif(btrim(p_label), ''), horsegpt.email_hash(v_email),
+          case when p_channel in ('copy', 'text', 'email', 'qr', 'other') then p_channel else 'other' end)
+  returning invite_links.id into v_id;
+  insert into horsegpt_lockbox.invite_contacts (invite_id, email) values (v_id, v_email);
+  return query select i.id, i.code, i.expires_at from horsegpt.invite_links i where i.id = v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.create_phone_invite(p_phone text, p_label text DEFAULT NULL::text, p_channel text DEFAULT 'text'::text)
+ RETURNS TABLE(id uuid, code text, expires_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_phone text := horsegpt.phone_e164(p_phone); v_id uuid;
+begin
+  if not horsegpt.is_member() then
+    raise exception 'Sign in first' using errcode = '42501';
+  end if;
+  if not horsegpt.is_admin() and (
+       select count(*) from horsegpt.invite_links i
+       where i.created_by = (select auth.uid()) and i.created_at > now() - interval '1 day') >= horsegpt.setting_int('invites_per_day', 25) then
+    raise exception 'HG_INVITE_LIMIT: % invites a day; try again tomorrow', horsegpt.setting_int('invites_per_day', 25) using errcode = '54000';
+  end if;
+  if not horsegpt.phone_valid(p_phone) then
+    raise exception 'HG_BAD_PHONE: type the cell number of the person you are inviting, with area code' using errcode = '22023';
+  end if;
+  if horsegpt.is_admin()
+     and exists (select 1 from auth.users u where u.phone = substr(v_phone, 2)) then
+    raise exception 'HG_ALREADY_MEMBER: that number already has an account' using errcode = '23505';
+  end if;
+  insert into horsegpt.invite_links (created_by, label, invitee_phone_hash, channel)
+  values ((select auth.uid()), nullif(btrim(p_label), ''), horsegpt.phone_hash(v_phone),
+          case when p_channel in ('copy', 'text', 'email', 'qr', 'other', 'share') then p_channel else 'other' end)
+  returning invite_links.id into v_id;
+  insert into horsegpt_lockbox.invite_contacts (invite_id, phone) values (v_id, v_phone);
+  return query select i.id, i.code, i.expires_at from horsegpt.invite_links i where i.id = v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.fact_add(p_subject_kind text, p_subject_id uuid, p_field text, p_value text, p_source_kind text DEFAULT 'user'::text, p_source_ref text DEFAULT NULL::text, p_quote text DEFAULT NULL::text, p_confidence numeric DEFAULT NULL::numeric)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_id uuid;
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if p_source_kind not in ('user', 'web') then
+    raise exception 'HG_BAD_SOURCE: members add typed or web facts only' using errcode = '22023';
+  end if;
+  if p_subject_kind = 'animal' and not exists (select 1 from horsegpt.animals a where a.id = p_subject_id
+       and (a.owner_id = (select auth.uid()) or (a.visibility = 'members' and a.hidden_at is null))) then
+    raise exception 'HG_NOT_FOUND: that horse was not found' using errcode = '22023';
+  end if;
+  if (select count(*) from horsegpt.facts f where f.created_by = (select auth.uid())
+        and f.created_at > now() - interval '1 day' and f.source_kind in ('user', 'web')) >= horsegpt.setting_int('typed_facts_per_day', 500) then
+    raise exception 'HG_FACT_LIMIT: % facts a day; try again tomorrow', horsegpt.setting_int('typed_facts_per_day', 500) using errcode = '54000';
+  end if;
+  insert into horsegpt.facts (subject_kind, subject_id, field, value, source_kind, source_ref, quote, confidence,
+                              created_by, confirmed_by, confirmed_at)
+  values (p_subject_kind, p_subject_id, lower(btrim(p_field)), btrim(p_value), p_source_kind, p_source_ref,
+          left(p_quote, 1000), p_confidence, (select auth.uid()), (select auth.uid()), now())
+  returning id into v_id;
+  return v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.fact_dispute(p_fact uuid, p_reason text, p_evidence_url text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); f horsegpt.known_facts%rowtype; v_id uuid;
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  select * into f from horsegpt.known_facts k where k.id = p_fact for update;
+  if not found or not (horsegpt.is_admin()
+                       or horsegpt.known_fact_visible(f.status, f.subject_kind, f.subject_ref, f.animal_id, f.event_id,
+                                                      f.rider_profile_id)) then
+    raise exception 'HG_NOT_FOUND: no such fact' using errcode = '22023';
+  end if;
+  if f.status = 'retired' then raise exception 'HG_NOT_FOUND: no such fact' using errcode = '22023'; end if;
+  if char_length(btrim(coalesce(p_reason, ''))) < 3 then
+    raise exception 'HG_REASON: say why the fact is wrong' using errcode = '22023';
+  end if;
+  if exists (select 1 from horsegpt.fact_disputes d where d.fact_id = p_fact and d.opened_by = v_me and d.status = 'open') then
+    raise exception 'HG_ALREADY_OPEN: you already have an open dispute on this fact' using errcode = '23505';
+  end if;
+  if not horsegpt.is_admin() and (select count(*) from horsegpt.fact_disputes d
+       where d.opened_by = v_me and d.created_at > now() - interval '1 day') >= horsegpt.setting_int('record_disputes_per_day', 20) then
+    raise exception 'HG_DISPUTE_LIMIT: % disputes a day', horsegpt.setting_int('record_disputes_per_day', 20) using errcode = '54000';
+  end if;
+  insert into horsegpt.fact_disputes (fact_id, opened_by, reason, evidence_url, fact_status_before)
+  values (p_fact, v_me, btrim(p_reason), nullif(btrim(coalesce(p_evidence_url, '')), ''), f.status)
+  returning id into v_id;
+  if f.status <> 'disputed' then
+    perform set_config('horsegpt.fact_reason', 'member dispute ' || v_id::text, true);
+    update horsegpt.known_facts k set status = 'disputed' where k.id = p_fact;
+    perform set_config('horsegpt.fact_reason', '', true);
+  end if;
+  return v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.wiki_challenge(p_fact uuid, p_reason text, p_proposed_value text DEFAULT NULL::text, p_evidence_url text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); f horsegpt.known_facts%rowtype; v_id uuid;
+        v_val text := nullif(btrim(coalesce(p_proposed_value, '')), '');
+        v_url text := nullif(btrim(coalesce(p_evidence_url, '')), '');
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  select * into f from horsegpt.known_facts k where k.id = p_fact for update;
+  if not found or f.status = 'retired'
+     or not (horsegpt.is_admin()
+             or horsegpt.known_fact_visible(f.status, f.subject_kind, f.subject_ref, f.animal_id, f.event_id, f.rider_profile_id)) then
+    raise exception 'HG_NOT_FOUND: no such fact' using errcode = '22023';
+  end if;
+  if char_length(btrim(coalesce(p_reason, ''))) < 3 then
+    raise exception 'HG_REASON: say why the fact is wrong' using errcode = '22023';
+  end if;
+  if v_val is not null and lower(v_val) = lower(btrim(f.value)) then
+    raise exception 'HG_SAME_VALUE: that is the value we already show' using errcode = '22023';
+  end if;
+  if v_url is not null and (v_url !~ '^https?://[^ ]+$' or char_length(v_url) > 1000) then
+    raise exception 'HG_BAD_URL: the proof link must start with http:// or https://' using errcode = '22023';
+  end if;
+  if exists (select 1 from horsegpt.fact_disputes d where d.fact_id = p_fact and d.opened_by = v_me and d.status = 'open') then
+    raise exception 'HG_ALREADY_OPEN: you already sent a correction for this fact' using errcode = '23505';
+  end if;
+  if not horsegpt.is_admin() and (select count(*) from horsegpt.fact_disputes d
+       where d.opened_by = v_me and d.created_at > now() - interval '1 day') >= horsegpt.setting_int('record_disputes_per_day', 20) then
+    raise exception 'HG_DISPUTE_LIMIT: % corrections a day', horsegpt.setting_int('record_disputes_per_day', 20) using errcode = '54000';
+  end if;
+  insert into horsegpt.fact_disputes (fact_id, opened_by, reason, evidence_url, fact_status_before, proposed_value)
+  values (p_fact, v_me, left(btrim(p_reason), 1000), v_url, f.status, left(v_val, 1000))
+  returning id into v_id;
+  -- A higher-level source is not marked disputed by a member's word alone: it needs a proof link.
+  if f.status <> 'disputed' and (f.trust_level <= 3 or v_url is not null) then
+    perform set_config('horsegpt.fact_reason', 'member correction ' || v_id::text, true);
+    update horsegpt.known_facts k set status = 'disputed' where k.id = p_fact;
+    perform set_config('horsegpt.fact_reason', '', true);
+  end if;
+  return v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.guard_job_posts()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_internal boolean := coalesce(current_setting('horsegpt.job_internal', true), 'off') = 'on';
+        v_admin boolean := horsegpt.is_admin();
+begin
+  if tg_op = 'INSERT' then
+    if new.hidden_at is not null or new.hidden_by is not null or new.report_count <> 0 then
+      raise exception 'That field cannot be set' using errcode = '42501';
+    end if;
+    if not horsegpt.is_confirmed_adult(new.poster_id) then
+      raise exception 'HG_ADULTS_ONLY: job posts are for members 18 or older' using errcode = '42501';
+    end if;
+    if not v_admin and (select count(*) from horsegpt.job_posts j
+                        where j.poster_id = new.poster_id and j.created_at > now() - interval '1 day') >= horsegpt.setting_int('job_posts_per_day', 5) then
+      raise exception 'HG_JOB_LIMIT: % job posts a day', horsegpt.setting_int('job_posts_per_day', 5) using errcode = '54000';
+    end if;
+  else
+    if new.poster_id is distinct from old.poster_id or new.created_at is distinct from old.created_at then
+      raise exception 'That field cannot be changed' using errcode = '42501';
+    end if;
+    if (new.hidden_at is distinct from old.hidden_at or new.hidden_by is distinct from old.hidden_by
+        or new.report_count is distinct from old.report_count) and not v_admin and not v_internal then
+      raise exception 'Only an admin can change that' using errcode = '42501';
+    end if;
+  end if;
+  if new.profile_id is not null and (tg_op = 'INSERT' or new.profile_id is distinct from old.profile_id)
+     and not exists (select 1 from horsegpt.profiles p where p.id = new.profile_id and p.owner_id = new.poster_id and not p.is_minor) then
+    raise exception 'HG_NOT_YOUR_PAGE: post for a page you own' using errcode = '42501';
+  end if;
+  if (tg_op = 'INSERT' or new.expires_on is distinct from old.expires_on)
+     and not v_internal and (new.expires_on < current_date or new.expires_on > current_date + 90) then
+    raise exception 'HG_JOB_EXPIRY: pick an end date within 90 days' using errcode = '22023';
+  end if;
+  if (tg_op = 'INSERT' or new.description is distinct from old.description or new.title is distinct from old.title
+      or new.pay_text is distinct from old.pay_text)
+     and (concat_ws(' ', new.title, new.description, new.pay_text) ~* '[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}'
+          or concat_ws(' ', new.title, new.description, new.pay_text) ~ '\(?[0-9]{3}\)?[ .-]?[0-9]{3}[ .-]?[0-9]{4}') then
+    raise exception 'HG_NO_CONTACT: leave out phone numbers and emails; people answer by HorseGPT message' using errcode = '22023';
+  end if;
+  if new.hidden_at is not null and new.hidden_by is null and v_admin then new.hidden_by := (select auth.uid()); end if;
+  if new.hidden_at is null then new.hidden_by := null; end if;
+  return new;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.research_request(p_subject_kind text, p_subject_ref text, p_question text, p_conversation uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_id uuid;
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if not horsegpt.is_admin() and (select count(*) from horsegpt.research_jobs r
+       where r.asked_by = v_me and r.created_at > now() - interval '1 day') >= horsegpt.setting_int('research_requests_per_day', 20) then
+    raise exception 'HG_RESEARCH_LIMIT: % research requests a day', horsegpt.setting_int('research_requests_per_day', 20) using errcode = '54000';
+  end if;
+  insert into horsegpt.research_jobs (asked_by, conversation_id, subject_kind, subject_ref, question)
+  values (v_me, p_conversation, p_subject_kind, nullif(btrim(coalesce(p_subject_ref, '')), ''), btrim(p_question))
+  returning id into v_id;
+  return v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.service_request_create(p_kind text, p_subject text, p_body text, p_details jsonb DEFAULT '{}'::jsonb)
+ RETURNS TABLE(request_id uuid, ticket_id uuid, ticket_no bigint, due_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+#variable_conflict use_column
+declare v_me uuid := (select auth.uid()); t record; v_id uuid;
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if p_kind not in ('entry_service', 'custom_software') then raise exception 'HG_BAD_KIND: unknown service' using errcode = '22023'; end if;
+  if char_length(btrim(coalesce(p_body, ''))) < 10 then raise exception 'HG_EMPTY: tell us a bit more' using errcode = '22023'; end if;
+  if (select count(*) from horsegpt.service_requests s where s.user_id = v_me and s.created_at > now() - interval '1 day') >= horsegpt.setting_int('service_requests_per_day', 5) then
+    raise exception 'HG_SERVICE_LIMIT: % requests a day', horsegpt.setting_int('service_requests_per_day', 5) using errcode = '54000';
+  end if;
+  select * into t from horsegpt.support_ticket_create('other',
+    left((case p_kind when 'entry_service' then 'Entry service: ' else 'Custom software: ' end) || btrim(coalesce(p_subject, 'request')), 160),
+    left(btrim(p_body), 8000), null, case p_kind when 'entry_service' then '/services/entries' else '/services/custom' end);
+  insert into horsegpt.service_requests (user_id, kind, ticket_id, details)
+  values (v_me, p_kind, t.id, case when jsonb_typeof(p_details) = 'object' then p_details else '{}'::jsonb end)
+  returning id into v_id;
+  return query select v_id, t.id, t.ticket_no, t.due_at;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.submit_legal_request(p_kind text, p_email text, p_payload jsonb)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_id uuid; v_recent int;
+begin
+  if not horsegpt_lockbox.rate_ok('submit_legal_request:ip', horsegpt_lockbox.client_ip(), 10, interval '1 hour') then
+    raise exception 'HG_LEGAL_LIMIT: too many requests from this email today' using errcode = 'P0001';
+  end if;
+  if p_kind not in ('privacy', 'copyright', 'correction', 'parent') then
+    raise exception 'HG_LEGAL_KIND' using errcode = 'P0001';
+  end if;
+  if p_email is null or p_email !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' or length(p_email) > 200 then
+    raise exception 'HG_LEGAL_EMAIL' using errcode = 'P0001';
+  end if;
+  if p_payload is null or jsonb_typeof(p_payload) <> 'object' or pg_column_size(p_payload) >= 16000 then
+    raise exception 'HG_LEGAL_PAYLOAD' using errcode = 'P0001';
+  end if;
+  select count(*) into v_recent from horsegpt.legal_requests
+    where lower(email) = lower(p_email) and created_at > now() - interval '1 day';
+  if v_recent >= horsegpt.setting_int('legal_requests_per_day', 5) then
+    raise exception 'HG_LEGAL_LIMIT: too many requests from this email today' using errcode = 'P0001';
+  end if;
+  insert into horsegpt.legal_requests (kind, email, payload, submitted_by)
+  values (p_kind, lower(p_email), p_payload, auth.uid())
+  returning id into v_id;
+  return v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.support_ticket_reply(p_ticket uuid, p_body text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_id uuid;
+begin
+  if not horsegpt.is_member() or not exists (select 1 from horsegpt.support_tickets t where t.id = p_ticket and t.user_id = v_me) then
+    raise exception 'Ticket not found' using errcode = '42501';
+  end if;
+  if (select count(*) from horsegpt.support_messages m join horsegpt.support_tickets t on t.id = m.ticket_id
+       where t.user_id = v_me and m.author_id = v_me and m.created_at > now() - interval '1 day') >= horsegpt.setting_int('support_replies_per_day', 50) then
+    raise exception 'HG_TICKET_LIMIT: too many messages today' using errcode = '54000';
+  end if;
+  insert into horsegpt.support_messages (ticket_id, author_id, body) values (p_ticket, v_me, btrim(p_body)) returning id into v_id;
+  update horsegpt.support_tickets t set status = 'open', closed_at = null,
+    due_at = case when t.status = 'open' then t.due_at else horsegpt.add_business_days(now(), 2) end
+  where t.id = p_ticket;
+  return v_id;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.upload_reread(p_upload uuid, p_model text DEFAULT NULL::text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_job uuid;
+begin
+  if not horsegpt.is_member() or not exists (select 1 from horsegpt.uploads u where u.id = p_upload
+       and u.owner_id = v_me and u.status in ('needs_review', 'needs_retake', 'failed')) then
+    raise exception 'HG_NOT_READY: this file cannot be read again now' using errcode = '22023';
+  end if;
+  if p_model is not null and (p_model !~ '^[A-Za-z0-9._:/-]{1,80}$' or p_model ~ '\.\.') then
+    raise exception 'HG_BAD_MODEL: unknown model' using errcode = '22023';
+  end if;
+  if not horsegpt.is_admin() and (
+       select count(*) from horsegpt.upload_log g join horsegpt.uploads u on u.id = g.upload_id
+       where u.owner_id = v_me and g.step = 'reread' and g.at > now() - interval '1 day') >= horsegpt.setting_int('upload_rereads_per_day', 20) then
+    raise exception 'HG_REREAD_LIMIT: % second reads a day; try again tomorrow', horsegpt.setting_int('upload_rereads_per_day', 20) using errcode = '54000';
+  end if;
+  insert into horsegpt.extraction_jobs (upload_id, owner_id, model) values (p_upload, v_me, p_model) returning id into v_job;
+  update horsegpt.uploads set status = 'queued', retake_tip = null where id = p_upload;
+  perform horsegpt.records_log(p_upload, v_job, 'reread', p_model, null, null);
+  return v_job;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.upload_share_link(p_upload uuid, p_days integer DEFAULT 7, p_label text DEFAULT NULL::text)
+ RETURNS TABLE(share_id uuid, token text, expires_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_token text; v_id uuid; v_exp timestamptz;
+begin
+  if not horsegpt.is_member() or not exists (select 1 from horsegpt.uploads u where u.id = p_upload and u.owner_id = v_me) then
+    raise exception 'HG_NOT_OWNER: only the person who added the file can share it' using errcode = '42501';
+  end if;
+  if p_days is null or p_days not between 1 and 30 then
+    raise exception 'HG_BAD_DAYS: a link lasts 1 to 30 days' using errcode = '22023';
+  end if;
+  if (select count(*) from horsegpt.upload_shares s where s.owner_id = v_me and s.token_hash is not null
+        and s.created_at > now() - interval '1 day') >= horsegpt.setting_int('upload_links_per_day', 50) then
+    raise exception 'HG_SHARE_LIMIT: % links a day; try again tomorrow', horsegpt.setting_int('upload_links_per_day', 50) using errcode = '54000';
+  end if;
+  v_token := translate(encode(extensions.gen_random_bytes(24), 'base64'), '+/=', '-_');
+  v_exp := now() + make_interval(days => p_days);
+  insert into horsegpt.upload_shares (upload_id, owner_id, token_hash, label, expires_at)
+  values (p_upload, v_me, encode(extensions.digest(v_token, 'sha256'), 'hex'),
+          nullif(left(btrim(coalesce(p_label, '')), 80), ''), v_exp)
+  returning id into v_id;
+  perform horsegpt.records_log(p_upload, null, 'shared_link', null, null, null);
+  return query select v_id, v_token, v_exp;
 end $function$;

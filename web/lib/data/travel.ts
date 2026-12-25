@@ -238,7 +238,7 @@ export async function messageMember(to: string, body: string): Promise<Saved> {
     const m = e?.message ?? "";
     if (/youth_rule/.test(m)) return YOUTH_RULE_TEXT;
     if (/unavailable|HG_DM_NOT_ALLOWED/.test(m)) return "You can't message this member.";
-    if (/HG_RATE_LIMIT/.test(m)) return "You've sent 100 messages today, the daily limit. You can send more tomorrow.";
+    if (/HG_RATE_LIMIT/.test(m)) return "You've sent a lot of messages today. You can send more tomorrow.";
     return "Not sent. Check your signal and try again.";
   };
   if (open.error || !open.data) { console.error("[travel] dm_open:", open.error?.message); return { ok: false, error: why(open.error) }; }

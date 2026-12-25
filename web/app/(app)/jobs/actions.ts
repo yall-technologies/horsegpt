@@ -37,7 +37,7 @@ export async function createJob(_: JobFormState, form: FormData): Promise<JobFor
     if (m.includes("HG_ADULTS_ONLY")) return back("Job posts are for members 18 or older.");
     if (m.includes("HG_NO_CONTACT")) return back("Take out phone numbers and emails. People answer by HorseGPT message.");
     if (m.includes("HG_JOB_EXPIRY")) return back("Pick an end date between today and 90 days from now.");
-    if (m.includes("HG_JOB_LIMIT")) return back("You've posted 5 jobs today. You can post more tomorrow.");
+    if (m.includes("HG_JOB_LIMIT")) return back("You've posted all the jobs you can today. You can post more tomorrow.");
     if (m.includes("HG_NOT_YOUR_PAGE")) return back("Pick one of your own pages, or none.");
     if (/does not exist|schema cache/i.test(m)) return back("The jobs board isn't switched on yet. Nothing was posted.");
     return back("The post didn't save. Your words are still here. Try again.");

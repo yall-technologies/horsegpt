@@ -212,7 +212,7 @@ export async function saveContactAction(_: FormResult, f: FormData): Promise<For
   const { error } = await sb.rpc("emergency_contact_save", { p_name: name, p_phone: phone, p_relation: orNull(str(f, "relation", 40)) });
   if (error) {
     console.error("[travel] emergency_contact_save:", error.message);
-    return { ok: false, message: /HG_LIMIT/.test(error.message) ? "You have 10 emergency contacts, the most you can keep." : "That didn't save. Check your signal and try again." };
+    return { ok: false, message: /HG_LIMIT/.test(error.message) ? "You have as many emergency contacts as you can keep. Remove one first." : "That didn't save. Check your signal and try again." };
   }
   revalidatePath("/travel/roadside");
   return { ok: true, message: `Saved ${name} as an emergency contact.` };
