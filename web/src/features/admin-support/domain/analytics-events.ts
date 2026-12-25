@@ -3,6 +3,8 @@
 // claims started and finished, rider links, removal-request link taps.
 // Never send what a member typed (search words, names, phone numbers): only filters, counts and public listing ids.
 
+import { MEMBER_EVENTS } from "./member-events.ts";
+
 const BARE_80 = 80;
 export const DIRECTORY_EVENTS = [
   "directory_search",          // /businesses list or map, or Find a pro, loaded with results
@@ -13,10 +15,11 @@ export const DIRECTORY_EVENTS = [
   "directory_rider_link",      // "Link me" (rides for / trains with / boards at) sent
   "directory_removal_request", // the remove-my-info link on a business page
 ] as const;
-export type DirectoryEvent = (typeof DIRECTORY_EVENTS)[number];
+export const TRACKED_EVENTS = [...DIRECTORY_EVENTS, ...MEMBER_EVENTS] as const;
+export type TrackedEvent = (typeof TRACKED_EVENTS)[number];
 
-export const isTrackedEvent = (name: unknown): name is DirectoryEvent =>
-  typeof name === "string" && (DIRECTORY_EVENTS as readonly string[]).includes(name);
+export const isTrackedEvent = (name: unknown): name is TrackedEvent =>
+  typeof name === "string" && (TRACKED_EVENTS as readonly string[]).includes(name);
 
 type Prop = string | number | boolean | null;
 
@@ -24,7 +27,7 @@ type Prop = string | number | boolean | null;
 const ALLOWED_KEYS = new Set([
   "surface", "view", "action", "outcome", "role",
   "listing_id", "kind", "type", "state", "discipline", "breed", "service", "group", "sort",
-  "open_only", "near_me", "radius_mi", "has_query", "results", "page",
+  "open_only", "near_me", "radius_mi", "has_query", "results", "page", "days_since_first",
 ]);
 export function cleanEventProps(raw: Record<string, unknown> | null | undefined): Record<string, Prop> {
   const out: Record<string, Prop> = {};
@@ -45,7 +48,7 @@ export function parseTrackProps(attr: string | null | undefined): Record<string,
 }
 
 // data-* attributes for an element whose tap (or, on a form, whose submit) sends an event.
-export function trackAttrs(event: DirectoryEvent, props?: Record<string, unknown>): { "data-track": DirectoryEvent; "data-track-props"?: string } {
+export function trackAttrs(event: TrackedEvent, props?: Record<string, unknown>): { "data-track": TrackedEvent; "data-track-props"?: string } {
   const p = cleanEventProps(props);
   return Object.keys(p).length ? { "data-track": event, "data-track-props": JSON.stringify(p) } : { "data-track": event };
 }

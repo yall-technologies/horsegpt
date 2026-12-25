@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@core/ui";
 import { getMe } from "@core/supabase/server";
 import { claimLinkPageState } from "../services/claim-link-page-state";
+import { TrackOnView, trackAttrs } from "@features/admin-support";
 import { resolveSmartLink } from "../services/resolve-smart-link";
 import { smartLinkHint } from "../services/smart-link-hint";
 import { claimByToken } from "../actions/claim-by-token";
@@ -14,6 +15,7 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
   if (claim === "asked") {
     return (
       <SetupFrame step={1}>
+        <TrackOnView event="claim_finished" props={{ kind: "profile", outcome: "waiting" }} />
         <div className="grid gap-4">
           <h1>Your claim is in</h1>
           <p role="status">A member sent you this link, so HorseGPT staff will check that the page is yours. You&apos;ll get a notice when it&apos;s decided.</p>
@@ -59,6 +61,7 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
   if (page.state === "mine") {
     return (
       <SetupFrame step={1}>
+        {link.targetEntityUuid && <TrackOnView event="claim_finished" once={`claim:${link.targetEntityUuid}`} props={{ kind: "profile", outcome: "linked" }} />}
         <div className="grid gap-4">
           <h1>This page is yours</h1>
           {page.name && <p className="text-[19px] font-semibold">{page.name}</p>}
@@ -75,7 +78,7 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
       <div className="grid gap-4">
         <h1>{open ? "Claim this profile" : "This link can't claim this page"}</h1>
         {open ? (
-          <form action={claimByToken} className="grid gap-3">
+          <form action={claimByToken} className="grid gap-3" {...trackAttrs("claim_started", { kind: "profile" })}>
             {page.name && <p className="text-[19px] font-semibold">{page.name}</p>}
             <p>
               Is this page yours? Claim it to keep it in your name.
