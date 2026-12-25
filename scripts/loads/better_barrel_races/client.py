@@ -5,12 +5,16 @@ one row per placing: rider, hometown, BBR number, time, points and money. It nam
 three. One request at a time with a 2 second pause.
 """
 
-import datetime
 import html
 import re
+import sys
 import time
+from pathlib import Path
 
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import settled
 
 BASE = "https://betterbarrelraces.com/shows"
 PAUSE_SECONDS = 2
@@ -27,7 +31,6 @@ HEAD = re.compile(r"<th[^>]*>(.*?)</th>", re.S)
 ROW = re.compile(r"<tr[^>]*>(.*?)</tr>", re.S)
 CELL = re.compile(r"<td[^>]*>(.*?)</td>", re.S)
 DIVISION = re.compile(r'class="division-header">(.*?)</td>', re.S)
-DAYS = re.compile(r"^([A-Z][a-z]{2}) (\d{1,2})(?:, (\d{4}))?(?:\s*-\s*(?:([A-Z][a-z]{2}) )?(\d{1,2}))?, (\d{4})$")
 
 
 def text(fragment):
@@ -43,30 +46,11 @@ def get(path):
     return got.text
 
 
-def dates(words):
-    """First and last day of 'Oct 30-Nov 1, 2026'; the last is None for one day, both when it says something else."""
-    found = DAYS.match(words)
-    if not found:
-        return None, None
-    month, day, first_year, last_month, last_day, year = found.groups()
-    first = as_day(month, day, first_year or year)
-    if not last_day:
-        return first, None
-    last = as_day(last_month or month, last_day, year)
-    if first > last:  # 'Dec 30-Jan 1, 2027' starts the year before
-        first = first.replace(year=first.year - 1)
-    return first, last
-
-
-def as_day(month, day, year):
-    return datetime.datetime.strptime(f"{month} {day} {year}", "%b %d %Y").replace(tzinfo=datetime.UTC).date()
-
-
 def list_shows(first, last):
     """Every approved show between two days (YYYY-MM-DD), in date order."""
     shows = []
     for when, show_id, name, where in SHOW.findall(get(f"list/all/all/0/{first}/{last}/0")):
-        start, end = dates(text(when))
+        start, end = settled.dates(text(when))
         shows.append({"show_id": int(show_id), "name": text(name), "place": text(where), "dates": text(when),
                       "start_date": start, "end_date": end})
     return shows

@@ -10,9 +10,9 @@ from unittest import mock
 
 sys.path.insert(0, str(Path(__file__).parent))
 import client
-import pull
-
 import money
+import pull
+import settled
 
 DAY = datetime.date
 HEADS = "".join(f"<th>{head}</th>" for head in client.COLUMNS)
@@ -57,7 +57,7 @@ class ShowTest(unittest.TestCase):
             "To be announced": (None, None),
         }
         for words, wanted in cases.items():
-            self.assertEqual(client.dates(words), wanted, words)
+            self.assertEqual(settled.dates(words), wanted, words)
 
     def test_only_classes_with_results_are_listed(self):
         shown = 'x<a href="https://b.com/shows/results/7">Open 5D Results</a></td><td>Youth</td>'

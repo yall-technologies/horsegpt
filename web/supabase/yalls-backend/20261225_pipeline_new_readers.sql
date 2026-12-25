@@ -8,6 +8,7 @@ from (values
   ('ebarrelracing', 'ebarrelracing'),
   ('equipe_online', 'equipe'),
   ('pbr_global', 'pbr'),
-  ('stockyard', 'stockyard')
+  ('stockyard', 'stockyard'),
+  ('ustrc', 'ustrc')
 ) as r (slug, reader)
 where s.slug = r.slug and s.client_module is distinct from r.reader;

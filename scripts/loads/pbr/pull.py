@@ -38,7 +38,7 @@ def main(out_path, *only):
         raise SystemExit("the results page names no events: the page has changed")
     with open(out_path, "a", encoding="utf-8") as out:
         for event in events:
-            over_on = client.over_on(event["label"], today)
+            over_on = client.over_on(event["label"], event["season"], today)
             if event["ems_id"] in done or not settled.wanted(over_on, held.get(event["ems_id"]), today):
                 continue
             try:

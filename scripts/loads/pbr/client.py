@@ -5,6 +5,7 @@ Series, Velocity, Touring Pro, Challenger, PBR Australia, Canada, Brazil...), re
 and ResultsAsync?emsId= (event tables: leaderboard and each round, with rider, bull, scores, contractor, money).
 pbr.com has no robots.txt. One request at a time with a 1.5 second pause.
 """
+import datetime
 import html
 import re
 import sys
@@ -19,6 +20,7 @@ import settled
 SITE = "https://www.pbr.com"
 SURFACE = SITE + "/Umbraco/surface/ResultsSurface/"
 PAUSE_SECONDS = 1.5
+LAST_OWN_MONTH = 8  # August: from September on, a season may be the next year's
 LABEL = re.compile(r"^([A-Z][a-z]{2}) (\d{1,2})(?:-(\d{1,2}))? ")  # 'Dec 19-20 PBR CHICAGO', 'Oct 30-01 Campo Grande'
 
 
@@ -72,15 +74,18 @@ def results(ems_id):
     return {"heads": heads, "tables": tables, "source_url": url}
 
 
-def over_on(label, today):
+def over_on(label, season, today):
     """The day an event counts as over, from its label; None when the label names no day. The label leaves the year
-    out, so it is the one closest to today: right for the newest seasons, which are the ones read."""
+    out: January to August fall in the season's own year ('2026', 'TC26'), and since a season can start in the autumn
+    before it or end in the autumn of it, later months take the year closest to today."""
     found = LABEL.match(label)
     if not found:
         return None
-    month = settled.month(found[1])
-    first, last = int(found[2]), int(found[3] or found[2])
+    month, first, last = settled.month(found[1]), int(found[2]), int(found[3] or found[2])
     if last < first:  # it runs into the next month
         month = month % 12 + 1
-    day = settled.nearest(month, last, today)
+    if month <= LAST_OWN_MONTH:
+        day = datetime.date(2000 + int(season[-2:]), month, last)
+    else:
+        day = settled.nearest(month, last, today)
     return day and day + settled.WAIT

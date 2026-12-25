@@ -18,13 +18,15 @@ DAY = datetime.date
 class LabelTest(unittest.TestCase):
     def test_an_event_is_over_two_days_after_its_last_day(self):
         cases = {
-            ("Dec 19-20 PBR SOMEWHERE", DAY(2026, 12, 25)): DAY(2026, 12, 22),
-            ("Dec 31-01 Some Town", DAY(2026, 12, 25)): DAY(2027, 1, 3),
-            ("Dec 30 PBR X", DAY(2027, 1, 4)): DAY(2027, 1, 1),
-            ("Finals", DAY(2026, 12, 25)): None,
+            ("Dec 19-20 PBR SOMEWHERE", "2027", DAY(2026, 12, 25)): DAY(2026, 12, 22),
+            ("Dec 31-01 Some Town", "2027", DAY(2026, 12, 25)): DAY(2027, 1, 3),
+            ("Dec 30 PBR X", "2027", DAY(2027, 1, 4)): DAY(2027, 1, 1),
+            ("Jun 20 PBR LONG AGO", "2026", DAY(2026, 12, 25)): DAY(2026, 6, 22),
+            ("Aug 07-08 Team Night", "TC26", DAY(2026, 12, 25)): DAY(2026, 8, 10),
+            ("Finals", "2027", DAY(2026, 12, 25)): None,
         }
-        for (label, today), wanted in cases.items():
-            self.assertEqual(client.over_on(label, today), wanted, label)
+        for (label, season, today), wanted in cases.items():
+            self.assertEqual(client.over_on(label, season, today), wanted, label)
 
     def test_the_newest_seasons_of_each_kind_are_read(self):
         self.assertEqual(pull.newest(["2027", "2026", "2025", "EX25", "TC27", "TC26", "TC25"]),

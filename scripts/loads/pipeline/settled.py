@@ -8,6 +8,7 @@ import re
 
 SETTLE_DAYS = 2
 WAIT = datetime.timedelta(days=SETTLE_DAYS)
+DATES = re.compile(r"^([A-Z][a-z]{2}) (\d{1,2})(?:, (\d{4}))?(?:\s*-\s*(?:([A-Z][a-z]{2}) )?(\d{1,2}))?, (\d{4})$")
 DAY = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
 
 
@@ -50,3 +51,22 @@ def wanted(over_on, read_on, today):
 def month(name):
     """'Nov' as 11."""
     return datetime.datetime.strptime(name, "%b").replace(tzinfo=datetime.UTC).month
+
+
+def dates(words):
+    """First and last day of 'Oct 30-Nov 1, 2026'; the last is None for one day, both when it says something else."""
+    found = DATES.match(words)
+    if not found:
+        return None, None
+    first_month, day, first_year, last_month, last_day, year = found.groups()
+    first = _day(first_month, day, first_year or year)
+    if not last_day:
+        return first, None
+    last = _day(last_month or first_month, last_day, year)
+    if first > last:  # 'Dec 30-Jan 1, 2027' starts the year before
+        first = first.replace(year=first.year - 1)
+    return first, last
+
+
+def _day(name, day, year):
+    return datetime.date(int(year), month(name), int(day))

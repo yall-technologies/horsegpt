@@ -1,0 +1,25 @@
+# Runbook: how USTRC team roping results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: ustrc
+name: United States Team Roping Championships
+url: https://www.ustrc.com
+login: none
+steps:
+  - Read the results page; it lists about fifty events, the last twelve months.
+  - For each event over for 2 days that we don't hold, ask for its ropings (?handler=ropings&eventUID=N).
+  - For each roping, ask for its paid teams (?handler=ropingResults&ropingUID=N) - place, header, heeler, time, money.
+  - One request at a time with a 2 second pause; robots.txt allows the results page.
+  - load.py adds the events to raw.ustrc_events_pull and the teams to raw.ustrc_teams_pull.
+pull:
+  script: pull.py
+  args: []
+  resumable: true               # the first pull is a year of events; each hourly run continues the file
+  max_minutes: 30
+records: ropings.*.teams.*
+expected_fields: [headName, heelName]
+normal:
+  min_rows: 0                   # most weeks bring one or two events
+  only_new: true
+markers:
+  sign_in: []
+  blocked: [cf-chl, just a moment]
+fix_login: ""
