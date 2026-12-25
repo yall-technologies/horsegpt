@@ -45,6 +45,9 @@ class Pretend(BaseHTTPRequestHandler):
     def do_GET(self) -> None:
         self.send_response(200)
         self.end_headers()
+        if "refused" in self.path:
+            self.wfile.write(b'{"results": [], "unresponsive_engines": [["google", "too many requests"]]}')
+            return
         self.wfile.write(
             json.dumps(
                 {
@@ -230,6 +233,9 @@ class DoorTest(unittest.TestCase):
             (status, json.loads(data)),
             (200, {"results": [{"title": "Home", "url": "http://127.0.0.1/", "content": "snippet"}]}),
         )
+
+    def test_a_refused_search_is_not_an_empty_one(self) -> None:
+        self.assertEqual(ask("/api/web_search", {"query": "refused"})[0], 429)
 
 
 class PageTest(unittest.TestCase):
