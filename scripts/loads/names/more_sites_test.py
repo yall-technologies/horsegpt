@@ -9,7 +9,7 @@ import re
 import unittest
 
 import pulled_results_test as pulled
-from more_sites_rows import LOAD, RAW, ROWS
+from more_sites_rows import BBR_CLASS, HELD_SHOW, LOAD, RAW, ROWS, SGP_SHOW, named
 from no_times_test import BODIES, text
 from pulled_results_test import STATE, rows, waits
 from scratch import call, one, sql
@@ -18,6 +18,13 @@ FILE = "20261225_records_33_more_sites.sql"
 PLACES = "20261219_records_2_places.sql"
 NEW = "we hold this {}, and this line is new or changed since"
 TWIN = "this run stands on the page of another site"
+
+
+def night(*loads):
+    """What a site brings, each as (statement, its values), then the night's job; how many lines went in."""
+    for load, values in loads:
+        sql(load, **{k: json.dumps(v) if isinstance(v, list) else str(v) for k, v in values.items()})
+    return json.loads(sql("select records.add_pulled()"))["added"]
 
 
 @unittest.skipUnless(os.environ.get("NAMES_DB_URL"), "needs NAMES_DB_URL (a scratch database that may be wiped)")
@@ -140,6 +147,43 @@ class MoreSitesTest(unittest.TestCase):
         state = sql(STATE)
         self.assertEqual(json.loads(sql("select records.add_pulled()"))["added"], 0)
         self.assertEqual(sql(STATE), state)
+
+    def test_an_older_site_goes_first_the_same_night(self):
+        both = named("Both", 6)
+        bbr = {"class": 771, "show": 77, "name": "Open 4D Results", "runs": [*both, *named("Bbronly", 2)]}
+        self.assertEqual(night((SGP_SHOW, {"runs": both}), (BBR_CLASS, bbr)), 8)
+        self.assertEqual((len(rows("sgp-77")), len(rows("bbr-77")), waits()["Mock Both1"]), (6, 2, TWIN))
+
+    def test_an_older_site_that_comes_later_waits(self):
+        both = named("Both", 6)
+        bbr = {"class": 771, "show": 77, "name": "Open 4D Results", "runs": both}
+        self.assertEqual(night((BBR_CLASS, bbr)), 6)
+        self.assertEqual(night((SGP_SHOW, {"runs": [*both, *named("Sgponly", 2)]})), 2)
+        self.assertEqual((len(rows("sgp-77")), waits()["Mock Both1"], night()), (2, TWIN, 0))
+
+    def test_a_small_class_waits_every_night(self):
+        """Two shared runs in the Open, two more that are a whole class: four of one show, on the second night too."""
+        shared, own = named("Shared", 4), named("Own", 3)
+        big = {"class": 781, "show": 78, "name": "Open 4D Results", "runs": [*shared[:2], *own]}
+        small = {"class": 782, "show": 78, "name": "Youth Results", "runs": shared[2:]}
+        self.assertEqual(night((HELD_SHOW, {"runs": shared}), (BBR_CLASS, big), (BBR_CLASS, small)), 3)
+        self.assertEqual([night(), night()], [0, 0])
+        self.assertEqual({waits()[f"Mock Shared{n}"] for n in range(1, 5)}, {TWIN})
+
+    def test_a_small_class_of_a_show_held_whole_waits(self):
+        """The Open was loaded before anybody compared, so its two shared runs are on both pages already."""
+        shared = named("Shared", 4)
+        sql(HELD_SHOW.replace("sb-78", "bbr-78").replace("SaddleBook", "BBR"), runs=json.dumps(shared[:2]))
+        small = {"class": 782, "show": 78, "name": "Youth Results", "runs": shared[2:]}
+        self.assertEqual(night((HELD_SHOW, {"runs": shared}), (BBR_CLASS, small)), 0)
+
+    def test_an_undated_stockyard_show_just_read_waits(self):
+        sql(
+            "insert into raw.stockyard_shows_pull (slug, event_name, pulled_at) values ('mock-new', 'Mock New', now());"
+            "insert into raw.stockyard_runs_pull (slug, row_no, class_name, rider_name, time_raw, pulled_at)"
+            " values ('mock-new', 1, 'Open', 'Mock Justread', '16.1', now())"
+        )
+        self.assertEqual((night(), waits()["Mock Justread"]), (0, "the show has no date and was read only days ago"))
 
     def test_one_site_can_be_taken_back(self):
         sql("update records.pull_readers set is_on = false where source = 'stockyard'")

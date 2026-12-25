@@ -3,6 +3,7 @@
 -- records.add_pulled() does the rest every night, as for the first four.
 --   A show (a class, for Better Barrel Races) we hold is left as it is: a line that is the same is skipped, a new or changed one waits with the reason.
 --   A run that already stands on another site's page of the same days waits too, so no run counts twice; the rest of its show goes in.
+--   That goes for the four older sites too (SGP, WPRA, APRA, BarrelEntryPro). In one night they go first; a night later their shared runs wait like any other.
 --   records.settings says how many shared runs make two pages meet. A line waits only for a run that is on a page, never for one that waits itself.
 --   A show without a date waits a few days after it was read: nothing else says it is over.
 -- Better Barrel Races prints no places and its last heading mixes no times with slow runs, so neither is filled in.
@@ -11,8 +12,8 @@
 -- Undo: UNDO_20261225_records_33_more_sites.sql.
 set local statement_timeout = 0;
 
-alter table records.pull_readers add column check_twins boolean not null default false;
-comment on column records.pull_readers.check_twins is 'A run that already stands on another site''s page waits.';
+alter table records.pull_readers add column goes_first boolean not null default true;
+comment on column records.pull_readers.goes_first is 'When one night brings a show from two sites, this site''s lines go in and the other''s wait. True for the four sites of records_27.';
 insert into records.settings (key, value, note) values
   ('twin_runs', 3, 'two pages meet when at least this many runs, by rider and exact time, are on both: those runs go in once'),
   ('twin_days', 4, 'and the two shows are no more than this many days apart'),
@@ -65,7 +66,8 @@ create function records.pulled_stockyard() returns table (line_key text, run jso
       -- the site prints "No Times" and "Scratched" over those lines and a dash for a time; a clock reading under "No Times" is a run that did not count
       'division', case w.division when 'No Times' then 'NT' when 'Scratched' then 'SCR' else w.division end, 'rider_name', w.rider_name, 'horse_name', w.horse_name,
       'place', case when w.place ~ '^[0-9]+$' then w.place end, 'time_raw', case when btrim(w.time_raw) = '-' then 'NT' else w.time_raw end, 'payout', w.pay, 'source_url', w.source_url, 'pulled_at', w.pulled_at),
-    case when s.held then 'we hold this show, and this line is new or changed since' end
+    case when s.held then 'we hold this show, and this line is new or changed since'
+      when coalesce(s.end_date, s.start_date) is null and s.pulled_at::date + (select value::int from records.settings where key = 'undated_wait_days') > current_date then 'the show has no date and was read only days ago' end
   from raw.stockyard_runs_pull w join show s using (slug)
   where not exists (select 1 from held x where (x.slug, x.c, x.rider, x.horse, x.pay) = (w.slug, coalesce(w.class_name, ''), coalesce(records.barrel_key(w.rider_name), ''),
     coalesce(records.barrel_key(w.horse_name), ''), coalesce(w.pay, 0)) and x.t is not distinct from records.seconds_of(w.time_raw)) $f$;
@@ -76,12 +78,16 @@ create function records.pulled_stockyard() returns table (line_key text, run jso
 create function records.hold_twins() returns integer language plpgsql security definer set search_path to '' set work_mem to '128MB' as $f$
 declare s record; done integer := 0; n integer;
 begin
-  for s in select source from records.pull_readers where is_on and check_twins order by source loop
-    drop table if exists pg_temp.fresh, pg_temp.on_page, pg_temp.meets;
-    create temp table fresh on commit drop as select l.line_key, l.run ->> 'source_platform' platform, l.run ->> 'source_event_id' ref, l.run ->> 'rider_key' rider,
+  -- every line of a show counts for how many runs two pages share: the new ones, the ones we hold, and the ones that waited before
+  for s in select source, goes_first from records.pull_readers where is_on order by not goes_first, source loop
+    drop table if exists pg_temp.fresh, pg_temp.tonight, pg_temp.on_page, pg_temp.meets;
+    create temp table tonight on commit drop as select l.line_key, l.run ->> 'source_platform' platform, l.run ->> 'source_event_id' ref, l.run ->> 'rider_key' rider,
         (l.run ->> 'time_sec')::numeric t, horsegpt_read.d(l.run ->> 'event_date') d from records.pull_lines l
-      where l.source = s.source and l.added_at is null and l.why is null and (l.run ->> 'time_sec')::numeric > 0
-        and (horsegpt_read.names_time_rule(l.run ->> 'source_platform', (l.run ->> 'time_sec')::numeric)).says is null;
+      where l.source = s.source and l.added_at is null and (l.run ->> 'time_sec')::numeric > 0;
+    create temp table fresh on commit drop as select x.* from (select * from pg_temp.tonight
+        union all select null, r.source_platform, r.source_event_id, r.rider_key, r.time_sec, horsegpt_read.d(r.event_date) from (select distinct platform, ref from pg_temp.tonight) h
+          join barrel_db.results r on r.source_event_id = h.ref and r.source_platform = h.platform where r.time_sec > 0 and r.dup_reason is null) x
+      where (horsegpt_read.names_time_rule(x.platform, x.t)).says is null;
     analyze pg_temp.fresh;
     create temp table on_page on commit drop as
       select distinct f.line_key, f.ref, f.rider, f.t, f.d, r.source_platform platform, coalesce(r.source_event_id, horsegpt_read.names_event_ref(r.event_name, r.event_date)) other, horsegpt_read.d(r.event_date) od, false tonight,
@@ -89,7 +95,7 @@ begin
         from pg_temp.fresh f join barrel_db.results r on r.rider_key = f.rider and r.time_sec = f.t where r.source_platform <> f.platform and r.dup_reason is null
       union select f.line_key, f.ref, f.rider, f.t, f.d, l.run ->> 'source_platform', l.run ->> 'source_event_id', horsegpt_read.d(l.run ->> 'event_date'), true, null, null
         from pg_temp.fresh f join records.pull_lines l on l.run ->> 'rider_key' = f.rider and (l.run ->> 'time_sec')::numeric = f.t
-        where l.source < s.source and l.added_at is null and l.why is null;
+          join records.pull_readers o on o.source = l.source where (not o.goes_first, o.source) < (not s.goes_first, s.source) and l.added_at is null and l.why is null;
     create temp table meets on commit drop as select o.ref, o.platform, o.other, o.tonight, bool_and(o.d is not null and o.od is not null) dated, count(distinct (o.rider, o.t)) hits, min(o.by_name) by_name, min(o.by_day) by_day
       from pg_temp.on_page o where coalesce(abs(o.od - o.d) <= (select value from records.settings where key = 'twin_days'), true) group by 1, 2, 3, 4;
     delete from pg_temp.meets m where m.hits < (select value from records.settings where key = case when m.dated then 'twin_runs' else 'twin_undated_runs' end);
@@ -101,7 +107,7 @@ begin
         when m.by_name is not null then (select count(distinct (r.rider_key, r.time_sec)) from barrel_db.results r where r.source_event_id is null and (r.event_name, r.event_date) = (m.by_name, m.by_day) and r.time_sec > 0)
         else (select count(distinct (r.rider_key, r.time_sec)) from barrel_db.results r where r.source_event_id = m.other and r.time_sec > 0) end);
     update records.pull_lines l set why = 'this run stands on the page of another site' from pg_temp.on_page o join pg_temp.meets m on (m.ref, m.platform, m.other, m.tonight) = (o.ref, o.platform, o.other, o.tonight)
-      where (l.source, l.line_key) = (s.source, o.line_key) and l.added_at is null and coalesce(abs(o.od - o.d) <= (select value from records.settings where key = 'twin_days'), true);
+      where (l.source, l.line_key) = (s.source, o.line_key) and l.added_at is null and (l.why is null or l.why like '%new or changed since') and coalesce(abs(o.od - o.d) <= (select value from records.settings where key = 'twin_days'), true);
     get diagnostics n = row_count; done := done + n;
   end loop;
   return done;
@@ -167,13 +173,13 @@ begin
     or e.wpra_id is null and not exists (select 1 from horsegpt_read.event_facts f where (f.platform, f.event_ref) = (e.platform, e.event_ref)));
   return n;
 end $f$;
-comment on function records.take_back_pulled(text[]) is 'Takes back every result these sites added, with the pages made for them. The pulled lines stay in raw.';
+comment on function records.take_back_pulled(text[]) is 'Takes back every result these sites added, with the pages made for them. The pulled lines stay in raw. A run another site held back because it stood on these pages stays out: that show is held by then. Taking back all three sites, as the undo does, leaves none.';
 revoke all on function records.pulled_ebarrelracing(), records.pulled_better_barrel_races(), records.pulled_stockyard(), records.hold_twins(), records.take_back_pulled(text[]) from public, anon, authenticated;
 
-insert into records.pull_readers (source, fn, note, check_twins) values
-  ('ebarrelracing', 'records.pulled_ebarrelracing', 'raw.ebr_runs_pull and raw.ebr_posts_pull', true),
-  ('better_barrel_races', 'records.pulled_better_barrel_races', 'raw.bbr_runs_pull and raw.bbr_classes_pull', true),
-  ('stockyard', 'records.pulled_stockyard', 'raw.stockyard_runs_pull and raw.stockyard_shows_pull', true);
+insert into records.pull_readers (source, fn, note, goes_first) values
+  ('ebarrelracing', 'records.pulled_ebarrelracing', 'raw.ebr_runs_pull and raw.ebr_posts_pull', false),
+  ('better_barrel_races', 'records.pulled_better_barrel_races', 'raw.bbr_runs_pull and raw.bbr_classes_pull', false),
+  ('stockyard', 'records.pulled_stockyard', 'raw.stockyard_runs_pull and raw.stockyard_shows_pull', false);
 
 select records.add_pulled();
 select records.read_classes();

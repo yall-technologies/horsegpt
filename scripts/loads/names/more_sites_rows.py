@@ -97,13 +97,33 @@ ROWS = {
         *(("mock-chain", "Open", "1D", None, *run, None) for run in CHAIN[5:]),
     ],
     "twins": [(rider, horse, time) for rider, horse, time in TWINS],
-    # site, show number, name, day, rider, horse, time: a short list, five lone lines without a number, five of forty of another year
+    # site, show number, name, day, rider, horse, time: a short list, five lone lines, five of another year
     "others": [
         *(("WPRA", "wpra-prorodeo-9", "Mock Short", "2026-12-13", *run) for run in LONG[:3]),
         *(("wpra.com", None, f"Mock Rodeo {n}", "2026-12-11", *run) for n, run in enumerate(LOOSE[:5])),
         *(("SaddleBook", "sb-2", "Mock Older", "2024-05-05", *run) for run in [*OLD[:5], *named("Else", 9)]),
     ],
 }
+# one show on SGP, Better Barrel Races or a page we hold, for the tests that bring it on a night of their own
+SGP_SHOW = """
+insert into raw.sgp_events_pull select '77', 'Mock Both', '12/05/2026', 'Mock Pen', 'Mockton, TX';
+insert into raw.sgp_runs_pull (event_id, class_id, row_no, class_name, place, rider_name, horse_name, time_raw,
+    source_url, pulled_at)
+  select '77', '7', n, 'Open 4D', n::text, x->>0, x->>1, x->>2, 'https://sgp.example/?page=mainres&evt=77&categ=7',
+    '2026-12-19' from json_array_elements(:'runs'::json) with ordinality a(x, n);
+"""
+BBR_CLASS = """
+insert into raw.bbr_classes_pull values (:class, :'name', :show, 'Mock Both', 'Mockton, TX', '2026-12-05', null,
+  'bbr/' || :class, '2026-12-19');
+insert into raw.bbr_runs_pull select :class, n, '1-D', x->>0, 'Mockton, MO', null, x->>2, 1, null, null, null,
+  'bbr/' || :class, '2026-12-19' from json_array_elements(:'runs'::json) with ordinality a(x, n);
+"""
+HELD_SHOW = """
+insert into barrel_db.results (row_uuid, source_platform, source_event_id, class_name, event_name, event_date,
+    rider_name, rider_key, time_sec, time_raw, run_type)
+  select gen_random_uuid(), 'SaddleBook', 'sb-78', 'Open', 'Mock Small', '2026-12-05', x->>0, lower(x->>0),
+    (x->>2)::numeric, x->>2, 'run' from json_array_elements(:'runs'::json) x;
+"""
 LOAD = """
 insert into raw.ebr_posts_pull select (x->>0)::int, x->>1, (x->>2)::date, null, 'ebr/' || (x->>0), '2026-12-20'
   from json_array_elements(:'posts'::json) x;

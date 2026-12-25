@@ -1,12 +1,13 @@
 # Bundle: eBarrelRacing, Better Barrel Races and Stockyard shows the hourly pull reads reach their pages every night (yalls-backend), Dec 25, 2026.
-# Runs after records_32 and after the first load of the three readers (branch claude/more-readers), one transaction. Only on the owner's yes by name.
+# Runs after records_34 (without it WPRA's runs have no time to compare) and after the first load of the three readers (branch claude/more-readers), one transaction. Only on the owner's yes by name.
 project: yalls-backend
 files:
   - file: 20261225_records_33_more_sites.sql
     does: >-
       adds the pulled lines of shows (classes, for Better Barrel Races) we do not hold, under the master columns, once and then every night at 09:00 UTC.
       New or changed lines of a show we hold wait in records.pull_lines with the reason, and so does a run that already stands on another site's page; the rest of its show goes in.
-      Adds records.take_back_pulled(), which takes one site's lines back. Changes no held result
+      Adds records.take_back_pulled(), which takes one site's lines back. Changes no held result.
+      The same check now covers the four older sites (SGP, WPRA, APRA, BarrelEntryPro): from now on their new runs wait too when they stand on another page
 expect:
   # The exact numbers come from a count after the first load, as for records_27. From a read of the sites on Dec 25:
   ebarrelracing_new_shows_since_nov_1: 6  # 1,474 lines; the 4 older ones have the same lines and time totals as ours, class by class
@@ -22,6 +23,9 @@ before:
 proof:
   local_test: python3 scripts/loads/names/more_sites_test.py
 known_limits:
+  - shows that already stand on two pages from before (184 Better Barrel Races shows share runs with a WPRA rodeo) stay as they are; that is a cleanup of its own
+  - a show an older site lists a night after a newer one shows only its other runs on its own page
+  - taking back one site leaves out for good what another site held back because of it; taking back all three, as the undo does, leaves nothing out
   - Better Barrel Races averages (Aggregate) count as runs, as in the shows we hold
   - a no time on several side pots of a Stockyard show counts once per line, as for the other sites
   - the 79 Better Barrel Races lines that name a horse for a run we hold without one do not fill it in
