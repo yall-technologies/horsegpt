@@ -18,7 +18,7 @@ saas_checks:
   SAAS-003: {"status": "untouched", "why": "Nothing the tests open for 'Member addresses refuse signed-out calls' is edited by this change"}
   SAAS-004: {"status": "untouched", "why": "Nothing the tests open for 'Database connection pooling and 5s timeouts' is edited by this change"}
   SAAS-005: {"status": "untouched", "why": "Nothing the tests open for 'Safe repeats, outbox and retry queue' is edited by this change"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51837677465/job/160260910082"}
   SAAS-007: {"status": "untouched", "why": "Nothing the tests open for 'Barn and business data kept apart' is edited by this change"}
   SAAS-008: {"status": "untouched", "why": "Nothing the tests open for 'Rate limits on sign-in, texts, AI, claims, uploads' is edited by this change"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-hourly-looks.txt"}
@@ -113,7 +113,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-hourly-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-hourly-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-hourly-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51837677465/job/160260910082"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-hourly-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-hourly-looks.txt"}
   SAAS-104: {"status": "untouched", "why": "Nothing the tests open for 'Clear pricing, no surprise paywalls' is edited by this change"}
@@ -242,5 +242,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-hourly-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-hourly-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51831822187/job/160242188952", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822187/job/160242188617", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822187/job/160243021775", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822187/job/160243021917", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822154/job/160242188315", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822211/job/160242188716", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822173/job/160242188240"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51831822187/job/160242188952", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822187/job/160242188617", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822187/job/160243021775", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822187/job/160243021917", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822154/job/160242188315", "https://github.com/yall-technologies/horsegpt/actions/runs/51837677465/job/160260910082", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822211/job/160242188716", "https://github.com/yall-technologies/horsegpt/actions/runs/51831822173/job/160242188240"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-hourly-looks.txt"}
