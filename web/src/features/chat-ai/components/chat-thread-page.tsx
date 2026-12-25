@@ -1,3 +1,4 @@
+import { pausedLine } from "../services/paused-line";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { supabaseServer } from "@core/supabase/server";
@@ -25,7 +26,7 @@ export async function ChatThreadPage({ params, searchParams }: { params: Promise
   const title = ((list ?? []) as { id: string; title: string }[]).find((c) => c.id === id)?.title;
   return (
     <ChatView key={id} conversationId={id} title={title} labels={await presetLabels()} maxChars={(await liveNumbers(["chat_question_max_chars"] as const)).chat_question_max_chars} draft={q?.slice(0, BARE_600)}
-      switches={{ voice: sw.voice, camera: sw.camera, video: sw.video }} paused={sw.stopAi}
+      switches={{ voice: sw.voice, camera: sw.camera, video: sw.video }} paused={sw.stopAi ? await pausedLine() : null}
       initial={msgs.map((m) => ({ role: m.role, content: m.content, citations: m.citations, actions: m.actions, model: m.model }))} />
   );
 }

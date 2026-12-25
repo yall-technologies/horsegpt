@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 
 const sql = readFileSync(new URL("../../supabase/migrations/20261224219800_horsegpt_ai_answer_checks.sql", import.meta.url), "utf8");
 const unquote = (s) => s.replaceAll("''", "'");
-const settings = Object.fromEntries([...sql.matchAll(/^\s+\('(chat_\w+)', '((?:[^']|'')*)'::jsonb/gm)].map((m) => [m[1], JSON.parse(unquote(m[2]))]));
+export const settings = Object.fromEntries([...sql.matchAll(/^\s+\('(\w+)', '((?:[^']|'')*)'::jsonb/gm)].map((m) => [m[1], JSON.parse(unquote(m[2]))]));
 export const prompts = Object.fromEntries([...sql.matchAll(/^\s+\('(chat\.\w+)', \$p\$([\s\S]*?)\$p\$/gm)].map((m) => [m[1], m[2]]));
 
 export const RULES = {

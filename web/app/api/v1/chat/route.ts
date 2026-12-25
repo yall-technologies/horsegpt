@@ -1,3 +1,4 @@
+import { memberLine } from "@core/policy/member-lines";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getSwitches } from "@core/switches/get-switches";
@@ -18,7 +19,7 @@ function apiKeyOf(req: Request): string {
 
 export async function POST(req: Request) {
   if ((await getSwitches()).stopAi) {
-    return NextResponse.json({ error: "HorseGPT's AI is paused right now. Your chats and records are still here." }, { status: UNAVAIL });
+    return NextResponse.json({ error: await memberLine("chat_line_ai_paused") }, { status: UNAVAIL });
   }
   const raw = apiKeyOf(req);
   if (!raw) return NextResponse.json({ error: "API key required." }, { status: UNAUTH });
