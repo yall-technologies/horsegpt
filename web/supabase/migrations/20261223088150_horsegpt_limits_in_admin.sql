@@ -394,8 +394,8 @@ begin
   returning id into v_id;
   begin
     select t.id into v_ticket from horsegpt.support_ticket_create('other', left('HorseGPT for your business: ' || btrim(p_org), 160),
-      'Business enquiry (' || replace(p_type, '_', ' ') || ')' || E'\n' || 'Wants: ' || coalesce(array_to_string(p_wants, ', '), '') ||
-      E'\n' || 'Size: ' || coalesce(p_size, 'not given') || E'\n\n' || btrim(p_message)) t;
+      'Business enquiry (' || replace(p_type, '_', ' ') || ')' || chr(10) || 'Wants: ' || coalesce(array_to_string(p_wants, ', '), '') ||
+      chr(10) || 'Size: ' || coalesce(p_size, 'not given') || chr(10) || chr(10) || btrim(p_message)) t;
     update horsegpt.business_enquiries set support_ticket_id = v_ticket where id = v_id;
   exception when others then
     null; -- ticket limit or support not switched on: the enquiry itself is saved
@@ -1346,7 +1346,7 @@ begin
                         else 'Visit request' end
             || ' about your ad "' || v_l.title || '"'
             || case when p_kind = 'offer' then ': $' || to_char(p_offer_cents / 100.0, 'FM999,999,999,990.00') else '' end
-            || E'\n\n' || v_body;
+            || chr(10) || chr(10) || v_body;
   perform horsegpt.dm_send(v_thread, left(v_text, 4000), '[]'::jsonb,
     case when v_l.animal_id is not null then jsonb_build_object('kind', 'animal', 'id', v_l.animal_id) end);
   insert into horsegpt.listing_inquiries (listing_id, buyer_id, kind, body, offer_cents, dm_thread_id)
