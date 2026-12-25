@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { normName } from "../src/features/uploads-documents/domain/extract-core.ts";
 import { exampleContext, exampleExtractions } from "../src/features/uploads-documents/domain/extract-example.ts";
 import { weatherRoute } from "./mock-riding.mjs";
-import { eventRuns, LONG } from "./mock-event-runs.mjs";
+import { classRules, eventRuns, LONG } from "./mock-event-runs.mjs";
 import { wave4Registry } from "./mock-wave4/index.mjs";
 
 // The worked example (SAMPLE NOBLE GROVE's paper, MORNING MESA's Equistat PDF) for smart uploads:
@@ -86,6 +86,7 @@ function resultsRead(fn, b) {
     case "horsegpt_event_details": return b.p_src === "barrel" && b.p_ref === "962" ? NAMES.event_details : [];
     case "horsegpt_events_at": return NAMES.events_at.filter((e) => [e.producer, e.venue, `${e.city}, ${e.state}`].includes(b.p_name));
     case "horsegpt_event_runs": return eventRuns(b);
+    case "horsegpt_class_rules": return classRules(b);
     case "horsegpt_standings_boards": return RR.boards;
     case "horsegpt_standings": return b.p_board === "barrel_horses" ? RR.standings : [];
     case "horsegpt_disciplines": return RR.disciplines;

@@ -15,3 +15,10 @@ export function eventRuns({ p_src, p_ref, p_limit, p_offset }) {
   const all = p_src !== "barrel" ? [] : p_ref === "962" ? SAMPLE.map((r) => ({ ...r, division: null })) : p_ref === LONG.ref ? RUNS : [];
   return all.slice(p_offset, p_offset + p_limit).map((r) => ({ ...r, total: all.length }));
 }
+
+/** Test-only stand-in for horsegpt_class_rules: the long show's class, with two rules no source gives. */
+export const classRules = ({ p_src, p_ref }) => (p_src === "barrel" && p_ref === LONG.ref ? [{
+  class_name: "Sample Open",
+  rules: [{ kind: "added_money", label: "Added money", says: "$500", source: "class name", source_url: null }, { kind: "divisions", label: "Divisions", says: "2", source: "class name", source_url: null }],
+  missing: [{ kind: "entry_fee", label: "Entry fee", ask: "What does it cost to enter?" }, { kind: "payout", label: "Payout", ask: "What percent pays back, and how many places?" }],
+}] : []);

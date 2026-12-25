@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, roundLabel, type Placing } from "@/lib/data/results-read";
 import { eventPage } from "@/lib/data/event-pages";
+import { classRules } from "@/lib/data/class-rules";
 import { sameRuns } from "@/lib/same-run";
+import { ClassRules } from "@/components/results/class-rules";
 import { EventPageDetails } from "@/components/results/event-page-details";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -31,7 +33,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const ref = param(raw);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
   if (!isSrc(src)) return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<EmptyState icon="flag" title="No event here" body="This link doesn't point to a results source we hold." /></div>;
-  const [ev, pl, extra, own] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref), eventPage(src, ref)]);
+  const [ev, pl, extra, own, rules] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref), eventPage(src, ref), classRules(src, ref)]);
   if (!ev.ok || !pl.ok) {
     const e = !ev.ok ? ev : !pl.ok ? pl : null;
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={e?.offline ? "Published results aren't connected yet" : "This event didn't load"} body={e?.error} /></div>;
@@ -127,6 +129,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
         shown.map(([g, rows], gi) => (
           <section key={g} id={gi ? undefined : "runs"} aria-labelledby={`g-${gi}`} className="grid gap-2">
             <h2 id={`g-${gi}`} className="text-[19px] long-text">{g} <span className="text-[15px] font-normal text-muted">({rows.length})</span></h2>
+            <ClassRules of={rules.get(rows[0]?.class_name ?? "")} />
             <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
               {rows.map((p, i) => {
                 const pts = p.rider_ref ? pointsOf.get(ptsKey(p.rider_ref, p.time_sec)) : undefined;

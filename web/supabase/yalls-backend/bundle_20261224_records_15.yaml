@@ -1,0 +1,14 @@
+# Bundle: every class shows its own rules, with where they came from, and says which ones no source gives (yalls-backend), Dec 25, 2026.
+# Runs after records_8 to 14, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_records_15_class_rules.sql
+    does: reads who can enter, ages, fees, added money, divisions, splits, payout and carry-over from the class names and the class lists we hold; adds the lookup horsegpt_class_rules. Changes no result row
+then:
+  - select records.read_class_rules() again after each load of results or class lists
+undo: [UNDO_20261224_records_15_class_rules.sql]
+before:
+  - full backup
+  - live before the site release that shows class rules
+proof:
+  local_test: python3 scripts/loads/names/class_rules_test.py

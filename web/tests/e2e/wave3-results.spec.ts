@@ -63,6 +63,8 @@ test.describe("Wave 3: published results", () => {
     await expect(runs).toHaveCount(1050);
     await noHorizontalScroll(page);
     await checkA11y(page, "long event");
+    await expect(page.getByText("Not given by any source we hold: entry fee, payout.")).toBeVisible();
+    await expect(page.getByText("$500")).toBeVisible();
     await expect(page.getByText("The same run also counted in Sample Youth")).toBeVisible();
     await page.getByRole("link", { name: "Sample Open · 2D" }).click();
     await expect(page.getByRole("heading", { level: 2, name: /Sample Open · 2D/ })).toBeVisible();
