@@ -12,7 +12,9 @@ import { PARENT_RULE } from "../domain/parents";
 import { savedResearchFor } from "./saved-research-for";
 import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
+import { splitFollowUps } from "../domain/answer-format";
 import { citer } from "../domain/source-numbers";
+import { plainTags } from "../domain/plain-tags";
 import { tidyCitations } from "../domain/citations";
 import { allPages, type ReadPages } from "../domain/pages-read";
 import { learnFacts } from "./learn-facts";
@@ -62,6 +64,8 @@ const bodyFor = (maxChars: number) => z.object({
 const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
 const BUSY = "HorseGPT can't reach its answer service right now. Send it again in a minute. If it keeps happening, email support@horsegpt.com.";
 const READY = "Here's what I found. Tap a button below to open it, already filled in.";
+const UNFINISHED = "_This answer ran out of time before it was finished. Ask me to carry on and I'll pick up from here._";
+const BESIDE = ["open_feature"]; // only puts a button under the answer
 const FAILED = "Something went wrong answering. Send it again.";
 const STOPPED = "HorseGPT's AI is paused right now. Your chats and records are still here. Try again a little later.";
 const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1st. Thanks for your patience.";
@@ -217,7 +221,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   // The real model id is in ai_usage (admin) and the logs.
   const label = memberLabel(choice, await presetLabels());
   async function save(raw: string, modelId: string | null) {
-    const clean = cleanAnswer(check.first + raw);
+    const clean = cleanAnswer(check.first + plainTags(raw));
     if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], { userId: usage.userId, conversationId, model: modelId, startedAt: t0 });
     const { text, citations: used } = tidyCitations(clean.text, withoutUnnamedOwn(citations, mine ?? "", clean.text));
     await rpc("chat_add_message", {
@@ -229,7 +233,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
 
   if (!parsed.data.stream) {
     try {
-      const result = await answer({ system, messages, tools, choice, usage });
+      const result = await answer({ system, messages, tools, choice, usage, beside: BESIDE });
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
       const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
       after(learned);
@@ -264,8 +268,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
         if (data === true) stop.abort();
       }, BARE_1000);
       try {
-        let model = "";
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage })) {
+        let model = "", unfinished = false;
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);
@@ -274,10 +278,11 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
           }
           else if (ev.type === "tool") send({ type: "tool", name: ev.name });
           else if (ev.type === "tool-done" && citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); }
-          else if (ev.type === "done") model = ev.model;
+          else if (ev.type === "done") ({ model, unfinished } = ev);
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);
-        send({ type: "done", reply: await save(written.text.trim() || (actions.length ? READY : EMPTY), model), backup: isBackupModel(model) });
+        const said = unfinished ? `${splitFollowUps(written.text).body.trim()}\n\n${UNFINISHED}` : written.text.trim();
+        send({ type: "done", reply: await save(said || (actions.length ? READY : EMPTY), model), backup: isBackupModel(model) });
       } catch (e) {
         if (stop.signal.aborted) {
           // Stopped by the member: keep what was written so far, so the chat reads the same next time.

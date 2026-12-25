@@ -7,7 +7,9 @@ export { stepTools } from "./last-steps";
 // chat_first_word_seconds), read by liveDials().
 export type AnswerDials = { maxSteps: number; deepOverChars: number; lookupMs: number; firstWordMs: number };
 
-export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route; usage?: UsageCtx };
+export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route; usage?: UsageCtx;
+  /** Tools that only put a button beside the answer. Text written along with them is the answer, not thinking out loud. */
+  beside?: readonly string[] };
 
 // The route for an answer: the one asked for, else picked from the member's last question.
 export function routeOf(opts: AnswerOpts, dials: AnswerDials): Route {

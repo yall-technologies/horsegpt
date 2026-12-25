@@ -15,6 +15,7 @@ from urllib.parse import urlsplit
 
 import settings
 from search import web_search
+from turns import Turns
 from two_parts import two_parts
 from while_asked import while_asked
 
@@ -32,6 +33,7 @@ ALLOWED = {
     "response_format",
 }
 answering = threading.BoundedSemaphore(settings.AT_ONCE)
+turns = Turns()
 searching = threading.BoundedSemaphore(settings.SEARCHES_AT_ONCE)
 
 
@@ -111,8 +113,21 @@ class Door(BaseHTTPRequestHandler):
         self.if_free(searching, lambda: self.reply(200, web_search(query, wanted)))
 
     def chat(self) -> None:
-        asked = json.dumps(model_request(self.body())).encode()
-        self.if_free(answering, lambda: self.pass_on(asked))
+        body = self.body()
+        asked = json.dumps(model_request(body)).encode()
+        self.if_free(answering, lambda: self.question(asked)) if body.get("stream") else self.job(asked)
+
+    def question(self, asked: bytes) -> None:
+        with turns.question():
+            self.pass_on(asked)
+
+    def job(self, asked: bytes) -> None:
+        if not turns.job_may_start(settings.JOB_WAIT_SECONDS):
+            return self.reply(429, {"error": "busy with questions"})
+        try:
+            self.pass_on(asked)
+        finally:
+            turns.job_done()
 
     def if_free(self, places: threading.BoundedSemaphore, job) -> None:
         if not places.acquire(blocking=False):

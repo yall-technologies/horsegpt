@@ -7,6 +7,7 @@ import socket
 import threading
 import time
 import unittest
+import unittest.mock
 from http.client import HTTPConnection, HTTPException
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -78,6 +79,7 @@ def ask(path: str, body: object = None, key: str = KEY, method: str = "POST") ->
 
 NO_THINKING = {"chat_template_kwargs": {"enable_thinking": False}}  # only when nobody watches it being written
 CHAT = {"model": settings.MODEL_NAME, "messages": []}
+QUESTION = {**CHAT, "stream": True}  # somebody is watching it being written
 
 
 class DoorTest(unittest.TestCase):
@@ -131,7 +133,7 @@ class DoorTest(unittest.TestCase):
     def test_one_too_many_is_told_so_and_the_place_comes_back(self) -> None:
         hold.clear()
         waiting = [
-            threading.Thread(target=ask, args=("/v1/chat/completions", {**CHAT, "messages": "wait"}))
+            threading.Thread(target=ask, args=("/v1/chat/completions", {**QUESTION, "messages": "wait"}))
             for _ in range(settings.AT_ONCE)
         ]
         before = len(seen)
@@ -139,11 +141,11 @@ class DoorTest(unittest.TestCase):
             one.start()
         while len(seen) < before + settings.AT_ONCE:
             pass
-        self.assertEqual(ask("/v1/chat/completions", CHAT)[0], 429)
+        self.assertEqual(ask("/v1/chat/completions", QUESTION)[0], 429)
         hold.set()
         for one in waiting:
             one.join()
-        self.assertEqual(ask("/v1/chat/completions", CHAT)[0], 200)
+        self.assertEqual(ask("/v1/chat/completions", QUESTION)[0], 200)
 
     def test_a_place_comes_back_when_the_asker_leaves(self) -> None:
         for when in ("wait", "wait after the first words"):
@@ -152,7 +154,7 @@ class DoorTest(unittest.TestCase):
 
     def leave_early(self, when: str) -> None:
         hold.clear()
-        before, body = len(seen), json.dumps({**CHAT, "messages": when})
+        before, body = len(seen), json.dumps({**QUESTION, "messages": when})
         head = (
             f"POST /v1/chat/completions HTTP/1.1\r\nAuthorization: Bearer {KEY}\r\nContent-Length: {len(body)}\r\n\r\n"
         )
@@ -169,6 +171,30 @@ class DoorTest(unittest.TestCase):
             door.answering.release()
         hold.set()
         self.assertTrue(all(free))
+
+    def test_background_work_waits_for_questions(self) -> None:
+        hold.clear()
+        question = threading.Thread(target=ask, args=("/v1/chat/completions", {**QUESTION, "messages": "wait"}))
+        before = len(seen)
+        question.start()
+        while len(seen) == before:
+            pass
+        with unittest.mock.patch.object(settings, "JOB_WAIT_SECONDS", 0.2):
+            self.assertEqual(ask("/v1/chat/completions", CHAT)[0], 429)
+        job = threading.Thread(target=ask, args=("/v1/chat/completions", CHAT))
+        job.start()
+        time.sleep(0.2)
+        self.assertEqual(len(seen), before + 1)  # still waiting, the model has not been asked
+        hold.set()
+        job.join(5)
+        self.assertEqual(len(seen), before + 2)
+
+    def test_background_work_goes_one_at_a_time(self) -> None:
+        turns = door.Turns()
+        self.assertTrue(turns.job_may_start(0))
+        self.assertFalse(turns.job_may_start(0.05))
+        turns.job_done()
+        self.assertTrue(turns.job_may_start(0))
 
     def test_the_parts_every_question_shares_come_first(self) -> None:
         system = f"rules{SPLIT}one horse"
