@@ -1,0 +1,61 @@
+// Every name and number in an answer is compared with what the AI was given, and one that isn't there is put right.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { unsupported } from "../../src/core/ai/unsupported.ts";
+import { checkedParts, NOT_MATCHED } from "../../src/core/ai/checked-parts.ts";
+import { nothingYet } from "../../src/core/ai/written-parts.ts";
+
+const GIVEN = JSON.stringify({ text: "SAMPLE DUSTY ECHO, foaled 2016.\nSample High Grove is the sire. Dam: Sample Cee Bee's Girl. Earned $109,702.50" });
+
+test("names and numbers that were given pass, however they are written", () => {
+  for (const said of ["**Sample Dusty Echo** (2016) is by Sample High Grove.", "Is Sample High Grove's foal out of Sample Cee Bees Girl?", "It earned $109,702.50, about $110k.", "## Three Big Made Up Words\nFeed 2 meals.\n<<follow-ups>> Who is Nobody Special?", "See [Sample High Grove](https://x.example/Some-Page/1999) [1, 22]."])
+    assert.deepEqual(unsupported(said, GIVEN), [], said);
+});
+
+test("a made-up parent, amount, year or time is found, one-word names too", () => {
+  assert.deepEqual(unsupported("Sire: **Chico**. Dam: **Sample Missy Baba** (1947).", GIVEN), ["Sample Missy Baba", "Chico", "1947"]);
+  assert.deepEqual(unsupported("Rest 24 to 48 hours. It won $29,560.", GIVEN), ["24", "48", "$29,560"]);
+});
+
+const step = (text, call) => [{ type: "start-step" }, { type: "text-delta", text }, ...(call ? [{ type: "tool-call", toolName: call }, { type: "tool-result", toolName: call, output: GIVEN }] : []), { type: "finish-step", finishReason: call ? "tool-calls" : "stop" }];
+const pass = (...parts) => ({ fullStream: (async function* () { for (const p of parts.flat()) { if (p instanceof Error) throw p; yield p; } })(), responseMessages: Promise.resolve([{ role: "assistant", content: "said" }]) });
+
+async function run(passes, hasTime = true) {
+  const rounds = [], so = nothingYet();
+  let screen = "";
+  for await (const ev of checkedParts(so, { asked: [{ role: "user", content: "q" }], given: "q", lookups: ["web_search"], beside: ["open_feature"], start: (r) => { rounds.push(r); return passes[rounds.length - 1]; }, writeNow: () => { throw new Error("not expected"); }, stopped: () => false, hasTime: () => hasTime })) {
+    if (ev.type === "step") screen = "";
+    if (ev.type === "text") screen += ev.text;
+  }
+  return { screen, rounds: rounds.map((r) => ({ tools: r.tools, last: r.messages.at(-1).content, roles: r.messages.map((m) => m.role).join() })), cut: so.cut };
+}
+const GOOD = "It is by Sample High Grove.", BAD = "It is by Sample High Grove, out of Sample Missy Baba.";
+
+test("a supported answer is asked for once", async () => {
+  const r = await run([pass(step("", "web_search"), step(GOOD))]);
+  assert.deepEqual([r.screen, r.rounds.length], [GOOD, 1]);
+});
+
+test("a made-up name is named to the AI, which writes the answer again without lookups", async () => {
+  const r = await run([pass(step("", "web_search"), step(BAD)), pass(step(GOOD))]);
+  assert.equal(r.screen, GOOD);
+  assert.equal(r.rounds[1].tools, false);
+  assert.match(r.rounds[1].last, /Sample Missy Baba/);
+  assert.equal(r.rounds[1].roles, "user,assistant,user");
+});
+
+test("an answer from memory alone has to look it up", async () => {
+  const r = await run([pass(step(BAD)), pass(step("", "web_search"), step(GOOD))]);
+  assert.deepEqual([r.screen, r.rounds[1].tools], [GOOD, true]);
+});
+
+test("what is still not matched is said, never more than three rounds", async () => {
+  const r = await run([pass(step(BAD)), pass(step("", "web_search"), step(BAD)), pass(step(BAD))]);
+  assert.deepEqual([r.screen, r.rounds.length, r.rounds[2].roles], [BAD + NOT_MATCHED, 3, "user,assistant,user,assistant,user"]);
+});
+
+test("no time left, or a second try that fails, keeps the answer and says so", async () => {
+  assert.equal((await run([pass(step(BAD))], false)).screen, BAD + NOT_MATCHED);
+  const r = await run([pass(step("", "web_search"), step(BAD)), pass({ type: "start-step" }, { type: "text-delta", text: "Half" }, new Error("busy"))]);
+  assert.deepEqual([r.screen, r.cut], [BAD + NOT_MATCHED, false]);
+});
