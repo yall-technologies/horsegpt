@@ -24,11 +24,16 @@ const NAMES: Record<FallbackRoute, (e: Env) => string> = {
 export const platformKeys = (env: Env): string[] =>
   [env.OLLAMA_API_KEY, env.OLLAMA_API_KEY_BACKUP].filter((k): k is string => Boolean(k));
 
-/** Models to try for a route, best first: each model on the main key, then on the backup key. At most maxTries. */
-export function platformPicks(route: FallbackRoute, env: Env, maxTries: number): FallbackPick[] {
-  const keys = platformKeys(env);
+export type PlatformKey = { readonly apiKey: string; readonly keyIndex: number };
+
+/** The platform keys, starting with the one Admin picked (setting ai_platform_first_key: 1 = main, 2 = backup). */
+export function orderedKeys(env: Env, first = 1): PlatformKey[] {
+  const keys = platformKeys(env).map((apiKey, keyIndex) => ({ apiKey, keyIndex }));
+  return [...keys.filter((k) => k.keyIndex + 1 === first), ...keys.filter((k) => k.keyIndex + 1 !== first)];
+}
+
+/** Models to try for a route, best first: each model on every key, in the order of the keys. At most maxTries. */
+export function platformPicks(route: FallbackRoute, env: Env, maxTries: number, firstKey = 1): FallbackPick[] {
   const names = [...new Set(ORDER[route].map((r) => NAMES[r](env)))];
-  const out: FallbackPick[] = [];
-  for (const model of names) keys.forEach((apiKey, keyIndex) => out.push({ model, apiKey, keyIndex }));
-  return out.slice(0, maxTries);
+  return names.flatMap((model) => orderedKeys(env, firstKey).map((k) => ({ model, ...k }))).slice(0, maxTries);
 }

@@ -3,7 +3,8 @@ import { generateText, type ModelMessage } from "ai";
 import { z } from "zod";
 import type { ModelChoice } from "./model-route";
 import { recordUsage, type UsageCtx } from "./usage";
-import { NoModelAvailable, slots } from "./models";
+import { NoModelAvailable } from "./models";
+import { trySlots } from "./try-slots";
 import { parseJsonObject } from "./parse-json";
 
 // Fills a schema from one message (text, a photo or a PDF), starting with the vision model.
@@ -13,7 +14,7 @@ export async function readStructured<T extends z.ZodType>(opts: { system: string
   const errors: string[] = [];
   const shape = JSON.stringify(z.toJSONSchema(opts.schema));
   const system = `${opts.system}\nReply with ONLY one JSON object, no other words, that matches this JSON schema:\n${shape}`;
-  for (const slot of await slots("vision")) {
+  for await (const { slot } of trySlots("vision")) {
     const t0 = Date.now();
     try {
       const result = await generateText({ model: slot.model, system, messages: opts.messages, maxRetries: 0, timeout: 55_000 });
@@ -24,6 +25,7 @@ export async function readStructured<T extends z.ZodType>(opts: { system: string
       if (checked.success) return { output: checked.data as z.infer<T>, model: slot.label };
       errors.push(`${slot.label}: reply did not match the schema${raw ? ` (${checked.error.issues.slice(0, 2).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")})` : " (not JSON)"}`);
     } catch (e) {
+      slot.failed?.(e);
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
       await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route: "vision", job: "read", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
     }

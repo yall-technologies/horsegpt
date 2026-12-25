@@ -5,7 +5,8 @@
 //   SafeAnswer     does it while the answer streams, so nothing private is shown first and removed later.
 // Dose, legal and money questions are noted in the log, not refused: the chat.system prompt (Admin) holds the rule for answering.
 import { runInjectionGuard } from "./injectionGuard.ts";
-import { evaluateAdviceBoundary, isHorseEmergency } from "./decisionTrace.ts";
+import { evaluateAdviceBoundary } from "./decisionTrace.ts";
+import { emergencyPhrases, isHorseEmergency } from "./emergency-words.ts";
 import { scanOutputForPiiLeak, type PiiCategory } from "./piiGuard.ts";
 
 // Emails, phone numbers and birthdays stay: a business page's phone number is a normal answer.
@@ -30,7 +31,8 @@ export function cleanAnswer(raw: string): { text: string; found: PiiCategory[] }
   return { text: r.sanitizedText, found: [...new Set(r.findings.map((f) => f.category))] };
 }
 
-export function checkQuestion(question: string, lang: "en" | "es" = "en"): QuestionCheck {
+/** `emergencyWords` is the Admin setting ai_emergency_words. */
+export function checkQuestion(question: string, emergencyWords: string, lang: "en" | "es" = "en"): QuestionCheck {
   const events: SafetyEvent[] = [];
   const { text, found } = cleanAnswer(question);
   if (found.length) events.push({ what: "question_cleaned", details: found });
@@ -39,7 +41,7 @@ export function checkQuestion(question: string, lang: "en" | "es" = "en"): Quest
     events.push({ what: "question_blocked", details: takeover.reasons });
     return { text, reply: TAKEOVER_REPLY[lang], first: "", events };
   }
-  const emergency = isHorseEmergency(text);
+  const emergency = isHorseEmergency(text, emergencyPhrases(emergencyWords));
   const advice = evaluateAdviceBoundary(text);
   if (emergency) events.push({ what: "emergency", details: [] });
   else if (!advice.allowed) events.push({ what: "advice_question", details: [advice.domain] });

@@ -1,0 +1,61 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/ai-answers-from-our-records
+roadmap_item: S-2-01-07
+steps:
+  DB-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: 'The owner, Dec 23 23:37 and 23:40 UTC: every question must use our data and the web, follow the same rules whatever the model, and nothing may be hard-coded.
+        Moved from pull request 86 with the owner''s yes, Dec 24 04:22 UTC'
+  DB-2:
+    status: done
+    evidence:
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223087000_horsegpt_ai_tools_as_settings.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223087500_horsegpt_private_short_links_and_tags.sql
+    - kind: undo_file
+      ref: web/supabase/undo/UNDO_20261223087700_horsegpt_saved_facts_search.sql
+    - kind: gate_log
+      ref: Bundle 20261223_ai_tools_as_settings.yaml; no table or saved record is removed
+  DB-3:
+    status: done
+    evidence:
+    - kind: test_log
+      ref: 'Postgres 16 copy, 2026-12-25 04:47 UTC, main through 20261223086700 then these three with the pipeline script: dry run, apply, 119 of 119 on the list,
+        undo in reverse order. An earlier pass at 01:32 UTC, before one setting row was added, also compared the schema: The schema dump had 0 differences after the
+        undo and 0 between the first and second apply. All 68 rls_*.mjs files ran green, among them rls_ai_pool, rls_records_nodes, rls_short_links_and_tags and rls_saved_facts'
+  DB-4:
+    status: done
+    evidence:
+    - kind: commit
+      ref: web/supabase/bundles/20261223_ai_tools_as_settings.yaml lists the three files with their undo
+  DB-5:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: Dead ends 351 of 351 on 2026-12-25
+  DB-6:
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DXtpDFoWG4kKcFe4vhasBdy
+      by: session_01VXTDZyQVW93yvFDbAsJYm1
+      verdict: VERIFIED for commit 55ffd0413c68c901f32dff75094bb63435ec171f
+      signs:
+      - web/supabase/test/rls_ai_pool.mjs
+      - web/supabase/test/rls_records_nodes.mjs
+      - web/tests/unit/ai-safety-check.test.mjs
+      - web/tests/unit/chat-limit.test.mjs
+      - web/tests/unit/health-keys.test.mjs
+      - web/tests/unit/lane5-ai-safety.test.mjs
+  DB-7:
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DYKuVXyfJAojPSeajMxDVot
+      commit: 55ffd0413c68c901f32dff75094bb63435ec171f

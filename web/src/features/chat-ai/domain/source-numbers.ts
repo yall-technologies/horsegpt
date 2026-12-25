@@ -1,0 +1,19 @@
+import type { Citation } from "./chat-types.ts";
+
+// Every page an answer may cite gets a number that starts at 101. A model that counts sources by itself writes [1], [2]
+// and [3]: those match no page, so they are taken out instead of pointing the member at the wrong one.
+// The member still sees 1, 2, 3: citations.ts renumbers what is left.
+export const FIRST_SOURCE = 101;
+
+export type CiteFn = (label: string, href: string) => number;
+
+/** Adds a page to the answer's list once and gives its number. */
+export const citer = (citations: Citation[]): CiteFn => (label, href) => {
+  const found = citations.find((c) => c.href === href);
+  if (found) return found.id;
+  const id = FIRST_SOURCE + citations.length;
+  citations.push({ id, label, href });
+  return id;
+};
+
+export const SOURCE_RULE = `\nSource numbers: real source numbers start at ${FIRST_SOURCE}. After a fact, copy the exact "source" number that came with that fact, like [${FIRST_SOURCE}]. Never count sources yourself: [1], [2] and [3] are not real sources and are removed. Cite only the source that says the fact, never the member's own horse or page for something else.`;
