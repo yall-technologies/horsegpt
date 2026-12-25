@@ -3,7 +3,8 @@ import { maybeSame } from "@/lib/data/entities";
 import { entityHref } from "@/lib/entity-core";
 import { Badge } from "@core/ui/badge";
 import { Icon } from "@core/ui/icons";
-import { count, usd } from "@/components/results/format";
+import { RunCountText } from "@/components/entities/run-count";
+import { usd } from "@/components/results/format";
 import { Section } from "@/components/entities/bits";
 
 // Other pages that may be the same person or horse but aren't proven to be. Proven ones are already joined (components/entities/other-names.tsx).
@@ -22,7 +23,7 @@ export async function MaybeSameSection({ kind, slug }: { kind: "person" | "horse
                 <span className="flex flex-wrap items-center gap-2"><span className="font-semibold underline long-text">{m.name}</span>{m.status === "same" ? <Badge tone="ok">Checked: same {what}</Badge> : <Badge tone="warn">Not checked yet</Badge>}</span>
                 <span className="block text-[14.5px] text-muted">{m.reason}</span>
               </span>
-              <span className="shrink-0 text-right text-[14.5px] text-muted num">{m.money ? <strong className="block text-ink">{usd(m.money)}</strong> : null}{m.results ? `${count(m.results)} result${m.results === 1 ? "" : "s"}` : ""}</span>
+              <span className="shrink-0 text-right text-[14.5px] text-muted num">{m.money ? <strong className="block text-ink">{usd(m.money)}</strong> : null}{m.results ? <RunCountText results={m.results} both={m.both} /> : null}</span>
               <Icon name="chevronRight" size={18} className="text-muted" />
             </Link>
           </li>
