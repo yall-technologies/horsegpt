@@ -90,11 +90,11 @@ await check("the hourly clean-up runs the check too, and still cleans up when th
   await db.query(`update horsegpt.job_watch set checked_at = now() - interval '1 day'`);
   await db.query(`select horsegpt.chat_housekeeping()`);
   assert((await rows(`select 1 from horsegpt.job_watch where checked_at < now()`)).length === 0, "the check didn't run");
-  await db.query(`insert into horsegpt_lockbox.question_log (link_id, asked_at) values (gen_random_uuid(), now() - interval '3 days')`);
+  await db.query(`insert into horsegpt.answer_cache (question_hash, question, job, language, data_version, answer, expires_at) values (repeat('a', 64), 'q', 'chat', 'en', 'v', 'a', now() - interval '3 days')`);
   await asOwner();
   await db.query(`alter table horsegpt.job_watch add constraint broken check (false) not valid`);
   await db.query(`select horsegpt.chat_housekeeping()`);
-  assert((await rows(`select 1 from horsegpt_lockbox.question_log where asked_at < now() - interval '2 days'`)).length === 0, "nothing was cleaned up");
+  assert((await rows(`select 1 from horsegpt.answer_cache where expires_at < now() - interval '1 day'`)).length === 0, "nothing was cleaned up");
 });
 
 await check("only an admin can read the list, and nobody signed in can run the check", async () => {
