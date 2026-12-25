@@ -1,0 +1,14 @@
+# Bundle: a place of 0 is no place, and initials plus "Horse 1" is no horse (yalls-backend), Dec 25, 2026.
+# Runs after 20261224_names_18, before 20261224_records_8, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_names_19_zero_places.sql
+    does: shows No time or Ran where a source typed 0 as the place, sorts those runs last, and hides 57 "initials Horse 1" names as horses. Changes no result row
+undo: [UNDO_20261224_names_19_zero_places.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/zero_places_test.py
+known_gaps:
+  - a rider's full name and a number ("First Last Horse 2") is still shown as a horse, 2 runs
+  - an average total stored as a run (two rounds added up) still counts as a run
