@@ -25,6 +25,8 @@ export type CommandCenterPrItem = {
 
 export type CommandCenterRepoSnapshot = {
   status: RepoSourceStatus;
+  /** When GitHub gave these numbers. */
+  readAtIso: string | null;
   owner: string;
   name: string;
   defaultBranch: string;
@@ -158,9 +160,10 @@ export function normalizeCiStatus(raw: string | null | undefined): CiState {
   return "unknown";
 }
 
-function defaultRepoSnapshot(note: string): CommandCenterRepoSnapshot {
+export function defaultRepoSnapshot(note: string): CommandCenterRepoSnapshot {
   return {
     status: "degraded",
+    readAtIso: null,
     owner: "yall-technologies",
     name: "horsegpt",
     defaultBranch: "main",

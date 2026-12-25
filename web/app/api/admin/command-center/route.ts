@@ -2,9 +2,7 @@ import { NextResponse } from "next/server";
 import { requireApiAdmin } from "@core/supabase/api-guard";
 import { supabaseServer } from "@core/supabase/server";
 import { readProgress } from "@core/observability/read-progress";
-import { readChecks } from "@core/observability/read-checks";
-import { readRepo } from "@core/observability/read-repo";
-import { readRunnerJobs } from "@core/observability/read-runner";
+import { readLiveSystems, type LiveSystems } from "@core/observability/live-systems";
 import {
   DEFAULT_ACTIVE_DEPARTMENTS,
   WAVE_1_CHECKLIST_URL,
@@ -38,7 +36,7 @@ function parseAuditStatus(v: unknown): AuditReadinessStatus {
   return "unknown";
 }
 
-async function fetchDbBackedTelemetry(): Promise<{
+async function fetchDbBackedTelemetry(live: LiveSystems): Promise<{
   database: CommandCenterDatabaseSnapshot;
   runner: CommandCenterRunnerSnapshot;
   scorecards: CommandCenterScorecardsSnapshot;
@@ -51,7 +49,7 @@ async function fetchDbBackedTelemetry(): Promise<{
     .in("key", ["mac_studio_runner_heartbeat", "command_center_scorecards"]);
   const latencyMs = Math.max(0, Math.round(performance.now() - startMs));
 
-  const [{ data: changes }, progress, jobs, checks] = await Promise.all([sb.rpc("admin_change_count"), readProgress(sb), readRunnerJobs(), readChecks()]);
+  const [{ data: changes }, progress] = await Promise.all([sb.rpc("admin_change_count"), readProgress(sb)]);
 
   const map = new Map<string, unknown>();
   if (Array.isArray(rows)) {
@@ -78,8 +76,8 @@ async function fetchDbBackedTelemetry(): Promise<{
     version: asString(hbObj?.version) ?? asString(process.env.MAC_STUDIO_VERSION) ?? null,
     lastHeartbeatIso,
     ageSeconds: hbEval.ageSeconds,
-    jobs: jobs ?? [],
-    note: jobs === null ? "GitHub didn't answer, so its last jobs aren't known." : lastHeartbeatIso ? null : "Between jobs this can't say if it is on: nothing on it reports in by itself.",
+    jobs: live.runner.jobs,
+    note: live.runner.known && lastHeartbeatIso ? null : live.runner.note,
   };
 
   const scObj = asRecord(map.get("command_center_scorecards"));
@@ -89,7 +87,7 @@ async function fetchDbBackedTelemetry(): Promise<{
     totalMilestones: progress?.total ?? null,
     activeDepartments: asNumber(scObj?.active_departments) ?? DEFAULT_ACTIVE_DEPARTMENTS,
     departmentAuditStatus: parseAuditStatus(scObj?.department_audit_status),
-    checks,
+    checks: live.checks,
     checklistUrl: WAVE_1_CHECKLIST_URL,
     summary:
       asString(scObj?.summary) ??
@@ -103,8 +101,8 @@ export async function GET() {
   const { denied } = await requireApiAdmin();
   if (denied) return denied;
 
-  const [repoResult, dbResult] = await Promise.allSettled([readRepo(), fetchDbBackedTelemetry()]);
-  const repo = repoResult.status === "fulfilled" ? repoResult.value : new Error("GitHub didn't load.");
+  const live = await readLiveSystems();
+  const [dbResult] = await Promise.allSettled([fetchDbBackedTelemetry(live)]);
   const dbTelemetry =
     dbResult.status === "fulfilled"
       ? dbResult.value
@@ -115,7 +113,7 @@ export async function GET() {
         };
 
   const snapshot = aggregateCommandCenterSnapshot({
-    repo,
+    repo: live.repo,
     database: dbTelemetry.database,
     runner: dbTelemetry.runner,
     scorecards: dbTelemetry.scorecards,

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, PageHeader, cx } from "@core/ui";
+import { githubTime } from "@core/observability/plain-words";
 import { plainStatus } from "@features/admin-studio";
 import { LiveBoxes, ciTone, formatDay } from "./live-boxes";
 import {
@@ -115,6 +116,7 @@ export function RealTimeCommandCenter() {
           <span className="text-[14px] text-muted">
             Last update: {formatClock(snapshot?.syncedAtIso ?? null)}
           </span>
+          {snapshot && <span className="text-[14px] text-muted">{githubTime(snapshot.repo.readAtIso)}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -175,6 +177,7 @@ export function RealTimeCommandCenter() {
           <Badge tone="teal">{snapshot?.repo.status === "live" ? `${snapshot.repo.openPrCount} open` : snapshot ? "Not known" : waiting}</Badge>
         </div>
 
+        {snapshot && snapshot.repo.openPrs.length < snapshot.repo.openPrCount && <p className="mt-3 text-[14px] text-muted">Showing the newest {snapshot.repo.openPrs.length}.</p>}
         {snapshot && snapshot.repo.openPrs.length > 0 ? (
           <ul className="mt-3 divide-y divide-line">
             {snapshot.repo.openPrs.map((pr) => (

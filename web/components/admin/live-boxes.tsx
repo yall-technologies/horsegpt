@@ -51,7 +51,7 @@ export function LiveBoxes({ snapshot: s, waiting }: { snapshot: CommandCenterSna
         <p className="font-semibold text-[#0B6E66]">{db.latencyMs === null ? "Speed not known" : `Answered in ${db.latencyMs} ms`}</p>
         {db.note && <p>{db.note}</p>}
       </Box>
-      <Box name="Mac Studio" tone={last ? ciTone(last.result) : "neutral"} badge={last ? `Last job ${JOB_WORDS[last.result]}` : "Not known"} big={last ? formatDay(last.atIso) : "No job on record"}>
+      <Box name="Mac Studio" tone={last ? ciTone(last.result) : "neutral"} badge={last ? `Last job ${JOB_WORDS[last.result]}` : "Not known"} big={last ? formatDay(last.atIso) : "Not known"}>
         {runner.jobs.map((j) => <p key={`${j.name}${j.atIso}`} className="text-ink">{j.name}: {JOB_WORDS[j.result]}, {formatDay(j.atIso)}</p>)}
         {runner.note && <p>{runner.note}</p>}
       </Box>

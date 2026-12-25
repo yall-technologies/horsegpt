@@ -6,7 +6,7 @@ import { normalizeCiStatus, type CommandCenterPrItem, type CommandCenterRepoSnap
 const BRANCH = "main";
 const SHORT_SHA = 7;
 const MAX_MESSAGE = 120;
-const LISTED = 6;
+const LISTED = 5;
 const PAGE = 100;
 const BUILDER = "Vercel"; // the name Vercel reports its builds under
 
@@ -34,26 +34,28 @@ async function withChecks(pr: Pull): Promise<CommandCenterPrItem> {
   };
 }
 
-/** The newest saved code, Vercel's build of it, the code this site was built from, and the changes still waiting. */
-export async function readRepo(): Promise<CommandCenterRepoSnapshot> {
+/** The newest saved code, Vercel's build of it, and the changes still waiting. Null when GitHub doesn't answer the first question. */
+export async function readRepo(): Promise<CommandCenterRepoSnapshot | null> {
+  const commit = await askGitHub<Commit>(`/commits/${BRANCH}`);
+  if (!commit) return null;
   const [owner = "", name = ""] = REPO.split("/");
-  const [commit, statuses, pulls] = await Promise.all([
-    askGitHub<Commit>(`/commits/${BRANCH}`),
+  const [statuses, pulls] = await Promise.all([
     askGitHub<Statuses>(`/commits/${BRANCH}/status`),
     askGitHub<Pull[]>(`/pulls?state=open&per_page=${PAGE}`),
   ]);
   const listed = Array.isArray(pulls) ? pulls : null;
   const build = statuses?.statuses?.find((s) => s.context === BUILDER);
-  const whole = Boolean(commit && statuses && listed);
+  const whole = Boolean(statuses && listed);
   return {
     status: whole ? "live" : "degraded",
+    readAtIso: null,
     owner,
     name,
     defaultBranch: BRANCH,
-    latestCommitSha: commit?.sha?.slice(0, SHORT_SHA) ?? null,
-    latestCommitMessage: title(commit?.commit?.message),
-    latestCommitAtIso: commit?.commit?.committer?.date ?? commit?.commit?.author?.date ?? null,
-    siteCommitSha: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, SHORT_SHA) || null,
+    latestCommitSha: commit.sha?.slice(0, SHORT_SHA) ?? null,
+    latestCommitMessage: title(commit.commit?.message),
+    latestCommitAtIso: commit.commit?.committer?.date ?? commit.commit?.author?.date ?? null,
+    siteCommitSha: null,
     siteBuild: normalizeCiStatus(build?.state),
     siteBuildAtIso: build?.updated_at ?? null,
     openPrCount: listed?.length ?? 0,

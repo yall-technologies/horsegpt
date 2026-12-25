@@ -17,3 +17,10 @@ export function macJobs(jobs: WorkflowJob[]): RunnerJob[] {
     return [{ name, result: normalizeCiStatus(j.status === "completed" ? j.conclusion : j.status), atIso }];
   }).sort((a, b) => b.atIso.localeCompare(a.atIso));
 }
+
+/** What the box can't tell. With a list missing, the job shown as last may not be the last. */
+export function runnerNote(loaded: number, asked: number): string {
+  if (loaded === 0) return "GitHub didn't answer about its jobs, so they aren't known.";
+  if (loaded < asked) return "One of its job lists didn't load, so a newer job may be missing here.";
+  return "Between jobs this can't say if it is on: nothing on it reports in by itself.";
+}
