@@ -1,0 +1,9 @@
+# A warning when a timed job stops. Goes before the code that shows it.
+bundle: 20261224_stopped_jobs
+branch: claude/fix-stopped-jobs
+after_live_entry: "20261224222000"
+apply_in_order:
+  - file: migrations/20261224223000_horsegpt_stopped_jobs.sql
+    does: Watches every timed job every 5 minutes and tells each admin once when one is late, off or gone
+    undo: undo/UNDO_20261224223000_horsegpt_stopped_jobs.sql
+undo_in_order: [20261224223000]

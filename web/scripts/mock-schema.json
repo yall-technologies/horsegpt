@@ -2710,6 +2710,17 @@
    "created_at",
    "row_uuid"
   ],
+  "job_watch": [
+   "id",
+   "job_name",
+   "schedule",
+   "state",
+   "first_seen",
+   "last_ok",
+   "last_failed",
+   "due_by",
+   "checked_at"
+  ],
   "kill_switch_stepup": [
    "id",
    "admin_user_id",
@@ -14217,6 +14228,18 @@
     ]
    }
   ],
+  "job_longest_gap": [
+   {
+    "args": [
+     "p_schedule"
+    ],
+    "required": [
+     "p_schedule"
+    ],
+    "returns": "value",
+    "type": "interval"
+   }
+  ],
   "job_report": [
    {
     "args": [
@@ -14230,6 +14253,20 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "job_watch_forget": [
+   {
+    "args": [
+     "p_id",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "keep_created_by": [
@@ -19832,6 +19869,14 @@
    }
   ],
   "run_daily_reminders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "run_jobs_check": [
    {
     "args": [],
     "required": [],
