@@ -40,11 +40,14 @@ function known(name: string, given: string): boolean {
   return all.length > 2 && (given.includes(spaced(all.slice(1))) || given.includes(spaced(all.slice(0, -1))));
 }
 
+const PERCENT = 100;
+const TENTHS = 10;
+const toTenth = (n: number) => Math.round(n * TENTHS) / TENTHS;
 const IN_PERCENT = /^[\d.]+(?: ?%| ?(?:to|and|[–-]) ?[\d.]+ ?%| percent)/;
 /** Every "a is x percent of b" for a few given numbers: 16.5 of 1,100 pounds is 1.5%. */
 function percentages(given: readonly number[]): Set<number> {
   const real = given.filter((n) => n > 0);
-  return new Set(real.length > FEW_ENOUGH ? [] : real.flatMap((a) => real.filter((b) => b > a).map((b) => Math.round((a / b) * 1000) / 10)));
+  return new Set(real.length > FEW_ENOUGH ? [] : real.flatMap((a) => real.filter((b) => b > a).map((b) => toTenth((a / b) * PERCENT))));
 }
 
 /** Names and numbers in the answer that `givenText` (instructions, question, lookups) does not hold, each once. */
