@@ -1,6 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { amountCents, matchHotPath } from "../../src/features/chat-ai/domain/hot-paths.ts";
+import { divisionLabel } from "../../lib/division-words.ts";
 import { isWritten, withoutLookupCode } from "../../src/core/ai/written-answer.ts";
 import { byWords, disciplineSpellings, fitsDiscipline, isListing, searchWords, stateCode } from "../../src/features/uploads-documents/domain/page-filter.ts";
 
@@ -71,4 +73,10 @@ test("pages: near spellings fit, and a listing by place or discipline is told ap
   assert.equal(searchWords("** "), undefined);
   assert.equal(searchWords("Sample*Farm"), "Sample Farm");
   assert.deepEqual(byWords("%x%"), ["name.ilike.%x%,about.ilike.%x%,city.ilike.%x%", "name.ilike.%x%,is_minor.eq.false"]);
+});
+
+test("the AI hears what a sheet wrote in the division column in plain words, never as a division", () => {
+  assert.deepEqual(["NT", "SCR", "-", "2D", null].map(divisionLabel), ["No time", "Scratched", "No division listed", "2D", null]);
+  const lookup = readFileSync(new URL("../../src/features/chat-ai/services/tools-results.ts", import.meta.url), "utf8");
+  assert.ok(lookup.includes("division: divisionLabel(p.division)") && lookup.includes("countParts(h.results, counts.get(h))"));
 });
