@@ -19,11 +19,18 @@ steps:
     status: done
     evidence:
     - kind: test_log
-      ref: 'Not the live answer test: its test account has no password yet. On a local copy with a stand-in AI, all 100 answer test questions and 3 more were sent to main and to 64a9bf3, as a member and as an admin. 206 of 206 gave the same reply, and the words, tools and settings handed to the AI were the same, so the AI gets the same question as before. No real AI answered'
+      ref: 'Not the live answer test: its test account has no password yet. On a local copy with a stand-in AI, all 100 answer test questions and 3 more were sent to main and to 64a9bf3, as a member and as an admin. 206 of 206 gave the same reply, and the words, tools and settings handed to the AI were the same, so the AI gets the same question as before. No real AI answered. The second Claude repeated this and accepts it for this change only; the live answer test is still owed once its account works'
     - kind: ci_run
       ref: https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213
     - kind: ci_run
       ref: https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221
   AI-5:
-    status: awaiting
-    why: the reviewer has not given a verdict on this code
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      by: session_01VXTDa1CkNVhj6E5tjq9x94
+      ref: message from the reviewer's session to the builder
+      verdict: VERIFIED for commit 64a9bf3562c7a62f9ce979c301df503fdbf9d8f6
+      signs: []
+    - kind: test_log
+      ref: What the AI is sent is unchanged, so this adds no private data to it and leaves the minors and training rules as they were

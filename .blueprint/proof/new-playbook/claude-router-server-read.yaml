@@ -23,8 +23,13 @@ steps:
     - kind: gate_log
       ref: No playbook changed, so lock.yaml and the database copy stay as they are
   NP-4:
-    status: awaiting
-    why: the reviewer has not given a verdict on this code
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      by: session_01VXTDa1CkNVhj6E5tjq9x94
+      ref: message from the reviewer's session to the builder
+      verdict: VERIFIED for commit 64a9bf3562c7a62f9ce979c301df503fdbf9d8f6
+      signs: []
   NP-5:
     status: done
     evidence:

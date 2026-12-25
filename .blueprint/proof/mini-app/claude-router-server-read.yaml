@@ -59,13 +59,19 @@ steps:
     - kind: test_log
       ref: 985 unit tests passed, 0 failed; lint, boundaries, contract check and build clean
     - kind: test_log
-      ref: 'GitHub click-throughs on this code: the phone job and the laptop job both passed'
+      ref: 'GitHub click-throughs on this code: phone 262 passed with no second try. Laptop 262 passed the first time and 1 on a second try (tests/e2e/wave5-social.spec.ts:197, block a member). That failure was on the feed, which this change does not touch'
     - kind: ci_run
       ref: https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213
     - kind: ci_run
       ref: https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221
   MA-12:
-    status: missing
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      by: session_01VXTDa1CkNVhj6E5tjq9x94
+      ref: message from the reviewer's session to the builder
+      verdict: VERIFIED for commit 64a9bf3562c7a62f9ce979c301df503fdbf9d8f6
+      signs: []
   MA-13:
     status: done
     evidence:
@@ -77,6 +83,7 @@ steps:
 saas_commit: 64a9bf3562c7a62f9ce979c301df503fdbf9d8f6
 saas_people:
   built_by: session_01VXTDZxtuWbfurDkv6QMkuC
+  reviewed_by: session_01VXTDa1CkNVhj6E5tjq9x94
 # Any check with no line here still waits for its GitHub job to pass on this code.
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
@@ -84,6 +91,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
   SAAS-004: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Database connection pooling and 5s timeouts' changes"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51698826988/job/159815010527"}
   SAAS-007: {"status": "untouched", "why": "No database change file or access rule is in this branch, so nothing behind 'Barn and business data kept apart' changes"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
   SAAS-009: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
@@ -178,6 +186,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
   SAAS-099: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
   SAAS-100: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51698826988/job/159815010527"}
   SAAS-102: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
   SAAS-103: {"status": "looked", "why": "open in the app, with the reason this change leaves it no worse in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636"}
@@ -305,5 +314,6 @@ saas_checks:
   STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
-  STEP-13: {"status": "fail", "why": "Nobody outside has reviewed this code yet"}
+  STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804151636", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159804152055", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343213", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495709/job/159805343221", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495735/job/159804040335", "https://github.com/yall-technologies/horsegpt/actions/runs/51698826988/job/159815010527", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495745/job/159804038928", "https://github.com/yall-technologies/horsegpt/actions/runs/51695495825/job/159804039016"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-router-server-read-looks.txt"}
