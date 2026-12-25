@@ -216,7 +216,7 @@ def urgent(record: dict) -> tuple[bool, str | None]:
     refs = {e.get("ref") for step in (record.get("steps") or {}).values() if isinstance(step, dict)
             for e in step.get("evidence") or [] if isinstance(e, dict) and e.get("kind") == "approval"}
     if said.get("kind") not in URGENT or len(why) < MIN_WHY or not APPROVAL_ID.fullmatch(yes) or yes not in refs:
-        return False, f"urgent needs kind ({' or '.join(URGENT)}), why, and Kinnon's yes, the same id as in the approval step"
+        return False, f"urgent needs kind ({' or '.join(URGENT)}), why, and Kinnon's yes as in the approval step"
     return True, None
 
 
