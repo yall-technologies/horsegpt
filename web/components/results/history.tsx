@@ -1,9 +1,11 @@
 import Link from "next/link";
 import {
-  boardLabel, disciplines, incentivePayouts, wpraRiderSeasons, prcaRiderSeasons, prcaGapLabel, PRCA_EVENT, placeLabel, standings, standingsBoards,
+  boardLabel, disciplines, incentivePayouts, wpraRiderSeasons, prcaRiderSeasons, prcaGapLabel, PRCA_EVENT, placeLabel, roundLabel, standings, standingsBoards,
   type Kind, type Payout, type ResultLine, type Src,
 } from "@/lib/data/results-read";
 import { allResultsFor } from "@/lib/data/event-pages";
+import { countOf } from "@/lib/data/result-lists";
+import { runCounts } from "@/lib/data/run-counts";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -88,12 +90,14 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
   }
   const t = totalsOf(lines);
   const sire = kind === "horse" ? lines.find((l) => l.sire)?.sire ?? null : null;
-  const [boards, payouts, wpra, prca] = await Promise.all([
+  const [boards, payouts, wpra, prca, nightly] = await Promise.all([
     boardsFor(kind, src, ref, lines),
     kind === "horse" ? incentivePayouts(name) : Promise.resolve(null),
     kind === "rider" && src === "barrel" ? wpraRiderSeasons(ref) : Promise.resolve(null),
     kind === "rider" && src === "prca" ? prcaRiderSeasons(ref) : Promise.resolve(null),
+    src === "barrel" ? runCounts(kind, "barrel", [ref]) : Promise.resolve(null),
   ]);
+  const both = countOf(lines, nightly?.get(ref));
   const prcaSeasons = prca?.ok ? prca.data.filter((s) => s.official != null) : [];
   const seasons = wpra?.ok ? wpra.data.filter((s) => s.money != null) : [];
   const shown = showAll ? lines : lines.slice(0, SHOW);
@@ -108,13 +112,14 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
 
       <section aria-labelledby="tot-h" className="grid gap-3">
         <h2 id="tot-h" className="sr-only">Totals</h2>
-        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-          <Figure label="Results" value={count(t.results)} />
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <Figure label="Runs" value={count(both.runs)} />
+          <Figure label="Class results" value={count(both.class_results)} />
           <Figure label="Money counted" value={usd(t.money)} />
           <Figure label="Wins" value={count(t.wins)} />
           <Figure label={t.bestTime != null ? "Best time" : "Best score"} value={t.bestTime != null ? `${t.bestTime.toFixed(3)} s` : t.bestScore != null ? String(t.bestScore) : "—"} />
         </div>
-        <p className="text-[15px] text-muted">Money only counts results we hold; it&apos;s never called lifetime earnings.{t.repeats ? ` ${t.repeats} ${t.repeats === 1 ? "run is" : "runs are"} listed by two WPRA sources and counted once.` : ""}</p>
+        <p className="text-[15px] text-muted">Money only counts results we hold; it&apos;s never called lifetime earnings.{t.repeats ? ` ${t.repeats} ${t.repeats === 1 ? "run is" : "runs are"} listed by two WPRA sources and counted once.` : ""}{both.class_results > both.runs ? " One run can count in several classes, so there are more class results than runs. Money adds up every class." : ""}</p>
       </section>
 
       {sire && (
@@ -229,7 +234,7 @@ function Line({ l, kind }: { l: ResultLine; kind: Kind }) {
           {l.event_src && l.event_ref ? <Link href={eventHref(l.event_src, l.event_ref)} className="underline">{l.event_name ?? "Event"}</Link> : (l.event_name ?? "Event not named")}
         </p>
         <p className="text-[14.5px] text-muted">{day(l.event_date)}{l.city ? <> · <Link href={atHref("town", [l.city, l.state].filter(Boolean).join(", "))} className="underline">{[l.city, l.state].filter(Boolean).join(", ")}</Link></> : l.state ? ` · ${l.state}` : ""}</p>
-        <p className="text-[14.5px]">{[l.class_name !== l.event_name ? l.class_name : null, l.go_round ? `Go-round ${l.go_round}` : null, l.discipline && l.discipline !== l.class_name ? l.discipline : null].filter(Boolean).join(" · ")}</p>
+        <p className="text-[14.5px]">{[l.class_name !== l.event_name ? l.class_name : null, roundLabel(l.go_round), l.discipline && l.discipline !== l.class_name ? l.discipline : null].filter(Boolean).join(" · ")}</p>
         {!other.name && kind === "rider" && otherSrc === "barrel" && <p className="text-[14.5px] text-muted">Horse not named at entry</p>}
         {other.name && (
           <p className="text-[14.5px]">{other.word}: {other.ref && !(otherSrc === "prca" && other.k === "horse")

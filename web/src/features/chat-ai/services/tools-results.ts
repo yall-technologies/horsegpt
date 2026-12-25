@@ -95,7 +95,7 @@ export function toolsResults({ sb, cite, keep }: ToolCtx): ToolSet {
       const id = cite(`${name ?? "Event"}, published results`, page);
       keep(fromPlacings(name, src, ref, r.data));
       return { source: id, count: r.data.length, placings: r.data.slice(0, BARE_40).map((p) => ({
-        class_name: p.class_name, go_round: p.go_round, place: placeLabel(p.place), horse: p.horse, rider: p.rider, time_sec: p.time_sec, score: p.score, money: p.money,
+        class_name: p.class_name, division: p.division, go_round: p.go_round, place: placeLabel(p.place), horse: p.horse, rider: p.rider, time_sec: p.time_sec, score: p.score, money: p.money,
         ...(p.source_url ? { source: cite(`${name ?? "Event"} results`, p.source_url) } : {}),
       })) };
     },

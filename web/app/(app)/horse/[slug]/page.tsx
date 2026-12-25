@@ -13,6 +13,9 @@ import { count, day, usd } from "@/components/results/format";
 import { BackLink, Figure, NameLink, Note } from "@/components/entities/bits";
 import { Collapsible, ShowMore } from "@/components/entities/collapsible";
 import { groupNameVariants } from "@/lib/name-variants";
+import { resultLists } from "@/lib/data/result-lists";
+import { fullest } from "@/lib/run-words";
+import { RunCountText } from "@/components/entities/run-count";
 import { ResultsBlock } from "@/components/entities/results-block";
 import { MaybeSameSection } from "@/components/entities/maybe-same";
 import { entityHref } from "@/lib/entity-core";
@@ -33,6 +36,8 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
 
   const facts = [sexLabel(x.sex), x.breed, x.foal_year ? `foaled ${x.foal_year}` : null, x.color].filter(Boolean).join(" · ");
   const refs = resultRefs(x.sources, ["barrel", "equine"]);
+  const lists = await resultLists("horse", refs);
+  const both = fullest(lists.map((l) => l.count));
   const byRole = groupBy(people.rows, (p) => p.role);
   const paid = sales.rows.filter((s) => s.price != null);
 
@@ -43,8 +48,9 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
 
       <ClaimPanel kind="horse" slug={x.slug} name={x.name} state={claim} msg={sp.claim} wrong={{ kind: "horse", id: x.slug, label: `${x.name} (horse page)`, imported: true, fields: ["owner", "sire", "dam", "not_real"], current: { sire: x.sire_name, dam: x.dam_name } }} />
 
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Figure label="Results" value={x.results != null ? count(x.results) : "0"} />
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <Figure label="Runs" value={count(both.runs)} note="Every time they competed, counted once." />
+        <Figure label="Class results" value={count(both.class_results)} note="One run can count in several classes." />
         <Figure label="Money counted" value={x.money ? usd(x.money) : "None listed"} note="Only results we hold; not lifetime earnings." />
         <Figure label="Offspring" value={count(x.offspring ?? kids.rows.length)} />
         <Figure label="Sales on file" value={count(x.sales ?? sales.rows.length)} />
@@ -67,8 +73,8 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
 
       <MaybeSameSection kind="horse" slug={x.slug} />
 
-      <Collapsible id="res-h" title="Published results" count={x.results}>
-        <ResultsBlock kind="horse" refs={refs} />
+      <Collapsible id="res-h" title="Published results" count={both.class_results}>
+        <ResultsBlock kind="horse" lists={lists} />
       </Collapsible>
 
       <Collapsible id="ppl-h" title="People" count={people.rows.length ? byRole.reduce((t, [, ps]) => t + groupNameVariants(ps).length, 0) : 0}>
@@ -113,7 +119,7 @@ export default async function HorsePage({ params, searchParams }: { params: Prom
                       <span className="block font-semibold underline long-text">{k.name}</span>
                       <span className="block text-[14.5px] text-muted">{[sexLabel(k.sex), k.foal_year, k.other_parent_name ? `with ${k.other_parent_name}` : null].filter(Boolean).join(" · ")}</span>
                     </span>
-                    <span className="shrink-0 text-right text-[14.5px] text-muted num">{k.money ? <strong className="block text-ink">{usd(k.money)}</strong> : null}{k.results ? `${count(k.results)} results` : ""}</span>
+                    <span className="shrink-0 text-right text-[14.5px] text-muted num">{k.money ? <strong className="block text-ink">{usd(k.money)}</strong> : null}{k.results ? <RunCountText results={k.results} both={k.both} /> : null}</span>
                     <Icon name="chevronRight" size={18} className="text-muted" />
                   </Link>
                 </li>
