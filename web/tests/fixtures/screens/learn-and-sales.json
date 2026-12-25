@@ -1,10 +1,4 @@
 {
-  "/ai/do/[id]": {
-    "make": [
-      "insert into horsegpt.agent_actions (user_id, action, risk, status, summary, args) select :member, 'add_reminder', 'confirm', 'pending', 'Add a reminder: Sample farrier visit on Friday', '{\"title\": \"Sample farrier visit\"}' where not exists (select 1 from horsegpt.agent_actions where user_id = :member and action = 'add_reminder')"
-    ],
-    "address": "select '/ai/do/' || id from horsegpt.agent_actions where user_id = :member and action = 'add_reminder' limit 1"
-  },
   "/auctions/[id]": {
     "make": [
       "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode) select :member, 'tack', 'active', 'Sample show saddle', 'A sample ad.', 900000, 'fixed' where not exists (select 1 from horsegpt.listings where title = 'Sample show saddle')",
