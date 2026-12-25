@@ -25,6 +25,14 @@ export function withoutLookupCode(text: string, lookups: readonly string[] = [],
 /** True when something is left to read once lookup code and the suggested questions are taken out. */
 export const isWritten = (text: string, lookups: readonly string[] = []) => withoutLookupCode(text, lookups).split(FOLLOW_UPS)[0]!.trim().length > 0;
 
+// "I'll look this up for you." and nothing more: the model said what it would do and stopped.
+const PROMISE = /\b(?:i['’]?ll|i will|let me|i['’]?m going to|i am going to)\s+(?:now\s+)?(?:look|check|search|find|pull|dig|get|grab)\b/i;
+const LONGEST_PROMISE = 200;
+export const onlyPromises = (text: string): boolean => {
+  const said = text.split(FOLLOW_UPS)[0]!.trim();
+  return said.length <= LONGEST_PROMISE && PROMISE.test(said);
+};
+
 export const WRITE_NOW: ModelMessage = {
   role: "user",
   content: "(Note from HorseGPT, not the member: lookups are finished for this question. Write the full answer to my question above now, in plain words, from what the lookups returned. Do not write tool calls. If something could not be found or checked, say so in one plain sentence.)",
