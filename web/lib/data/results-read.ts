@@ -1,5 +1,6 @@
 import "server-only";
 import { rpc, RegistryUnavailable } from "@/lib/registry";
+import { readCounted } from "@/lib/read-all";
 
 // Published results from every source we hold (barrel, PRCA, roping, reining, cow horse, cutting, racing, English
 // sport...), read through key-gated lookups in the results database (web/supabase/registry/20261216_horsegpt_results_read.sql).
@@ -24,6 +25,7 @@ export type EventHead = EventHit & { venue: string | null };
 export type Placing = {
   class_name: string | null; go_round: string | null; place: string | null; place_n: number | null; horse: string | null; horse_ref: string | null;
   rider: string | null; rider_ref: string | null; time_sec: number | null; score: number | null; money: number | null; source_url: string | null;
+  division: string | null; total: number;
 };
 export type Board = { board: string; seasons: number[]; rows: number };
 export type Standing = { rank: number; kind: Kind; src: Src; ref: string | null; name: string; detail: string | null; money: number | null; results: number | null };
@@ -57,7 +59,7 @@ export async function call<T>(fn: string, args: Record<string, string | number |
 
 export const fixMoney = <T extends { money?: number | null; results?: number | null }>(r: T): T => ({ ...r, money: num(r.money), results: num(r.results) } as T);
 const fixLine = (r: ResultLine): ResultLine => ({ ...r, money: num(r.money), time_sec: num(r.time_sec), score: num(r.score) });
-const fixPlacing = (r: Placing): Placing => ({ ...r, money: num(r.money), time_sec: num(r.time_sec), score: num(r.score) });
+const fixPlacing = (r: Placing): Placing => ({ ...r, total: Number(r.total), money: num(r.money), time_sec: num(r.time_sec), score: num(r.score) });
 
 export const isSrc = (s: string | undefined): s is Src => s === "equine" || s === "barrel" || s === "prca";
 export const isKind = (s: string | undefined): s is Kind => s === "horse" || s === "rider";
@@ -93,7 +95,10 @@ export const eventExtra = async (src: Src, ref: string): Promise<EventExtra | nu
     return null;
   }
 };
-export const eventPlacings = (src: Src, ref: string) => call<Placing>("horsegpt_event_results", { p_src: src, p_ref: ref.slice(0, 120) }, fixPlacing);
+const RUNS_AT_ONCE = 500;
+/** Every run of one event, however big the show is (yalls-backend 20261224_records_11_event_runs.sql). */
+export const eventPlacings = (src: Src, ref: string) => readCounted((limit, offset) =>
+  call<Placing>("horsegpt_event_runs", { p_src: src, p_ref: ref.slice(0, 120), p_limit: limit, p_offset: offset }, fixPlacing), RUNS_AT_ONCE);
 export const standingsBoards = () => call<Board>("horsegpt_standings_boards", {}, (b) => ({ ...b, rows: Number(b.rows) }));
 export const standings = (board: string, season: number) =>
   call<Standing>("horsegpt_standings", { p_board: board.slice(0, 60), p_season: season }, fixMoney);
@@ -152,3 +157,6 @@ export function placeLabel(place: string | null): string {
   const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
   return `${n}${s}`;
 }
+
+/** "Go-round 2" for a numbered round; a named one (Average, Finals) by its name. */
+export const roundLabel = (round: string | null) => (round && /^\d+$/.test(round) ? `Go-round ${round}` : round);
