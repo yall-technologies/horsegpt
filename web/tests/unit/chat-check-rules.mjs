@@ -11,7 +11,7 @@ export const RULES = {
   answerMs: settings.chat_answer_seconds * 1000, leastMs: settings.chat_check_least_seconds * 1000,
   smallestNumber: settings.chat_check_smallest_number, percentNumbers: settings.chat_check_percent_numbers, nearWords: settings.chat_check_near_words,
   rewriteShare: settings.chat_check_rewrite_percent / 100, promiseChars: settings.chat_check_promise_chars, namedMost: settings.chat_check_named_max,
-  plainWords: settings.chat_check_plain_words, parentWords: settings.chat_check_parent_words, notMatched: settings.chat_not_matched_line, notChecked: settings.chat_not_checked_line,
+  plainWords: settings.chat_check_plain_words, parentWords: settings.chat_check_parent_words, remarkWords: settings.chat_check_remark_words, notMatched: settings.chat_not_matched_line, notChecked: settings.chat_not_checked_line,
   note: prompts["chat.check_note"], lookedUp: prompts["chat.check_looked_up"], lookAgain: prompts["chat.check_look_up"], readAgain: prompts["chat.check_review"],
   missing: prompts["chat.check_missing"], unproven: prompts["chat.check_unproven"], writeNow: prompts["chat.write_now"],
 };

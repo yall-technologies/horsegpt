@@ -2,7 +2,7 @@ import type { ModelMessage, TextStreamPart, ToolSet } from "ai";
 import type { AnswerEvent } from "./answer-event.ts";
 import type { CheckRules } from "./check-rules.ts";
 import { lookItUp, readAgain, writeWithout, type Round } from "./checked-again.ts";
-import { reviewReply, unprovenParents } from "./review-reply.ts";
+import { reviewReply, stillSays, unprovenParents } from "./review-reply.ts";
 import { unsupported } from "./unsupported.ts";
 import { onlyPromises } from "./written-answer.ts";
 import { nothingYet, writtenParts, type Written } from "./written-parts.ts";
@@ -90,14 +90,15 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const noWords = lines.filter((l) => l.words === null);
   so.trace.push(better ? "review:rewritten" : "review:ok", `quoted:${lines.length - noWords.length}`, `not-found:${noWords.length}`);
   if (better) so.text = better;
-  // The AI said OK, yet has no plain words for a parent or a foal: it writes the answer once more without them.
-  const unproven = better ? [] : unprovenParents(lines, given, rules);
+  // No plain words for a parent or a foal, yet the answer still says it: it is written once more without them.
+  const unproven = unprovenParents(lines, given, rules).filter((said) => !better || stillSays(better, said));
   let settled = !unproven.length;
   if (unproven.length) {
     const without = c.hasTime() ? await quietly(writeWithout(rules, talk, unproven)) : null;
     const fixed = without === null ? null : reviewReply(without, so.text, rules).better;
-    so.trace.push(`unproven:${unproven.length}`, fixed ? "parents:rewritten" : "parents:kept");
-    if (fixed) { so.text = fixed; settled = true; }
+    if (fixed) so.text = fixed;
+    settled = !!fixed && !unproven.some((said) => stillSays(fixed, said));
+    so.trace.push(`unproven:${unproven.length}`, !fixed ? "parents:kept" : settled ? "parents:rewritten" : "parents:still-said");
   }
   if (so.text !== first) {
     so.outLen += so.text.length;

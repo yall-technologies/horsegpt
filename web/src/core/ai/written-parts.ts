@@ -39,7 +39,10 @@ export async function* writtenParts(so: Written, first: Pass, again: () => Promi
     else if (part.type === "tool-result") { if (!beside.includes(part.toolName) && cameBack(part.output)) so.looked = true; so.given.push(JSON.stringify(part.output) ?? ""); yield { type: "tool-done", name: part.toolName }; }
     else if (part.type === "tool-error") { so.trace.push(`${part.toolName}:error:${String((part.error as Error)?.message ?? part.error).slice(0, ERROR_CHARS)}`); yield { type: "tool-done", name: part.toolName }; }
     else if (part.type === "finish-step") { so.cut = part.finishReason === "length"; so.trace.push(`step:${part.finishReason}`); }
-    else if (part.type === "abort") { so.cut = true; so.trace.push("out-of-time"); }
+    else if (part.type === "abort") {
+      so.cut = true; so.trace.push("out-of-time");
+      if (asked.some((name) => !beside.includes(name))) raw = ""; // "Let me look that up" before a lookup is no answer
+    }
     else if (part.type === "error") throw part.error instanceof Error ? part.error : new Error(String(part.error));
   }
   if (stopped()) throw new Error("stopped");

@@ -51,6 +51,7 @@ export const SETTINGS = {
   upload_line_ai_paused: { table: S, kind: "text", owner: "uploads-documents", maxLength: 400 },
   chat_check_plain_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 4000 },
   chat_check_parent_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_check_remark_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },
   chat_deep_over_chars: { table: S, kind: "integer", owner: "chat-ai", min: 50, max: 4000 },
   chat_question_max_chars: { table: S, kind: "integer", owner: "chat-ai", min: 200, max: 20_000 },
@@ -59,6 +60,7 @@ export const SETTINGS = {
   web_search_max_results: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 50 },
   // Waits stay under the hosting time limit, so the upper bound is 25 s, not 60.
   web_search_page_wait_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 25 },
+  web_search_shared_words: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 5 },
   web_search_wait_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 25 },
   web_fresh_news_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
   web_fresh_standings_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },

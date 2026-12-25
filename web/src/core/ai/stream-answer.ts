@@ -12,6 +12,7 @@ import { checkedParts } from "./checked-parts";
 import type { Round } from "./checked-again";
 import { nothingYet } from "./written-parts";
 import { sumTokens } from "./sum-tokens";
+import { thinksInTime } from "./thinks-in-time";
 import { trySlots } from "./try-slots";
 import { liveDials } from "./live-dials";
 import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./failover";
@@ -37,23 +38,26 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
     if (failedProvider && nextProvider(failedProvider) && otherProvider && kind === failedProvider) continue;
     const so = nothingYet();
     const t0 = Date.now();
-    const passes: ReturnType<typeof streamText>[] = [];
+    const passes: ReturnType<typeof streamText>[] = [], clocks: ReturnType<typeof thinksInTime>[] = [];
     const used = async () => sumTokens(await Promise.all(passes.map((r) => r.totalUsage.then((u) => u, () => undefined))));
     const lookups = Object.keys(opts.tools ?? {}), beside = opts.beside ?? [];
     try {
-      const base = () => ({ model: slot.model, system: opts.system, maxRetries: 0, abortSignal: opts.signal, onError: () => {}, // errors arrive in the stream below
+      const base = () => ({ model: slot.model, system: opts.system, maxRetries: 0, onError: () => {}, // errors arrive in the stream below
         timeout: { totalMs: Math.max(1, endsAt - Date.now()), firstChunkMs: dials.firstWordMs } });
       const start = ({ messages, tools, think }: Round) => {
         const looking = { tools: opts.tools, stopWhen: [isStepCount(dials.maxSteps), answeredBeside(beside)], prepareStep: stepTools(dials) };
-        const pass = streamText({ ...base(), messages, ...(tools ? looking : {}), ...(think ? {} : { providerOptions: NO_THINKING }) });
+        const clock = thinksInTime(opts.signal, endsAt - checks.leastMs - Date.now());
+        const pass = streamText({ ...base(), ...(think ? clock.watch : { abortSignal: opts.signal }), messages, ...(tools ? looking : {}), ...(think ? {} : { providerOptions: NO_THINKING }) });
         passes.push(pass);
-        return pass;
+        clocks.push(clock);
+        return think ? { fullStream: pass.fullStream, get responseMessages() { return Promise.resolve(clock.said); } } : pass;
       };
+      const hasTime = () => endsAt - Date.now() > checks.leastMs;
       yield* checkedParts(so, checks, {
         asked: opts.messages, lookups, beside, sourced: opts.sourced, lookUp: opts.lookUp, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
         start,
-        writeNow: (talk) => start({ messages: askAgain([], talk, dials.writeNow), tools: false, think: true }),
-        stopped: () => opts.signal.aborted, hasTime: () => endsAt - Date.now() > checks.leastMs,
+        writeNow: (talk) => start({ messages: askAgain([], talk, dials.writeNow), tools: false, think: hasTime() }),
+        stopped: () => opts.signal.aborted, hasTime,
       });
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
       console.info("chat steps", slot.label, so.wrote ? "wrote" : "no-text", `${Date.now() - t0}ms`, so.trace.join(" "));
@@ -70,6 +74,8 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       failedProvider = kind;
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, ERROR_CHARS)}`);
       console.error("model failed, trying next", slot.label, (e as Error).message.slice(0, ERROR_CHARS));
+    } finally {
+      clocks.forEach((clock) => clock.done());
     }
   }
   throw new NoModelAvailable(errors.join(" | "));

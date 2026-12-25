@@ -134,7 +134,7 @@ export type SearchReport = { hits: WebHit[]; providers: string[]; failed: string
 const MS = 1000;
 // Admin dials (settings web_search_*; Perplexity's price per search is research_cost_per_search_usd).
 const dials = () => liveNumbers(["web_search_max_queries", "web_search_max_results", "web_search_page_wait_seconds",
-  "web_search_wait_seconds", "research_cost_per_search_usd"] as const);
+  "web_search_wait_seconds", "web_search_shared_words", "research_cost_per_search_usd"] as const);
 
 export async function webSearch(queries: string | string[], opts: { recency?: Recency; max?: number; usage?: UsageCtx } = {}): Promise<SearchReport> {
   const d = await dials();
@@ -157,6 +157,6 @@ export async function webSearch(queries: string | string[], opts: { recency?: Re
     return r.value;
   };
   const all = [...take("perplexity", pplx), ...take("ollama", web), ...take("wikipedia", wiki)];
-  // Pages that share no word with the question are dropped.
-  return { hits: spread(relevantHits(all, list), Math.min(opts.max ?? d.web_search_max_results, d.web_search_max_results)), providers, failed };
+  // Pages that share too few words with the question are dropped.
+  return { hits: spread(relevantHits(all, list, d.web_search_shared_words), Math.min(opts.max ?? d.web_search_max_results, d.web_search_max_results)), providers, failed };
 }
