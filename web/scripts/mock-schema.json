@@ -10419,6 +10419,18 @@
     "type": "boolean"
    }
   ],
+  "claim_link_page_name": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "claim_match_after_otp": [
    {
     "args": [

@@ -163,6 +163,18 @@ await check("a page another member keeps is never handed on by a link", async ()
   await as(staff);
   assert((await refusal(LINK, [target]))?.includes("HG_CLAIM_CLOSED"), "a link was made");
 });
+await check("the claim screen names the page, but never a private or a child's one", async () => {
+  const [staff, rider, target] = [await admin(), await member(), await page()];
+  await db.query("update ident.things set label = 'Sample Arena' where thing_uuid = $1", [target]);
+  const token = await linkFrom(staff, target);
+  const name = async () => { await as(rider); return (await one("select horsegpt.claim_link_page_name($1) as name", [token])).name; };
+  assert((await name()) === "Sample Arena", "no name");
+  for (const change of ["visibility = 'private'", "visibility = 'public', is_minor = true"]) {
+    await asOwner();
+    await db.query(`update ident.things set ${change} where thing_uuid = $1`, [target]);
+    assert((await name()) === null, `named with ${change}`);
+  }
+});
 await check("staff approve: the page is theirs, others waiting are told no", async () => {
   const { rider, target, token, claim } = await asked();
   const [late, staff] = [await member(), await admin()];

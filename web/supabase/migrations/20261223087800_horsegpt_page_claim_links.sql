@@ -154,6 +154,16 @@ begin
   return v_token;
 end $$;
 
+-- The name of the page a live link is for, so the person sees what they are claiming. Private and children's pages stay unnamed.
+create or replace function horsegpt.claim_link_page_name(p_token text)
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce(t.label, l.title)
+    from horsegpt.resolve_smart_link(p_token) s
+    join ident.things t on t.thing_uuid = horsegpt.graph_resolve_uuid(s.target_entity_uuid)
+    left join horsegpt.horsepages_listings l on t.home_table = 'horsegpt.horsepages_listings' and l.id::text = t.home_key
+   where s.status = 'ok' and not t.is_minor and t.visibility in ('public', 'members') and horsegpt.claimable_page(t.thing_uuid);
+$$;
+
 create or replace function horsegpt.admin_link_claims(p_status text default 'pending')
 returns table (id uuid, page_name text, page_type text, claimant_name text, member_no bigint, invited_by_name text, status text, decision_note text, created_at timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
@@ -256,6 +266,8 @@ revoke all on function horsegpt.link_claim_give(uuid, uuid, uuid, text, text) fr
 revoke all on function horsegpt.lane1_token_matches(text, uuid) from public, anon, authenticated;
 revoke all on function horsegpt.lane1_claim_bridge(uuid, uuid, text, text, text) from public, anon;
 revoke all on function horsegpt.graph_claim_invite(uuid) from public, anon;
+revoke all on function horsegpt.claim_link_page_name(text) from public, anon;
+grant execute on function horsegpt.claim_link_page_name(text) to authenticated;
 revoke all on function horsegpt.admin_link_claims(text) from public, anon;
 revoke all on function horsegpt.admin_decide_link_claim(uuid, boolean, text) from public, anon;
 grant execute on function horsegpt.lane1_claim_bridge(uuid, uuid, text, text, text), horsegpt.graph_claim_invite(uuid),
