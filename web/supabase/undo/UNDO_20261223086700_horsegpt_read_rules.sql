@@ -1,6 +1,3 @@
--- Undo 20261223086700: puts both read rules back as they were. No rows change.
-alter policy ai_specialists_read on horsegpt.ai_specialists
-  using ((select auth.uid()) is not null and (owner_only = false or horsegpt.is_admin()));
-
-alter policy paper_field_maps_admin on horsegpt.paper_field_maps
-  using (horsegpt.is_admin() or (select auth.uid()) is not null);
+-- Undo 20261223086700: takes the two added read rules off. The older rules were never touched. No rows change.
+drop policy if exists ai_specialists_read_admin on horsegpt.ai_specialists;
+drop policy if exists paper_field_maps_read_editor on horsegpt.paper_field_maps;
