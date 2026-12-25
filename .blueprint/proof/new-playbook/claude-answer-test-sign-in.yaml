@@ -1,0 +1,37 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: https://github.com/yall-technologies/horsegpt
+roadmap_item: S-2-01-09
+steps:
+  NP-1:
+    status: done
+    evidence:
+    - kind: spec_link
+      ref: No playbook is new or changed; this record is here because proof files are added
+  NP-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: No playbook file changed; preflight 9 of 9 on this code
+  NP-3:
+    status: done
+    evidence:
+    - kind: commit
+      ref: 47a75a84171bae0240c2297a75deccd449d9b005
+    - kind: gate_log
+      ref: No playbook changed, so lock.yaml and the database copy stay as they are
+  NP-4:
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      by: session_01VXTDZyQVW93yvFDbAsJYm1
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DNgW1Nnsivo2zQ89LEz36fR
+      verdict: VERIFIED for commit 47a75a84171bae0240c2297a75deccd449d9b005
+  NP-5:
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7D1NT82otbZ6bPaZPbgyXBfS
+      commit: 47a75a84171bae0240c2297a75deccd449d9b005

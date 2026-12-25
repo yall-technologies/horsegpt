@@ -9,7 +9,7 @@ export function PageHeader({ title, sub, action, children }: { title: string; su
         {sub && <div className="mt-1 text-[15px] text-muted md:text-base">{sub}</div>}
         {children}
       </div>
-      {action && <div className="shrink-0">{action}</div>}
+      {action && <div className="max-w-full shrink-0">{action}</div>}
     </div>
   );
 }
