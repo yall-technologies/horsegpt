@@ -154,7 +154,6 @@ export const SETTINGS = {
   comments_per_day: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 10_000 },
   bids_per_hour: { table: S, kind: "integer", owner: "marketplace", min: 1, max: 5000 },
   chat_projects_max: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 10_000 },
-  chat_project_people_max: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 1000 },
   record_votes_per_day: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 1000 },
   rehoming_messages_per_day: { table: S, kind: "integer", owner: "clubs", min: 1, max: 1000 },
   service_share_invites_per_day: { table: S, kind: "integer", owner: "invites-affiliates", min: 1, max: 1000 },

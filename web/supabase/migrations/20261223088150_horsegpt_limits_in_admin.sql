@@ -49,7 +49,6 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('comments_per_day', '100'::jsonb, false, true, 'How many comments one member can write in 24 hours.', 'integer', 1, 10000, null, false, 'Comments a day', 'Social', 'comments'),
   ('bids_per_hour', '60'::jsonb, false, true, 'How many bids one member can place in one hour.', 'integer', 1, 5000, null, false, 'Bids an hour', 'Limits', 'bids'),
   ('chat_projects_max', '200'::jsonb, false, true, 'How many chat projects one member can have.', 'integer', 1, 10000, null, false, 'Chat projects', 'Limits', 'projects'),
-  ('chat_project_people_max', '25'::jsonb, false, true, 'How many people one chat project can be shared with.', 'integer', 1, 1000, null, false, 'People on a chat project', 'Limits', 'people'),
   ('record_votes_per_day', '30'::jsonb, false, true, 'How many votes on records one member can cast in 24 hours.', 'integer', 1, 1000, null, false, 'Record votes a day', 'Daily limits', 'votes'),
   ('rehoming_messages_per_day', '30'::jsonb, false, true, 'How many messages about horses that need a home one member can send in 24 hours.', 'integer', 1, 1000, null, false, 'Rehoming messages a day', 'Daily limits', 'messages'),
   ('service_share_invites_per_day', '25'::jsonb, false, true, 'How many people one member can invite to a shared service in 24 hours.', 'integer', 1, 1000, null, false, 'Shared service invites a day', 'Invites', 'invites'),
@@ -121,7 +120,6 @@ select s.key, a.app, s.category, s.value_kind, jsonb_build_object('min', s.min_v
     ('comments_per_day', 'social-feed'),
     ('bids_per_hour', 'marketplace'),
     ('chat_projects_max', 'chat-ai'),
-    ('chat_project_people_max', 'chat-ai'),
     ('record_votes_per_day', 'results-standings'),
     ('rehoming_messages_per_day', 'clubs'),
     ('service_share_invites_per_day', 'invites-affiliates'),
@@ -1635,33 +1633,6 @@ begin
   values (v_link, btrim(p_name), nullif(btrim(coalesce(p_instructions, '')), ''))
   returning id into v_id;
   return v_id;
-end $function$;
-
-CREATE OR REPLACE FUNCTION horsegpt.project_share(p_project uuid, p_member_no bigint, p_role text DEFAULT 'viewer'::text)
- RETURNS void
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare v_link uuid := horsegpt_lockbox.my_link(); v_user uuid; v_their uuid;
-begin
-  if not exists (select 1 from horsegpt_lockbox.projects p where p.id = p_project and p.link_id = v_link) then
-    raise exception 'Project not found' using errcode = '42501';
-  end if;
-  if p_role not in ('viewer', 'editor') then raise exception 'HG_BAD_ROLE: viewer or editor' using errcode = '22023'; end if;
-  select a.user_id into v_user from horsegpt.accounts a where a.member_no = p_member_no and a.status = 'active';
-  if v_user is null then raise exception 'HG_NOT_FOUND: no member with that number' using errcode = '22023'; end if;
-  if v_user = (select auth.uid()) then raise exception 'HG_SELF: you already own this project' using errcode = '22023'; end if;
-  if exists (select 1 from horsegpt.blocks b where (b.blocker = (select auth.uid()) and b.blocked = v_user)
-                                              or (b.blocker = v_user and b.blocked = (select auth.uid()))) then
-    raise exception 'HG_BLOCKED: you cannot share with this member' using errcode = '42501';
-  end if;
-  if (select count(*) from horsegpt_lockbox.project_members pm where pm.project_id = p_project) >= horsegpt.setting_int('chat_project_people_max', 25) then
-    raise exception 'HG_MEMBER_LIMIT: % people per project', horsegpt.setting_int('chat_project_people_max', 25) using errcode = '54000';
-  end if;
-  select l.link_id into v_their from horsegpt_lockbox.links l where l.user_id = v_user;
-  insert into horsegpt_lockbox.project_members (project_id, member_link, role) values (p_project, v_their, p_role)
-  on conflict (project_id, member_link) do update set role = excluded.role;
 end $function$;
 
 CREATE OR REPLACE FUNCTION horsegpt.record_vote(p_fix uuid, p_vote text, p_note text DEFAULT NULL::text)
