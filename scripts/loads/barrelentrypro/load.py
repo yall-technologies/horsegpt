@@ -12,6 +12,8 @@ import sqllit
 CLASS_COLS = ["event_id", "class_id", "class_name", "class_type", "entry_fee", "added_money",
               "producer_retain_pct", "num_divisions", "places_paid", "place_splits",
               "division_splits", "time_splits", "sort_order", "source_url", "pulled_at"]
+EVENT_COLS = ["event_id", "venue", "street_address", "date_text", "gates_open", "start_time", "about", "flyer_url",
+              "source_url", "pulled_at"]
 RUN_COLS = ["entry_id", "event_id", "event_name", "venue", "city", "state", "event_date",
             "event_status", "class_id", "class_name", "draw_position", "back_number", "is_walk_up",
             "rider_name", "horse_name", "rider_site_id", "horse_site_id", "raw_time",
@@ -65,6 +67,8 @@ def main(path):
     at = data["pulled_at"]
     # Rows are add-only, so a show loaded before it is over would keep its empty times for good.
     events = [ev for ev in data["events"] if ev["event"].get("status") == "complete"]
+    print(inserts("raw.barrelentrypro_events", EVENT_COLS,
+                  ([*(ev["details"][c] for c in EVENT_COLS[:-1]), at] for ev in events), "event_id"))
     print(inserts("raw.barrelentrypro_classes", CLASS_COLS,
                   (r for ev in events for r in class_rows(ev, at)), "class_id"))
     print(inserts("raw.barrelentrypro_runs", RUN_COLS,

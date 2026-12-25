@@ -5,20 +5,18 @@ known_ids.txt lists rodeo ids already loaded (one per line); those are skipped.
 """
 import datetime
 import json
-import os
 import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import client
+import pulls
 import settled
 
 
 def main(out_path, since, known_path=None):
     known = set(open(known_path).read().split()) if known_path else set()
-    if os.path.exists(out_path):
-        with open(out_path, encoding="utf-8") as fh:
-            known |= {str(json.loads(line)["rodeo"]["RodeoId"]) for line in fh if line.strip()}
+    known |= pulls.held(out_path, lambda rec: str(rec["rodeo"]["RodeoId"]))
     with open(out_path, "a", encoding="utf-8") as out:
         for rodeo in client.results_list(since):
             end = (rodeo.get("EndDate") or "")[:10]  # 2026-12-31 reads as 12/31/2026 below

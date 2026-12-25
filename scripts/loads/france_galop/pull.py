@@ -3,22 +3,22 @@ Resumable. Usage: python pull.py out.jsonl [hier|aujourdhui]
 """
 import datetime
 import json
-import os
 import sys
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import client
+import pulls
 
 
 def main(out_path, day_page="hier"):
-    done = set()
-    if os.path.exists(out_path):
-        done = {json.loads(line)["race_url"] for line in open(out_path, encoding="utf-8")}
+    done = pulls.held(out_path, lambda rec: rec["race_url"])
     with open(out_path, "a", encoding="utf-8") as out:
         for mpath in client.meetings(day_page):
             try:
                 meet = client.races(mpath)
             except Exception as err:
-                print(f"skip meeting {mpath}: {err}")
+                print(f"skip meeting {mpath}: {err}", file=sys.stderr, flush=True)
                 if "BLOCKED" in str(err):
                     raise
                 continue
@@ -28,7 +28,7 @@ def main(out_path, day_page="hier"):
                 try:
                     rec = client.race(rpath)
                 except Exception as err:
-                    print(f"skip race {rpath}: {err}")
+                    print(f"skip race {rpath}: {err}", file=sys.stderr, flush=True)
                     if "BLOCKED" in str(err):
                         raise
                     continue
@@ -36,6 +36,7 @@ def main(out_path, day_page="hier"):
                            pulled_at=datetime.datetime.now(datetime.UTC).isoformat())
                 out.write(json.dumps(rec) + "\n")
                 out.flush()
+                print(rpath, flush=True)
 
 
 if __name__ == "__main__":

@@ -6,15 +6,16 @@ import json
 import os
 import re
 import sys
+from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import client
+import pulls
 
 
 def main(out_path, folder=None):
     folder = folder or os.path.join(os.path.dirname(os.path.abspath(out_path)), "pdf")
-    done = set()
-    if os.path.exists(out_path):
-        done = {json.loads(line)["media_id"] for line in open(out_path, encoding="utf-8")}
+    done = pulls.held(out_path, lambda rec: rec["media_id"])
     os.makedirs(folder, exist_ok=True)
     with open(out_path, "a", encoding="utf-8") as out:
         for media in client.result_pdfs():
@@ -23,10 +24,10 @@ def main(out_path, folder=None):
             path = os.path.join(folder, f"{media['id']}.pdf")
             try:
                 if not os.path.exists(path):
-                    open(path, "wb").write(client.get(media["source_url"]).content)
+                    pulls.save(path, client.get(media["source_url"]).content)
                 text = client.pdf_text(path)
             except Exception as err:  # one bad file must not stop the pull
-                print(f"skip pdf {media['id']}: {err}")
+                print(f"skip pdf {media['id']}: {err}", file=sys.stderr, flush=True)
                 if "BLOCKED" in str(err):
                     raise
                 continue
@@ -39,6 +40,7 @@ def main(out_path, folder=None):
                 "source_url": media["source_url"],
                 "pulled_at": datetime.datetime.now(datetime.UTC).isoformat()}) + "\n")
             out.flush()
+            print(media["id"], flush=True)
 
 
 if __name__ == "__main__":

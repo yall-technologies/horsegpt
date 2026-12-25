@@ -14,6 +14,7 @@ import yaml
 LOADERS = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 NOT_SITES = {"pipeline"}
 SINCE_DAYS = 30  # default for pull.since_days: how far back {since} and {since_year} reach
+LONGEST_WHOLE = 35  # a pull that can't stop part-way only starts when all its minutes fit in the run's 45 less 5
 LOGINS = {"none", "own"}
 REQUIRED = ("slug", "name", "url", "login", "steps", "pull", "records", "expected_fields", "normal")
 
@@ -40,6 +41,7 @@ class Runbook:
     fix_login: str
     after_load: tuple = ()
     since_days: int = SINCE_DAYS
+    only_new: bool = False
 
     def args(self, today=None):
         """Pull arguments with their {names} filled in; one that repeats an earlier one is dropped."""
@@ -85,6 +87,8 @@ def problems(module_dir):
         fill_args(pull.get("args") or ())
     except (KeyError, IndexError, ValueError) as err:
         found.append(f"{module_dir}: pull args use a name the runner doesn't fill in: {err}")
+    if not pull.get("resumable") and int(pull.get("max_minutes", 45)) > LONGEST_WHOLE:
+        found.append(f"{module_dir}: not resumable, so max_minutes must be {LONGEST_WHOLE} or less or it never starts")
     if not isinstance(data.get("steps"), list) or not data.get("steps"):
         found.append(f"{module_dir}: steps must be a non-empty list")
     for step in data.get("after_load") or ():
@@ -122,6 +126,7 @@ def load(module_dir):
         fix_login=data.get("fix_login", ""),
         after_load=tuple((step["sql"], bool(step.get("repeat", False))) for step in data.get("after_load") or ()),
         since_days=int(pull.get("since_days", SINCE_DAYS)),
+        only_new=bool(normal.get("only_new", False)),
     )
 
 

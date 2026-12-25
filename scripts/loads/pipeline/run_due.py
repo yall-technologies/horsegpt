@@ -18,6 +18,7 @@ import time
 import alerts
 import db
 import health
+import pulls
 import quality
 import runbook
 import summaries
@@ -171,9 +172,12 @@ def run_source(slug, module_dir, limits, limit_s, deadline=None):
     with tempfile.TemporaryDirectory() as tmp:
         pull_path = os.path.join(STATE, f"{slug}.pull") if rb.resumable else os.path.join(tmp, "pull.json")
         since = pull_since(rb, pull_path)
+        pulls.trim(pull_path)  # a run killed part-way may have left half a line
         stdout, stderr, seconds, cut_short = pull(rb, pull_path, min(rb.max_minutes * 60, limit_s))
+        if cut_short:
+            pulls.trim(pull_path)
         found, rows, skipped = health.from_pull(rb, pull_path, stdout, stderr, limits)
-        if not cut_short:
+        if not cut_short and not rb.only_new:
             found += health.row_drop(slug, rows, limits)
         sql = load_sql(rb, pull_path) if rows else ""
         stats = {"pulled": rows, "skipped": skipped, "seconds": seconds, "partial": str(cut_short).lower()}

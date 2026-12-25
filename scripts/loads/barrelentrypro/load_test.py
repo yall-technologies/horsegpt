@@ -13,11 +13,13 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import load
 
+DETAILS = dict.fromkeys(load.EVENT_COLS)
+
 
 def show(event_id, status):
     entry = {"id": f"run-{event_id}", "class_id": "c", "walk_up_rider_name": "Rider", "walk_up_horse_name": "Horse"}
     return {"event_id": event_id, "event": {"name": "Show", "status": status}, "classes": [], "entries": [entry],
-            "runs": [], "source_url": "x"}
+            "runs": [], "source_url": "x", "details": {**DETAILS, "event_id": event_id}}
 
 
 class FinishedOnlyTest(unittest.TestCase):

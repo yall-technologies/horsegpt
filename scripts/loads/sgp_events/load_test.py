@@ -55,6 +55,13 @@ class HeldClassTest(unittest.TestCase):
         self.assertEqual(self.riders_after(script(EARLY, ["Ann"]), script(DONE, ["Bea", "Ann", "Cat"])),
                          ["Bea", "Ann", "Cat"])
 
+    def test_a_finished_class_shorter_than_the_early_one_keeps_no_run_twice(self):
+        self.assertEqual(self.riders_after(script(EARLY, ["Ann", "Bea", "Cat", "Dee"]), script(DONE, ["Dee", "Ann"])),
+                         ["Dee", "Ann"])
+
+    def test_an_empty_finished_list_takes_nothing_away(self):
+        self.assertEqual(self.riders_after(script(EARLY, ["Ann", "Bea"]), script(DONE, [])), ["Ann", "Bea"])
+
     def test_loading_the_same_file_twice_changes_nothing(self):
         self.assertEqual(self.riders_after(script(DONE, ["Ann", "Bea"]), script(DONE, ["Ann", "Bea"])), ["Ann", "Bea"])
 

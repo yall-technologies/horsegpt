@@ -1,8 +1,9 @@
 # How the data pull steps are recorded, versioned and watched - the way data teams run pipelines in production.
 # Failure cases with detection and response are in scenarios/operations.yaml (area D).
 record_in_git:                # everything that decides what a pull does lives in the repo, reviewed by pull request
-  source_config: one typed .yaml per source (scripts/loads/targets.yaml today) - url, login needed, schedule,
-    client module, expected columns, row-count range, owner, runbook id. Changing it is a pull request with a reason.
+  source_config: one typed .yaml per source (today its row in pipeline.sources and scripts/loads/<source>/runbook.yaml)
+    - url, login needed, schedule, client module, expected columns, row-count range, owner, runbook id. Changing it is
+    a pull request with a reason.
   client_code: scripts/loads/<source>/pull.py (read the site) and load.py (write add-only SQL), one pair per source,
     each under 300 lines, shared helpers in one module (retries, paging, parsing, fingerprint)
   data_contract: per source, the columns and types we expect, required vs optional, allowed values, and the shared

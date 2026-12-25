@@ -12,11 +12,12 @@ def main(out_path):
     for event_id in client.list_event_ids():
         try:
             event = client.get_event(event_id)
+            if event:
+                event["details"] = client.get_event_details(event_id)
         except Exception as err:  # one bad page should not stop the rest
             print(f"skip {event_id}: {err}", file=sys.stderr)
             continue
         if event:
-            event["details"] = client.get_event_details(event_id)
             events.append(event)
             print(event_id, len(event["classes"]), len(event["entries"]), len(event["runs"]))
     with open(out_path, "w", encoding="utf-8") as fh:
