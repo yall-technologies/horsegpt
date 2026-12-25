@@ -1,63 +1,57 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { offlineBox } from "@core/offline/box";
 import { OfflinePill } from "@core/ui/offline-pill";
 import { markSynced, offlinePill, queueOffline, type OutboxRow } from "../domain/offline-outbox";
 import { savePacketAction } from "../actions/save-packet";
 import type { SaveResult } from "../actions/save-entry";
 
-const DB_NAME = "lane2-showday";
-const STORE = "outbox";
-
-async function openBox(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME, 1);
-    req.onupgradeneeded = () => { req.result.createObjectStore(STORE, { keyPath: "id" }); };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
+const box = offlineBox<OutboxRow>("lane2-showday", "outbox");
+const WAITING: SaveResult = { ok: false, message: "Saved on phone. It sends by itself when signal returns." };
 
 export function OfflinePacket({ horseUuid, showId, qr }: { horseUuid: string; showId: string; qr: string }) {
-  const [queued, setQueued] = useState(0);
   const [rows, setRows] = useState<OutboxRow[]>([]);
   const [online, setOnline] = useState(() => (typeof navigator === "undefined" ? true : navigator.onLine));
   const [state, setState] = useState<SaveResult | null>(null);
+
+  const send = useCallback(async (row: OutboxRow) => {
+    const form = new FormData();
+    form.set("showId", row.showId ?? "");
+    form.set("horseUuid", row.id);
+    let result: SaveResult;
+    try { result = await savePacketAction(null, form); } catch { setState(WAITING); return; }
+    setState(result);
+    if (!result.ok) return;
+    await box.remove(row.id).catch(() => undefined);
+    setRows((all) => all.map((r) => (r.id === row.id ? markSynced([r])[0] ?? r : r)));
+  }, []);
+
+  // Packets saved before a reload or a dead battery are still in the phone's box: show them and send them.
   useEffect(() => {
-    const on = () => setOnline(true);
+    const resend = async () => {
+      const kept = (await box.list().catch(() => [])).filter((r) => r.status === "queued" && r.showId);
+      setRows(kept);
+      if (navigator.onLine) for (const row of kept) await send(row);
+    };
+    const first = window.setTimeout(() => void resend(), 0);
+    const on = () => { setOnline(true); void resend(); };
     const off = () => setOnline(false);
     window.addEventListener("online", on);
     window.addEventListener("offline", off);
     return () => {
+      window.clearTimeout(first);
       window.removeEventListener("online", on);
       window.removeEventListener("offline", off);
     };
-  }, []);
-  async function savePacket(form: FormData) {
-    const row: OutboxRow = { id: horseUuid, routeKey: "packet", payload: qr, status: "queued" };
-    const next = queueOffline(rows, row);
-    try {
-      const db = await openBox();
-      db.transaction(STORE, "readwrite").objectStore(STORE).put(next[next.length - 1]);
-    } catch { /* phone storage may be blocked; the pill still tells the rider */ }
-    setRows(next);
-    setQueued(next.filter((item) => item.status === "queued").length);
-    let result: SaveResult;
-    try {
-      result = await savePacketAction(null, form);
-    } catch {
-      setState({ ok: false, message: "Saved on phone — will sync when signal returns." });
-      return;
-    }
-    setState(result);
-    if (!result.ok) return;
-    const synced = markSynced(next);
-    try {
-      const db = await openBox();
-      db.transaction(STORE, "readwrite").objectStore(STORE).put(synced[synced.length - 1]);
-    } catch { /* phone storage may be blocked; the pill still tells the rider */ }
-    setRows(synced);
-    setQueued(synced.filter((item) => item.status === "queued").length);
+  }, [send]);
+
+  async function savePacket() {
+    const row: OutboxRow = { id: horseUuid, routeKey: "packet", payload: qr, status: "queued", showId };
+    await box.put(row).catch(() => undefined); // phone storage may be blocked; the pill still tells the rider
+    setRows((all) => queueOffline(all.filter((r) => r.id !== row.id), row));
+    await send(row);
   }
+  const queued = rows.filter((item) => item.status === "queued").length;
   const pill = offlinePill(online, queued);
   return (
     <div className="grid gap-3">

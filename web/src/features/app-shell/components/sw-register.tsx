@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { setOfflineMember } from "@core/offline/member";
 
 // Registers the service worker so HorseGPT can be installed on a phone, and so pages a member opened
 // recently (horses, records, Today, chats, tools, roadside help) still open with no signal.
@@ -22,6 +23,7 @@ export function ServiceWorkerRegister() {
 /** Signed-in pages: tell the worker whose pages it keeps, so another member on this phone never sees them. */
 export function OfflineMember({ id }: { id: number }) {
   useEffect(() => {
+    setOfflineMember(String(id));
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: "member", id: String(id) })).catch(() => {});
   }, [id]);

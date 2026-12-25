@@ -1,6 +1,6 @@
 import { SHOWDAY_LIMITS } from "../config/showday-limits.ts";
 
-export type OutboxRow = { id: string; routeKey: string; payload: string; status: "queued" | "synced" };
+export type OutboxRow = { id: string; routeKey: string; payload: string; status: "queued" | "synced"; showId?: string };
 
 export function queueOffline(rows: readonly OutboxRow[], next: OutboxRow): OutboxRow[] {
   return [...rows, { ...next, status: "queued" }];

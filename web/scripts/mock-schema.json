@@ -11363,6 +11363,52 @@
     "type": "uuid"
    }
   ],
+  "dose_doubles": [
+   {
+    "args": [
+     "p_animals"
+    ],
+    "required": [
+     "p_animals"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "record_id",
+     "first_id",
+     "animal_id",
+     "drug",
+     "first_by",
+     "first_at",
+     "second_by",
+     "second_at",
+     "first_user",
+     "second_user"
+    ]
+   }
+  ],
+  "dose_given_at": [
+   {
+    "args": [
+     "p_details",
+     "p_saved"
+    ],
+    "required": [
+     "p_details",
+     "p_saved"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
+  "double_dose_percent": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "earnings_by_registry_ids": [
    {
     "args": [

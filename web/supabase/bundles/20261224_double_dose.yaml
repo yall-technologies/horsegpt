@@ -1,0 +1,10 @@
+# Two people giving one horse the same medicine: keep both records and warn. Run it before or together with the code of this branch.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_double_dose
+branch: claude/fix-offline-doses
+after_live_entry: "20261223084000"
+apply_in_order:
+  - file: migrations/20261224182000_horsegpt_double_dose.sql
+    does: Adds one setting, one index and three functions, and replaces calendar_complete. Changes no saved row.
+    undo: undo/UNDO_20261224182000_horsegpt_double_dose.sql
+undo_in_order: [20261224182000]

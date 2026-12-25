@@ -2,7 +2,9 @@
 import { useId, useMemo, useState, useTransition } from "react";
 import { useSubmit } from "./use-submit";
 import { deletePlanAction, tickDoseAction, type ActionResult } from "@/app/(app)/health/actions";
-import { giveDoseAction, startMedicineAction } from "@/app/(app)/health/meds-actions";
+import { saveDose } from "./save-dose";
+import { useWaitingDoses } from "./use-waiting-doses";
+import { startMedicineAction } from "@/app/(app)/health/meds-actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Badge } from "@core/ui/badge";
@@ -104,6 +106,7 @@ export function Plans({ plans, showHorse, myName }: { plans: PlanView[]; showHor
   const [result, setResult] = useState<ActionResult>(null);
   const [pending, start] = useTransition();
   const [giving, setGiving] = useState<string | null>(null);
+  const waiting = new Set(useWaitingDoses().map((j) => `${j.dose.eventId}:${j.dose.originalAt}`));
   const [form, setForm] = useState({ by: myName ?? "", at: "", note: "", stock: true });
   const run = (fn: () => Promise<ActionResult>) => start(async () => { try { setResult(await fn()); } catch { setResult({ ok: false, message: "No signal. Nothing changed: try again." }); } });
   const localNow = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 16); };
@@ -139,7 +142,7 @@ export function Plans({ plans, showHorse, myName }: { plans: PlanView[]; showHor
                     <li key={d.originalAt} className={`grid gap-2 rounded-[12px] border px-3 py-2 ${d.missed ? "border-error bg-error-soft" : "border-line"}`}>
                       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                         <span className="num min-w-0 flex-1 text-[16px]">Dose {d.no}: {d.label}{d.missed && <span className="ml-2 font-semibold text-error">Missed</span>}</span>
-                        {d.status === "open" ? (
+                        {d.status === "open" && waiting.has(`${p.eventId}:${d.originalAt}`) ? <Badge tone="warn">Given, waiting for signal</Badge> : d.status === "open" ? (
                           <>
                             <Button variant="primary" size="sm" disabled={pending} aria-label={`Given: dose ${d.no} of ${p.drug}`}
                               onClick={() => { setGiving(giving === key ? null : key); setForm({ by: myName ?? "", at: localNow(), note: "", stock: true }); }}>Given</Button>
@@ -171,9 +174,9 @@ export function Plans({ plans, showHorse, myName }: { plans: PlanView[]; showHor
                           )}
                           <div className="flex flex-wrap gap-2">
                             <Button variant="primary" disabled={pending} onClick={() => run(async () => {
-                              const r = await giveDoseAction({ eventId: p.eventId!, originalAt: d.originalAt, planId: p.id, doseNo: d.no, drug: p.drug, dose: p.dose, unit: p.unit, givenBy: form.by,
-                                givenAt: form.at ? new Date(form.at).toISOString() : new Date().toISOString(), note: form.note, takeFromStock: form.stock && !!p.stockName, horseId: p.horseId });
-                              if (r?.ok) setGiving(null);
+                              const r = await saveDose({ eventId: p.eventId!, originalAt: d.originalAt, planId: p.id, doseNo: d.no, drug: p.drug, dose: p.dose, unit: p.unit, givenBy: form.by,
+                                givenAt: form.at ? new Date(form.at).toISOString() : new Date().toISOString(), note: form.note, takeFromStock: form.stock && !!p.stockName, horseId: p.horseId }, `Dose ${d.no} of ${p.drug} for ${p.horseName}`);
+                              if (r.ok) setGiving(null);
                               return r;
                             })}>{pending ? "Saving..." : "Save as given"}</Button>
                             <Button variant="ghost" onClick={() => setGiving(null)}>Cancel</Button>

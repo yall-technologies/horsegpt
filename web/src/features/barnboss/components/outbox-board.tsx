@@ -1,60 +1,13 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { Button, Card } from "@core/ui";
+import { offlineBox } from "@core/offline/box";
 import { syncOutboxAction } from "../actions/sync-outbox";
 import { saveFreeTextAction } from "../actions/save-free-text";
 
-const DB_NAME = "barnboss-outbox";
-const STORE = "jobs";
-
 type OutboxJob = { id: string; note: string; at: number };
 
-function openOutbox(): Promise<IDBDatabase> {
-  return new Promise((resolve, reject) => {
-    const req = indexedDB.open(DB_NAME);
-    req.onupgradeneeded = () => {
-      if (!req.result.objectStoreNames.contains(STORE)) {
-        req.result.createObjectStore(STORE, { keyPath: "id" });
-      }
-    };
-    req.onsuccess = () => resolve(req.result);
-    req.onerror = () => reject(req.error);
-  });
-}
-
-async function putJob(job: OutboxJob) {
-  const db = await openOutbox();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).put(job);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
-}
-
-async function deleteJob(id: string) {
-  const db = await openOutbox();
-  await new Promise<void>((resolve, reject) => {
-    const tx = db.transaction(STORE, "readwrite");
-    tx.objectStore(STORE).delete(id);
-    tx.oncomplete = () => resolve();
-    tx.onerror = () => reject(tx.error);
-  });
-  db.close();
-}
-
-async function readPendingJobs(): Promise<OutboxJob[]> {
-  const db = await openOutbox();
-  const rows = await new Promise<OutboxJob[]>((resolve, reject) => {
-    const tx = db.transaction(STORE, "readonly");
-    const req = tx.objectStore(STORE).getAll();
-    req.onsuccess = () => resolve((req.result ?? []) as OutboxJob[]);
-    req.onerror = () => reject(req.error);
-  });
-  db.close();
-  return rows;
-}
+const box = offlineBox<OutboxJob>("barnboss-outbox");
 
 export function OutboxBoard() {
   const [note, setNote] = useState("Notes are kept on this phone until you have signal.");
@@ -70,7 +23,7 @@ export function OutboxBoard() {
     let cancelled = false;
     async function flushPending() {
       try {
-        const pending = await readPendingJobs();
+        const pending = await box.list();
         if (cancelled || !pending.length) return;
         let flushed = false;
         let lastError = "";
@@ -79,7 +32,7 @@ export function OutboxBoard() {
           const res = await syncOutboxAction(job.id, payload);
           if (cancelled) return;
           if (res?.ok) {
-            await deleteJob(job.id);
+            await box.remove(job.id);
             flushed = true;
           } else if (res?.error) {
             lastError = res.error;
@@ -118,7 +71,7 @@ export function OutboxBoard() {
     const id = crypto.randomUUID();
     const job: OutboxJob = { id, note: clean, at: Date.now() };
     try {
-      await putJob(job);
+      await box.put(job);
     } catch {
       // Proceed to direct sync even if IndexedDB is unavailable.
     }
@@ -126,7 +79,7 @@ export function OutboxBoard() {
       const res = await syncOutboxAction(id, clean);
       if (res?.ok) {
         try {
-          await deleteJob(id);
+          await box.remove(id);
         } catch {
           // Ignore cleanup errors once server sync succeeded.
         }
