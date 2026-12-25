@@ -45,7 +45,7 @@ test("a setup claim waits for staff, who approve it, and then it's theirs", asyn
 
     await desk.goto("/admin/claims");
     const request = desk.getByRole("listitem").filter({ hasText: name });
-    await expect(request).toContainText("from the setup screen");
+    await expect(request).toContainText("no sender: from setup");
     await request.getByRole("button", { name: "Approve" }).click();
     await expect(request).toHaveCount(0);
     const [horse] = await sql<{ owner_id: string }>("select owner_id from horsegpt.animals where id = $1", [ids[0]]);
