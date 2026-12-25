@@ -5,7 +5,7 @@ import { readFileSync } from "node:fs";
 import { normName } from "../src/features/uploads-documents/domain/extract-core.ts";
 import { exampleContext, exampleExtractions } from "../src/features/uploads-documents/domain/extract-example.ts";
 import { weatherRoute } from "./mock-riding.mjs";
-import { LONG_SHOWS, RUN_READS } from "./mock-run-counts.mjs";
+import { LONG_SHOWS, RUN_READS, TWO_SPORTS_RIDER } from "./mock-run-counts.mjs";
 import { wave4Registry } from "./mock-wave4/index.mjs";
 
 // The worked example (SAMPLE NOBLE GROVE's paper, MORNING MESA's Equistat PDF) for smart uploads:
@@ -80,7 +80,7 @@ function resultsRead(fn, b) {
   const has = (v, re) => re.test(String(v ?? ""));
   switch (fn) {
     case "horsegpt_results_find": return has(b.p_q, /^.{0,1}$/) ? [] : RR.find.filter((h) => h.name.toLowerCase().startsWith(String(b.p_q).toLowerCase().trim()));
-    case "horsegpt_results_for": return b.p_offset ? [] : b.p_src === "prca" ? RR.rider_prca : b.p_src === "barrel" ? RR.horse_barrel : [];
+    case "horsegpt_results_for": return b.p_offset ? [] : b.p_ref === "two-sports-rider" ? TWO_SPORTS_RIDER : b.p_src === "prca" ? RR.rider_prca : b.p_src === "barrel" ? RR.horse_barrel : [];
     case "horsegpt_events_find": return RR.events.filter((e) => (!b.p_q || e.name.toLowerCase().includes(String(b.p_q).toLowerCase()))
       && (!b.p_discipline || (b.p_discipline === "reining" ? e.src === "equine" : b.p_discipline === "barrel_racing" ? e.src !== "equine" : false)));
     case "horsegpt_event_get": return [...RR.events, ...LONG_SHOWS].filter((e) => e.src === b.p_src && e.ref === b.p_ref).map((e) => ({ ...e, venue: null }));
