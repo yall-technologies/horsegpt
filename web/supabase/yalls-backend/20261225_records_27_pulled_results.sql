@@ -1,9 +1,9 @@
--- The site readers fill raw tables, and nothing carried those lines on to the results. 19,439 good barrel lines pulled on Dec 19 never reached a page, the
--- 2026 National Finals among them. records.add_pulled() does it every night before the classes are read: a show or class we don't hold goes in under the master
+-- The site readers fill raw tables, and nothing carried those lines on to the results. 19,453 lines pulled on Dec 19 never reached a page, the 2026
+-- National Finals among them (barrel runs mostly; poles, practice and running orders too, each read as what it is). records.add_pulled() does it every night: a show or class we don't hold goes in under the master
 -- columns, with its name, dates, town and arena. Every other line waits in records.pull_lines with the reason, and nothing already held is changed:
---   WPRA: a rodeo we don't hold. A line WPRA changed on a rodeo we hold waits: it may be the same run, corrected
---   SGP: a class we don't hold, on the page of its show when we hold other classes of it. A line with no time and no pay is only the order of go
---   BarrelEntryPro: a show we don't hold. APRA: the newest report of a rodeo; a rodeo we hold from an earlier report waits
+--   WPRA: a rodeo we don't hold. SGP: a class we don't hold, on the page of its show when we hold other classes of it. BarrelEntryPro: a show we don't
+--   hold. APRA: the newest report of a rodeo. A line with no time and no pay is only the order of go
+--   A new or changed line of a rodeo, class or show we already hold waits: it may be the same run, corrected. That goes for lines this job added too
 -- PRCA's barrel runs are left out: WPRA lists every one of those rodeos, so they would count twice. EWU and France Galop are not barrel races.
 -- A new site is one function that answers with the same three columns and one line in records.pull_readers.
 -- Prize money paid without a run (WPRA's guaranteed money) stays in the money and no longer counts as a run.
@@ -41,43 +41,54 @@ create function records.pays_only(p_class text) returns boolean language sql imm
 create function records.pulled_wpra() returns table (line_key text, run jsonb, why text) language sql stable security definer set search_path to '' set work_mem to '128MB' as $f$
   with held as materialized (select distinct w.wpra_rodeo_id id from raw.wpra_results w union select distinct substring(r.source_event_id from '^wpra-[a-z]+-([0-9]+)$')
       from barrel_db.results r where r.source_platform = 'WPRA'),
-  known as materialized (select distinct w.wpra_rodeo_id id, w.go_name_raw go, w.rider, w.time_raw t from raw.wpra_results w where w.wpra_rodeo_id in (select p.rodeo_id from raw.wpra_results_pull p)
-      union select substring(l.run ->> 'source_event_id' from '[0-9]+$'), l.run ->> 'class_name', l.run ->> 'rider_name', l.run ->> 'time_raw' from records.pull_lines l where l.source = 'wpra' and l.added_at is not null),
+  known as materialized (select distinct w.wpra_rodeo_id id, w.go_name_raw go, w.rider, coalesce(w.time_raw, '') t, coalesce(nullif(regexp_replace(w.payoff, '[^0-9.]', '', 'g'), '')::numeric, 0) pay
+      from raw.wpra_results w where w.wpra_rodeo_id in (select p.rodeo_id from raw.wpra_results_pull p)
+      union select substring(l.run ->> 'source_event_id' from '[0-9]+$'), l.run ->> 'class_name', l.run ->> 'rider_name', coalesce(l.run ->> 'time_raw', ''), coalesce((l.run ->> 'payout')::numeric, 0)
+      from records.pull_lines l where l.source = 'wpra' and l.added_at is not null),
   line as (select p.*, 'wpra-prorodeo-' || p.rodeo_id ref, regexp_match(p.rodeo, '^(.*), ([A-Z]{2}) (\d\d/\d\d/\d{4})(?: - (\d\d/\d\d/\d{4}))?$') m,
+      -- futurity and derby lines print the horse behind the rider: Rider Name "Horse Name"
+      coalesce(regexp_match(p.rider_name, '^(.*\S) +"([^"]+)"$'), array[p.rider_name, null]) who,
       row_number() over (partition by p.rodeo_id, p.go_name, p.rider_name, p.time_or_score order by p.pulled_at desc, p.row_key) nth,
       min(p.time_or_score) over same <> max(p.time_or_score) over same and min(p.pulled_at) over same <> max(p.pulled_at) over same changed
-    from raw.wpra_results_pull p where not exists (select 1 from known k where (k.id, k.go, k.rider) = (p.rodeo_id, p.go_name, p.rider_name) and k.t is not distinct from p.time_or_score)
-    window same as (partition by p.rodeo_id, p.go_name, p.rider_name))
+    from raw.wpra_results_pull p window same as (partition by p.rodeo_id, p.go_name, p.rider_name))
   select l.row_key, jsonb_build_object('source_view', 'pull', 'source_platform', 'WPRA', 'source_event_id', l.ref, 'source_class_id', l.ref || '-' || records.slug_of(l.go_name),
       'source_result_id', l.ref || '-' || l.row_key, 'event_name', l.m[1] || ', ' || l.m[2] || ' ' || l.rodeo_type, 'event_date', horsegpt_read.us_day(l.m[3]),
-      'event_end_date', horsegpt_read.us_day(coalesce(l.m[4], l.m[3])), 'city', l.m[1], 'state', l.m[2], 'class_name', l.go_name, 'rider_name', l.rider_name, 'place', l.place::text,
+      'event_end_date', horsegpt_read.us_day(coalesce(l.m[4], l.m[3])), 'city', l.m[1], 'state', l.m[2], 'class_name', l.go_name, 'rider_name', l.who[1], 'horse_name', l.who[2], 'place', l.place::text,
       'time_raw', l.time_or_score, 'payout', l.money, 'run_type', case when records.pays_only(l.go_name) then 'pay' end, 'source_url', l.source_url, 'pulled_at', l.pulled_at),
     case when l.nth > 1 then 'an older print of the same line' when h.id is not null then 'we hold this rodeo, and WPRA has changed this line since'
       when l.changed then 'WPRA printed two times for this run' end
-  from line l left join held h on h.id = l.rodeo_id $f$;
+  from line l left join held h on h.id = l.rodeo_id
+  where not exists (select 1 from known k where (k.id, k.go, k.rider, k.t, k.pay) = (l.rodeo_id, l.go_name, l.who[1], coalesce(l.time_or_score, ''), coalesce(l.money, 0))) $f$;
 
 create function records.pulled_sgp() returns table (line_key text, run jsonb, why text) language sql stable security definer set search_path to '' set work_mem to '128MB' as $f$
   with ours as materialized (select substring(r.source_url from 'evt=(\d+)') evt, min(r.source_event_id) ref from barrel_db.results r where r.source_platform = 'SGP' group by 1),
-  fresh as materialized (select c.source_url from (select distinct source_url from raw.sgp_runs_pull) c where not exists (select 1 from barrel_db.results r where r.source_url = c.source_url)),
+  held as materialized (select r.source_url, coalesce(r.rider_key, '') rider, coalesce(r.horse_key, '') horse, coalesce(r.time_raw, '') t, coalesce(r.payout, 0) pay from barrel_db.results r
+    where r.source_platform = 'SGP' and r.source_url in (select w.source_url from raw.sgp_runs_pull w)),
+  line as (select w.*, h.source_url is not null held from raw.sgp_runs_pull w left join (select distinct source_url from held) h using (source_url)
+    where not exists (select 1 from held x where (x.source_url, x.rider, x.horse, x.t, x.pay)
+      = (w.source_url, coalesce(records.barrel_key(w.rider_name), ''), coalesce(records.barrel_key(w.horse_name), ''), coalesce(w.time_raw, ''), coalesce(w.earnings, 0)))),
   show as (select e.*, coalesce(o.ref, 'sgp-' || e.event_id) ref, horsegpt_read.us_day(left(e.dates_text, 10)) d1, horsegpt_read.us_day(right(e.dates_text, 10)) d2, regexp_match(e.city_state, '^(.*), *([A-Za-z]{2})$') town
     from raw.sgp_events_pull e left join ours o on o.evt = e.event_id)
-  select w.event_id || '-' || w.class_id || '-' || w.row_no, jsonb_build_object('source_view', 'pull', 'source_platform', 'SGP', 'source_event_id', s.ref, 'source_class_id', s.ref || '-' || w.class_id,
+  select w.event_id || '-' || w.class_id || '-' || w.row_no || case when w.held then '-now' else '' end, jsonb_build_object('source_view', 'pull', 'source_platform', 'SGP', 'source_event_id', s.ref, 'source_class_id', s.ref || '-' || w.class_id,
       'source_result_id', s.ref || '-' || w.class_id || '-r' || lpad(w.row_no::text, 5, '0'), 'event_name', s.event_name, 'event_date', s.d1, 'event_end_date', s.d2, 'city', s.town[1], 'state', upper(s.town[2]),
       'venue', s.venue, 'class_name', 'Barrel Race - ' || w.class_name, 'rider_name', w.rider_name, 'rider_native_id', w.rider_site_id, 'rider_member_id', w.member_number, 'horse_name', w.horse_name,
       'horse_native_id', w.horse_site_id, 'horse_reg_no', nullif(upper(btrim(w.registration_number)), 'X'), 'owner', w.owner_name, 'draw_order', w.draw,
       -- a class with no times is printed in the order of go, numbered from 1; that number is no place
       'place', case when w.time_raw is not null then w.place end, 'time_raw', w.time_raw, 'payout', w.earnings, 'source_url', w.source_url, 'pulled_at', w.pulled_at),
-    case when w.pulled_at::date <= s.d2 then 'read before the show was over' end
-  from raw.sgp_runs_pull w join fresh using (source_url) join show s on s.event_id = w.event_id $f$;
+    case when w.held then 'we hold this class, and this line is new or changed since' when w.pulled_at::date <= s.d2 then 'read before the show was over' end
+  from line w join show s on s.event_id = w.event_id $f$;
 
 create function records.pulled_barrelentrypro() returns table (line_key text, run jsonb, why text) language sql stable security definer set search_path to '' as $f$
-  select w.entry_id, jsonb_build_object('source_view', 'pull', 'source_platform', 'BarrelEntryPro', 'source_event_id', 'bep-' || w.event_id, 'source_class_id', 'bep-' || w.class_id, 'source_result_id', 'bep-' || w.entry_id,
+  with held as materialized (select r.source_url, r.rider_key rider, r.horse_key horse, r.time_sec t from barrel_db.results r where r.source_url in (select w.source_url from raw.barrelentrypro_runs w))
+  select w.entry_id || case when h.source_url is not null then '-now' else '' end, jsonb_build_object('source_view', 'pull', 'source_platform', 'BarrelEntryPro', 'source_event_id', 'bep-' || w.event_id, 'source_class_id', 'bep-' || w.class_id, 'source_result_id', 'bep-' || w.entry_id,
       'event_name', btrim(regexp_replace(w.event_name, '\${2,}', '$', 'g')), 'event_date', w.event_date, 'event_end_date', w.event_date, 'city', btrim(w.city), 'state', w.state, 'venue', btrim(w.venue), 'class_name', w.class_name,
       -- an office fills the horse with a bare number when nobody gave a name
       'rider_name', w.rider_name, 'rider_native_id', w.rider_site_id, 'horse_name', case when w.horse_name ~ '[[:alpha:]]' then w.horse_name end, 'horse_native_id', w.horse_site_id, 'draw_order', w.draw_position::text,
       'time_raw', w.final_time::text, 'source_url', w.source_url, 'pulled_at', w.pulled_at),
-    case when w.event_status is distinct from 'complete' then 'the site does not say the show is over' end
-  from raw.barrelentrypro_runs w where not exists (select 1 from barrel_db.results r where r.source_url = w.source_url) $f$;
+    case when h.source_url is not null then 'we hold this show, and this line is new or changed since' when w.event_status is distinct from 'complete' then 'the site does not say the show is over' end
+  from raw.barrelentrypro_runs w left join (select distinct source_url from held) h using (source_url)
+  where not exists (select 1 from held x where x.source_url = w.source_url and x.rider is not distinct from records.barrel_key(w.rider_name) and x.t is not distinct from w.final_time
+    and (w.horse_name !~ '[[:alpha:]]' or x.horse is not distinct from records.barrel_key(w.horse_name))) $f$;
 
 create function records.pulled_apra() returns table (line_key text, run jsonb, why text) language sql stable security definer set search_path to '' as $f$
   with report as (select f.*, regexp_replace(f.rodeo, '^(.*\m([A-Z]{2,3})\M.*?) \2$', '\1') label,
@@ -86,8 +97,10 @@ create function records.pulled_apra() returns table (line_key text, run jsonb, w
     from raw.apra_results_files f where not exists (select 1 from barrel_db.results r where r.source_url = f.source_url)),
   newest as (select r.*, 'apra_' || records.slug_of(r.label) slug, row_number() over (partition by records.slug_of(r.label) order by r.posted_at desc nulls last, r.media_id desc) nth from report r),
   line as materialized (select w.*, records.barrel_key(w.competitor) k, records.seconds_of(w.mark) t from raw.apra_results_rows w join report using (media_id) where w.event ~ '\mBARREL'),
-  ran as materialized (select distinct r.rider_key k, r.time_sec t from barrel_db.results r where r.source_platform = 'APRA'),
-  twin as (select distinct l.media_id from line l join ran on ran.k = l.k and ran.t = l.t),
+  ran as materialized (select r.source_event_id ref, r.rider_key k, r.time_sec t, count(*) over (partition by r.source_event_id) n from barrel_db.results r where r.source_platform = 'APRA' and r.time_sec > 0),
+  -- the same rodeo when half of the shorter list is in both; one rider with the same time somewhere else is chance
+  twin as (select distinct media_id from (select l.media_id, ran.ref, ran.n, count(distinct (l.k, l.t)) hits from line l join ran on ran.k = l.k and ran.t = l.t group by 1, 2, 3) x
+    join (select media_id, count(*) n from line where t is not null group by 1) m using (media_id) where x.hits * 2 >= least(x.n, m.n)),
   -- the newest report may leave the date out where an earlier one gave it
   dated as (select distinct on (slug) slug, d1, d2 from newest where d1 is not null order by slug, nth),
   show as (select n.media_id, n.label, n.nth, n.slug || case when exists (select 1 from barrel_db.results r where r.source_event_id = n.slug) then '-' || n.media_id else '' end ref, t.media_id is not null held,
@@ -134,7 +147,7 @@ begin
     execute format('insert into records.pull_lines (source, line_key, run, why) select %L, x.line_key, x.run || jsonb_build_object(
         ''rider_key'', records.barrel_key(x.run ->> ''rider_name''), ''horse_key'', records.barrel_key(x.run ->> ''horse_name''), ''time_sec'', t.t,
         ''run_type'', coalesce(x.run ->> ''run_type'', case when (x.run ->> ''payout'')::numeric > 0 then ''placing'' when nullif(x.run ->> ''time_raw'', '''') is null then ''draw'' else ''run'' end)),
-      coalesce(x.why, case when records.barrel_key(x.run ->> ''rider_name'') is null then ''no rider''
+      coalesce(case when records.barrel_key(x.run ->> ''rider_name'') is null then ''no rider'' end, x.why, case
         when x.run ->> ''event_name'' is null then ''the show has no name yet''
         when t.t is null and x.run ->> ''time_raw'' !~* ''^(0*\.?0*|nt|no time|scr|scratch(ed)?|dq|dnr|dns|to|do|ns)$'' then ''the time can not be read''
         when x.run ->> ''place'' !~ ''^\d+$'' then ''the place can not be read''
@@ -155,6 +168,8 @@ begin
       on conflict do nothing;
     refs := array(select distinct l.run ->> 'source_event_id' from records.pull_lines l where l.added_at is null and l.why is null);
     update records.pull_lines set added_at = now() where added_at is null and why is null;
+    -- an unread class name counts as barrels: poles and practice have to be known before anybody's runs and money are
+    perform records.read_class_names();
     names := records.recount_touched();
     perform horsegpt_read.count_events(refs);
   end if;

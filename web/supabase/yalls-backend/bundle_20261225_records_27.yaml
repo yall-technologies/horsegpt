@@ -4,19 +4,23 @@ project: yalls-backend
 files:
   - file: 20261225_records_27_pulled_results.sql
     does: >-
-      adds pulled WPRA, SGP, BarrelEntryPro and Australian barrel lines we do not hold, under the master columns; the rest wait in records.pull_lines
-      with the reason. Runs itself once, then nightly at 09:00 UTC. Prize money paid without a run no longer counts as a run. Changes no held result
+      adds pulled WPRA, SGP, BarrelEntryPro and Australian lines we do not hold, under the master columns: barrel runs mostly, and also poles (1,721 lines),
+      practice (646) and running orders with no time (958), each read as what it is and not counted as a barrel run. New or changed lines of a show we hold
+      wait in records.pull_lines with the reason. Runs itself once, then nightly at 09:00 UTC. Prize money paid without a run no longer counts as a run.
+      Changes no held result
 expect:
-  added: 19439  # WPRA 490 (6 rodeos), SGP 18,661 (177 shows, 62 of them new), BarrelEntryPro 202 (2 shows), APRA 86 (9 rodeos)
-  shows: 194
-  results_after: 3558621
-  payout_added: 2715554.64  # 51,375.05 of it in Australian dollars
-  waiting: 1434  # WPRA 69 changed on a rodeo we hold, SGP 223 read too early, BarrelEntryPro 85 with no show name, APRA 1,001 held and 56 older reports
+  added: 19453  # WPRA 490 (6 rodeos), SGP 18,661 (177 shows, 62 of them new), BarrelEntryPro 202 (2 shows), APRA 100 (10 rodeos)
+  shows: 195
+  results_after: 3558635
+  payout_added: 2723054.64  # 58,875.05 of it in Australian dollars
+  waiting: 1485  # WPRA 70, SGP 45 changed and 223 read too early, BarrelEntryPro 19 changed and 85 with no show name, APRA 977 held and 66 older reports
+  once_the_wpra_reader_asks_for_jackpots_too: WPRA adds 1,044 lines (62 rodeos) in place of 490, and lines of 32 rodeos we hold wait
 stop_if:
-  - added is anything but 19,439 while the hourly pull is off, or any held result changed (count before plus added is not the count after)
+  - added is anything but 19,453 while the hourly pull is off, or any held result changed (count before plus added is not the count after)
   - the National Finals (wpra-prorodeo-24186) has anything but 180 lines, or its runs count the 15 guaranteed prize lines
+  - a rider with only pole or practice lines has a barrel run or money in barrel_db.riders
   - select count(*) from horsegpt_read.shared_event_numbers() is higher than before
-undo: [UNDO_20261225_records_27_pulled_results.sql]
+undo: [UNDO_20261225_records_27_pulled_results.sql]  # before the undo of records_26; also takes back the pages the nights made for these names
 before:
   - full backup
 proof:

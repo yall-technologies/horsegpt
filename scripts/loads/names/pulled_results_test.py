@@ -8,113 +8,23 @@ import os
 import unittest
 
 import show_facts_test as facts
+from new_pages_test import helpers
 from new_runs_test import LISTS
 from no_times_test import BODIES, text
+from pulled_rows import APRA, APRA_FILES, APRA_ROWS, BEP_ROWS, LOAD, RAW, SGP, SGP_ROWS, SGP_SHOWS, WPRA, WPRA_ROWS
 from scratch import call, one, sql
 
 FILE = "20261225_records_27_pulled_results.sql"
-NEW, KINDS = "20261224_records_10_new_runs.sql", "20261224_records_13_kinds.sql"
-WPRA = "https://wpra.example/?month=12"
-SGP = "https://sgp.example/?page=mainres&evt="
-APRA = "https://apra.example/"
-RAW = """
-alter table raw.wpra_results add column if not exists go_name_raw text, add column if not exists rider text,
-  add column if not exists time_raw text;
-create table raw.wpra_results_pull (row_key text primary key, rodeo_id text, rodeo text, rodeo_type text, go_name text,
-  place int, rider_name text, time_or_score text, money numeric, source_url text, pulled_at timestamptz);
-create table raw.sgp_events_pull (event_id text primary key, event_name text, dates_text text, venue text,
-  city_state text);
-create table raw.sgp_runs_pull (event_id text, class_id text, row_no int, class_name text, place text, draw text,
-  rider_name text, rider_site_id text, member_number text, horse_name text, horse_site_id text,
-  registration_number text, owner_name text, time_raw text, earnings numeric, source_url text, pulled_at timestamptz);
-create table raw.barrelentrypro_runs (entry_id text primary key, event_id text, event_name text, venue text, city text,
-  state text, event_date date, event_status text, class_id text, class_name text, draw_position int, rider_name text,
-  horse_name text, rider_site_id text, horse_site_id text, final_time numeric, source_url text, pulled_at timestamptz);
-create table raw.apra_results_files (media_id int primary key, posted_at timestamptz, rodeo text, date_from text,
-  date_to text, source_url text);
-create table raw.apra_results_rows (media_id int, row_no int, event text, round int, place int, competitor text,
-  mark text, money numeric, source_url text, pulled_at timestamptz);
-"""
-SEEN = "2026-12-19"
-FINALS, HELD = ("900", "Mockton, NV 12/03/2026 - 12/12/2026"), ("901", "Oldtown, TX 05/01/2026")
-SOON = ("9902", "Laterville, TX 01/01/2099")
-# rodeo, go, place, rider, time, pay, pulled
-WPRA_ROWS = [
-    (*FINALS, "NFR (Barrels) - Round 1", 1, "Mock Champ", "13.500", 900, SEEN),
-    (*FINALS, "NFR (Barrels) - Round 2", 2, "Mock Champ", "13.700", 800, SEEN),
-    (*FINALS, "Mockton, NV Guaranteed Prize Money (Barrels) - 1st Go", None, "Mock Champ", "0.000", 10000, SEEN),
-    (*FINALS, "NFR (Barrels) - Round 1", 5, "Mock Moved", "13.900", 0, "2026-12-14"),
-    (*FINALS, "NFR (Barrels) - Round 1", 6, "Mock Moved", "13.900", 0, SEEN),
-    (*FINALS, "NFR (Barrels) - Round 1", 7, "Mock Twotimes", "14.100", 0, "2026-12-14"),
-    (*FINALS, "NFR (Barrels) - Round 1", 8, "Mock Twotimes", "14.200", 0, SEEN),
-    (*FINALS, "NFR (Barrels) - Round 3", 1, "Mock Words", "soon", 0, SEEN),
-    (*HELD, "Barrels (Barrels) - 1st Go", 1, "Mock Same", "17.000", 0, SEEN),
-    (*HELD, "Barrels (Barrels) - 1st Go", 2, "Mock Fixed", "17.200", 0, SEEN),
-    (*SOON, "Barrels (Barrels) - 1st Go", 1, "Mock Early", "17.000", 0, SEEN),
-]
-# show, class, line, class name, place, rider, horse, registration, time, pay
-SGP_ROWS = [
-    ("50", "1", 1, "Open", "1", "MOCK HELD", "MOCK OLD", "X", "15.000", 50),
-    ("50", "2", 1, "Youth", "1", "MOCK YOUNG", "MOCK PONY", "X", "16.000", None),
-    ("51", "3", 1, "Open 4D", "1", "MOCK FAST", "MOCK ROCKET", "7654321", "15.500", 100),
-    ("51", "3", 2, "Open 4D", "2", "MOCK SLOW", "MOCK SNAIL", "X", "1,000.000", None),
-    ("51", "3", 3, "Open 4D", "3", "MOCK WAIT", "MOCK DRAW", "X", None, None),
-    ("51", "3", 4, "Open 4D", "4", None, "MOCK LOOSE", "X", "15.900", None),
-    ("52", "4", 1, "Open", "1", "MOCK RUSH", "MOCK HURRY", "X", "15.100", None),
-]
-SGP_SHOWS = [
-    ("50", "Held Bash", "05/02/2026", "Old Pen", "Mockton, TX"),
-    ("51", "New Bash", "06/06/2026 to 06/07/2026", "New Pen", "Mockville, MO"),
-    ("52", "Late Bash", "12/18/2026 to 12/20/2026", "Late Pen", "Mockburg, OK"),
-]
-# file, day it came out, rodeo, from, to; then file, line, class, place, rider, time, pay
-APRA_FILES = [
-    (1, "2026-12-08", "MOCK DOWNS RODEO NSW, 2026", "28-11-2026", "29-11-2026"),
-    (2, "2026-12-09", "MOCK DOWNS RODEO NSW, 2026", "28-11-2026", "29-11-2026"),
-    (3, "2026-02-20", "MOCK FLAT RODEO VIC, 2026 VIC", None, None),
-    (5, "2026-02-03", "MOCK FLAT RODEO VIC, 2026 VIC", "24-01", "2026"),
-    (4, "2026-04-01", "MOCK CREEK RODEO QLD, 2026 QLD", None, None),
-]
-APRA_ROWS = [
-    (1, 1, "BARREL RACE", 1, "Mock Sheila", "17.5", 100),
-    (2, 1, "BARREL RACE", 1, "Mock Sheila", "17.500", 110),
-    (2, 2, "JUNIOR BARREL RACE", 0, "Mock Junior", "18.1", 0),
-    (2, 3, "BULL RIDE", 1, "Mock Bull", "80", 500),
-    (3, 1, "BARREL RACE", 1, "Mock Jillaroo", "17.9", 90),
-    (4, 1, "BARREL RACE", 1, "Mock Again", "18.250", 90),
-]
-BEP_ROWS = [
-    ("e1", "b1", "$$500 added Mock", "2026-10-01", "complete", "Mock Paper", "4", 16.25),
-    ("e2", "b1", "$$500 added Mock", "2026-10-01", "complete", "Mock Paper", "Mock Real", None),
-    ("e3", "b2", None, None, None, "Mock Nowhere", "Mock Lost", 16.5),
-]
-LOAD = """
-insert into raw.wpra_results (wpra_rodeo_id, go_name_raw, rider, time_raw)
-  values ('901', 'Barrels (Barrels) - 1st Go', 'Mock Same', '17.000');
-insert into raw.wpra_results_pull select 'k' || o, x->>0, x->>1, 'Rodeo', x->>2, (x->>3)::int, x->>4, x->>5,
-  (x->>6)::numeric, :'wpra', (x->>7)::timestamptz from json_array_elements(:'wrows'::json) with ordinality a(x, o);
-insert into raw.sgp_events_pull select x->>0, x->>1, x->>2, x->>3, x->>4 from json_array_elements(:'shows'::json) x;
-insert into raw.sgp_runs_pull (event_id, class_id, row_no, class_name, place, rider_name, horse_name,
-    registration_number, time_raw, earnings, source_url, pulled_at)
-  select x->>0, x->>1, (x->>2)::int, x->>3, x->>4, x->>5, x->>6, x->>7, x->>8, (x->>9)::numeric,
-    :'sgp' || (x->>0) || '&categ=' || (x->>1), '2026-12-19' from json_array_elements(:'srows'::json) x;
-insert into raw.apra_results_files select (x->>0)::int, (x->>1)::timestamptz, x->>2, x->>3, x->>4,
-  :'apra' || (x->>0) from json_array_elements(:'files'::json) x;
-insert into raw.apra_results_rows select (x->>0)::int, (x->>1)::int, x->>2, 1, (x->>3)::int, x->>4, x->>5,
-  (x->>6)::numeric, :'apra' || (x->>0), '2026-12-19' from json_array_elements(:'arows'::json) x;
-insert into raw.barrelentrypro_runs (entry_id, event_id, event_name, event_date, event_status, class_name, rider_name,
-    horse_name, final_time, source_url, pulled_at)
-  select x->>0, x->>1, x->>2, (x->>3)::date, x->>4, 'Open', x->>5, x->>6, (x->>7)::numeric, 'bep/' || (x->>1),
-    '2026-12-19' from json_array_elements(:'brows'::json) x;
-insert into barrel_db.results (source_platform, source_event_id, source_url, class_name, rider_name, rider_key,
-    horse_name, horse_key, time_sec)
-  values ('SGP', '7001', :'sgp' || '50&categ=1', 'Barrel Race - Open', 'MOCK HELD', 'mock held', 'MOCK OLD', 'mock old',
-    15), ('APRA', 'apra_mock-creek', 'old', 'BARREL RACE', 'Mock Again', 'mock again', null, null, 18.25);
-"""
+PAGES = "20261225_records_21_pages.sql"
 STATE = """select md5(string_agg(t, '' order by t)) from (select to_jsonb(r)::text t from barrel_db.results r
   union all select to_jsonb(p)::text from barrel_db.riders p union all select to_jsonb(h)::text from barrel_db.horses h
   union all select to_jsonb(e)::text from horsegpt_read.barrel_events e
   union all select concat(e.event_ref, e.name, e.results) from horsegpt_read.ent_event e
+  union all select concat(p.slug, p.name, p.results, p.money, p.sources) from horsegpt_read.ent_person p
+  union all select concat(h.slug, h.name, h.results, h.money, h.sources) from horsegpt_read.ent_horse h
+  union all select to_jsonb(l)::text from horsegpt_read.ent_horse_person l
+  union all select concat(c.kind, c.slug, c.results, c.made) from records.page_changes c
+  union all select concat(c.kind, c.name_key, c.slug) from records.page_names c
   union all select concat(j.jobname, j.schedule) from cron.job j
   union all select to_jsonb(n)::text from records.name_runs n) x"""
 WAITING = """select json_object_agg(run ->> 'rider_name', why) from records.pull_lines
@@ -145,6 +55,8 @@ class PulledResultsTest(unittest.TestCase):
                 "create table records.name_counts (kind text, name_key text, old jsonb,"
                 "counted_at timestamptz not null default now(), primary key (kind, name_key))"
             )
+        sql(helpers())
+        sql(f"begin;\n{text(PAGES)}\ncommit;")
         sql(RAW)
         sql(
             LOAD,
@@ -170,6 +82,7 @@ class PulledResultsTest(unittest.TestCase):
         self.assertEqual(
             [(r["class_name"][:23], r["rider_name"], r["place"], r["time_sec"], r["payout"]) for r in got],
             [
+                ("Futurity (Futurity) - 1", "Mock Colty", "1", 16.0, 0),
                 ("Mockton, NV Guaranteed ", "Mock Champ", None, None, 10000),
                 ("NFR (Barrels) - Round 1", "Mock Champ", "1", 13.5, 900),
                 ("NFR (Barrels) - Round 1", "Mock Moved", "6", 13.9, 0),
@@ -183,12 +96,17 @@ class PulledResultsTest(unittest.TestCase):
         page = one("horsegpt_event_get", "k", "barrel", "wpra-prorodeo-900")
         self.assertEqual((page["name"], page["start_date"]), ("Mockton, NV Rodeo", "2026-12-03"))
 
+    def test_a_futurity_line_names_its_horse(self):
+        got = [(r["rider_name"], r["horse_key"]) for r in rows("wpra-prorodeo-900") if r["horse_name"]]
+        self.assertEqual(got, [("Mock Colty", "mock filly")])
+        self.assertNotIn("Mock Colty", waits())
+
     def test_prize_money_is_pay_and_not_a_run(self):
         counts = {
             r["sport"]: (r["runs"], r["class_results"])
             for r in call("horsegpt_event_counts", "k", "barrel", "wpra-prorodeo-900")
         }
-        self.assertEqual(counts, {"Barrel racing": (3, 4)})
+        self.assertEqual(counts, {"Barrel racing": (4, 5)})
         champ = "select concat_ws(' ', runs, class_results, money::int) from records.name_runs where name_key = '{}'"
         self.assertEqual(sql(champ.format("mock champ")), "2 3 11700")
 
@@ -219,6 +137,34 @@ class PulledResultsTest(unittest.TestCase):
         )
         self.assertEqual(rows("apra_mock-flat-rodeo-vic-2026")[0]["event_date"], "2026-01-24")
 
+    def test_one_shared_time_does_not_hold_back_a_rodeo(self):
+        self.assertEqual(len(rows("apra_mock-hill-rodeo-qld-2026")), 3)
+
+    def test_poles_and_practice_are_no_barrel_runs(self):
+        list_says = (
+            "select concat_ws(' ', results, coalesce(usd_won, 0)::int) from barrel_db.riders where rider_key = '{}'"
+        )
+        self.assertEqual([sql(list_says.format(k)) for k in ("mock poler", "mock tryer")], ["0 0", "0 0"])
+
+    def test_a_later_correction_waits(self):
+        sql(
+            "update raw.sgp_runs_pull set time_raw = '15.250' where rider_name = 'MOCK FAST';"
+            "update raw.barrelentrypro_runs set final_time = 16.5 where entry_id = 'e1';"
+            "insert into raw.wpra_results_pull select 'later', rodeo_id, rodeo, rodeo_type, go_name, place, rider_name,"
+            " time_or_score, 950, source_url, '2026-12-22' from raw.wpra_results_pull where time_or_score = '13.500';"
+            "select records.add_pulled()"
+        )
+        got = waits()
+        self.assertEqual(
+            [got.get(n) for n in ("MOCK FAST", "Mock Paper", "Mock Champ")],
+            [
+                "we hold this class, and this line is new or changed since",
+                "we hold this show, and this line is new or changed since",
+                "we hold this rodeo, and WPRA has changed this line since",
+            ],
+        )
+        self.assertEqual({r["time_sec"] for r in rows("sgp-51") if r["rider_name"] == "MOCK FAST"}, {15.5})
+
     def test_barrelentrypro(self):
         got = rows("bep-b1")
         self.assertEqual(
@@ -236,6 +182,8 @@ class PulledResultsTest(unittest.TestCase):
                 "Mock Twotimes": "WPRA printed two times for this run",
                 "Mock Words": "the time can not be read",
                 "Mock Fixed": "we hold this rodeo, and WPRA has changed this line since",
+                "Mock Paid": "we hold this rodeo, and WPRA has changed this line since",
+                "MOCK LATE": "we hold this class, and this line is new or changed since",
                 "Mock Early": "the show is not over long enough",
                 "MOCK RUSH": "read before the show was over",
                 "Mock Again": "we hold this rodeo from another report",
@@ -262,6 +210,15 @@ class PulledResultsTest(unittest.TestCase):
 
     def test_it_runs_before_the_classes(self):
         self.assertEqual(sql("select schedule from cron.job where jobname = 'horsegpt-new-results'"), "0 9 * * *")
+
+    def test_undo_after_a_night(self):
+        """The night makes pages for the new names; the undo takes those back too."""
+        made = "select count(*) from horsegpt_read.ent_person where name_norm in ('mock fast', 'mock sheila')"
+        sql("select records.add_pulled(); select records.read_classes(); select horsegpt_read.names_events()")
+        self.assertEqual(sql(made), "2")
+        sql(text(f"UNDO_{FILE}"))
+        self.assertEqual(sql(made), "0")
+        self.assertEqual([sql(BODIES), sql(STATE)], self.before)
 
     def test_undo(self):
         sql(text(f"UNDO_{FILE}"))
