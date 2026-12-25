@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { KeyboardFit } from "@core/ui/keyboard-fit";
 import localFont from "next/font/local";
+import { headers } from "next/headers";
 import "./globals.css";
 import { OfflineBanner } from "@features/app-shell";
 import { ServiceWorkerRegister } from "@features/app-shell";
@@ -32,12 +33,12 @@ export const viewport: Viewport = {
 const PREFS_SCRIPT = `try{var d=document.documentElement,c=document.cookie,m=c.match(/(?:^|; )hg_look=(light|dark|system)/),l=c.match(/(?:^|; )hg_lang=(en|es)/);if(m)d.dataset.look=m[1];if(l)d.lang=l[1]}catch(e){}`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
-  const [lang, look] = await Promise.all([getLang(), getLook()]);
+  const [lang, look, head] = await Promise.all([getLang(), getLook(), headers()]);
   const t = makeT(lang);
   return (
     <html lang={lang} data-look={look} className={inter.variable} suppressHydrationWarning>
       <head>
-        <script dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
+        <script nonce={head.get("x-nonce") ?? undefined} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: PREFS_SCRIPT }} />
       </head>
       <body className="min-h-dvh">
         <LangProvider lang={lang}>

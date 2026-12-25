@@ -15,6 +15,7 @@ import {
 import { movedTo } from "@core/config/moved-screens";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
 import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
+import { contentPolicy } from "@core/net/content-policy";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
 const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$/, /^\/join\//, /^\/claim\//, /^\/offline$/, /^\/help(\/install)?$/, /^\/privacy$/, /^\/terms$/, /^\/legal(\/|$)/, /^\/\.well-known\//, /^\/sw\.js$/, /^\/invite-only$/,
@@ -70,11 +71,23 @@ export async function proxy(request: NextRequest) {
   }
   const cookieOptions = authCookieOptions(host);
   const rewriteTarget = studioRewrite ?? atHandleRewrite;
-  const pass = () => {
+  // Next reads the one-time code from the request's own copy of the policy and puts it on every script it writes.
+  const code = btoa(crypto.randomUUID());
+  const policy = contentPolicy({
+    path: rewriteTarget ?? path, code, supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL, development: process.env.NODE_ENV === "development",
+  });
+  request.headers.set("x-nonce", code);
+  request.headers.set("content-security-policy", policy);
+  const send = () => {
     if (!rewriteTarget) return NextResponse.next({ request });
     const to = new URL(rewriteTarget, request.url);
     to.search = request.nextUrl.search;
     return NextResponse.rewrite(to, { request });
+  };
+  const pass = () => {
+    const out = send();
+    out.headers.set("content-security-policy", policy);
+    return out;
   };
   let response = pass();
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
