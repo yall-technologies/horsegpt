@@ -1,0 +1,10 @@
+# Two rules in every playbook: use the keys and accounts already there, and done means working live.
+# Goes last: made again with lock_tool.py relock at its turn, so its number is above everything waiting in front of it.
+bundle: 20261225_playbooks_sync_2
+branch: claude/rules-use-what-we-have
+after_live_entry: "20261223086500"
+apply_in_order:
+  - file: migrations/20261225030355_horsegpt_playbooks_sync_2.sql
+    does: Load the playbooks and template, with rules PB-6 and PB-7, into horsegpt.playbooks
+    undo: undo/UNDO_20261225030355_horsegpt_playbooks_sync_2.sql
+undo_in_order: [20261225030355]

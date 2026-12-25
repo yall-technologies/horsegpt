@@ -20,10 +20,6 @@ non_negotiable:
     rule: Commit and push run the gate. The default branch requires the gate check.
   - id: any-worker
     rule: Cursor hooks bind Cursor. Git hooks and CI bind every other AI, worker, and human.
-  - id: use-what-is-there
-    rule: Build, run and test inside the project's own GitHub, Vercel and Supabase with the keys already there. Check by name before asking the owner for one. Never read or copy a value.
-  - id: done-is-live
-    rule: Done means used start to finish on the live site, phone and laptop, with real data and pictures. A blank, fake or unconnected part keeps it open.
 homes:
   cursor_project: .cursor/hooks.json
   cursor_user: ~/.cursor/hooks.json
