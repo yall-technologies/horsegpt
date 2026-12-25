@@ -1,0 +1,13 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/best-by-sport
+roadmap_item: S-3-03-04
+steps:
+  DB-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "Fixed rules, database is the rules: rules live in the database and are edited on the admin panel, logged"}]}
+  DB-2: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261223088170_horsegpt_best_result_rules.sql"}, {"kind": "gate_log", "ref": "python3 scripts/preflight.py: 9 passed, 0 failed"}]}
+  DB-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "apply, undo and redo on a local Postgres 16 gave identical function and grant fingerprints"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51840532905/job/160270012970"}]}
+  DB-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/supabase/bundles/20261225_best_result_rules.yaml"}]}
+  DB-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "no new table; four settings with their definitions, read by web/lib/data/best-rules.ts and edited on the Admin settings screen"}]}
+  DB-6: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DS2Qk4vGbZUQA6qHz7Y6QdJ", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "verdict": "VERIFIED for commit 1add0ebc5abd3779c182303b7736705926f8d342", "signs": []}]}
