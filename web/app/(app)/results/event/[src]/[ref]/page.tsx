@@ -5,7 +5,7 @@ import { eventPage } from "@/lib/data/event-pages";
 import { classRules } from "@/lib/data/class-rules";
 import { eventCounts } from "@/lib/data/event-counts";
 import { DRAWN } from "@/lib/run-words";
-import { divisionLabel, divisionOrder, fastestTime, saysNoTime } from "@/lib/division-words";
+import { divisionLabel, divisionOrder, fastestTime, neverRan, saysNoTime } from "@/lib/division-words";
 import { sameRuns } from "@/lib/same-run";
 import { ClassRules } from "@/components/results/class-rules";
 import { EventPageDetails } from "@/components/results/event-page-details";
@@ -65,8 +65,9 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const riders = new Set(pl.data.map((p) => (p.rider ?? p.rider_ref)?.toLowerCase()).filter(Boolean)).size;
   const horses = new Set(pl.data.map((p) => (p.horse ?? p.horse_ref)?.toLowerCase()).filter(Boolean)).size;
   const paid = pl.data.reduce((a, p) => a + (p.money ?? 0), 0);
-  const fastest = fastestTime(pl.data);
-  const figures: [string, number][] = counted.length ? counted : [["Runs", runs], ["Class results", pl.data.length]];
+  const timed = counted.timed; // a roping on the same weekend is quicker than any barrel run
+  const fastest = fastestTime(timed ? pl.data.filter((p) => timed.includes(p.class_name ?? "")) : pl.data);
+  const figures: [string, number][] = counted.figures.length ? counted.figures : [["Runs", runs], ["Class results", pl.data.length]];
   const lines = figures[0]?.[0] === DRAWN ? "lines" : "runs"; // a running order: nobody has run yet
   const facts: [string, string][] = [
     ["Classes", count(n(det?.num_classes) ?? groups.size)],
@@ -115,11 +116,12 @@ export default async function EventResultsPage({ params, searchParams }: { param
               {long && <li className="text-muted">{count(figures.find(([k]) => k === "Runs" || k === DRAWN)?.[1] ?? runs)} {lines}. Pick a class to see all of its {lines}.</li>}
               {[...groups].map(([g, rows]) => {
                 const win = rows.find((r) => r.place_n === 1);
+                const word = neverRan(rows[0]?.division) ? "lines" : lines;
                 const pot = rows.reduce((a, r) => a + (r.money ?? 0), 0);
                 const name = long
                   ? <Link href={`?class=${encodeURIComponent(g)}#runs`} aria-current={one?.[0] === g ? "true" : undefined} className="inline-flex min-h-12 items-center font-semibold underline">{g}</Link>
                   : <span className="font-semibold">{g}</span>;
-                return <li key={g} className="long-text">{name}: {rows.length} {lines}{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(3)} s)` : ""}` : ""}</li>;
+                return <li key={g} className="long-text">{name}: {rows.length} {word.slice(0, rows.length === 1 ? -1 : undefined)}{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(3)} s)` : ""}` : ""}</li>;
               })}
             </ul>
           )}
@@ -146,7 +148,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
                 const ts = [timeOrScore(p.time_sec, p.score), pts != null && !Number.isNaN(pts) ? `${pts} pts` : ""].filter(Boolean).join(" · ");
                 return (
                   <li key={i} className="grid grid-cols-[56px_1fr_auto] items-start gap-x-3 px-4 py-3 md:px-5">
-                    <p className="text-[20px] font-bold leading-tight num">{placeLabel(p.place)}</p>
+                    <p className="text-[20px] font-bold leading-tight num">{p.place_n == null && neverRan(p.division) ? "Out" : placeLabel(p.place)}</p>
                     <div className="min-w-0">
                       <p className="font-semibold long-text">{p.horse ? (p.horse_ref ? <Link href={historyHref("horse", src, p.horse_ref, p.horse)} className="underline">{p.horse}</Link> : p.horse) : "Horse not named"}</p>
                       {(() => {
