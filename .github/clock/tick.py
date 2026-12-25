@@ -24,9 +24,9 @@ def tick(workflow, schedule, now, look):
 
 def main(look):
     now, failed = datetime.datetime.now(datetime.UTC), False
-    for workflow, schedule in TIMES.items():
+    for workflow, job in TIMES.items():
         try:
-            print(f"{workflow}: {tick(workflow, schedule, now, look)}")
+            print(f"{workflow}: {tick(workflow, job.schedule, now, look)}")
         except (OSError, ValueError, KeyError) as err:
             print(f"::error::{workflow}: {err}")
             failed = True

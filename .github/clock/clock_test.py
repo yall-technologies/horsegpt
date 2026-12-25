@@ -12,8 +12,9 @@ import due
 import github
 import tell
 import tick
-from times import TIMES
+from times import TIMES, Job, hours
 
+EACH_MINUTE = Job("* * * * *", hours(3))
 WORKFLOWS = Path(__file__).resolve().parent.parent / "workflows"
 
 
@@ -67,7 +68,7 @@ class TickTest(unittest.TestCase):
         with mock.patch.object(github, "runs", return_value=[{"created_at": "2026-12-20T00:00:00Z"}]), \
                 mock.patch.object(github, "switched_on", lambda workflow: workflow not in off), \
                 mock.patch.object(github, "start", start), \
-                mock.patch.dict(tick.TIMES, {"a.yml": "* * * * *", "b.yml": "* * * * *"}, clear=True), \
+                mock.patch.dict(tick.TIMES, {"a.yml": EACH_MINUTE, "b.yml": EACH_MINUTE}, clear=True), \
                 contextlib.redirect_stdout(io.StringIO()):
             return tick.main(look), started
 
@@ -83,13 +84,15 @@ class TickTest(unittest.TestCase):
 
 
 class TellTest(unittest.TestCase):
-    def sent(self, conclusions, issues=(), look=False):
-        """What is sent to GitHub about one job, whose runs end at 06:00, 05:00 and so on."""
-        runs = [{"conclusion": c, "updated_at": f"2026-12-25T0{6 - n}:00:00Z", "html_url": "https://run"}
+    def sent(self, conclusions, issues=(), look=False, now="25T06:30", on=True):
+        """What is sent to GitHub about one job that may be quiet for 3 hours, with runs at 06:00, 05:00 and so on."""
+        runs = [{"conclusion": c, "created_at": f"2026-12-25T0{6 - n}:00:00Z",
+                 "updated_at": f"2026-12-25T0{6 - n}:00:00Z", "html_url": "https://run"}
                 for n, c in enumerate(conclusions)]
         with mock.patch.object(github, "runs", return_value=runs), mock.patch.object(github, "send") as send, \
+                mock.patch.object(github, "switched_on", return_value=on), \
                 mock.patch.dict(tell.os.environ, {"GITHUB_REPOSITORY_OWNER": "owner"}):
-            tell.tell("a.yml", list(issues), look)
+            tell.tell("a.yml", hours(3), list(issues), at(now), look)
         return [call.args for call in send.call_args_list]
 
     def issue(self, state="open", closed_at=None, by=tell.OURS):
@@ -106,6 +109,20 @@ class TellTest(unittest.TestCase):
         self.assertEqual(len(self.sent([None, "cancelled", "timed_out"])), 1)
         self.assertEqual(self.sent([None, "cancelled", "success"]), [])
         self.assertEqual(self.sent([None]), [])
+
+    def test_a_machine_that_is_off_is_told_when_the_last_good_run_is_too_old(self):
+        for runs in ([None, "success"], ["cancelled", "cancelled", "success"], [None, "cancelled"], [None]):
+            with self.subTest(runs=runs):
+                self.assertEqual(self.sent(runs), [])
+                self.assertEqual(len(self.sent(runs, now="28T06:30")), 1)
+                self.assertEqual(self.sent(runs, [self.issue()], now="28T06:30"), [])
+
+    def test_waiting_runs_do_not_close_an_issue_before_a_good_one(self):
+        self.assertEqual(self.sent([None], [self.issue()]), [])
+
+    def test_one_that_is_switched_off_is_not_told(self):
+        self.assertEqual(self.sent(["cancelled", "success"], now="28T06:30", on=False), [])
+        self.assertEqual(self.sent(["failure"], on=False), [])
 
     def test_it_closes_once_the_job_works_again(self):
         self.assertEqual(self.sent(["success", "failure"], [self.issue()]),
@@ -133,9 +150,9 @@ class AgainTest(unittest.TestCase):
 
 class TimesTest(unittest.TestCase):
     def test_every_timed_job_can_be_started_and_has_no_second_schedule(self):
-        for workflow, schedule in TIMES.items():
+        for workflow, job in TIMES.items():
             with self.subTest(workflow=workflow):
-                due.read(schedule)
+                due.read(job.schedule)
                 text = (WORKFLOWS / workflow).read_text()
                 self.assertIn("\n  workflow_dispatch:", text)
                 self.assertNotIn("\n  schedule:", text)
