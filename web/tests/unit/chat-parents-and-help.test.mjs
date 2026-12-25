@@ -24,7 +24,7 @@ test("each horse in a pedigree is written with its own two parents", () => {
 
 test("the parent rule goes with every question, whatever words it uses", () => {
   assert.match(PARENT_RULE, /Never name one from memory/);
-  assert.match(read("src/features/chat-ai/services/chat-route.ts"), /appHelpFor\(message\) \+ PARENT_RULE \+/);
+  assert.match(read("src/features/chat-ai/services/chat-route.ts"), /instructions\(\[await systemPrompt\(.*\), PARENT_RULE, /);
 });
 
 test("the other parent is looked up when a saved fact holds only one", () => {

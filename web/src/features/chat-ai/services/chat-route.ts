@@ -14,7 +14,9 @@ import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
 import { citer } from "../domain/source-numbers";
 import { tidyCitations } from "../domain/citations";
+import { withoutUnnamedOwn } from "../domain/own-sources";
 import { memberLabel } from "@core/ai/model-route";
+import { instructions } from "@core/ai/question-part";
 import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, checkQuestion, cleanAnswer, guardTools, recordSafety, SafeAnswer } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
@@ -180,7 +182,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
-  const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + appHelpFor(message) + PARENT_RULE + (specialistNote ? `\n${specialistNote}` : "");
+  const system = instructions([await systemPrompt(isLang(savedLang) ? savedLang : deviceLang), PARENT_RULE, specialistNote ? `\n${specialistNote}` : ""],
+    [parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "", appRecords, mine, saved, appHelpFor(message)]);
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
   const built: ToolSet = apiOwner ? {} : {
@@ -208,7 +211,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   async function save(raw: string, modelId: string | null) {
     const clean = cleanAnswer(check.first + raw);
     if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], { userId: usage.userId, conversationId, model: modelId, startedAt: t0 });
-    const { text, citations: used } = tidyCitations(clean.text, citations);
+    const { text, citations: used } = tidyCitations(clean.text, withoutUnnamedOwn(citations, mine ?? "", clean.text));
     await rpc("chat_add_message", {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
       p_citations: used, p_actions: actions, p_model: modelId ? label : null,

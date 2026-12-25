@@ -3,7 +3,7 @@ import { streamText, isStepCount } from "ai";
 import { memberLabel } from "./model-route";
 import { presetLabels } from "./pool/presets";
 import { recordUsage } from "./usage";
-import { NoModelAvailable, charsIn, FIRST_CHUNK_MS } from "./models";
+import { NoModelAvailable, charsIn } from "./models";
 import { routeOf, stepTools, type AnswerOpts } from "./answer-opts";
 import { askAgain, isWritten, withoutLookupCode } from "./written-answer";
 import { partsOf } from "./parts-of";
@@ -44,7 +44,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
     const used = async () => sumTokens(await Promise.all(passes.map((r) => r.totalUsage.then((u) => u, () => undefined))));
     try {
       const base = () => ({ model: slot.model, system: opts.system, maxRetries: 0, abortSignal: opts.signal, onError: () => {}, // errors arrive in the stream below
-        timeout: { totalMs: Math.max(1, endsAt - Date.now()), firstChunkMs: FIRST_CHUNK_MS } });
+        timeout: { totalMs: Math.max(1, endsAt - Date.now()), firstChunkMs: dials.firstWordMs } });
       const first = streamText({ ...base(), messages: opts.messages, tools: opts.tools, stopWhen: isStepCount(dials.maxSteps), prepareStep: stepTools(dials) });
       passes.push(first);
       // One more pass, without tools, when the first ended in lookup code or nothing to read.

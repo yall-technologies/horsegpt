@@ -7,4 +7,7 @@ apply_in_order:
   - file: migrations/20261224219600_horsegpt_ai_search_places.sql
     does: The server-only list of web search accounts no longer leaves out our own machine. Changes no saved row.
     undo: undo/UNDO_20261224219600_horsegpt_ai_search_places.sql
-undo_in_order: [20261224219600]
+  - file: migrations/20261224219700_horsegpt_chat_first_word_seconds.sql
+    does: The wait for an AI's first word becomes an Admin setting (30 seconds; it was 12, fixed in the code). Changes no saved row.
+    undo: undo/UNDO_20261224219700_horsegpt_chat_first_word_seconds.sql
+undo_in_order: [20261224219700, 20261224219600]
