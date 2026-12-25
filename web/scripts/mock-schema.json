@@ -19967,6 +19967,22 @@
     "type": "text"
    }
   ],
+  "saved_facts_for": [
+   {
+    "args": [
+     "p_question",
+     "p_words",
+     "p_limit"
+    ],
+    "required": [
+     "p_question",
+     "p_words",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "horsegpt.known_facts"
+   }
+  ],
   "scrub_pii": [
    {
     "args": [
