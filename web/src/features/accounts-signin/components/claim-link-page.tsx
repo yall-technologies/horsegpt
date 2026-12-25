@@ -39,7 +39,8 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
       <SetupFrame step={1}>
         <div className="grid gap-4">
           <h1>This page is yours</h1>
-          <p role="status">{page.name ? `${page.name} is in your name.` : "It's in your name."} There&apos;s nothing left to do with this link.</p>
+          {page.name && <p className="text-[19px] font-semibold">{page.name}</p>}
+          <p role="status">It&apos;s in your name. There&apos;s nothing left to do with this link.</p>
           <p><Link className="tap-link" href="/account">Go to your account</Link></p>
         </div>
       </SetupFrame>
