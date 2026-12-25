@@ -81,4 +81,11 @@ await check("a one-time code sale also waits for the co-owner", async () => {
   await as("authenticated", b); expect(await respond(t.id) === "accepted", "accepted");
   expect((await owners(h))[0].who === buyer, "buyer owns it");
 });
+await check("Admin can switch the co-owner yes off, and back on", async () => {
+  const o = await member(), b = await member(), buyer = await member(); const set = async (v) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = to_jsonb($1::boolean) where key = 'sale_needs_co_owners'`, [v]); };
+  const sell = async () => { const h = await shared(o, b); await as("authenticated", o); const t = (await one(`select transfer_id id from horsegpt.animal_transfer_offer($1, $2)`, [h, buyer])).id;
+    await as("authenticated", buyer); return respond(t); };
+  await set(false); expect(await sell() === "accepted", "off: the buyer's yes is enough");
+  await set(true); expect(await sell() === "waiting", "on: the co-owner is asked again");
+});
 await finish();

@@ -8,6 +8,21 @@ comment on column horsegpt.ownership_change_lines.party_profile_id is
 create index ownership_change_lines_profile_idx on horsegpt.ownership_change_lines (party_profile_id);
 alter table horsegpt.animal_transfers add column buyer_yes_at timestamptz, add column owners_yes uuid[] not null default '{}';
 
+-- Whether a sale waits for the co-owners is an Admin setting, on to start.
+insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
+  ('sale_needs_co_owners', 'true'::jsonb, false, true, 'On: a horse with co-owners is sold only when every co-owner says yes. Off: the seller and the buyer are enough.', 'boolean', null, null, null, false, 'Co-owners say yes to a sale', 'Horses', null)
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'my-horses', s.category, s.value_kind, '{}'::jsonb,
+       s.unit, s.label, s.description, 'high'
+  from horsegpt.system_settings s where s.key = 'sale_needs_co_owners'
+on conflict (key) do nothing;
+
+create function horsegpt.sale_asks_co_owners() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select coalesce((select value <> 'false'::jsonb from horsegpt.system_settings where key = 'sale_needs_co_owners'), true);
+$$;
+
 -- The member who answers for a share: themselves, or the owner of the business page that holds it.
 create function horsegpt.share_signer(p_profile uuid, p_user uuid) returns uuid
 language sql stable security definer set search_path = '' as $$
@@ -18,7 +33,7 @@ create function horsegpt.sale_signers(p_animal uuid, p_seller uuid, p_buyer uuid
 language sql stable security definer set search_path = '' as $$
   select distinct s.signer from horsegpt.animal_ties t
   cross join lateral (select horsegpt.share_signer(t.party_profile_id, t.party_user_id) as signer) s
-  where t.animal_id = p_animal and t.role = 'co_owner' and t.status = 'active'
+  where horsegpt.sale_asks_co_owners() and t.animal_id = p_animal and t.role = 'co_owner' and t.status = 'active'
     and s.signer is not null and s.signer <> p_seller and s.signer is distinct from p_buyer;
 $$;
 -- Hands the horse over once the buyer and every co-owner have said yes; until then it answers 'waiting'.
@@ -50,11 +65,11 @@ language sql stable security definer set search_path = '' as $$
          horsegpt.share_signer(t.party_profile_id, t.party_user_id) = any (x.owners_yes || x.from_user)
   from horsegpt.animal_transfers x
   join horsegpt.animal_ties t on t.animal_id = x.animal_id and t.role = 'co_owner' and t.status = 'active' and t.party_name is null
-  where x.id = p_transfer and x.kind = 'offer' and x.status = 'pending'
+  where horsegpt.sale_asks_co_owners() and x.id = p_transfer and x.kind = 'offer' and x.status = 'pending'
     and ((select auth.uid()) in (x.from_user, x.to_user) or horsegpt.can_manage_animal(x.animal_id)
          or horsegpt.signs_sale(x.animal_id, x.from_user, x.to_user) or horsegpt.is_admin());
 $$;
-revoke all on function horsegpt.share_signer(uuid, uuid), horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
+revoke all on function horsegpt.sale_asks_co_owners(), horsegpt.share_signer(uuid, uuid), horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
   horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_answers(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_answers(uuid) to authenticated;
 

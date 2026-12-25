@@ -19996,6 +19996,14 @@
     ]
    }
   ],
+  "sale_asks_co_owners": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "sale_finish": [
    {
     "args": [

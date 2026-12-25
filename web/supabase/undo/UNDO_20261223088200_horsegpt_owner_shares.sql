@@ -242,8 +242,11 @@ begin
 end $function$;
 
 drop policy animal_transfers_co_owner_select on horsegpt.animal_transfers;
+delete from horsegpt.setting_definitions where key = 'sale_needs_co_owners';
+delete from horsegpt.system_settings where key = 'sale_needs_co_owners';
 drop function horsegpt.sale_answers(uuid), horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
-  horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.share_signer(uuid, uuid);
+  horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.share_signer(uuid, uuid),
+  horsegpt.sale_asks_co_owners();
 delete from horsegpt.ownership_changes c where c.status = 'waiting'
   and exists (select 1 from horsegpt.ownership_change_lines l where l.change_id = c.id and l.party_profile_id is not null);
 delete from horsegpt.ownership_change_lines where party_profile_id is not null;
