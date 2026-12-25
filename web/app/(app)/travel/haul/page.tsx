@@ -86,7 +86,7 @@ export default async function HaulPage({ searchParams }: { searchParams: Promise
           <section aria-labelledby="post-h" className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
             <h2 id="post-h" className="text-[20px]">Post a haul</h2>
             <HaulPostForm today={today} />
-            <p className="text-[14.5px] text-muted">Up to 20 posts a day. Meet in a public place, check the hauler&rsquo;s insurance and papers, and agree the price in writing.</p>
+            <p className="text-[14.5px] text-muted">There&rsquo;s a limit on posts in a day. Meet in a public place, check the hauler&rsquo;s insurance and papers, and agree the price in writing.</p>
           </section>
           <section aria-labelledby="mine-h" className="grid gap-3">
             <h2 id="mine-h" className="text-[20px]">Your posts</h2>
