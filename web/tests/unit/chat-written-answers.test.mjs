@@ -83,6 +83,16 @@ test("the last steps tell the model once that lookups are finished", async () =>
   assert.deepEqual(notes, [0, 0, 1, 1]);
 });
 
+test("lookups end when their time is up, however few were made, and the note comes once", () => {
+  let clock = 0;
+  const step = stepTools({ maxSteps: 10, lookupMs: 55_000 }, () => clock);
+  const at = (stepNumber, ms) => { clock = ms; return step({ stepNumber, messages: [] }); };
+  assert.equal(at(0, 0), undefined);
+  assert.equal(at(1, 54_000), undefined);
+  assert.deepEqual(at(2, 56_000), { activeTools: [], messages: [WRITE_NOW] });
+  assert.deepEqual(at(3, 60_000), { activeTools: [] });
+});
+
 test("a second pass runs only when the first left nothing to read", async () => {
   const pass = (...t) => ({ fullStream: (async function* () { yield* t; })() });
   const all = async (it) => { const out = []; for await (const x of it) out.push(x); return out; };

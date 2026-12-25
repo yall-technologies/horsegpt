@@ -14,6 +14,7 @@ import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./fail
 
 const BARE_120 = 120;
 const ERROR_CHARS = 200;
+// For the whole answer, every model tried included: the chat route is cut off at 120 seconds.
 const TOTAL_STREAM_MS = 100_000;
 
 export type AnswerEvent =
@@ -27,10 +28,12 @@ export type AnswerEvent =
 // fails before it has written any answer text.
 export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }): AsyncGenerator<AnswerEvent> {
   const errors: string[] = [];
+  const endsAt = Date.now() + TOTAL_STREAM_MS;
   const dials = await liveDials();
   const route = routeOf(opts, dials);
   let failedProvider: string | null = null;
   for await (const { slot, labels } of trySlots(route)) {
+    if (Date.now() >= endsAt) break;
     const kind = providerOf(slot.label);
     const otherProvider = hasOtherProvider(labels, failedProvider);
     if (failedProvider && nextProvider(failedProvider) && otherProvider && kind === failedProvider) continue;
@@ -40,12 +43,12 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
     const passes: ReturnType<typeof streamText>[] = [];
     const used = async () => sumTokens(await Promise.all(passes.map((r) => r.totalUsage.then((u) => u, () => undefined))));
     try {
-      const base = { model: slot.model, system: opts.system, maxRetries: 0, abortSignal: opts.signal, onError: () => {}, // errors arrive in the stream below
-        timeout: { totalMs: TOTAL_STREAM_MS, firstChunkMs: FIRST_CHUNK_MS } };
-      const first = streamText({ ...base, messages: opts.messages, tools: opts.tools, stopWhen: isStepCount(dials.maxSteps), prepareStep: stepTools(dials) });
+      const base = () => ({ model: slot.model, system: opts.system, maxRetries: 0, abortSignal: opts.signal, onError: () => {}, // errors arrive in the stream below
+        timeout: { totalMs: Math.max(1, endsAt - Date.now()), firstChunkMs: FIRST_CHUNK_MS } });
+      const first = streamText({ ...base(), messages: opts.messages, tools: opts.tools, stopWhen: isStepCount(dials.maxSteps), prepareStep: stepTools(dials) });
       passes.push(first);
       // One more pass, without tools, when the first ended in lookup code or nothing to read.
-      const again = async () => { const r = streamText({ ...base, messages: askAgain(opts.messages, await first.responseMessages) }); passes.push(r); return r; };
+      const again = async () => { const r = streamText({ ...base(), messages: askAgain(opts.messages, await first.responseMessages) }); passes.push(r); return r; };
       let raw = "", shown = "";
       for await (const part of partsOf(first, () => !opts.signal.aborted && !isWritten(raw), again)) {
         if (part.type === "start-step") { raw = shown = ""; yield { type: "step" }; }

@@ -80,6 +80,16 @@ select s.key, 'admin-support', s.category, s.value_kind, jsonb_build_object('min
   from horsegpt.system_settings s where s.key = 'ai_platform_first_key'
 on conflict (key) do nothing;
 
+-- A slow answer could keep looking things up until the site cut it off at 2 minutes and the member got nothing.
+insert into horsegpt.system_settings
+  (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
+  ('chat_lookup_seconds', '55'::jsonb, false, false, 'How long the AI may look things up for one answer. After that it writes the answer from what it found.', 'integer', 10, 80, null, false, 'Time for lookups', 'AI chat', 'seconds')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'chat-ai', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
+  from horsegpt.system_settings s where s.key = 'chat_lookup_seconds'
+on conflict (key) do nothing;
+
 -- The words that put "call your vet now" first were one fixed pattern in the code and missed "my mare is colicking". Now Admin edits them.
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, max_length, nullable, label, category) values
