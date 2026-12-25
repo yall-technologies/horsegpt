@@ -39,10 +39,8 @@ export default async function EmergencyPage() {
               ))}
             </ul>
           )}
-        {contacts.rows.length < 10 && (
-          <Card><h2 className="mb-3">Add a contact</h2><ContactForm /></Card>
-        )}
-        <p className="text-[15px] text-muted">Up to 10 contacts. Numbers are kept in a locked part of the database that only you can read.</p>
+        <Card><h2 className="mb-3">Add a contact</h2><ContactForm /></Card>
+        <p className="text-[15px] text-muted">Numbers are kept in a locked part of the database that only you can read.</p>
       </div>
     </>
   );

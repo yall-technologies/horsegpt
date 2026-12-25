@@ -2,6 +2,7 @@ import Link from "next/link";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { claimRegistryPage, decideRegistryClaim, leaveRegistryPage, withdrawRegistryClaim } from "@/lib/data/registry-claims";
 import { CLAIM_MESSAGES, HORSE_CLAIM_ROLES, roleWord, type ClaimKind } from "@/lib/registry-claims-core";
+import { TrackOnView, trackAttrs } from "@features/admin-support";
 import { Badge } from "@core/ui/badge";
 import { Button } from "@core/ui/button";
 import { Card } from "@core/ui/card";
@@ -45,6 +46,7 @@ export async function ClaimPanel({ kind, slug, name, state, msg, wrong }: {
   return (
     <Card tone="cream" className="grid gap-3" id="claim">
       {m && <p role="status" className={`rounded-[12px] border px-3 py-2 font-semibold ${m.tone === "bad" ? "border-red-300 bg-red-50" : m.tone === "warn" ? "border-amber-300 bg-amber-50" : "border-teal/40 bg-white"}`}>{m.text}</p>}
+      {m && (mine || waiting) && <TrackOnView event="claim_finished" once={`claim:${kind}:${slug}`} props={{ kind, outcome: mine ? "linked" : "waiting" }} />}
       {members.length ? (
         <div className="grid gap-1">
           <p className="flex items-start gap-2"><Icon name="shield" className="mt-0.5 shrink-0 text-teal" />
@@ -76,7 +78,7 @@ export async function ClaimPanel({ kind, slug, name, state, msg, wrong }: {
       ) : !me ? (
         <p><Link href={`/sign-in?next=${encodeURIComponent(`/${kind}/${slug}`)}`} className="font-semibold underline">Sign in</Link> to claim this {what}.</p>
       ) : (
-        <form action={claimRegistryPage} className="grid gap-3">
+        <form action={claimRegistryPage} className="grid gap-3" {...trackAttrs("claim_started", { kind })}>
           <Hidden kind={kind} slug={slug} />
           <p className="text-[16px]">
             {kind === "person" ? <>Is this you? Claim it with your confirmed phone. </> : <>Is this your horse? Claim it with your confirmed phone. </>}

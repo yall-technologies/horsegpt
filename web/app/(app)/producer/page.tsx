@@ -16,6 +16,7 @@ import { EvidenceList } from "@/components/community/evidence-list";
 import { applyAction, claimEventAction, publishAction, respondAction } from "./actions";
 import { myOrgEvents, myProducerApp, seasonReport } from "@/lib/data/producer";
 import { OrgSection } from "./org-section";
+import { TrackOnView, trackAttrs } from "@features/admin-support";
 
 export const metadata: Metadata = { title: "Producer" };
 
@@ -76,7 +77,8 @@ export default async function ProducerPage({ searchParams }: { searchParams: Pro
                     <p className="text-[15px] text-muted">{[dates(e.starts_on, null), e.city, e.producer].filter(Boolean).join(" · ")}</p>
                   </div>
                   {e.my_claim ? <Badge tone={e.my_claim === "verified" ? "ok" : "neutral"}>{e.my_claim === "verified" ? "Yours" : e.my_claim === "pending" ? "Claim being checked" : "Claim not accepted"}</Badge>
-                    : <ActionForm action={claimEventAction} hidden={{ event: e.id }} submit={<>Claim this event<span className="sr-only">: {e.name}</span></>} variant="secondary" />}
+                    : <div {...trackAttrs("claim_started", { kind: "event" })}><ActionForm action={claimEventAction} hidden={{ event: e.id }} submit={<>Claim this event<span className="sr-only">: {e.name}</span></>} variant="secondary" /></div>}
+                  {e.my_claim && e.my_claim !== "rejected" && <TrackOnView event="claim_finished" once={`claim:${e.id}`} props={{ kind: "event" }} />}
                 </li>
               ))}
             </ul>
