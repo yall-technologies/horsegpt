@@ -15,3 +15,6 @@ export function disciplineSpellings(discipline: string): string[] {
   const every = low.replace(/(^|\s)\S/g, (c) => c.toUpperCase());
   return [...new Set([discipline.trim(), low, first, every])];
 }
+
+// What a page search reads. Kept beside the filters: the row test reads the horse columns from app-records-shared.
+export const PAGE_COLS = "id,slug,kind,name,city,state,about,disciplines";
