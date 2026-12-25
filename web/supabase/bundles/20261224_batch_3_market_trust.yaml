@@ -2,7 +2,7 @@
 # Not run live. Waits for Kinnon's go by name.
 bundle: 20261224_batch_3_market_trust
 branch: claude/batch-3-market-trust
-after_live_entry: "20261223084000"
+after_live_entry: "20261223087900"
 apply_in_order:
   - file: migrations/20261224141000_horsegpt_ad_photo_match.sql
     does: Compares ad photos, holds an ad that copies another member's, and gives staff the decision. Changes no ad and no member data.

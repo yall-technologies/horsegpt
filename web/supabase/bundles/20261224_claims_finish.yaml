@@ -1,0 +1,10 @@
+# Setup claims reach staff, and a member can claim more than one page. Needs 20261224_page_claim_links first.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_claims_finish
+branch: claude/fix-claim-finish
+after_live_entry: "20261223087800"
+apply_in_order:
+  - file: migrations/20261223087900_horsegpt_claims_finish.sql
+    does: Claims made on the setup screen reach staff, and a member can claim more than one page. Changes no member data.
+    undo: undo/UNDO_20261223087900_horsegpt_claims_finish.sql
+undo_in_order: [20261223087900]

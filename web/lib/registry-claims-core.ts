@@ -19,7 +19,8 @@ export function roleWord(role: string): string {
 export function claimMessageKey(m: string): string {
   return m.includes("PHONE_NOT_VERIFIED") ? "phone_needed" : m.includes("ALREADY_YOURS") ? "already_yours"
     : m.includes("ALREADY_CLAIMED") ? "already_claimed" : m.includes("CLAIM_OPEN") ? "claim_open"
-    : m.includes("CLAIM_LIMIT") ? "limit" : m.includes("NOT_OPEN") ? "not_open" : m.includes("NOT_MEMBER") ? "not_member" : "failed";
+    : m.includes("CLAIM_LIMIT") ? "limit" : m.includes("NOT_OPEN") ? "not_open" : m.includes("NOT_MEMBER") ? "not_member"
+    : m.includes("OWN_CLAIM") ? "own_claim" : m.includes("HAS_PAGE") ? "has_page" : m.includes("CLAIM_CLOSED") ? "page_taken" : "failed";
 }
 
 export const CLAIM_MESSAGES: Record<string, { tone: "ok" | "warn" | "bad"; text: string }> = {
@@ -32,6 +33,9 @@ export const CLAIM_MESSAGES: Record<string, { tone: "ok" | "warn" | "bad"; text:
   limit: { tone: "warn", text: "You can send 5 claims a day. Try again tomorrow." },
   not_open: { tone: "warn", text: "That claim was already decided." },
   not_member: { tone: "bad", text: "Only active members can claim pages." },
+  own_claim: { tone: "warn", text: "This is your own claim, so another admin has to decide it." },
+  has_page: { tone: "warn", text: "This member already claimed another page by link, and one is the most for now. Turn it down or leave it waiting." },
+  page_taken: { tone: "warn", text: "Somebody holds this page now, so it can't be given." },
   not_ready: { tone: "bad", text: "Claiming isn't switched on yet. Try again soon." },
   decided_yes: { tone: "ok", text: "Approved. They're linked to this page now." },
   decided_no: { tone: "ok", text: "Turned down. They've been told." },

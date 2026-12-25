@@ -6,6 +6,7 @@ import { decideRegistryClaim } from "@/lib/data/registry-claims";
 import { CLAIM_MESSAGES, roleWord } from "@/lib/registry-claims-core";
 import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { Button } from "@core/ui/button";
+import { LinkClaims } from "./link-claims";
 import { OpenDisputes } from "./open-disputes";
 
 export const metadata: Metadata = { title: "Page claims (admin)" };
@@ -13,6 +14,7 @@ export const metadata: Metadata = { title: "Page claims (admin)" };
 type Row = { id: string; kind: "person" | "horse"; slug: string; page_name: string; role: string; claimant_name: string; member_no: number;
   proof_kind: string; proof_note: string | null; member_note: string | null; status: string; decision_note: string | null; created_at: string };
 const TABS = [["pending", "Waiting"], ["approved", "Approved"], ["rejected", "Turned down"], ["all", "All"]] as const;
+const MESSAGE_BOX = { ok: "rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold", warn: "notice", bad: "error-box" } as const;
 const PROOF: Record<string, string> = { phone_match: "Phone matched", email_match: "Email matched", record_match: "Records match", review: "No match" };
 
 // Claims on horse and person pages built from public records. Matches are approved by themselves; these need a person.
@@ -27,7 +29,7 @@ export async function AdminClaims({ searchParams }: { searchParams: Promise<{ st
   return (
     <>
       <PageHeader title="Page claims" sub="Members claiming a horse or person page from the records. Phone, email or records matches are approved by themselves; these are the rest." />
-      {m && <p role="status" className="mb-4 rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold">{m.text}</p>}
+      {m && <p role={m.tone === "ok" ? "status" : "alert"} className={`mb-4 ${MESSAGE_BOX[m.tone]}`}>{m.text}</p>}
       <OpenDisputes />
       <h2 className="mb-3">Claims</h2>
       <nav aria-label="Filter" className="mb-4 flex flex-wrap gap-2">
@@ -36,6 +38,8 @@ export async function AdminClaims({ searchParams }: { searchParams: Promise<{ st
             className={`inline-flex min-h-11 items-center rounded-full border px-4 font-semibold no-underline ${status === k ? "border-ink bg-ink text-white hover:text-white" : "border-line bg-card text-ink"}`}>{l}</Link>
         ))}
       </nav>
+      <LinkClaims status={status} />
+      <h2 className="mb-3">Claims on pages from the records</h2>
       {error ? <ErrorState title="Claims can't be read right now" body="If this keeps happening, the claims update isn't in the database yet." />
         : !rows.length ? <EmptyState icon="check" title="Nothing here" body="No claims in this list." />
         : (
