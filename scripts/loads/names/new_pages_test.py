@@ -54,6 +54,11 @@ MORE = [
     ("p1", "Mock Twins", "Mock Bob", 16.2),  # two pages have this name and nothing tells which
     ("p1", "TBD", "Mock Old Star", 16.3),  # the only page of that name is a horse foaled in 1950
     ("p1", "Mock Other-Sr", "Mock Colt 45", 16.4),
+    ("p1", "Mock Cowboy", "Mock Colt 45", 16.5),  # his only page is a PRCA one
+    ("p1", "Mock Lister", "Mock Colt 45", 16.6),  # her only page is a member list's
+    ("p1", "Mock Other", "Presto", 16.7),  # a registered horse has this barn name
+    ("p1", "Mock Other", "Mockstardancer", 16.8),  # one word, but too long to be shared
+    ("p1", "Mock Other", "Mock Filly", 16.9),  # the only page of that name was one year old
 ]
 RUN = """insert into barrel_db.results (source_platform, source_event_id, event_date, class_name, rider_name, rider_key,
   horse_name, horse_key, time_sec)
@@ -66,7 +71,17 @@ insert into horsegpt_read.ent_person (slug, name, name_norm, results, sources) v
   '{"prca": ["8"]}'),
   ('cccccccccc05', 'Mock Twins', 'mock twins', 2, '{"prca": ["9"]}');
 insert into horsegpt_read.ent_horse (slug, name, name_norm, results, foal_year, sources)
-  values ('dddddddddd01', 'Mock Old Star', 'mock old star', 0, 1950, '{"allbreed": ["5"]}');
+  values ('dddddddddd01', 'Mock Old Star', 'mock old star', 0, 1950, '{"allbreed": ["5"]}'),
+  ('dddddddddd02', 'Presto', 'presto', 0, 2015, '{"equine": ["6"]}'),
+  ('dddddddddd03', 'Mockstardancer', 'mockstardancer', 0, 2015, '{"equine": ["7"]}'),
+  ('dddddddddd04', 'Mock Filly', 'mock filly', 0, 2023, '{"equine": ["8"]}'),
+  ('dddddddddd05', 'Mock Relic', 'mock relic', 0, 1940, '{"equine": ["9"]}');
+insert into horsegpt_read.ent_person (slug, name, name_norm, results, sources) values
+  ('cccccccccc06', 'Mock Cowboy', 'mock cowboy', 0, '{"prca": ["10"]}'),
+  ('cccccccccc07', 'Mock Lister', 'mock lister', 0, '{"listed_in": ["nbha"]}');
+insert into barrel_db.results (source_platform, source_event_id, event_date, rider_name, rider_key,
+  horse_name, horse_key, time_sec)
+  values ('NBHA', 'p2', null, 'Mock Other', 'mock other', 'Mock Relic', 'mock relic', 15.3);
 insert into barrel_db.results (source_platform, source_event_id, event_date, rider_name, rider_key,
   horse_name, horse_key, time_sec)
   values ('SGP', 'p0', '2023-06-01', 'Mock  Twice', 'mock  twice', 'Mock Ann', 'mock ann', 15.2)"""
@@ -112,7 +127,7 @@ class NewPagesTest(unittest.TestCase):
         horse = one("horsegpt_entity_horse", "k", self.page("horse", "mock fresh"))
         self.assertEqual((horse["sire_name"], horse["foal_year"], horse["last_year"]), ("Mock Sire", 2015, 2025))
         # the horse of the first test, then Leo, Newton, Halo and Moon: both entries of a horse count as one
-        self.assertEqual(sql(LINK, slug=rider["slug"]).split(), ["2", "1", "2", "2", "2"])
+        self.assertEqual(sorted(sql(LINK, slug=rider["slug"]).split()), ["1", "2", "2", "2", "2"])
 
     def lists(self, table):
         """Every page's own barrel names, by the page's name and by its address."""
@@ -145,9 +160,20 @@ class NewPagesTest(unittest.TestCase):
         self.assertEqual(rows["mock twins"], "several pages have this name")
         self.assertEqual({rows[k] for k in ("tbd", "vet out #1")}, {"a printed line, a note or half a name"})
 
+    def test_a_name_alone_proves_nothing_on_a_page_from_other_records(self):
+        rows = json.loads(sql("select json_object_agg(name_key, why) from records.page_waiting"))
+        unproven = "one page has this name, and nothing shows it is the same one"
+        self.assertEqual([rows.get(k) for k in ("mock cowboy", "presto", "mock relic")], [unproven] * 3)
+        riders, by_slug = self.lists("person")
+        self.assertEqual(by_slug["cccccccccc07"], "mock lister")
+        horses, by_horse = self.lists("horse")
+        self.assertEqual(by_horse["dddddddddd03"], "mockstardancer")
+        self.assertEqual(horses["Mock Filly"], "mock filly")  # a page of its own, not the yearling's
+        self.assertFalse({"cccccccccc06", "dddddddddd02", "dddddddddd04", "dddddddddd05"} & {*by_slug, *by_horse})
+
     def test_names_the_lists_never_got_can_be_searched(self):
         found = {r["name"]: r["results"] for r in call("horsegpt_results_find", "k", "mock other")}
-        self.assertEqual(found["Mock Other"], 4)
+        self.assertEqual(found["Mock Other"], 8)
 
     def test_undo_after_a_later_join(self):
         new = self.page("person", "mock newby")

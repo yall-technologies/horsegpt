@@ -18,5 +18,6 @@ test("an event's runs leave out other sports, practice and draw lists", () => {
   const row = (sport, counts_as, runs, class_results) => ({ sport, counts_as, runs, class_results });
   assert.deepEqual(eventFigures([row("Poles", null, 4, 5), row("Barrel racing", null, 9, 12), row("Barrel racing", "Exhibition", 3, 3),
     row("Poles", "Practice", 2, 2), row("Barrel racing", "Running order", 9, 9)]), [["Runs", 9], ["Class results", 12], ["Poles runs", 4], ["Practice runs", 5]]);
+  assert.deepEqual(eventFigures([row("Barrel racing", "Running order", 9, 9)]), [["In the running order", 9]]);
   assert.deepEqual(eventFigures([]), []);
 });

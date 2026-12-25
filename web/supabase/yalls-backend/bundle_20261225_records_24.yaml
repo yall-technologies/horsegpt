@@ -1,0 +1,22 @@
+# Bundle: every show page says its name, dates, arena, address and producer where a list we hold does (yalls-backend), Dec 25, 2026.
+# Runs after records_23, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_24_show_facts.sql
+    does: reads nine event lists the pages never asked and keeps what they say in one table, every night. eBarrelRacing shows take arena and producer from the yearly lists when most of their runs stand there. Changes no result row
+expect: {event_facts: 8600, list_shows: 924}
+stop_if:
+  - horsegpt_read.event_facts holds under 7,690 rows or over 9,500
+  - horsegpt_read.list_shows holds under 700 rows or over 1,200
+  - it runs past 20 minutes
+then:
+  - "list the BBR shows: select 'https://betterbarrelraces.com/shows/details/' || substr(source_event_id, 5) from barrel_db.results where source_event_id ~ '^bbr-[0-9]+$' group by source_event_id"
+  - save their pages with scripts/loads/result_pages/pull.py (about an hour, goes on where it stopped), into a folder outside the repo; the pages hold contact details
+  - python3 scripts/loads/bbr_shows/load.py folder > load.sql, run it, then select horsegpt_read.names_events()
+  - stop before the load if it says fewer than 5,000 shows
+undo: [UNDO_20261225_records_24_show_facts.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/show_facts_test.py; python3 scripts/loads/bbr_shows/parse_test.py
+  counted_on_live: Dec 25 2026, read only, list by list

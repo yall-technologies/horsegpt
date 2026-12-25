@@ -1,0 +1,16 @@
+# Bundle: an Italian show and an American show no longer share a page (yalls-backend), Dec 25, 2026.
+# Runs after records_22, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_23_show_numbers.sql
+    does: puts bpit- in front of the Italian site's event numbers, so 110 mixed pages become two each. Changes the event number of the Italian results and nothing else on them
+expect: {italian_results: 24697, italian_shows: 149}
+stop_if:
+  - results whose source_event_id starts with bpit- are not 24,697, or their shows are not 149
+  - barrel_db.results holds more or fewer rows than before, or its payout sum moved
+undo: [UNDO_20261225_records_23_show_numbers.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/show_facts_test.py
+  counted_on_live: Dec 25 2026, read only

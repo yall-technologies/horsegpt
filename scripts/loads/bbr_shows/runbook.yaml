@@ -1,0 +1,25 @@
+# Runbook: Better Barrel Races' own show pages, so every BBR result opens its show with producer, arena, address and entry notes.
+slug: bbr_shows
+name: Better Barrel Races show pages
+url: https://betterbarrelraces.com
+login: none
+steps:
+  - List the show pages, one per BBR event number we hold results for ("bbr-53800" is /shows/details/53800).
+  - Save each page once with result_pages/pull.py, four at a time with a pause. Run again after a break and it goes on where it stopped.
+  - load.py adds new shows to raw.bbr_shows and brings changed ones up to date.
+  - After the load, horsegpt_read.names_events() puts the producer, arena, address and entry notes on the event pages.
+  - The producer's own address and email stay in the table; the event page doesn't show them.
+pull:
+  script: ../result_pages/pull.py
+  resumable: true
+  max_minutes: 120
+records: rows.*
+expected_fields: [event_id, name, start_date, city, state, venue, producer]
+normal:
+  min_rows: 5000
+markers:
+  sign_in: []
+  blocked: ["access denied", "captcha"]
+fix_login: ""
+after_load:
+  - sql: "select horsegpt_read.names_events();"

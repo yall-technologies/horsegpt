@@ -3,10 +3,10 @@
 project: yalls-backend
 files:
   - file: 20261225_records_21_pages.sql
-    does: adds names to the page they already have, makes a page where there is none, brings page totals up to date and links riders to the horses they rode, every night at 09:10 UTC. Second entries (Leo-2) join their horse or wait; printed lines and office notes get no page. What a page said before is kept. Changes no result row
-expect: {people: 2960, horses: 8600, added_to_a_page: 19100, waiting: 4600}
+    does: adds names to the page they already have (a name alone is never enough on a page made from PRCA, roping or registry records, so those wait), makes a page where there is none, brings page totals up to date and links riders to the horses they rode, every night at 09:10 UTC. Second entries (Leo-2) join their horse or wait; printed lines and office notes get no page. What a page said before is kept. Changes no result row
+expect: {people: 2900, horses: 8330, added_to_a_page: 18150, waiting: 5010}
 stop_if:
-  - people is under 2800 or over 3150, or horses is under 8000 or over 9200
+  - people is under 2700 or over 3100, or horses is under 7900 or over 8900
   - waiting is over 6000
   - it runs past 20 minutes
 then:
@@ -16,4 +16,4 @@ before:
   - full backup
 proof:
   local_test: python3 scripts/loads/names/new_pages_test.py
-  counted_on_live: Dec 25 2026, read only, by separate counts of each group, not by a run of the file itself
+  counted_on: the inspector's run on a copy of the live names, Dec 25 2026, less the names that now wait

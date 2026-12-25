@@ -1,0 +1,15 @@
+# Bundle: the rest of the times that can't be a barrel run (yalls-backend), Dec 25, 2026.
+# Runs after records_24, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_25_other_times.sql
+    does: gives other sports and judged classes their own name, hides times no barrel run can have, and reads Italian order-of-finish lists as places
+expect: {low_times: 1771}
+stop_if:
+  - records.low_times holds under 1,680 or over 1,860 rows that are on
+undo: [UNDO_20261225_records_25_other_times.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/other_times_test.py
+  counted_on_live: Dec 25 2026, read only, with the same rules in one query

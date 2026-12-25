@@ -1,7 +1,8 @@
 -- The list of horse and person pages was made once, on Dec 16. Barrel riders and horses whose first run arrived later had results but no page, and the
 -- totals on older pages stood still. Every night, before the names are compared, each barrel name with a run finds its page:
 --   1. a page of the same name that shares a horse (for a rider) or a rider (for a horse) with it. "Leo-2" is Leo entered a second time by the same rider;
---   2. the only page of that name, the rule the Dec 16 list was made by (or the only one of several that has results);
+--   2. the only page of that name (or the only one of several that has results), when that page is a barrel page. A page made from PRCA, roping or
+--      registry records may be another person, or another horse of a short barn name: a name alone proves nothing there, so it waits;
 --   3. a new page, when no page has that name.
 -- What fits none of these gets no page and waits in records.page_waiting with the reason; its results still open from the results pages. So does a "name"
 -- that is a whole printed line, an office note or half a name: the words that give those away are in records.no_page, is_on = false lets a word through.
@@ -33,7 +34,13 @@ insert into records.no_page (kind, pattern, note) values
   ('any', ',? (ab|ar|az|bc|fl|ia|il|ks|ky|mb|mn|nc|nd|nj|nm|nv|ny|sc|sd|sk|tn|tx|ut|wi|wv|wy)$', 'a town stuck to the name'),
   ('any', '^[a-z. ]+, ?([a-z]{2}|france|s\. africa) ', 'a town before the name'),
   ('rider', '\mscratch|\mdraw ?#', 'a scratched run or a saved draw'), ('rider', ' on ', 'the rider and the horse in one name'), ('rider', '^\W*[^ ]+\W*$', 'one word is not a full name'),
-  ('rider', '\m(sweepstakes?|results?|total|payout|added money)\M', 'a class or a total');
+  ('rider', '\m(sweepstakes?|results?|total|payout|added money)\M', 'a class or a total'), ('rider', '^[0-9]{3,} ', 'a number stuck before the name'),
+  ('rider', '\mstakes$', 'a class name');
+insert into records.settings (key, value, note) values
+  ('page_word_letters', 12, 'a horse name of one word and fewer letters than this is a barn name many horses share'),
+  ('page_foaled_from', 1985, 'a run with no date never goes by name alone to a horse foaled before this year'),
+  ('page_age_from', 2, 'a horse younger than this at its first run is another horse'),
+  ('page_age_to', 35, 'and so is one older than this') on conflict (key) do nothing;
 
 insert into horsegpt_read.ent_word (list, word, note) values ('not_a_person', 'non member|scratch(ed)?( scratch| rider)?', 'the office wrote why there is no rider');
 insert into horsegpt_read.ent_no_person (name_norm, note) select distinct horsegpt_read.ent_norm(r.rider_name), 'records_21' from barrel_db.riders r
@@ -73,7 +80,8 @@ create function records.on_page() returns table (kind text, slug text, name_key 
 
 -- where each name without a page belongs
 create function records.place_names() returns void language plpgsql security definer set search_path to '' set work_mem to '256MB' as $f$
-declare pass text;
+declare pass text; s jsonb := (select jsonb_object_agg(key, value) from records.settings where key like 'page_%');
+  letters integer := (s->>'page_word_letters')::int; foaled_from integer := (s->>'page_foaled_from')::int; age_from integer := (s->>'page_age_from')::int; age_to integer := (s->>'page_age_to')::int;
 begin
   drop table if exists pg_temp.cand, pg_temp.rode, pg_temp.near, pg_temp.named;
   create temp table rode on commit drop as
@@ -106,8 +114,10 @@ begin
   foreach pass in array array['plain', 'marked'] loop
     drop table if exists pg_temp.named;
     create temp table named on commit drop as
-      select 'rider' kind, e.slug, horsegpt_read.names_main(e.slug) main, e.name_norm nn, e.results, null::int foaled from horsegpt_read.ent_person e where e.name_norm in (select unnest(array[c.nn, c.base]) from pg_temp.cand c where c.kind = 'rider' and c.why is null)
-      union all select 'horse', h.slug, h.slug, h.name_norm, h.results, h.foal_year from horsegpt_read.ent_horse h where h.name_norm in (select unnest(array[c.nn, c.base]) from pg_temp.cand c where c.kind = 'horse' and c.why is null);
+      select 'rider' kind, e.slug, horsegpt_read.names_main(e.slug) main, e.name_norm nn, e.results, null::int foaled, e.sources ?| array['prca', 'equine', 'roping'] elsewhere
+        from horsegpt_read.ent_person e where e.name_norm in (select unnest(array[c.nn, c.base]) from pg_temp.cand c where c.kind = 'rider' and c.why is null)
+      union all select 'horse', h.slug, h.slug, h.name_norm, h.results, h.foal_year, h.sources ?| array['equine', 'roping', 'allbreed'] and h.name_norm !~ ' ' and length(h.name_norm) < letters
+        from horsegpt_read.ent_horse h where h.name_norm in (select unnest(array[c.nn, c.base]) from pg_temp.cand c where c.kind = 'horse' and c.why is null);
     create index on pg_temp.named (kind, nn);
     analyze pg_temp.named;
     -- 1. the same name, seen with the same horse or rider
@@ -120,18 +130,18 @@ begin
         join pg_temp.near a on a.kind = c.kind and a.name_key = c.name_key and a.other = s.other
         where c.slug is null and c.why is null group by 1, 2, 3) x order by x.kind, x.name_key, x.both_seen desc, x.results desc nulls last, x.slug) q
     where c.kind = q.kind and c.name_key = q.name_key;
-    -- 2. the only page of that name. A horse foaled after the run, or 35 years before it, is another horse
+    -- 2. the only page of that name. A horse too young or too old for the run is another horse
     update pg_temp.cand c set slug = q.slug, why = case when q.pages = 1 then 'the only page of this name' else 'the only page of this name with results' end from (
       select c.kind, c.name_key, count(distinct p.main) pages, count(distinct p.main) filter (where p.results > 0) busy,
-        coalesce(min(p.main) filter (where p.results > 0), min(p.main)) slug from pg_temp.cand c join pg_temp.named p on p.kind = c.kind and p.nn = c.nn
-      where c.slug is null and c.why is null and not (c.marked and pass = 'plain') and (p.foaled is null or c.y1 is null or c.y1 between p.foaled and p.foaled + 35) group by 1, 2) q
-    where c.kind = q.kind and c.name_key = q.name_key and (q.pages = 1 or q.busy = 1);
+        coalesce(min(p.main) filter (where p.results > 0), min(p.main)) slug, bool_or(p.elsewhere) elsewhere from pg_temp.cand c join pg_temp.named p on p.kind = c.kind and p.nn = c.nn
+      where c.slug is null and c.why is null and not (c.marked and pass = 'plain') and (p.foaled is null or c.y1 between p.foaled + age_from and p.foaled + age_to or (c.y1 is null and p.foaled >= foaled_from)) group by 1, 2) q
+    where c.kind = q.kind and c.name_key = q.name_key and (q.pages = 1 or q.busy = 1) and not q.elsewhere;
     -- 3. a new page, one for all the spellings of a name; a second entry only starts one when no page has the name and one rider links all its entries
     insert into pg_temp.new_page (kind, slug, name_key, name, keys)
     select g.kind, left(md5('barrel:' || g.keys[1]), 12), g.keys[1], case when g.marked then coalesce(records.no_mark(g.kind, g.nm, true), records.no_mark(g.kind, g.nm, false)) else g.nm end, g.keys
     from (select c.kind, case when c.marked then c.base else c.nn end n, c.marked, array_agg(c.name_key order by c.runs desc, c.name_key) keys, (array_agg(c.nm order by c.runs desc, c.name_key))[1] nm, min(c.y1) y1
       from pg_temp.cand c where c.slug is null and c.why is null and c.marked = (pass = 'marked') group by 1, 2, 3) g
-    where not exists (select 1 from pg_temp.named p where p.kind = g.kind and p.nn = g.n and (g.marked or p.foaled is null or g.y1 is null or g.y1 between p.foaled and p.foaled + 35))
+    where not exists (select 1 from pg_temp.named p where p.kind = g.kind and p.nn = g.n and (g.marked or p.foaled is null or g.y1 is null or g.y1 between p.foaled + age_from and p.foaled + age_to))
       and (not g.marked or cardinality(g.keys) = 1 or exists (select 1 from pg_temp.near a where a.kind = g.kind and a.name_key = any (g.keys) group by a.other having count(distinct a.name_key) = cardinality(g.keys)))
     on conflict do nothing;
     update pg_temp.cand c set slug = p.slug, why = 'new page' from pg_temp.new_page p where p.kind = c.kind and c.name_key = any (p.keys) and c.slug is null;
@@ -140,7 +150,9 @@ begin
 
   delete from records.page_waiting;
   insert into records.page_waiting (kind, name_key, name, runs, why)
-    select c.kind, c.name_key, c.nm, c.runs, coalesce(c.why, case when c.marked then 'a second entry, and nothing shows whose' else 'several pages have this name' end) from pg_temp.cand c where c.slug is null;
+    select c.kind, c.name_key, c.nm, c.runs, coalesce(c.why, case when c.marked then 'a second entry, and nothing shows whose'
+      when (select count(distinct p.main) from pg_temp.named p where p.kind = c.kind and p.nn = c.nn) = 1 then 'one page has this name, and nothing shows it is the same one'
+      else 'several pages have this name' end) from pg_temp.cand c where c.slug is null;
 end $f$;
 
 create function records.make_pages() returns void language plpgsql security definer set search_path to '' as $f$
