@@ -163,7 +163,6 @@ export const SETTINGS = {
   stallion_bookings_per_day: { table: S, kind: "integer", owner: "breeding-stallions", min: 1, max: 1000 },
   support_questions_per_day: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 1000 },
   team_join_requests_per_day: { table: S, kind: "integer", owner: "clubs", min: 1, max: 1000 },
-  uploads_per_day: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 10_000 },
   page_claims_per_day: { table: S, kind: "integer", owner: "horsepages", min: 1, max: 1000 },
   registry_claims_per_day: { table: S, kind: "integer", owner: "horsepages", min: 1, max: 1000 },
   invites_per_day: { table: S, kind: "integer", owner: "invites-affiliates", min: 1, max: 5000 },

@@ -58,7 +58,6 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('stallion_bookings_per_day', '20'::jsonb, false, true, 'How many stallion bookings one member can ask for in 24 hours.', 'integer', 1, 1000, null, false, 'Stallion booking requests a day', 'Breeding', 'requests'),
   ('support_questions_per_day', '10'::jsonb, false, true, 'How many support questions one member can send in 24 hours.', 'integer', 1, 1000, null, false, 'Support questions a day', 'Support', 'questions'),
   ('team_join_requests_per_day', '20'::jsonb, false, true, 'How many teams one member can ask to join in 24 hours.', 'integer', 1, 1000, null, false, 'Requests to join teams a day', 'Daily limits', 'requests'),
-  ('uploads_per_day', '200'::jsonb, false, true, 'How many files one member can upload in 24 hours.', 'integer', 1, 10000, null, false, 'Uploads a day', 'Uploads', 'files'),
   ('page_claims_per_day', '5'::jsonb, false, true, 'How many pages one member can claim in 24 hours.', 'integer', 1, 1000, null, false, 'Page claims a day', 'Daily limits', 'claims'),
   ('registry_claims_per_day', '5'::jsonb, false, true, 'How many registry records one member can claim in 24 hours.', 'integer', 1, 1000, null, false, 'Registry claims a day', 'Daily limits', 'claims'),
   ('invites_per_day', '25'::jsonb, false, true, 'How many invites one member can make in 24 hours, email and phone together.', 'integer', 1, 5000, null, false, 'Invites a day', 'Invites', 'invites'),
@@ -131,7 +130,6 @@ select s.key, a.app, s.category, s.value_kind, jsonb_build_object('min', s.min_v
     ('stallion_bookings_per_day', 'breeding-stallions'),
     ('support_questions_per_day', 'admin-support'),
     ('team_join_requests_per_day', 'clubs'),
-    ('uploads_per_day', 'uploads-documents'),
     ('page_claims_per_day', 'horsepages'),
     ('registry_claims_per_day', 'horsepages'),
     ('invites_per_day', 'invites-affiliates'),
@@ -1943,48 +1941,6 @@ begin
                             nullif(left(btrim(coalesce(p_note, '')), 300), ''), '/needs-you', v_me, 'profile', p_profile);
   end loop;
   return v_id;
-end $function$;
-
-CREATE OR REPLACE FUNCTION horsegpt.upload_create(p_file_path text, p_mime text, p_size bigint, p_sha256 text, p_file_name text DEFAULT NULL::text, p_kind_hint text DEFAULT NULL::text, p_animal_id uuid DEFAULT NULL::uuid, p_visibility text DEFAULT 'private'::text, p_batch_id uuid DEFAULT NULL::uuid, p_source text DEFAULT 'other'::text)
- RETURNS TABLE(upload_id uuid, duplicate boolean, first_added_at timestamp with time zone)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare v_me uuid := (select auth.uid()); v_dup horsegpt.uploads%rowtype; v_id uuid;
-begin
-  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
-  select * into v_dup from horsegpt.uploads u where u.owner_id = v_me and u.file_sha256 = lower(btrim(p_sha256));
-  if found and v_dup.status <> 'undone' then
-    perform horsegpt.records_log(v_dup.id, null, 'duplicate', null, null, null);
-    return query select v_dup.id, true, v_dup.created_at;
-    return;
-  end if;
-  if not horsegpt.is_admin() and (
-       select count(*) from horsegpt.uploads u where u.owner_id = v_me and u.created_at > now() - interval '1 day') >= horsegpt.setting_int('uploads_per_day', 200) then
-    raise exception 'HG_UPLOAD_LIMIT: % files a day; try again tomorrow', horsegpt.setting_int('uploads_per_day', 200) using errcode = '54000';
-  end if;
-  if p_kind_hint is not null and not exists (select 1 from horsegpt.record_types t where t.code = p_kind_hint) then
-    raise exception 'HG_BAD_KIND: unknown record type' using errcode = '22023';
-  end if;
-  if found then
-    -- an undone upload of the same file: read it again from scratch
-    update horsegpt.uploads set status = 'queued', undone_at = null, saved_at = null, file_path = p_file_path,
-           animal_id = coalesce(p_animal_id, animal_id), retake_tip = null
-     where id = v_dup.id;
-    v_id := v_dup.id;
-  else
-    insert into horsegpt.uploads (owner_id, file_path, file_name, mime_type, size_bytes, file_sha256, kind_hint,
-                                  animal_id, visibility, batch_id, source)
-    values (v_me, p_file_path, nullif(left(btrim(coalesce(p_file_name, '')), 200), ''), p_mime, p_size,
-            lower(btrim(p_sha256)), p_kind_hint, p_animal_id, coalesce(p_visibility, 'private'), p_batch_id,
-            case when p_source in ('chat', 'horse_page', 'area', 'camera', 'share_sheet', 'drop', 'import', 'other')
-                 then p_source else 'other' end)
-    returning id into v_id;
-  end if;
-  insert into horsegpt.extraction_jobs (upload_id, owner_id) values (v_id, v_me);
-  perform horsegpt.records_log(v_id, null, 'created', null, p_mime, null);
-  return query select v_id, false, (select u.created_at from horsegpt.uploads u where u.id = v_id);
 end $function$;
 
 CREATE OR REPLACE FUNCTION horsegpt.claim_page(p_page uuid, p_proof text, p_note text DEFAULT NULL::text)

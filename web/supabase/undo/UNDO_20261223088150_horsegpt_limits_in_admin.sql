@@ -1793,48 +1793,6 @@ begin
   return v_id;
 end $function$;
 
-CREATE OR REPLACE FUNCTION horsegpt.upload_create(p_file_path text, p_mime text, p_size bigint, p_sha256 text, p_file_name text DEFAULT NULL::text, p_kind_hint text DEFAULT NULL::text, p_animal_id uuid DEFAULT NULL::uuid, p_visibility text DEFAULT 'private'::text, p_batch_id uuid DEFAULT NULL::uuid, p_source text DEFAULT 'other'::text)
- RETURNS TABLE(upload_id uuid, duplicate boolean, first_added_at timestamp with time zone)
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare v_me uuid := (select auth.uid()); v_dup horsegpt.uploads%rowtype; v_id uuid;
-begin
-  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
-  select * into v_dup from horsegpt.uploads u where u.owner_id = v_me and u.file_sha256 = lower(btrim(p_sha256));
-  if found and v_dup.status <> 'undone' then
-    perform horsegpt.records_log(v_dup.id, null, 'duplicate', null, null, null);
-    return query select v_dup.id, true, v_dup.created_at;
-    return;
-  end if;
-  if not horsegpt.is_admin() and (
-       select count(*) from horsegpt.uploads u where u.owner_id = v_me and u.created_at > now() - interval '1 day') >= 200 then
-    raise exception 'HG_UPLOAD_LIMIT: 200 files a day; try again tomorrow' using errcode = '54000';
-  end if;
-  if p_kind_hint is not null and not exists (select 1 from horsegpt.record_types t where t.code = p_kind_hint) then
-    raise exception 'HG_BAD_KIND: unknown record type' using errcode = '22023';
-  end if;
-  if found then
-    -- an undone upload of the same file: read it again from scratch
-    update horsegpt.uploads set status = 'queued', undone_at = null, saved_at = null, file_path = p_file_path,
-           animal_id = coalesce(p_animal_id, animal_id), retake_tip = null
-     where id = v_dup.id;
-    v_id := v_dup.id;
-  else
-    insert into horsegpt.uploads (owner_id, file_path, file_name, mime_type, size_bytes, file_sha256, kind_hint,
-                                  animal_id, visibility, batch_id, source)
-    values (v_me, p_file_path, nullif(left(btrim(coalesce(p_file_name, '')), 200), ''), p_mime, p_size,
-            lower(btrim(p_sha256)), p_kind_hint, p_animal_id, coalesce(p_visibility, 'private'), p_batch_id,
-            case when p_source in ('chat', 'horse_page', 'area', 'camera', 'share_sheet', 'drop', 'import', 'other')
-                 then p_source else 'other' end)
-    returning id into v_id;
-  end if;
-  insert into horsegpt.extraction_jobs (upload_id, owner_id) values (v_id, v_me);
-  perform horsegpt.records_log(v_id, null, 'created', null, p_mime, null);
-  return query select v_id, false, (select u.created_at from horsegpt.uploads u where u.id = v_id);
-end $function$;
-
 CREATE OR REPLACE FUNCTION horsegpt.claim_page(p_page uuid, p_proof text, p_note text DEFAULT NULL::text)
  RETURNS TABLE(claim_id uuid, website_code text)
  LANGUAGE plpgsql
@@ -2370,5 +2328,5 @@ begin
 end $function$;
 
 drop function horsegpt.new_ads_per_day();
-delete from horsegpt.setting_definitions where key in ('ai_calls_per_minute', 'answer_reports_per_day', 'reports_per_day', 'barn_announcements_per_day', 'booking_offers_max', 'booking_requests_per_day', 'business_enquiries_per_day', 'business_links_per_day', 'calendar_feeds_max', 'care_invites_per_day', 'private_messages_per_day', 'chat_documents_max', 'gift_tries_per_hour', 'emergency_contacts_max', 'event_claims_per_day', 'fan_scores_per_day', 'featured_ad_orders_per_day', 'goals_max', 'new_groups_per_day', 'group_invites_per_day', 'group_join_requests_per_day', 'data_fixes_per_day', 'new_events_per_day', 'hauling_posts_per_day', 'new_ads_per_day', 'saved_alerts_max', 'travel_stops_per_day', 'map_pins_max', 'video_shares_per_day', 'children_per_parent_max', 'learn_items_per_day', 'course_lessons_max', 'new_lessons_per_day', 'learn_purchase_tries_per_hour', 'quiz_questions_per_day', 'questions_per_quiz_max', 'quiz_tries_per_day', 'voice_notes_per_day', 'seller_messages_per_day', 'meet_choices_per_day', 'ai_memories_max', 'new_pages_per_day', 'new_horses_per_day', 'posts_per_day', 'comments_per_day', 'bids_per_hour', 'chat_projects_max', 'chat_project_people_max', 'record_votes_per_day', 'rehoming_messages_per_day', 'service_share_invites_per_day', 'chat_links_per_day', 'typed_results_per_day', 'stallion_bookings_per_day', 'support_questions_per_day', 'team_join_requests_per_day', 'uploads_per_day', 'page_claims_per_day', 'registry_claims_per_day', 'invites_per_day', 'typed_facts_per_day', 'record_disputes_per_day', 'job_posts_per_day', 'research_requests_per_day', 'service_requests_per_day', 'legal_requests_per_day', 'support_replies_per_day', 'upload_rereads_per_day', 'upload_links_per_day');
-delete from horsegpt.system_settings where key in ('ai_calls_per_minute', 'answer_reports_per_day', 'reports_per_day', 'barn_announcements_per_day', 'booking_offers_max', 'booking_requests_per_day', 'business_enquiries_per_day', 'business_links_per_day', 'calendar_feeds_max', 'care_invites_per_day', 'private_messages_per_day', 'chat_documents_max', 'gift_tries_per_hour', 'emergency_contacts_max', 'event_claims_per_day', 'fan_scores_per_day', 'featured_ad_orders_per_day', 'goals_max', 'new_groups_per_day', 'group_invites_per_day', 'group_join_requests_per_day', 'data_fixes_per_day', 'new_events_per_day', 'hauling_posts_per_day', 'new_ads_per_day', 'saved_alerts_max', 'travel_stops_per_day', 'map_pins_max', 'video_shares_per_day', 'children_per_parent_max', 'learn_items_per_day', 'course_lessons_max', 'new_lessons_per_day', 'learn_purchase_tries_per_hour', 'quiz_questions_per_day', 'questions_per_quiz_max', 'quiz_tries_per_day', 'voice_notes_per_day', 'seller_messages_per_day', 'meet_choices_per_day', 'ai_memories_max', 'new_pages_per_day', 'new_horses_per_day', 'posts_per_day', 'comments_per_day', 'bids_per_hour', 'chat_projects_max', 'chat_project_people_max', 'record_votes_per_day', 'rehoming_messages_per_day', 'service_share_invites_per_day', 'chat_links_per_day', 'typed_results_per_day', 'stallion_bookings_per_day', 'support_questions_per_day', 'team_join_requests_per_day', 'uploads_per_day', 'page_claims_per_day', 'registry_claims_per_day', 'invites_per_day', 'typed_facts_per_day', 'record_disputes_per_day', 'job_posts_per_day', 'research_requests_per_day', 'service_requests_per_day', 'legal_requests_per_day', 'support_replies_per_day', 'upload_rereads_per_day', 'upload_links_per_day');
+delete from horsegpt.setting_definitions where key in ('ai_calls_per_minute', 'answer_reports_per_day', 'reports_per_day', 'barn_announcements_per_day', 'booking_offers_max', 'booking_requests_per_day', 'business_enquiries_per_day', 'business_links_per_day', 'calendar_feeds_max', 'care_invites_per_day', 'private_messages_per_day', 'chat_documents_max', 'gift_tries_per_hour', 'emergency_contacts_max', 'event_claims_per_day', 'fan_scores_per_day', 'featured_ad_orders_per_day', 'goals_max', 'new_groups_per_day', 'group_invites_per_day', 'group_join_requests_per_day', 'data_fixes_per_day', 'new_events_per_day', 'hauling_posts_per_day', 'new_ads_per_day', 'saved_alerts_max', 'travel_stops_per_day', 'map_pins_max', 'video_shares_per_day', 'children_per_parent_max', 'learn_items_per_day', 'course_lessons_max', 'new_lessons_per_day', 'learn_purchase_tries_per_hour', 'quiz_questions_per_day', 'questions_per_quiz_max', 'quiz_tries_per_day', 'voice_notes_per_day', 'seller_messages_per_day', 'meet_choices_per_day', 'ai_memories_max', 'new_pages_per_day', 'new_horses_per_day', 'posts_per_day', 'comments_per_day', 'bids_per_hour', 'chat_projects_max', 'chat_project_people_max', 'record_votes_per_day', 'rehoming_messages_per_day', 'service_share_invites_per_day', 'chat_links_per_day', 'typed_results_per_day', 'stallion_bookings_per_day', 'support_questions_per_day', 'team_join_requests_per_day', 'page_claims_per_day', 'registry_claims_per_day', 'invites_per_day', 'typed_facts_per_day', 'record_disputes_per_day', 'job_posts_per_day', 'research_requests_per_day', 'service_requests_per_day', 'legal_requests_per_day', 'support_replies_per_day', 'upload_rereads_per_day', 'upload_links_per_day');
+delete from horsegpt.system_settings where key in ('ai_calls_per_minute', 'answer_reports_per_day', 'reports_per_day', 'barn_announcements_per_day', 'booking_offers_max', 'booking_requests_per_day', 'business_enquiries_per_day', 'business_links_per_day', 'calendar_feeds_max', 'care_invites_per_day', 'private_messages_per_day', 'chat_documents_max', 'gift_tries_per_hour', 'emergency_contacts_max', 'event_claims_per_day', 'fan_scores_per_day', 'featured_ad_orders_per_day', 'goals_max', 'new_groups_per_day', 'group_invites_per_day', 'group_join_requests_per_day', 'data_fixes_per_day', 'new_events_per_day', 'hauling_posts_per_day', 'new_ads_per_day', 'saved_alerts_max', 'travel_stops_per_day', 'map_pins_max', 'video_shares_per_day', 'children_per_parent_max', 'learn_items_per_day', 'course_lessons_max', 'new_lessons_per_day', 'learn_purchase_tries_per_hour', 'quiz_questions_per_day', 'questions_per_quiz_max', 'quiz_tries_per_day', 'voice_notes_per_day', 'seller_messages_per_day', 'meet_choices_per_day', 'ai_memories_max', 'new_pages_per_day', 'new_horses_per_day', 'posts_per_day', 'comments_per_day', 'bids_per_hour', 'chat_projects_max', 'chat_project_people_max', 'record_votes_per_day', 'rehoming_messages_per_day', 'service_share_invites_per_day', 'chat_links_per_day', 'typed_results_per_day', 'stallion_bookings_per_day', 'support_questions_per_day', 'team_join_requests_per_day', 'page_claims_per_day', 'registry_claims_per_day', 'invites_per_day', 'typed_facts_per_day', 'record_disputes_per_day', 'job_posts_per_day', 'research_requests_per_day', 'service_requests_per_day', 'legal_requests_per_day', 'support_replies_per_day', 'upload_rereads_per_day', 'upload_links_per_day');
