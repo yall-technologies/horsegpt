@@ -275,7 +275,7 @@ export const CLAIM_MESSAGES: Record<string, { text: string; error?: boolean }> =
   phone_needed: { text: "Add and confirm your cell phone first (we text you a code). Then come back and claim.", error: true },
   already_claimed: { text: "This business already has an owner. Ask to be added instead.", error: true },
   claim_open: { text: "You already have a claim waiting on this business.", error: true },
-  limit: { text: "That's the limit for today (5 claims). Try again tomorrow.", error: true },
+  limit: { text: "That's all the claims you can send today. Try again tomorrow.", error: true },
   link_sent: { text: "Sent. It shows on the business page once the business says yes." },
   link_removed: { text: "Removed." },
   tie_sent: { text: "Sent. Your horse shows on the business page once the business says yes." },
