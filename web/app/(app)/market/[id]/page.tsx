@@ -8,6 +8,7 @@ import { researchPrompt } from "@/lib/market/intent";
 import { Badge, ButtonLink, EmptyState, Icon, buttonClass, cx } from "@core/ui";
 import { Failed, Notice, PhotoBox, Stars } from "@/components/market/bits";
 import { ContactPanel } from "@/components/market/contact-panel";
+import { SellerSafety } from "@/components/market/seller-safety";
 import { SaveButton } from "@/components/market/save-button";
 import { ReportSheet } from "@/components/social/report-sheet";
 import { FeatureForm, StatusButtons } from "@/components/market/forms";
@@ -168,6 +169,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               {l.seller_profile_slug && <Link href={`/profiles/${l.seller_profile_slug}`} className="inline-flex min-h-11 items-center font-semibold">Their page</Link>}
             </div>
             {!l.is_mine && <ReportSheet kind="listing" id={l.id} what="this ad" compact />}
+            {!l.is_mine && l.seller_id && <SellerSafety sellerId={l.seller_id} back={`/market/${l.id}`} />}
           </section>
         </aside>
       </div>

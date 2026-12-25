@@ -10,6 +10,8 @@ import { deleteAnimal, deleteProfile } from "../actions";
 import { ConfirmButton } from "@core/ui/confirm-button";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
+import { myMutes } from "@features/trust-safety/server";
+import { MuteButton } from "@/components/social/toggle-forms";
 import { FollowButton } from "@/components/profiles/follow-button";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
@@ -183,6 +185,7 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
           ) : (
             <div className="grid gap-2">
               <ReportForm kind="profile" id={p.id} what="this page" />
+              <MuteButton kind="profile" id={p.id} muted={(await myMutes())("profile", p.id)} back={`/profiles/${p.slug}`} />
               <BlockButton userId={p.owner_id} back="/profiles" label="Block the member who made this page" />
             </div>
           )}

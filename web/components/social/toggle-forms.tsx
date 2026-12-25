@@ -1,4 +1,5 @@
 import { followMemberAction, muteAction } from "@/lib/data/social-actions";
+import type { MuteKind } from "@features/trust-safety";
 import { Icon, buttonClass } from "@core/ui";
 
 // Follow / Unfollow a member or an event (server form, works without script).
@@ -17,8 +18,8 @@ export function FollowMemberButton({ userId, following, name, back, kind = "memb
   );
 }
 
-// Mute / Unmute a member or page: their posts leave your feed; they aren't told; nothing else changes.
-export function MuteButton({ kind, id, muted, back, label }: { kind: "member" | "profile"; id: string; muted: boolean; back: string; label?: string }) {
+// Mute / Unmute a member, page, group or chat: it goes quiet for you; they aren't told; nothing else changes.
+export function MuteButton({ kind, id, muted, back, label }: { kind: MuteKind; id: string; muted: boolean; back: string; label?: string }) {
   return (
     <form action={muteAction}>
       <input type="hidden" name="kind" value={kind} />

@@ -2,6 +2,7 @@ import "server-only";
 import { forgetCached } from "@core/data/user-cache";
 import { supabaseServer } from "@core/supabase/server";
 import { memberHandles } from "./handles";
+import type { MuteKind } from "@features/trust-safety";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { mediaKind, mediaName, parseAudience, type Audience, type MediaKind, type Reaction } from "@/lib/social-core";
 
@@ -164,7 +165,7 @@ export async function listFollows(userId: string, which: "followers" | "followin
   const h = await memberHandles(r.rows.filter((x) => x.kind === "member").map((x) => x.id));
   return { ...r, rows: r.rows.map(({ member_no: _n, ...x }) => ({ ...x, handle: x.kind === "member" ? h.get(x.id) ?? null : null })) };
 }
-export type MuteRow = { target_kind: "member" | "profile"; target_id: string; name: string; handle: string | null; slug: string | null; created_at: string };
+export type MuteRow = { target_kind: MuteKind; target_id: string; name: string; handle: string | null; slug: string | null; created_at: string };
 export async function listMutes(): Promise<Loaded<MuteRow>> {
   const sb = await supabaseServer();
   const r = await loadRows<MuteRow & { member_no?: unknown }>(sb.rpc("social_my_mutes"));
@@ -278,7 +279,7 @@ export async function setFollowRow(kind: "member" | "profile" | "animal" | "even
   }
   return r;
 }
-export function setMute(kind: "member" | "profile", id: string, on: boolean): Promise<Done> {
+export function setMute(kind: MuteKind, id: string, on: boolean): Promise<Done> {
   return on
     ? run(async (sb) => {
         const r = await sb.from("mutes").insert({ target_kind: kind, target_id: id });

@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { REASON_LABEL, REPORT_REASONS, safeBack } from "@features/trust-safety";
+import { REASON_LABEL, REPORT_REASONS, isMuteKind, safeBack } from "@features/trust-safety";
 import { COMMENT_MAX, MESSAGE_MAX, NOTE_MAX, NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "@/lib/social-core";
 import {
   addComment, deleteComment, deletePost, reactToPost, readAllNotifications, setContactOptOut, setFollowRow, setMute, setNote, setPref,
@@ -96,10 +96,10 @@ export async function followMemberAction(form: FormData) {
 }
 
 export async function muteAction(form: FormData) {
-  const kind = form.get("kind") === "profile" ? "profile" : "member";
+  const kind = form.get("kind");
   const id = String(form.get("id") ?? "");
   const on = form.get("on") === "1";
-  if (isUuid(id)) await setMute(kind, id, on);
+  if (isMuteKind(kind) && isUuid(id)) await setMute(kind, id, on);
   revalidatePath("/", "layout");
   redirect(safeBack(form.get("back"), "/safety"));
 }

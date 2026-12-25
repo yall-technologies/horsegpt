@@ -2,6 +2,7 @@
 import "server-only";
 
 export { chatWarnings } from "./services/chat-warnings";
+export { myMutes, type IsMuted } from "./services/my-mutes";
 export { ScamWarning } from "./components/scam-warning";
 export { TrustPage } from "./components/record-labels-page";
 export { InstallPage } from "./components/install-page";

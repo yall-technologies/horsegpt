@@ -5,6 +5,7 @@ import { meetStatus } from "@/lib/data/meet";
 import { GROUP_KINDS, isGroupKind, isState, milesFromMeters, minutesText, monthName } from "@/lib/groups-core";
 import { Badge, Button, ButtonLink, Card, EmptyState, PageHeader, Tabs } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
+import { myMutes } from "@features/trust-safety/server";
 import { GroupRow } from "@/components/groups/cards";
 import { RideShareForm } from "@/components/groups/forms";
 
@@ -37,7 +38,7 @@ export default async function GroupsPage({ searchParams }: { searchParams: Promi
 }
 
 async function Mine() {
-  const [mine, stats, rides] = await Promise.all([myGroups(), rideStats(), recentRides()]);
+  const [mine, stats, rides, isMuted] = await Promise.all([myGroups(), rideStats(), recentRides(), myMutes()]);
   const invited = mine.rows.filter((g) => g.my_status === "invited");
   const rest = mine.rows.filter((g) => g.my_status !== "invited");
   const s = stats.rows[0];
@@ -67,7 +68,7 @@ async function Mine() {
                 <li key={g.id}>
                   <GroupRow slug={g.slug} name={g.name} kind={g.kind} members={g.member_count}
                     note={g.my_status === "requested" ? "Waiting for a yes" : g.my_role === "owner" ? "You run it" : null}
-                    badge={g.unread > 0 ? <Badge tone="teal">{g.unread} new</Badge> : undefined} />
+                    badge={isMuted("group", g.id) ? <Badge>Muted</Badge> : g.unread > 0 ? <Badge tone="teal">{g.unread} new</Badge> : undefined} />
                 </li>
               ))}</ul>
             </section>

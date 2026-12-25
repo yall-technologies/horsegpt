@@ -10197,6 +10197,18 @@
     "type": "uuid"
    }
   ],
+  "chat_other": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "chat_quota": [
    {
     "args": [],
@@ -16944,6 +16956,35 @@
      "expense_cents",
      "income_cents"
     ]
+   }
+  ],
+  "muted_by_me": [
+   {
+    "args": [
+     "p_member",
+     "p_profile"
+    ],
+    "required": [
+     "p_member"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "muted_place": [
+   {
+    "args": [
+     "p_user",
+     "p_ref_kind",
+     "p_ref_id"
+    ],
+    "required": [
+     "p_user",
+     "p_ref_kind",
+     "p_ref_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "my_announce_barns": [

@@ -1,4 +1,4 @@
-import { ReportBlock, PageHeader, Button, EmptyState } from "@core/ui";
+import { PageHeader, Button, EmptyState } from "@core/ui";
 import { getThread, listMessages, markRead } from "@/lib/data/messages";
 import { isUuid, YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { MessageComposer } from "@/components/social/composers";
@@ -6,6 +6,8 @@ import { deleteMessageAction } from "@/lib/data/social-actions";
 import { ReportSheet } from "@/components/social/report-sheet";
 import { ScamWarning, chatWarnings } from "@features/trust-safety/server";
 import { getMe } from "@core/supabase/server";
+import { ChatSafety } from "./chat-safety";
+import { chatOther } from "../services/chat-other";
 import { loadThread } from "../services/load-thread";
 import { sendDm } from "../actions/send-dm";
 import { scrubDm } from "../domain/scrub-dm";
@@ -24,8 +26,8 @@ export async function ThreadPage({ params, searchParams }: { params: Promise<{ i
   if (barn.length > 0) {
     return (
       <div className="mx-auto grid max-w-[760px] gap-3">
-        <PageHeader title="BarnLine chat" sub="Private message. Report or block stays on this screen." />
-        <ReportBlock targetHref={`/messages/${id}`} />
+        <PageHeader title="BarnLine chat" sub="Private message. Mute, report or block right here." />
+        <ChatSafety chatId={id} otherId={barn.find((m) => m.sender_id !== me?.userId)?.sender_id ?? (await chatOther(id))} />
         {who}
         <ol className="grid gap-2">
           {barn.map((m) => {
@@ -55,8 +57,8 @@ export async function ThreadPage({ params, searchParams }: { params: Promise<{ i
   if (!t.blocked) await markRead(id);
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
-      <PageHeader title={t?.other_name ?? "Conversation"} sub="Private message. Report or block stays on this screen." />
-      <ReportBlock targetHref={`/messages/${id}`} />
+      <PageHeader title={t?.other_name ?? "Conversation"} sub="Private message. Mute, report or block right here." />
+      <ChatSafety chatId={id} otherId={t.other_id} blocked={t.blocked} />
       {who}
       <ol className="grid gap-2">
         {msgs.rows.map((m) => (

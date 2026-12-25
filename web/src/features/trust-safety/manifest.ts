@@ -8,7 +8,7 @@ export const manifest = {
   name: "Trust and safety",
   status: "rebuilt",
   owns: ["blocks", "chat_warnings", "report_item", "submit_legal_request"],
-  reads: [],
+  reads: ["mutes"],
   routes: ["/help", "/help/install", "/legal", "/legal/[slug]", "/legal/copyright-notice", "/legal/corrections", "/legal/parent-accounts", "/legal/requests", "/safety", "/safety/who-has-me", "/trust"],
   aiTools: [],
   switches: [],
