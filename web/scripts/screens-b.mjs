@@ -43,11 +43,11 @@ const SCREENS = [
   { name: "fundraiser-edit", path: `/community/fundraisers/${F_MINE}/edit` },
   { name: "fundraiser-checkout", path: `/community/fundraisers/${F_OTHER}`, only: "laptop", axe: false, run: async (p) => {
       await p.getByRole("button", { name: "Give now" }).click();
-      await p.waitForURL(/__stripe/);
+      await p.waitForURL(/__gift/);
     } },
   { name: "fundraiser-thanks", path: `/community/fundraisers/${F_OTHER}`, run: async (p) => {
       await p.getByRole("button", { name: "Give now" }).click();
-      await p.waitForURL(/__stripe/);
+      await p.waitForURL(/__gift/);
       await p.getByRole("button", { name: /^Pay/ }).click();
       await p.getByRole("heading", { name: "Thank you!" }).waitFor();
     } },
