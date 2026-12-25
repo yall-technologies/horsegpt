@@ -1,0 +1,13 @@
+# Bundle: a results load with swapped columns is stopped before anything is saved (yalls-backend), Dec 25, 2026.
+# Runs after records_8 to 15, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_records_16_swap_check.sql
+    does: adds pipeline.stop_swapped() and its rules and limits (20 percent of a column, 20 values at least; both are settings). Changes no result row
+then:
+  - live before the loader change in scripts/loads/pipeline/run_due.py is merged, because every load then calls it
+undo: [UNDO_20261224_records_16_swap_check.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/swap_check_test.py

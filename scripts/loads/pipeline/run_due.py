@@ -113,6 +113,10 @@ def pull_since(rb, pull_path):
         return now
 
 
+# In the load's own transaction: columns that look swapped raise an error, so nothing of the load is kept.
+STOP_SWAPPED = "\nselect pipeline.stop_swapped(:'slug', string_to_array(:'tables', ','), :'since'::timestamptz);"
+
+
 def apply(slug, sql, stats, since):
     """Apply the load SQL and record a load_runs row per target table; returns ({table: run_id}, passed), where
     passed is None when no table got new rows (nothing was measured, so earlier quality alerts stay as they are).
@@ -121,7 +125,7 @@ def apply(slug, sql, stats, since):
     before = {t: count(t) for t in tables}
     runs = {t: int(db.run(START, slug=slug, table=t, before=before[t], **stats)[0]) for t in tables}
     try:
-        db.run(sql)
+        db.run(sql + STOP_SWAPPED, slug=slug, tables=",".join(tables), since=since)
     except RuntimeError as err:
         for t, run_id in runs.items():
             db.run(FINISH, run_id=run_id, after=count(t), status="failed", note=alerts.clean(str(err)))
