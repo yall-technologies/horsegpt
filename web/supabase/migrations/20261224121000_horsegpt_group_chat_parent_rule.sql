@@ -255,6 +255,6 @@ $$;
 comment on function horsegpt.barn_chat_shows(uuid, timestamptz) is 'Whether the caller sees what someone else wrote in a barn team chat at that time: yes, unless it is from before they joined and the parent rule keeps the only two people apart.';
 revoke all on function horsegpt.barn_chat_shows(uuid, timestamptz) from public, anon;
 grant execute on function horsegpt.barn_chat_shows(uuid, timestamptz) to authenticated;
-alter policy barn_messages_select on horsegpt.barn_messages
-  using (horsegpt.is_member() and (sender_id = (select auth.uid()) or to_user_id = (select auth.uid())
-         or (to_user_id is null and horsegpt.barn_can(barn_id, 'team') and horsegpt.barn_chat_shows(barn_id, created_at))));
+-- On top of the rule the table already has, never instead of it.
+create policy barn_messages_parent_rule on horsegpt.barn_messages as restrictive for select to authenticated
+  using (sender_id = (select auth.uid()) or to_user_id = (select auth.uid()) or horsegpt.barn_chat_shows(barn_id, created_at));

@@ -45,13 +45,10 @@ begin
   return new;
 end $$;
 revoke all on function horsegpt.set_payee() from public, anon, authenticated;
-drop trigger if exists affiliate_ledger_payee on horsegpt.affiliate_ledger;
 create trigger affiliate_ledger_payee before insert on horsegpt.affiliate_ledger
   for each row execute function horsegpt.set_payee('recipient_id');
-drop trigger if exists creator_earnings_payee on horsegpt.creator_earnings;
 create trigger creator_earnings_payee before insert on horsegpt.creator_earnings
   for each row execute function horsegpt.set_payee('creator_id');
-drop trigger if exists learn_affiliate_earnings_payee on horsegpt.learn_affiliate_earnings;
 create trigger learn_affiliate_earnings_payee before insert on horsegpt.learn_affiliate_earnings
   for each row execute function horsegpt.set_payee('affiliate_id');
 
@@ -75,16 +72,12 @@ begin
   return new;
 end $$;
 revoke all on function horsegpt.refresh_payee() from public, anon, authenticated;
-drop trigger if exists guardian_links_payee on horsegpt_lockbox.guardian_links;
 create trigger guardian_links_payee after insert or update of approved_at, ended_at, guardian_link, minor_link on horsegpt_lockbox.guardian_links
   for each row execute function horsegpt.refresh_payee();
 
 -- The person being paid can see what they are being paid for.
-drop policy if exists affiliate_ledger_payee_read on horsegpt.affiliate_ledger;
 create policy affiliate_ledger_payee_read on horsegpt.affiliate_ledger for select to authenticated using (payee_id = (select auth.uid()));
-drop policy if exists creator_earnings_payee_read on horsegpt.creator_earnings;
 create policy creator_earnings_payee_read on horsegpt.creator_earnings for select to authenticated using (payee_id = (select auth.uid()));
-drop policy if exists learn_affiliate_earnings_payee_read on horsegpt.learn_affiliate_earnings;
 create policy learn_affiliate_earnings_payee_read on horsegpt.learn_affiliate_earnings for select to authenticated using (payee_id = (select auth.uid()));
 
 -- Releasing pays what is owed to p_owner, not what p_owner earned. The checks on the payout are the payee's own.

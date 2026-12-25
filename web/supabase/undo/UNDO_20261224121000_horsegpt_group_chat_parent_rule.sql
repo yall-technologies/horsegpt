@@ -180,9 +180,7 @@ AS $function$
   limit 200;
 $function$;
 
-alter policy barn_messages_select on horsegpt.barn_messages
-  using (horsegpt.is_member() and (sender_id = (select auth.uid()) or to_user_id = (select auth.uid())
-         or (to_user_id is null and horsegpt.barn_can(barn_id, 'team'))));
+drop policy if exists barn_messages_parent_rule on horsegpt.barn_messages;
 drop function if exists horsegpt.barn_chat_shows(uuid, timestamptz);
 drop function if exists horsegpt.group_shows(uuid, timestamptz);
 drop function if exists horsegpt.pair_chat_rule(uuid[]);
