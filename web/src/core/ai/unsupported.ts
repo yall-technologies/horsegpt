@@ -3,7 +3,7 @@ import { FOLLOW_UPS } from "./written-answer.ts";
 // Finds what an answer states and nothing it was given says: names, money, years, times and amounts. It reads words, not
 // meaning, so it can't tell a mother from a daughter; it does catch a parent, a rule or a number made up from nothing.
 const CAPITAL = "[A-Z][\\p{L}\\d'’&.-]*";
-const LINK = "(?:of|the|for|to|R|N|n|in|on|a)";
+const LINK = "(?:of|the|for|to|n|a)";
 const NAMES = new RegExp(`${CAPITAL}(?: (?:${LINK} )*${CAPITAL})+`, "gu");
 // One-word names count only where a parent or a maker is named: "by Chico", "Sire: Leo".
 const ONE_WORD = new RegExp(`(?:\\b(?:by|out of|son of|daughter of)|\\b(?:[Ss]ire|[Dd]am):) (${CAPITAL})(?![\\p{L}\\d'’&.-]| ${CAPITAL})`, "gu");
@@ -11,19 +11,22 @@ const NUMBERS = /\$?\d[\d,]*(?:\.\d+)?/g;
 // "about $110k" is a fair way to say $109,702.
 const ROUNDED = /(?:~|\b(?:about|around|roughly|nearly|over|almost|more than) ?)\$?\d[\d,.]*(?:[–-]\$?[\d,.]+)?(?: ?(?:k|million|thousand)\b)?|\$?\d[\d,.]*k\b/gi;
 const SMALLEST_NUMBER = 13; // counts, places and steps below this are said in passing
-const NEVER_A_NAME_START = new Set("the a an his her its our your my this that these those if in on at for from by and or but so as is are was were what who which when where how why both here no yes not one two three also then she he they it we you".split(" "));
+const words = (text: string) => text.toLowerCase().replace(/['’]/g, "").split(/[^\p{L}\d]+/u).filter(Boolean).map((w) => (w.length > 2 ? w.replace(/s$/, "") : w));
+const NEVER_A_NAME_START = new Set(words("to of the a an his her its our your my this that these those if in on at for from by and or but so as is are was were what who which when where how why both here no yes not one two three also then she he they it we you i since according based per under while when after before other another each every"));
 
 const NEXT_QUESTIONS = new RegExp(`${FOLLOW_UPS}.*$`, "gm");
 const SOURCE_NUMBER = /\\?"source\\?":\s*\d+/g; // ours, not a fact
 const FEW_ENOUGH = 60; // with more numbers than this, any percentage would work out from some pair
 
-const words = (text: string) => text.toLowerCase().replace(/['’]/g, "").split(/[^\p{L}\d]+/u).filter(Boolean).map((w) => (w.length > 2 ? w.replace(/s$/, "") : w));
+// Words that describe a horse, a race or a part of a pedigree. A phrase made only of these and of given words names nobody.
+const DESCRIBES = new Set(words("sire dam paternal maternal grandsire granddam grandam foal notable known other champion championship futurity derby reserve world open stake final finalist winner horse barrel racing rodeo mare stallion gelding colt filly palomino sorrel bay chestnut buckskin black brown gray grey roan dun quarter qh tb aqha apha thoroughbred registered"));
+
 const spaced = (list: readonly string[]) => ` ${list.join(" ")} `;
 const numberKey = (text: string) => String(Number(text.replace(/[$,]/g, "")));
 
-/** Only what the answer says: no headings, table heads, source numbers, addresses or next questions. */
+/** Only what the answer says: no headings, table heads, bold labels, source numbers, addresses or next questions. */
 const statements = (answer: string) => answer.replace(NEXT_QUESTIONS, "")
-  .replace(/^\s*\|.*\|\s*\n(?=\s*\|[\s:|-]+\|)/gm, "").replace(/^#+ .*$/gm, "")
+  .replace(/^\s*\|.*\|\s*\n(?=\s*\|[\s:|-]+\|)/gm, "").replace(/^#+ .*$|^\s*(?:[-*]|\d+\.)?\s*\*\*[^*\n]+\*\*:?\s*$/gm, "")
   .replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, "").replace(/\[[\d, ]+\]/g, "")
   .replace(/\*\*|__/g, "").replace(/[|()"“”;!?\n]|\. |, | [–—] /g, "$&\n");
 
@@ -37,6 +40,7 @@ function known(name: string, given: string): boolean {
   const all = words(name);
   while (all.length && NEVER_A_NAME_START.has(all[0]!)) all.shift();
   if (!all.length || given.includes(spaced(all))) return true;
+  if (all.every((w) => DESCRIBES.has(w) || (all.some((d) => DESCRIBES.has(d)) && given.includes(spaced([w]))))) return true;
   return all.length > 2 && (given.includes(spaced(all.slice(1))) || given.includes(spaced(all.slice(0, -1))));
 }
 

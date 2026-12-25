@@ -23,6 +23,11 @@ test("a share worked out from the given numbers stands; our own source numbers p
   assert.deepEqual(unsupported("Between 1.5 and 3.7% of it. Feed 106 pounds.", sums), ["3.7", "106"]);
 });
 
+test("labels, sentence starts and plain descriptions are not names", () => {
+  for (const said of ["**Paternal Sire:** Sample High Grove", "**What Happens to Positions**\nThey move.", "According to the Sample High Grove page", "She is a Palomino Quarter Horse and a Futurity Reserve Champion.", "Other Notable Foals are few."]) assert.deepEqual(unsupported(said, GIVEN), [], said);
+  assert.deepEqual(unsupported("He is a World Champion by Sample Wet Paint.", GIVEN), ["Sample Wet Paint"]);
+});
+
 test("a questions line in the middle hides nothing", () => {
   assert.deepEqual(unsupported("Yes.\n<<follow-ups>> Who is Nobody Special?\nIt is out of Sample Missy Baba.", GIVEN), ["Sample Missy Baba"]);
 });
@@ -77,4 +82,10 @@ test("a list with no name or number still has to be looked up, unless it cites w
   assert.deepEqual([r.screen, r.rounds.length], [GOOD, 2]);
   assert.equal((await run([pass(step(`${list} [199]`)), pass(step("", "web_search"), step(GOOD))], true, real)).rounds.length, 2, "a made-up source number");
   for (const fine of [pass(step(`${list} [104]`)), pass(step(list, "open_feature"), step("Tap it."))]) assert.equal((await run([fine], true, real)).rounds.length, 1);
+});
+
+test("a promise to look it up is not an answer, even after a lookup", async () => {
+  const r = await run([pass(step("", "web_search"), step("I'll look this up for you.")), pass(step("", "web_search"), step(GOOD))]);
+  assert.deepEqual([r.screen, r.rounds[1].tools], [GOOD, true]);
+  assert.equal((await run([pass(step("", "web_search"), step(`${GOOD} If you want, let me know and I'll look for more.`.repeat(3)))])).rounds.length, 1);
 });
