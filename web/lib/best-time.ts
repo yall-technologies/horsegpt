@@ -3,7 +3,7 @@
 type TimedLine = { discipline: string | null; place: string | null; time_sec: number | null };
 const BARRELS = "barrel racing";
 
-/** A place, or no word at all. Words such as Out, Exhibition or Time unclear mark a time that didn't count. */
+/** A place, or no word at all. Words such as Out, No time, Exhibition or Time unclear mark a time that didn't count. */
 const counts = (l: TimedLine) => l.time_sec != null && l.time_sec > 0 && (!l.place || /\d/.test(l.place));
 
 /** The best time, and the sport it was run in when the lines hold more than one timed sport. Null when no time counts. */

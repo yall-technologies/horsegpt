@@ -17,7 +17,7 @@ test("without barrels the sport with the most timed runs leads", () => {
   assert.deepEqual(bestTime([run("Breakaway", 2.4), run("Poles", 21.1), run("Poles", 20.4)]), { time: 20.4, sport: "Poles" });
 });
 
-test("a scratched horse, practice and an unclear time are never the best", () => {
-  assert.deepEqual(bestTime([run("Barrel racing", 5.1, "Out"), run("Barrel racing", 13.1, "Exhibition"), run("Barrel racing", 6.2, "Time unclear"), run("Barrel racing", 15.3, "1st")]), { time: 15.3, sport: null });
+test("a scratched horse, a run without a time, practice and an unclear time are never the best", () => {
+  assert.deepEqual(bestTime([run("Barrel racing", 5.1, "Out"), run("Barrel racing", 14.4, "No time"), run("Barrel racing", 13.1, "Exhibition"), run("Barrel racing", 6.2, "Time unclear"), run("Barrel racing", 15.3, "1st")]), { time: 15.3, sport: null });
   assert.equal(bestTime([run("Barrel racing", 5.1, "Out"), run("Barrel racing", null), run("Barrel racing", 0)]), null);
 });
