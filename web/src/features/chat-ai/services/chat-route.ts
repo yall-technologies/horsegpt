@@ -221,10 +221,11 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   // The member sees the admin-named preset (e.g. "HorseGPT Fast") (also what is stored in messages.model, so old chats show it too).
   // The real model id is in ai_usage (admin) and the logs.
   const label = memberLabel(choice, await presetLabels());
+  const sourcesOf = (said: string) => tidyCitations(said, withoutUnnamedOwn(citations, mine ?? "", said));
   async function save(raw: string, modelId: string | null) {
     const clean = cleanAnswer(check.first + plainTags(raw));
     if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], { userId: usage.userId, conversationId, model: modelId, startedAt: t0 });
-    const { text, citations: used } = tidyCitations(clean.text, withoutUnnamedOwn(citations, mine ?? "", clean.text));
+    const { text, citations: used } = sourcesOf(clean.text);
     await rpc("chat_add_message", {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
       p_citations: used, p_actions: actions, p_model: modelId ? label : null,
@@ -270,7 +271,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       }, BARE_1000);
       try {
         let model = "", unfinished = false;
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, mustLook: !appHelp && !parsed.data.page })) {
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, sourced: appHelp || parsed.data.page ? undefined : (text) => sourcesOf(text).citations.length > 0 })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);

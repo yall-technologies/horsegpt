@@ -55,7 +55,7 @@ export function unsupported(answer: string, givenText: string): string[] {
   const givenNumbers = new Set((given.match(NUMBERS) ?? []).map(numberKey));
   const names = namesIn(said).filter((name) => !known(name, givenWords));
   const shares = percentages([...givenNumbers].map(Number));
-  const numbers = [...said.replace(ROUNDED, "").matchAll(NUMBERS)].filter((m) => !(shares.size && IN_PERCENT.test(said.slice(m.index)) && shares.has(Number(m[0])))).map((m) => m[0].replace(/,$/, ""))
+  const numbers = [...said.replace(ROUNDED, "").matchAll(NUMBERS)].filter((m) => !(shares.size && IN_PERCENT.test(m.input.slice(m.index)) && shares.has(Number(m[0])))).map((m) => m[0].replace(/,$/, ""))
     .filter((n) => (n.startsWith("$") || n.includes(".") || Number(numberKey(n)) >= SMALLEST_NUMBER) && !givenNumbers.has(numberKey(n)));
   return [...new Set([...names, ...numbers])];
 }
