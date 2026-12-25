@@ -14,12 +14,23 @@ mkdir -p "$home" && chmod 700 "$home"
 run() { # name, command...: starts it once and remembers its number so stop.sh stops only this
   local name=$1; shift
   if [ -s "$home/$name.pid" ] && kill -0 "$(cat "$home/$name.pid")" 2>/dev/null; then echo "$name is already on"; return; fi
-  nohup "$@" >>"$home/$name.log" 2>&1 & echo $! >"$home/$name.pid"; echo "$name started"
+  nohup "$@" >>"$home/$name.log" 2>&1 & echo $! >"$home/$name.pid"; echo "$name starting"
+}
+ready() { # name, address: waits until it answers. Any answer counts, a refused one too. Stops with its log if it can't.
+  for _ in $(seq 300); do
+    curl -s -o /dev/null -m 2 "$2" && { echo "$1 is ready"; return; }
+    if [ -s "$home/$1.pid" ] && ! kill -0 "$(cat "$home/$1.pid")" 2>/dev/null; then break; fi
+    sleep 1
+  done
+  echo "$1 did NOT start:"; tail -5 "$home/$1.log" 2>/dev/null; exit 1
 }
 # Copied to the home folder, the part of the disk the container program can see.
 cp "$here/searxng.yaml" "$home/searxng.yaml"
 docker start horsegpt-search >/dev/null 2>&1 || docker run -d --name horsegpt-search --restart unless-stopped \
   -p 127.0.0.1:8022:8080 --env-file "$home/search-secret" -v "$home/searxng.yaml:/etc/searxng/settings.yml:ro" \
-  searxng/searxng:latest >/dev/null
-run model "${MAC_AI_PYTHON:-python3}" -m mlx_lm server --model "$MAC_AI_MODEL_PATH" --host 127.0.0.1 --port 8021
+  searxng/searxng:2026.12.25-9d6818d9a@sha256:a49d5072fcdf5a5b3e907815e65103e44a155be986a8d92d617a5f6f38b39cf2 >/dev/null
+run model "${MAC_AI_PYTHON:-python3}" -m mlx_lm server --model "$MAC_AI_MODEL_PATH" --host 127.0.0.1 --port 8023
 run door "$home/venv/bin/python" "$here/door.py"
+ready search http://127.0.0.1:8022/
+ready model http://127.0.0.1:8023/v1/models
+ready door http://127.0.0.1:8020/v1/models
