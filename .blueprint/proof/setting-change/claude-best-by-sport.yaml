@@ -1,0 +1,10 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/best-by-sport
+roadmap_item: S-3-03-04
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "gate_log", "ref": "four text settings of at most 2,000 letters, each with its row and its definition in the change file"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "the four settings carry a label, a help text and the group Results, which the Admin settings screen lists; the dead end check is at its ceiling"}]}
+  ST-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DS2Qk4vGbZUQA6qHz7Y6QdJ", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "verdict": "VERIFIED for commit 1add0ebc5abd3779c182303b7736705926f8d342", "signs": []}]}
