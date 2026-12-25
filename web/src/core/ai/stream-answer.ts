@@ -49,12 +49,13 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       passes.push(first);
       // One more pass, without tools, when the first ended in lookup code or nothing to read.
       const again = async () => { const r = streamText({ ...base(), messages: askAgain(opts.messages, await first.responseMessages) }); passes.push(r); return r; };
+      const lookups = Object.keys(opts.tools ?? {});
       let raw = "", shown = "";
       for await (const part of partsOf(first, () => !opts.signal.aborted && !isWritten(raw), again)) {
         if (part.type === "start-step") { raw = shown = ""; yield { type: "step" }; }
         else if (part.type === "text-delta") {
           raw += part.text;
-          const clean = withoutLookupCode(raw), text = clean.slice(shown.length);
+          const clean = withoutLookupCode(raw, lookups, true), text = clean.slice(shown.length);
           if (text) { shown = clean; wrote = true; outLen += text.length; yield { type: "text", text }; }
         }
         else if (part.type === "tool-call") yield { type: "tool", name: part.toolName };
@@ -64,6 +65,8 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         else if (part.type === "error") throw part.error instanceof Error ? part.error : new Error(String(part.error));
       }
       if (opts.signal.aborted) throw new Error("stopped");
+      const last = withoutLookupCode(raw, lookups).slice(shown.length); // what was held back in case it was a lookup's name
+      if (last) { wrote = true; outLen += last.length; yield { type: "text", text: last }; }
       if (!isWritten(raw)) yield { type: "step" }; // still nothing to read: clear the screen, the chat says so in plain words
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
       console.info("chat steps", slot.label, wrote ? "wrote" : "no-text", `${Date.now() - t0}ms`, trace.join(" "));

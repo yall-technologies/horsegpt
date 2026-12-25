@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { GRAPH_AI_TOOLS } from "../../../core/ai/tool-registry.ts";
+import { isQuestion } from "./is-question.ts";
 import { HORSE_HREF_PREFIX, HOT_PATH_BUDGET_MS } from "./lane5-limits.ts";
 
 export const NAVIGATE = "navigate" as const;
@@ -18,9 +19,6 @@ export function isSafeRelativeHref(href: string): boolean {
   if (trimmed.includes("\\") || CTRL_RE.test(trimmed)) return false;
   return true;
 }
-
-// "How do I split $900 three ways?" wants an answer. "Split $900 three ways" and "Can you remind me to..." want something done.
-const QUESTION_RE = /^[\s¿¡"']*(how|what|why|when|where|which|who|should|is|are|does|do i|did|qué|que|cómo|como|cuál|cuáles|cuánto|cuándo|dónde|quién|por qué)(?=[\s',?]|$)/i;
 
 export const hotPathSchemas = {
   open_screen: z.object({
@@ -89,7 +87,7 @@ export function matchHotPath(
     hit = { key: "open_screen", input: { href: utterance.slice(utterance.indexOf("/")).trim() } };
   } else if (id && (text.includes("feed") || text.includes("care") || text.includes("log"))) {
     hit = { key: "log_care_or_feed", input: { horse_id: id, note: utterance } };
-  } else if (!id && QUESTION_RE.test(text)) {
+  } else if (!id && isQuestion(text)) {
     return null;
   } else if (text.includes("remind")) {
     hit = { key: "add_reminder", input: { title: utterance } };

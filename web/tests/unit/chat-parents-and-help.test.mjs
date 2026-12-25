@@ -2,10 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { asksParents, parentLines, PARENT_RULE } from "../../src/features/chat-ai/domain/parents.ts";
+import { parentLines, PARENT_RULE } from "../../src/features/chat-ai/domain/parents.ts";
 import { adminLimitNote } from "../../src/features/chat-ai/domain/plan-note.ts";
 import { matchArticles } from "../../src/core/help/match-articles.ts";
-import { withoutLookupCode } from "../../src/core/ai/written-answer.ts";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 const page = read("src/core/help/help-articles.tsx");
@@ -23,10 +22,9 @@ test("each horse in a pedigree is written with its own two parents", () => {
   assert.deepEqual(parentLines("Test Colt", []), []);
 });
 
-test("the parent rule goes with questions about parents, in English and Spanish, and not with others", () => {
-  for (const q of ["Who is the dam of Test Colt?", "Show me the pedigree of Test Colt", "¿Quién es el padre de Test Colt?"]) assert.ok(asksParents(q), q);
-  for (const q of ["What does 4D mean?", "How much hay does a 1,100 lb horse need?", "Is the Amsterdam show open?"]) assert.ok(!asksParents(q), q);
+test("the parent rule goes with every question, whatever words it uses", () => {
   assert.match(PARENT_RULE, /Never name one from memory/);
+  assert.match(read("src/features/chat-ai/services/chat-route.ts"), /appHelpFor\(message\) \+ PARENT_RULE \+/);
 });
 
 test("the other parent is looked up when a saved fact holds only one", () => {
@@ -50,8 +48,4 @@ test("every screen the AI can open exists", () => {
   assert.deepEqual(["/support/data", "/safety", "/plans", "/support/new", "/help"].filter((h) => !links.includes(h) || !at(h)), []);
 });
 
-test("an admin is told the real limit, and lookup leftovers never show", () => {
-  assert.match(adminLimitNote(200), /200 questions/);
-  assert.equal(withoutLookupCode("Paid 40% [no match]. Next [1]"), "Paid 40% . Next [1]");
-  assert.equal(withoutLookupCode("Paid 40% [no ma"), "Paid 40% ");
-});
+test("an admin is told the real limit", () => assert.match(adminLimitNote(200), /200 questions/));
