@@ -1,0 +1,42 @@
+# Live look at the results wording change, taken on horsegpt.com after it was merged. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-109-live-look
+roadmap_item: S-3-03-04
+status: backfill
+live_screens:
+  of: claude-results-out-words-1798201797
+  looked_by: session_01VXTDZxDmYq2FHFbSNALK2k
+  seen:
+    "/horse":
+      phone: 8bb61201687ceed2b5b93285dd1154152914ba2d79b12ef0e1b0f5bfedac2aae
+      laptop: 2b9bab9a3e184cd28491315d21e8f8c8ac8e940bc26c4e05e9395876f1a48ba9
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr109
+      missing: []
+    "/horse/[slug]":
+      phone: 46dab1f0cec7d6ca44609bd4377301d7f588b8c36f0630ee339ef16e13195627
+      laptop: 96f7aa901bda5fec37a649ed831c6f376a026bec184b0e8ca76881e4bdb31736
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr109
+      missing: ["Best time is picked across every sport, not one sport at a time", "scratched entries are still counted in Runs and still read Ran until the results database is updated"]
+    "/person/[slug]":
+      phone: 6e5803cad68a92ab4144a9bfa94167dba9cf98dfbe1dc2ed0a1011907134c13b
+      laptop: 5e009b37a69f6381404a0f8193f5db1ea636ef9b167dfffeaf2ab125fc288d69
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr109
+      missing: ["Best time is picked across every sport, not one sport at a time", "scratched entries are still counted in Runs and still read Ran until the results database is updated"]
+    "/results/event/[src]/[ref]":
+      phone: 3f77e501188ed2826e19fda9d6e45f0deaf2e9f2d3e292e709f5fef268ab4ae7
+      laptop: fa2fed994edb8dbebde50672b92506e2df120d719cdfa5d8dafe0fab64efb6a6
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr109
+      missing: ["Class rules say which facts no source gives (entry fee, divisions, time splits, payout)", "scratched entries are still counted in Runs until the results database is updated"]
+    "/results/horse/[src]/[ref]":
+      phone: d0900ad35ded136d58fb30ea3a38ad90d81f5330b9712254524e38cddf5d9d76
+      laptop: 0bf58dc16a7a3682d69cabac43b86b75948dfd4297fc87358e95ded2ccd3c235
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr109
+      missing: ["Best time is picked across every sport, not one sport at a time", "scratched entries are still counted in Runs and still read Ran until the results database is updated", "money from shows with no date stands under Year not listed"]
+    "/results/rider/[src]/[ref]":
+      phone: 5639f62f96fcf9188c74c1e5612f3bd6ea52276a0ce7ce6f1055b5311bbf5a77
+      laptop: eb775da09ba4a43e407b9ec08f10d3df10ffd211f82418ee4b4b892603aa6ba3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr109
+      missing: ["Best time is picked across every sport, not one sport at a time", "scratched entries are still counted in Runs and still read Ran until the results database is updated", "money from shows with no date stands under Year not listed"]
