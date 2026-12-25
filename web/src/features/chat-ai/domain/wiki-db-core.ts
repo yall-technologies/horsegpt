@@ -3,7 +3,7 @@
 // every answer, not only web answers. Pure helpers (no database, no model) so they are unit tested
 // (tests/unit/wiki-db-core.test.mjs). Saving: lib/wiki-db-facts.ts -> horsegpt.svc_fact_record_db.
 import type { Placing, Progeny, Sale, Payout, Standing } from "@/lib/data/results-read";
-import { divisionLabel } from "../../../../lib/division-words.ts";
+import { NO_DIVISION, divisionLabel, divisionOrder } from "../../../../lib/division-words.ts";
 import { trustFor } from "./fact-terms.ts";
 
 const BARE_3 = 3;
@@ -73,13 +73,10 @@ export function fromStandings(board: string, title: string, season: number, rows
   return mergeFacts(out);
 }
 
-const hasDivision = (p: Placing) => Boolean(p.division?.trim()) && divisionLabel(p.division) === p.division?.trim();
-const noDivision = (p: Placing) => !p.division?.trim() || divisionLabel(p.division) === divisionLabel("-");
-
 // "open" + "1D" + "" + 1 -> "open_1d_place_1". A division already in the class name isn't said twice, and a long class name is cut before the place, never after.
 function placeKey(p: Placing, n: number): string {
   const cls = fieldKey(p.class_name ?? "open");
-  const div = hasDivision(p) ? fieldKey(p.division ?? "") : "";
+  const div = p.division?.trim() && divisionLabel(p.division) !== NO_DIVISION ? fieldKey(p.division) : "";
   const tail = [div && !`_${cls}_`.includes(`_${div}_`) ? div : "", p.go_round ? fieldKey(p.go_round) : "", `place_${n}`].filter(Boolean).join("_");
   return `${cls.slice(0, Math.max(0, BARE_60 - tail.length - 1)).replace(/_+$/, "")}_${tail}`;
 }
@@ -91,7 +88,7 @@ export function fromPlacings(eventName: string | undefined, src: string, ref: st
   const path = `/results/event/${src}/${encodeURIComponent(ref)}`;
   const out: DbFact[] = [];
   for (const p of rows) {
-    if (!hasDivision(p) && !noDivision(p)) continue; // No time, Scratched, Disqualified: not a placing.
+    if (divisionOrder(p.division) === 2) continue; // No time, Scratched, Disqualified: not a placing.
     const n = p.place_n ?? Number(p.place);
     if (!Number.isInteger(n) || n < 1 || n > BARE_3) continue;
     const who = [p.horse, p.rider].filter(Boolean).join(" / ");
