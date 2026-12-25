@@ -92,8 +92,6 @@ select s.key, 'chat-ai', s.category, s.value_kind, jsonb_build_object('max_lengt
   from horsegpt.system_settings s where s.key = 'ai_emergency_words'
 on conflict (key) do nothing;
 
-create index if not exists known_facts_subject_trgm on horsegpt.known_facts using gin (subject_ref extensions.gin_trgm_ops) where (status <> 'retired');
-
 -- The question limits were read before a question was logged, so questions sent together were each counted as the first.
 CREATE OR REPLACE FUNCTION horsegpt.chat_add_message(p_conversation uuid, p_role text, p_content text, p_citations jsonb DEFAULT '[]'::jsonb, p_actions jsonb DEFAULT '[]'::jsonb, p_model text DEFAULT NULL::text)
  RETURNS uuid

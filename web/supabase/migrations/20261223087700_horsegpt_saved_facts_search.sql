@@ -1,5 +1,5 @@
 -- Saved facts are found by name and by words through an index. Before, every question read the whole table and was cut off,
--- so the AI answered as if nothing was saved. Undo: supabase/undo/UNDO_20261224219000_horsegpt_saved_facts_search.sql
+-- so the AI answered as if nothing was saved. Undo: supabase/undo/UNDO_20261223087700_horsegpt_saved_facts_search.sql
 
 create index known_facts_words_idx on horsegpt.known_facts using gin
   (to_tsvector('pg_catalog.english'::regconfig, subject_ref || ' ' || replace(field, '_', ' ') || ' ' || value)) where status <> 'retired';

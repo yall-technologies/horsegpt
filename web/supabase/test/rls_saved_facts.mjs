@@ -1,4 +1,4 @@
-// Saved facts lookup (20261224219000): the AI finds what we already saved, by name first, and stays inside its limit.
+// Saved facts lookup (20261223087700): the AI finds what we already saved, by name first, and stays inside its limit.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_saved_facts.mjs
 import pg from "pg";
 
