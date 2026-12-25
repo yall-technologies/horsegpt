@@ -41,10 +41,11 @@ export function HorseFilesUpload({ animalId, horseName }: { animalId: string; ho
         const type = TYPE_BY_EXT[f.name.split(".").pop()?.toLowerCase() ?? ""] ?? f.type;
         if (!/^(application\/pdf|image\/)/.test(type)) { setErr(`${f.name} isn't a PDF or photo.`); return; }
         if (f.size > 50_000_000) { setErr(`${f.name} is over 50 MB.`); return; }
+        const clean = await withoutLocation(f);
         const path = `${data.user.id}/horse-files/${batch}/${i}-${safe(f.name)}`;
-        const { error } = await sb.storage.from("records").upload(path, await withoutLocation(f), { contentType: type, upsert: false });
+        const { error } = await sb.storage.from("records").upload(path, clean, { contentType: type, upsert: false });
         if (error) { setErr(`${f.name} didn't upload. Check your signal and try again.`); return; }
-        out.push({ path, name: f.name, type, size: f.size, sha256: await sha256(f) });
+        out.push({ path, name: f.name, type, size: clean.size, sha256: await sha256(clean) });
       }
       setBusy("Saving…");
       const res = await addHorseFiles(animalId, kind, title, out);

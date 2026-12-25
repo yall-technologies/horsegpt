@@ -1,4 +1,5 @@
--- Undoes 20261224123000: a renewed child invite is no longer tied to the child.
+-- Undoes 20261224123000: a renewed child invite is no longer tied to the child, and an old one can be renewed again.
+-- The replaced_by column stays, empty of use, so nothing saved is lost.
 CREATE OR REPLACE FUNCTION horsegpt.invite_resend(p_id uuid)
  RETURNS TABLE(id uuid, code text, expires_at timestamp with time zone)
  LANGUAGE plpgsql
@@ -26,3 +27,23 @@ begin
   update horsegpt_lockbox.invite_contacts set note = v_note where invite_id = v_new.id;
   return query select v_new.id, v_new.code, v_new.expires_at;
 end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.guardian_release_child(p_child uuid, p_email text)
+ RETURNS TABLE(id uuid, code text, expires_at timestamp with time zone)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_link uuid := horsegpt_lockbox.my_link(); c horsegpt_lockbox.child_riders%rowtype; v_inv record;
+begin
+  select * into c from horsegpt_lockbox.child_riders ch where ch.id = p_child and ch.guardian_link = v_link and ch.moved_at is null;
+  if not found then raise exception 'Not your child rider' using errcode = '42501'; end if;
+  if c.thirteen_on > current_date then
+    raise exception 'HG_UNDER_13: a child can have their own account from age 13' using errcode = '22023';
+  end if;
+  select * into v_inv from horsegpt.create_invite(p_email, 'Own account for ' || horsegpt.initials(c.first_name, c.last_name), 'email');
+  update horsegpt_lockbox.child_riders set release_invite_id = v_inv.id where horsegpt_lockbox.child_riders.id = p_child;
+  return query select v_inv.id, v_inv.code, v_inv.expires_at;
+end $function$;
+
+drop function if exists horsegpt.my_replaced_invites();
