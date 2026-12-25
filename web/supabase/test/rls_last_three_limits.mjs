@@ -3,6 +3,7 @@
 import { createHash } from "node:crypto";
 import { as, asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { member } from "./harness/screen_gaps-helpers.mjs";
+import { showWithField } from "./harness/wave5_groups-helpers.mjs";
 
 const one = async (sql, p = []) => (await db.query(sql, p)).rows[0];
 const set = async (key, n) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = $2::jsonb where key = $1`, [key, String(n)]); };
@@ -48,5 +49,17 @@ await check("people on a chat project follow the setting; sharing again changes 
   await set("chat_project_people_max", 2);
   await as("authenticated", a);
   await db.query(share, [p, cNo, "viewer"]);
+});
+await check("fantasy picks follow the setting", async () => {
+  const [boss, fan] = [await member(), await member()];
+  const { ev } = await showWithField(boss);
+  const pick = (horse, rider) => [`select horsegpt.fantasy_pick($1, $2, $3)`, [ev, horse, rider]];
+  await set("fantasy_picks_max", 1);
+  await as("authenticated", fan);
+  await db.query(...pick("Sample Spin Doctor", "Sample Rider A"));
+  await mustFail(...pick("Sample Slide Away", "Sample Rider B"), /HG_PICKS_FULL: 1 picks/);
+  await set("fantasy_picks_max", 2);
+  await as("authenticated", fan);
+  await db.query(...pick("Sample Slide Away", "Sample Rider B"));
 });
 await finish();
