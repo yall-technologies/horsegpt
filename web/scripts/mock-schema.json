@@ -22136,6 +22136,18 @@
     ]
    }
   ],
+  "svc_web_horse_save": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "sync_audience": [
    {
     "args": [],

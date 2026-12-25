@@ -10,12 +10,13 @@ import { fileKindLabel } from "@core/records/horse-file-kinds";
 
 export type HorseRecord = {
   ref: string;                 // id used in the address
-  source: "registry" | "member";
+  source: "registry" | "member" | "web"; // web = read on a public page, no owner yet
   name: string;                // registered name
   callName: string | null;     // barn / call name
   breed: string | null; sex: string | null; color: string | null; foaled: string | null; regNo: string | null;
   sire: string | null; dam: string | null;
   markings?: string | null; foalYear?: number | null; photoPath?: string | null;
+  sourceUrl?: string | null; readOn?: string | null;
 };
 
 export type PedigreeResult = { byPath: Map<string, Ancestor>; problem: string | null };
@@ -30,11 +31,11 @@ const isMemberRef = (ref: string) => /^a-[0-9a-f-]{36}$/.test(ref);
 export async function getHorse(ref: string, nameHint?: string): Promise<{ horse: HorseRecord | null; problem: string | null }> {
   const sb = await supabaseServer();
   if (isMemberRef(ref)) {
-    const { data } = await sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,sire,dam,registry_ref,markings,photo_path").eq("id", ref.slice(2)).maybeSingle();
+    const { data } = await sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,sire,dam,registry_ref,markings,photo_path,owner_id,source_url,fetched_at").eq("id", ref.slice(2)).maybeSingle();
     if (!data) return { horse: null, problem: null };
-    return { horse: { ref, source: "member", name: data.name, callName: data.barn_name, breed: data.breed, sex: data.sex, color: data.color,
+    return { horse: { ref, source: data.owner_id ? "member" : "web", name: data.name, callName: data.barn_name, breed: data.breed, sex: data.sex, color: data.color,
       foaled: data.foal_year ? String(data.foal_year) : null, regNo: null, sire: data.sire, dam: data.dam,
-      markings: data.markings, foalYear: data.foal_year, photoPath: data.photo_path }, problem: null };
+      markings: data.markings, foalYear: data.foal_year, photoPath: data.photo_path, sourceUrl: data.source_url, readOn: data.fetched_at }, problem: null };
   }
   // Registry horse: the registry has no "get by id", so find it by name and match the id.
   let hit: HorseHit | undefined;
@@ -52,7 +53,7 @@ export async function getHorse(ref: string, nameHint?: string): Promise<{ horse:
 
 export async function getHorsePedigree(horse: HorseRecord): Promise<PedigreeResult> {
   const byPath = new Map<string, Ancestor>();
-  if (horse.source === "member") {
+  if (horse.source !== "registry") {
     const blank = { gen: "1", ancestor_breed: null, ancestor_color: null, ancestor_foaled: null, ancestor_sex: null };
     if (horse.sire) byPath.set("S", { ...blank, path: "S", ancestor_name: horse.sire });
     if (horse.dam) byPath.set("D", { ...blank, path: "D", ancestor_name: horse.dam });

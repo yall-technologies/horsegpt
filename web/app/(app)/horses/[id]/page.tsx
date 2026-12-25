@@ -4,7 +4,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { REGISTRY_SOURCE } from "@/lib/registry";
+import { HorseSource, horseSourceTag } from "@/components/horses/horse-source";
 import { getHorse, getHorseAccess, getHorseFiles, getHorseHealth, getHorsePedigree, getHorseResults, getOffspring, type HorseRecord } from "@/lib/data/horses";
 import { fmtDay, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
@@ -158,7 +158,7 @@ export default async function HorsePage({ params, searchParams }: {
       {tab === "journal" && <JournalTab animalId={access.animalId} canEdit={canEdit} name={horse.callName || horse.name} />}
       {tab === "people" && <PeopleTab horse={horse} msg={msg} nameParam={name} />}
 
-      {horse.source === "member" && !isMine && (
+      {horse.source !== "registry" && !isMine && (
         <div className="mt-8 max-w-md"><ReportForm kind="animal" id={ref.slice(2)} what={horse.name} /></div>
       )}
     </article>
@@ -166,7 +166,7 @@ export default async function HorsePage({ params, searchParams }: {
 }
 
 function programAnimalId(source: string, ref: string, mineRows: { id: string }[] | null) {
-  return source === "member" ? ref.slice(2) : (mineRows?.[0]?.id ?? null);
+  return source !== "registry" ? ref.slice(2) : (mineRows?.[0]?.id ?? null);
 }
 
 function Title({ horse }: { horse: HorseRecord }) {
@@ -175,7 +175,7 @@ function Title({ horse }: { horse: HorseRecord }) {
       <h1 className="text-[26px] leading-[1.08] tracking-[-.02em] md:text-[32px] long-text">{horse.name}</h1>
       {horse.callName && <p className="text-[17px]"><span className="text-muted">Called </span><span className="font-semibold">{horse.callName}</span></p>}
       <p className="flex items-center gap-1.5 text-[14.5px] text-muted">
-        <Icon name="file" size={17} />{horse.source === "registry" ? "Registry data" : "Added by a member"}
+        <Icon name="file" size={17} />{horseSourceTag(horse)}
       </p>
     </div>
   );
@@ -204,7 +204,7 @@ async function InfoTab({ horse, ped, programs }: { horse: HorseRecord; ped: Awai
         ) : (
           <>
             <PedigreeTree byPath={ped.byPath} />
-            <p className="text-[14px] text-muted">Source: {horse.source === "registry" ? `${REGISTRY_SOURCE}, record ${horse.ref}` : "the member who added this horse"}. Tap a name to look it up.</p>
+            <p className="text-[14px] text-muted">Source: <HorseSource horse={horse} />. Tap a name to look it up.</p>
           </>
         )}
       </section>

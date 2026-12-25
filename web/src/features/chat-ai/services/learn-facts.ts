@@ -3,6 +3,7 @@ import { supabaseService } from "@core/supabase/service";
 import { extractJson, type UsageCtx, type WebHit } from "@core/ai";
 import { parseJsonObject } from "@core/ai/parse-json";
 import { livePrompt } from "@core/ai/prompts";
+import { saveWebHorses } from "./save-web-horses";
 import { cleanFacts, trustFor, FACT_CLASSES, SUBJECT_KINDS, type RawFact } from "../domain/fact-terms";
 
 // HorseGPT's horse wiki (Kinnon 2026-12-16: "they need to be saved and add in so that we get smarter and smarter
@@ -42,6 +43,7 @@ export async function learnFacts(question: string, hits: WebHit[], sourceIds: Ma
       if (error) console.error("horse wiki save fact", error.message);
       else saved++;
     }
+    await saveWebHorses(facts);
     return { saved };
   } catch (e) {
     console.error("horse wiki", (e as Error).message.slice(0, BARE_300));

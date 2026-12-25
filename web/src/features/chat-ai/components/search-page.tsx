@@ -8,6 +8,7 @@ import { searchEntities, type EntityHit } from "@/lib/data/entities";
 import { entityHref } from "@/lib/entity-core";
 import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";
 import { searchEvents, type EventHit } from "@/lib/data/events";
+import { siteName } from "@core/records/site-name";
 import { NAV } from "@features/app-shell";
 import { EmptyState, Icon, PageHeader } from "@core/ui";
 
@@ -63,7 +64,10 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?:
   const screens: Hit[] = ok
     ? NAV.filter((n) => n.label.toLowerCase().includes(lower)).slice(0, BARE_8).map((n) => ({ href: n.href, name: n.label, sub: "Screen" }))
     : [];
-  const myHorses: Hit[] = mine.map((h) => ({ href: horsePath(h), name: h.name, sub: join(h.barn_name && `"${h.barn_name}"`, h.breed, h.sex, h.foal_year) }));
+  const horseHit = (h: AppHorse): Hit => ({ href: horsePath(h), name: h.name,
+    sub: join(!h.owner_id && h.source_url && `Public record from ${siteName(h.source_url)}`, h.barn_name && `"${h.barn_name}"`, h.breed, h.sex, h.foal_year) });
+  const myHorses = mine.filter((h) => h.owner_id).map(horseHit);
+  const webHorses = mine.filter((h) => !h.owner_id).map(horseHit);
   const recordHits: Hit[] = (records.rows ?? []).map((e) => ({
     href: entityHref(e.kind, e.slug), name: e.name,
     sub: join(kindName(e.kind), e.detail, e.results ? `${e.results} results` : null, money(e.money)),
@@ -75,7 +79,7 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?:
     ...pages.map((p) => ({ href: `/profiles/${p.slug}`, name: p.name, sub: "Page" })),
   ];
   const eventHits: Hit[] = (events.rows ?? []).map((e) => ({ href: `/events/${e.slug}`, name: e.name, sub: join(e.starts_on, [e.city, e.state].filter(Boolean).join(", ")) }));
-  const total = screens.length + myHorses.length + recordHits.length + peopleHits.length + eventHits.length;
+  const total = screens.length + myHorses.length + webHorses.length + recordHits.length + peopleHits.length + eventHits.length;
 
   return (
     <div className="mx-auto grid max-w-[720px] gap-4">
@@ -91,6 +95,7 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?:
       <Group title="Screens" hits={screens} />
       <Group title="My horses" hits={myHorses} more={myHorses.length ? { href: "/horses", label: "All my horses" } : undefined} />
       <Group title="Horses and people in HorseGPT records" hits={recordHits} more={recordHits.length ? { href: `/horse?q=${encodeURIComponent(q)}`, label: "More horses and people" } : undefined} />
+      <Group title="Horses read on the web" hits={webHorses} />
       <Group title="Members and pages" hits={peopleHits} more={peopleHits.length ? { href: `/people?q=${encodeURIComponent(q)}`, label: "More people" } : undefined} />
       <Group title="Events" hits={eventHits} more={eventHits.length ? { href: `/events?q=${encodeURIComponent(q)}`, label: "More events" } : undefined} />
     </div>

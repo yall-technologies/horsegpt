@@ -28,6 +28,7 @@ export const SETTINGS = {
   chat_deep_over_chars: { table: S, kind: "integer", owner: "chat-ai", min: 50, max: 4000 },
   chat_question_max_chars: { table: S, kind: "integer", owner: "chat-ai", min: 200, max: 20_000 },
   saved_facts_reach: { table: S, kind: "integer", owner: "chat-ai", min: 100, max: 20_000 },
+  web_horse_min_facts: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 4 },
   web_search_max_queries: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 10 },
   web_search_max_results: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 50 },
   // Waits stay under the hosting time limit, so the upper bound is 25 s, not 60.

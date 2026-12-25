@@ -6,6 +6,7 @@ import { horseFacts } from "@features/uploads-documents/server";
 import { horsePath } from "@features/uploads-documents/server";
 import { horsesOfPage } from "@features/uploads-documents/server";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
+import { siteName } from "@core/records/site-name";
 import type { ToolCtx } from "../domain/tool-ctx";
 
 const BARE_3 = 3;
@@ -15,7 +16,7 @@ const BARE_600 = 600;
 export function toolsAppRecords({ sb, cite }: ToolCtx): ToolSet {
   return {
   search_app_horses: tool({
-    description: "Find horses in HorseGPT's own records (horses on member, farm and business pages), by registered name or barn name. Use FIRST for any question about a horse: breed, color, sex, foal year, sire, dam, which farm has it. These records are the source; cite them as the HorseGPT horse page.",
+    description: "Find horses in HorseGPT's own records (horses on member, farm and business pages), by registered name or barn name. Use FIRST for any question about a horse: breed, color, sex, foal year, sire, dam, which farm has it. These records are the source; cite them as the HorseGPT horse page. When read_from is there, the facts were read on that web page and no owner has checked them: say so and cite read_from too.",
     inputSchema: z.object({ name: z.string().min(2).max(BARE_80) }),
     execute: async ({ name }) => {
       const rows = await findAppHorses(sb, name);
@@ -28,7 +29,7 @@ export function toolsAppRecords({ sb, cite }: ToolCtx): ToolSet {
       }
       return rows.map((r) => {
         const farm = r.farm_id ? farms.get(r.farm_id) : undefined;
-        return { ...horseFacts(r, farm?.name), source: cite(`${r.name}, HorseGPT horse page`, horsePath(r)), farm_source: farm ? cite(`${farm.name} (HorseGPT page)`, `/profiles/${farm.slug}`) : undefined };
+        return { ...horseFacts(r, farm?.name), source: cite(`${r.name}, HorseGPT horse page`, horsePath(r)), read_from: !r.owner_id && r.source_url ? cite(`${r.name}, public record on ${siteName(r.source_url)}`, r.source_url) : undefined, farm_source: farm ? cite(`${farm.name} (HorseGPT page)`, `/profiles/${farm.slug}`) : undefined };
       });
     },
   }),

@@ -1,0 +1,10 @@
+# A horse the AI finds on the web and we don't hold becomes an unclaimed horse record with its source page.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261224_web_horses
+branch: claude/add-web-horses
+after_live_entry: "20261223088100"
+apply_in_order:
+  - file: migrations/20261224219500_horsegpt_web_horses.sql
+    does: Adds one function and one Admin setting, and lets a horse read on the web stand without an owner until it is claimed. Changes no saved row.
+    undo: undo/UNDO_20261224219500_horsegpt_web_horses.sql
+undo_in_order: [20261224219500]
