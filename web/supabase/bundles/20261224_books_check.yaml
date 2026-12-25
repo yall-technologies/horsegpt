@@ -1,10 +1,11 @@
-# The money books are checked every night. Runs after batch 2 (money), which it reads the same way.
+# The money books are checked every night. Runs after batch 2 (money), which it reads the same way,
+# and after batch 5, whose scheduler file it adds a line to. Does nothing until CRON_SECRET is set in Vercel.
 # Not run live. Waits for Kinnon's go by name.
 bundle: 20261224_books_check
 branch: claude/fix-books-balance
 after_live_entry: "20261224136000"
 apply_in_order:
   - file: migrations/20261224220000_horsegpt_books_check.sql
-    does: Adds one table, two functions and one nightly job. Changes no saved row.
+    does: Adds one table, two functions. The site's scheduler runs it. Changes no saved row.
     undo: undo/UNDO_20261224220000_horsegpt_books_check.sql
 undo_in_order: [20261224220000]

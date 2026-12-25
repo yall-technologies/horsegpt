@@ -60,7 +60,7 @@ returns table (problem text, ref uuid, off_by bigint) language sql stable securi
    where s.status <> 'reversed' group by o.id, o.amount_cents having sum(s.amount_cents) > o.amount_cents
 $$;
 
--- Run by the nightly job below. One line a day; a second run the same day replaces it and tells nobody twice.
+-- Run every night by the site's scheduler (GET /api/cron/books). One line a day; a second run the same day replaces it and tells nobody twice.
 create function horsegpt.run_books_check()
 returns integer language plpgsql security definer set search_path = '' as $$
 declare
@@ -85,9 +85,3 @@ begin
 end $$;
 revoke all on function horsegpt.books_problems(), horsegpt.run_books_check() from public, anon, authenticated;
 grant execute on function horsegpt.books_problems(), horsegpt.run_books_check() to service_role;
-
-do $$ begin
-  if exists (select 1 from pg_extension where extname = 'pg_cron') then
-    perform cron.schedule('horsegpt-books-check', '35 9 * * *', 'select horsegpt.run_books_check()');
-  end if;
-end $$;

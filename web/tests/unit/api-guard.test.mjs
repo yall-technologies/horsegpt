@@ -25,6 +25,7 @@ const PUBLIC = new Set([
   "app/.well-known/apple-app-site-association/route.ts",
   "app/.well-known/assetlinks.json/route.ts",
   "app/api/cron/reminders/route.ts",
+  "app/api/cron/books/route.ts", // checks the scheduler's secret
   "app/api/push/send/route.ts", // checks the scheduler's secret
   "app/api/calendar-feed/[token]/route.ts",
   "app/api/care-share/[token]/route.ts",

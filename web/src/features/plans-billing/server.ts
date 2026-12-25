@@ -15,6 +15,7 @@ export { recordTicketOrder } from "./services/record-ticket-order";
 export { checkoutRoute } from "./services/checkout-route";
 export { portalRoute } from "./services/portal-route";
 export { invoiceCheckoutRoute } from "./services/invoice-checkout-route";
+export { booksCheckGet } from "./services/books-check-route";
 export { stripeWebhookRoute } from "./services/stripe-webhook-route";
 export { stripeConnectWebhookRoute } from "./services/stripe-connect-webhook-route";
 export { payIntentRoute } from "./services/pay-intent-route";
