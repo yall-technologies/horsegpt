@@ -1,0 +1,19 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/fix-gift-check
+roadmap_item: S-0-02-06
+steps:
+  MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Session start: git log, the open pull requests, the live roadmap and the live list were read"}]}
+  MA-2: {"status": "done", "evidence": [{"kind": "catalog_row", "ref": "S-0-02-06, the server confirms a gift with Stripe"}]}
+  MA-3: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "Compared with Stripe's advice to confirm a payment on the server, and to tie a repeat key to one account"}]}
+  MA-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "662344e88f119bf0d19823948ca5d1a947c586b8"}]}
+  MA-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No app code moves; the mini-app boundary check in https://github.com/yall-technologies/horsegpt/actions/runs/51766598602/job/160034022730"}]}
+  MA-6: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No limit, prompt or switch is added"}]}
+  MA-7: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/deadends/check.py: the count is at its ceiling in .blueprint/dead-ends.yaml, which only goes down"}]}
+  MA-8: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "the thank-you screen after a gift, unpaid and paid, at phone and laptop size on a copy with a stand-in for Stripe; GitHub skips that step. The other community screens were opened by the phone and laptop jobs on this commit: https://github.com/yall-technologies/horsegpt/actions/runs/51766598602/job/160035209221 and https://github.com/yall-technologies/horsegpt/actions/runs/51766598602/job/160035209235"}]}
+  MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/preflight.py: 9 passed, 0 failed"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51766598602/job/160034023161"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51766598602/job/160035209221"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51766598602/job/160035209235"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51766598602/job/160034022730"}]}
+  MA-10: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261223088100_horsegpt_server_confirms.sql"}]}
+  MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
+  MA-12: {"status": "awaiting", "why": "the inspector has not given a verdict"}
