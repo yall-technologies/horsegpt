@@ -32,7 +32,7 @@ function Group({ title, hits, more }: { title: string; hits: Hit[]; more?: { hre
             <Link href={h.href} className="flex min-h-14 items-center gap-3 px-4 py-2.5 text-ink no-underline hover:bg-soft">
               <span className="grid min-w-0 flex-1">
                 <span className="truncate font-semibold">{h.name}</span>
-                {h.sub && <span className="truncate text-[14.5px] text-muted">{h.sub}</span>}
+                {h.sub && <span className="break-words text-[14.5px] text-muted">{h.sub}</span>}
               </span>
               <Icon name="chevronRight" size={18} className="text-muted" />
             </Link>
