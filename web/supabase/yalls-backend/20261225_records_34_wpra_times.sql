@@ -4,7 +4,7 @@
 --   the time and the pay of riders with two last names ("Rider Old - New - 16.932 - $294.00"): the reader took the second name for the time and lost the
 --   pay. 178 lines of four riders, and 21 of them were hidden as doubles because nothing told them apart;
 --   rounds that were hidden as doubles because the go-round was dropped: a rider who won rounds 2, 3 and 9 with the same clock and the same pay had one
---   of them on the page. 845 lines, $703,581.25, come back. The 52 that share their round with a line on the page stay hidden;
+--   of them on the page. 840 lines, $701,968.98, come back. The 57 that share their round with a line on the page stay hidden;
 --   the second copy of the same runs. Since 2023 WPRA was loaded twice, and only most of the paid lines were ever joined: about 83,000 runs counted
 --   twice, and each rodeo had two pages, neither of them whole. The older page now opens the whole one. The few lines only the second copy has stay on it.
 -- A clock of 100 seconds or more is several runs added up or a code; it is read only when horsegpt_read.ent_time_rule says what it means.

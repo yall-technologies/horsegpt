@@ -4,7 +4,7 @@ files:
   - file: 20261225_records_34_wpra_times.sql
     does: >-
       reads the clock WPRA prints, which we held only as text, into the time of 441,570 lines, and the go-round of 423,518 lines from the saved copy of WPRA's own pages.
-      Gives 178 lines of riders with two last names their time and pay back. Shows 845 wins and runs again that were hidden as doubles
+      Gives 178 lines of riders with two last names their time and pay back. Shows 840 wins and runs again that were hidden as doubles
       because their round was not known. Hides about 82,980 runs that were loaded twice since 2023, and opens one page
       per rodeo whichever of its two addresses is asked for. Deletes no result; the old values are in records.second_fixes, wpra_lines and wpra_copies
 expect:  # counted on the live rows, read only, Dec 25
@@ -12,18 +12,18 @@ expect:  # counted on the live rows, read only, Dec 25
   wpra_com_times_filled: 380289  # 380,080 under 100 seconds and 209 no-time codes; up to 178 more for the two-last-name lines
   archive_times_filled: 61281  # 61,275 and 6 codes
   second_fixes_wpra_two_names: 178  # 21 hidden before; most of them come back
-  second_fixes_wpra_rounds: 845  # $703,581.25 of pay that stood nowhere, 487 riders; 52 more stay hidden, they share round, clock and rider with a shown line
+  second_fixes_wpra_rounds: 840  # $701,968.98 of pay that stood nowhere, 484 riders; 57 more stay hidden, they share round, clock and rider with a shown line
   wpra_copies: 82982  # 82,880, and 102 of the 108 second-load lines that had no partner because it was hidden
   payout_sum_rises_by: 58754.91  # over all lines, the pay of the 178 lines; every other pay stays. Fewer lines are hidden, so what the pages add up moves too
 moves:
   runs: fall where a run was in both loads; rise for the 178 lines and for rounds that come back with a clock of their own
   best_times: WPRA runs count for a best time for the first time
-  money: riders' totals lose what was in twice, at most 455,980.07 over all riders, and gain the rounds that come back (703,581.25) and the pay of the 178 lines (58,754.91)
+  money: riders' totals lose what was in twice, at most 455,980.07 over all riders, and gain the rounds that come back (701,968.98) and the pay of the 178 lines (58,754.91)
   boards: nothing of WPRA's money boards changes; they read WPRA's standings
 stop_if:
   - the number of results changed
   - payout sum over all lines moved by anything but 0 to 58,754.91
-  - wpra_lines with a go_round is not 423518, or wpra_copies is not between 82950 and 83000, or the lines with source wpra_rounds are not 845
+  - wpra_lines with a go_round is not 423518, or wpra_copies is not between 82950 and 83000, or the lines with source wpra_rounds are not 840
   - any line of another source than wpra.com, wpra.com_archive or WPRA changed
 undo: [UNDO_20261225_records_34_wpra_times.sql]  # before the undo of records_32
 before:

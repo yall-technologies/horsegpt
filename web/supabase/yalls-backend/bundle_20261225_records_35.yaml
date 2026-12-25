@@ -32,3 +32,5 @@ known_limits:
   - TO, N/A, N/Q, NOAVG, "awaiting result" and "check-in not recorded" (about 1,900 lines) still say "Ran"; nobody has said what they mean
   - a no time with a place beside it keeps the place outside Brazil, SGP and BFA (NextGen 134, IBRA 198, eBarrelRacing 101, SADDL 32)
   - 79 eBarrelRacing scratches with a number for a place stay runs
+  - 35 SaddleBook lines read "23.278 999.999 No Time", a clean first run and no time in the second. They keep their place and clock, and 12 their pay
+  - a few lines each with words nobody has explained (sc, do, ro, vo, vr, mo, src, out, ntbt, ntnt, scrtach, turn out) still say "Ran"
