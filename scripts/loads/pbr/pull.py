@@ -32,14 +32,14 @@ def listed(seasons):
 
 def main(out_path, *only):
     done, today = pulls.held(out_path, lambda rec: rec["ems_id"]), datetime.datetime.now(datetime.UTC).date()
-    held = db.held("raw.pbr_events", "ems_id")
+    held = db.held("raw.pbr_events", "ems_id", "row_count")
     events = list(listed(only or newest(client.seasons())))
     if not events:  # a run with nothing new is normal, seasons without an event are not
         raise SystemExit("the results page names no events: the page has changed")
     with open(out_path, "a", encoding="utf-8") as out:
         for event in events:
             over_on = client.over_on(event["label"], event["season"], today)
-            if event["ems_id"] in done or not settled.wanted(over_on, held.get(event["ems_id"]), today):
+            if event["ems_id"] in done or not settled.wanted(over_on, today, *held.get(event["ems_id"], db.NOT_HELD)):
                 continue
             try:
                 rec = client.results(event["ems_id"]) | event

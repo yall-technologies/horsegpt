@@ -14,19 +14,23 @@ import pulls
 import settled
 
 
+HELD = """select concat_ws(' ', e.event_id, (e.pulled_at at time zone 'utc')::date, e.class_count > 0
+  and e.class_count = (select count(distinct r.class_id) from raw.sgp_runs_pull r where r.event_id = e.event_id))
+from raw.sgp_events_pull e;"""
+
+
 def finished():
-    """Shows whose finished results we already hold: {event_id: the day they were read}."""
-    held = db.run("select event_id || ' ' || (pulled_at at time zone 'utc')::date from raw.sgp_events_pull;")
-    return {event_id: datetime.date.fromisoformat(day) for event_id, day in (line.split() for line in held)}
+    """Shows we already hold: {event_id: (the day they were read, whether every class they list has rows)}."""
+    held = (line.split() for line in db.run(HELD))
+    return {event_id: (datetime.date.fromisoformat(day), whole == "t") for event_id, day, whole in held}
 
 
-def wanted(event, done, held):
-    """True for a show that is over and that we don't hold as it stood once it was over."""
-    over_on = settled.over_on(event["list_date"])
-    if event["event_id"] in done or not settled.is_over(event["list_date"]):
+def wanted(event, done, held, today=None):
+    """True for a show that is over and that we don't hold with all its results."""
+    if event["event_id"] in done:
         return False
-    read_on = held.get(event["event_id"])
-    return read_on is None or (over_on is not None and read_on < over_on)
+    today = today or datetime.datetime.now(datetime.UTC).date()
+    return settled.wanted(settled.over_on(event["list_date"]), today, *held.get(event["event_id"], db.NOT_HELD))
 
 
 def main(out_path, years):

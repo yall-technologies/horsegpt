@@ -38,6 +38,12 @@ class SettledTest(unittest.TestCase):
         self.assertTrue(settled.is_over(text, date(2026, 12, 22)))
         self.assertTrue(settled.is_over("no day here", date(2026, 12, 21)))
 
+    def test_results_that_go_up_late_are_looked_for_for_a_month(self):
+        over = date(2026, 11, 1)
+        for day, whole, again in ((20, False, True), (20, True, False)):
+            self.assertEqual(settled.wanted(over, date(2026, 11, day), over, whole), again)
+        self.assertFalse(settled.wanted(over, date(2026, 12, 2), over, False))
+
     def test_sgp_replaces_only_rows_read_too_early(self):
         event = {"event_id": "1", "year": 2026, "list_date": "12/20/2026", "event_name": "Show", "dates_text": "",
                  "venue": "", "city_state": ""}

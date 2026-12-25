@@ -15,7 +15,7 @@ import settled
 
 
 def main(out_path, since):
-    done = pulls.held(out_path, lambda rec: rec["post_id"]) | set(db.held("raw.ebr_posts_pull", "post_id"))
+    done = pulls.held(out_path, lambda rec: rec["post_id"]) | set(db.held("raw.ebr_posts_pull", "post_id", "row_count"))
     now, seen = datetime.datetime.now(datetime.UTC), 0
     with open(out_path, "a", encoding="utf-8") as out:
         for post in client.posts(since):

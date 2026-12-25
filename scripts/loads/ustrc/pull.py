@@ -15,14 +15,15 @@ import settled
 
 
 def main(out_path):
-    done = pulls.held(out_path, lambda rec: rec["event_id"]) | set(db.held("raw.ustrc_events_pull", "event_id"))
+    done = pulls.held(out_path, lambda rec: rec["event_id"])
+    done |= set(db.held("raw.ustrc_events_pull", "event_id", "roping_count"))
     today, events = datetime.datetime.now(datetime.UTC).date(), client.events()
     if not events:
         raise SystemExit("the results page lists no events: it has changed")
     with open(out_path, "a", encoding="utf-8") as out:
         for event in events:
             over_on = event["end_date"] and event["end_date"] + settled.WAIT
-            if event["event_id"] in done or not settled.wanted(over_on, None, today):
+            if event["event_id"] in done or not settled.wanted(over_on, today):
                 continue
             try:
                 event["ropings"] = client.ropings(event["event_id"])

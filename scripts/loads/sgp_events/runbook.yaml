@@ -7,7 +7,8 @@ steps:
   - Read the year's results list (?page=mainres&type=YYYY) for every event id, name, dates and venue.
   - For each event, read its class list (?page=mainres&evt=E).
   - For each class, read the results table (?page=mainres&evt=E&categ=C) - rider, horse, registration number, owner, time, earnings.
-  - Shows already held as they stood once they were over are not read again.
+  - Shows already held as they stood once they were over are not read again. One without results, or with an empty
+    class, is read again for 30 days after it was over, because some go up late.
   - One request at a time with a 1.5 second pause. The pull writes one line per event and picks up where it stopped.
   - load.py adds new rows to raw.sgp_events_pull and raw.sgp_runs_pull.
 pull:

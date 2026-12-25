@@ -12,6 +12,18 @@ def save(path, content):
     os.replace(part, path)
 
 
+def read(path, url, get, parse):
+    """parse(path), downloading the file with get(url) first when we don't have it. One that can't be read is not
+    kept: a busy site can answer with a page instead of the file, and the next run must fetch it again."""
+    if not os.path.exists(path):
+        save(path, get(url).content)
+    try:
+        return parse(path)
+    except Exception:
+        os.remove(path)
+        raise
+
+
 def trim(path):
     """Drop what follows the last finished line: a pull killed while writing leaves half a line."""
     if not os.path.exists(path):

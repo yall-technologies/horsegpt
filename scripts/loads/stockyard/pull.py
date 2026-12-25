@@ -15,7 +15,7 @@ import settled
 
 
 def main(out_path):
-    done = pulls.held(out_path, lambda rec: rec["slug"]) | set(db.held("raw.stockyard_shows_pull", "slug"))
+    done = pulls.held(out_path, lambda rec: rec["slug"]) | set(db.held("raw.stockyard_shows_pull", "slug", "row_count"))
     today, slugs = datetime.datetime.now(datetime.UTC).date(), client.past_shows()
     if not slugs:
         raise SystemExit("the site lists no finished shows: it has changed")
@@ -31,7 +31,7 @@ def main(out_path):
                 print(f"skip show {slug}: {err}", file=sys.stderr, flush=True)
                 continue
             over_on = show["end_date"] and show["end_date"] + settled.WAIT
-            if not show["rows"] or not settled.wanted(over_on, None, today):
+            if not show["rows"] or not settled.wanted(over_on, today):
                 continue
             show |= {"slug": slug, "source_url": f"{client.BASE}/{slug}?tab=results",
                      "pulled_at": datetime.datetime.now(datetime.UTC).isoformat()}

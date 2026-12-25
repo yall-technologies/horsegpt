@@ -1,8 +1,8 @@
 """Read-only client for Better Barrel Races' results (betterbarrelraces.com, Drupal, server-rendered).
 
 A list page names every approved show between two days, a show's page links its finished classes, and a class page has
-one row per placing: rider, hometown, BBR number, time, points and money. It names no horse. robots.txt allows all
-three. One request at a time with a 2 second pause.
+one row per placing: rider, hometown, BBR number, time, points and money. Only some classes name the horse. robots.txt
+allows all three. One request at a time with a 2 second pause.
 """
 
 import html
@@ -21,9 +21,10 @@ PAUSE_SECONDS = 2
 # The site's own column titles. A title not listed here stops that class.
 COLUMNS = {
     "Contestant": "rider_name", "Hometown": "rider_hometown", "BBR No.": "rider_member_id", "Time": "time_raw",
-    "Points": "points", "Amt Won": "pay",
+    "Points": "points", "Amt Won": "pay", "Horse Name": "horse_name", "Contestant Points": "points",
+    "Horse Points": "horse_points",
 }
-FIELDS = ["division", *COLUMNS.values()]
+FIELDS = ["division", *dict.fromkeys(COLUMNS.values())]
 SHOW = re.compile(r'<tr><td>([^<]*)</td><td><a href="[^"]*/shows/details/(\d+)">([^<]*)</a>(?:<img[^>]*>)*</td>'
                   r"<td>([^<]*)</td>")
 LINK = re.compile(r"/shows/details/(\d+)")

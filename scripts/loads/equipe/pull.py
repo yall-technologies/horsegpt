@@ -15,14 +15,15 @@ import settled
 
 
 def main(out_path):
-    done, held = pulls.held(out_path, lambda rec: rec["id"]), db.held("raw.equipe_meetings", "meeting_id")
+    done = pulls.held(out_path, lambda rec: rec["id"])
+    held = db.held("raw.equipe_meetings", "meeting_id", "start_count")
     today, listed = datetime.datetime.now(datetime.UTC).date(), client.meetings()
     if not listed:
         raise SystemExit("the site lists no meetings: it has changed")
     with open(out_path, "a", encoding="utf-8") as out:
         for meeting in sorted(listed, key=lambda m: m["end_on"]):  # oldest first: the list drops them after six weeks
             over_on = datetime.date.fromisoformat(meeting["end_on"]) + settled.WAIT
-            if meeting["id"] in done or not settled.wanted(over_on, held.get(meeting["id"]), today):
+            if meeting["id"] in done or not settled.wanted(over_on, today, *held.get(meeting["id"], db.NOT_HELD)):
                 continue
             try:
                 rec = client.meeting(meeting["id"])

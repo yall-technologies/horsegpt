@@ -54,14 +54,16 @@ def pick(fields, item):
     return {ours: item.get(theirs) for ours, theirs in fields.items()}
 
 
-def insert(table, key, rows, over_on):
-    """The SQL adding `rows` (dicts with the same names); a row held from before `over_on` takes the new values."""
+def insert(table, key, rows, over_on, size=None):
+    """The SQL adding `rows` (dicts with the same names); a row held from before `over_on`, or with less in its `size`
+    column, takes the new values."""
+    fewer = f" or {table}.{size} < excluded.{size}" if size else ""
     for i in range(0, len(rows), BATCH):
         cols = list(rows[0])
         values = ",\n".join("(" + ", ".join(sqllit.lit(row[c]) for c in cols) + ")" for row in rows[i:i + BATCH])
         fresh = ", ".join(f"{c} = excluded.{c}" for c in cols if c not in key)
         yield (f"insert into {table} ({', '.join(cols)}) values\n{values}\non conflict ({', '.join(key)}) do update "
-               f"set {fresh} where {table}.pulled_at < {sqllit.lit(over_on.isoformat())};")
+               f"set {fresh} where {table}.pulled_at < {sqllit.lit(over_on.isoformat())}{fewer};")
 
 
 def starts_and_teams(rec):
@@ -92,7 +94,7 @@ def statements(rec):
     meeting = pick(MEETING, rec["meeting"]) | {
         "class_count": len(rec["schedule"].get("meeting_classes") or []), "start_count": len(starts),
         "horse_count": len(horses), "source_url": rec["source_url"], "pulled_at": at}
-    yield from insert("raw.equipe_meetings", ["meeting_id"], [meeting], over_on)
+    yield from insert("raw.equipe_meetings", ["meeting_id"], [meeting], over_on, "start_count")
     yield from insert("raw.equipe_starts", ["start_id"], starts, over_on)
     yield from insert("raw.equipe_team_members", ["team_start_id", "start_id"], members, over_on)
     yield from insert("raw.equipe_horses", ["meeting_id", "horse_id"], list(horses.values()), over_on)

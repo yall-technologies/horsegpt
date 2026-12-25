@@ -15,7 +15,7 @@ import settled
 
 
 def main(out_path, since):
-    done = pulls.held(out_path, lambda rec: rec["id"]) | set(db.held("raw.cpra_results_posts", "post_id"))
+    done = pulls.held(out_path, lambda rec: rec["id"]) | set(db.held("raw.cpra_results_posts", "post_id", "row_count"))
     now = datetime.datetime.now(datetime.UTC)
     categories = client.results_categories()
     if not categories:

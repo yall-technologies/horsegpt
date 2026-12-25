@@ -9,6 +9,7 @@ import re
 SETTLE_DAYS = 2
 WAIT = datetime.timedelta(days=SETTLE_DAYS)
 DATES = re.compile(r"^([A-Z][a-z]{2}) (\d{1,2})(?:, (\d{4}))?(?:\s*-\s*(?:([A-Z][a-z]{2}) )?(\d{1,2}))?, (\d{4})$")
+LATE_DAYS = 30  # how long a show that is over but still lacks results is looked at again
 DAY = re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4})\b")
 
 
@@ -40,14 +41,6 @@ def still_edited(modified_gmt, now):
     return now - changed < WAIT
 
 
-def wanted(over_on, read_on, today):
-    """True for a show that is over (`over_on` None: no day known) and not held as it stood once it was over;
-    `read_on` is the day we read it, None when we don't hold it."""
-    if over_on is None:
-        return read_on is None
-    return over_on <= today and (read_on is None or read_on < over_on)
-
-
 def month(name):
     """'Nov' as 11."""
     return datetime.datetime.strptime(name, "%b").replace(tzinfo=datetime.UTC).month
@@ -70,3 +63,16 @@ def dates(words):
 
 def _day(name, day, year):
     return datetime.date(int(year), month(name), int(day))
+
+
+def wanted(over_on, today, read_on=None, whole=True):
+    """True for a show to read now: it is over (`over_on` None: no day known) and we don't hold it as it stood then.
+    `read_on` is the day we read it, None when we don't hold it. One that lacked results (`whole` False) is read again
+    until LATE_DAYS after it was over, because some go up late."""
+    if over_on is None:
+        return read_on is None
+    if over_on > today:
+        return False
+    if read_on is None or read_on < over_on:
+        return True
+    return not whole and today <= over_on + datetime.timedelta(days=LATE_DAYS)

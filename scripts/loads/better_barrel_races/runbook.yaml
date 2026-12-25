@@ -8,7 +8,7 @@ steps:
   - Open each show that has been over for 2 days (/shows/details/N). A class gets a link once its results are in.
   - Read each linked class we don't hold (/shows/results/N) - rider, hometown, BBR number, time, points, money.
   - Read each table by its column titles. A title client.COLUMNS doesn't list skips that show and says so.
-  - One request at a time with a 2 second pause; robots.txt allows it. The pages name no horse.
+  - One request at a time with a 2 second pause; robots.txt allows it. Only some classes name the horse.
   - load.py adds the classes to raw.bbr_classes_pull and their placings to raw.bbr_runs_pull.
 pull:
   script: pull.py

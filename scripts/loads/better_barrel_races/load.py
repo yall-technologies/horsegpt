@@ -20,12 +20,13 @@ CREATE = """create table if not exists raw.bbr_classes_pull (
   row_uuid uuid not null default gen_random_uuid());
 create table if not exists raw.bbr_runs_pull (
   class_id bigint not null, row_no int not null, division text, rider_name text, rider_hometown text,
-  rider_member_id text, time_raw text, points numeric, pay numeric, source_url text not null,
+  rider_member_id text, time_raw text, points numeric, pay numeric, horse_name text, horse_points numeric,
+  source_url text not null,
   pulled_at timestamptz not null, row_uuid uuid not null default gen_random_uuid(), primary key (class_id, row_no));"""
 CLASS_COLS = ["class_id", "class_name", "show_id", "show_name", "place", "dates", "start_date", "end_date",
               "row_count", "source_url", "pulled_at"]
 RUN_COLS = ["class_id", "row_no", *client.FIELDS, "source_url", "pulled_at"]
-AMOUNTS = ("points", "pay")
+AMOUNTS = ("points", "pay", "horse_points")
 
 
 def main(path):
@@ -37,7 +38,7 @@ def main(path):
                      show["start_date"], show["end_date"], len(cls["rows"]), url, at]
             print(f"insert into raw.bbr_classes_pull ({', '.join(CLASS_COLS)}) values\n"
                   f"({', '.join(sqllit.lit(v) for v in about)})\non conflict do nothing;")
-            rows = [[cls["class_id"], n, *(money.number(r[f]) if f in AMOUNTS else r[f] for f in client.FIELDS),
+            rows = [[cls["class_id"], n, *(money.number(r.get(f)) if f in AMOUNTS else r.get(f) for f in client.FIELDS),
                      url, at] for n, r in enumerate(cls["rows"], start=1)]
             print(*whole.insert_sql("raw.bbr_runs_pull", RUN_COLS, rows, ["class_id"]), sep="\n")
 

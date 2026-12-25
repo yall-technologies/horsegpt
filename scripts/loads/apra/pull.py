@@ -23,9 +23,7 @@ def main(out_path, folder=None):
                 continue
             path = os.path.join(folder, f"{media['id']}.pdf")
             try:
-                if not os.path.exists(path):
-                    pulls.save(path, client.get(media["source_url"]).content)
-                text = client.pdf_text(path)
+                text = pulls.read(path, media["source_url"], client.get, client.pdf_text)
             except Exception as err:  # one bad file must not stop the pull
                 print(f"skip pdf {media['id']}: {err}", file=sys.stderr, flush=True)
                 if "BLOCKED" in str(err):

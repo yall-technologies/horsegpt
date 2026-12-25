@@ -35,7 +35,8 @@ def attempt(read, number):
 
 
 def main(out_path, since):
-    done = pulls.held(out_path, lambda rec: rec["class_id"]) | set(db.held("raw.bbr_classes_pull", "class_id"))
+    done = pulls.held(out_path, lambda rec: rec["class_id"])
+    done |= set(db.held("raw.bbr_classes_pull", "class_id", "row_count"))
     today = datetime.datetime.now(datetime.UTC).date()
     shows = client.list_shows(since, today)
     if not shows:  # a run with nothing new is normal, months without a single show are not
@@ -45,7 +46,7 @@ def main(out_path, since):
             if not is_over(show, today):
                 continue
             for class_id, class_name in attempt(client.list_classes, show["show_id"]) or []:
-                if class_id in done or (rows := attempt(client.class_rows, class_id)) is None:
+                if class_id in done or not (rows := attempt(client.class_rows, class_id)):
                     continue
                 pulled_at = datetime.datetime.now(datetime.UTC).isoformat()
                 out.write(json.dumps({"class_id": class_id, "class_name": class_name, "show": show, "rows": rows,

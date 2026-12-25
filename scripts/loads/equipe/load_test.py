@@ -28,7 +28,7 @@ class EquipeTest(unittest.TestCase):
 
     def test_a_row_read_early_is_replaced_and_a_finished_one_is_not(self):
         for statement in load.statements(SHOW):
-            self.assertRegex(statement, r"do update set .* where raw\.equipe_\w+\.pulled_at < E'2026-12-22';$")
+            self.assertRegex(statement, r"do update set .* where raw\.equipe_\w+\.pulled_at < E'2026-12-22'")
 
 
 if __name__ == "__main__":

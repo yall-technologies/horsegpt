@@ -35,13 +35,17 @@ def run(sql, **params):
     return [line for line in done.stdout.splitlines() if line]
 
 
-HELD = """select :"key" || ' ' || (pulled_at at time zone 'utc')::date from :"schema".:"name";"""
+HELD = """select concat_ws(' ', (pulled_at at time zone 'utc')::date, :"size" > 0, :"key") from :"schema".:"name";"""
 
 
-def held(table, key):
-    """{key: the day it was read} for every row a raw table holds; empty before the first load makes the table."""
+def held(table, key, size):
+    """{key: (the day it was read, whether its `size` column counts any rows)} for all a raw table holds; empty before
+    the first load makes the table."""
     if run("select to_regclass(:'t') is null;", t=table) == ["t"]:
         return {}
     schema, name = table.split(".")
-    rows = (line.rsplit(" ", 1) for line in run(HELD, key=key, schema=schema, name=name))
-    return {int(k) if k.isdigit() else k: datetime.date.fromisoformat(day) for k, day in rows}
+    rows = (line.split(" ", 2) for line in run(HELD, key=key, size=size, schema=schema, name=name))
+    return {int(k) if k.isdigit() else k: (datetime.date.fromisoformat(day), whole == "t") for day, whole, k in rows}
+
+
+NOT_HELD = (None, True)  # what .get() gives for a show we don't have, ready for settled.wanted

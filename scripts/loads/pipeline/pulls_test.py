@@ -86,6 +86,20 @@ class SkipsTest(unittest.TestCase):
             _, out, err = self.apra(tmp, lambda _url: SimpleNamespace(content=b"text"))
             self.assertEqual((len(out.split()), err), (4, ""))
 
+    def test_a_busy_page_saved_as_a_pdf_is_fetched_again(self):
+        def pdf_text(path):
+            text = Path(path).read_text(encoding="utf-8")
+            return text if text != "busy" else refuse("not a PDF")()
+        for site, args in (("apra", ()), ("ewu", ("2026",))):
+            media = [{"id": 1, "source_url": "s/u1", "date": "2026-01-01", "title": {"rendered": "t"}}]
+            with tempfile.TemporaryDirectory() as tmp:
+                for content, skipped in ((b"busy", 1), (b"text", 0)):
+                    client = SimpleNamespace(
+                        result_pdfs=lambda *year, m=media: ["s/u1"] if year else m, rows=lambda _text: [],
+                        pdf_text=pdf_text, get=lambda _url, c=content: SimpleNamespace(content=c))
+                    _, _, err = run(site_pull(site, client), os.path.join(tmp, "x.pull"), *args)
+                    self.assertEqual(len(health.SKIP_LINE.findall(err)), skipped, (site, content))
+
     def test_three_of_four_skipped_raises_an_alert(self):
         def get(url):
             return SimpleNamespace(content=b"text") if url == "u0" else refuse("cut")()
@@ -125,9 +139,12 @@ class SkipsTest(unittest.TestCase):
 class HeldShowsTest(unittest.TestCase):
     def test_sgp_reads_only_new_shows_and_ones_read_too_early(self):
         module = site_pull("sgp_events", SimpleNamespace())
-        held = {"held": datetime.date(2026, 1, 9), "early": datetime.date(2026, 1, 3)}
-        shows = [{"event_id": i, "list_date": "01/02/2026"} for i in ("held", "early", "new", "done")]
-        self.assertEqual([s["event_id"] for s in shows if module.wanted(s, {"done"}, held)], ["early", "new"])
+        after, early = datetime.date(2026, 1, 9), datetime.date(2026, 1, 3)
+        held = {"held": (after, True), "early": (early, True), "empty": (after, False)}
+        shows = [{"event_id": i, "list_date": "01/02/2026"} for i in ("held", "early", "empty", "new", "done")]
+        for today, names in ((datetime.date(2026, 1, 10), ["early", "empty", "new"]),
+                             (datetime.date(2026, 3, 1), ["early", "new"])):  # an empty one is given up after a month
+            self.assertEqual([s["event_id"] for s in shows if module.wanted(s, {"done"}, held, today)], names)
 
     def test_an_sgp_list_with_no_shows_is_an_error(self):
         module = site_pull("sgp_events", SimpleNamespace(list_events=lambda _year: []))

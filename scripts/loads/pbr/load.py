@@ -35,11 +35,11 @@ CELLS = ["Place", "Rider", "Bull", "Score", "BullScore", "Contractor", "Agg Scor
 
 
 def add_event(event, over_on):
-    """One row for the event; one read before the event was over takes the finished values."""
+    """One row for the event; one read before the event was over, or without results, takes the new values."""
     fresh = ", ".join(f"{c} = excluded.{c}" for c in EVENT_COLS[1:])
-    early = f"update set {fresh} where raw.pbr_events.pulled_at < {sqllit.lit(over_on.isoformat())}" if over_on else ""
+    early = f"raw.pbr_events.pulled_at < {sqllit.lit(over_on.isoformat())} or " if over_on else ""
     print(f"insert into raw.pbr_events ({', '.join(EVENT_COLS)}) values\n({', '.join(sqllit.lit(v) for v in event)})\n"
-          f"on conflict (ems_id) do {early or 'nothing'};")
+          f"on conflict (ems_id) do update set {fresh} where {early}raw.pbr_events.row_count < excluded.row_count;")
 
 
 def result_rows(event):

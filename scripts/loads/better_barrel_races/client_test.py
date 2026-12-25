@@ -17,7 +17,7 @@ import pull
 import settled
 
 DAY = datetime.date
-HEADS = "".join(f"<th>{head}</th>" for head in client.COLUMNS)
+HEADS = "".join(f"<th>{head}</th>" for head in list(client.COLUMNS)[:6])
 
 
 def page(*rows, heads=HEADS):
@@ -39,8 +39,13 @@ class ClassTest(unittest.TestCase):
                          [("1-D", "Ann A", "15.1"), ("2-D", "Bo & Co", "99.999")])
         self.assertEqual([money.number(r["pay"]) for r in got], [1052.5, None])
 
+    def test_a_class_scored_by_horse_keeps_the_horse(self):
+        heads = "".join(f"<th>{h}</th>" for h in ("Contestant Name", "Horse Name", "Contestant Points", "Horse Points"))
+        got = client.rows(page(placing("Ann A", "Fast One", "12", "8"), heads=heads))
+        self.assertEqual([(r["horse_name"], r["points"], r["horse_points"]) for r in got], [("Fast One", "12", "8")])
+
     def test_a_changed_page_stops_the_class(self):
-        for changed in (page(heads=HEADS + "<th>Horse</th>"), page(placing("Ann A", "15.1")), "<p>Sorry</p>"):
+        for changed in (page(heads=HEADS + "<th>New</th>"), page(placing("Ann A", "15.1")), "<p>Sorry</p>"):
             with self.assertRaises(ValueError):
                 client.rows(changed)
 
