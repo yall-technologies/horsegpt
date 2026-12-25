@@ -1,6 +1,16 @@
 -- A member checks the lines read from a paper and saves them to one of their horses, all at once or not at all.
 -- The reader has stored these lines since 20261223083000; nothing could save them. Additive. Undo: supabase/undo/UNDO_20261224152000_horsegpt_paper_lines.sql
 
+-- How sure the reader has to be before a line is not marked for a look. An Admin setting, at the number the screen was built with.
+insert into horsegpt.system_settings
+  (key, value, is_public, owner_only, description, value_kind, min_value, max_value, nullable, label, category, unit) values
+  ('paper_line_sure_percent', '90'::jsonb, false, true, 'A line read from a paper is marked for a look when the reader is less sure than this. 0 marks only the lines it could not read.', 'integer', 0, 100, false, 'Paper reader is sure from', 'AI', 'percent')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'core', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
+  from horsegpt.system_settings s where s.key = 'paper_line_sure_percent'
+on conflict (key) do nothing;
+
 -- Which lines can be kept on a horse. Owners, riders, results and earnings change from paper to paper, so they are not one fact about the horse.
 create or replace function horsegpt.paper_line_is_horse_fact(p_grp text, p_field text)
 returns boolean language sql immutable set search_path = '' as $$

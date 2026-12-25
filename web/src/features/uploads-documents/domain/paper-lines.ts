@@ -1,7 +1,7 @@
 import { horseFieldLabel } from "./fields-from-read.ts";
 
 // The lines the reader found on a paper, as the member checks them before they go on a horse.
-export type PaperLine = { id: string; upload_id: string; grp: string; field: string; label: string | null; value: string | null; confidence: number | null; quote: string | null };
+export type PaperLine = { id: string; upload_id: string; grp: string; field: string; label: string | null; value: string | null; quote: string | null; unsure: boolean };
 export type PaperFile = { uploadId: string; name: string; lines: PaperLine[] };
 export type LineAnswer = { id: string; value?: string; skip?: boolean };
 
@@ -9,8 +9,10 @@ export type LineAnswer = { id: string; value?: string; skip?: boolean };
 const KEPT_GROUPS = ["horse", "pedigree", "care", "dates"];
 export const KEPT_FILTER = `grp.in.(${KEPT_GROUPS.join(",")}),field.eq.breeder`;
 
-const SURE = 0.9;
-export const needsLook = (l: Pick<PaperLine, "value" | "confidence">) => !l.value || (l.confidence !== null && Number(l.confidence) < SURE);
+const PERCENT = 100;
+/** Under the percent set in Admin. A line the reader gave no score for is not called unsure. */
+export const isUnsure = (confidence: number | string | null, surePercent: number) => confidence !== null && Number(confidence) < surePercent / PERCENT;
+export const needsLook = (l: Pick<PaperLine, "value" | "unsure">) => !l.value || l.unsure;
 
 /** Plain words for a line: "sire.dam" is the sire's dam. */
 export function lineLabel(field: string, label: string | null): string {

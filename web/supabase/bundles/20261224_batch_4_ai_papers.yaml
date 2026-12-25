@@ -8,7 +8,7 @@ apply_in_order:
     does: Adds two Admin settings and the functions that hold them, and makes the shared try counter count one caller at a time. Changes no member data.
     undo: undo/UNDO_20261224151000_horsegpt_ai_reader_limits.sql
   - file: migrations/20261224152000_horsegpt_paper_lines.sql
-    does: Adds two functions. Changes no saved row.
+    does: Adds two functions and one Admin setting. Changes no saved row.
     undo: undo/UNDO_20261224152000_horsegpt_paper_lines.sql
   - file: migrations/20261224153000_horsegpt_ai_memory_setting.sql
     does: Adds one setting. Changes no saved row.

@@ -1,6 +1,7 @@
 import "server-only";
+import { liveNumbers } from "@core/policy/live";
 import { supabaseServer } from "@core/supabase/server";
-import { KEPT_FILTER, type PaperFile, type PaperLine } from "../domain/paper-lines";
+import { KEPT_FILTER, isUnsure, type PaperFile, type PaperLine } from "../domain/paper-lines";
 import { type Result, fail, ok } from "../domain/uploads-data-shared";
 
 /** The lines read from one upload's files that still wait for the member's check, file by file. */
@@ -10,9 +11,10 @@ export async function paperLines(uploadId: string): Promise<Result<PaperFile[]>>
   if (files.error) return fail(files.error, "The lines read from your papers");
   const rows = (files.data ?? []) as { id: string; file_name: string | null }[];
   if (!rows.length) return ok([]);
-  const lines = await sb.from("upload_fields").select("id,upload_id,grp,field,label,value,confidence,quote")
-    .in("upload_id", rows.map((r) => r.id)).eq("decision", "pending").or(KEPT_FILTER).order("seq");
+  const [lines, { paper_line_sure_percent: sure }] = await Promise.all([sb.from("upload_fields").select("id,upload_id,grp,field,label,value,confidence,quote")
+    .in("upload_id", rows.map((r) => r.id)).eq("decision", "pending").or(KEPT_FILTER).order("seq"), liveNumbers(["paper_line_sure_percent"])]);
   if (lines.error) return fail(lines.error, "The lines read from your papers");
-  const all = (lines.data ?? []) as PaperLine[];
+  const read = (lines.data ?? []) as (Omit<PaperLine, "unsure"> & { confidence: number | null })[];
+  const all = read.map(({ confidence, ...l }): PaperLine => ({ ...l, unsure: isUnsure(confidence, sure) }));
   return ok(rows.map((r) => ({ uploadId: r.id, name: r.file_name ?? "File", lines: all.filter((l) => l.upload_id === r.id) })).filter((f) => f.lines.length));
 }
