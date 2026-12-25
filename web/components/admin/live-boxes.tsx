@@ -48,7 +48,7 @@ export function LiveBoxes({ snapshot: s, waiting }: { snapshot: CommandCenterSna
           : repo.latestCommitSha && <p className="text-ink">{repo.siteCommitSha === repo.latestCommitSha ? "The site runs the newest code." : "The site isn’t on the newest code yet."}</p>}
         <p>Newest build: {formatDay(repo.siteBuildAtIso)}</p>
       </Box>
-      <Box name="Database (Supabase)" tone={DB_TONE[db.status]} badge={plainStatus(db.status)} big={db.migrationCount === null ? "Not known" : `${db.migrationCount.toLocaleString("en-US")} changes in`}>
+      <Box name="Database (Supabase)" tone={DB_TONE[db.status]} badge={plainStatus(db.status)} big={db.migrationCount === null ? "Not known" : `${db.migrationCount.toLocaleString("en-US")} changes in the code`}>
         <p className="font-semibold text-[#0B6E66]">{db.latencyMs === null ? "Speed not known" : `Answered in ${db.latencyMs} ms`}</p>
         <p className="text-ink">{COMPARED_WORDS[db.changes.compared]}{db.changes.comparedAtIso ? `, ${formatDay(db.changes.comparedAtIso)}` : ""}.</p>
         {db.changes.count === null && <p>GitHub didn&rsquo;t say how many changes there are.</p>}

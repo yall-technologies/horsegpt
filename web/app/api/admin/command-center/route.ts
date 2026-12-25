@@ -58,7 +58,7 @@ async function fetchDbBackedTelemetry(live: LiveSystems): Promise<{
 
   const database: CommandCenterDatabaseSnapshot = {
     status: pingError ? "degraded" : "healthy",
-    migrationCount: live.changes.compared === "passing" ? live.changes.count : null,
+    migrationCount: live.changes.count,
     changes: live.changes,
     latencyMs,
     note: pingError ? "The database answered with an error." : null,

@@ -5,11 +5,11 @@ import { countedChanges, type ListedFile } from "./database-changes";
 
 const BRANCH = "main";
 const FOLDER = "web/supabase/migrations";
-const COMPARISON = "three-way-match.yml"; // compares the live database's list with the files, after every merge and every day
+const COMPARISON = "three-way-match.yml"; // code, site and database, after every merge and every day
 
 type Runs = { workflow_runs?: { status?: string; conclusion?: string | null; updated_at?: string }[] };
 
-/** The database changes in the code, and how GitHub's last comparison of them with the live database went. */
+/** The database changes in the code, and how GitHub's last check of code, site and database went. */
 export async function readChanges(): Promise<DatabaseChanges> {
   const [files, runs] = await Promise.all([
     askGitHub<ListedFile[]>(`/contents/${FOLDER}?ref=${BRANCH}`),

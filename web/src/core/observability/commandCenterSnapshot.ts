@@ -43,13 +43,13 @@ export type CommandCenterRepoSnapshot = {
   note: string | null;
 };
 
-/** The change files in the code, and GitHub's last comparison of them with the live database. */
+/** The change files in the code, and GitHub's last check that code, site and database match. */
 export type DatabaseChanges = { count: number | null; compared: CiState; comparedAtIso: string | null };
 export const CHANGES_NOT_KNOWN: DatabaseChanges = { count: null, compared: "unknown", comparedAtIso: null };
 
 export type CommandCenterDatabaseSnapshot = {
   status: DatabaseHealthStatus;
-  /** Changes in the live database. Null unless the last comparison found the two alike. */
+  /** Change files in the code. Live can be one ahead between a database release and its merge. */
   migrationCount: number | null;
   changes: DatabaseChanges;
   latencyMs: number | null;

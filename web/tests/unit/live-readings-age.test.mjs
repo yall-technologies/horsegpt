@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { stripValues } from "../../src/features/admin-studio/domain/strip-values.ts";
 import { githubTime, waitingWords } from "../../src/core/observability/plain-words.ts";
-import { KEEP_WITHOUT_KEY_S, tooOld } from "../../src/core/observability/reading-age.ts";
+import { KEEP_WITHOUT_KEY_S, turnAt } from "../../src/core/observability/reading-age.ts";
 import { COMPARED_WORDS, countedChanges } from "../../src/core/observability/database-changes.ts";
 import { runnerNote } from "../../src/core/observability/runner-jobs.ts";
 
@@ -18,9 +18,10 @@ const silent = {
 };
 
 test("an old GitHub answer is not shown as a fresh one", () => {
-  assert.equal(tooOld(minutesAgo(24), KEEP_WITHOUT_KEY_S, NOW), false);
-  assert.equal(tooOld(minutesAgo(26), KEEP_WITHOUT_KEY_S, NOW), true);
-  assert.equal(tooOld("", KEEP_WITHOUT_KEY_S, NOW), true);
+  const turn = (minutes) => turnAt(KEEP_WITHOUT_KEY_S, NOW - minutes * 60_000);
+  assert.equal(turn(0), turn(-19));
+  assert.notEqual(turn(0), turn(20));
+  assert.notEqual(turn(0), turn(1));
   assert.match(githubTime(minutesAgo(5)), /numbers are from \d/);
   assert.match(githubTime(null), /No fresh answer/);
 });
@@ -65,5 +66,5 @@ test("only change files are counted, and a list that didn't load is not zero", (
   assert.equal(countedChanges(null), null);
   assert.equal(countedChanges([]), 0);
   assert.equal(countedChanges([{ name: "20261223086500_horsegpt_a.sql", type: "file" }, { name: "README", type: "file" }, { name: "old", type: "dir" }]), 1);
-  assert.match(COMPARED_WORDS.failing, /did not match/);
+  assert.match(COMPARED_WORDS.failing, /code, site and database/);
 });

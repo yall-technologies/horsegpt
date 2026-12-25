@@ -54,7 +54,7 @@ async function readDatabase(): Promise<Pick<StudioTelemetrySnapshot, "database" 
     finance: { stripeConfigured, ledgerEntries: counted(ledger) },
     ai: {
       monthSpentUsd: spent.error ? null : Number(spent.data ?? 0),
-      monthCapUsd: cap?.cap ?? null,
+      monthCapUsd: ping.error || !cap ? null : cap.cap, // without its setting this would be the built-in limit, not the saved one,
       failedPct: all === null || bad === null ? null : all === 0 ? 0 : Math.round((bad / all) * PERCENT),
     },
   };
