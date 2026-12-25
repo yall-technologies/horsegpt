@@ -17,7 +17,7 @@ export function countParts(results: number | null | undefined, both?: RunCount |
 export const fullest = (all: RunCount[]): RunCount =>
   all.reduce((a, b) => (b.class_results > a.class_results ? b : a), { runs: 0, class_results: 0 });
 
-export type SportCount = RunCount & { sport: string; counts_as: string | null };
+export type SportCount = RunCount & { sport: string; counts_as: string | null; classes?: string[] | null };
 const BARRELS = "Barrel racing";
 const ORDER_ONLY = "Running order"; // a draw list: nobody has run yet
 
@@ -35,4 +35,12 @@ export function eventFigures(all: SportCount[]): [string, number][] {
   ];
   const drawn = all.filter((c) => c.counts_as === ORDER_ONLY).reduce((t, c) => t + c.runs, 0);
   return said.length || !drawn ? said : [[DRAWN, drawn]];
+}
+
+/** The classes an event's fastest time comes from: the barrel ones, or its biggest sport when it has no barrels. Null when we don't know the sport of each class. */
+export function timedClasses(all: SportCount[]): string[] | null {
+  const real = all.filter((c) => !c.counts_as);
+  const barrels = real.filter((c) => c.sport === BARRELS);
+  const lead = barrels.length ? barrels : real.length ? [real.reduce((a, b) => (b.runs > a.runs ? b : a))] : [];
+  return lead.length && lead.every((c) => c.classes) ? lead.flatMap((c) => c.classes ?? []) : null;
 }

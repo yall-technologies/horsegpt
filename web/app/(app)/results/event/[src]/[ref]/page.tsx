@@ -65,8 +65,9 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const riders = new Set(pl.data.map((p) => (p.rider ?? p.rider_ref)?.toLowerCase()).filter(Boolean)).size;
   const horses = new Set(pl.data.map((p) => (p.horse ?? p.horse_ref)?.toLowerCase()).filter(Boolean)).size;
   const paid = pl.data.reduce((a, p) => a + (p.money ?? 0), 0);
-  const fastest = fastestTime(pl.data);
-  const figures: [string, number][] = counted.length ? counted : [["Runs", runs], ["Class results", pl.data.length]];
+  const timed = counted.timed; // a roping on the same weekend is quicker than any barrel run
+  const fastest = fastestTime(timed ? pl.data.filter((p) => timed.includes(p.class_name ?? "")) : pl.data);
+  const figures: [string, number][] = counted.figures.length ? counted.figures : [["Runs", runs], ["Class results", pl.data.length]];
   const lines = figures[0]?.[0] === DRAWN ? "lines" : "runs"; // a running order: nobody has run yet
   const facts: [string, string][] = [
     ["Classes", count(n(det?.num_classes) ?? groups.size)],

@@ -16,6 +16,11 @@ const CODED = [["NT", 14.9, null], ["-", 15, null], ["SCR", null, null], ["1D", 
   ...SAMPLE[0], class_name: "Sample Open", division, place: place_n && String(place_n), place_n, horse: `SAMPLE CODED ${i + 1}`, horse_ref: null, rider: `Sample Rider ${i + 1}`,
   rider_ref: null, time_sec, money: null, source_url: null,
 }));
+/** A weekend with a roping beside its barrel race: the roping's times are quicker and are not the show's fastest. */
+export const TWO_SPORTS = { ...LONG, ref: "two-sports-sample", name: "Sample Two Sports Show", results: 2 };
+const BOTH = [["Sample Breakaway", 2.42], ["Sample Open", 15.2]].map(([class_name, time_sec], i) => ({
+  ...SAMPLE[0], class_name, division: null, place: "1", place_n: 1, horse: `SAMPLE BOTH ${i + 1}`, horse_ref: null, rider: `Sample Rider ${i + 1}`, rider_ref: null, time_sec, money: null, source_url: null,
+}));
 const DIVISIONS = ["1D", "2D"];
 const RUNS = DIVISIONS.flatMap((division, d) => Array.from({ length: 1050 + d }, (_, i) => ({
   ...SAMPLE[0], class_name: "Sample Open", division, place: String(i + 1), place_n: i + 1, horse: `SAMPLE ${division} MOUNT ${i + 1}`, horse_ref: null,
@@ -24,7 +29,7 @@ const RUNS = DIVISIONS.flatMap((division, d) => Array.from({ length: 1050 + d },
 RUNS.push({ ...RUNS[0], class_name: "Sample Youth", division: null }); // the first run counts in two classes
 
 export function eventRuns({ p_src, p_ref, p_limit, p_offset }) {
-  const all = p_src !== "barrel" ? [] : p_ref === "962" ? SAMPLE.map((r) => ({ ...r, division: null })) : p_ref === LONG.ref ? RUNS : p_ref === DRAW.ref ? DRAWN : p_ref === CODES.ref ? CODED : [];
+  const all = p_src !== "barrel" ? [] : p_ref === "962" ? SAMPLE.map((r) => ({ ...r, division: null })) : p_ref === LONG.ref ? RUNS : p_ref === DRAW.ref ? DRAWN : p_ref === CODES.ref ? CODED : p_ref === TWO_SPORTS.ref ? BOTH : [];
   return all.slice(p_offset, p_offset + p_limit).map((r) => ({ ...r, total: all.length }));
 }
 
