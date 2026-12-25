@@ -1,10 +1,15 @@
 import { stripe } from "@features/plans-billing/server";
+import { PROD_HOSTS } from "@core/hosts";
 import { supabaseService } from "@core/supabase/service";
-import { keysResponse } from "@/lib/health-keys";
+import { checkPlatformKeys, webSearch } from "@core/ai";
+import { keysResponse, type WebhookRow } from "@/lib/health-keys";
 
-// GET /api/health/keys: do the Stripe test key, the Supabase secret key and the Resend key work?
-// Answers true/false only, never a key or a value. 404 in production. No sign-in needed elsewhere (proxy.ts).
+// GET /api/health/keys: do the Stripe test key, the Supabase secret key, the Resend key and the AI keys work,
+// and does Stripe send plan payments to the live site? Answers in true/false and short words, never a key or a value. 404 in production. No sign-in needed elsewhere (proxy.ts).
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
+
+const WEBHOOK_PAGE = 100;
 
 export async function GET() {
   return keysResponse({ VERCEL_ENV: process.env.VERCEL_ENV }, {
@@ -26,5 +31,9 @@ export async function GET() {
       const j = (await res.json().catch(() => ({}))) as { name?: string };
       return { status: res.status, name: typeof j.name === "string" ? j.name : undefined };
     },
+    stripeWebhooks: async () => (await stripe<{ data?: WebhookRow[] }>("GET", "/webhook_endpoints", { limit: WEBHOOK_PAGE })).data ?? null,
+    liveHosts: PROD_HOSTS,
+    aiKeys: () => checkPlatformKeys(),
+    webSearch: async () => (await webSearch("barrel racing")).providers,
   });
 }

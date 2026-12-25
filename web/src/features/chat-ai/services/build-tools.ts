@@ -11,18 +11,13 @@ import { toolsResults } from "./tools-results";
 import { toolsResearch } from "./tools-research";
 import { toolsHowto } from "./tools-howto";
 import type { Sb } from "../domain/tool-ctx";
+import { citer } from "../domain/source-numbers";
 import { shortcutTools } from "./shortcut-tools";
 
 export type { Action, WikiCtx };
 
 export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wiki?: WikiCtx): ToolSet {
-  const cite = (label: string, href: string) => {
-    const found = citations.find((c) => c.href === href);
-    if (found) return found.id;
-    const id = citations.length + 1;
-    citations.push({ id, label, href });
-    return id;
-  };
+  const cite = citer(citations);
   // Horse wiki: facts read from our own results database are saved too (after the answer), so the wiki keeps growing.
   const keep = (facts: DbFact[]) => { if (wiki && facts.length) wiki.background.push(saveDbFacts(facts)); };
   const registryError = (e: unknown) => ({

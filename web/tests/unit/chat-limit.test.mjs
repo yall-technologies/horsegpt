@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { questionCheck, quotaBlock } from "../../src/features/chat-ai/domain/chat-limit.ts";
+import { questionCheck, quotaBlock, saveBlock } from "../../src/features/chat-ai/domain/chat-limit.ts";
 
 // The numbers come from the admin panel; these are just the values a test passes in.
 const limits = { perMinute: 10, dailySafety: 200 };
@@ -31,4 +31,11 @@ test("quotaBlock explains each stop in plain words and lets ok through", () => {
   assert.equal(quotaBlock("ok"), null);
   assert.match(quotaBlock("plan").error, /questions on your plan/);
   assert.equal(quotaBlock("plan").status, 429);
+});
+
+test("a question refused while saving names the limit that stopped it, not that something broke", () => {
+  for (const limit of ["minute", "day", "plan", "busy"]) assert.deepEqual(saveBlock(`HG_CHAT_LIMIT: ${limit}`), quotaBlock(limit));
+  assert.equal(saveBlock("HG_CHAT_LIMIT: too many questions; wait and try again").status, 429, "the older database wording");
+  assert.equal(saveBlock("connection reset").status, 500);
+  assert.equal(saveBlock(undefined).status, 500);
 });
