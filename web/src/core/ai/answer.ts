@@ -30,7 +30,7 @@ export async function answer(opts: AnswerOpts) {
       const base = { model: slot.model, system: opts.system, maxRetries: 0, timeout: ANSWER_TIMEOUT_MS };
       const first = await generateText({ ...base, messages: opts.messages, tools: opts.tools, stopWhen: [isStepCount(dials.maxSteps), answeredBeside(beside)], prepareStep: stepTools(dials) });
       const wrote = first.steps.filter((s) => besideOnly({ text: s.text, tools: s.toolCalls.map((c) => c.toolName) }, beside)).reduce((kept, s) => fullest(kept, s.text), first.text);
-      const again = isWritten(wrote, lookups) ? null : await generateText({ ...base, messages: askAgain(opts.messages, first.responseMessages) });
+      const again = isWritten(wrote, lookups) ? null : await generateText({ ...base, messages: askAgain(opts.messages, first.responseMessages, dials.writeNow) });
       const said = again?.text ?? wrote;
       const text = isWritten(said, lookups) ? withoutLookupCode(said, lookups) : "";
       const tokens = sumTokens([first.totalUsage, again?.totalUsage]);
