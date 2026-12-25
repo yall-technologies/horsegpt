@@ -17,6 +17,8 @@ jobs:
     runs-on: [self-hosted, linux, horsegpt]
     environment: db-live   # the write secret lives here (main only), not as a repo secret
     timeout-minutes: 90
+    outputs:
+      stamp: ${{ steps.share.outputs.stamp }}
     env:
       PGIMG: public.ecr.aws/docker/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101  # pinned: it is handed the secret
     steps:
@@ -74,9 +76,23 @@ jobs:
           ls -la "$BACKUP_DIR"
           test -s /tmp/live_before.txt || { echo "no live counts: restore check cannot pass"; exit 1; }
           if [ -s /tmp/count_diff.txt ]; then echo "RESTORE CHECK FAILED: row counts differ"; exit 1; fi
+      # Each of the four test machines keeps its own backups. The Mac's folder is the one place all four can see, so the
+      # Drive copy finds this very backup there, whichever machine it runs on.
+      - name: Put this backup where the Drive copy finds it
+        id: share
+        if: github.workflow == 'db-backup'
+        run: |
+          home=$(ls -d /Users/*/horsegpt-backups); share="$home/nightly"; mkdir -p "$share"; chmod 700 "$share"
+          for f in "horsegpt_app_$STAMP.dump" "horsegpt_app_$STAMP.dump.sha256"; do
+            cp "$BACKUP_DIR/$f" "$share/$f.part"; mv "$share/$f.part" "$share/$f"
+          done
+          (cd "$share" && sha256sum -c "horsegpt_app_$STAMP.dump.sha256")
+          echo "stamp=$STAMP" >> "$GITHUB_OUTPUT"
 
   drive:
     if: github.workflow == 'db-backup'
     needs: backup
     uses: ./.github/workflows/db-backup-drive.yml
+    with:
+      stamp: ${{ needs.backup.outputs.stamp }}
     secrets: inherit
