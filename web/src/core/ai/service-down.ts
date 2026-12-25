@@ -1,6 +1,7 @@
 const SERVER_ERROR = 500;
+const OUT_OF_CREDITS = 402;
 // Not signed in, out of credits, not allowed, too many at once.
-const ACCOUNT_TROUBLE: ReadonlySet<number> = new Set([401, 402, 403, 429]);
+const ACCOUNT_TROUBLE: ReadonlySet<number> = new Set([401, OUT_OF_CREDITS, 403, 429]);
 
 /** True when an AI call failed because of the account or the service, not because of what was sent. */
 export function serviceDown(e: unknown): boolean {

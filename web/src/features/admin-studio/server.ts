@@ -1,4 +1,3 @@
-export { jobsCheckGet } from "./services/jobs-check-route";
 export { StudioHome, studioHomeMetadata } from "./components/studio-home";
 export { StarterPage, starterMetadata } from "./components/starter-page";
 export { RoadmapPage, roadmapMetadata } from "./components/roadmap-page";

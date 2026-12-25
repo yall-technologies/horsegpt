@@ -22,7 +22,9 @@ test("every timed route is on the schedule", () => {
   for (const name of ["reminders", "rulebook", "papers", "jobs"]) assert.ok(listed.has(`/api/cron/${name}`), name);
 });
 
-test("the site's front door reads the schedule itself, so a scheduled address is never turned away", () => {
-  assert.match(read("proxy.ts"), /!isScheduled\(path\)/);
-  assert.match(read("src/core/jobs/schedule.ts"), /vercel\.json/);
+test("the site's sign-in check lets every scheduled address through to its own key check", () => {
+  const line = read("proxy.ts").split("\n").find((l) => l.startsWith("const PUBLIC_API"));
+  const open = [...line.matchAll(/\/(\^.*?\$)\/[,\]]/g)].map((m) => new RegExp(m[1]));
+  for (const { path } of jobs) assert.ok(open.some((r) => r.test(path)), `${path} is turned away at sign-in (proxy.ts PUBLIC_API)`);
+  assert.ok(!open.some((r) => r.test("/api/cron/anything")), "an unlisted address is open");
 });
