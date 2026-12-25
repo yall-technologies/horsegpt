@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { PageHeader } from "@core/ui";
 import { Section } from "./bits";
 import { listPlanLimits } from "../services/list-plan-limits";
+import { MoneyRecords } from "./money-records";
 import { TaxFiles } from "./tax-files";
 import { PlanLimitsForm } from "./plan-limits-form";
 
@@ -20,6 +21,7 @@ export async function PlanLimitsPage() {
         </Section>
       ))}
       <TaxFiles />
+      <MoneyRecords />
     </>
   );
 }

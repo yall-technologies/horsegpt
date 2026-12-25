@@ -1,0 +1,10 @@
+# Money records kept seven years, amounts locked, and a yearly file for the accountant. Run it before or together with the code of this branch.
+# Not run live. Waits for Kinnon's go by name. The tax form file (20261224181000) goes first.
+bundle: 20261224_money_records
+branch: claude/fix-money-records
+after_live_entry: "20261224181000"
+apply_in_order:
+  - file: migrations/20261224199300_horsegpt_money_records.sql
+    does: Paid orders, earnings and refunds can't be removed for 7 years or have their amounts changed. Adds one Admin setting and one file for staff. Changes no saved row.
+    undo: undo/UNDO_20261224199300_horsegpt_money_records.sql
+undo_in_order: [20261224199300]

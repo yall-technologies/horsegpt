@@ -1,0 +1,25 @@
+-- Puts back what was there before 20261224199300. No saved money record is touched.
+drop function if exists horsegpt.admin_money_records(integer, timestamptz, text);
+drop trigger if exists affiliate_ledger_keep on horsegpt.affiliate_ledger;
+drop trigger if exists creator_earnings_keep on horsegpt.creator_earnings;
+drop trigger if exists learn_affiliate_earnings_keep on horsegpt.learn_affiliate_earnings;
+drop trigger if exists refunds_keep on horsegpt.refunds;
+drop trigger if exists invoices_keep on horsegpt.invoices;
+drop trigger if exists learn_purchases_keep on horsegpt.learn_purchases;
+drop trigger if exists event_ticket_orders_keep on horsegpt.event_ticket_orders;
+drop trigger if exists fundraiser_donations_keep on horsegpt.fundraiser_donations;
+drop trigger if exists listing_feature_orders_keep on horsegpt.listing_feature_orders;
+drop trigger if exists ledger_entries_no_truncate on horsegpt.ledger_entries;
+drop trigger if exists affiliate_ledger_no_truncate on horsegpt.affiliate_ledger;
+drop trigger if exists creator_earnings_no_truncate on horsegpt.creator_earnings;
+drop trigger if exists learn_affiliate_earnings_no_truncate on horsegpt.learn_affiliate_earnings;
+drop trigger if exists refunds_no_truncate on horsegpt.refunds;
+drop trigger if exists invoices_no_truncate on horsegpt.invoices;
+drop trigger if exists learn_purchases_no_truncate on horsegpt.learn_purchases;
+drop trigger if exists event_ticket_orders_no_truncate on horsegpt.event_ticket_orders;
+drop trigger if exists fundraiser_donations_no_truncate on horsegpt.fundraiser_donations;
+drop trigger if exists listing_feature_orders_no_truncate on horsegpt.listing_feature_orders;
+drop function if exists horsegpt.keep_money_record();
+drop function if exists horsegpt.money_keep_years();
+delete from horsegpt.setting_definitions where key = 'money_records_keep_years';
+delete from horsegpt.system_settings where key = 'money_records_keep_years';

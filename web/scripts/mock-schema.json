@@ -6983,6 +6983,33 @@
     "type": "jsonb"
    }
   ],
+  "admin_money_records": [
+   {
+    "args": [
+     "p_year",
+     "p_after_at",
+     "p_after_id"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "moved_at",
+     "record_id",
+     "record",
+     "detail",
+     "member_no",
+     "debit_cents",
+     "credit_cents",
+     "amount_cents",
+     "currency",
+     "status",
+     "reference"
+    ]
+   }
+  ],
   "admin_node_links": [
    {
     "args": [
@@ -14281,6 +14308,14 @@
     "type": "trigger"
    }
   ],
+  "keep_money_record": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "knowledge_register_thing": [
    {
     "args": [
@@ -16856,6 +16891,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "money_keep_years": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "money_lines": [
