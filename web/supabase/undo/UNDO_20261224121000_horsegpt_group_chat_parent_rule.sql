@@ -181,8 +181,9 @@ AS $function$
 $function$;
 
 drop policy if exists barn_messages_parent_rule on horsegpt.barn_messages;
-drop function if exists horsegpt.barn_chat_shows(uuid, timestamptz);
-drop function if exists horsegpt.group_shows(uuid, timestamptz);
+drop policy if exists group_posts_parent_rule on horsegpt.group_posts;
+drop function if exists horsegpt.barn_chat_shows(uuid, uuid);
+drop function if exists horsegpt.group_shows(uuid, uuid);
 drop function if exists horsegpt.pair_chat_rule(uuid[]);
 delete from horsegpt.setting_definitions where key in ('group_chat_messages_per_day', 'group_posts_per_day', 'barn_messages_per_day', 'parent_rule_chat_people');
 delete from horsegpt.system_settings where key in ('group_chat_messages_per_day', 'group_posts_per_day', 'barn_messages_per_day', 'parent_rule_chat_people');
