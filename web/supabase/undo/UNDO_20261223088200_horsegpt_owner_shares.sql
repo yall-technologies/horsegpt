@@ -241,15 +241,13 @@ begin
   return t.animal_id;
 end $function$;
 
-drop policy animal_transfers_select on horsegpt.animal_transfers;
-create policy animal_transfers_select on horsegpt.animal_transfers for select to authenticated using (((from_user = ( SELECT auth.uid() AS uid)) OR (to_user = ( SELECT auth.uid() AS uid)) OR (created_by = ( SELECT auth.uid() AS uid)) OR horsegpt.can_manage_animal(animal_id) OR horsegpt.is_admin()));
+drop policy animal_transfers_co_owner_select on horsegpt.animal_transfers;
 drop function horsegpt.sale_answers(uuid), horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
   horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.share_signer(uuid, uuid);
 delete from horsegpt.ownership_changes c where c.status = 'waiting'
   and exists (select 1 from horsegpt.ownership_change_lines l where l.change_id = c.id and l.party_profile_id is not null);
 delete from horsegpt.ownership_change_lines where party_profile_id is not null;
-drop index horsegpt.ownership_change_lines_one_line, horsegpt.ownership_change_lines_profile_idx;
-alter table horsegpt.ownership_change_lines drop column party_profile_id, drop constraint ownership_change_lines_pkey,
-  add constraint ownership_change_lines_pkey primary key (change_id, party_user_id);
+drop index horsegpt.ownership_change_lines_profile_idx;
+alter table horsegpt.ownership_change_lines drop column party_profile_id;
 alter table horsegpt.animal_transfers drop column buyer_yes_at, drop column owners_yes;
-update core.node_sources set key_columns = '{change_id,party_user_id}' where home_table = 'ownership_change_lines';
+

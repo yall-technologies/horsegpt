@@ -15,14 +15,20 @@ async function shared(seller, co) {
   return h;
 }
 
-await check("a business page holds a share: its owner says yes for it, a member of its own page needs no second yes", async () => {
+await check("a business page holds a share: its owner says yes for it, and the horse's owner can hold theirs through a business too", async () => {
   const o = await member(), b = await member(), x = await member(); const llc = await page(b), mine = await page(o); const h = await horse(o);
   await as("authenticated", o);
-  const c = await propose(h, [{ user_id: o, share_pct: 50 }, { profile_id: mine, share_pct: 10 }, { profile_id: llc, share_pct: 40 }]);
+  const c = await propose(h, [{ profile_id: mine, share_pct: 60 }, { profile_id: llc, share_pct: 40 }]);
   await as("authenticated", x); await mustFail(`select horsegpt.ownership_change_answer($1, true)`, [c], /HG_NOT_PENDING/);
   await as("authenticated", b); expect(await answer(c) === "done", "the business owner's yes should finish it");
   const now = await owners(h);
-  expect(now.length === 3 && now.find((t) => t.who === llc)?.s === 40 && now.find((t) => t.who === mine)?.s === 10, JSON.stringify(now));
+  expect(now.length === 3 && now.find((t) => t.who === llc)?.s === 40 && now.find((t) => t.who === mine)?.s === 60, JSON.stringify(now));
+});
+await check("one person can't hold a share themselves and another through a business in one list", async () => {
+  const o = await member(), b = await member(); const llc = await page(b), mine = await page(o); const h = await horse(o);
+  await as("authenticated", o);
+  for (const lines of [[{ user_id: o, share_pct: 50 }, { profile_id: mine, share_pct: 50 }], [{ user_id: o, share_pct: 20 }, { user_id: b, share_pct: 40 }, { profile_id: llc, share_pct: 40 }]])
+    await mustFail(`select horsegpt.ownership_change_propose($1, $2)`, [h, JSON.stringify(lines)], /HG_ONE_HOLDING/);
 });
 await check("the owner can hold all of it through their own business and keep the horse's page", async () => {
   const o = await member(); const llc = await page(o); const h = await horse(o);

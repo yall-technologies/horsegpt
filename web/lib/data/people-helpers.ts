@@ -4,7 +4,7 @@ import { supabaseServer } from "@core/supabase/server";
 import type { Access, Role } from "@/lib/people";
 import { isMissing } from "@core/data/safe";
 
-export type Code = "ok" | "not_ready" | "failed" | "frozen" | "not_allowed" | "cooldown" | "over_100" | "already" | "too_many";
+export type Code = "ok" | "not_ready" | "failed" | "frozen" | "not_allowed" | "cooldown" | "over_100" | "already" | "too_many" | "one_holding";
 
 export async function call(fn: string, args: Record<string, unknown>): Promise<{ code: Code; data: unknown }> {
   try {
@@ -17,6 +17,7 @@ export async function call(fn: string, args: Record<string, unknown>): Promise<{
     if (m.includes("hg_cool_down")) return { code: "cooldown", data: null };
     if (m.includes("hg_already")) return { code: "already", data: null };
     if (m.includes("hg_too_many")) return { code: "too_many", data: null };
+    if (m.includes("hg_one_holding")) return { code: "one_holding", data: null };
     if (m.includes("hg_shares_100")) return { code: "over_100", data: null };
     if (error.code === "42501" || m.includes("not allowed") || m.includes("hg_not_allowed") || m.includes("hg_owner_only")) return { code: "not_allowed", data: null };
     if (m.includes("cool")) return { code: "cooldown", data: null };

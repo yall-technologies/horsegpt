@@ -1,13 +1,12 @@
 -- Who owns a horse, and who has to say yes. A business page can hold a share, its owner answers for it. A sale waits for every
 -- co-owner as well as the buyer, and co-owners get a dated "owned until" line when it goes through. Changes no saved row.
--- Undo: supabase/undo/UNDO_20261224218000_horsegpt_owner_shares.sql
+-- Undo: supabase/undo/UNDO_20261223088200_horsegpt_owner_shares.sql
 
 alter table horsegpt.ownership_change_lines add column party_profile_id uuid references horsegpt.profiles (id) on delete cascade;
-alter table horsegpt.ownership_change_lines drop constraint ownership_change_lines_pkey, add constraint ownership_change_lines_pkey primary key (row_uuid);
-create unique index ownership_change_lines_one_line on horsegpt.ownership_change_lines (change_id, party_user_id, party_profile_id) nulls not distinct;
+comment on column horsegpt.ownership_change_lines.party_profile_id is
+  'The business page that holds the share. party_user_id is then its owner, who answers. One person answers once for each change.';
 create index ownership_change_lines_profile_idx on horsegpt.ownership_change_lines (party_profile_id);
 alter table horsegpt.animal_transfers add column buyer_yes_at timestamptz, add column owners_yes uuid[] not null default '{}';
-update core.node_sources set key_columns = '{row_uuid}' where home_table = 'ownership_change_lines';
 
 -- The member who answers for a share: themselves, or the owner of the business page that holds it.
 create function horsegpt.share_signer(p_profile uuid, p_user uuid) returns uuid
@@ -59,9 +58,9 @@ revoke all on function horsegpt.share_signer(uuid, uuid), horsegpt.sale_signers(
   horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_answers(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_answers(uuid) to authenticated;
 
-drop policy animal_transfers_select on horsegpt.animal_transfers;
-create policy animal_transfers_select on horsegpt.animal_transfers for select to authenticated
-  using (((from_user = ( SELECT auth.uid() AS uid)) OR (to_user = ( SELECT auth.uid() AS uid)) OR (created_by = ( SELECT auth.uid() AS uid)) OR horsegpt.can_manage_animal(animal_id) OR horsegpt.is_admin()) or (kind = 'offer' and horsegpt.signs_sale(animal_id, from_user, to_user)));
+-- Beside the read rule that is there: a co-owner who has to answer can see the sale.
+create policy animal_transfers_co_owner_select on horsegpt.animal_transfers for select to authenticated
+  using (kind = 'offer' and horsegpt.signs_sale(animal_id, from_user, to_user));
 
 CREATE OR REPLACE FUNCTION horsegpt.tie_end(p_tie uuid, p_end date DEFAULT NULL::date)
  RETURNS void
@@ -137,6 +136,10 @@ begin
       raise exception 'HG_BAD_SHARE: each share is more than 0 and at most 100' using errcode = '22023';
     end if;
   end loop;
+  -- One person answers once, so they can't hold a share themselves and another through a business in the same list.
+  if (select count(distinct horsegpt.share_signer((x ->> 'profile_id')::uuid, (x ->> 'user_id')::uuid)) from jsonb_array_elements(p_lines) x) <> v_n then
+    raise exception 'HG_ONE_HOLDING: one person can hold a share themselves or through one business, not both' using errcode = '22023';
+  end if;
   insert into horsegpt.ownership_changes (animal_id, kind, date_of_sale, note, created_by)
   values (p_animal, p_kind, p_date_of_sale, nullif(left(btrim(coalesce(p_note, '')), 1000), ''), v_me)
   returning id into v_id;

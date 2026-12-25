@@ -1,0 +1,10 @@
+# A business page can own part of a horse, and nobody's share is sold, changed or dropped without their yes. Run it before the code of this branch.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261223_owner_shares
+branch: claude/fix-owner-shares
+after_live_entry: "20261223088100"
+apply_in_order:
+  - file: migrations/20261223088200_horsegpt_owner_shares.sql
+    does: Adds three columns and five functions, changes seven functions and adds one read rule for owner shares, sales and leases. Changes no saved row.
+    undo: undo/UNDO_20261223088200_horsegpt_owner_shares.sql
+undo_in_order: [20261223088200]

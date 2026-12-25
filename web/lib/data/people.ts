@@ -226,6 +226,7 @@ export async function proposeChange(_: ChangeState, f: FormData): Promise<Change
     const { code } = await call("ownership_change_propose", { p_animal: animal, p_lines: lines, p_kind: "share_sale", p_date_of_sale: date, p_note: null });
     if (code === "failed") return { error: "That didn't send. Check your signal and try again." };
     if (code === "over_100") return { error: "The shares have to add up to 100%." };
+    if (code === "one_holding") return { error: "One person can hold a share themselves or through one business, not both. Put it all in one place." };
     if (code === "cooldown") return { error: "Owners can change once every 7 days. Try again later." };
     if (code === "frozen") return { error: "This page is under review, so owners can't change right now." };
     if (code === "not_allowed") return { error: "Only the horse's owner can change who owns it." };
