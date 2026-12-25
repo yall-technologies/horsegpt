@@ -18,6 +18,9 @@ export function isSafeRelativeHref(href: string): boolean {
   return true;
 }
 
+// "How do I split $900 three ways?" wants an answer. "Split $900 three ways" and "Can you remind me to..." want something done.
+const QUESTION_RE = /^\W*(how|what|why|when|where|which|who|should|is|are|does|do i|did)\b/i;
+
 export const hotPathSchemas = {
   open_screen: z.object({
     href: z.string().min(1).max(TEXT_MAX).refine(isSafeRelativeHref, "Same-origin relative path required."),
@@ -85,6 +88,8 @@ export function matchHotPath(
     hit = { key: "open_screen", input: { href: utterance.slice(utterance.indexOf("/")).trim() } };
   } else if (id && (text.includes("feed") || text.includes("care") || text.includes("log"))) {
     hit = { key: "log_care_or_feed", input: { horse_id: id, note: utterance } };
+  } else if (!id && QUESTION_RE.test(text)) {
+    return null;
   } else if (text.includes("remind")) {
     hit = { key: "add_reminder", input: { title: utterance } };
   } else if ((text.includes("expense") || text.includes("split")) && cents) {
