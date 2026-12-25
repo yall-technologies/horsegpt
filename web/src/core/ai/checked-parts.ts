@@ -21,7 +21,8 @@ const CHECKING: AnswerEvent = { type: "tool", name: "check_answer" };
 
 /** Writes the answer, then reads it against what the lookups gave back. The member reads the first one meanwhile. */
 export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): AsyncGenerator<AnswerEvent> {
-  const talk = [...c.asked];
+  const talk = [...c.asked], last = c.asked.findLast((m) => m.role === "user")?.content;
+  const question = typeof last === "string" ? last : "";
   const again = (pass: Pass) => async () => c.writeNow([...talk, ...await pass.responseMessages]);
   const uncited = () => !so.button && !!c.sourced && !c.sourced(so.text);
   const line = (text: string): AnswerEvent[] => (text ? [{ type: "text", text: `\n\n${text}` }] : []);
@@ -91,7 +92,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   so.trace.push(better ? "review:rewritten" : "review:ok", `quoted:${lines.length - noWords.length}`, `not-found:${noWords.length}`);
   if (better) so.text = better;
   // No plain words for a parent or a foal, yet the answer still says it: it is written once more without them.
-  const unproven = unprovenParents(lines, given, rules).filter((said) => !better || stillSays(better, said));
+  const unproven = unprovenParents(lines, given, question, rules).filter((said) => !better || stillSays(better, said));
   let settled = !unproven.length;
   if (unproven.length) {
     const without = c.hasTime() ? await quietly(writeWithout(rules, talk, unproven)) : null;
