@@ -5,7 +5,7 @@ import { eventPage } from "@/lib/data/event-pages";
 import { classRules } from "@/lib/data/class-rules";
 import { eventCounts } from "@/lib/data/event-counts";
 import { DRAWN } from "@/lib/run-words";
-import { divisionLabel, divisionOrder, isOut, saysNoTime } from "@/lib/division-words";
+import { divisionLabel, divisionOrder, fastestTime, saysNoTime } from "@/lib/division-words";
 import { sameRuns } from "@/lib/same-run";
 import { ClassRules } from "@/components/results/class-rules";
 import { EventPageDetails } from "@/components/results/event-page-details";
@@ -65,7 +65,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const riders = new Set(pl.data.map((p) => (p.rider ?? p.rider_ref)?.toLowerCase()).filter(Boolean)).size;
   const horses = new Set(pl.data.map((p) => (p.horse ?? p.horse_ref)?.toLowerCase()).filter(Boolean)).size;
   const paid = pl.data.reduce((a, p) => a + (p.money ?? 0), 0);
-  const fastest = pl.data.reduce<number | null>((a, p) => (p.time_sec != null && p.time_sec > 0 && !isOut(p.division) && (a == null || p.time_sec < a) ? p.time_sec : a), null);
+  const fastest = fastestTime(pl.data);
   const figures: [string, number][] = counted.length ? counted : [["Runs", runs], ["Class results", pl.data.length]];
   const lines = figures[0]?.[0] === DRAWN ? "lines" : "runs"; // a running order: nobody has run yet
   const facts: [string, string][] = [

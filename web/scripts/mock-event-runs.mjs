@@ -12,7 +12,7 @@ const DRAWN = ["Sample Open", "Sample Youth"].flatMap((class_name) => Array.from
 })));
 /** A show whose sheet writes codes in the division column: no times first, one with a clock reading under the winner's. */
 export const CODES = { ...LONG, ref: "codes-sample", name: "Sample Codes Show", results: 4 };
-const CODED = [["NT", 14.9, null], ["-", 17.2, null], ["SCR", null, null], ["1D", 15.1, 1]].map(([division, time_sec, place_n], i) => ({
+const CODED = [["NT", 14.9, null], ["-", 15, null], ["SCR", null, null], ["1D", 15.1, 1]].map(([division, time_sec, place_n], i) => ({
   ...SAMPLE[0], class_name: "Sample Open", division, place: place_n && String(place_n), place_n, horse: `SAMPLE CODED ${i + 1}`, horse_ref: null, rider: `Sample Rider ${i + 1}`,
   rider_ref: null, time_sec, money: null, source_url: null,
 }));
