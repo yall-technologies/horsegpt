@@ -65,7 +65,7 @@ export function InviteMaker({ phoneOn = false }: { phoneOn?: boolean }) {
       {s.link && (
         <div className="grid max-w-xl gap-3 rounded-[16px] border border-line bg-side p-4" role="status">
           <p className="font-semibold long-text">Invite link for {who} is ready.</p>
-          {s.emailed && <TrackOnView event="invite_sent" props={{ action: "horsegpt_email" }} />}
+          {s.emailed && <TrackOnView key={s.id} event="invite_sent" props={{ action: "horsegpt_email" }} />}
           {s.emailed && <p className="long-text">We emailed it to {s.email}.</p>}
           {s.phone && <p className="long-text">We don&rsquo;t text it for you. Tap &ldquo;Send by text&rdquo; to send it from your own phone.</p>}
           {s.emailFailed && <p role="alert" className="font-semibold text-error long-text">The email didn&rsquo;t send. Copy the link or send it by text instead.</p>}

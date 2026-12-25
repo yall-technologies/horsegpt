@@ -67,7 +67,7 @@ export function SendInvite({ who, what, startEmail = "", phoneOn = false }: { wh
       )}
       {s.link && (
         <div className="grid gap-3" role="status">
-          {s.emailed && <TrackOnView event="invite_sent" props={{ action: "horsegpt_email" }} />}
+          {s.emailed && <TrackOnView key={s.id} event="invite_sent" props={{ action: "horsegpt_email" }} />}
           {s.emailed && <p className="notice long-text" data-testid="invite-emailed">Emailed to {s.email}. That counts as sent.</p>}
           {s.emailFailed && <p role="alert" className="error-box long-text">The email did not go out, so nothing was sent yet. Text or copy the link below instead.</p>}
           {!s.emailed && !s.emailFailed && !sentBy && <p className="long-text">The link is ready but <span className="font-semibold">not sent yet</span>. Text it, email it or copy it below.</p>}
