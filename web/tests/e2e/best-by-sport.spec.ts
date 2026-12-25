@@ -12,5 +12,6 @@ test("a rider has a best in each sport, and a sport without a rule is named", as
   await expect(best("Best score").filter({ hasText: "Bull riding" })).toContainText("81.5");
   await expect(best("Best score").filter({ hasText: "Eventing, lowest score wins" })).toContainText("29.4");
   await expect(page.getByText("No best is picked for Ranch sorting:")).toBeVisible();
+  await expect(page.getByText("No best is picked for Cutting: the results we hold are totals")).toBeVisible();
   await checkA11y(page, "best by sport");
 });

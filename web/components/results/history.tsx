@@ -124,7 +124,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
           <BestFigures bests={best.bests} />
         </div>
         <p className="text-[15px] text-muted">Money only counts results we hold; it&apos;s never called lifetime earnings.{t.repeats ? ` ${t.repeats} ${t.repeats === 1 ? "run is" : "runs are"} listed by two WPRA sources and counted once.` : ""}{both.class_results > both.runs ? " One run can count in several classes, so there are more class results than runs. Money adds up every class." : ""}</p>
-        <NoBestNote sports={best.noRule} />
+        <NoBestNote sports={best.noBest} />
       </section>
 
       {sire && (

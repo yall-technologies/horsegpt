@@ -1,26 +1,30 @@
 // The best result on a horse's or rider's page, one for each sport, by what wins in that sport: the fastest time, the highest score
-// or the lowest score. Which sports are which is set in Admin (best_fastest_sports, best_highest_sports, best_lowest_sports).
-// A sport on no list gets no best, and the page says so.
-type Line = { discipline: string | null; place: string | null; time_sec: number | null; score: number | null };
+// or the lowest score. Which sports are which, and the sources that can't be compared, are set in Admin (best_fastest_sports,
+// best_highest_sports, best_lowest_sports, best_skip_sources). A sport with results but no best is named with the reason.
+type Line = { discipline: string | null; place: string | null; time_sec: number | null; score: number | null; source_label?: string | null };
 export type Win = "fastest" | "highest" | "lowest";
 type Rule = { win: Win; from: number; to: number };
-export type BestRules = ReadonlyMap<string, Rule>;
+export type BestRules = { sports: ReadonlyMap<string, Rule>; skip: ReadonlySet<string> };
 export type Best = { sport: string; win: Win; value: number };
+/** Why a sport has results but no best: no rule on a list, no result one run can have, or only sources that can't be compared. */
+export type Why = "rule" | "range" | "source";
+export type NoBest = { sport: string; why: Why };
 
-const RANGE = /\s*\(([\d.]+) to ([\d.]+)\)\s*$/;
+const RANGE = /\s*\((?:from ([\d.]+)|([\d.]+) to ([\d.]+))\)\s*$/;
+const SURER: Record<Why, number> = { source: 0, range: 1, rule: 2 };
 const key = (sport: string | null) => (sport ?? "").trim().toLowerCase();
 
-/** "Bull riding (1 to 100); Cutting (60 to 80)" -> each sport, with the scores one judged run can have when they are given. */
-export function readRules(settings: Record<Win, string>): BestRules {
-  const rules = new Map<string, Rule>();
+/** "Bull riding (1 to 100); Team roping (from 2.5)" -> each sport, with what one run can have when that is given. */
+export function readRules(settings: Record<Win | "skip", string>): BestRules {
+  const sports = new Map<string, Rule>();
   for (const win of ["fastest", "highest", "lowest"] as const) {
     for (const item of settings[win].split(";")) {
       const range = RANGE.exec(item);
       const sport = key(item.replace(RANGE, ""));
-      if (sport) rules.set(sport, { win, from: range ? Number(range[1]) : 0, to: range ? Number(range[2]) : Infinity });
+      if (sport) sports.set(sport, { win, from: Number(range?.[1] ?? range?.[2] ?? 0), to: Number(range?.[3] ?? Infinity) });
     }
   }
-  return rules;
+  return { sports, skip: new Set(settings.skip.split(";").map(key).filter(Boolean)) };
 }
 
 /** A place, or no word at all. Words such as Out, No time, Exhibition or Time unclear mark a result that didn't count. */
@@ -33,19 +37,24 @@ function valueOf(l: Line, rule: Rule): number | null {
   return v != null && v >= rule.from && v <= rule.to && (rule.win !== "fastest" || v > 0) ? v : null;
 }
 
-/** The bests, the sport with the most results first, and the sports with results but no rule for what wins. */
-export function bestResults(lines: Line[], rules: BestRules): { bests: Best[]; noRule: string[] } {
+/** The bests, the sport with the most results first, and the sports with results but no best, each with the reason. */
+export function bestResults(lines: Line[], { sports, skip }: BestRules): { bests: Best[]; noBest: NoBest[] } {
   const found = new Map<string, Best & { runs: number }>();
-  const noRule = new Map<string, string>();
+  const without = new Map<string, NoBest>();
   for (const l of lines.filter((x) => counts(x) && has(x))) {
-    const rule = rules.get(key(l.discipline));
-    if (!rule) { noRule.set(key(l.discipline), l.discipline?.trim() || "Sport not listed"); continue; }
-    const value = valueOf(l, rule);
-    if (value == null) continue;
-    const best = found.get(key(l.discipline)) ?? { sport: l.discipline!.trim(), win: rule.win, value, runs: 0 };
+    const id = key(l.discipline);
+    const rule = sports.get(id);
+    const value = rule ? valueOf(l, rule) : null;
+    const why: Why | null = !rule ? "rule" : skip.has(key(l.source_label ?? null)) ? "source" : value == null ? "range" : null;
+    if (!rule || value == null || why) {
+      const known = without.get(id);
+      if (why && (!known || SURER[why] > SURER[known.why])) without.set(id, { sport: l.discipline?.trim() || "Sport not listed", why });
+      continue;
+    }
+    const best = found.get(id) ?? { sport: l.discipline!.trim(), win: rule.win, value, runs: 0 };
     const better = rule.win === "highest" ? Math.max(best.value, value) : Math.min(best.value, value);
-    found.set(key(l.discipline), { ...best, value: better, runs: best.runs + 1 });
+    found.set(id, { ...best, value: better, runs: best.runs + 1 });
   }
   const bests = [...found.values()].sort((a, b) => b.runs - a.runs).map(({ sport, win, value }) => ({ sport, win, value }));
-  return { bests, noRule: [...noRule.values()] };
+  return { bests, noBest: [...without].filter(([id]) => !found.has(id)).map(([, n]) => n) };
 }

@@ -45,4 +45,5 @@ const riderLine = (discipline, place, time_sec, score = null) => ({ event_date: 
   class_name: `Sample ${discipline}`, discipline, go_round: null, place, time_sec, score, money: null, horse: null, horse_ref: null, rider: "Sample Rider 1", rider_ref: "two-sports-rider",
   sire: null, source_label: "Barrel results", source_url: null });
 export const TWO_SPORTS_RIDER = [riderLine("Breakaway", "1", 2.42), riderLine("Barrel racing", "2", 15.2), riderLine("Barrel racing", "Out", 14.1), riderLine("Bull riding", "1", null, 81.5),
-  riderLine("Bull riding", null, null, 243), riderLine("Eventing", "3", null, 29.4), riderLine("Eventing", "9", null, 51.6), riderLine("Ranch sorting", "1", 41.2)];
+  riderLine("Bull riding", null, null, 243), riderLine("Eventing", "3", null, 29.4), riderLine("Eventing", "9", null, 51.6), riderLine("Ranch sorting", "1", 41.2),
+  riderLine("Barrel racing", "1", 6.61), riderLine("Cutting", "1", null, 217.5)];

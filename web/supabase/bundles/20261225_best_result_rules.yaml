@@ -1,10 +1,10 @@
-# What wins in each sport becomes three Admin settings, read by the best time and best score on horses' and riders' pages. Run it before the code of this branch.
+# What wins in each sport becomes four Admin settings, read by the best time and best score on horses' and riders' pages. Run it before the code of this branch.
 # Not run live.
 bundle: 20261225_best_result_rules
 branch: claude/best-by-sport
 after_live_entry: "20261223088160"
 apply_in_order:
   - file: migrations/20261223088170_horsegpt_best_result_rules.sql
-    does: Adds three text settings with their definitions, the sports won by the fastest time, by the highest score and by the lowest score. Changes no saved row.
+    does: Adds four text settings with their definitions, the sports won by the fastest time, by the highest score and by the lowest score, and the sources a best is never taken from. Changes no saved row.
     undo: undo/UNDO_20261223088170_horsegpt_best_result_rules.sql
 undo_in_order: [20261223088170]
