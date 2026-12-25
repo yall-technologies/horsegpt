@@ -47,7 +47,6 @@ export const GROUP_MESSAGE_MAX = 2000;
 export const ANNOUNCE_TITLE_MAX = 120;
 export const ANNOUNCE_BODY_MAX = 4000;
 export const MEET_ABOUT_MAX = 500;
-export const FANTASY_MAX_PICKS = 5;
 
 // Donation links: the group's OWN page, https only, no spaces or angle brackets (same rule as the database).
 export function isHttpsUrl(v: unknown): v is string {
@@ -151,7 +150,7 @@ const ERRORS: [RegExp, string][] = [
   [/HG_OWNER_STAYS/, "The owner can't leave or be removed."],
   [/HG_NOT_MATCHED/, "You can message once you both tap Interested."],
   [/HG_PICKS_CLOSED/, "Picks closed when the event started."],
-  [/HG_PICKS_FULL/, `You can pick up to ${FANTASY_MAX_PICKS}. Take one off first.`],
+  [/HG_PICKS_FULL/, "You have all the picks you can make for this event. Take one off first."],
   [/HG_NOT_IN_FIELD/, "Pick a horse and rider entered in this event."],
   [/HG_LOCKED/, "The official score is posted, so your score is locked."],
   [/HG_BAD_SCORE/, "Enter a score from 0 to 1000."],
