@@ -26,7 +26,7 @@ const KEEP_WHEN_EMPTY = new Set(["accounts", "admins", "support_replies", "answe
 const R7_RPCS = new Set(["admin_find_members", "admin_set_member_status", "admin_audit_log", "admin_ai_usage", "admin_support_tickets", "admin_support_reply",
   "admin_data_requests", "admin_data_request_set", "support_ticket_create", "support_ticket_reply", "support_ticket_close", "data_request_create",
   "admin_reports", "admin_report_log", "invite_list", "revoke_invite", "invite_chain", "admin_correct_inviter", "admin_resolve_report", "my_blocks", "blocked_by_me",
-  "member_lookup", "member_card", "my_data_export"]);
+  "member_lookup", "member_card", "my_data_export", "my_records_export"]);
 
 function seed() {
   const people = [
@@ -234,6 +234,7 @@ function rpc(name, b) {
         kind: r.kind, details: r.note, hide_name_on_results: r.hide_name_on_results, status: r.status, due_at: r.due_at, overdue: r.status !== "done" && r.due_at < new Date().toISOString(),
         created_at: r.created_at, done_at: r.done_at, admin_note: r.admin_note ?? null }));
     case "admin_data_request_set": { const r = db.data_requests.find((x) => x.id === b.p_id); if (r) { r.status = b.p_status; r.admin_note = b.p_note ?? r.admin_note ?? null; } return null; }
+    case "my_records_export": return { care_records: [{ kind: "vet_visit", title: "Sample shots" }] };
     case "my_data_export": return { account: db.accounts.find((a) => a.user_id === ME) ?? null };
     default: return undefined;
   }

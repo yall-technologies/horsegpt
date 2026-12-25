@@ -17382,6 +17382,14 @@
     ]
    }
   ],
+  "my_records_export": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "my_reminders": [
    {
     "args": [

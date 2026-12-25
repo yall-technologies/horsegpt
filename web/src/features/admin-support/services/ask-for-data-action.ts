@@ -56,7 +56,7 @@ export async function askForData(_: SendState, f: FormData): Promise<SendState> 
   const r = await createDataRequest(kind, note, hide);
   if (!r.ok) return { error: r.error, missing: r.missing };
   revalidatePath("/support/data");
-  return { done: kind === "delete" ? "Request sent. We'll email you to confirm before anything is deleted, and finish within 30 days." : "Request sent. We'll finish it within 30 days and email you." };
+  return { done: kind === "delete" ? "Request sent. We'll email you to confirm first, and finish within 30 days." : "Request sent. We'll finish it within 30 days and email you." };
 }
 
 // "Send feedback" (private test). The browser uploads the screenshot itself (phone photos are bigger than a

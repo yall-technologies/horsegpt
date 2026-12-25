@@ -220,14 +220,16 @@ export async function setDataRequestStatus(id: string, status: string, note: str
 }
 
 // ----- "Download my data now": my_data_export() (account, pages, horses, follows, posts, chats, messages, children...)
+// and my_records_export() (every other table with rows of theirs: records, money, barn, settings),
 // plus the member's reports, blocks, support tickets and data requests, in one JSON file.
 export async function exportMyData() {
   const sb = await supabaseServer();
   const { data: auth } = await sb.auth.getUser();
   const uid = auth.user?.id;
   if (!uid) return null;
-  const [all, blocks, reports, tickets, requests] = await Promise.all([
+  const [all, records, blocks, reports, tickets, requests] = await Promise.all([
     loadRows<Record<string, unknown>>(sb.rpc("my_data_export")),
+    loadRows<Record<string, unknown>>(sb.rpc("my_records_export")),
     loadRows(sb.rpc("my_blocks")),
     loadRows(sb.from("reports").select("target_kind,reason,note,status,created_at,resolved_at").eq("reporter", uid)),
     loadRows(sb.from("support_tickets").select("id,ticket_no,topic,subject,status,created_at").eq("user_id", uid)),
@@ -238,8 +240,9 @@ export async function exportMyData() {
     made_at: new Date().toISOString(),
     email: auth.user?.email ?? null,
     ...(all.rows[0] ?? {}),
+    records: records.rows[0] ?? {},
     blocked_members: blocks.rows, reports_you_sent: reports.rows, support_tickets: tickets.rows, data_requests: requests.rows,
-    note: all.state === "ok" ? "Health records, uploads and results you added are listed on their own pages."
+    note: [all, records, blocks, reports, tickets, requests].every((part) => part.state === "ok") ? "Uploads are listed here by name. Ask for a full copy to get the files themselves."
       : "Part of your data could not be read just now. Try again in a minute, or ask for a full copy below.",
   };
 }

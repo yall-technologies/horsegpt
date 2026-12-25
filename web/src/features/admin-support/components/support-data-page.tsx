@@ -21,12 +21,12 @@ export async function YourData() {
       <section aria-labelledby="copy" className="mb-6 grid gap-3">
         <h2 id="copy">Download your data</h2>
         <Card className="grid gap-3">
-          <p>One file with your account, pages, horses, chats, invites, reports and support messages. It downloads now.</p>
+          <p>One file with your account, pages, horses, records, money, chats, invites, reports and support messages. It downloads now.</p>
           {/* A plain link: the file is made on the server for the signed-in member only. */}
           <a href="/support/data/export" download className={buttonClass("primary", "md", "w-full sm:w-auto sm:justify-self-start")}>
             <Icon name="file" />Download my data (JSON file)
           </a>
-          <p className="text-[15px] text-muted">Need everything, including uploads and records still being added? Ask for a full copy and we&rsquo;ll email it.</p>
+          <p className="text-[15px] text-muted">Want the photos, videos and papers you uploaded too? Ask for a full copy and we&rsquo;ll email it.</p>
           <DataRequestForm kind="export" label="Ask for a full copy" />
         </Card>
       </section>
@@ -48,7 +48,7 @@ export async function YourData() {
       <section aria-labelledby="close" className="mb-6 grid gap-3">
         <h2 id="close">Close your account</h2>
         <Card className="grid gap-3 border-error-line">
-          <p>Your account closes right away and any paid plan stops. For 90 days you can sign in and reactivate to get everything back, including your spot with the people who invited you. After 90 days you can&rsquo;t reopen it yourself.</p>
+          <p>Your account closes right away and any paid plan stops. For 90 days you can sign in and reactivate to get everything back, including your spot with the people who invited you. After 90 days you can&rsquo;t reopen it yourself. Closing keeps everything, including your name, phone number and email.</p>
           <CloseAccountForm />
         </Card>
       </section>
@@ -56,7 +56,7 @@ export async function YourData() {
       <section aria-labelledby="delete" className="mb-6 grid gap-3">
         <h2 id="delete">Delete your account</h2>
         <Card className="grid gap-3 border-error-line">
-          <p>This removes your profile, your pages, your horses and your chats. It can&rsquo;t be undone. Any paid plan stops. We email you to confirm before anything is deleted.</p>
+          <p>This takes down your profile, your pages, your horses and your chats. It can&rsquo;t be undone. Any paid plan stops. We keep your name, phone number and email on file. We email you to confirm first.</p>
           <DeleteRequestForm />
         </Card>
       </section>
