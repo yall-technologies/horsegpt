@@ -58,18 +58,18 @@ begin
   where w.unsaid > 0 and (w.same * 100 >= w.lines * (s->>'show_sport_pct')::numeric
     or w.timed >= (s->>'show_sport_runs')::int and (w.fast * 100 >= w.timed * p.under_pct or w.middle >= p.middle_from));
   -- a class that says barrels and whose own times don't fit the sport is a barrel race, and then so is each one there that says barrels and has no times.
-  -- One that says nothing needs enough barrel times of its own
+  -- One that says nothing needs enough barrel times of its own; it follows a sport whose times we have no signs for
   update pg_temp.found_sports f set barrels = x.names from (
     select c.platform, c.ref, array_agg(c.name order by c.name) names from (
       select k.*, bool_or(k.says and k.timed > 0 and not k.fits) over (partition by k.platform, k.ref) mixed from (
-        select t.platform, t.ref, t.name, t.says, t.timed, t.middle, p.barrels_from, p.sport is not null and coalesce(t.fast * 100 >= t.timed * p.under_pct, t.middle >= p.middle_from, false) fits
+        select t.platform, t.ref, t.name, t.says, t.timed, t.middle, p.barrels_from, p.sport is not null known, p.sport is not null and coalesce(t.fast * 100 >= t.timed * p.under_pct, t.middle >= p.middle_from, false) fits
         from (select g.platform, g.ref, g.sport, coalesce(r.class_name, '') name, bool_or(m.sport is not null) says, count(*) filter (where r.time_sec > 0 and r.time_sec < 90) timed,
             count(*) filter (where r.time_sec > 0 and r.time_sec < q.under) fast, percentile_cont(0.5) within group (order by r.time_sec) filter (where r.time_sec > 0 and r.time_sec < 90) middle
           from pg_temp.found_sports g join barrel_db.results r on r.source_event_id = g.ref and coalesce(r.source_platform, '') = g.platform and r.dup_reason is null
           left join records.class_names m on m.platform = g.platform and m.printed_name = r.class_name left join records.show_sport_proofs q on q.sport = g.sport
           where coalesce(m.sport, 'Barrels') = 'Barrels' group by 1, 2, 3, 4) t left join records.show_sport_proofs p on p.sport = t.sport) k) c
     where case when c.says then case when c.timed > 0 then not c.fits else c.mixed end
-      else c.timed >= (s->>'show_sport_runs')::int and not c.fits and c.middle >= coalesce(c.barrels_from, 0) end group by 1, 2) x
+      else c.known and c.timed >= (s->>'show_sport_runs')::int and not c.fits and c.middle >= coalesce(c.barrels_from, 0) end group by 1, 2) x
   where (x.platform, x.ref) = (f.platform, f.ref);
   -- a show switched off by hand stays, so it is not found again
   with d as (delete from records.show_sports t where t.is_on and not exists (select 1 from pg_temp.found_sports f where (f.platform, f.ref) = (t.platform, t.event_ref)) returning event_ref)

@@ -43,8 +43,8 @@ ROWS = [
     *show("k3", "Goofy Goat", [15.9, 16.1, 16.2, 16.4, 16.8]),
     *show("k4", "Mock Pole Championships", [15.2, 15.3, 15.4, 15.5, 15.6]),
     *show("k5", "Mock Barrels and Poles", [21.5, 22.5, 23.5, 24.5, 25.5]),
-    *show("k6", "Mock Steer Wrestling", [6.1, 6.2, 6.3, 6.4], "Steer Wrestling, Round 1"),
-    *show("k6", "Mock Steer Wrestling", [39.2], "Averages 1D"),
+    *show("k6", "Mock Steer Wrestling", [6.1 + i / 10 for i in range(24)], "Steer Wrestling, Round 1"),
+    *show("k6", "Mock Steer Wrestling", [38.9, 39.0, 39.1, 39.2, 39.3, 39.4], "Averages 1D"),
     *show("k7", "Mock Breakaway", [3.1, 4.2]),
     *show("k8", "Mock Weekend", [2.42], "Friday Breakaway"),
     *show("k8", "Mock Weekend", [15.5, 16.5]),
@@ -97,7 +97,7 @@ class ShowSportTest(unittest.TestCase):
 
     def test_the_show_says_its_sport_and_which_classes_are_its_own(self):
         self.assertEqual(sports("k1"), {"Breakaway": (7, [OPEN])})
-        self.assertEqual(sports("k6"), {"Steer wrestling": (5, ["Averages 1D", "Steer Wrestling, Round 1"])})
+        self.assertEqual(sports("k6"), {"Steer wrestling": (30, ["Averages 1D", "Steer Wrestling, Round 1"])})
         self.assertEqual(sports("k8"), {"Breakaway": (1, ["Friday Breakaway"]), "Barrel racing": (2, [OPEN])})
         self.assertEqual(one("horsegpt_event_get", "k", "barrel", "k1")["discipline"], "Breakaway")
         self.assertEqual(one("horsegpt_event_get", "k", "barrel", "k3")["discipline"], "Barrel racing")
@@ -116,6 +116,10 @@ class ShowSportTest(unittest.TestCase):
             },
         )
         self.assertEqual(one("horsegpt_event_get", "k", "barrel", "k9")["discipline"], "Barrel racing")
+
+    def test_a_sport_without_signs_takes_its_averages_along(self):
+        self.assertEqual(sql("select barrels from records.show_sports where event_ref = 'k6'"), "{}")
+        self.assertEqual(one("horsegpt_event_get", "k", "barrel", "k6")["discipline"], "Steer wrestling")
 
     def test_a_team_game_at_a_pole_night_is_not_poles(self):
         self.assertEqual((sports("k2")["Bi-wrangle"][0], rider("mock wrangler")), (1, "0"))
