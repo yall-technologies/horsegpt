@@ -1,4 +1,6 @@
 import { MARKS, type CheckRules } from "./check-rules.ts";
+import { joinedIn } from "./joined-in.ts";
+import { plain } from "./words-in.ts";
 
 // Reads what the AI wrote when it checked its own answer: a worklist, a line of ===, then OK or the corrected answer.
 const DIVIDER = /^[\s*]*={3,}[\s*]*$/m;
@@ -43,15 +45,17 @@ export function reviewReply(reply: string, answer: string, rules: Reading): Revi
   return { better: isAnswer && !stray ? verdict : null, lines };
 }
 
-const plain = (text: string) => text.toLowerCase().replace(/\\[nrt]/g, " ").split(/[^\p{L}\d]+/u).filter(Boolean);
 const holdsOne = (text: string, wanted: readonly string[]) => { const t = ` ${plain(text).join(" ")} `; return wanted.some((w) => t.includes(` ${w} `)); };
 
-/** Parents and foals whose copied words are not one unbroken piece of a source, or hold nothing that joins two horses. */
-export function unprovenParents(lines: Review["lines"], given: string, rules: Pick<CheckRules, "parentWords">): string[] {
+/** Parents and foals that no source joins: the words the AI copied are not one unbroken piece of a source that holds a word
+ *  like "sire" or "by", and no place in the sources names both horses with such a word either. */
+export function unprovenParents(lines: Review["lines"], given: string, asked: string, rules: Pick<CheckRules, "parentWords" | "nearWords">): string[] {
   const parent = rules.parentWords.split(",").map((w) => plain(w).join(" ")).filter(Boolean);
-  const pages = plain(given).join("");
+  const pages = plain(given), runTogether = pages.join("");
+  const joins = new Set([...parent.filter((w) => !w.includes(" ")), "by", "out"]);
+  const copied = (words: string | null) => !!words && holdsOne(words, [...parent, "by"]) && runTogether.includes(plain(words).join(""));
   return lines.filter(({ said }) => holdsOne(said, parent))
-    .filter(({ words }) => !words || !holdsOne(words, [...parent, "by"]) || !pages.includes(plain(words).join(""))).map(({ said }) => said);
+    .filter(({ said, words }) => !copied(words) && !joinedIn(said, asked, pages, joins, rules.nearWords)).map(({ said }) => said);
 }
 
 /** Does the answer still say it? True when one sentence or line of it holds every name and number of the statement. */

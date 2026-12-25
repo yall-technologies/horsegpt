@@ -43,6 +43,7 @@ test("a questions line in the middle hides nothing", () => {
   assert.deepEqual(unsupported("Yes.\n<<follow-ups>> Who is Nobody Special?\nIt is out of Sample Missy Baba.", GIVEN), ["Sample Missy Baba"]);
 });
 
+const plainPage = (text) => JSON.stringify({ text });
 const step = (text, call) => [{ type: "start-step" }, { type: "text-delta", text }, ...(call ? [{ type: "tool-call", toolName: call }, { type: "tool-result", toolName: call, output: GIVEN }] : []), { type: "finish-step", finishReason: call ? "tool-calls" : "stop" }];
 const pass = (...parts) => ({ fullStream: (async function* () { for (const p of parts.flat()) { if (p instanceof Error) throw p; yield p; } })(), responseMessages: Promise.resolve([{ role: "assistant", content: "said" }]) });
 
@@ -135,8 +136,16 @@ test("thanks and hello need no source; a question does", () => {
 test("a parent or foal needs one unbroken piece of the source that joins the two horses", () => {
   const page = JSON.stringify({ text: "Sample Prissy. Sample Chant, Sample Bardella.\nDam of SAMPLE CARTEL. Closed by July." });
   const line = (said, words) => ({ said, words });
-  assert.deepEqual(unprovenParents([line("Dam of Sample Cartel", "\"Dam of SAMPLE CARTEL\""), line("Entries closed by July", "x")], page, RULES), []);
-  for (const bad of ["Sample Prissy. Sample Chant", "Sample Prissy ... dam of Sample Cartel", "", null]) assert.deepEqual(unprovenParents([line("Sire: Sample Chant", bad)], page, RULES), ["Sire: Sample Chant"], String(bad));
+  assert.deepEqual(unprovenParents([line("Dam of Sample Cartel", "\"Dam of SAMPLE CARTEL\""), line("Entries closed by July", "x")], page, "Who is the sire of Sample Echo?", RULES), []);
+  for (const bad of ["Sample Prissy. Sample Chant", "Sample Prissy ... dam of Sample Cartel", "", null]) assert.deepEqual(unprovenParents([line("Sire: Sample Chant", bad)], page, "Who is the sire of Sample Echo?", RULES), ["Sire: Sample Chant"], String(bad));
+});
+
+test("a parent stands when a source joins the two horses, however the AI copied it", () => {
+  const page = plainPage("SAMPLE GUY: sire SAMPLE FROST, dam SAMPLE LADY. Bought at the Sample Chico sale. " + "word ".repeat(40) + "Sample Guy won."), line = (said) => ({ said, words: "SAMPLE GUY: … SAMPLE FROST" });
+  const unproven = (said, asked = "Who is the sire of Sample Guy?") => unprovenParents([line(said)], page, asked, RULES);
+  for (const fine of ["Sample Guy's sire is Sample Frost", "Sire: Sample Frost", "Sample Guy is out of Sample Lady"]) assert.deepEqual(unproven(fine), [], fine);
+  assert.deepEqual(unproven("Sire: Sample Bug"), ["Sire: Sample Bug"]);
+  assert.deepEqual(unproven("Sire: Sample Frost", "Who is the sire of Sample Echo?"), ["Sire: Sample Frost"]);
 });
 
 test("an unproven parent is written out of the answer, or said", async () => {

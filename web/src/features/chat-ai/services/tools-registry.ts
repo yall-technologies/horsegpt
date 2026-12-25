@@ -8,6 +8,7 @@ import type { ToolCtx } from "../domain/tool-ctx";
 const BARE_40 = 40;
 const BARE_80 = 80;
 const BARE_120 = 120;
+const MOST_FOALS = 50; // what the registry's own lookup stops at
 export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
   return {
   search_horses: tool({
@@ -44,7 +45,7 @@ export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
       try {
         const rows = await getFoals(parent_name);
         const id = cite(`Foals of ${parent_name}`, `/horses?foals=${encodeURIComponent(parent_name)}`);
-        return { source: id, count: rows.length, foals: rows.map((f) => ({ ...f, says: `${f.name} is ${f.parent === "S" ? "by" : "out of"} ${parent_name}` })) };
+        return { source: id, count: rows.length, note: `The registry gives at most ${MOST_FOALS} foals, newest first, so there may be more. The same name with another horse_id may be the same horse listed twice: UNKNOWN.`, foals: rows.map((f) => ({ ...f, says: `${f.name} is ${f.parent === "S" ? "by" : "out of"} ${parent_name}` })) };
       } catch (e) { return registryError(e); }
     },
   }),
