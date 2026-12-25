@@ -13,9 +13,11 @@ export async function decideProducerRequestAction(_: FormState, f: FormData): Pr
   if (!id || !UUID.test(id) || !["producer", "event"].includes(kind ?? "") || !["approve", "reject"].includes(action ?? "")) return { error: "Reload the page and try again." };
   if (!reason || reason.length < await readAuditReasonMin()) return { error: "Write a reason that meets the audit reason minimum. The member sees it if you turn them down." };
   const sb = await supabaseServer();
-  const answer = { p_approve: action === "approve", p_note: reason };
-  const { error } = await (kind === "producer" ? sb.rpc("admin_decide_producer", { p_app: id, ...answer }) : sb.rpc("admin_decide_event_claim", { p_claim: id, ...answer }));
+  const approve = action === "approve";
+  const { error } = await (kind === "producer"
+    ? sb.rpc("admin_decide_producer", { p_app: id, p_approve: approve, p_note: reason })
+    : sb.rpc("admin_decide_event_claim", { p_claim: id, p_approve: approve, p_note: reason }));
   if (error) return { error: error.message.includes("HG_NOT_PENDING") ? "This one was already decided. Reload the list." : "That didn't save. Try again." };
   // The card keeps showing the answer; it leaves the list on the next visit.
-  return { done: action === "approve" ? "Approved. They were told." : "Turned down. They were told why." };
+  return { done: approve ? "Approved. They were told." : "Turned down. They were told why." };
 }
