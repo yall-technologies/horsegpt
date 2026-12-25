@@ -16,17 +16,17 @@ steps:
   MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/preflight.py: 9 passed, 0 failed"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160093792268"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160095056633"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160095056583"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160093792578"}]}
   MA-10: {"status": "na", "why": "the PR has no database change file"}
   MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
-  MA-12: {"status": "awaiting", "why": "the inspector has not given a verdict"}
-  MA-13: {"status": "awaiting", "why": "Kinnon's yes is recorded with the verdict"}
+  MA-12: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DEejoM1jni4UXtrLYksH1Py", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit 6bc20900310b84e8f27a166ed299558b1ad7b38f", "signs": []}]}
+  MA-13: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DYKuVXyfJAojPSeajMxDVot", "commit": "6bc20900310b84e8f27a166ed299558b1ad7b38f"}, {"kind": "commit", "ref": "the merge commit, written after the merge"}]}
 saas_commit: 6bc20900310b84e8f27a166ed299558b1ad7b38f
-saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: awaiting }
+saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDZyQVW93yvFDbAsJYm1 }
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160093792578"}
   SAAS-004: {"status": "untouched", "why": "Nothing the tests open for 'Database connection pooling and 5s timeouts' is edited by this change"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160093792578"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51788450984/job/160103964626"}
   SAAS-007: {"status": "untouched", "why": "Nothing the tests open for 'Barn and business data kept apart' is edited by this change"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160093792578"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/mini-app/claude-fix-visit-funnel-looks.txt"}
@@ -121,7 +121,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/mini-app/claude-fix-visit-funnel-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/mini-app/claude-fix-visit-funnel-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/mini-app/claude-fix-visit-funnel-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51788450984/job/160103964626"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/mini-app/claude-fix-visit-funnel-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/mini-app/claude-fix-visit-funnel-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160093792578"}
@@ -250,5 +250,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-fix-visit-funnel-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-fix-visit-funnel-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160093792578", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160093792268", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160095056633", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160095056583", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241449/job/160093792072", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241434/job/160093792650", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241426/job/160093792165"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160093792578", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160093792268", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160095056633", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241454/job/160095056583", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241449/job/160093792072", "https://github.com/yall-technologies/horsegpt/actions/runs/51788450984/job/160103964626", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241434/job/160093792650", "https://github.com/yall-technologies/horsegpt/actions/runs/51785241426/job/160093792165"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-fix-visit-funnel-looks.txt"}
