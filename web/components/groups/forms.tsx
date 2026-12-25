@@ -6,10 +6,11 @@ import {
 } from "@/app/(app)/groups/actions";
 import { announceAction } from "@/app/(app)/barn-announcements/actions";
 import {
-  ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, AUDIENCES, GROUP_ABOUT_MAX, GROUP_KINDS, GROUP_MESSAGE_MAX, GROUP_NAME_MAX,
-  GROUP_POST_MAX, JOIN_RULES, milesFromMeters, minutesText,
+  ANNOUNCE_BODY_MAX, ANNOUNCE_TITLE_MAX, AUDIENCES, GROUP_KINDS, GROUP_MESSAGE_MAX, GROUP_NAME_MAX,
+  GROUP_POST_MAX, milesFromMeters, minutesText,
 } from "@/lib/groups-core";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
+import { GroupFields } from "./group-fields";
 
 type Action = (s: FormState, f: FormData) => Promise<FormState>;
 
@@ -164,38 +165,7 @@ export function NewGroupForm({ horses }: { horses: { id: string; name: string }[
           <p className="hint">Owners on file for this horse can be invited in one tap after you start the group.</p>
         </div>
       )}
-      <div className="field">
-        <label htmlFor={`${id}-about`}>About the group (optional)</label>
-        <textarea id={`${id}-about`} name="about" rows={4} maxLength={GROUP_ABOUT_MAX} className="input resize-y py-3" />
-      </div>
-      <fieldset className="grid gap-2">
-        <legend className="mb-1 font-semibold">How do people join?</legend>
-        {JOIN_RULES.map((r) => (
-          <label key={r.value} className="flex min-h-12 cursor-pointer items-start gap-3 rounded-[12px] border border-line px-3 py-2.5 has-[:checked]:border-ink has-[:checked]:bg-soft">
-            <input type="radio" name="join_rule" value={r.value} defaultChecked={r.value === "ask"} className="mt-0.5 h-5 w-5 accent-[var(--color-teal)]" />
-            <span><span className="font-semibold">{r.label}</span><span className="block text-[15px] text-muted">{r.hint}</span></span>
-          </label>
-        ))}
-      </fieldset>
-      <label className="flex min-h-12 cursor-pointer items-start gap-3">
-        <input type="checkbox" name="hidden" className="mt-1 h-5 w-5 accent-[var(--color-teal)]" defaultChecked={kind === "ownership"} key={kind} />
-        <span><span className="font-semibold">Hide from search</span><span className="block text-[15px] text-muted">Only members and people you invite can find it.</span></span>
-      </label>
-      <div className="grid gap-4 sm:grid-cols-[1fr_120px]">
-        <div className="field">
-          <label htmlFor={`${id}-city`}>Town (optional)</label>
-          <input id={`${id}-city`} name="city" maxLength={80} className="input" autoComplete="address-level2" />
-        </div>
-        <div className="field">
-          <label htmlFor={`${id}-state`}>State</label>
-          <input id={`${id}-state`} name="state" maxLength={2} className="input uppercase" autoComplete="address-level1" placeholder="UT" />
-        </div>
-      </div>
-      <div className="field">
-        <label htmlFor={`${id}-donate`}>Donation page link (optional)</label>
-        <input id={`${id}-donate`} name="donate_url" type="url" inputMode="url" maxLength={300} placeholder="https://" className="input" aria-describedby={`${id}-donate-h`} />
-        <p id={`${id}-donate-h`} className="hint">For rescues, therapy programs and clubs: a link to your own donation page. HorseGPT never takes money.</p>
-      </div>
+      <GroupFields start={{ hidden: kind === "ownership" }} />
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       <Button type="submit" variant="primary" disabled={pending} className="justify-self-start">{pending ? "Starting…" : "Start the group"}</Button>
       <p className="text-[14.5px] text-muted">Groups are started by members 18 or older. You can remove posts, chat messages and members.</p>

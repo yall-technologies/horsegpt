@@ -15,29 +15,46 @@ export type FormState = { error?: string; done?: boolean; text?: string; note?: 
 const str = (f: FormData, k: string, max = 500) => String(f.get(k) ?? "").trim().slice(0, max);
 const back = (slug: string, extra = "") => (isSlug(slug) ? `/groups/${slug}${extra}` : "/groups");
 
-export async function createGroupAction(_: FormState, form: FormData): Promise<FormState> {
+// The boxes that start a group and change one, checked the same way for both.
+function groupDetails(form: FormData): { error: string } | { fields: Record<string, string | null> } {
   const name = str(form, "name", GROUP_NAME_MAX);
-  const kind = str(form, "kind");
   const joinRule = str(form, "join_rule");
-  const visibility = form.get("hidden") === "on" ? "hidden" : "members";
   const donate = str(form, "donate_url", 300);
   const state = str(form, "state", 2).toUpperCase();
-  const animal = str(form, "animal");
   if (name.length < 2) return { error: "Give the group a name (at least 2 letters)." };
-  if (!isGroupKind(kind)) return { error: "Pick what kind of group this is." };
   if (!isJoinRule(joinRule)) return { error: "Pick how people join." };
   if (donate && !isHttpsUrl(donate)) return { error: "The donation link must start with https:// and be your own page." };
   if (state && !isState(state)) return { error: "Use the two-letter state, like UT." };
+  return { fields: {
+    p_name: name, p_about: str(form, "about", GROUP_ABOUT_MAX) || null, p_join_rule: joinRule,
+    p_visibility: form.get("hidden") === "on" ? "hidden" : "members", p_city: str(form, "city", 80) || null, p_state: state || null, p_donate_url: donate || null,
+  } };
+}
+
+export async function createGroupAction(_: FormState, form: FormData): Promise<FormState> {
+  const d = groupDetails(form);
+  const kind = str(form, "kind");
+  const animal = str(form, "animal");
+  if ("error" in d) return d;
+  if (!isGroupKind(kind)) return { error: "Pick what kind of group this is." };
   if (kind === "ownership" && !isUuid(animal)) return { error: "Pick the horse this owners group is for." };
-  const r = await call<{ id: string; slug: string }[]>("group_create", {
-    p_name: name, p_kind: kind, p_about: str(form, "about", GROUP_ABOUT_MAX) || null, p_join_rule: joinRule,
-    p_visibility: visibility, p_city: str(form, "city", 80) || null, p_state: state || null, p_donate_url: donate || null,
-    p_animal: kind === "ownership" ? animal : null,
-  }, "The group wasn't made. Check your signal and try again.");
+  const r = await call<{ id: string; slug: string }[]>("group_create", { ...d.fields, p_kind: kind, p_animal: kind === "ownership" ? animal : null },
+    "The group wasn't made. Check your signal and try again.");
   if (!r.ok) return { error: r.error };
   const slug = r.data?.[0]?.slug;
   revalidatePath("/groups");
   redirect(slug ? `/groups/${slug}` : "/groups");
+}
+
+export async function updateGroupAction(_: FormState, form: FormData): Promise<FormState> {
+  const id = str(form, "group");
+  const d = groupDetails(form);
+  if (!isUuid(id)) return { error: "Reload the page and try again." };
+  if ("error" in d) return d;
+  const r = await call("group_update", { p_group: id, ...d.fields }, "That didn't save. Check your signal and try again.");
+  if (!r.ok) return { error: r.error };
+  revalidatePath("/groups", "layout");
+  return { done: true, note: "Saved." };
 }
 
 export async function joinGroupAction(form: FormData) {

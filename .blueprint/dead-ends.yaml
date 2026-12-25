@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 336
+ceiling: 329
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -37,7 +37,6 @@ known:
     - "admin_decide_producer"
     - "admin_decide_rider_claim"
     - "admin_directory_invite"
-    - "admin_dispute_settle"
     - "admin_email_changes"
     - "admin_fact_set_status"
     - "admin_failed_uploads"
@@ -116,10 +115,7 @@ known:
     - "fact_propose"
     - "fact_review"
     - "feed_change_create"
-    - "group_update"
-    - "guardian_release_child"
     - "guardian_remove_child"
-    - "guardian_update_child"
     - "help_search"
     - "helper_answer"
     - "helper_next_question"
@@ -127,7 +123,6 @@ known:
     - "horse_add_from_registry"
     - "hours_summary"
     - "invite_downline"
-    - "invite_resend"
     - "invite_set_note"
     - "known_facts_visible_ids"
     - "leaderboard"
@@ -161,7 +156,6 @@ known:
     - "public_settings"
     - "record_share_resolve"
     - "registry_link_lookup"
-    - "registry_my_links"
     - "research_job_set"
     - "research_lookup"
     - "research_request"
@@ -258,7 +252,6 @@ known:
     - "web/lib/data/people.ts:addLien"
     - "web/lib/data/people.ts:endLease"
     - "web/lib/data/people.ts:offerLease"
-    - "web/lib/data/people.ts:openDispute"
     - "web/lib/data/people.ts:releaseLien"
     - "web/lib/data/producer-writes.ts:divisionCutoffs"
     - "web/lib/data/producer.ts:classDivisions"

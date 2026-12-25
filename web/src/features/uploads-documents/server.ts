@@ -26,6 +26,7 @@ export { signedLinks } from "./services/signed-links";
 export { hasWords } from "./services/has-words";
 export { pdfWords } from "./services/pdf-words";
 export { newUploadId } from "./services/new-upload-id";
+export { heicAsJpeg } from "./services/heic-as-jpeg";
 export { readFlyer } from "./services/read-flyer";
 export { type AppHorse } from "./domain/app-records-shared";
 export { findAppHorses } from "./services/find-app-horses";

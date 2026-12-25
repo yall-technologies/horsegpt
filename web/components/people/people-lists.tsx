@@ -2,13 +2,14 @@ import Link from "next/link";
 import type React from "react";
 import { Badge, ButtonLink, Card, EmptyState, Icon } from "@core/ui";
 import { pct, roleName, shortDate, statusTag, type Line, type PageState } from "@/lib/people";
+import { DisputeForm, type DisputeAt } from "./dispute-form";
 import { PartyMark } from "./party-mark";
 import { SectionLabel } from "./sub-page";
 
 // The People tab (R1, R2): two lists on every page, Owners (with shares that add to 100%) and Working with.
 // Anyone on a list can be a person or a business. Rows link to their manage screen for Full owners and for yourself.
-export function PeopleLists({ lines, state, load, what, base, q, isHorse }: {
-  lines: Line[]; state: PageState; load: "ok" | "missing" | "error"; what: string; base: string; q: string; isHorse: boolean;
+export function PeopleLists({ lines, state, load, what, base, q, isHorse, dispute }: {
+  lines: Line[]; state: PageState; load: "ok" | "missing" | "error"; what: string; base: string; q: string; isHorse: boolean; dispute?: DisputeAt;
 }) {
   const canManage = state.my_access === "Full owner";
   const canAdd = canManage || state.my_access === "Can edit";
@@ -19,6 +20,7 @@ export function PeopleLists({ lines, state, load, what, base, q, isHorse }: {
       </div>
     );
   }
+  const disputeForm = dispute && state.my_access && !state.frozen ? <DisputeForm at={dispute} what={what} /> : null;
   const current = lines.filter((l) => l.status === "active" || l.status === "invited");
   const owners = current.filter((l) => l.role === "owner").sort((a, b) => Number(b.is_primary) - Number(a.is_primary) || (b.share_pct ?? 0) - (a.share_pct ?? 0));
   const others = current.filter((l) => l.role !== "owner");
@@ -36,6 +38,7 @@ export function PeopleLists({ lines, state, load, what, base, q, isHorse }: {
           {canAdd && load === "ok" && <ButtonLink href={addHref} variant="primary" icon="plus">Add someone</ButtonLink>}
           {!canAdd && load === "ok" && <p className="text-[15px] text-muted">Is this yours? <Link href={`${base}/history${q}`}>See the history</Link> or ask an owner to add you.</p>}
         </EmptyState>
+        {load === "ok" && disputeForm}
       </div>
     );
   }
@@ -92,6 +95,7 @@ export function PeopleLists({ lines, state, load, what, base, q, isHorse }: {
           <li><ButtonLink href={`${base}/history${q}`} size="sm" icon="clock">History</ButtonLink></li>
         </ul>
         <p className="text-[14.5px] text-muted">Only owners can add or remove owners. Everyone listed said yes before showing here; Waiting means they haven&rsquo;t answered yet.</p>
+        {disputeForm}
       </div>
     </div>
   );

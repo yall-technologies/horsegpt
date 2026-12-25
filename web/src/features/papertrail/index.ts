@@ -1,5 +1,5 @@
 export { manifest } from "./manifest";
-export { ICON, FIELD, LIST, JPEG, CSV } from "./config/limits";
+export { ICON, FIELD, LIST, CSV } from "./config/limits";
 export { parsePlainPaper, needsAiFallback, type PaperField } from "./domain/parse-plain";
 export { secondCheck, type CheckConflict } from "./domain/second-check";
 export { stripExifGps, webpThumbPath } from "./domain/exif-strip";

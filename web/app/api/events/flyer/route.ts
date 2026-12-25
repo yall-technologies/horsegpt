@@ -7,6 +7,7 @@ import { createDraftFromFlyer } from "@/lib/data/events";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { aiReaderStop } from "@core/policy/ai-reader-gate";
+import { stripLocation } from "@core/photos/strip-location";
 
 export const maxDuration = 60;
 const MAX_BYTES = 4 * 1024 * 1024;
@@ -32,7 +33,7 @@ export async function POST(req: Request) {
   const sb = await supabaseServer();
   const name = file.name.replace(/[^\w.-]+/g, "_").slice(-60) || "flyer";
   const path = `${me.userId}/event-flyers/${randomUUID()}-${name}`;
-  const up = await sb.storage.from(isPdf ? "records" : "photos").upload(path, bytes, { contentType: isPdf ? "application/pdf" : file.type, upsert: false });
+  const up = await sb.storage.from(isPdf ? "records" : "photos").upload(path, stripLocation(bytes).bytes, { contentType: isPdf ? "application/pdf" : file.type, upsert: false });
   if (up.error) console.error("[events] flyer store:", up.error.message);
 
   const { read, error } = await readFlyer({ name: file.name, type: file.type }, bytes, me.userId);

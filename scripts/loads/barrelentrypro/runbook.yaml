@@ -1,0 +1,24 @@
+# Runbook: how BarrelEntryPro is pulled, what a good pull looks like, and what to do when it breaks.
+# Read by scripts/loads/pipeline/run_due.py on every scheduled run; checked by runbook.py --check.
+slug: barrelentrypro            # pipeline.sources.slug (schedule and on/off switch live there)
+name: BarrelEntryPro
+url: https://barrelentrypro.com
+login: none
+steps:
+  - List every event id from the live and events pages (client.list_event_ids).
+  - For each event, read the live page's embedded data for classes, entries and runs (client.get_event).
+  - Read the event page for venue, street address, times, flyer and write-up (client.get_event_details).
+  - Write one JSON file; load.py turns it into add-only inserts for raw.barrelentrypro_events, _classes and _runs.
+pull:
+  script: pull.py
+  args: []
+  resumable: false
+  max_minutes: 30
+records: events.*.entries.*     # where the rows are in the pull file
+expected_fields: [id, class_id] # a site change shows up as these going empty
+normal:
+  min_rows: 1
+markers:
+  sign_in: [/login, sign in to continue]
+  blocked: [cf-chl, just a moment]
+fix_login: ""

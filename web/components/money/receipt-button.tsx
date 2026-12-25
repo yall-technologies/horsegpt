@@ -3,6 +3,7 @@ import { useId, useState, useTransition } from "react";
 import { saveReceiptPathAction, type MoneyResult } from "@/app/(app)/money/actions";
 import { Note } from "@/components/riding/dialog";
 import { supabaseBrowser } from "@core/supabase/client";
+import { withoutLocation } from "@core/photos/strip-location";
 
 // Attach a receipt photo or PDF to an expense. On a phone the file box offers the camera.
 export function ReceiptAttach({ id, label }: { id: string; label: string }) {
@@ -22,7 +23,7 @@ export function ReceiptAttach({ id, label }: { id: string; label: string }) {
               const { data: u } = await sb.auth.getUser();
               if (!u.user) { setResult({ ok: false, message: "Sign in again to save." }); return; }
               const path = `${u.user.id}/receipts/${id}-${Date.now().toString(36)}-${f.name.replace(/[^\w.-]+/g, "_").slice(-60)}`;
-              const up = await sb.storage.from("records").upload(path, f, { contentType: f.type, upsert: false });
+              const up = await sb.storage.from("records").upload(path, await withoutLocation(f), { contentType: f.type, upsert: false });
               if (up.error) { setResult({ ok: false, message: "The receipt didn't upload. Check your signal and try again." }); return; }
               setResult(await saveReceiptPathAction(id, path));
             } catch { setResult({ ok: false, message: "No signal. The receipt wasn't saved." }); }

@@ -1,0 +1,93 @@
+// A high-price ad goes live only from a seller with a confirmed cell number (migration 20261224134000).
+// Usage: DATABASE_URL=postgres://... node supabase/test/rls_big_ad_seller_check.mjs
+import pg from "pg";
+import { randomUUID } from "node:crypto";
+
+const url = process.env.DATABASE_URL;
+if (!url) throw new Error("DATABASE_URL is required");
+const db = new pg.Client({ connectionString: url });
+await db.connect();
+
+let passed = 0;
+const failures = [];
+const assert = (c, m) => { if (!c) throw new Error(m); };
+const one = async (sql, p = []) => (await db.query(sql, p)).rows[0];
+async function check(name, fn) {
+  await db.query("begin");
+  try { await fn(); passed++; console.log("ok   -", name); }
+  catch (e) { failures.push(name); console.log("FAIL -", name, "\n      ", e.message); }
+  finally { await db.query("rollback"); }
+}
+async function asOwner() {
+  await db.query("reset role");
+  await db.query(`select set_config('request.jwt.claims', '', true)`);
+}
+async function as(uid) {
+  await asOwner();
+  await db.query(`select set_config('request.jwt.claims', $1, true)`, [JSON.stringify({ sub: uid, role: "authenticated" })]);
+  await db.query("set local role authenticated");
+}
+async function refusal(sql, params) {
+  await db.query("savepoint s");
+  try { await db.query(sql, params); return null; }
+  catch (e) { return e.message; }
+  finally { await db.query("rollback to savepoint s"); }
+}
+async function member() {
+  await asOwner();
+  const id = randomUUID();
+  const email = `${id}@example.test`;
+  const { code } = await one(`insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash($1)) returning code`, [email]);
+  await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`,
+    [id, email, { invite_code: code, first_name: "Test", last_name: "Rider", residence_state: "UT", is_18_plus: true }]);
+  return id;
+}
+async function admin() {
+  const id = await member();
+  await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [id]);
+  return id;
+}
+
+const POST = `insert into horsegpt.listings (kind, status, title, price_cents, price_mode) values ('tack', $1, 'Show saddle', $2, $3) returning id`;
+const LINE = 250000;
+async function confirmCell(id) {
+  await asOwner();
+  const phone = `1801555${String(Math.floor(Math.random() * 9000) + 1000)}`;
+  await db.query(`update auth.users set phone = $2, phone_confirmed_at = now() where id = $1`, [id, phone]);
+}
+
+await check("with no confirmed cell: a draft or an ad at the line is fine, over it or call for price is refused", async () => {
+  await as(await member());
+  await db.query(POST, ["active", LINE, "fixed"]);
+  await db.query(POST, ["draft", LINE + 1, "fixed"]);
+  assert(/HG_SELLER_CHECK/.test(await refusal(POST, ["active", LINE + 1, "fixed"]) ?? ""), "over the line went live");
+  assert(/HG_SELLER_CHECK/.test(await refusal(POST, ["active", null, "call"]) ?? ""), "call for price went live");
+});
+
+await check("no way around it: publishing a draft or raising a live price is checked too", async () => {
+  await as(await member());
+  const draft = (await one(POST, ["draft", LINE + 1, "fixed"])).id;
+  const live = (await one(POST, ["active", LINE, "fixed"])).id;
+  assert(/HG_SELLER_CHECK/.test(await refusal(`update horsegpt.listings set status = 'active' where id = $1`, [draft]) ?? ""), "the draft went live");
+  assert(/HG_SELLER_CHECK/.test(await refusal(`update horsegpt.listings set price_cents = $2 where id = $1`, [live, LINE * 4]) ?? ""), "the price went up");
+  assert(/permission denied/.test(await refusal(`select horsegpt.listing_is_big(1, 'fixed')`) ?? ""), "the helper is open");
+});
+
+await check("with a confirmed cell it goes live, up to the day's limit in Admin; an ad already live can still be edited", async () => {
+  const seller = await member();
+  await confirmCell(seller);
+  await asOwner();
+  await db.query(`update horsegpt.system_settings set value = '2' where key = 'big_ads_per_day'`);
+  await as(seller);
+  const first = (await one(POST, ["active", LINE * 2, "fixed"])).id;
+  await db.query(POST, ["active", LINE * 2, "fixed"]);
+  assert(/HG_BIG_AD_LIMIT/.test(await refusal(POST, ["active", LINE * 2, "fixed"]) ?? ""), "a third went live");
+  await asOwner();
+  await db.query(`update auth.users set phone_confirmed_at = null where id = $1`, [seller]);
+  await as(seller);
+  assert(await refusal(`update horsegpt.listings set title = 'Better words', price_cents = $2 where id = $1`, [first, LINE + 5]) === null, "a live ad couldn't be edited down");
+});
+
+await db.end();
+console.log(`big ad seller check: ${passed} passed, ${failures.length} failed`);
+if (failures.length) process.exit(1);
