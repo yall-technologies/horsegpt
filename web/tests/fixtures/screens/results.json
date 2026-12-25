@@ -1,0 +1,5 @@
+{
+  "/results/event/[src]/[ref]": {"address": "select '/results/event/barrel/two-sports-sample'"},
+  "/results/horse/[src]/[ref]": {"address": "select '/results/horse/barrel/sample%20quick%20dash'"},
+  "/results/rider/[src]/[ref]": {"address": "select '/results/rider/prca/sample%20rider'"}
+}
