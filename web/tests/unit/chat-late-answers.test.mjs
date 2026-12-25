@@ -7,6 +7,8 @@ import { thinksInTime } from "../../src/core/ai/thinks-in-time.ts";
 import { reviewReply, stillSays } from "../../src/core/ai/review-reply.ts";
 import { stepTools } from "../../src/core/ai/last-steps.ts";
 import { relevantHits } from "../../src/core/ai/search-filter.ts";
+import { rightLookup } from "../../src/core/ai/right-lookup.ts";
+import { nothingYet, writtenParts } from "../../src/core/ai/written-parts.ts";
 import { RULES } from "./chat-check-rules.mjs";
 
 const Model = mocks[Object.keys(mocks).filter((k) => /^MockLanguageModelV\d+$/.test(k)).sort().at(-1)];
@@ -63,4 +65,24 @@ test("two calls for a lookup that doesn't exist end the lookups, and the answer 
   assert.equal(next({ stepNumber: 2, messages: [], steps: [lost, fine] }), undefined);
   const ended = next({ stepNumber: 3, messages: [], steps: [lost, fine, lost] });
   assert.deepEqual([ended.activeTools, ended.messages.at(-1).content], [[], RULES.writeNow]);
+});
+
+test("a lookup asked for by a wrong name runs when only one fits, and never one that changes something", async () => {
+  const shape = (properties, required) => ({ properties: Object.fromEntries(properties.map((k) => [k, {}])), required });
+  const shapes = { horse_pedigree: shape(["horse_id", "name"], ["horse_id"]), search_horses: shape(["name"], ["name"]), search_app_horses: shape(["name"], ["name"]), delete_horse: shape(["horse_id"], ["horse_id"]) };
+  const fix = (toolName, input) => rightLookup(["horse_pedigree", "search_horses", "search_app_horses"])({ toolCall: { toolName, input: JSON.stringify(input) }, tools: shapes, inputSchema: async ({ toolName: name }) => shapes[name] });
+  assert.equal((await fix("house_pedigree", { horse_id: "1" })).toolName, "horse_pedigree");
+  assert.equal((await fix("housekeeping:=", { horse_id: "1", name: "Sample" })).toolName, "horse_pedigree");
+  assert.equal(await fix("find", { name: "Sample" }), null);
+  assert.equal(await fix("find", { place: "Sample" }), null);
+  assert.equal(await fix("horse_pedigree", {}), null);
+});
+
+test("nothing in our own listings is an answer; nothing on the web is not", async () => {
+  const looked = async (toolName, output) => {
+    const so = nothingYet(), fullStream = (async function* () { yield { type: "start-step" }; yield { type: "tool-result", toolName, output }; yield { type: "text-delta", text: "None are listed." }; yield { type: "finish-step", finishReason: "stop" }; })();
+    for await (const part of writtenParts(so, { fullStream }, async () => ({ fullStream }), () => false, [], [], ["search_member_pages"])) void part;
+    return so.looked;
+  };
+  assert.deepEqual([await looked("search_member_pages", []), await looked("search_member_pages", { error: "down" }), await looked("web_search", { found: 0 })], [true, false, false]);
 });

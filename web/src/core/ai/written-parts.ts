@@ -20,8 +20,11 @@ const cameBack = (output: unknown): boolean => {
   return !("error" in o || "not_done" in o || o.found === 0);
 };
 
+/** Our own listing was read and holds nothing on this: that is an answer too. */
+const foundNone = (output: unknown): boolean => (Array.isArray(output) ? output.length === 0 : (output as { found?: unknown } | null)?.found === 0);
+
 /** Turns the model's pieces into what the chat shows, and keeps count in `so`. Throws when nothing came in time. */
-export async function* writtenParts(so: Written, first: Pass, again: () => Promise<Pass>, stopped: () => boolean, lookups: readonly string[], beside: readonly string[]): AsyncGenerator<AnswerEvent> {
+export async function* writtenParts(so: Written, first: Pass, again: () => Promise<Pass>, stopped: () => boolean, lookups: readonly string[], beside: readonly string[], ownListings: readonly string[] = []): AsyncGenerator<AnswerEvent> {
   let raw = "", shown = "", kept = "", asked: string[] = [];
   const say = (text: string): AnswerEvent => { so.wrote = true; so.outLen += text.length; return { type: "text", text }; };
   for await (const part of partsOf(first, () => !stopped() && !isWritten(fullest(kept, raw), lookups), again)) {
@@ -36,7 +39,7 @@ export async function* writtenParts(so: Written, first: Pass, again: () => Promi
       if (text) { shown = clean; yield say(text); }
     }
     else if (part.type === "tool-call") { asked.push(part.toolName); if (beside.includes(part.toolName)) so.button = true; yield { type: "tool", name: part.toolName }; }
-    else if (part.type === "tool-result") { if (!beside.includes(part.toolName) && cameBack(part.output)) so.looked = true; so.given.push(JSON.stringify(part.output) ?? ""); yield { type: "tool-done", name: part.toolName }; }
+    else if (part.type === "tool-result") { if (!beside.includes(part.toolName) && (cameBack(part.output) || (ownListings.includes(part.toolName) && foundNone(part.output)))) so.looked = true; so.given.push(JSON.stringify(part.output) ?? ""); yield { type: "tool-done", name: part.toolName }; }
     else if (part.type === "tool-error") { so.trace.push(`${part.toolName}:error:${String((part.error as Error)?.message ?? part.error).slice(0, ERROR_CHARS)}`); yield { type: "tool-done", name: part.toolName }; }
     else if (part.type === "finish-step") { so.cut = part.finishReason === "length"; so.trace.push(`step:${part.finishReason}`); }
     else if (part.type === "abort") {

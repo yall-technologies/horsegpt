@@ -1,0 +1,11 @@
+playbook: site-load
+playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
+subject:
+  kind: pr
+  ref: claude/data-pulls
+roadmap_item: S-D-01-11
+steps:
+  SL-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "pipeline.sources on yalls-backend holds each source with its schedule; the written steps are in scripts/loads/<site>/runbook.yaml. Reading results was allowed by Kinnon on 2026-12-19, 16:45 UTC"}]}
+  SL-2: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/yalls-backend/UNDO_20261225_pipeline_swap_fields.sql"}, {"kind": "undo_file", "ref": "web/supabase/yalls-backend/UNDO_20261225_pipeline_france_daily.sql"}, {"kind": "gate_log", "ref": "python3 scripts/preflight.py: 9 passed, 0 failed"}, {"kind": "gate_log", "ref": "Loads add rows; a show read before it was over takes its finished rows and loses early rows past their end. No table is dropped or emptied. Both settings files ran twice and were undone on a copy"}]}
+  SL-6: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "/mnt/project-files/gate-logs/2026-12-25-hourly-pull/finals-phone.jpg and /mnt/project-files/gate-logs/2026-12-25-hourly-pull/finals-laptop.jpg: the National Finals event page on the live site, opened in Chrome on 2026-12-25 at 17:54 UTC, 180 class results for 15 riders, with results that came through these tables"}, {"kind": "gate_log", "ref": "PRCA, German and French rows, and WPRA jackpots, are saved and have no screen yet; the tracker says so"}]}
+  SL-7: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DEGMURcs4zJ4EhypFGKkRN5", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "verdict": "VERIFIED for commit b442fd728ebb45b51a6678e419dc668de972f0ee", "signs": []}]}

@@ -13,6 +13,7 @@ import type { Round } from "./checked-again";
 import { nothingYet } from "./written-parts";
 import { sumTokens } from "./sum-tokens";
 import { thinksInTime } from "./thinks-in-time";
+import { rightLookup } from "./right-lookup";
 import { trySlots } from "./try-slots";
 import { liveDials } from "./live-dials";
 import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./failover";
@@ -45,7 +46,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       const base = () => ({ model: slot.model, system: opts.system, maxRetries: 0, onError: () => {}, // errors arrive in the stream below
         timeout: { totalMs: Math.max(1, endsAt - Date.now()), firstChunkMs: dials.firstWordMs } });
       const start = ({ messages, tools, think }: Round) => {
-        const looking = { tools: opts.tools, stopWhen: [isStepCount(dials.maxSteps), answeredBeside(beside)], prepareStep: stepTools(dials) };
+        const looking = { tools: opts.tools, repairToolCall: rightLookup(opts.kinds?.onlyRead ?? []), stopWhen: [isStepCount(dials.maxSteps), answeredBeside(beside)], prepareStep: stepTools(dials) };
         const clock = thinksInTime(opts.signal, endsAt - checks.leastMs - Date.now());
         const pass = streamText({ ...base(), ...(think ? clock.watch : { abortSignal: opts.signal }), messages, ...(tools ? looking : {}), ...(think ? {} : { providerOptions: NO_THINKING }) });
         passes.push(pass);
@@ -54,7 +55,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       };
       const hasTime = () => endsAt - Date.now() > checks.leastMs;
       yield* checkedParts(so, checks, {
-        asked: opts.messages, lookups, beside, sourced: opts.sourced, lookUp: opts.lookUp, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
+        asked: opts.messages, lookups, beside, ownListings: opts.kinds?.ownListings ?? [], sourced: opts.sourced, lookUp: opts.lookUp, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
         start,
         writeNow: (talk) => start({ messages: askAgain([], talk, dials.writeNow), tools: false, think: hasTime() }),
         stopped: () => opts.signal.aborted, hasTime,

@@ -1,0 +1,24 @@
+# Runbook: how PRCA ProRodeo results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: prca_prorodeo
+name: PRCA ProRodeo
+url: https://d1kfpvgfupbmyo.cloudfront.net/services/pro_rodeo.ashx/
+login: none
+steps:
+  - Read the public results list (schedule?type=results, 200 per page) back to the start date given.
+  - Skip a rodeo that is still going on; it is read once it is over, so half a result is never kept.
+  - For each new rodeo, read results?rodeoid=ID - event, round, contestant, hometown, mark, place, payoff, stock.
+  - One request at a time with a 1 second pause. The pull writes one line per rodeo and picks up where it stopped.
+  - load.py adds new rows to raw.prca_rodeos_pull and raw.prca_runs_pull.
+pull:
+  script: pull.py
+  args: ["{since}"]             # 30 days back; load.py skips the rows already held
+  resumable: true
+  max_minutes: 45
+records: runs.*
+expected_fields: [contestant_name, event_code, mark, payoff]
+normal:
+  min_rows: 0
+markers:
+  sign_in: []
+  blocked: ["BLOCKED:", incapsula]
+fix_login: ""

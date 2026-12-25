@@ -18,6 +18,7 @@ import time
 import alerts
 import db
 import health
+import pulls
 import quality
 import runbook
 import summaries
@@ -113,6 +114,10 @@ def pull_since(rb, pull_path):
         return now
 
 
+# In the load's own transaction: columns that look swapped raise an error, so nothing of the load is kept.
+STOP_SWAPPED = "\nselect pipeline.stop_swapped(:'slug', string_to_array(:'tables', ','), :'since'::timestamptz);"
+
+
 def apply(slug, sql, stats, since):
     """Apply the load SQL and record a load_runs row per target table; returns ({table: run_id}, passed), where
     passed is None when no table got new rows (nothing was measured, so earlier quality alerts stay as they are).
@@ -121,7 +126,7 @@ def apply(slug, sql, stats, since):
     before = {t: count(t) for t in tables}
     runs = {t: int(db.run(START, slug=slug, table=t, before=before[t], **stats)[0]) for t in tables}
     try:
-        db.run(sql)
+        db.run(sql + STOP_SWAPPED, slug=slug, tables=",".join(tables), since=since)
     except RuntimeError as err:
         for t, run_id in runs.items():
             db.run(FINISH, run_id=run_id, after=count(t), status="failed", note=alerts.clean(str(err)))
@@ -167,9 +172,12 @@ def run_source(slug, module_dir, limits, limit_s, deadline=None):
     with tempfile.TemporaryDirectory() as tmp:
         pull_path = os.path.join(STATE, f"{slug}.pull") if rb.resumable else os.path.join(tmp, "pull.json")
         since = pull_since(rb, pull_path)
+        pulls.trim(pull_path)  # a run killed part-way may have left half a line
         stdout, stderr, seconds, cut_short = pull(rb, pull_path, min(rb.max_minutes * 60, limit_s))
+        if cut_short:
+            pulls.trim(pull_path)
         found, rows, skipped = health.from_pull(rb, pull_path, stdout, stderr, limits)
-        if not cut_short:
+        if not cut_short and not rb.only_new:
             found += health.row_drop(slug, rows, limits)
         sql = load_sql(rb, pull_path) if rows else ""
         stats = {"pulled": rows, "skipped": skipped, "seconds": seconds, "partial": str(cut_short).lower()}

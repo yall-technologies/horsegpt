@@ -11,6 +11,8 @@ export type AnswerDials = { maxSteps: number; deepOverChars: number; lookupMs: n
 export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route; usage?: UsageCtx;
   /** Tools that only put a button beside the answer. Text written along with them is the answer, not thinking out loud. */
   beside?: readonly string[];
+  /** Lookups in our own listings, where finding nothing is the answer, and the lookups that only read. */
+  kinds?: { ownListings: readonly string[]; onlyRead: readonly string[] };
   /** Does an answer cite a real source it was given? Set it when an answer from memory alone won't do. */
   sourced?: (text: string) => boolean;
   /** Looks the question up without the AI, for an answer that came from memory anyway. */
