@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { channelAllowed, claimGreeting, daysheetCard } from "../domain/nudge-cards";
+import { myReminders } from "@features/today-reminders/server";
+import { readClaimNews } from "../server/read-claim-news";
 import { listNudges, listProactiveGreetings, readProactiveOptIn } from "../server/read-nudges";
 
 export const proactiveMetadata: Metadata = { title: "Proactive cards" };
@@ -12,10 +14,12 @@ function safeCardHref(href?: string | null): string {
 }
 
 export async function ProactivePage() {
-  const [nudges, optIn, greetings] = await Promise.all([
+  const [nudges, optIn, greetings, reminders, claims] = await Promise.all([
     listNudges(),
     readProactiveOptIn(),
     listProactiveGreetings(),
+    myReminders(),
+    readClaimNews(),
   ]);
   const canShowDaySheet = channelAllowed(optIn, "daysheet");
   const pushOn = channelAllowed(optIn, "push");
@@ -25,20 +29,22 @@ export async function ProactivePage() {
     Array.isArray(liveGreeting?.filled_facts) ? liveGreeting.filled_facts : [],
     Array.isArray(liveGreeting?.missing_gaps) && liveGreeting.missing_gaps.length > 0
       ? liveGreeting.missing_gaps
-      : nudges.rows.length === 0 ? ["Coggins, ShowDay, earnings, and match alerts land here."] : [],
+      : [],
     Array.isArray(liveGreeting?.invite_uuids) ? liveGreeting.invite_uuids : [],
   );
   const cards = canShowDaySheet
-    ? nudges.rows.map((n) => ({
-      id: n.id,
-      card: daysheetCard("daysheet", n.card_title ?? "Open card", safeCardHref(n.href)),
-    }))
+    ? [
+      ...claims.rows.map((c) => ({ id: c.id, card: daysheetCard("claim", c.title, safeCardHref(c.link)) })),
+      ...reminders.rows.map((r) => ({ id: r.id, card: daysheetCard(r.kind, r.title, "/reminders") })),
+      ...nudges.rows.map((n) => ({ id: n.id, card: daysheetCard("daysheet", n.card_title ?? "Open card", safeCardHref(n.href)) })),
+    ]
     : [];
+  const failed = [nudges, reminders, claims].some((r) => r.state === "error");
   const hasGreetingSummary =
     greeting.filled.length > 0 || greeting.invites.length > 0 || (liveGreeting != null && greeting.reward);
   return (
     <>
-      <PageHeader title="DaySheet cards" sub="One-tap cards from claimed graphs. Push and SMS stay opt-in." />
+      <PageHeader title="DaySheet cards" sub="Your reminders that are due, and news about pages you claimed." />
       {optIn.state === "error"
         ? <ErrorState title="Channel preferences didn't load" body="Reload the page to check Push and SMS opt-in status." />
         : (
@@ -61,10 +67,10 @@ export async function ProactivePage() {
             ) : null}
           </section>
         ) : null}
-      {nudges.state === "error"
+      {failed
         ? <ErrorState title="DaySheet cards didn't load" body="Reload the page to try again." />
         : cards.length === 0
-          ? <EmptyState icon="clock" title="No cards waiting" body={greeting.gaps[0] ?? "Coggins, ShowDay, earnings, and match alerts land here."} />
+          ? <EmptyState icon="clock" title="No cards waiting" body={greeting.gaps[0] ?? "Reminders you set show here when they are due."} />
           : cards.map(({ id, card }) => (
             <a key={id} href={card.href} className="mb-3 block rounded-[12px] border border-line p-4 no-underline">
               <p className="font-semibold">{card.title}</p>

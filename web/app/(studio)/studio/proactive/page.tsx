@@ -1,3 +1,3 @@
-import { ProactivePage, proactiveMetadata } from "@features/proactive-ai/server";
-export const metadata = proactiveMetadata;
-export default ProactivePage;
+import { ProactiveAdminPage, proactiveAdminMetadata } from "@features/proactive-ai/server";
+export const metadata = proactiveAdminMetadata;
+export default ProactiveAdminPage;

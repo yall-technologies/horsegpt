@@ -1,6 +1,7 @@
 import "server-only";
 import { loadRows } from "@core/data/safe";
 import { supabaseServer } from "@core/supabase/server";
+import type { WebFindRow } from "../domain/web-finds";
 
 const PAGE = 100;
 
@@ -18,9 +19,11 @@ export async function listOpenAgCircles() {
   );
 }
 
+/** The facts the AI saved from web pages, newest first. The same saved facts it answers from. */
 export async function listOpenAgWebFinds() {
   const sb = await supabaseServer();
-  return loadRows<{ id: string; fact_key: string; source_url: string; verified: boolean }>(
-    sb.from("open_ag_web_finds").select("id, fact_key, source_url, verified").limit(PAGE),
+  return loadRows<WebFindRow>(
+    sb.from("known_facts").select("id, subject_ref, field, value, web_sources(url_canonical, domain)")
+      .eq("created_via", "research").eq("status", "official").order("created_at", { ascending: false }).limit(PAGE),
   );
 }

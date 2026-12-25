@@ -1,6 +1,7 @@
 import "server-only";
 import { loadRows } from "@core/data/safe";
 import { supabaseServer } from "@core/supabase/server";
+import type { WatchPageRow } from "../domain/watch-words";
 import type {
   RulebookChangeRow, RulebookLinkRow, RulebookOrgRow, RulebookRuleRow, RulebookSettingRow,
 } from "../domain/rulebook-rows";
@@ -24,6 +25,13 @@ export async function listRulebookChanges() {
   const sb = await supabaseServer();
   return loadRows<RulebookChangeRow>(
     sb.from("rulebook_changes").select("id, kind, url, detail, seen_at, reviewed_at").order("seen_at", { ascending: false }),
+  );
+}
+
+export async function listWatchPages() {
+  const sb = await supabaseServer();
+  return loadRows<WatchPageRow>(
+    sb.from("rulebook_watch_pages").select("id, url, last_status, last_checked, last_changed").eq("active", true).order("url", { ascending: true }),
   );
 }
 

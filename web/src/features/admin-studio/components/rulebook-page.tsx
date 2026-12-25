@@ -1,21 +1,24 @@
 import type { Metadata } from "next";
+import { getTz } from "@core/config/tz";
 import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { requireStudioAdmin } from "../server/require-studio-admin";
 import {
-  listRulebookChanges, listRulebookLinks, listRulebookOrgs, listRulebookRules, listRulebookSettings,
+  listRulebookChanges, listRulebookLinks, listRulebookOrgs, listRulebookRules, listRulebookSettings, listWatchPages,
 } from "../server/read-rulebook";
 import { decideLinkAction } from "../services/decide-link-action";
 import { decideOrgAction } from "../services/decide-org-action";
 import { reviewChangeAction } from "../services/review-change-action";
 import { setRulebookSettingAction } from "../services/set-rulebook-setting-action";
+import { foundByLook } from "../domain/watch-words";
 import { StudioReasonForm } from "./studio-reason-form";
+import { WatchPages } from "./watch-pages";
 
 export const rulebookMetadata: Metadata = { title: "Rulebook" };
 
 export async function RulebookPage() {
   await requireStudioAdmin();
-  const [orgs, links, changes, settings, rules] = await Promise.all([
-    listRulebookOrgs(), listRulebookLinks(), listRulebookChanges(), listRulebookSettings(), listRulebookRules(),
+  const [orgs, links, changes, settings, rules, pages, tz] = await Promise.all([
+    listRulebookOrgs(), listRulebookLinks(), listRulebookChanges(), listRulebookSettings(), listRulebookRules(), listWatchPages(), getTz(),
   ]);
   const suggestedOrgs = orgs.rows.filter((o) => o.status === "suggested");
   const suggestedLinks = links.rows.filter((l) => l.status === "suggested" || l.status === "auto");
@@ -80,6 +83,7 @@ export async function RulebookPage() {
             </section>
             <section>
               <h2 className="text-[19px] font-semibold">Rule change feed</h2>
+              <WatchPages rows={pages.rows} failed={pages.state !== "ok"} tz={tz} />
               {openChanges.length === 0
                 ? <p className="mt-2 text-muted">No rule changes waiting.</p>
                 : (
@@ -88,6 +92,7 @@ export async function RulebookPage() {
                       <li key={c.id} className="rounded-[12px] border border-line p-4">
                         <p className="font-semibold">{c.kind}</p>
                         <p className="mt-1">{c.detail}</p>
+                        {pages.state === "ok" && !foundByLook(c.url, pages.rows) ? <p className="mt-1 text-[14px] text-muted">Typed in when the list was set up. No look at the page found this.</p> : null}
                         {c.url ? <p className="mt-1 text-[14px] text-muted">{c.url}</p> : null}
                         <div className="mt-3">
                           <StudioReasonForm action={reviewChangeAction} hidden={{ id: c.id }} submit="Mark reviewed" />

@@ -1,0 +1,10 @@
+# Bundle: the Imports screen in Admin reads when each source last loaded (yalls-backend), Dec 25, 2026. Not run live. Only on Kinnon's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_import_health.sql
+    does: adds one read-only function, horsegpt_import_health(), behind the same admin key as the other admin lists. Changes no saved record
+undo: [UNDO_20261225_import_health.sql]
+before:
+  - full backup
+proof:
+  local_test: node web/supabase/test/import_health.mjs

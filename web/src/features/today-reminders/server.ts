@@ -8,6 +8,7 @@ export { MeToday } from "./components/me-today";
 export { RoundsToday } from "./components/rounds-today";
 export { BarnToday } from "./components/today-card";
 export { remindersCronGet } from "./services/reminders-cron";
+export { myReminders } from "./data/reminders-data";
 export { loadDaysheetRules } from "./services/load-daysheet-rules";
 export { listCalendar } from "./services/list-calendar";
 export { getCalendarItem } from "./services/get-calendar-item";
