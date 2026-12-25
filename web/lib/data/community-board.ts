@@ -133,11 +133,6 @@ export async function setDonationSession(donationId: string, session: string): P
   const { error } = await sb.rpc("donation_set_session", { p_donation: donationId, p_session: session });
   return error ? fail(error) : { ok: true, id: donationId };
 }
-export async function confirmDonation(donationId: string, session: string): Promise<Done> {
-  const { sb } = await db();
-  const { data, error } = await sb.rpc("donation_confirm", { p_donation: donationId, p_session: session });
-  return error || !data ? fail(error) : { ok: true, id: String(data) };
-}
 export async function myDonation(id: string): Promise<{ id: string; fundraiser_id: string; amount_cents: number; status: string; stripe_session: string | null } | null> {
   const { sb, userId } = await db();
   if (!userId || !/^[0-9a-f-]{36}$/i.test(id)) return null;
