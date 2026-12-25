@@ -139,6 +139,8 @@ begin
     raise exception 'HG_CLAIM_CLOSED: This page is not open to claim' using errcode = '42501';
   end if;
   v_id := horsegpt.promote_ident_to_yalls_id(p_member, p_thing, p_inviter, null, null, null, null, p_intent, p_campaign);
+  -- The same member can be given a page back. The newest claim is the one that uses up older links.
+  update horsegpt.profile_claim_binds set claimed_at = now() where id = v_id;
   if t.home_table = 'horsegpt.animals' then
     perform horsegpt._animal_do_transfer(t.home_key::uuid, p_member, current_date, 'claim:' || v_id);
     update horsegpt.animals set claim_status = 'claimed' where id::text = t.home_key;
