@@ -13,4 +13,5 @@ const eventCounts = ({ p_src, p_ref }) => (p_src === "barrel" && p_ref === TWO_S
   ? [row("Barrel racing", null, 2101, 2102), row("Poles", null, 12), row("Barrel racing", "Exhibition", 30), row("Barrel racing", "Running order", 5)] : []);
 
 export const LONG_SHOWS = [LONG, DRAW, CODES, TWO_SPORTS];
+export { TWO_SPORTS_RIDER } from "./mock-event-runs.mjs";
 export const RUN_READS = { horsegpt_event_runs: eventRuns, horsegpt_run_counts: runCounts, horsegpt_event_counts: eventCounts, horsegpt_class_rules: classRules };
