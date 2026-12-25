@@ -5,6 +5,7 @@ import { eventPage } from "@/lib/data/event-pages";
 import { classRules } from "@/lib/data/class-rules";
 import { eventCounts } from "@/lib/data/event-counts";
 import { DRAWN } from "@/lib/run-words";
+import { divisionLabel, divisionOrder, fastestTime, saysNoTime } from "@/lib/division-words";
 import { sameRuns } from "@/lib/same-run";
 import { ClassRules } from "@/components/results/class-rules";
 import { EventPageDetails } from "@/components/results/event-page-details";
@@ -44,11 +45,12 @@ export default async function EventResultsPage({ params, searchParams }: { param
   if (!head && !pl.data.length) {
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<EmptyState icon="flag" title="We don't hold this event" body="It may have been merged or renamed. Search for a horse or rider who ran there." action={{ label: "Find results", href: "/results/find" }} /></div>;
   }
-  const groups = new Map<string, Placing[]>();
+  const found = new Map<string, Placing[]>();
   for (const p of pl.data) {
-    const k = [p.class_name ?? "Class not named", p.division, roundLabel(p.go_round)].filter(Boolean).join(" · ");
-    groups.set(k, [...(groups.get(k) ?? []), p]);
+    const k = [p.class_name ?? "Class not named", divisionLabel(p.division), roundLabel(p.go_round)].filter(Boolean).join(" · ");
+    found.set(k, [...(found.get(k) ?? []), p]);
   }
+  const groups = new Map([...found].sort(([, a], [, b]) => divisionOrder(a[0]?.division) - divisionOrder(b[0]?.division)));
   for (const g of groups.values()) g.sort((a, b) => (a.place_n ?? 9999) - (b.place_n ?? 9999));
   const { runs, also } = sameRuns(pl.data);
   const picked = (await searchParams).class;
@@ -63,7 +65,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const riders = new Set(pl.data.map((p) => (p.rider ?? p.rider_ref)?.toLowerCase()).filter(Boolean)).size;
   const horses = new Set(pl.data.map((p) => (p.horse ?? p.horse_ref)?.toLowerCase()).filter(Boolean)).size;
   const paid = pl.data.reduce((a, p) => a + (p.money ?? 0), 0);
-  const fastest = pl.data.reduce<number | null>((a, p) => (p.time_sec != null && p.time_sec > 0 && (a == null || p.time_sec < a) ? p.time_sec : a), null);
+  const fastest = fastestTime(pl.data);
   const figures: [string, number][] = counted.length ? counted : [["Runs", runs], ["Class results", pl.data.length]];
   const lines = figures[0]?.[0] === DRAWN ? "lines" : "runs"; // a running order: nobody has run yet
   const facts: [string, string][] = [
@@ -134,6 +136,9 @@ export default async function EventResultsPage({ params, searchParams }: { param
         shown.map(([g, rows], gi) => (
           <section key={g} id={gi ? undefined : "runs"} aria-labelledby={`g-${gi}`} className="grid gap-2">
             <h2 id={`g-${gi}`} className="text-[19px] long-text">{g} <span className="text-[15px] font-normal text-muted">({rows.length})</span></h2>
+            {saysNoTime(rows[0]?.division) && rows.some((p) => p.time_sec != null) && (
+              <p className="text-[14.5px] text-muted">The source marks these as no time. Any time shown is only what the clock read, so it doesn&apos;t count.</p>
+            )}
             <ClassRules of={rules.get(rows[0]?.class_name ?? "")} />
             <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
               {rows.map((p, i) => {

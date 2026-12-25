@@ -2,11 +2,13 @@
 // each with its own place and pay. Those lines are one run: the same rider, horse and exact time at the same event. A line printed twice is still one run.
 // The nightly count (yalls-backend/20261225_records_20_runs.sql) goes by the same rule.
 
+import { divisionLabel } from "./division-words.ts";
+
 export type RunLine = {
   class_name: string | null; division?: string | null; rider: string | null; horse: string | null; time_sec: number | null; event_ref?: string | null;
 };
 
-const classOf = (l: RunLine) => [l.class_name, l.division].filter(Boolean).join(" · ") || "Class not named";
+const classOf = (l: RunLine) => [l.class_name, divisionLabel(l.division)].filter(Boolean).join(" · ") || "Class not named";
 const low = (v: string | null | undefined) => (v ?? "").trim().toLowerCase();
 
 /** What makes two lines one run, or null when the line doesn't say enough to know. On one event's own page the lines carry no event. */
