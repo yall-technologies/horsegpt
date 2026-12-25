@@ -32,7 +32,7 @@ test("studio proof, builder and registry send a signed-out visitor to sign-in", 
   }
 });
 
-test("signed-in admin can open proof, builder and registry with 48px controls", async ({ page }) => {
+test("signed-in admin can open proof, builder and registry with 48px controls", async ({ page, isMobile }) => {
   const errors = await watchErrors(page);
   await signInAsMember(page);
   const [row] = await sql<{ id: string }>(
@@ -44,6 +44,8 @@ test("signed-in admin can open proof, builder and registry with 48px controls", 
     for (const place of PAGES) {
       await page.goto(place.path);
       await expect(page.getByRole("heading", { name: place.heading })).toBeVisible();
+      // On a phone the menu starts shut, so an admin opens it first.
+      if (isMobile) await page.getByRole("button", { name: "Menu", exact: true }).click();
       await expect(page.getByRole("navigation", { name: "Admin Studio sections" })).toBeVisible();
       await tapHeight(page, "Proof");
       await tapHeight(page, "Builder");
