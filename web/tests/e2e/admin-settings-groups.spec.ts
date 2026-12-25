@@ -5,11 +5,11 @@ import { sql } from "./helpers";
 const KEY = "owner_change_wait_days";
 
 // The settings sit in closed groups. A tap opens one, and a change in it is saved.
-test("staff open a group of settings and change one", async ({ page }) => {
+test("the Owner opens a group of settings and changes one", async ({ page }) => {
   await signInAsMember(page);
   const [user] = await sql<{ id: string }>("select id from auth.users where lower(email) = lower($1)", [SEED_MEMBER.email]);
   const [before] = await sql<{ value: unknown }>("select value from horsegpt.system_settings where key = $1", [KEY]);
-  await sql("insert into horsegpt.admins (user_id) values ($1) on conflict do nothing", [user.id]);
+  await sql("insert into horsegpt.admins (user_id, role) values ($1, 'owner') on conflict (user_id) do update set role = 'owner'", [user.id]);
   try {
     await page.goto("/studio/settings");
     const group = page.locator("details", { has: page.getByRole("heading", { name: "Horses", exact: true }) });
