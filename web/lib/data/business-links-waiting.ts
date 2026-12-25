@@ -2,8 +2,7 @@ import "server-only";
 import { LINK_ROLE_CLAIM, isLinkRole } from "@/lib/directory-core";
 import { loadRows, type Loaded } from "@core/data/safe";
 import { supabaseServer } from "@core/supabase/server";
-import type { NeedsItem } from "./page-people";
-import { memberCards, pageNames } from "./page-people-shared";
+import { memberCards, pageNames, type NeedsItem } from "./page-people-shared";
 
 type LinkRow = { id: string; profile_id: string; user_id: string; role: string };
 const MOST = 100;

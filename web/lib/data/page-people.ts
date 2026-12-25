@@ -3,10 +3,10 @@ import { supabaseServer } from "@core/supabase/server";
 import { EMPTY_STATE, type Access, type Line, type PageKind, type PageState, type Role } from "@/lib/people";
 import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 import { businessLinksWaiting } from "./business-links-waiting";
-import { TEAM_ACCESS, TEAM_ROLE_IN, TIE_COLS, TIE_STATUS, UUID, animalIdOf, confidence, horseTies, me, memberCards, pageNames, teamOf, tieAccess, tieRoleToRole, type PageRef, type TieRow } from "./page-people-shared";
+import { TEAM_ACCESS, TEAM_ROLE_IN, TIE_COLS, TIE_STATUS, UUID, animalIdOf, confidence, horseTies, me, memberCards, pageNames, teamOf, tieAccess, tieRoleToRole, type NeedsItem, type PageRef, type TieRow } from "./page-people-shared";
 
 export { memberCards, animalIdOf, tieRoleToRole } from "./page-people-shared";
-export type { PageRef } from "./page-people-shared";
+export type { NeedsItem, PageRef } from "./page-people-shared";
 export { getOpenChange, getLeases, getLiens, searchParties, getBusinessHorses, getMyJoinRequest, getProfileBySlug } from "./page-people-more";
 export type { ChangeLine, PartyHit, BusinessHorse, LeaseRow, LienRow, PageProfile } from "./page-people-more";
 
@@ -47,13 +47,6 @@ export type HistoryRow = {
   id: string; at: string; action: string; actor_name: string | null; subject_name: string | null; role: Role | null;
   share_before: number | null; share_after: number | null; approved_by: string[] | null; has_document: boolean; note: string | null;
 };
-
-export type NeedsItem = {
-  id: string; kind: "invite" | "business_invite" | "share_change" | "parent" | "access_request" | "sale" | "business_link";
-  page_kind: PageKind; page_ref: string; page_name: string; from_name: string | null; subject_name: string | null; for_name: string | null;
-  role: Role | null; access: Access | null; share_pct: number | null; message: string | null; answer_by: string | null;
-};
-
 
 // ---------------------------------------------------------------- reads
 export async function getLines(page: PageRef): Promise<Loaded<Line>> {

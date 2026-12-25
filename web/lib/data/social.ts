@@ -300,6 +300,6 @@ export async function setPref(category: string, inApp: boolean, email: boolean, 
   const set = { in_app: inApp, email, ...(push === undefined ? {} : { push }) };
   const upd = await run<{ category: string }[]>((sb) => sb.from("notification_prefs").update(set).eq("category", category).select("category"));
   if (!upd.ok || upd.data?.length) return upd.ok ? { ok: true, data: null } : upd;
-  return run((sb) => sb.from("notification_prefs").insert({ category, ...set }));
+  return run((sb) => sb.from("notification_prefs").insert(push === undefined ? { category, in_app: inApp, email } : { category, in_app: inApp, email, push }));
 }
 export const setContactOptOut = (on: boolean) => run<number>((sb) => sb.rpc("contact_optout_set", { p_on: on }));
