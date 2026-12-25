@@ -5,6 +5,7 @@ import {
 } from "@/lib/data/results-read";
 import { allResultsFor } from "@/lib/data/event-pages";
 import { countOf } from "@/lib/data/result-lists";
+import { bestTime } from "@/lib/best-time";
 import { runCounts } from "@/lib/data/run-counts";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
@@ -19,16 +20,15 @@ import { SRC_LABEL, atHref, count, day, eventHref, historyHref, isRepeat, timeOr
 
 const SHOW = 100;
 
-type Totals = { results: number; money: number; wins: number; bestTime: number | null; bestScore: number | null; repeats: number; years: { year: string; money: number; results: number }[] };
+type Totals = { results: number; money: number; wins: number; best: ReturnType<typeof bestTime>; bestScore: number | null; repeats: number; years: { year: string; money: number; results: number }[] };
 
 export function totalsOf(lines: ResultLine[]): Totals {
   const years = new Map<string, { money: number; results: number }>();
-  let money = 0, wins = 0, repeats = 0, bestTime: number | null = null, bestScore: number | null = null;
+  let money = 0, wins = 0, repeats = 0, bestScore: number | null = null;
   for (const l of lines) {
     if (l.money != null) money += l.money;
     if (isRepeat(l.money, l.source_label)) repeats++;
     if (l.place === "1") wins++;
-    if (l.time_sec != null && l.time_sec > 0 && (bestTime == null || l.time_sec < bestTime)) bestTime = l.time_sec;
     if (l.score != null && (bestScore == null || l.score > bestScore)) bestScore = l.score;
     const y = l.event_date?.slice(0, 4) ?? "Year not listed";
     const t = years.get(y) ?? { money: 0, results: 0 };
@@ -36,7 +36,7 @@ export function totalsOf(lines: ResultLine[]): Totals {
     t.money += l.money ?? 0;
     years.set(y, t);
   }
-  return { results: lines.length, money, wins, bestTime, bestScore, repeats, years: [...years].map(([year, t]) => ({ year, ...t })).sort((a, b) => b.year.localeCompare(a.year)) };
+  return { results: lines.length, money, wins, best: bestTime(lines), bestScore, repeats, years: [...years].map(([year, t]) => ({ year, ...t })).sort((a, b) => b.year.localeCompare(a.year)) };
 }
 
 // Standings boards this horse or rider appears on, in the seasons they have results (#86 points and qualification).
@@ -117,7 +117,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, showAll, nameHi
           <Figure label="Class results" value={count(both.class_results)} />
           <Figure label="Money counted" value={usd(t.money)} />
           <Figure label="Wins" value={count(t.wins)} />
-          <Figure label={t.bestTime != null ? "Best time" : "Best score"} value={t.bestTime != null ? `${t.bestTime.toFixed(3)} s` : t.bestScore != null ? String(t.bestScore) : "—"} />
+          <Figure label={t.best ? "Best time" : "Best score"} note={t.best?.sport ?? undefined} value={t.best ? `${t.best.time.toFixed(3)} s` : t.bestScore != null ? String(t.bestScore) : "—"} />
         </div>
         <p className="text-[15px] text-muted">Money only counts results we hold; it&apos;s never called lifetime earnings.{t.repeats ? ` ${t.repeats} ${t.repeats === 1 ? "run is" : "runs are"} listed by two WPRA sources and counted once.` : ""}{both.class_results > both.runs ? " One run can count in several classes, so there are more class results than runs. Money adds up every class." : ""}</p>
       </section>
