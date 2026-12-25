@@ -3,38 +3,21 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Badge, Button, Card, PageHeader, cx } from "@core/ui";
+import { githubTime } from "@core/observability/plain-words";
 import { plainStatus } from "@features/admin-studio";
+import { LiveBoxes, ciTone, formatDay } from "./live-boxes";
 import {
-  DEFAULT_ACTIVE_DEPARTMENTS,
   MS_PER_SECOND,
   REFRESH_INTERVAL_MS,
   REFRESH_INTERVAL_SECONDS,
   WAVE_1_CHECKLIST_URL,
-  type AuditReadinessStatus,
-  type CiState,
   type CommandCenterSnapshot,
-  type DatabaseHealthStatus,
-  type RunnerHeartbeatStatus,
 } from "@core/observability/commandCenterSnapshot";
 
 const COMMAND_CENTER_API_PATH = "/api/admin/command-center";
 const COUNTDOWN_TICK_MS = MS_PER_SECOND;
 const MIN_COUNTDOWN_S = 0;
 
-function runnerTone(s: RunnerHeartbeatStatus): "ok" | "warn" | "danger" {
-  return s === "online" ? "ok" : s === "stale" ? "warn" : "danger";
-}
-function dbTone(s: DatabaseHealthStatus): "ok" | "warn" | "danger" {
-  return s === "healthy" ? "ok" : s === "degraded" ? "warn" : "danger";
-}
-function ciTone(s: CiState): "ok" | "warn" | "danger" | "neutral" {
-  if (s === "passing") return "ok";
-  if (s === "pending") return "warn";
-  return s === "failing" ? "danger" : "neutral";
-}
-function auditTone(s: AuditReadinessStatus): "ok" | "warn" | "neutral" {
-  return s === "passing" ? "ok" : s === "attention" ? "warn" : "neutral";
-}
 function formatClock(iso: string | null): string {
   if (!iso) return "Not recorded";
   const d = new Date(iso);
@@ -42,10 +25,6 @@ function formatClock(iso: string | null): string {
     ? "Not recorded"
     : d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", second: "2-digit" });
 }
-function formatAge(ageSeconds: number | null): string {
-  return ageSeconds === null ? "not yet" : `${ageSeconds.toLocaleString("en-US")} seconds ago`;
-}
-
 export function RealTimeCommandCenter() {
   const [snapshot, setSnapshot] = useState<CommandCenterSnapshot | null>(null);
   const [isLive, setIsLive] = useState<boolean>(true);
@@ -93,10 +72,6 @@ export function RealTimeCommandCenter() {
   }, [isLive, loadSnapshot]);
 
   const checklistUrl = snapshot?.scorecards.checklistUrl ?? WAVE_1_CHECKLIST_URL;
-  const migCount = snapshot?.database.migrationCount;
-  const dbLatency = snapshot?.database.latencyMs;
-  const buildPct = snapshot?.scorecards.buildProgressPct;
-
   const waiting = fetchError ? "Not known" : "Loading";
   return (
     <div className="space-y-6 pb-8">
@@ -141,6 +116,7 @@ export function RealTimeCommandCenter() {
           <span className="text-[14px] text-muted">
             Last update: {formatClock(snapshot?.syncedAtIso ?? null)}
           </span>
+          {snapshot && <span className="text-[14px] text-muted">{githubTime(snapshot.repo.readAtIso)}</span>}
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Button
@@ -188,71 +164,7 @@ export function RealTimeCommandCenter() {
         </Card>
       )}
 
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-muted">Newest code</h2>
-            <Badge tone={snapshot?.repo.status === "live" ? "ok" : "warn"}>
-              {snapshot ? plainStatus(snapshot.repo.status) : waiting}
-            </Badge>
-          </div>
-          <p className="mt-2 font-mono text-2xl font-bold text-[#0B6E66]">
-            {snapshot?.repo.latestCommitSha ?? "Not known"}
-          </p>
-          <p className="mt-1 text-[14px] text-ink">
-            {snapshot?.repo.latestCommitMessage ?? snapshot?.repo.note ?? waiting}
-          </p>
-          <p className="mt-2 text-[13px] text-muted">
-            Saved at: {formatClock(snapshot?.repo.latestCommitAtIso ?? null)}
-          </p>
-        </Card>
-
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-muted">Database</h2>
-            <Badge tone={snapshot ? dbTone(snapshot.database.status) : "neutral"}>
-              {snapshot ? plainStatus(snapshot.database.status) : waiting}
-            </Badge>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-ink">
-            {migCount !== null && migCount !== undefined ? `${migCount.toLocaleString("en-US")} changes in` : !snapshot ? waiting : snapshot.database.status === "healthy" ? "On" : "Not known"}
-          </p>
-          <p className="mt-1 text-[15px] font-semibold text-[#0B6E66]">
-            {dbLatency !== null && dbLatency !== undefined ? `Answered in ${dbLatency} ms` : "Speed not known yet"}
-          </p>
-          {snapshot?.database.note && <p className="mt-2 text-[13px] text-muted">{snapshot.database.note}</p>}
-        </Card>
-
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-muted">Mac Studio</h2>
-            <Badge tone={snapshot ? runnerTone(snapshot.runner.status) : "neutral"}>
-              {snapshot ? plainStatus(snapshot.runner.status) : waiting}
-            </Badge>
-          </div>
-          <p className="mt-2 text-xl font-bold text-ink">{snapshot?.runner.host ?? "Andys-Mac-Studio"}</p>
-          <p className="mt-1 text-[14px] text-muted">Program: {snapshot?.runner.version ?? "Checking"}</p>
-          <p className="mt-2 text-[13px] text-ink">Last heard from: {formatAge(snapshot?.runner.ageSeconds ?? null)}</p>
-          {snapshot?.runner.note && <p className="mt-1 text-[13px] text-muted">{snapshot.runner.note}</p>}
-        </Card>
-
-        <Card>
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <h2 className="text-[15px] font-semibold text-muted">Company checks</h2>
-            <Badge tone={snapshot ? auditTone(snapshot.scorecards.departmentAuditStatus) : "neutral"}>
-              {snapshot ? plainStatus(snapshot.scorecards.departmentAuditStatus) : waiting}
-            </Badge>
-          </div>
-          <p className="mt-2 text-2xl font-bold text-ink">
-            {buildPct !== null && buildPct !== undefined
-              ? `${buildPct}%`
-              : `${snapshot?.scorecards.activeDepartments ?? DEFAULT_ACTIVE_DEPARTMENTS} areas`}
-          </p>
-          <p className="mt-1 text-[14px] text-muted">
-            {snapshot?.scorecards.summary ?? waiting}
-          </p>
-        </Card>
-      </div>
+      <LiveBoxes snapshot={snapshot} waiting={waiting} />
 
       <Card>
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line pb-3">
@@ -265,6 +177,7 @@ export function RealTimeCommandCenter() {
           <Badge tone="teal">{snapshot?.repo.status === "live" ? `${snapshot.repo.openPrCount} open` : snapshot ? "Not known" : waiting}</Badge>
         </div>
 
+        {snapshot && snapshot.repo.openPrs.length < snapshot.repo.openPrCount && <p className="mt-3 text-[14px] text-muted">Showing the newest {snapshot.repo.openPrs.length}.</p>}
         {snapshot && snapshot.repo.openPrs.length > 0 ? (
           <ul className="mt-3 divide-y divide-line">
             {snapshot.repo.openPrs.map((pr) => (
@@ -281,7 +194,7 @@ export function RealTimeCommandCenter() {
                   <p className="mt-0.5 text-[13px] text-muted">
                     Branch: <span className="font-mono">{pr.branch}</span>
                     {pr.draft ? " · Draft" : ""}
-                    {pr.updatedAtIso ? ` · Updated ${formatClock(pr.updatedAtIso)}` : ""}
+                    {pr.updatedAtIso ? ` · Updated ${formatDay(pr.updatedAtIso)}` : ""}
                   </p>
                 </div>
                 <Badge tone={ciTone(pr.ciStatus)}>{plainStatus(pr.ciStatus)}</Badge>
