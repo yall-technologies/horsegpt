@@ -12,15 +12,31 @@ alter table horsegpt.tradingpost_orders
 comment on column horsegpt.tradingpost_orders.released_at is 'When the buyer (or an admin after a problem) let the seller be paid. Empty: not yet.';
 comment on column horsegpt.tradingpost_orders.problem_at is 'When the buyer or seller reported a problem. While it is set, the sale is frozen until an admin decides.';
 
+-- Both steps are Admin settings, on to start.
+insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
+  ('sale_needs_buyer_release', 'true'::jsonb, false, true, 'On: a paid sale settles only after the buyer releases it. Off: the seller can settle it as soon as it is paid.', 'boolean', null, null, null, false, 'Buyer releases a sale first', 'Marketplace', null),
+  ('sale_problem_freezes', 'true'::jsonb, false, true, 'On: a reported problem holds a sale until an admin decides. Off: the problem is kept and shown to both sides, and the sale can still settle.', 'boolean', null, null, null, false, 'A problem puts a sale on hold', 'Marketplace', null)
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'marketplace', s.category, s.value_kind, '{}'::jsonb, s.unit, s.label, s.description, 'high'
+  from horsegpt.system_settings s where s.key in ('sale_needs_buyer_release', 'sale_problem_freezes')
+on conflict (key) do nothing;
+-- The two steps as Admin set them, so the screens offer what the database will accept. A missing setting counts as on.
+create or replace function horsegpt.sale_rules()
+returns table (needs_release boolean, problem_freezes boolean) language sql stable security definer set search_path = '' as $$
+  select coalesce((select value <> 'false'::jsonb from horsegpt.system_settings where key = 'sale_needs_buyer_release'), true),
+         coalesce((select value <> 'false'::jsonb from horsegpt.system_settings where key = 'sale_problem_freezes'), true);
+$$;
+
 create or replace function horsegpt.tradingpost_settle_guard()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if new.status is distinct from 'settled' then return new; end if;
   if tg_op = 'UPDATE' and old.status = 'settled' then return new; end if;
-  if new.problem_at is not null then
+  if new.problem_at is not null and (select r.problem_freezes from horsegpt.sale_rules() r) then
     raise exception 'HG_FROZEN: a problem is open on this order' using errcode = '22023';
   end if;
-  if new.released_at is null then
+  if new.released_at is null and (select r.needs_release from horsegpt.sale_rules() r) then
     raise exception 'HG_NOT_RELEASED: the buyer has not released this order' using errcode = '22023';
   end if;
   return new;
@@ -51,7 +67,7 @@ begin
   if v_me <> o.buyer_id then
     raise exception 'HG_BUYER_ONLY: only the buyer releases the sale' using errcode = '42501';
   end if;
-  if o.problem_at is not null then
+  if o.problem_at is not null and (select r.problem_freezes from horsegpt.sale_rules() r) then
     raise exception 'HG_FROZEN: a problem is open on this order' using errcode = '22023';
   end if;
   if o.released_at is not null then return; end if;
@@ -78,7 +94,8 @@ begin
   update horsegpt.tradingpost_orders set problem_at = now(), problem_by = v_me, problem_reason = v_reason where id = p_order;
   perform horsegpt.audit_write('market.order_problem', 'tradingpost_order', p_order::text, null, null, v_reason);
   perform horsegpt.notify(case when v_me = o.buyer_id then o.seller_id else o.buyer_id end, 'account', 'order_problem',
-    'A problem was reported on your sale', 'Nothing is paid out until it is sorted.', '/market/mine', v_me, 'tradingpost_order', p_order);
+    'A problem was reported on your sale',
+    case when (select r.problem_freezes from horsegpt.sale_rules() r) then 'Nothing is paid out until it is sorted.' else 'Read what they wrote on your sales page.' end, '/market/mine', v_me, 'tradingpost_order', p_order);
 end $$;
 
 -- An admin ends a problem: release the sale to the seller, or hand it back to the buyer to release. Refunds go through the money ledger.
@@ -108,6 +125,8 @@ begin
 end $$;
 
 revoke all on function horsegpt.tradingpost_settle_guard() from public, anon, authenticated;
+revoke all on function horsegpt.sale_rules() from public, anon;
+grant execute on function horsegpt.sale_rules() to authenticated;
 revoke all on function horsegpt.tradingpost_open_order(uuid) from public, anon, authenticated;
 revoke all on function horsegpt.tradingpost_release(uuid) from public, anon;
 revoke all on function horsegpt.tradingpost_problem(uuid, text) from public, anon;

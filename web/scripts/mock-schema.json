@@ -20313,6 +20313,18 @@
     ]
    }
   ],
+  "sale_rules": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "needs_release",
+     "problem_freezes"
+    ]
+   }
+  ],
   "save_waitlist_lead": [
    {
     "args": [

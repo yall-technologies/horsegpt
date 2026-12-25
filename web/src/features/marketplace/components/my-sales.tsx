@@ -4,6 +4,7 @@ import { loadRows } from "@core/data/safe";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { usd } from "@core/plans/replaces";
 import { saleLine, saleSide, saleSteps, type SaleOrder } from "../domain/order-release";
+import { loadSaleRules } from "../services/sale-rules";
 import { SaleActions } from "./sale-actions";
 
 const SHOWN = 50;
@@ -21,6 +22,7 @@ export async function MySales() {
   if (state === "error") return <p role="alert" className="mb-4">Your sales didn&rsquo;t load. Refresh to try again.</p>;
   const shown = rows.filter((o) => saleSide(o, me.userId) !== "admin" || o.status === "paid");
   if (!shown.length) return null;
+  const rules = await loadSaleRules();
   return (
     <section aria-labelledby="my-sales" className="mb-4 grid gap-3">
       <h2 id="my-sales" className="text-[20px]">Sales</h2>
@@ -29,9 +31,9 @@ export async function MySales() {
         return (
           <Card key={o.id}>
             <p className="font-semibold num">{WHO[side]}: {usd(o.amount_cents, { cents: true })}</p>
-            <p className="my-2 max-w-prose text-[15px]">{saleLine(o, side)}</p>
+            <p className="my-2 max-w-prose text-[15px]">{saleLine(o, side, rules)}</p>
             {o.problem_reason && <p className="mb-2 max-w-prose whitespace-pre-line text-[15px] long-text">Reported: {o.problem_reason}</p>}
-            <SaleActions order={o.id} steps={saleSteps(o, side)} />
+            <SaleActions order={o.id} freezes={rules.problemFreezes} steps={saleSteps(o, side, rules)} />
           </Card>
         );
       })}

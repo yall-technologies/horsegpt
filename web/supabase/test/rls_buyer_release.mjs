@@ -120,6 +120,23 @@ await check("a stranger, a signed-out visitor and an admin who is the seller get
   assert(/HG_OWN_ORDER/.test(await refusal(DECIDE, [s.order, true, "mine"]) ?? ""), "an admin released their own sale");
 });
 
+await check("Admin can switch either step off, and only then does a sale settle without it", async () => {
+  const flip = async (key, on) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = $2::jsonb where key = $1`, [key, JSON.stringify(on)]); };
+  const s = await paidSale();
+  await flip("sale_problem_freezes", false);
+  await as(s.buyer);
+  await db.query(PROBLEM, [s.order, "Late papers"]);
+  assert(/HG_NOT_RELEASED/.test(await settle(s.order) ?? ""), "a sale settled with no release while the release step is on");
+  await flip("sale_needs_buyer_release", false);
+  await flip("sale_problem_freezes", true);
+  assert(/HG_FROZEN/.test(await settle(s.order) ?? ""), "a frozen sale settled while the freeze is on");
+  await flip("sale_problem_freezes", false);
+  await as(s.seller);
+  const rules = await one(`select * from horsegpt.sale_rules()`);
+  assert(rules.needs_release === false && rules.problem_freezes === false, JSON.stringify(rules));
+  assert(await settle(s.order) === null, "both steps off, and it still didn't settle");
+});
+
 await db.end();
 console.log(`buyer release: ${passed} passed, ${failures.length} failed`);
 if (failures.length) process.exit(1);

@@ -6,7 +6,7 @@ export const manifest = {
   name: "Marketplace",
   status: "legacy",
   owns: ["tradingpost_orders", "tradingpost_leads", "countertop_tickets", "dealpapers", "lane4_settle_marketplace_sale",
-    "tradingpost_open_order", "tradingpost_release", "tradingpost_problem", "tradingpost_decide"],
+    "sale_rules", "tradingpost_open_order", "tradingpost_release", "tradingpost_problem", "tradingpost_decide"],
   reads: ["graph_edges", "crewpay_runs", "stablecover_policies", "farmfund_shares"],
   routes: ["/market/desk", "/market/settle", "/pos", "/deal-papers", "/crew", "/insurance", "/fund"],
   aiTools: [{ name: "graph_read", risk: "read" }, { name: "graph_safe_write", risk: "safe_write" }],

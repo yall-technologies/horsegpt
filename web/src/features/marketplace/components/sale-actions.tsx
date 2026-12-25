@@ -8,6 +8,7 @@ import { reportSaleProblem } from "../actions/report-sale-problem";
 import type { SaleDone, SaleStep } from "../domain/order-release";
 
 const REASON_MAX = 1000;
+type StepProps = { order: string; freezes: boolean };
 
 function Said({ r }: { r: SaleDone }) {
   return <p role="status" aria-live="polite" className={r ? "text-[15px] font-semibold" : "sr-only"}>{r?.message ?? ""}</p>;
@@ -39,7 +40,7 @@ function ReleaseForm({ order }: { order: string }) {
   );
 }
 
-function ProblemForm({ order }: { order: string }) {
+function ProblemForm({ order, freezes }: StepProps) {
   const [r, run, pending] = useActionState(reportSaleProblem, null);
   return (
     <details>
@@ -47,7 +48,7 @@ function ProblemForm({ order }: { order: string }) {
       <form action={run} className="grid gap-2">
         <input type="hidden" name="order" value={order} />
         <Reason id={`problem-${order}`} label="What went wrong?" />
-        <div><Button type="submit" disabled={pending}>{pending ? "Sending…" : "Put the sale on hold"}</Button></div>
+        <div><Button type="submit" disabled={pending}>{pending ? "Sending…" : freezes ? "Put the sale on hold" : "Send the problem"}</Button></div>
         <Said r={r} />
       </form>
     </details>
@@ -93,10 +94,10 @@ function SettleButton({ order }: { order: string }) {
   );
 }
 
-const FORMS: Record<SaleStep, (p: { order: string }) => React.ReactNode> = {
+const FORMS: Record<SaleStep, (p: StepProps) => React.ReactNode> = {
   release: ReleaseForm, problem: ProblemForm, settle: SettleButton, decide: DecideForm,
 };
 
-export function SaleActions({ order, steps }: { order: string; steps: SaleStep[] }) {
-  return <div className="grid gap-2">{steps.map((s) => { const Form = FORMS[s]; return <Form key={s} order={order} />; })}</div>;
+export function SaleActions({ order, freezes, steps }: StepProps & { steps: SaleStep[] }) {
+  return <div className="grid gap-2">{steps.map((s) => { const Form = FORMS[s]; return <Form key={s} order={order} freezes={freezes} />; })}</div>;
 }

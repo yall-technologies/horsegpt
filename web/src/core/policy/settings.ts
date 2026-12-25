@@ -113,6 +113,8 @@ export const SETTINGS = {
   graph_claim_invite_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
   big_ad_over_cents: { table: S, kind: "integer", owner: "marketplace", min: 0, max: 100000000 },
   big_ads_per_day: { table: S, kind: "integer", owner: "marketplace", min: 1, max: 100 },
+  sale_needs_buyer_release: { table: S, kind: "boolean", owner: "marketplace" },
+  sale_problem_freezes: { table: S, kind: "boolean", owner: "marketplace" },
   marketplace_fee_bps: { table: S, kind: "integer", owner: "marketplace", min: 0, max: 5000 },
   ai_calls_per_minute: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 10_000 },
   answer_reports_per_day: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 1000 },
