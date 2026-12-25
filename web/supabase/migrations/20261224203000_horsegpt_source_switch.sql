@@ -32,7 +32,7 @@ insert into horsegpt.data_sources (name, kind, match_hosts, match_labels, match_
   ('Producers'' Google Sheets', 'other', array['docs.google.com'], array['google_sheets'], '{}', '{}'),
   ('IBRA', 'association', array['ibra.us'], array['IBRA'], array['ibra-'], '{}'),
   ('Barrel racing Italy (bpitaly)', 'association', array['bpitaly.eu'], array['bpitaly'], '{}', '{}'),
-  ('Split Timing', 'platform', array['jvalz6oba5.execute-api.sa-east-1.amazonaws.com'], array['split_timing'], array['st-'], '{}'),
+  ('Split Timing', 'platform', array['sa-east-1.amazonaws.com'], array['split_timing'], array['st-'], '{}'),
   ('Manitoba Barrel Racing Association', 'association', array['mbra.ca'], array['Manitoba Barrel Racing Association (MBRA)'], array['mbra-'], '{}'),
   ('SportEntry (Elite Youth Rodeo Association)', 'platform', array['sportentry.org'], array['SportEntry (Elite Youth Rodeo Association)'], array['sportentry-'], '{}'),
   ('Barrel Futurities of America', 'association', array['bfaworld.com'], array['BFA'], array['bfa-'], '{}'),
@@ -162,7 +162,6 @@ create or replace function horsegpt.source_shown(p_source uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select not exists (select 1 from horsegpt.data_sources d where d.id = p_source and d.killed) or horsegpt.is_admin();
 $$;
-drop policy if exists events_source_on on horsegpt.events;
 create policy events_source_on on horsegpt.events as restrictive for select to authenticated
   using (data_source_id is null or horsegpt.source_shown(data_source_id));
 
