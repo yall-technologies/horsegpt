@@ -1,6 +1,31 @@
 -- Undoes 20261223087800. Any member's link claims a page by itself again. Pages already given stay with their members;
 -- the list of claims waiting for staff goes away.
-drop function if exists horsegpt.claim_link_page_name(text);
+drop function if exists horsegpt.claim_link_page(text);
+alter function horsegpt.resolve_smart_link(text) stable;
+alter function horsegpt.smart_link_hint(text, text, text) stable;
+CREATE OR REPLACE FUNCTION horsegpt.lane1_horse_score(p_animal uuid)
+ RETURNS integer
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_uid uuid := (select auth.uid());
+  v_first text; v_last text; v_auto integer;
+  v_name text; v_barn text; v_sire text;
+begin
+  if v_uid is null then return 0; end if;
+  v_auto := horsegpt.setting_int('match_auto_link_min', 95);
+  select a.first_name, a.last_name into v_first, v_last from horsegpt.accounts a where a.user_id = v_uid;
+  select a.name, a.barn_name, a.sire into v_name, v_barn, v_sire from horsegpt.animals a where a.id = p_animal;
+  if exists (select 1 from horsegpt.lane1_name_memory m where m.member_id = v_uid and m.animal_id = p_animal) then
+    return v_auto;
+  end if;
+  if v_last is not null and lower(coalesce(v_barn, '')) like '%' || lower(v_last) || '%' then return 88; end if;
+  if v_last is not null and lower(coalesce(v_name, '')) like '%' || lower(v_last) || '%' then return 80; end if;
+  if v_first is not null and lower(coalesce(v_sire, '')) like '%' || lower(v_first) || '%' then return 70; end if;
+  return 0;
+end $function$;
 drop function if exists horsegpt.admin_link_claims(text);
 drop function if exists horsegpt.admin_decide_link_claim(uuid, boolean, text);
 CREATE OR REPLACE FUNCTION horsegpt.lane1_token_matches(p_token text, p_entity uuid)

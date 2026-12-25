@@ -10419,7 +10419,7 @@
     "type": "boolean"
    }
   ],
-  "claim_link_page_name": [
+  "claim_link_page": [
    {
     "args": [
      "p_token"
@@ -10427,8 +10427,12 @@
     "required": [
      "p_token"
     ],
-    "returns": "value",
-    "type": "text"
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "page_name",
+     "state"
+    ]
    }
   ],
   "claim_match_after_otp": [

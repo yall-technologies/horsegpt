@@ -10,6 +10,7 @@ begin
   if not horsegpt.account_active(p_member) then
     raise exception 'HG_NOT_MEMBER: Only an active member can hold a page' using errcode = '42501';
   end if;
+  perform pg_advisory_xact_lock(hashtextextended('link_claims:' || p_member::text, 0));
   select * into t from ident.things where thing_uuid = p_thing for update;
   if t.home_table = 'horsegpt.animals' then perform 1 from horsegpt.animals where id::text = t.home_key for update;
   elsif t.home_table = 'horsegpt.profiles' then perform 1 from horsegpt.profiles where id::text = t.home_key for update;
@@ -40,16 +41,16 @@ CREATE OR REPLACE FUNCTION horsegpt.lane1_claim_bridge(p_entity uuid, p_inviter 
  SECURITY DEFINER
  SET search_path TO ''
 AS $function$
-declare v_uid uuid := (select auth.uid()); v_thing uuid; v_link record; v_match boolean; v_minor boolean;
+declare v_uid uuid := (select auth.uid()); v_thing uuid; v_link record; v_match boolean; v_minor boolean; v_mine uuid;
 begin
   if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
   if not horsegpt.account_active(v_uid) then
     raise exception 'HG_NOT_MEMBER: Only an active member can claim a page' using errcode = '42501';
   end if;
   v_thing := horsegpt.graph_resolve_uuid(p_entity);
-  if exists (select 1 from horsegpt.profile_claim_binds b where b.member_id = v_uid and b.target_entity_uuid = v_thing) then
-    return (select b.id from horsegpt.profile_claim_binds b where b.member_id = v_uid and b.target_entity_uuid = v_thing);
-  end if;
+  select b.id into v_mine from horsegpt.profile_claim_binds b join ident.things t on t.thing_uuid = b.target_entity_uuid
+   where b.member_id = v_uid and b.target_entity_uuid = v_thing and t.owner_user_id = v_uid;
+  if v_mine is not null then return v_mine; end if;
   if not horsegpt.claimable_page(v_thing) then
     raise exception 'HG_CLAIM_CLOSED: This page is not open to claim' using errcode = '42501';
   end if;
@@ -141,6 +142,8 @@ AS $function$
 declare c horsegpt.link_claims%rowtype; v_me uuid := (select auth.uid()); v_note text := nullif(left(btrim(coalesce(p_note, '')), 500), '');
 begin
   if not horsegpt.is_admin() then raise exception 'Admins only' using errcode = '42501'; end if;
+  -- Two staff deciding two claims on one page go one after the other.
+  perform pg_advisory_xact_lock(hashtextextended('link_claim_page:' || l.thing_uuid::text, 0)) from horsegpt.link_claims l where l.id = p_claim;
   select * into c from horsegpt.link_claims where id = p_claim for update;
   if not found or c.status <> 'pending' then raise exception 'HG_NOT_OPEN: this claim is already decided' using errcode = '22023'; end if;
   if c.claimant = v_me then raise exception 'HG_OWN_CLAIM: Another admin has to decide your own claim' using errcode = '42501'; end if;

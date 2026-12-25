@@ -13,5 +13,6 @@ export async function claimHorse(form: FormData): Promise<void> {
     p_token: String(form.get("token") ?? "") || null,
   });
   if (error) console.error("[claims] setup horse:", error.message);
-  redirect(`/setup/claim?claim=${error ? "failed" : data}`);
+  const answer = error?.message.includes("LINK_CLAIMS_FULL") ? "full" : error ? "failed" : data;
+  redirect(`/setup/claim?claim=${answer}`);
 }

@@ -1,4 +1,4 @@
-// Claiming a page by link: a staff link claims, another member's link waits for staff (migration 20261223087800).
+// Claiming to the end: more than one page a member, and claims from the setup screen on the staff list (migration 20261223087900).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_claims_finish.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";
@@ -115,6 +115,34 @@ await check("a member sees only their own waiting claims", async () => {
   await tap(rider, id);
   await as(other);
   assert((await one(`select count(*)::int n from horsegpt.link_claims`)).n === 0, "saw somebody else's");
+});
+
+await check("a horse staff take back isn't handed over again by one tap", async () => {
+  const [rider, staff] = [await member(), await admin()];
+  const id = await horse(staff);
+  assert((await tap(rider, id, "Dolly", await link(staff, id))) === "claimed", "not claimed at first");
+  await asOwner();
+  await db.query("set local session_replication_role = replica");
+  await db.query("update horsegpt.animals set owner_id = $2, claim_status = 'unclaimed' where id = $1", [id, staff]);
+  await db.query("update ident.things set owner_user_id = $2, claim_status = 'unclaimed' where thing_uuid = $1", [id, staff]);
+  await db.query("set local session_replication_role = origin");
+  assert((await tap(rider, id, "Dolly")) === "asked", "it was handed over again");
+  assert((await ownerOf(id)) === staff, "staff lost it");
+});
+await check("a member's own horse still marked unclaimed is theirs, not somebody else's", async () => {
+  const rider = await member();
+  const id = await horse(rider);
+  assert((await tap(rider, id)) === "claimed", "not theirs");
+  await asOwner();
+  assert((await one("select claim_status s from horsegpt.animals where id = $1", [id])).s === "claimed", "still offered");
+});
+await check("pages given at once by staff links don't use up the day's claims, and the last one says why", async () => {
+  const [rider, staff] = [await member(), await admin()];
+  for (let i = 0; i < 6; i++) { const id = await horse(staff); await claimBy(rider, id, await link(staff, id)); }
+  for (let i = 0; i < 5; i++) assert((await tap(rider, await horse(staff))) === "asked", `claim ${i + 1} refused`);
+  const more = await horse(staff);
+  await as(rider);
+  assert((await refusal(TAP, [more, null, null]))?.includes("HG_LINK_CLAIMS_FULL"), "a sixth went through");
 });
 
 await db.end();

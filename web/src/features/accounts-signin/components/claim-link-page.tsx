@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Button } from "@core/ui";
-import { claimPageName } from "../services/claim-page-name";
+import { claimLinkPageState } from "../services/claim-link-page-state";
 import { resolveSmartLink } from "../services/resolve-smart-link";
 import { smartLinkHint } from "../services/smart-link-hint";
 import { claimByToken } from "../actions/claim-by-token";
@@ -33,15 +33,27 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
     );
   }
   const link = await resolveSmartLink(token);
-  const open = link.status === "ok" && claim !== "refused";
-  const [phoneHint, pageName] = open ? await Promise.all([smartLinkHint(token, token, "phone"), claimPageName(token)]) : [null, null];
+  const page = link.status === "ok" ? await claimLinkPageState(token) : null;
+  if (page?.state === "mine") {
+    return (
+      <SetupFrame step={1}>
+        <div className="grid gap-4">
+          <h1>This page is yours</h1>
+          <p role="status">{page.name ? `${page.name} is in your name.` : "It's in your name."} There&apos;s nothing left to do with this link.</p>
+          <p><Link className="tap-link" href="/account">Go to your account</Link></p>
+        </div>
+      </SetupFrame>
+    );
+  }
+  const open = page?.state === "open" && claim !== "refused";
+  const phoneHint = open ? await smartLinkHint(token, token, "phone") : null;
   return (
     <SetupFrame step={1}>
       <div className="grid gap-4">
         <h1>{open ? "Claim this profile" : "This link can't claim this page"}</h1>
         {open ? (
           <form action={claimByToken} className="grid gap-3">
-            {pageName && <p className="text-[19px] font-semibold">{pageName}</p>}
+            {page.name && <p className="text-[19px] font-semibold">{page.name}</p>}
             <p>
               Is this page yours? Claim it to keep it in your name.
               {phoneHint ? ` Phone ends in ${phoneHint}.` : ""}
