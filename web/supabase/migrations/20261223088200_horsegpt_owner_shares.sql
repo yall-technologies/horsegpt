@@ -10,12 +10,19 @@ alter table horsegpt.animal_transfers add column buyer_yes_at timestamptz, add c
 
 -- Whether a sale waits for the co-owners is an Admin setting, on to start.
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('sale_needs_co_owners', 'true'::jsonb, false, true, 'On: a horse with co-owners is sold only when every co-owner says yes. Off: the seller and the buyer are enough.', 'boolean', null, null, null, false, 'Co-owners say yes to a sale', 'Horses', null)
+  ('sale_needs_co_owners', 'true'::jsonb, false, true, 'On: a horse with co-owners is sold only when every co-owner says yes. Off: the seller and the buyer are enough.', 'boolean', null, null, null, false, 'Co-owners say yes to a sale', 'Horses', null),
+  ('owner_change_wait_days', '7'::jsonb, false, true, 'How many days a horse''s owners stay put after a change of owners or a sale. 0 means no wait.', 'integer', 0, 365, null, false, 'Days between owner changes', 'Horses', 'days'),
+  ('horse_owners_max', '20'::jsonb, false, true, 'The most owners one horse can have.', 'integer', 1, 200, null, false, 'Owners on one horse', 'Horses', 'owners')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind, '{}'::jsonb,
        s.unit, s.label, s.description, 'high'
   from horsegpt.system_settings s where s.key = 'sale_needs_co_owners'
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'my-horses', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value),
+       s.unit, s.label, s.description, 'high'
+  from horsegpt.system_settings s where s.key in ('owner_change_wait_days', 'horse_owners_max')
 on conflict (key) do nothing;
 
 create function horsegpt.sale_asks_co_owners() returns boolean
@@ -110,6 +117,7 @@ CREATE OR REPLACE FUNCTION horsegpt.ownership_change_propose(p_animal uuid, p_li
  SET search_path TO ''
 AS $function$
 declare v_me uuid := (select auth.uid()); v_owner uuid; v_id uuid; v_sum numeric; v_joint int; v_n int; l jsonb;
+  v_wait int := horsegpt.setting_int('owner_change_wait_days', 7); v_most int := horsegpt.setting_int('horse_owners_max', 20);
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select a.owner_id into v_owner from horsegpt.animals a where a.id = p_animal;
@@ -117,10 +125,10 @@ begin
   if horsegpt.animal_frozen(p_animal) then
     raise exception 'HG_FROZEN: ownership cannot change while a dispute is open' using errcode = '42501';
   end if;
-  if exists (select 1 from horsegpt.ownership_changes c where c.animal_id = p_animal and c.status = 'done' and c.decided_at > now() - interval '7 days')
+  if exists (select 1 from horsegpt.ownership_changes c where c.animal_id = p_animal and c.status = 'done' and c.decided_at > now() - make_interval(days => v_wait))
      or exists (select 1 from horsegpt.animal_transfers x where x.animal_id = p_animal and x.status in ('accepted', 'approved')
-                and x.decided_at > now() - interval '7 days') then
-    raise exception 'HG_COOL_DOWN: wait 7 days after the last ownership change' using errcode = '22023';
+                and x.decided_at > now() - make_interval(days => v_wait)) then
+    raise exception 'HG_COOL_DOWN: wait % days after the last ownership change', v_wait using errcode = '22023';
   end if;
   if p_kind not in ('share_sale', 'sale', 'gift', 'estate', 'divorce', 'business_close', 'recovery') then
     raise exception 'HG_BAD_KIND' using errcode = '22023';
@@ -128,8 +136,8 @@ begin
   if p_kind = 'sale' and exists (select 1 from horsegpt.animal_liens n where n.animal_id = p_animal and n.released_on is null) then
     raise exception 'HG_LIEN: release the open lien before a sale' using errcode = '22023';
   end if;
-  if p_lines is null or jsonb_typeof(p_lines) <> 'array' or jsonb_array_length(p_lines) not between 1 and 20 then
-    raise exception 'HG_BAD_LINES: list 1 to 20 owners' using errcode = '22023';
+  if p_lines is null or jsonb_typeof(p_lines) <> 'array' or jsonb_array_length(p_lines) not between 1 and v_most then
+    raise exception 'HG_BAD_LINES: list 1 to % owners', v_most using errcode = '22023';
   end if;
   select count(distinct coalesce(x ->> 'profile_id', x ->> 'user_id')), coalesce(sum((x ->> 'share_pct')::numeric), 0),
          count(*) filter (where coalesce((x ->> 'joint_no_split')::boolean, false))
