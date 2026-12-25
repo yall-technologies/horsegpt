@@ -39,6 +39,46 @@ LINES = [
     ("SaddleBook", "110 4D", ["110 4D", None, None, None, None, None]),
     ("eBarrelRacing", "17810 Mock Ned", ["17810 Mock Ned", None, None, None, None, None]),
 ]
+COLS = [
+    "rider_name",
+    "horse_name",
+    "place",
+    "class_name",
+    "payout",
+    "points",
+    "division",
+    "draw_order",
+    "rider_hometown",
+]
+# source, columns as saved; what changes. Everything not named stays as it was
+COLUMNS = [
+    ("NBHA", {"rider_name": "Mock Pat", "horse_name": "Mock Dasher $", "payout": 20}, {"horse_name": "Mock Dasher"}),
+    ("NBHA", {"horse_name": "Mock Zip $1,222.50"}, {"horse_name": "Mock Zip", "payout": 1222.5}),
+    ("NBHA", {"rider_name": "17 Mock", "horse_name": "Mock Only"}, {}),
+    (
+        "BFA",
+        {"place": "18 7 Mock Quin-Ray", "rider_name": "Mock Point TX MOCK FOR YOU"},
+        {
+            "place": "18",
+            "draw_order": "7",
+            "rider_name": "Mock Quin-Ray",
+            "rider_hometown": "Mock Point TX",
+            "horse_name": "MOCK FOR YOU",
+        },
+    ),
+    ("BFA", {"place": "34 49", "rider_name": "Mock Rae"}, {"place": "34", "draw_order": "49"}),
+    (
+        "BFA",
+        {"place": "9 23 Mock Abe", "rider_name": "Mock MD"},
+        {"place": "9", "draw_order": "23", "rider_name": "Mock Abe", "rider_hometown": "Mock MD"},
+    ),
+    ("BFA", {"place": "18/19", "rider_name": "Mock Sue"}, {}),
+    ("SaddleBook", {"place": "0 pts", "rider_name": "Mock Tia"}, {"place": None, "points": 0}),
+    ("SaddleBook", {"place": "No Score", "rider_name": "Mock Tia"}, {}),
+    ("NextGen", {"place": "3-4D", "rider_name": "MOCK UMA"}, {"place": "3", "division": "4D"}),
+    ("IBRA", {"class_name": "Pos Rider Horse Time Class 400", "rider_name": "Mock Val"}, {"class_name": None}),
+    ("IBRA", {"class_name": "Open 4D", "rider_name": "VA04 Mock Wes"}, {"rider_name": "Mock Wes"}),
+]
 ALL = """select json_object_agg(source_result_id, to_jsonb(r) - 'row_uuid' order by source_result_id)
 from barrel_db.results r"""
 
@@ -55,7 +95,8 @@ class LineFixesTest(unittest.TestCase):
         for file in [*FILES, FILE]:
             sql(f"begin;\n{(FOLDER / file).read_text()}\ncommit;")
         sql(
-            """insert into barrel_db.results (source_platform, source_event_id, source_result_id, rider_name, rider_key)
+            """insert into barrel_db.results (source_platform, source_event_id, source_result_id, rider_name,
+  rider_key)
             select x->>0, 'e', o, x->>1, records.barrel_key(x->>1)
             from json_array_elements(:'rows'::json) with ordinality a(x, o)""",
             rows=json.dumps(LINES),
@@ -74,6 +115,22 @@ class LineFixesTest(unittest.TestCase):
             with self.subTest(name):
                 self.assertEqual([rows[str(at)][k] for k in KEYS], said)
         self.assertEqual([rows["4"]["time_raw"], rows["1"]["rider_key"]], ["4,753.000", "mock ann"])
+
+    def test_columns_that_hold_two_things_are_split(self):
+        sql(
+            """insert into barrel_db.results (source_platform, source_result_id, rider_name, horse_name, place,
+  class_name, payout)
+            select x->>0, 'c' || o, x->1->>'rider_name', x->1->>'horse_name', x->1->>'place',
+  x->1->>'class_name', (x->1->>'payout')::numeric
+            from json_array_elements(:'rows'::json) with ordinality a(x, o)""",
+            rows=json.dumps(COLUMNS),
+        )
+        sql("select records.plan_line_fixes()")
+        sql("select records.apply_run_fixes('line')")
+        rows = json.loads(sql(ALL))
+        for at, (_, was, now) in enumerate(COLUMNS, 1):
+            with self.subTest(was):
+                self.assertEqual({k: rows[f"c{at}"][k] for k in COLS}, {**dict.fromkeys(COLS), **was, **now})
 
     def test_a_value_we_hold_is_not_written_over(self):
         sql("update barrel_db.results set time_sec = 15.5, horse_name = 'Held' where source_result_id = '2'")

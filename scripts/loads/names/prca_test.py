@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""PRCA rodeos get their names; a bare PRCA run is a copy of WPRA's or gets its own time; no pay counts twice; the undo works.
+"""PRCA rodeos get their names; a bare PRCA run is a copy of WPRA's or gets its own time; no pay counts twice;
+the undo works.
 Made-up rows on a scratch Postgres; the database is wiped first.
 Usage: NAMES_DB_URL=postgresql://postgres@localhost/scratch python3 prca_test.py"""
 
@@ -19,9 +20,12 @@ load = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(load)
 
 LIKE_LIVE = """alter table barrel_db.results add column if not exists row_uuid uuid default gen_random_uuid();
-alter table prca_db.rodeos add column circuit text, add column source text, add column source_id text, add primary key (rodeo_id);
-create table raw.prca_rodeos_pull (rodeo_id int primary key, rodeo_number text, season_year int, name text, city text, state text, venue text,
-  start_date date, end_date date, payout numeric, circuit_id int, website text, in_progress boolean, run_count int, source_url text not null,
+alter table prca_db.rodeos add column circuit text, add column source text, add column source_id text,
+  add primary key (rodeo_id);
+create table raw.prca_rodeos_pull (rodeo_id int primary key, rodeo_number text, season_year int, name text,
+  city text, state text, venue text,
+  start_date date, end_date date, payout numeric, circuit_id int, website text, in_progress boolean,
+  run_count int, source_url text not null,
   pulled_at timestamptz not null default now(), row_uuid uuid default gen_random_uuid());"""
 
 
@@ -62,18 +66,26 @@ WPRA = [
     ("WPRA", "Mock Ann", 15.5, None, None),
     ("wpra.com", "Mock Bea", None, 300, None),
 ]
-ADD = """insert into prca_db.runs (season, event_code, rodeo_id, go_round, contestant_name, contestant_id, mark, place, payoff_grid, ride_timestamp)
-select 2025, 'GB', x->>0, x->>1, x->>2, md5(x->>2) || '.0', (x->>3)::numeric, x->>4, (x->>5)::numeric, '2025-03-01T20:00:00'
+ADD = """insert into prca_db.runs (season, event_code, rodeo_id, go_round, contestant_name, contestant_id,
+  mark, place, payoff_grid, ride_timestamp)
+select 2025, 'GB', x->>0, x->>1, x->>2, md5(x->>2) || '.0', (x->>3)::numeric, x->>4, (x->>5)::numeric,
+  '2025-03-01T20:00:00'
 from json_array_elements(:'runs'::json) x;
-insert into barrel_db.results (source_view, discipline, source_event_id, rider_name, rider_key, rider_native_id, place)
-select 'fact_runs', 'GB', rodeo_id, contestant_name, lower(contestant_name), contestant_id, place from prca_db.runs where rodeo_id like '9000%';
-insert into barrel_db.results (source_platform, event_name, event_date, city, state, rider_name, rider_key, time_sec, payout, dup_reason)
-select x->>0, 'Mocktown, TX Rodeo', '2025-03-01', 'Mocktown', 'TX', x->>1, lower(x->>1), (x->>2)::numeric, (x->>3)::numeric, x->>4
+insert into barrel_db.results (source_view, discipline, source_event_id, rider_name, rider_key,
+  rider_native_id, place)
+select 'fact_runs', 'GB', rodeo_id, contestant_name, lower(contestant_name), contestant_id,
+  place from prca_db.runs where rodeo_id like '9000%';
+insert into barrel_db.results (source_platform, event_name, event_date, city, state, rider_name, rider_key,
+  time_sec, payout, dup_reason)
+select x->>0, 'Mocktown, TX Rodeo', '2025-03-01', 'Mocktown', 'TX', x->>1, lower(x->>1), (x->>2)::numeric,
+  (x->>3)::numeric, x->>4
 from json_array_elements(:'wpra'::json) x"""
 ALL = "select json_agg(to_jsonb(r) order by row_uuid)::text from barrel_db.results r"
 FIX = "select records.name_prca_rodeos(); select records.plan_prca_fixes()"
-MOCKS = """select json_agg(json_build_array(source_platform, rider_name, source_event_id, go_round, time_sec, payout, dup_reason)
-order by source_platform, rider_name, source_event_id, time_sec) from barrel_db.results where rider_name like 'Mock %' and rider_name <> 'Mock Kindred'"""
+MOCKS = """select json_agg(json_build_array(source_platform, rider_name, source_event_id, go_round, time_sec,
+  payout, dup_reason)
+order by source_platform, rider_name, source_event_id,
+  time_sec) from barrel_db.results where rider_name like 'Mock %' and rider_name <> 'Mock Kindred'"""
 
 
 @unittest.skipUnless(os.environ.get("NAMES_DB_URL"), "needs NAMES_DB_URL (a scratch database that may be wiped)")
@@ -113,7 +125,8 @@ class PrcaTest(unittest.TestCase):
         self.assertEqual(
             json.loads(sql(MOCKS)),
             [
-                ["PRCA", "Mock Ann", "90001", "Average", 30.51, None, None],  # WPRA lists this rodeo: its pay stands
+                ["PRCA", "Mock Ann", "90001", "Average", 30.51, None, None],
+                # WPRA lists this rodeo: its pay stands
                 ["PRCA", "Mock Ann", "90002", "Finals", 15.01, 80, None],  # same time at another rodeo is no copy
                 ["PRCA", "Mock Cat", "90001", "1", 15.3, None, None],
                 ["PRCA", "Mock Dee", "90002", "1", None, None, None],

@@ -7,7 +7,7 @@
 -- Nothing here is changed by running the file. records.name_prca_rodeos(), records.plan_prca_fixes() and records.apply_run_fixes('prca') do it, after
 -- records.apply_run_fixes('line'). Runs after 20261224_records_13_kinds.sql, in one transaction. Undo: UNDO_20261224_records_14_prca.sql.
 alter table records.run_fixes drop constraint run_fixes_how_check, add constraint run_fixes_how_check
-  check (how in ('same row', 'only match', 'first name only', 'horse was the rider', 'columns were off', 'whole line was the rider',
+  check (how in ('same row', 'only match', 'first name only', 'horse was the rider', 'columns were off', 'two things in one column',
     'same run on WPRA', 'run on PRCA', 'time from the same run'));
 
 create table records.prca_named (rodeo_id text primary key, added_at timestamptz not null default now(), row_uuid uuid not null default gen_random_uuid() unique);

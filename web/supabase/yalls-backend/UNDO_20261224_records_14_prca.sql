@@ -12,5 +12,5 @@ delete from records.fn_before where fn like '14 %';
 drop function records.plan_prca_fixes(), records.name_prca_rodeos(), records.prca_round(text);
 drop table records.prca_named;
 alter table records.run_fixes drop constraint run_fixes_how_check, add constraint run_fixes_how_check
-  check (how in ('same row', 'only match', 'first name only', 'horse was the rider', 'columns were off', 'whole line was the rider'));
+  check (how in ('same row', 'only match', 'first name only', 'horse was the rider', 'columns were off', 'two things in one column'));
 commit;
