@@ -241,12 +241,42 @@ begin
   return t.animal_id;
 end $function$;
 
+CREATE OR REPLACE FUNCTION horsegpt._animal_do_transfer(p_animal uuid, p_to uuid, p_date date, p_ref text)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_old uuid; v_date date := coalesce(p_date, current_date);
+begin
+  select owner_id into v_old from horsegpt.animals where id = p_animal for update;
+  if not found then raise exception 'HG_NOT_FOUND: horse not found' using errcode = '22023'; end if;
+  if v_old = p_to then return; end if;
+  if not exists (select 1 from horsegpt.accounts a where a.user_id = p_to and a.status = 'active') then
+    raise exception 'HG_NOT_MEMBER: the new owner must be an active member' using errcode = '22023';
+  end if;
+  perform set_config('horsegpt.allow_transfer', 'on', true);
+  perform set_config('horsegpt.change_source', 'transfer', true);
+  perform set_config('horsegpt.change_ref', coalesce(p_ref, ''), true);
+  update horsegpt.animals set owner_id = p_to, farm_id = null, photo_path = null, sale_status = 'not_for_sale' where id = p_animal;
+  update horsegpt.animal_ties set status = 'ended', end_date = greatest(coalesce(start_date, v_date), v_date)
+   where animal_id = p_animal and role = 'owner' and party_user_id = v_old and status = 'active';
+  insert into horsegpt.animal_ties (animal_id, party_user_id, role, permission, status, start_date, source, source_ref, created_by, responded_at)
+  values (p_animal, p_to, 'owner', 'manage', 'active', v_date, 'transfer', p_ref, p_to, now());
+  perform set_config('horsegpt.allow_transfer', 'off', true);
+  perform set_config('horsegpt.change_source', '', true);
+  perform set_config('horsegpt.change_ref', '', true);
+end $function$;
+
+drop trigger animals_owner_change_over on horsegpt.animals;
+drop trigger profiles_owner_change_page_gone on horsegpt.profiles;
 drop policy animal_transfers_co_owner_select on horsegpt.animal_transfers;
 delete from horsegpt.setting_definitions where key in ('sale_needs_co_owners', 'owner_change_wait_days', 'horse_owners_max', 'owner_one_share_only');
 delete from horsegpt.system_settings where key in ('sale_needs_co_owners', 'owner_change_wait_days', 'horse_owners_max', 'owner_one_share_only');
 drop function horsegpt.sale_answers(uuid), horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_finish(uuid),
   horsegpt.sale_signers(uuid, uuid, uuid), horsegpt.share_signer(uuid, uuid),
-  horsegpt.sale_asks_co_owners(), horsegpt.one_share_each(), horsegpt.change_shares(uuid);
+  horsegpt.sale_asks_co_owners(), horsegpt.one_share_each(), horsegpt.change_shares(uuid),
+  horsegpt.owner_change_waits(uuid), horsegpt.owner_change_over(), horsegpt.owner_change_page_gone();
 delete from horsegpt.ownership_changes c where c.status = 'waiting'
   and exists (select 1 from horsegpt.ownership_change_lines l where l.change_id = c.id and (l.party_profile_id is not null or l.other_shares <> '[]'::jsonb));
 delete from horsegpt.ownership_change_lines where party_profile_id is not null or other_shares <> '[]'::jsonb;

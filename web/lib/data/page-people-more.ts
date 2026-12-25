@@ -33,7 +33,7 @@ export async function getOpenChange(page: PageRef): Promise<Loaded<ChangeLine>> 
   const sb = await supabaseServer();
   const [r, oc] = await Promise.all([
     loadRows<{ id: string; kind: string; from_user: string | null; to_user: string | null; sale_date: string | null; status: string; buyer_yes_at: string | null }>(
-      sb.from("animal_transfers").select("id,kind,from_user,to_user,sale_date,status,buyer_yes_at").eq("animal_id", a.id).eq("kind", "offer").eq("status", "pending").limit(5)),
+      sb.from("animal_transfers").select("id,kind,from_user,to_user,sale_date,status,buyer_yes_at").eq("animal_id", a.id).or("kind.eq.offer,buyer_yes_at.not.is.null").eq("status", "pending").limit(5)),
     loadRows<{ id: string; kind: string; date_of_sale: string | null; status: string }>(
       sb.from("ownership_changes").select("id,kind,date_of_sale,status").eq("animal_id", a.id).eq("status", "waiting").limit(1)),
   ]);

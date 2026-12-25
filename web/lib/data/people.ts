@@ -177,10 +177,8 @@ async function uploadProof(file: FormDataEntryValue | null): Promise<string | nu
   return error ? null : path;
 }
 
-// The buyer: a picked member ("u:<id>:<no>"), a member number ("#1234" or "1234"), or one exact name match.
-// Owner share change (from chat or the People tab) and sales.
-// A sale hands the whole horse to one member (animal_transfer_offer); they say yes in Needs you. Shares in percent
-// are not in the backend yet.
+// Owner share change (from chat or the People tab) and sales. A sale hands the whole horse to one member
+// (animal_transfer_offer); they and every co-owner say yes in Needs you.
 export type ChangeState = { error?: string };
 export async function proposeChange(_: ChangeState, f: FormData): Promise<ChangeState> {
   const me = await getMe();
