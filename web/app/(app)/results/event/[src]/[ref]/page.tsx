@@ -1,7 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, type Placing } from "@/lib/data/results-read";
+import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, roundLabel, type Placing } from "@/lib/data/results-read";
 import { eventPage } from "@/lib/data/event-pages";
+import { classRules } from "@/lib/data/class-rules";
+import { eventCounts } from "@/lib/data/event-counts";
+import { DRAWN } from "@/lib/run-words";
+import { sameRuns } from "@/lib/same-run";
+import { ClassRules } from "@/components/results/class-rules";
 import { EventPageDetails } from "@/components/results/event-page-details";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -21,13 +26,16 @@ const NO_HORSES: Record<string, string> = {
 };
 const n = (v: string | number | null | undefined) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
 
-// One published event: where and when, a summary, then every placing grouped by class and go-round.
-export default async function EventResultsPage({ params }: { params: Promise<{ src: string; ref: string }> }) {
+// Above this many runs the page opens one class at a time, so a show with thousands still loads fast on a phone.
+const LONG_SHOW = 1000;
+
+// One published event: where and when, a summary, then every placing grouped by class, division and go-round.
+export default async function EventResultsPage({ params, searchParams }: { params: Promise<{ src: string; ref: string }>; searchParams: Promise<{ class?: string }> }) {
   const { src, ref: raw } = await params;
   const ref = param(raw);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
   if (!isSrc(src)) return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<EmptyState icon="flag" title="No event here" body="This link doesn't point to a results source we hold." /></div>;
-  const [ev, pl, extra, own] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref), eventPage(src, ref)]);
+  const [ev, pl, extra, own, rules, counted] = await Promise.all([getEvent(src, ref), eventPlacings(src, ref), eventExtra(src, ref), eventPage(src, ref), classRules(src, ref), eventCounts(src, ref)]);
   if (!ev.ok || !pl.ok) {
     const e = !ev.ok ? ev : !pl.ok ? pl : null;
     return <div className="mx-auto grid max-w-[1000px] gap-4">{back}<ErrorState title={e?.offline ? "Published results aren't connected yet" : "This event didn't load"} body={e?.error} /></div>;
@@ -38,10 +46,15 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
   }
   const groups = new Map<string, Placing[]>();
   for (const p of pl.data) {
-    const k = [p.class_name ?? "Class not named", p.go_round ? `Go-round ${p.go_round}` : null].filter(Boolean).join(" · ");
+    const k = [p.class_name ?? "Class not named", p.division, roundLabel(p.go_round)].filter(Boolean).join(" · ");
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   for (const g of groups.values()) g.sort((a, b) => (a.place_n ?? 9999) - (b.place_n ?? 9999));
+  const { runs, also } = sameRuns(pl.data);
+  const picked = (await searchParams).class;
+  const one = [...groups].find(([g]) => g === picked) ?? [...groups][0];
+  const long = pl.data.length > LONG_SHOW && groups.size > 1;
+  const shown = long && one ? [one] : [...groups];
   const det = extra?.details ?? null;
   const horseInfo = new Map((extra?.horses ?? []).map((h) => [h.horse_key, h]));
   const riderInfo = new Map((extra?.riders ?? []).map((r) => [r.rider_key, r]));
@@ -51,9 +64,12 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
   const horses = new Set(pl.data.map((p) => (p.horse ?? p.horse_ref)?.toLowerCase()).filter(Boolean)).size;
   const paid = pl.data.reduce((a, p) => a + (p.money ?? 0), 0);
   const fastest = pl.data.reduce<number | null>((a, p) => (p.time_sec != null && p.time_sec > 0 && (a == null || p.time_sec < a) ? p.time_sec : a), null);
+  const figures: [string, number][] = counted.length ? counted : [["Runs", runs], ["Class results", pl.data.length]];
+  const lines = figures[0]?.[0] === DRAWN ? "lines" : "runs"; // a running order: nobody has run yet
   const facts: [string, string][] = [
     ["Classes", count(n(det?.num_classes) ?? groups.size)],
-    ["Runs", count(n(det?.total_entries) ?? pl.data.length)],
+    ...figures.map(([k, v]) => [k, count(v)] as [string, string]),
+    ...(n(det?.total_entries) ? [["Entries", count(n(det?.total_entries)!)] as [string, string]] : []),
     ["Riders", count(riders)],
     ["Horses", horses ? count(horses) : "Not listed"],
     ["Paid out", usd(n(det?.total_paid_out) ?? head?.money ?? paid)],
@@ -94,10 +110,14 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
           )}
           {groups.size > 1 && (
             <ul className="grid gap-1 text-[15px]">
+              {long && <li className="text-muted">{count(figures.find(([k]) => k === "Runs" || k === DRAWN)?.[1] ?? runs)} {lines}. Pick a class to see all of its {lines}.</li>}
               {[...groups].map(([g, rows]) => {
                 const win = rows.find((r) => r.place_n === 1);
                 const pot = rows.reduce((a, r) => a + (r.money ?? 0), 0);
-                return <li key={g} className="long-text"><span className="font-semibold">{g}</span>: {rows.length} runs{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(3)} s)` : ""}` : ""}</li>;
+                const name = long
+                  ? <Link href={`?class=${encodeURIComponent(g)}#runs`} aria-current={one?.[0] === g ? "true" : undefined} className="inline-flex min-h-12 items-center font-semibold underline">{g}</Link>
+                  : <span className="font-semibold">{g}</span>;
+                return <li key={g} className="long-text">{name}: {rows.length} {lines}{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(3)} s)` : ""}` : ""}</li>;
               })}
             </ul>
           )}
@@ -111,9 +131,10 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
       {!pl.data.length ? (
         <EmptyState icon="ribbon" title="No placings listed yet" body="We know about this event but don't hold its placings yet." />
       ) : (
-        [...groups].map(([g, rows], gi) => (
-          <section key={g} aria-labelledby={`g-${gi}`} className="grid gap-2">
+        shown.map(([g, rows], gi) => (
+          <section key={g} id={gi ? undefined : "runs"} aria-labelledby={`g-${gi}`} className="grid gap-2">
             <h2 id={`g-${gi}`} className="text-[19px] long-text">{g} <span className="text-[15px] font-normal text-muted">({rows.length})</span></h2>
+            <ClassRules of={rules.get(rows[0]?.class_name ?? "")} />
             <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
               {rows.map((p, i) => {
                 const pts = p.rider_ref ? pointsOf.get(ptsKey(p.rider_ref, p.time_sec)) : undefined;
@@ -131,6 +152,7 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
                       })()}
                       {p.rider && <p className="text-[14.5px]">Rider: {p.rider_ref ? <Link href={historyHref("rider", src, p.rider_ref, p.rider)} className="underline">{p.rider}</Link> : p.rider}
                         {p.rider_ref && riderInfo.get(p.rider_ref)?.hometown ? <span className="text-muted"> · {riderInfo.get(p.rider_ref)!.hometown}</span> : null}</p>}
+                      {also.has(p) && <p className="text-[14px] text-muted long-text">The same run also counted in {also.get(p)!.join(", ")}</p>}
                       {(ts || p.source_url) && (
                         <p className="text-[14px] text-muted">{ts}{ts && p.source_url ? " · " : ""}
                           {p.source_url && <a href={p.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a>}</p>
