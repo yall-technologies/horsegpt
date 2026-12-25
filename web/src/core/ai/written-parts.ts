@@ -8,8 +8,8 @@ type Pass = { fullStream: AsyncIterable<TextStreamPart<ToolSet>> };
 const ERROR_CHARS = 120;
 
 /** What one try has come to so far: the answer, what the lookups gave back, and one line for the logs without member text. */
-export type Written = { wrote: boolean; outLen: number; cut: boolean; trace: string[]; text: string; looked: boolean; button: boolean; given: string[] };
-export const nothingYet = (): Written => ({ wrote: false, outLen: 0, cut: false, trace: [], text: "", looked: false, button: false, given: [] });
+export type Written = { wrote: boolean; outLen: number; cut: boolean; trace: string[]; text: string; looked: boolean; ownNone: boolean; missed: boolean; button: boolean; given: string[] };
+export const nothingYet = (): Written => ({ wrote: false, outLen: 0, cut: false, trace: [], text: "", looked: false, ownNone: false, missed: false, button: false, given: [] });
 
 /** A lookup that failed, found nothing or asked for more is not something an answer can rest on. */
 const cameBack = (output: unknown): boolean => {
@@ -22,6 +22,13 @@ const cameBack = (output: unknown): boolean => {
 
 /** Our own listing was read and holds nothing on this: that is an answer too. */
 const foundNone = (output: unknown): boolean => (Array.isArray(output) ? output.length === 0 : (output as { found?: unknown } | null)?.found === 0);
+
+function noteLookup(so: Written, name: string, output: unknown, beside: readonly string[], ownListings: readonly string[]): void {
+  if (beside.includes(name)) return;
+  if (cameBack(output)) so.looked = true;
+  else if (ownListings.includes(name) && foundNone(output)) so.ownNone = true;
+  else so.missed = true; // a horse or rule we don't hold may still be on the web
+}
 
 /** Turns the model's pieces into what the chat shows, and keeps count in `so`. Throws when nothing came in time. */
 export async function* writtenParts(so: Written, first: Pass, again: () => Promise<Pass>, stopped: () => boolean, lookups: readonly string[], beside: readonly string[], ownListings: readonly string[] = []): AsyncGenerator<AnswerEvent> {
@@ -39,7 +46,7 @@ export async function* writtenParts(so: Written, first: Pass, again: () => Promi
       if (text) { shown = clean; yield say(text); }
     }
     else if (part.type === "tool-call") { asked.push(part.toolName); if (beside.includes(part.toolName)) so.button = true; yield { type: "tool", name: part.toolName }; }
-    else if (part.type === "tool-result") { if (!beside.includes(part.toolName) && (cameBack(part.output) || (ownListings.includes(part.toolName) && foundNone(part.output)))) so.looked = true; so.given.push(JSON.stringify(part.output) ?? ""); yield { type: "tool-done", name: part.toolName }; }
+    else if (part.type === "tool-result") { noteLookup(so, part.toolName, part.output, beside, ownListings); so.given.push(JSON.stringify(part.output) ?? ""); yield { type: "tool-done", name: part.toolName }; }
     else if (part.type === "tool-error") { so.trace.push(`${part.toolName}:error:${String((part.error as Error)?.message ?? part.error).slice(0, ERROR_CHARS)}`); yield { type: "tool-done", name: part.toolName }; }
     else if (part.type === "finish-step") { so.cut = part.finishReason === "length"; so.trace.push(`step:${part.finishReason}`); }
     else if (part.type === "abort") {

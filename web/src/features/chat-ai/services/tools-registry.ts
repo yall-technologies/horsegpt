@@ -3,6 +3,7 @@ import { z } from "zod";
 import { searchHorses, getPedigree, getFoals, pathLabel, REGISTRY_SOURCE } from "@/lib/registry";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import { parentLines } from "../domain/parents";
+import { registryWords } from "../domain/registry-words";
 import type { ToolCtx } from "../domain/tool-ctx";
 
 const BARE_40 = 40;
@@ -12,7 +13,7 @@ const MOST_FOALS = 50; // what the registry's own lookup stops at
 export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
   return {
   search_horses: tool({
-    description: "Find horses in the HorseGPT registry by registered name. Use before answering about a specific horse.",
+    description: "Find horses in the HorseGPT registry by registered name. Use before answering about a specific horse. It gives at most 25, so a longer list may be cut short: never call the number a total.",
     inputSchema: z.object({ name: z.string().min(2).max(BARE_80) }),
     execute: async ({ name }) => {
       try {
@@ -21,7 +22,7 @@ export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
         const asked = hits.find((h) => h.name.toUpperCase() === name.trim().toUpperCase());
         const parents = asked ? parentLines(asked.name, (await getPedigree(asked.horse_id).catch(() => [])).filter((a) => a.path.length === 1)) : [];
         return hits.map((h) => ({
-          ...h, ...(h === asked && parents.length ? { parents } : {}),
+          ...h, ...registryWords(h), ...(h === asked && parents.length ? { parents } : {}),
           source: cite(`${h.name}, registry record`, `/horses/${encodeURIComponent(h.horse_id)}?name=${encodeURIComponent(h.name)}`),
         }));
       } catch (e) { return registryError(e); }

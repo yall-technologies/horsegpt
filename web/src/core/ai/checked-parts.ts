@@ -31,7 +31,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   yield* writtenParts(so, pass, again(pass), c.stopped, c.lookups, c.beside, c.ownListings);
   if (so.cut) return;
 
-  const memory = !so.button && (onlyPromises(so.text, rules.promiseChars) || (!so.looked && uncited()));
+  const memory = !so.button && (onlyPromises(so.text, rules.promiseChars) || (!so.looked && !(so.ownNone && !so.missed) && uncited()));
   if (memory && rules.lookUp) {
     so.trace.push("check:unread");
     if (!c.hasTime()) { yield* line(rules.notChecked); return; }
