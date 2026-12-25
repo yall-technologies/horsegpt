@@ -7,7 +7,7 @@ import socket
 import ssl
 from urllib.parse import urljoin, urlsplit
 
-AGENT = "Mozilla/5.0 (compatible; HorseGPT/1.0; +https://horsegpt.com)"
+AGENT = "Mozilla/5.0 (compatible; PageReader/1.0)"  # names neither the app nor its owner
 PORTS = {"http": 80, "https": 443}
 REDIRECTS = {301, 302, 303, 307, 308}
 MAX_REDIRECTS = 4
