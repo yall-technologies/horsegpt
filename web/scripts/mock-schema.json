@@ -14145,6 +14145,18 @@
     "type": "boolean"
    }
   ],
+  "is_self_or_admin": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "is_suppressed": [
    {
     "args": [
