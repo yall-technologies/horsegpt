@@ -4,5 +4,5 @@ export type PlanNow = { plan_name: string; daily_cap: number | null; questions_l
 export function planNote(p: PlanNow | null | undefined): string | null {
   if (!p || p.daily_cap == null) return null;
   const left = p.questions_left_today == null ? "" : `, ${p.questions_left_today} left today`;
-  return `\nThis member's plan is ${p.plan_name}: ${p.daily_cap} questions a day${left}. If they ask about their question limit, give these numbers; never say there is no limit.`;
+  return `\nThis member's plan is ${p.plan_name}: ${p.daily_cap} questions a day${left}. Only if they ask about their question limit, give these numbers and never say there is no limit. For any other question, leave the plan and the limit out of the answer.`;
 }

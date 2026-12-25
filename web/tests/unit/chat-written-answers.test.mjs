@@ -27,6 +27,11 @@ test("numbers a model counts by itself never land on a page; copied ones do, sho
   assert.match(SOURCE_RULE, new RegExp(String(FIRST_SOURCE)));
 });
 
+test("the same source twice in a row shows once", () => {
+  const list = [], cite = citer(list), a = cite("A", "/a"), b = cite("B", "/b");
+  assert.equal(tidyCitations(`Red [${a}][${a}] [${a}], fast [${b}][${a}].`, list).text, "Red [1], fast [2][1].");
+});
+
 test("a member with more than 99 pages still gets the right source", () => {
   const list = [], cite = citer(list);
   for (let i = 0; i < 150; i++) cite(`Page ${i}`, `/p/${i}`);
