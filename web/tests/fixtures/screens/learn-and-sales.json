@@ -1,0 +1,42 @@
+{
+  "/learn/courses/[slug]/[lesson]": {
+    "make": [
+      "insert into horsegpt.learn_courses (slug, title, summary, topic, author_id, status, published_at) values ('sample-barrel-basics', 'Sample barrel basics', 'A sample course about riding a clean pattern.', 'barrel', :member, 'published', now()) on conflict do nothing",
+      "insert into horsegpt.learn_lessons (course_id, position, slug, title, minutes, body) select id, 1, 'sample-first-turn', 'Sample first turn', 4, 'Look past the barrel. Sit down before the turn, then ride out straight.' from horsegpt.learn_courses where slug = 'sample-barrel-basics' on conflict do nothing"
+    ],
+    "address": "select '/learn/courses/sample-barrel-basics/' || slug from horsegpt.learn_lessons where slug = 'sample-first-turn'"
+  },
+  "/learn/patterns/[id]": {
+    "make": [
+      "insert into horsegpt.learn_patterns (title, discipline, steps, author_id, status, published_at) select 'Sample barrel pattern', 'barrel', array['Ride to the right barrel.', 'Turn right around it.', 'Ride to the left barrel.'], :member, 'published', now() where not exists (select 1 from horsegpt.learn_patterns where title = 'Sample barrel pattern')"
+    ],
+    "address": "select '/learn/patterns/' || id from horsegpt.learn_patterns where title = 'Sample barrel pattern'"
+  },
+  "/learn/videos/[id]": {
+    "make": [
+      "insert into horsegpt.learn_videos (title, about, topic, provider, video_key, author_id, status, published_at) select 'Sample turning drill', 'A sample video about turning.', 'barrel', 'youtube', 'sample-vid1', :member, 'published', now() where not exists (select 1 from horsegpt.learn_videos where title = 'Sample turning drill')"
+    ],
+    "address": "select '/learn/videos/' || id from horsegpt.learn_videos where title = 'Sample turning drill'"
+  },
+  "/learn/quiz/[id]": {
+    "make": [
+      "insert into horsegpt.learn_quizzes (kind, title, summary) select 'general', 'Sample barn quiz', 'One sample question.' where not exists (select 1 from horsegpt.learn_quizzes where title = 'Sample barn quiz')",
+      "insert into horsegpt.learn_quiz_questions (quiz_id, position, prompt, choices, answer, explanation) select id, 1, 'How many barrels are in the pattern?', array['Two', 'Three', 'Four'], 1, 'Three, set in a triangle.' from horsegpt.learn_quizzes q where title = 'Sample barn quiz' and not exists (select 1 from horsegpt.learn_quiz_questions where quiz_id = q.id)"
+    ],
+    "address": "select '/learn/quiz/' || id from horsegpt.learn_quizzes where title = 'Sample barn quiz'"
+  },
+  "/ai/do/[id]": {
+    "make": [
+      "insert into horsegpt.agent_actions (user_id, action, risk, status, summary, args) select :member, 'add_reminder', 'confirm', 'pending', 'Add a reminder: Sample farrier visit on Friday', '{\"title\": \"Sample farrier visit\"}' where not exists (select 1 from horsegpt.agent_actions where user_id = :member and action = 'add_reminder')"
+    ],
+    "address": "select '/ai/do/' || id from horsegpt.agent_actions where user_id = :member and action = 'add_reminder' limit 1"
+  },
+  "/auctions/[id]": {
+    "make": [
+      "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode) select :member, 'tack', 'active', 'Sample show saddle', 'A sample ad.', 900000, 'fixed' where not exists (select 1 from horsegpt.listings where title = 'Sample show saddle')",
+      "insert into horsegpt.auctions (host_id, title, description, starts_at, ends_at, status, terms) select :member, 'Sample online sale', 'A sample sale with one lot.', now() - interval '1 hour', now() + interval '6 days', 'live', 'Sample terms.' where not exists (select 1 from horsegpt.auctions where title = 'Sample online sale')",
+      "insert into horsegpt.auction_lots (auction_id, listing_id, lot_no, opening_cents, increment_cents, ends_at) select a.id, l.id, 1, 500000, 10000, a.ends_at from horsegpt.auctions a, horsegpt.listings l where a.title = 'Sample online sale' and l.title = 'Sample show saddle' and not exists (select 1 from horsegpt.auction_lots where auction_id = a.id)"
+    ],
+    "address": "select '/auctions/' || id from horsegpt.auctions where title = 'Sample online sale'"
+  }
+}
