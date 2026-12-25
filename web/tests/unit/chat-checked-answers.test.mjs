@@ -17,13 +17,23 @@ test("a made-up parent, amount, year or time is found, one-word names too", () =
   assert.deepEqual(unsupported("Rest 24 to 48 hours. It won $29,560.", GIVEN), ["24", "48", "$29,560"]);
 });
 
+test("a share worked out from the given numbers stands; our own source numbers prove nothing", () => {
+  const sums = JSON.stringify({ low: 16.5, high: 27.5, weight: 1100, source: 106 });
+  assert.deepEqual(unsupported("Between 1.5% and 2.5% of 1,100 pounds.", sums), []);
+  assert.deepEqual(unsupported("Between 1.5 and 3.7% of it. Feed 106 pounds.", sums), ["3.7", "106"]);
+});
+
+test("a questions line in the middle hides nothing", () => {
+  assert.deepEqual(unsupported("Yes.\n<<follow-ups>> Who is Nobody Special?\nIt is out of Sample Missy Baba.", GIVEN), ["Sample Missy Baba"]);
+});
+
 const step = (text, call) => [{ type: "start-step" }, { type: "text-delta", text }, ...(call ? [{ type: "tool-call", toolName: call }, { type: "tool-result", toolName: call, output: GIVEN }] : []), { type: "finish-step", finishReason: call ? "tool-calls" : "stop" }];
 const pass = (...parts) => ({ fullStream: (async function* () { for (const p of parts.flat()) { if (p instanceof Error) throw p; yield p; } })(), responseMessages: Promise.resolve([{ role: "assistant", content: "said" }]) });
 
-async function run(passes, hasTime = true) {
+async function run(passes, hasTime = true, mustLook = false) {
   const rounds = [], so = nothingYet();
   let screen = "";
-  for await (const ev of checkedParts(so, { asked: [{ role: "user", content: "q" }], given: "q", lookups: ["web_search"], beside: ["open_feature"], start: (r) => { rounds.push(r); return passes[rounds.length - 1]; }, writeNow: () => { throw new Error("not expected"); }, stopped: () => false, hasTime: () => hasTime })) {
+  for await (const ev of checkedParts(so, { asked: [{ role: "user", content: "q" }], given: "q", lookups: ["web_search"], beside: ["open_feature"], mustLook, start: (r) => { rounds.push(r); return passes[rounds.length - 1]; }, writeNow: () => { throw new Error("not expected"); }, stopped: () => false, hasTime: () => hasTime })) {
     if (ev.type === "step") screen = "";
     if (ev.type === "text") screen += ev.text;
   }
@@ -58,4 +68,11 @@ test("no time left, or a second try that fails, keeps the answer and says so", a
   assert.equal((await run([pass(step(BAD))], false)).screen, BAD + NOT_MATCHED);
   const r = await run([pass(step("", "web_search"), step(BAD)), pass({ type: "start-step" }, { type: "text-delta", text: "Half" }, new Error("busy"))]);
   assert.deepEqual([r.screen, r.cut], [BAD + NOT_MATCHED, false]);
+});
+
+test("a list with no name or number still has to be looked up, unless it cites what was given or offers a button", async () => {
+  const list = "Martingales, blinkers and ear plugs are banned.";
+  const r = await run([pass(step(list)), pass(step("", "web_search"), step(GOOD))], true, true);
+  assert.deepEqual([r.screen, r.rounds.length], [GOOD, 2]);
+  for (const fine of [pass(step(`${list} [104]`)), pass(step(list, "open_feature"), step("Tap it."))]) assert.equal((await run([fine], true, true)).rounds.length, 1);
 });

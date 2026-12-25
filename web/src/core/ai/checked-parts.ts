@@ -8,8 +8,11 @@ type Pass = { fullStream: AsyncIterable<TextStreamPart<ToolSet>>; responseMessag
 type Checks = {
   asked: ModelMessage[]; given: string; lookups: readonly string[]; beside: readonly string[];
   start: (round: Round) => Pass; writeNow: (replies: ModelMessage[]) => Pass;
+  /** False when the answer may come straight from what was given, such as HorseGPT's own help. */
+  mustLook: boolean;
   stopped: () => boolean; hasTime: () => boolean;
 };
+const CITED = /\[\d{3}(?:, ?\d{3})*\]/;
 const MOST_ROUNDS = 3; // the answer, one that looks things up when it never did, one written without what it made up
 export const NOT_MATCHED = "\n\nSome names or numbers here could not be matched to a source. Check them before you rely on them.";
 
@@ -33,8 +36,10 @@ export async function* checkedParts(so: Written, c: Checks): AsyncGenerator<Answ
       return;
     }
     const missing = so.cut ? [] : unsupported(so.text, [c.given, ...so.given].join("\n"));
-    so.trace.push(`check:${missing.length}`);
-    if (!missing.length) return;
+    // An answer from memory alone names no source. It has to be looked up, even when it holds no name or number to compare.
+    const unread = n === 1 && c.mustLook && !so.cut && !so.looked && !so.button && !CITED.test(so.text);
+    so.trace.push(`check:${unread ? "unread" : missing.length}`);
+    if (!missing.length && !unread) return;
     if (n === MOST_ROUNDS || !c.hasTime()) { yield { type: "text", text: NOT_MATCHED }; return; }
     replies.push(...await pass.responseMessages);
     round = checkedAgain(c.asked, replies, missing, so.looked);

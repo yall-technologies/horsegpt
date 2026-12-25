@@ -79,6 +79,7 @@ test("a model's private tags are gone, and what was not checked is said once", (
   assert.equal(plainTags("Yes.\n\n<follow-ups>> A? | B?"), "Yes.\n\n<<follow-ups>> A? | B?");
   assert.equal(plainTags("Yes.\n\n<<open_feature>> reports_and_blocks"), "Yes.\n\n");
   assert.equal(plainTags("Yes.\n\nopen_feature: feature=new_profile"), "Yes.\n\n");
+  assert.equal(plainTags("Yes.\n\nopen_feature(profiles)"), "Yes.\n\n");
   assert.equal(plainTags("Note: feed first.\nHe said: go."), "Note: feed first.\nHe said: go.");
   assert.deepEqual(splitFollowUps("Yes.\n\n<<follow-ups>> Is it so? | Why?\n\nAnd more."), { body: "Yes.\n\nAnd more.", followUps: ["Is it so?", "Why?"] });
   assert.equal(plainTags("Yes.\n\n<<follow-ups>> A?"), "Yes.\n\n<<follow-ups>> A?");
