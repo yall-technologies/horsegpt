@@ -18,7 +18,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160241930480"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160241930613"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160241930480"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51834904229/job/160252028493"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160241930613"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160241930480"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-looks.txt"}
@@ -113,7 +113,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51834904229/job/160252028493"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160241930480"}
@@ -242,5 +242,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160241930480", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160241930613", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160243265882", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160243265922", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742162/job/160241930330", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742169/job/160241930320", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742075/job/160241930150"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160241930480", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160241930613", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160243265882", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742173/job/160243265922", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742162/job/160241930330", "https://github.com/yall-technologies/horsegpt/actions/runs/51834904229/job/160252028493", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742169/job/160241930320", "https://github.com/yall-technologies/horsegpt/actions/runs/51831742075/job/160241930150"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-data-pulls-looks.txt"}
