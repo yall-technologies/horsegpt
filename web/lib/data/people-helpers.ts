@@ -4,9 +4,12 @@ import { supabaseServer } from "@core/supabase/server";
 import type { Access, Role } from "@/lib/people";
 import { isMissing } from "@core/data/safe";
 
-export type Code = "ok" | "not_ready" | "failed" | "frozen" | "not_allowed" | "cooldown" | "over_100" | "already" | "too_many";
+export type Code = "ok" | "not_ready" | "failed" | "frozen" | "not_allowed" | "cooldown" | "over_100" | "already" | "too_many" | "one_holding";
 
-export async function call(fn: string, args: Record<string, unknown>): Promise<{ code: Code; data: unknown }> {
+// The number Admin set, as the database names it in its answer ("wait 7 days", "list 1 to 20 owners").
+const numberIn = (message: string, unit: string) => new RegExp(`(\\d+) ${unit}`).exec(message)?.[1];
+
+export async function call(fn: string, args: Record<string, unknown>): Promise<{ code: Code; data: unknown; limit?: string }> {
   try {
     const sb = await supabaseServer();
     const { data, error } = await sb.rpc(fn, args);
@@ -14,9 +17,11 @@ export async function call(fn: string, args: Record<string, unknown>): Promise<{
     if (isMissing(error)) return { code: "not_ready", data: null };
     const m = (error.message ?? "").toLowerCase();
     if (m.includes("frozen") || m.includes("under review")) return { code: "frozen", data: null };
-    if (m.includes("hg_cool_down")) return { code: "cooldown", data: null };
+    if (m.includes("hg_cool_down")) return { code: "cooldown", data: null, limit: numberIn(m, "days") };
+    if (m.includes("hg_bad_lines: list 1 to")) return { code: "too_many", data: null, limit: numberIn(m, "owners") };
     if (m.includes("hg_already")) return { code: "already", data: null };
     if (m.includes("hg_too_many")) return { code: "too_many", data: null };
+    if (m.includes("hg_one_holding")) return { code: "one_holding", data: null };
     if (m.includes("hg_shares_100")) return { code: "over_100", data: null };
     if (error.code === "42501" || m.includes("not allowed") || m.includes("hg_not_allowed") || m.includes("hg_owner_only")) return { code: "not_allowed", data: null };
     if (m.includes("cool")) return { code: "cooldown", data: null };

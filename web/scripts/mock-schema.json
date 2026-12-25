@@ -422,7 +422,9 @@
    "created_at",
    "decided_by",
    "decided_at",
-   "decision_note"
+   "decision_note",
+   "buyer_yes_at",
+   "owners_yes"
   ],
   "animals": [
    "id",
@@ -3762,7 +3764,9 @@
    "must_sign",
    "decision",
    "decided_at",
-   "row_uuid"
+   "row_uuid",
+   "party_profile_id",
+   "other_shares"
   ],
   "ownership_changes": [
    "id",
@@ -6795,6 +6799,20 @@
     ]
    }
   ],
+  "admin_end_share": [
+   {
+    "args": [
+     "p_tie",
+     "p_reason"
+    ],
+    "required": [
+     "p_tie",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_fact_resolve": [
    {
     "args": [
@@ -6999,6 +7017,26 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "admin_member_shares": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "tie_id",
+     "animal_id",
+     "horse",
+     "page_name",
+     "share_pct",
+     "sale_waits"
+    ]
    }
   ],
   "admin_node_links": [
@@ -10019,6 +10057,24 @@
      "all_day",
      "assignees",
      "record_kind"
+    ]
+   }
+  ],
+  "change_shares": [
+   {
+    "args": [
+     "p_change"
+    ],
+    "required": [
+     "p_change"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "party_user_id",
+     "party_profile_id",
+     "share_pct",
+     "joint_no_split"
     ]
    }
   ],
@@ -16704,6 +16760,27 @@
     "type": "uuid"
    }
   ],
+  "member_by_number": [
+   {
+    "args": [
+     "p_no"
+    ],
+    "required": [
+     "p_no"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "member_no",
+     "display_name",
+     "roles",
+     "city",
+     "residence_state",
+     "photo_path"
+    ]
+   }
+  ],
   "member_card": [
    {
     "args": [
@@ -17882,6 +17959,14 @@
     "type": "trigger"
    }
   ],
+  "one_share_each": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "outbreak_alerts_near": [
    {
     "args": [
@@ -17903,6 +17988,46 @@
      "source_name",
      "source_url"
     ]
+   }
+  ],
+  "owner_change_over": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "owner_change_page_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "owner_change_waits": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "owner_left": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "ownership_change_answer": [
@@ -20133,6 +20258,60 @@
     ]
    }
   ],
+  "sale_answers": [
+   {
+    "args": [
+     "p_transfer"
+    ],
+    "required": [
+     "p_transfer"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "signer",
+     "party_profile_id",
+     "share_pct",
+     "said_yes"
+    ]
+   }
+  ],
+  "sale_asks_co_owners": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "sale_finish": [
+   {
+    "args": [
+     "p_transfer"
+    ],
+    "required": [
+     "p_transfer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "sale_signers": [
+   {
+    "args": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "required": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "save_waitlist_lead": [
    {
     "args": [
@@ -20793,6 +20972,20 @@
     "type": "void"
    }
   ],
+  "share_signer": [
+   {
+    "args": [
+     "p_profile",
+     "p_user"
+    ],
+    "required": [
+     "p_profile",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "share_team": [
    {
     "args": [
@@ -20856,6 +21049,22 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "signs_sale": [
+   {
+    "args": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "required": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "smart_link_hint": [
