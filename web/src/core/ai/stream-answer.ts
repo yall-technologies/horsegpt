@@ -5,6 +5,9 @@ import { presetLabels } from "./pool/presets";
 import { recordUsage } from "./usage";
 import { NoModelAvailable, charsIn, FIRST_CHUNK_MS } from "./models";
 import { routeOf, stepTools, type AnswerOpts } from "./answer-opts";
+import { askAgain, isWritten, withoutLookupCode } from "./written-answer";
+import { partsOf } from "./parts-of";
+import { sumTokens } from "./sum-tokens";
 import { trySlots } from "./try-slots";
 import { liveDials } from "./live-dials";
 import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./failover";
@@ -34,24 +37,23 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
     let wrote = false, outLen = 0;
     const trace: string[] = [];
     const t0 = Date.now();
-    const used = (r: ReturnType<typeof streamText>) => r.totalUsage.then((u) => ({ inputTokens: u.inputTokens, outputTokens: u.outputTokens }), () => ({ inputTokens: 0, outputTokens: 0 }));
-    let result: ReturnType<typeof streamText> | null = null;
+    const passes: ReturnType<typeof streamText>[] = [];
+    const used = async () => sumTokens(await Promise.all(passes.map((r) => r.totalUsage.then((u) => u, () => undefined))));
     try {
-      result = streamText({
-        model: slot.model,
-        system: opts.system,
-        messages: opts.messages,
-        tools: opts.tools,
-        stopWhen: isStepCount(dials.maxSteps),
-        prepareStep: stepTools(dials),
-        maxRetries: 0,
-        timeout: { totalMs: TOTAL_STREAM_MS, firstChunkMs: FIRST_CHUNK_MS },
-        abortSignal: opts.signal,
-        onError: () => {}, // errors arrive in the stream below
-      });
-      for await (const part of result.fullStream) {
-        if (part.type === "start-step") yield { type: "step" };
-        else if (part.type === "text-delta") { if (part.text) { wrote = true; outLen += part.text.length; yield { type: "text", text: part.text }; } }
+      const base = { model: slot.model, system: opts.system, maxRetries: 0, abortSignal: opts.signal, onError: () => {}, // errors arrive in the stream below
+        timeout: { totalMs: TOTAL_STREAM_MS, firstChunkMs: FIRST_CHUNK_MS } };
+      const first = streamText({ ...base, messages: opts.messages, tools: opts.tools, stopWhen: isStepCount(dials.maxSteps), prepareStep: stepTools(dials) });
+      passes.push(first);
+      // One more pass, without tools, when the first ended in lookup code or nothing to read.
+      const again = async () => { const r = streamText({ ...base, messages: askAgain(opts.messages, await first.responseMessages) }); passes.push(r); return r; };
+      let raw = "", shown = "";
+      for await (const part of partsOf(first, () => !opts.signal.aborted && !isWritten(raw), again)) {
+        if (part.type === "start-step") { raw = shown = ""; yield { type: "step" }; }
+        else if (part.type === "text-delta") {
+          raw += part.text;
+          const clean = withoutLookupCode(raw), text = clean.slice(shown.length);
+          if (text) { shown = clean; wrote = true; outLen += text.length; yield { type: "text", text }; }
+        }
         else if (part.type === "tool-call") yield { type: "tool", name: part.toolName };
         else if (part.type === "tool-result") yield { type: "tool-done", name: part.toolName };
         else if (part.type === "tool-error") { trace.push(`${part.toolName}:error:${String((part.error as Error)?.message ?? part.error).slice(0, BARE_120)}`); yield { type: "tool-done", name: part.toolName }; }
@@ -59,16 +61,17 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         else if (part.type === "error") throw part.error instanceof Error ? part.error : new Error(String(part.error));
       }
       if (opts.signal.aborted) throw new Error("stopped");
+      if (!isWritten(raw)) yield { type: "step" }; // still nothing to read: clear the screen, the chat says so in plain words
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
       console.info("chat steps", slot.label, wrote ? "wrote" : "no-text", `${Date.now() - t0}ms`, trace.join(" "));
       const backup = errors.length > 0;
-      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(await used(result)), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: backup ? "backup" : "ok" }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(await used()), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: backup ? "backup" : "ok" }, opts.usage);
       const label = memberLabel(opts.choice, await presetLabels());
       yield { type: "done", model: `${slot.label} · ${route}`, modelLabel: backup ? `${label} · ${BACKUP_BADGE}` : label };
       return;
     } catch (e) {
       const stopped = opts.signal.aborted;
-      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(result ? await used(result) : {}), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
+      await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route, job: "chat", ...(await used()), inChars: charsIn(opts), outChars: outLen, ms: Date.now() - t0, outcome: stopped ? "stopped" : "failed" }, opts.usage);
       if (stopped || wrote) throw e;
       slot.failed?.(e);
       failedProvider = kind;
