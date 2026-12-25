@@ -55,6 +55,11 @@ class ParseTest(unittest.TestCase):
         self.assertEqual((got["added_money"], got["producer"], got["producer_person"]), (None, "Pat Mock", "Pat Mock"))
         self.assertIsNone(parse.show("<h1>Page not found</h1>", URL))
 
+    def test_a_number_no_show_has(self):
+        self.assertIsNone(parse.show('<h4 class="alert"><br />Jan 1, 1970<br />, <br /></h4><table></table>', URL))
+        no_address = PAGE.replace("1 Sample St.<br />Mock Town, TX  70000<br />", "Location Address not Available")
+        self.assertIsNone(parse.show(no_address.format(added="", company="A"), URL)["address"])
+
     def test_every_way_a_date_is_written(self):
         for words, first, last in (
             ("Oct 21, 2023", "2023-10-21", "2023-10-21"),

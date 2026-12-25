@@ -57,10 +57,14 @@ def show(page, url):
     if not head:
         return None
     name, when, where = [*(text(x) for x in BREAK.split(head[1])), None, None, None][:3]
+    if not name:  # a number no show has: the site prints an empty page dated 1970
+        return None
     cells = groups(page[head.end() :].split("</table>")[0])
     first, last = dates(when)
     town = TOWN.match(where or "")
     place = [text(MAP.sub("", c)) for c in cells.get("Facility", [])] + [None, None]
+    if (place[1] or "").endswith("not Available"):
+        place[1] = None
     producer = (text("".join(cells.get("Producer", []))) or "").split("\n")
     contact = (text("".join(cells.get("Contact Info", []))) or "").split("\n")
     # company, person, street, town: a page with no company starts with the person
