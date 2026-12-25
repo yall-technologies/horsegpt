@@ -51,7 +51,7 @@ test("the joined person page shows in Spanish", async ({ page, context, baseURL 
 test("a person with two lists of results: the top numbers say they aren't a total, and each list names who it is under", async ({ page, context, baseURL }) => {
   await signUpMember(page, "ent-lists");
   await page.goto("/person/c0ffee000014");
-  await expect(page.getByText("Results in the longest list")).toBeVisible();
+  await expect(page.getByText("Class results in the longest list")).toBeVisible();
   await expect(page.getByText("Money in the biggest list")).toBeVisible();
   await expect(page.getByText("Not a total. The same run can be in two lists, so we don't add them up.")).toBeVisible();
   await expect(page.getByRole("heading", { level: 3, name: "Barrel results · WREN SAMPLETON" })).toBeVisible();
