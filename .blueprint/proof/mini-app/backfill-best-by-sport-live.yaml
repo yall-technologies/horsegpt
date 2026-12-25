@@ -1,0 +1,107 @@
+# Live look at the best time by sport change, taken on horsegpt.com and admin.horsegpt.com after it was merged. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-113-live-look
+roadmap_item: S-3-03-04
+status: backfill
+live_screens:
+  of: claude-best-by-sport
+  looked_by: session_01VXTDZxDmYq2FHFbSNALK2k
+  seen:
+    "/admin":
+      phone: 1d60bdfde618420706c5ecf8a365d63a9af0cd9350ef5302d0d944cb6a302034
+      laptop: 21682f2b291ce045cfbab04e8a5ebcff76132df641b75a56fda997c29a28f7bb
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["AI calls that failed in the last day: 43%", "Payments: records 0"]
+    "/admin/settings":
+      phone: bf89004805ccd97c37e46f3a17d2f6262070dcb7432297ee9066394956fd009e
+      laptop: e2e4c060869fab628eb722f9d0030a331b311b2f5da59b015bc302ff945b05d8
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["shows the same settings as /studio/settings", "the screen goes on below this picture; the words of the whole page were read"]
+    "/audit":
+      phone: 3a9400144d9e1af6dfc0260b5248feb5cbce1f5c16ec37239939f181a0b7f381
+      laptop: 893d50050e0e2f95a6886c5af28f77a05855a47f070f3797b4c27c26a0896bc4
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["Nothing to check right now"]
+    "/calendar":
+      phone: fd224e09d5c3490f249feb745779c19a6f3268c50489002c57eb782b8dcb8582
+      laptop: dbfc3b9fa827332459c99f0279974c65e0f320f150b4fab2ea1f95e9423ed79b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: []
+    "/chat":
+      phone: c53290da8ada172a94554010db4623e2c81f69130234b685acebd31384d4283c
+      laptop: 3cf439506815ff81b75e7d9be47c057093e3130529c16f49d314db38c19c017e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["no question was asked, this was a look only"]
+    "/join/[code]":
+      phone: ae86696b4e331887848998e100bc0374243d544fd1b3586c598d7bfd517b9e65
+      laptop: 882c4878143761164ce8f54ad4cd8d7aef6609057dc7b8050270bf7799fd3519
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["looked at with a made-up code, so it shows the refusal, not a real invite"]
+    "/reminders":
+      phone: 3c386962235be250d91e1e25322620bb0ff9e7587410f86f5baa3f43bfb6524d
+      laptop: 8c6204f9f9c7c7b2763a27a72e0ab748cc53a570499e98148b9a07513f9f9979
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["No reminders have fired", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/horse/[src]/[ref]":
+      phone: c4b50c7f04e3c0469d8fb4e4998e7635ded390222446e8391bc24ba755642748
+      laptop: 6169c8085b023e2b71ae5c655335af449ef22be8eecdc073bc3a5786ee50b293
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["Best time or score is a dash, with the reason under it: these results are totals of several rides or judges", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/rider/[src]/[ref]":
+      phone: bf9c2edfc9575e0d48164f3da138a19608f9be7080687a1dde953e72578477c8
+      laptop: 01835ce32b621278af20e891feddff76613b0884d0bae850ecd3180449fbff05
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["at phone size the best time of each sport is below this picture, read in the words of the page", "money from shows with no date stands under Year not listed"]
+    "/studio":
+      phone: cb333fb465d73543fef74cd79c5bc1199413d2cf540bd690c8e56973515346ee
+      laptop: 3385e14f16b6c357199b923376067db96c6d720fb1053446789534ce9db6699c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["AI calls that failed in the last day: 43%", "Payments: records 0"]
+    "/studio/asks":
+      phone: e80d9dbff556f989bc1c048d0a0552dc830b83f63b8589ee978f28caec9f5e4a
+      laptop: 82c1f378f969b48b7913961b3c7ccfeed6d388a00a8295ebb20f463cdab0a471
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["No asks yet"]
+    "/studio/builder":
+      phone: bf290633951accde7eb89a43c8c38a9049d9238e07102e41c8c8690b22597de0
+      laptop: e88908203fca571aa08a5399d75c7d6701c066a7bcd8d8aff0de4277616685d8
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["No builder runs yet"]
+    "/studio/roadmap":
+      phone: 16ef3ae60fb39c0f8c5002e1a165618d95f44c47068bbaa7d034bfaecc541dca
+      laptop: 81a513843de811e5fb520ba5f5e73188b598f767059dcd2d36ee36d508074332
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/rules":
+      phone: db97f7d0df7c0bb029804a655ac535598c289028de2eeafa06e706083ff3d58b
+      laptop: 05cf20953134719cefc927ccb6b292d1a7def868174663bf4be1a6b58084941c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/settings":
+      phone: bf89004805ccd97c37e46f3a17d2f6262070dcb7432297ee9066394956fd009e
+      laptop: e093a0e9c68cbedbf2fb9449f45b280d61ca0b45809b4f480b87ec26bc160d6a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["the four best time settings are below this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/starter":
+      phone: e656c6da1caeb1d9613e0326597fb637296c021aa1fa0e7851ae4b16c474bf38
+      laptop: 4c46746bc7c12fe6fc6bf34016f7d9149b281538108ec418d2ee3497bf4500bd
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/switches":
+      phone: ca7b5688c5f2681eb13d9965c2487a1c187a8ec412914abb4bc85ab13df123db
+      laptop: 0ec9aa3223f049b39a0ea09a923dd95dbeec29daf12191305c4712e58fced074
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/today":
+      phone: 0947142c39a02018370e66f4328e1b7b6c8bb59073f4b0e38f81cfd52a8095a7
+      laptop: 1201c3ef38fd52f01371cc5338ce5c23eeaf76bd9c3b619db10f300135fe92f4
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/uploads":
+      phone: 30381962665afb37052caf7d6fabe854764b085dba0667e90b79721d1e29548f
+      laptop: 1d8936cab258cf24e6b9443ec711007a8bafc32b107ade215ae8174d4b681bd7
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-25-pr113
+      missing: ["three uploads wait for a review", "the screen goes on below this picture; the words of the whole page were read"]
