@@ -1,4 +1,4 @@
-// Admins can read how many database changes are in; members and visitors can't (migration 20261223086800).
+// Admins can read how many database changes are in; members and visitors can't (migration 20261223088000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_change_count.mjs
 import { as, asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { assert, member, one } from "./harness/wave4-helpers.mjs";
