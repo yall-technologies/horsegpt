@@ -3,7 +3,6 @@ import { searchWords, webSearch } from "@core/ai";
 import { saveSearch } from "./save-search";
 import { savedSearch } from "./saved-search";
 import { findFacts } from "./find-facts";
-import { learnFacts } from "./learn-facts";
 import { z } from "zod";
 import { money } from "../domain/chat-tools-shared";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
@@ -61,11 +60,11 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
         const limited = failed.includes("ollama"); // the main search; the free Wikipedia look-up alone is not a reason to stop
         if (hits.length === 0) return { found: 0, note: limited ? webDown(wiki) : "No web results. Try different words." };
         if (wiki) {
-          // Save the pages, then pull facts out of them, after the answer is on screen.
+          // The pages are saved now. Facts are pulled out of them once the answer is finished (chat-route.ts).
           const provider = (providers[0] ?? "web").toLowerCase().replace(/[^a-z0-9_.-]+/g, "_").slice(0, BARE_40) || "web";
           wiki.background.push(
             saveSearch(queries, hits, provider.length >= 2 ? provider : "web", wiki.conversationId)
-              .then((ids) => learnFacts(wiki.question, hits, ids, { userId: wiki.userId, conversationId: wiki.conversationId }))
+              .then((ids) => { wiki.read?.push({ hits, ids }); })
               .catch((e) => console.error("horse wiki", (e as Error).message)),
           );
         }

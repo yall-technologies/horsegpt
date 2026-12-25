@@ -7,6 +7,7 @@ from http.client import HTTPConnection
 from urllib.parse import urlencode, urlsplit
 
 import settings
+from best_parts import best_parts
 from page_text import page_text
 from public_page import read_page
 
@@ -24,11 +25,11 @@ def find(query: str) -> list[dict]:
         link.close()
 
 
-def with_text(hit: dict) -> dict:
+def with_text(hit: dict, query: str) -> dict:
     snippet = str(hit.get("content") or "")
     try:
         html = read_page(hit["url"], settings.PAGE_WAIT_SECONDS, settings.MAX_PAGE_BYTES)
-        text = page_text(html, settings.MAX_PAGE_CHARS)
+        text = best_parts(page_text(html), query, settings.MAX_PAGE_CHARS)
     except Exception:  # one page that can't be read never stops the others
         text = ""
     content = f"{snippet}\n{text}".strip() if len(text) >= SHORT_PAGE else snippet
@@ -40,4 +41,4 @@ def web_search(query: str, wanted: int) -> dict:
     if not hits:
         return {"results": []}
     with ThreadPoolExecutor(len(hits)) as readers:
-        return {"results": [hit for hit in readers.map(with_text, hits) if hit["content"]]}
+        return {"results": [hit for hit in readers.map(lambda one: with_text(one, query), hits) if hit["content"]]}

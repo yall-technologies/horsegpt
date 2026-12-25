@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Tests the Mac's AI door with a pretend model and a pretend search. Run: python3 scripts/mac_ai/door_test.py"""
 
+import contextlib
 import json
 import socket
 import threading
@@ -13,6 +14,7 @@ from pathlib import Path
 import door
 import search
 import settings
+from best_parts import best_parts
 from page_text import page_text
 from public_page import PageRefused, public_address, read_page
 from two_parts import SPLIT, two_parts
@@ -32,7 +34,12 @@ class Pretend(BaseHTTPRequestHandler):
         self.send_response(200)
         self.send_header("Content-Type", "text/event-stream")
         self.end_headers()
-        self.wfile.write(b"data: one\n\ndata: [DONE]\n\n")
+        with contextlib.suppress(OSError):
+            self.wfile.write(b"data: one\n\n")
+        if body["messages"] == "wait after the first words":
+            hold.wait(5)
+        with contextlib.suppress(OSError):  # the door hangs up when the asker has left
+            self.wfile.write(b"data: [DONE]\n\n")
 
     def do_GET(self) -> None:
         self.send_response(200)
@@ -69,6 +76,7 @@ def ask(path: str, body: object = None, key: str = KEY, method: str = "POST") ->
     return reply.status, reply.read()
 
 
+NO_THINKING = {"chat_template_kwargs": {"enable_thinking": False}}  # only when nobody watches it being written
 CHAT = {"model": settings.MODEL_NAME, "messages": []}
 
 
@@ -92,7 +100,13 @@ class DoorTest(unittest.TestCase):
         self.assertEqual((status, data), (200, b"data: one\n\ndata: [DONE]\n\n"))
         self.assertEqual(
             seen[-1],
-            {"messages": [], "temperature": 0.2, "model": "default_model", "max_tokens": settings.MAX_ANSWER_TOKENS},
+            {
+                "messages": [],
+                "temperature": 0.2,
+                "model": "default_model",
+                "max_tokens": settings.MAX_ANSWER_TOKENS,
+                **NO_THINKING,
+            },
         )
 
     def test_another_model_is_refused(self) -> None:
@@ -132,8 +146,13 @@ class DoorTest(unittest.TestCase):
         self.assertEqual(ask("/v1/chat/completions", CHAT)[0], 200)
 
     def test_a_place_comes_back_when_the_asker_leaves(self) -> None:
+        for when in ("wait", "wait after the first words"):
+            with self.subTest(when):
+                self.leave_early(when)
+
+    def leave_early(self, when: str) -> None:
         hold.clear()
-        before, body = len(seen), json.dumps({**CHAT, "messages": "wait"})
+        before, body = len(seen), json.dumps({**CHAT, "messages": when})
         head = (
             f"POST /v1/chat/completions HTTP/1.1\r\nAuthorization: Bearer {KEY}\r\nContent-Length: {len(body)}\r\n\r\n"
         )
@@ -202,12 +221,20 @@ class PageTest(unittest.TestCase):
         story = "<p>The sample barrel race ran on Saturday, and forty horses made a clean run &amp; were placed.</p>"
         article = f"<article><h1>Results</h1>{story}{table}</article>"
         html = f"<body><nav>Menu Shop</nav><script>var x</script>{article}</body>"
-        text = page_text(html, 1000)
+        text = page_text(html)
         self.assertIn("clean run & were placed", text)
         self.assertIn("14.2", text)
         self.assertNotIn("Menu", text)
         self.assertNotIn("var x", text)
-        self.assertEqual(len(page_text(html, 7)), 7)
+
+    def test_the_parts_that_fit_the_question_are_kept(self) -> None:
+        page = "\n".join(
+            ["Sample horse page", *["Nothing to see here at all."] * 50, "Sample Biscuit was foaled in 1987."]
+        )
+        text = best_parts(page, "what year was Sample Biscuit foaled", 200)
+        self.assertTrue(text.startswith("Sample horse page") and text.endswith("foaled in 1987."))
+        self.assertLessEqual(len(text), 200)
+        self.assertEqual(best_parts("short", "x", 200), "short")
 
     def test_search_module_keeps_order(self) -> None:
         self.assertEqual(len(search.find("x")), 2)
