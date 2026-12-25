@@ -17,6 +17,7 @@ from scratch import call, one, sql
 FILE = "20261225_records_33_more_sites.sql"
 PLACES = "20261219_records_2_places.sql"
 NEW = "we hold this {}, and this line is new or changed since"
+TWIN = "this run stands on the page of another site"
 
 
 @unittest.skipUnless(os.environ.get("NAMES_DB_URL"), "needs NAMES_DB_URL (a scratch database that may be wiped)")
@@ -88,8 +89,8 @@ class MoreSitesTest(unittest.TestCase):
                 "Mock Corrected": NEW.format("show"),
                 "Mock Latecomer": NEW.format("class"),
                 "Mock Yardlate": NEW.format("show"),
-                "Mock Twin1": "the same runs stand on the page of another site",
-                "Mock Pair1": "the same runs stand on the page of another site",
+                "Mock Twin1": TWIN,
+                "Mock Pair1": TWIN,
             },
         )
         for same in ("Mock Steady", "Mock Holder", "Mock Yardheld"):
@@ -100,6 +101,37 @@ class MoreSitesTest(unittest.TestCase):
 
     def test_a_few_shared_runs_are_two_shows(self):
         self.assertEqual(len(rows("ebr-15")), 6)
+
+    def test_only_the_shared_runs_of_a_long_show_wait(self):
+        """A short list of another site shares three runs with a long show: the rest of the long show goes in."""
+        self.assertEqual(len(rows("bbr-75")), 9)
+        self.assertEqual(
+            {k for k, why in waits().items() if k.startswith("Mock Long")}, {f"Mock Long{n}" for n in (1, 2, 3)}
+        )
+
+    def test_a_run_that_waits_holds_back_nothing(self):
+        """BBR 76 goes in; eBarrelRacing 16 shares five of its fifteen runs; Stockyard's ten are the other ten of 16."""
+        self.assertEqual((len(rows("bbr-76")), len(rows("ebr-16")), len(rows("stockyard-mock-chain"))), (5, 10, 0))
+        waiting = [k for k in waits() if k.startswith("Mock Chain")]
+        shown = [
+            r["rider_name"]
+            for ref in ("bbr-76", "ebr-16")
+            for r in rows(ref)
+            if r["rider_name"].startswith("Mock Chain")
+        ]
+        self.assertEqual((len(set(shown)), set(waiting) - set(shown)), (15, set()))
+
+    def test_lines_without_a_show_number_are_kept_apart(self):
+        """Five WPRA lines of five rodeos, no numbers: no two of them are one show, so nothing waits."""
+        self.assertEqual(len(rows("ebr-17")), 6)
+
+    def test_an_undated_show_needs_most_of_the_list(self):
+        self.assertEqual(len(rows("ebr-18")), 12)
+
+    def test_an_undated_show_just_read_waits(self):
+        self.assertEqual(
+            (rows("ebr-19"), waits()["Mock Fresh"]), ([], "the show has no date and was read only days ago")
+        )
 
     def test_a_futurity_next_to_an_open_race_is_its_own_show(self):
         self.assertEqual(len(rows("bbr-74")), 5)
@@ -117,7 +149,7 @@ class MoreSitesTest(unittest.TestCase):
 
     def test_nobody_outside_calls_them(self):
         for role in ("anon", "authenticated"):
-            for fn in ("take_back_pulled(text[])", "pulled_stockyard()", "pulled_twins()"):
+            for fn in ("take_back_pulled(text[])", "pulled_stockyard()", "hold_twins()"):
                 self.assertEqual(sql(f"select has_function_privilege('{role}', 'records.{fn}', 'execute')"), "f")
 
     def undone(self):

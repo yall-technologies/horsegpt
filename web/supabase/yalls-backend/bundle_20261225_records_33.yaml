@@ -5,7 +5,7 @@ files:
   - file: 20261225_records_33_more_sites.sql
     does: >-
       adds the pulled lines of shows (classes, for Better Barrel Races) we do not hold, under the master columns, once and then every night at 09:00 UTC.
-      New or changed lines of a show we hold wait in records.pull_lines with the reason, and so does a show that already stands on another site's page.
+      New or changed lines of a show we hold wait in records.pull_lines with the reason, and so does a run that already stands on another site's page; the rest of its show goes in.
       Adds records.take_back_pulled(), which takes one site's lines back. Changes no held result
 expect:
   # The exact numbers come from a count after the first load, as for records_27. From a read of the sites on Dec 25:
@@ -25,3 +25,6 @@ known_limits:
   - Better Barrel Races averages (Aggregate) count as runs, as in the shows we hold
   - a no time on several side pots of a Stockyard show counts once per line, as for the other sites
   - the 79 Better Barrel Races lines that name a horse for a run we hold without one do not fill it in
+  - two shows of two sites with one or two runs in common keep them on both pages (twin_runs is 3)
+  - when a run waits, its side pots and their pay wait with it, also when the other site lists only the main class
+  - a post that grows after its undated wait keeps the later lines waiting, because the show is held by then

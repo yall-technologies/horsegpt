@@ -21,6 +21,13 @@ SLOW = "Penalties, No Times & 3+ Second"
 TWINS = [(f"Mock Twin{n}", f"Mock Mare{n}", f"17.{n}00") for n in range(1, 7)]
 PAIRS = [(f"Mock Pair{n}", f"Mock Colt{n}", f"18.{n}00") for n in range(1, 7)]
 CHANCE = [*TWINS[:2], *((f"Mock Alone{n}", f"Mock Gelding{n}", f"19.{n}00") for n in range(1, 5))]
+
+
+def named(word, many):
+    return [(f"Mock {word}{n}", f"Mock {word} Mare{n}", f"{16 + n / 100:.3f}") for n in range(1, many + 1)]
+
+
+LONG, CHAIN, LOOSE, OLD = named("Long", 12), named("Chain", 15), named("Loose", 6), named("Old", 12)
 ROWS = {
     # post, title, first day; 10 is held, 13 stands on another page, 14 is bbr-73, 15 shares two runs by chance
     "posts": [
@@ -30,6 +37,10 @@ ROWS = {
         (13, "Mock Twin Results", "2026-12-05"),
         (14, "Mock Pair Results", "2026-12-08"),
         (15, "Mock Chance Results", "2026-12-06"),
+        (16, "Mock Chain Results", "2026-12-10"),
+        (17, "Mock Loose Results", "2026-12-12"),
+        (18, "Mock Old Results", None),
+        (19, "Mock Fresh Results", None),
     ],
     # post, class, division, place, rider, horse, time, pay, draw
     "eruns": [
@@ -41,6 +52,10 @@ ROWS = {
         *((13, "OPEN", "1D", None, *run, 0, None) for run in TWINS),
         *((14, "OPEN", "1D", None, *run, 0, None) for run in PAIRS),
         *((15, "OPEN", "1D", None, *run, 0, None) for run in CHANCE),
+        *((16, "OPEN", "1D", None, *run, 0, None) for run in CHAIN),
+        *((17, "OPEN", "1D", None, *run, 0, None) for run in LOOSE),
+        *((18, "OPEN", "1D", None, *run, 0, None) for run in OLD),
+        (19, "OPEN", "1D", None, "Mock Fresh", "Mock Dew", "16.9", 0, None),
     ],
     # class, name, show, show name, town, first day
     "classes": [
@@ -49,6 +64,8 @@ ROWS = {
         (712, "Sunday Open 4D Results", 71, "Mock Bash", "Mockford, IL", "2026-10-30"),
         (731, "Open 4D Results", 73, "Mock Pair", "Mockton, TX", "2026-12-08"),
         (741, "Futurity 1st Go Results", 74, "Mock Futurity", "Mockray, KY", "2026-12-08"),
+        (751, "Open 4D Results", 75, "Mock Long", "Mockray, KY", "2026-12-14"),
+        (761, "Open 4D Results", 76, "Mock Chain", "Mockray, KY", "2026-12-10"),
     ],
     # class, division, rider, number, time, points, pay
     "bruns": [
@@ -59,11 +76,14 @@ ROWS = {
         (712, "1-D", "Mock Addition", "105", "15.400", 12, None),
         *((731, "1-D", rider, None, time, 1, None) for rider, _, time in PAIRS),
         *((741, "1-D", rider, None, time, 1, 50) for rider, _, time in PAIRS[:5]),
+        *((751, "1-D", rider, None, time, 1, None) for rider, _, time in LONG),
+        *((761, "1-D", rider, None, time, 1, None) for rider, _, time in CHAIN[:5]),
     ],
     # name in the address, name, first day, town, arena
     "yards": [
         ("mock-bash", "Mock Yard Bash", "2026-12-05", "Mocktown, North Carolina", "Mock Farm"),
         ("mock-held", "Mock Yard Held", "2026-09-26", "Mocktown, NC", "Mock Farm"),
+        ("mock-chain", "Mock Yard Chain", "2026-12-10", "Mocktown, NC", "Mock Farm"),
     ],
     # show, class, division, place, rider, horse, time, pay
     "yruns": [
@@ -74,8 +94,15 @@ ROWS = {
         ("mock-bash", "Helmet side pot", "1D", "1", "Mock Yarder", "Mock Barn", "15.211", 20),
         ("mock-held", "Open", "1D", "1", "Mock Yardheld", "Mock Kept", "16.100", 40),
         ("mock-held", "Open", "No Times", "NT", "Mock Yardlate", "Mock Missed", "-", None),
+        *(("mock-chain", "Open", "1D", None, *run, None) for run in CHAIN[5:]),
     ],
     "twins": [(rider, horse, time) for rider, horse, time in TWINS],
+    # site, show number, name, day, rider, horse, time: a short list, five lone lines without a number, five of forty of another year
+    "others": [
+        *(("WPRA", "wpra-prorodeo-9", "Mock Short", "2026-12-13", *run) for run in LONG[:3]),
+        *(("wpra.com", None, f"Mock Rodeo {n}", "2026-12-11", *run) for n, run in enumerate(LOOSE[:5])),
+        *(("SaddleBook", "sb-2", "Mock Older", "2024-05-05", *run) for run in [*OLD[:5], *named("Else", 9)]),
+    ],
 }
 LOAD = """
 insert into raw.ebr_posts_pull select (x->>0)::int, x->>1, (x->>2)::date, null, 'ebr/' || (x->>0), '2026-12-20'
@@ -105,4 +132,9 @@ insert into barrel_db.results (row_uuid, source_platform, source_event_id, sourc
     rider_name, rider_key, horse_name, horse_key, time_sec, time_raw, run_type)
   select gen_random_uuid(), 'SaddleBook', 'sb-1', 'sb-1-1', 'Open', '2026-12-04', x->>0, lower(x->>0), x->>1,
     lower(x->>1), (x->>2)::numeric, x->>2, 'run' from json_array_elements(:'twins'::json) x;
+insert into barrel_db.results (row_uuid, source_platform, source_event_id, class_name, event_name, event_date,
+    rider_name, rider_key, horse_name, horse_key, time_sec, time_raw, run_type)
+  select gen_random_uuid(), x->>0, x->>1, 'Open', x->>2, x->>3, x->>4, lower(x->>4), x->>5, lower(x->>5),
+    (x->>6)::numeric, x->>6, 'run' from json_array_elements(:'others'::json) x;
+update raw.ebr_runs_pull set pulled_at = now() where post_id = 19;
 """
