@@ -105,6 +105,9 @@ export const SETTINGS = {
   stale_guard_days: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 90 },
   stale_guard_min_lines: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 200 },
   stale_guard_share_percent: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
+  group_chat_messages_per_day: { table: S, kind: "integer", owner: "messages", min: 1, max: 10_000 },
+  group_posts_per_day: { table: S, kind: "integer", owner: "messages", min: 1, max: 1000 },
+  barn_messages_per_day: { table: S, kind: "integer", owner: "messages", min: 1, max: 10_000 },
   link_claims_per_day: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
   graph_claim_invite_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
 } as const satisfies Record<string, PolicySpec>;

@@ -165,4 +165,22 @@ await check("the same in a barn team chat; an adult who joins sees the old words
   }
 });
 
+await check("how many a member can send in a day follows the Admin setting", async () => {
+  await asOwner();
+  const [a, b] = [await member(), await member()];
+  const [group, barn] = [(await makeGroup(a)).id, await page(a)];
+  await joinActive(group, b);
+  for (const [key, sql, where] of [["group_chat_messages_per_day", CHAT, group], ["group_posts_per_day", POST, group], ["barn_messages_per_day", BARN, barn]]) {
+    await asOwner();
+    await db.query(`update horsegpt.system_settings set value = '1'::jsonb where key = $1`, [key]);
+    await as("authenticated", a);
+    await db.query(sql, [where, "first"]);
+    await mustFail(sql, [where, "second"], /HG_RATE_LIMIT: 1 /);
+    await asOwner();
+    await db.query(`update horsegpt.system_settings set value = '2'::jsonb where key = $1`, [key]);
+    await as("authenticated", a);
+    await db.query(sql, [where, "second"]);
+  }
+});
+
 await finish();

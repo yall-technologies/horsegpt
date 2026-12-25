@@ -4,6 +4,18 @@
 -- Chats with three or more people work as before. Changes no member data.
 -- Undo: web/supabase/undo/UNDO_20261224121000_horsegpt_group_chat_parent_rule.sql
 
+-- How many messages one member can send in a day, editable in Admin. The starting numbers are the ones that were fixed in the code.
+insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
+  ('group_chat_messages_per_day', '200'::jsonb, false, true, 'How many group chat messages one member can send in 24 hours, all groups together.', 'integer', 1, 10000, null, false, 'Group chat messages a day', 'Messages', 'messages'),
+  ('group_posts_per_day', '30'::jsonb, false, true, 'How many posts one member can put in groups in 24 hours, all groups together.', 'integer', 1, 1000, null, false, 'Group posts a day', 'Messages', 'posts'),
+  ('barn_messages_per_day', '500'::jsonb, false, true, 'How many barn team messages one member can send in 24 hours, all barns together.', 'integer', 1, 10000, null, false, 'Barn team messages a day', 'Messages', 'messages')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'messages', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value),
+       s.unit, s.label, s.description, 'low'
+  from horsegpt.system_settings s where s.key in ('group_chat_messages_per_day', 'group_posts_per_day', 'barn_messages_per_day')
+on conflict (key) do nothing;
+
 create or replace function horsegpt.pair_chat_rule(p_people uuid[]) returns text
     language sql stable security definer
     set search_path to ''
@@ -30,8 +42,8 @@ begin
   end if;
   if coalesce(char_length(btrim(p_body)), 0) = 0 then raise exception 'HG_EMPTY: write a message first' using errcode = '22023'; end if;
   if not horsegpt.is_admin() and (select count(*) from horsegpt_lockbox.group_messages d
-       where d.sender_link = v_me and d.created_at > now() - interval '1 day') >= 200 then
-    raise exception 'HG_RATE_LIMIT: 200 group messages a day; try again tomorrow' using errcode = '54000';
+       where d.sender_link = v_me and d.created_at > now() - interval '1 day') >= horsegpt.setting_int('group_chat_messages_per_day', 200) then
+    raise exception 'HG_RATE_LIMIT: % group messages a day; try again tomorrow', horsegpt.setting_int('group_chat_messages_per_day', 200) using errcode = '54000';
   end if;
   insert into horsegpt_lockbox.group_messages (group_id, sender_link, body)
   values (p_group, v_me, left(btrim(p_body), 2000)) returning id into v_id;
@@ -52,8 +64,8 @@ begin
     raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
   end if;
   if not horsegpt.is_admin() and (select count(*) from horsegpt.group_posts p
-       where p.author = v_me and p.created_at > now() - interval '1 day') >= 30 then
-    raise exception 'HG_RATE_LIMIT: 30 a day; try again tomorrow' using errcode = '54000';
+       where p.author = v_me and p.created_at > now() - interval '1 day') >= horsegpt.setting_int('group_posts_per_day', 30) then
+    raise exception 'HG_RATE_LIMIT: % a day; try again tomorrow', horsegpt.setting_int('group_posts_per_day', 30) using errcode = '54000';
   end if;
   insert into horsegpt.group_posts (group_id, author, body, share_kind, share_snapshot)
   values (p_group, v_me, nullif(left(btrim(coalesce(p_body, '')), 3000), ''), p_share_kind, p_share)
@@ -101,8 +113,8 @@ begin
   if p_animal is not null and not horsegpt._horse_can(v_me, p_animal, null, false) then
     raise exception 'HG_NOT_ALLOWED: pick a horse you look after' using errcode = '42501';
   end if;
-  if (select count(*) from horsegpt.barn_messages m where m.sender_id = v_me and m.created_at > now() - interval '1 day') >= 500 then
-    raise exception 'HG_RATE_LIMIT: 500 messages a day; try again tomorrow' using errcode = '54000';
+  if (select count(*) from horsegpt.barn_messages m where m.sender_id = v_me and m.created_at > now() - interval '1 day') >= horsegpt.setting_int('barn_messages_per_day', 500) then
+    raise exception 'HG_RATE_LIMIT: % messages a day; try again tomorrow', horsegpt.setting_int('barn_messages_per_day', 500) using errcode = '54000';
   end if;
   insert into horsegpt.barn_messages (barn_id, sender_id, to_user_id, animal_id, body)
   values (p_barn, v_me, p_to, p_animal, left(btrim(p_body), 4000)) returning id into v_id;
