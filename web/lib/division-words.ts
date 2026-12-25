@@ -1,0 +1,15 @@
+// Results sheets use the division column for more than divisions: "NT" for a run without a time, "SCR" for a horse that never ran, "-" for nothing at all.
+// These are the plain words for them. The stored value stays as the source wrote it.
+const NO_TIME = "No time";
+const WORDS: Record<string, string> = {
+  nt: NO_TIME, "n/t": NO_TIME, scr: "Scratched", dq: "Disqualified", ns: "No show", "n/s": "No show", bp: "Broken pattern",
+};
+const EMPTY = /^(-+0?|n\/?a)$/i;
+const NO_DIVISION = "No division listed";
+
+/** A division in plain words, or null when the class has none. */
+export function divisionLabel(division: string | null | undefined): string | null {
+  const d = (division ?? "").trim();
+  if (!d) return null;
+  return EMPTY.test(d) ? NO_DIVISION : ((Object.hasOwn(WORDS, d.toLowerCase()) && WORDS[d.toLowerCase()]) || d);
+}

@@ -2,6 +2,9 @@ import "server-only";
 import { fromPlacings, fromProgeny, fromSales, fromStandings } from "../domain/wiki-db-core";
 import { z } from "zod";
 import { findResults, resultsFor, findEvents, eventPlacings, standingsBoards, standings, boardLabel, sireProgeny, findSales, incentivePayouts, placeLabel } from "@/lib/data/results-read";
+import { countsForRows } from "@/lib/data/run-counts";
+import { divisionLabel } from "@/lib/division-words";
+import { countParts } from "@/lib/run-words";
 import { money } from "../domain/chat-tools-shared";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { ToolCtx } from "../domain/tool-ctx";
@@ -35,17 +38,19 @@ export function toolsResults({ sb, cite, keep }: ToolCtx): ToolSet {
     },
   }),
   search_published_results: tool({
-    description: "Find a horse or rider in published results (barrel racing, PRCA rodeo, reining, cow horse, cutting, racing and more) and get their latest results with money, placings and source links. Use for 'how has <horse or rider> done' questions.",
+    description: "Find a horse or rider in published results (barrel racing, PRCA rodeo, reining, cow horse, cutting, racing and more) and get their latest results with money, placings and source links. One run can count in several classes, so runs and class results are two numbers: say each by its own name, and never call a plain 'results' number runs. Divisions are in event_placings. Use for 'how has <horse or rider> done' questions.",
     inputSchema: z.object({ name: z.string().min(2).max(BARE_80) }),
     execute: async ({ name }) => {
       const found = await findResults(name);
       if (!found.ok) return { error: found.error };
       if (!found.data.length) return { found: 0, note: "No horse or rider by that name in published results. Names match from the start." };
-      return Promise.all(found.data.slice(0, 2).map(async (h) => {
+      const top = found.data.slice(0, 2);
+      const counts = await countsForRows(top, "barrel", (h) => (h.src === "barrel" ? { kind: h.kind, ref: h.ref } : null));
+      return Promise.all(top.map(async (h) => {
         const page = `/results/${h.kind}/${h.src}/${encodeURIComponent(h.ref)}`;
         const r = await resultsFor(h.kind, h.src, h.ref, BARE_8);
         return {
-          kind: h.kind, name: h.name, detail: h.detail, total_results: h.results, money_counted: h.money, source: cite(`${h.name}, published results`, page),
+          kind: h.kind, name: h.name, detail: h.detail, we_hold: countParts(h.results, counts.get(h)).join(", ") || undefined, money_counted: h.money, source: cite(`${h.name}, published results`, page),
           latest: r.ok ? r.data.map((l) => ({
             date: l.event_date, event: l.event_name, class_name: l.class_name, place: l.place, time_sec: l.time_sec, score: l.score,
             money: l.money, money_note: l.money == null && /^wpra/i.test(l.source_label ?? "") ? "listed twice by WPRA; money counted once on the other row" : undefined,
@@ -86,7 +91,7 @@ export function toolsResults({ sb, cite, keep }: ToolCtx): ToolSet {
     },
   }),
   event_placings: tool({
-    description: "Placings (winners, times, scores, money) for one event from find_past_events (src + ref).",
+    description: "Placings (winners, times, scores, money) for one event from find_past_events (src + ref). A clock time beside No time, Scratched or Disqualified doesn't count.",
     inputSchema: z.object({ src: z.enum(["equine", "barrel", "prca"]), ref: z.string().min(1).max(BARE_120), name: z.string().max(BARE_160).optional() }),
     execute: async ({ src, ref, name }) => {
       const r = await eventPlacings(src, ref);
@@ -94,8 +99,8 @@ export function toolsResults({ sb, cite, keep }: ToolCtx): ToolSet {
       const page = `/results/event/${src}/${encodeURIComponent(ref)}`;
       const id = cite(`${name ?? "Event"}, published results`, page);
       keep(fromPlacings(name, src, ref, r.data));
-      return { source: id, count: r.data.length, placings: r.data.slice(0, BARE_40).map((p) => ({
-        class_name: p.class_name, go_round: p.go_round, place: placeLabel(p.place), horse: p.horse, rider: p.rider, time_sec: p.time_sec, score: p.score, money: p.money,
+      return { source: id, class_results: r.data.length, placings: r.data.slice(0, BARE_40).map((p) => ({
+        class_name: p.class_name, division: divisionLabel(p.division), go_round: p.go_round, place: placeLabel(p.place), horse: p.horse, rider: p.rider, time_sec: p.time_sec, score: p.score, money: p.money,
         ...(p.source_url ? { source: cite(`${name ?? "Event"} results`, p.source_url) } : {}),
       })) };
     },
