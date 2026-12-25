@@ -100,13 +100,13 @@ export const ASSOCIATIONS: Association[] = [
   },
   {
     key: "nrcha", short: "NRCHA", name: "National Reined Cow Horse Association", sports: "Reined cow horse: herd, reined and cow work, boxing",
-    rulebook: { ...at("2026 NRCHA Rule Book (PDF)", "https://www.nrcha.com/wp-content/uploads/2025/11/2026-NRCHARuleBook-FINAL.pdf"), edition: "2026 (effective Nov 16, 2025)", format: "pdf" },
-    more: [at("NRCHA rule book page", "https://www.nrcha.com/rule-book"), at("2026 rule changes (PDF)", "https://www.nrcha.com/wp-content/uploads/2025/11/Rule-Changes-for-2026.pdf")],
+    rulebook: { ...at("2027 NRCHA Rule Book (PDF)", "https://www.nrcha.com/wp-content/uploads/2026/12/2027-NRCHARuleBook.pdf"), edition: "2027 (effective Jan 1, 2027)", format: "pdf" },
+    more: [at("NRCHA rule book page", "https://www.nrcha.com/rule-book"), at("2027 rule changes (PDF)", "https://www.nrcha.com/wp-content/uploads/2026/12/NRCHA_RuleChangesFor2027_Web.pdf")],
     contents: ["Bylaws", "General rules for shows and contests; Non Pro and Youth definitions", "Divisions, approved classes and world show qualification",
       "Appointments, equipment and broken equipment", "Payout, points and year-end awards", "Limited age and special events", "Discipline and ethics, including the statement on animal use",
       "Judging, scoring, patterns and markers, pattern descriptions and score sheets"],
     searchHint: "NRCHA cow horse",
-    patterns: [at("NRCHA rule book: section 20, Patterns & Markers (PDF)", "https://www.nrcha.com/wp-content/uploads/2025/11/2026-NRCHARuleBook-FINAL.pdf")],
+    patterns: [at("NRCHA rule book: section 20, Patterns & Markers (PDF)", "https://www.nrcha.com/wp-content/uploads/2026/12/2027-NRCHARuleBook.pdf")],
   },
   {
     key: "ncha", short: "NCHA", name: "National Cutting Horse Association", sports: "Cutting",

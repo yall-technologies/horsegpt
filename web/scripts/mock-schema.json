@@ -20013,6 +20013,26 @@
     "type": "horsegpt.rulebook_watch_pages"
    }
   ],
+  "rulebook_set_rule": [
+   {
+    "args": [
+     "p_id",
+     "p_amount",
+     "p_detail",
+     "p_source_url",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_amount",
+     "p_detail",
+     "p_source_url",
+     "p_reason"
+    ],
+    "returns": "row",
+    "type": "horsegpt.rulebook_rules"
+   }
+  ],
   "rulebook_set_setting": [
    {
     "args": [
