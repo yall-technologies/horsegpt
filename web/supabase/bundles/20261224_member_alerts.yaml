@@ -1,0 +1,10 @@
+# Notices for new results, a Coggins running out and a page that may be yours, and the emails members ticked. Needs batch 5 (163000) first.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_member_alerts
+branch: claude/fix-lifecycle-alerts
+after_live_entry: "20261224163000"
+apply_in_order:
+  - file: migrations/20261224199000_horsegpt_member_alerts.sql
+    does: Adds five Admin settings, two columns, two triggers and a daily job, and lets the phone alert sender also send notice emails. Old notices are marked not to be emailed.
+    undo: undo/UNDO_20261224199000_horsegpt_member_alerts.sql
+undo_in_order: [20261224199000]

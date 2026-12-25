@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import type { DuePush } from "../domain/push-message";
 import { pushKeys } from "./push-keys";
+import { sendDueEmails } from "./send-due-emails";
 import { sendPush } from "./send-push";
 
 const BATCH = 50;
@@ -9,7 +10,7 @@ const STOP_AFTER_MS = 40_000;
 const UNAUTHORIZED = 401;
 const NOT_READY = 503;
 
-/** POST /api/push/send. The database calls this with its own wake word when notices are waiting for members' phones. */
+/** POST /api/push/send. The database calls this with its own wake word when notices are waiting for members' phones or email. */
 export async function pushSendPost(req: Request) {
   const sb = supabaseService();
   if (!sb) return Response.json({ error: "Not set up." }, { status: NOT_READY });
@@ -17,6 +18,7 @@ export async function pushSendPost(req: Request) {
   const known = await sb.rpc("svc_push_word_ok", { p_word: word });
   if (known.error) return Response.json({ error: "Not set up." }, { status: NOT_READY });
   if (known.data !== true) return Response.json({ error: "Not allowed." }, { status: UNAUTHORIZED });
+  const emails = await sendDueEmails(sb);
   const keys = await pushKeys();
   if (!keys) return Response.json({ error: "Not set up." }, { status: NOT_READY });
 
@@ -35,5 +37,5 @@ export async function pushSendPost(req: Request) {
     }));
     if (due.length < BATCH) break;
   }
-  return Response.json(counts);
+  return Response.json({ ...counts, emails });
 }

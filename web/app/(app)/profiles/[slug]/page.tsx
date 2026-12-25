@@ -10,6 +10,7 @@ import { deleteAnimal, deleteProfile } from "../actions";
 import { ConfirmButton } from "@core/ui/confirm-button";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
+import { AlertsButton } from "@/components/profiles/alerts-button";
 import { FollowButton } from "@/components/profiles/follow-button";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
@@ -92,6 +93,7 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
               <>
                 {(!pst.state.claimed || pst.state.frozen) && <ButtonLink href={`/profiles/${p.slug}/claim`} variant="secondary">{pst.state.frozen ? "Upload proof" : "Is this yours? Claim it"}</ButtonLink>}
                 <FollowButton profileId={p.id} following={follow.following} label={kindWord} />
+                {follow.following && <AlertsButton profileId={p.id} on={follow.alerts} />}
               </>
             )}
           </div>

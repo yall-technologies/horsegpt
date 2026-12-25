@@ -52,6 +52,20 @@ export function inviteEmail(p: { to: string; link: string; siteUrl: string }): E
   return { to: p.to, subject, html, text, tag: "invite" };
 }
 
+export type Notice = { to: string; title: string; body: string | null; link: string | null; siteUrl: string };
+
+/** One of the notices from the app's bell, for members who ticked Email for that kind. */
+export function noticeEmail(n: Notice): Email | null {
+  const inside = n.link && /^\/(?![/\\])/.test(n.link) ? n.link : "/notifications";
+  const link = safeLink(new URL(inside, n.siteUrl).toString(), n.siteUrl);
+  if (!link || !ADDRESS.test(n.to)) return null;
+  const settings = new URL("/notifications/settings", n.siteUrl).toString();
+  const body = n.body?.trim() ?? "";
+  const why = `You get this because Email is on for this kind of notice. Change it any time: ${settings}.`;
+  const text = `${n.title}\n\n${body ? `${body}\n\n` : ""}Open it: ${link}\n\n${why}\nQuestions? Write to support@horsegpt.com.`;
+  return { to: n.to, subject: n.title.replace(/[\r\n]+/g, " "), html: layout(n.title, body ? `<p style="white-space:pre-line">${escapeHtml(body)}</p>` : "", "Open in HorseGPT", link, why), text, tag: "notice" };
+}
+
 export type Receipt = {
   to: string; planName: string; amountCents: number; currency: string; paidAt: Date;
   periodEnd?: Date | null; invoiceUrl?: string | null; testMode: boolean;

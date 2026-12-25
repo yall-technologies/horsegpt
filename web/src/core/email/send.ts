@@ -1,6 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
-import { inviteEmail, receiptEmail, sendWith, type Receipt, type SendResult } from "@core/email/core";
+import { inviteEmail, noticeEmail, receiptEmail, sendWith, type Notice, type Receipt, type SendResult } from "@core/email/core";
 
 // Settings live in Vercel: RESEND_API_KEY (secret), EMAIL_FROM, EMAIL_REPLY_TO.
 function config() {
@@ -33,4 +33,11 @@ export async function sendReceiptEmail(r: Receipt, invoiceId: string): Promise<S
   const e = receiptEmail(r);
   if (!e) return { ok: false, reason: "bad_address" };
   return sendWith(fetch, config(), e, `receipt-${invoiceId}`);
+}
+
+// For the sender the database wakes: one email per notice, safe to call twice.
+export async function sendNoticeEmail(n: Omit<Notice, "siteUrl">, noticeId: string): Promise<SendResult> {
+  const e = noticeEmail({ ...n, siteUrl: await siteUrl() });
+  if (!e) return { ok: false, reason: "bad_address" };
+  return sendWith(fetch, config(), e, `notice-${noticeId}`);
 }
