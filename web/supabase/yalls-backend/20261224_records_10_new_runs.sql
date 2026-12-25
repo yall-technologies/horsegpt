@@ -80,6 +80,7 @@ begin
         cross join lateral (values ('rider', r.rider_key), ('horse', r.horse_key)) y(kind, k) where f.new ? 'payout'
       union all select y.kind, y.k from records.run_adds a join barrel_db.results r on r.row_uuid = a.run_uuid
         cross join lateral (values ('rider', r.rider_key), ('horse', r.horse_key)) y(kind, k)) x where x.k is not null;
+  analyze pg_temp.touched;
   insert into records.name_counts (kind, name_key, old)
     select t.kind, t.k, case t.kind when 'rider' then to_jsonb(p) else to_jsonb(h) end from pg_temp.touched t
     left join barrel_db.riders p on t.kind = 'rider' and p.rider_key = t.k left join barrel_db.horses h on t.kind = 'horse' and h.horse_key = t.k
@@ -89,14 +90,14 @@ begin
   insert into barrel_db.horses (horse_key, horse_name, row_uuid) select t.k, min(r.horse_name), gen_random_uuid() from pg_temp.touched t
     join barrel_db.results r on r.horse_key = t.k where t.kind = 'horse' and not exists (select 1 from barrel_db.horses h where h.horse_key = t.k) group by 1;
   update barrel_db.riders p set results = c.n, horses = c.others, sources = c.sources, usd_won = c.won, hometown = coalesce(p.hometown, c.home)
-  from pg_temp.touched t cross join lateral (select count(*) n, count(distinct r.horse_key) others, count(distinct r.source_platform) sources,
+  from (select t.k, count(r.row_uuid) n, count(distinct r.horse_key) others, count(distinct r.source_platform) sources,
       sum(r.payout) filter (where coalesce(r.payout_currency, 'USD') = 'USD') won, min(r.rider_hometown) home
-    from barrel_db.results r where r.rider_key = t.k and r.dup_reason is null) c where t.kind = 'rider' and p.rider_key = t.k;
+    from pg_temp.touched t left join barrel_db.results r on r.rider_key = t.k and r.dup_reason is null where t.kind = 'rider' group by 1) c where p.rider_key = c.k;
   get diagnostics n = row_count;
   update barrel_db.horses h set results = c.n, riders = c.others, sources = c.sources, usd_won = c.won, first_date = c.f, last_date = c.l
-  from pg_temp.touched t cross join lateral (select count(*) n, count(distinct r.rider_key) others, count(distinct r.source_platform) sources,
+  from (select t.k, count(r.row_uuid) n, count(distinct r.rider_key) others, count(distinct r.source_platform) sources,
       sum(r.payout) filter (where coalesce(r.payout_currency, 'USD') = 'USD') won, min(r.event_date) f, max(r.event_date) l
-    from barrel_db.results r where r.horse_key = t.k and r.dup_reason is null) c where t.kind = 'horse' and h.horse_key = t.k;
+    from pg_temp.touched t left join barrel_db.results r on r.horse_key = t.k and r.dup_reason is null where t.kind = 'horse' group by 1) c where h.horse_key = c.k;
   get diagnostics m = row_count; return n + m;
 end $f$;
 
