@@ -5,7 +5,7 @@ files:
   - file: 20261225_records_28_show_sport.sql
     does: >-
       a show whose own name says one other sport, and whose times or class names agree, stops counting as a barrel race; its runs and money leave the
-      barrel numbers of its riders and horses, and its quick times show again. The event page can say the fastest time of each sport. Runs nightly with
+      barrel numbers of its riders and horses, and its quick times show again. The event page learns which classes are which sport, so its fastest time can come from the barrel classes. Runs nightly with
       the classes and right after new results. Changes no held result
 expect:
   shows: 16  # 3 breakaway, 11 pole nights, 1 bull riding, 1 steer wrestling

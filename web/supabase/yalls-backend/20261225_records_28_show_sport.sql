@@ -3,7 +3,7 @@
 -- 1. A show whose name says one sport, and not barrels, is that sport once a second sign agrees: its times (records.show_sport_proofs), or most of its
 --    lines already saying the same sport. A name alone changes nothing: "Goofy Goat" is a barrel race. records.show_sports lists them; is_on = false on
 --    a line gives the show back to barrels, at the next nightly run. Classes that name another sport keep their own.
--- 2. The event page gets the fastest time of each sport, so a barrel race no longer leads with a roping time from the same weekend.
+-- 2. The event page gets the class names behind each sport, so a barrel race no longer leads with a roping time from the same weekend.
 -- Changes no result row. Runs after 20261225_records_27_pulled_results.sql, inside one transaction. Undo: UNDO_20261225_records_28_show_sport.sql.
 set local statement_timeout = 0;
 
@@ -90,8 +90,9 @@ begin
   execute 'create or replace view barrel_db.results_money with (security_invoker = true) as ' || v;
 
   foreach e slice 1 in array array[
-    ['class_results integer)', 'class_results integer, fastest numeric)'],
-    ['count(*)::integer from (', 'count(*)::integer, min(x.t) from (']] loop
+    ['class_results integer)', 'class_results integer, classes text[])'],
+    ['count(*)::integer from (', 'count(*)::integer, array_agg(distinct x.cls) from ('],
+    ['r.counts_as c, r.rider_key,', 'r.counts_as c, coalesce(r.class_name, '''') cls, r.rider_key,']] loop
     if length(body) - length(replace(body, e[1], '')) <> length(e[1]) then raise exception 'horsegpt_event_counts changed: %', e[1]; end if;
     body := replace(body, e[1], e[2]);
   end loop;
@@ -110,7 +111,7 @@ begin
 end $do$;
 revoke all on function public.horsegpt_event_counts(text, text, text) from public, authenticated;
 grant execute on function public.horsegpt_event_counts(text, text, text) to anon, service_role;
-comment on function public.horsegpt_event_counts(text, text, text) is 'One event''s runs, class results and fastest time for each sport, practice apart (counts_as says what kind).';
+comment on function public.horsegpt_event_counts(text, text, text) is 'One event''s runs, class results and class names for each sport, practice apart (counts_as says what kind).';
 
 select records.recount_shows(records.read_show_sports());
 select records.read_low_times();

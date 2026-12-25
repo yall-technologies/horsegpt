@@ -26,7 +26,7 @@ PULLED = """insert into raw.sgp_events_pull select '60', 'Mock Pen Breakaway', d
   from raw.sgp_events_pull where event_id = '51';
 insert into raw.sgp_runs_pull (event_id, class_id, row_no, class_name, place, rider_name, time_raw, earnings,
     source_url, pulled_at)
-  select '60', '1', (x->>0)::int, 'Barrel Race - Open', '1', x->>1, x->>2, 5, replace(u.source_url, '51', '60'),
+  select '60', '1', (x->>0)::int, 'Open', '1', x->>1, x->>2, 5, replace(u.source_url, '51', '60'),
     u.pulled_at from json_array_elements(:'rows'::json) x,
     (select source_url, pulled_at from raw.sgp_runs_pull where event_id = '51' limit 1) u"""
 OPEN = "Barrel Race - Open"
@@ -59,7 +59,7 @@ def said():
 
 def sports(ref):
     rows = call("horsegpt_event_counts", "k", "barrel", ref)
-    return {r["sport"]: (r["runs"], float(r["fastest"]) if r["fastest"] else None) for r in rows}
+    return {r["sport"]: (r["runs"], r["classes"]) for r in rows}
 
 
 def rider(key):
@@ -85,10 +85,10 @@ class ShowSportTest(unittest.TestCase):
         got = json.loads(sql("select json_object_agg(event_ref, concat_ws(' ', sport, why)) from records.show_sports"))
         self.assertEqual(got, {"k1": "Breakaway times", "k2": "Poles times", "k6": "Steer wrestling classes"})
 
-    def test_the_show_says_its_sport_and_its_own_fastest_time(self):
-        self.assertEqual(sports("k1"), {"Breakaway": (7, 3.1)})
-        self.assertEqual(sports("k6"), {"Steer wrestling": (5, 6.1)})
-        self.assertEqual(sports("k8"), {"Breakaway": (1, 2.42), "Barrel racing": (2, 15.5)})
+    def test_the_show_says_its_sport_and_which_classes_are_its_own(self):
+        self.assertEqual(sports("k1"), {"Breakaway": (7, [OPEN])})
+        self.assertEqual(sports("k6"), {"Steer wrestling": (5, ["Averages 1D", "Steer Wrestling, Round 1"])})
+        self.assertEqual(sports("k8"), {"Breakaway": (1, ["Friday Breakaway"]), "Barrel racing": (2, [OPEN])})
         self.assertEqual(one("horsegpt_event_get", "k", "barrel", "k1")["discipline"], "Breakaway")
         self.assertEqual(one("horsegpt_event_get", "k", "barrel", "k3")["discipline"], "Barrel racing")
         found = {r["ref"]: r["discipline"] for r in call("horsegpt_events_find", "k", "mock night pole")}
@@ -125,7 +125,7 @@ class ShowSportTest(unittest.TestCase):
             rows=json.dumps([[i, f"MOCK LOOP {i}", f"{t:.3f}"] for i, t in enumerate([2.9, 3.4, 13.1, 4.4, 5.0])]),
         )
         self.assertEqual(json.loads(sql("select records.add_pulled()"))["added"], 5)
-        self.assertEqual((rider("mock loop 0"), sports("sgp-60")), ("0", {"Breakaway": (5, 2.9)}))
+        self.assertEqual((rider("mock loop 0"), sports("sgp-60")), ("0", {"Breakaway": (5, [OPEN])}))
 
     def test_nobody_outside_reads_the_lists(self):
         for table in ("show_sports", "show_sport_proofs"):
