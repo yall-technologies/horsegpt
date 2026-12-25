@@ -11,6 +11,8 @@ import { calculate } from "./calculate";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { Action, ToolCtx } from "../domain/tool-ctx";
 
+// Given only a button's name back, a model wrote one line about the button and never answered the question.
+const BUTTON_IS_NOT_THE_ANSWER = "The button will show under your answer, but the member has read nothing yet. Now answer their whole question in words, and name the button once.";
 const BARE_4 = 4;
 const BARE_6 = 6;
 const BARE_40 = 40;
@@ -99,13 +101,13 @@ export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
     },
   }),
   open_feature: tool({
-    description: `Offer the member a button that opens an app feature. Pick the one whose button says what the member needs, and offer none if none does. Features: ${Object.entries(FEATURES).map(([key, f]) => `${key} (${f.label})`).join(", ")}.`,
+    description: `Offer the member a button that opens an app feature, next to your full answer. A question such as 'what is' or 'how do I' still gets answered in words. Pick the one whose button says what the member needs, and offer none if none does. Features: ${Object.entries(FEATURES).map(([key, f]) => `${key} (${f.label})`).join(", ")}.`,
     inputSchema: z.object({ feature: z.enum(Object.keys(FEATURES) as [string, ...string[]]) }),
     execute: async ({ feature }) => {
       const a = FEATURES[feature];
       if (!a) return { shown: "" };
       if (!actions.some((x) => x.href === a.href)) actions.push(a);
-      return { shown: a.label };
+      return { shown: a.label, note: BUTTON_IS_NOT_THE_ANSWER };
     },
   }),
   };
