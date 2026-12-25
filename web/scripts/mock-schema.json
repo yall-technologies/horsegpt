@@ -16160,6 +16160,22 @@
     "type": "boolean"
    }
   ],
+  "link_claim_ask": [
+   {
+    "args": [
+     "p_member",
+     "p_thing",
+     "p_inviter"
+    ],
+    "required": [
+     "p_member",
+     "p_thing",
+     "p_inviter"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "link_claim_give": [
    {
     "args": [

@@ -42,6 +42,13 @@ async function member() {
     [id, email, { invite_code: code, first_name: "Test", last_name: "Rider", residence_state: "UT", is_18_plus: true }]);
   return id;
 }
+/** Sets up a state the app's own guards would refuse. They aren't what is being tested. */
+async function setUp(sql, params) {
+  await asOwner();
+  await db.query("set local session_replication_role = replica");
+  await db.query(sql, params);
+  await db.query("set local session_replication_role = origin");
+}
 async function admin() {
   const id = await member();
   await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [id]);
@@ -215,6 +222,59 @@ await check("an admin can't approve their own claim", async () => {
   await db.query(CLAIM, [target, token]);
   const { id } = await one(`select id from horsegpt.link_claims where claimant = $1`, [staff]);
   assert((await refusal(`select horsegpt.admin_decide_link_claim($1, true, null)`, [id]))?.includes("HG_OWN_CLAIM"), "approved their own");
+});
+await check("a banned or closed account gets no page, by a staff link or by staff's yes", async () => {
+  for (const status of ["banned", "closed"]) {
+    const [staff, target] = [await admin(), await page()];
+    const { rider, claim } = await asked();
+    const token = await linkFrom(staff, target);
+    await setUp(`update horsegpt.accounts set status = $2 where user_id = $1`, [rider, status]);
+    await as(rider);
+    assert((await refusal(CLAIM, [target, token]))?.includes("HG_NOT_MEMBER"), `${status}: claimed by link`);
+    await as(staff);
+    assert((await refusal(`select horsegpt.admin_decide_link_claim($1, true, null)`, [claim.id]))?.includes("HG_NOT_MEMBER"), `${status}: approved`);
+  }
+});
+await check("a horse a member keeps isn't handed on when only the register forgot who keeps it", async () => {
+  const [staff, keeper, rider] = [await admin(), await member(), await member()];
+  await asOwner();
+  const { id } = await one(`insert into horsegpt.animals (owner_id, name, sex, claim_status) values ($1, 'Test Mare', 'mare', 'unclaimed') returning id`, [staff]);
+  const token = await linkFrom(staff, id);
+  await setUp(`update horsegpt.animals set owner_id = $2 where id = $1`, [id, keeper]);
+  await setUp(`update ident.things set owner_user_id = null, claim_status = 'unclaimed' where home_table = 'horsegpt.animals' and home_key = $1::text`, [id]);
+  await as(rider);
+  assert((await refusal(CLAIM, [id, token]))?.includes("HG_CLAIM_CLOSED"), "the horse moved");
+});
+await check("a member sends only so many claims a day, and staff see the oldest first", async () => {
+  const [friend, rider, staff] = [await member(), await member(), await admin()];
+  await asOwner();
+  await db.query(`update horsegpt.system_settings set value = '2'::jsonb where key = 'link_claims_per_day'`);
+  const pages = [await page(), await page(), await page()];
+  const tokens = [];
+  for (const p of pages) tokens.push(await linkFrom(friend, p));
+  for (const i of [0, 1]) {
+    await as(rider);
+    await db.query(CLAIM, [pages[i], tokens[i]]);
+    await asOwner();
+    await db.query(`update horsegpt.link_claims set created_at = now() - make_interval(hours => $2) where thing_uuid = $1`, [pages[i], i + 1]);
+  }
+  await as(rider);
+  assert((await refusal(CLAIM, [pages[2], tokens[2]]))?.includes("HG_LINK_CLAIMS_FULL"), "one too many went through");
+  assert((await one(CLAIM, [pages[0], tokens[0]])).id === null, "asking again about a waiting one was refused");
+  await as(staff);
+  const [first] = (await db.query(`select id from horsegpt.admin_link_claims()`)).rows;
+  await asOwner();
+  assert((await one(`select id from horsegpt.link_claims where thing_uuid = $1`, [pages[1]])).id === first.id, "the oldest isn't first");
+});
+await check("staff either give a member a second page or are told why not", async () => {
+  const [staff, target] = [await admin(), await page()];
+  const { rider, claim } = await asked();
+  const token = await linkFrom(staff, target);
+  await as(rider);
+  await db.query(CLAIM, [target, token]);
+  await as(staff);
+  const why = await refusal(`select horsegpt.admin_decide_link_claim($1, true, null)`, [claim.id]);
+  assert(why === null || why.includes("HG_HAS_PAGE"), `no reason staff can use: ${why}`);
 });
 
 await db.end();

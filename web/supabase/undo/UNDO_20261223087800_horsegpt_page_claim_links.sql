@@ -158,8 +158,11 @@ begin
   return v_id;
 end $function$;
 grant execute on function horsegpt.promote_ident_to_yalls_id(uuid, uuid, uuid, text, text, text, text, text, text) to authenticated;
+drop function if exists horsegpt.link_claim_ask(uuid, uuid, uuid);
 drop function if exists horsegpt.link_claim_give(uuid, uuid, uuid, text, text);
 drop function if exists horsegpt.page_link(text, uuid);
 drop function if exists horsegpt.claimable_page(uuid);
 delete from core.node_sources where home_table = 'link_claims';
 drop table if exists horsegpt.link_claims;
+delete from horsegpt.setting_definitions where key = 'link_claims_per_day';
+delete from horsegpt.system_settings where key = 'link_claims_per_day';

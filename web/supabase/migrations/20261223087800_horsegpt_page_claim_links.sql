@@ -33,6 +33,15 @@ values ('link_claims', 'id', '{id}', 'task_schedule_trip', 'link_claim', null, n
 on conflict (home_table) do nothing;
 create trigger link_claims_node after delete on horsegpt.link_claims for each row execute function core.sync_node_trigger();
 
+insert into horsegpt.system_settings
+  (key, value, is_public, owner_only, description, value_kind, min_value, max_value, nullable, label, category, unit) values
+  ('link_claims_per_day', '5'::jsonb, false, true, 'Claims through another member''s link one member can send staff in a day.', 'integer', 1, 100, false, 'Page claims by link a day', 'Members', 'claims')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'accounts-signin', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'medium'
+  from horsegpt.system_settings s where s.key = 'link_claims_per_day'
+on conflict (key) do nothing;
+
 -- The records that are somebody's page. Settings, papers, bills and other people's rows are in the register too, and are never claimed.
 create or replace function horsegpt.claimable_page(p_thing uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -43,7 +52,16 @@ returns boolean language sql stable security definer set search_path = '' as $$
        and t.home_table in ('ident.things', 'horsegpt.animals', 'horsegpt.profiles', 'horsegpt.horsepages_listings')
        and t.claim_status in ('unclaimed', 'pending_verification')
        -- A page nobody claimed yet is held by nobody or by staff. One a member already keeps is never handed on by a link.
-       and (t.owner_user_id is null or exists (select 1 from horsegpt.admins a where a.user_id = t.owner_user_id))
+       -- The register and the page's own row can disagree, so both have to say so.
+       and not exists (
+         select 1 from (
+           select t.owner_user_id as keeper
+           union all select h.owner_id from horsegpt.animals h where t.home_table = 'horsegpt.animals' and h.id::text = t.home_key
+           union all select p.owner_id from horsegpt.profiles p where t.home_table = 'horsegpt.profiles' and p.id::text = t.home_key
+           union all select l.owner_id from horsegpt.horsepages_listings l where t.home_table = 'horsegpt.horsepages_listings' and l.id::text = t.home_key
+         ) held
+          where held.keeper is not null and not exists (select 1 from horsegpt.admins a where a.user_id = held.keeper)
+       )
   );
 $$;
 
@@ -77,8 +95,15 @@ create or replace function horsegpt.link_claim_give(p_member uuid, p_thing uuid,
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare t ident.things%rowtype; v_id uuid;
 begin
+  if not horsegpt.account_active(p_member) then
+    raise exception 'HG_NOT_MEMBER: Only an active member can hold a page' using errcode = '42501';
+  end if;
   select * into t from ident.things where thing_uuid = p_thing for update;
-  if not found or not horsegpt.claimable_page(p_thing) then
+  if t.home_table = 'horsegpt.animals' then perform 1 from horsegpt.animals where id::text = t.home_key for update;
+  elsif t.home_table = 'horsegpt.profiles' then perform 1 from horsegpt.profiles where id::text = t.home_key for update;
+  elsif t.home_table = 'horsegpt.horsepages_listings' then perform 1 from horsegpt.horsepages_listings where id::text = t.home_key for update;
+  end if;
+  if t.thing_uuid is null or not horsegpt.claimable_page(p_thing) then
     raise exception 'HG_CLAIM_CLOSED: This page is not open to claim' using errcode = '42501';
   end if;
   v_id := horsegpt.promote_ident_to_yalls_id(p_member, p_thing, p_inviter, null, null, null, null, p_intent, p_campaign);
@@ -98,12 +123,31 @@ begin
   return v_id;
 end $$;
 
+-- Puts a claim on the list for staff, once for each page, and only so many a day.
+create or replace function horsegpt.link_claim_ask(p_member uuid, p_thing uuid, p_inviter uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if not horsegpt.account_active(p_member) then
+    raise exception 'HG_NOT_MEMBER: Only an active member can claim a page' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('link_claims:' || p_member::text, 0));
+  if exists (select 1 from horsegpt.link_claims c where c.thing_uuid = p_thing and c.claimant = p_member and c.status = 'pending') then return; end if;
+  if (select count(*) from horsegpt.link_claims c where c.claimant = p_member and c.created_at > now() - interval '1 day')
+     >= horsegpt.setting_int('link_claims_per_day', 5) then
+    raise exception 'HG_LINK_CLAIMS_FULL: You have sent all your claims for today. Try again tomorrow.' using errcode = '42501';
+  end if;
+  insert into horsegpt.link_claims (thing_uuid, claimant, invited_by) values (p_thing, p_member, p_inviter);
+end $$;
+
 -- Returns the claim when the page is theirs now, or nothing when staff will check it.
 create or replace function horsegpt.lane1_claim_bridge(p_entity uuid, p_inviter uuid, p_intent text, p_campaign text, p_token text default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_uid uuid := (select auth.uid()); v_thing uuid; v_link record; v_match boolean; v_claim uuid; v_minor boolean;
+declare v_uid uuid := (select auth.uid()); v_thing uuid; v_link record; v_match boolean; v_minor boolean;
 begin
   if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if not horsegpt.account_active(v_uid) then
+    raise exception 'HG_NOT_MEMBER: Only an active member can claim a page' using errcode = '42501';
+  end if;
   v_thing := horsegpt.graph_resolve_uuid(p_entity);
   if exists (select 1 from horsegpt.profile_claim_binds b where b.member_id = v_uid and b.target_entity_uuid = v_thing) then
     return (select b.id from horsegpt.profile_claim_binds b where b.member_id = v_uid and b.target_entity_uuid = v_thing);
@@ -130,9 +174,7 @@ begin
   if v_link.by_staff is null then
     raise exception 'HG_CLAIM_LINK: This link can''t claim this page. Ask the person who sent it for a new one.' using errcode = '42501';
   end if;
-  insert into horsegpt.link_claims (thing_uuid, claimant, invited_by) values (v_thing, v_uid, v_link.inviter)
-  on conflict (thing_uuid, claimant) where status = 'pending' do nothing
-  returning id into v_claim;
+  perform horsegpt.link_claim_ask(v_uid, v_thing, v_link.inviter);
   return null;
 end $$;
 
@@ -178,7 +220,8 @@ begin
     left join horsegpt.accounts a on a.user_id = c.claimant
     left join horsegpt.accounts i on i.user_id = c.invited_by
    where p_status = 'all' or c.status = p_status
-   order by c.created_at desc
+   -- Waiting ones oldest first, so deciding them brings up the rest.
+   order by case when p_status = 'pending' then c.created_at end, c.created_at desc
    limit horsegpt.setting_int('graph_page_size', 20);
 end $$;
 
@@ -190,6 +233,9 @@ begin
   select * into c from horsegpt.link_claims where id = p_claim for update;
   if not found or c.status <> 'pending' then raise exception 'HG_NOT_OPEN: this claim is already decided' using errcode = '22023'; end if;
   if c.claimant = v_me then raise exception 'HG_OWN_CLAIM: Another admin has to decide your own claim' using errcode = '42501'; end if;
+  if p_approve and exists (select 1 from horsegpt.profile_claim_binds b where b.member_id = c.claimant and b.target_entity_uuid <> c.thing_uuid) then
+    raise exception 'HG_HAS_PAGE: This member already claimed another page' using errcode = '22023';
+  end if;
   if p_approve then
     perform horsegpt.link_claim_give(c.claimant, c.thing_uuid, c.invited_by, 'friend_invite', null);
     update horsegpt.link_claims set status = 'rejected', decided_by = v_me, decided_at = now(), decision_note = 'Another claim on this page was approved'
@@ -262,6 +308,7 @@ $$;
 revoke all on function horsegpt.promote_ident_to_yalls_id(uuid, uuid, uuid, text, text, text, text, text, text) from public, anon, authenticated;
 revoke all on function horsegpt.claimable_page(uuid) from public, anon, authenticated;
 revoke all on function horsegpt.page_link(text, uuid) from public, anon, authenticated;
+revoke all on function horsegpt.link_claim_ask(uuid, uuid, uuid) from public, anon, authenticated;
 revoke all on function horsegpt.link_claim_give(uuid, uuid, uuid, text, text) from public, anon, authenticated;
 revoke all on function horsegpt.lane1_token_matches(text, uuid) from public, anon, authenticated;
 revoke all on function horsegpt.lane1_claim_bridge(uuid, uuid, text, text, text) from public, anon;
