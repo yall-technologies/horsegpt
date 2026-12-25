@@ -19,7 +19,7 @@ steps:
     status: done
     evidence:
     - kind: commit
-      ref: 94dc17460f4ff9d814e976bf023d9ed7198af09f
+      ref: 87b1ef9479c2589c7ba683c5a4dc75d82837dd4b
     - kind: gate_log
       ref: No playbook changed, so lock.yaml and the database copy stay as they are
   NP-4:
@@ -28,9 +28,12 @@ steps:
     - kind: inspector_verdict
       by: session_01VXTDa1CkNVhj6E5tjq9x94
       ref: message from the reviewer's session to the builder
-      verdict: VERIFIED for commit 94dc17460f4ff9d814e976bf023d9ed7198af09f
+      verdict: VERIFIED for commit 87b1ef9479c2589c7ba683c5a4dc75d82837dd4b
       signs:
       - web/tests/e2e/studio-proof.spec.ts
   NP-5:
-    status: awaiting
-    why: Kinnon has not been asked to put it live
+    status: done
+    evidence:
+    - kind: approval
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DKYaK4kFF6AjxnQexM7qMxd
+      commit: 87b1ef9479c2589c7ba683c5a4dc75d82837dd4b
