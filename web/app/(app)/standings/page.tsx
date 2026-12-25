@@ -11,6 +11,7 @@ import { Field, Select } from "@/components/care/fields";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { count, historyHref, usd } from "@/components/results/format";
 
+import { classResults } from "@/lib/run-words";
 import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Standings" };
 
@@ -80,7 +81,7 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
                   <span className="w-12 shrink-0 text-[20px] font-bold num">{r.rank}</span>
                   <span className="min-w-0 flex-1">
                     <span className={`block font-semibold long-text${r.ref ? " underline" : ""}`}>{r.name}</span>
-                    <span className="block text-[14.5px] text-muted">{[r.kind === "horse" ? "Horse" : "Rider", r.detail, r.results != null ? `${count(r.results)} results` : null].filter(Boolean).join(" · ")}</span>
+                    <span className="block text-[14.5px] text-muted">{[r.kind === "horse" ? "Horse" : "Rider", r.detail, r.results != null ? classResults(r.results) : null].filter(Boolean).join(" · ")}</span>
                     {isPrca && <PrcaBeside official={r.money} sum={r.ref ? sums.get(r.ref) : undefined} />}
                   </span>
                   <span className="shrink-0 font-bold num">{r.money != null ? usd(r.money) : ""}</span>

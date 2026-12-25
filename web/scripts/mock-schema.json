@@ -3384,6 +3384,17 @@
    "status",
    "created_at"
   ],
+  "link_claims": [
+   "id",
+   "thing_uuid",
+   "claimant",
+   "invited_by",
+   "status",
+   "decided_by",
+   "decided_at",
+   "decision_note",
+   "created_at"
+  ],
   "listing_alerts": [
    "id",
    "owner_id",
@@ -3624,8 +3635,7 @@
    "in_app",
    "email",
    "updated_at",
-   "row_uuid",
-   "push"
+   "row_uuid"
   ],
   "notifications": [
    "id",
@@ -3850,16 +3860,6 @@
    "quote",
    "status",
    "created_at"
-  ],
-  "passkey_challenges": [
-   "id",
-   "user_id",
-   "purpose",
-   "challenge",
-   "created_at",
-   "answered_at",
-   "proven_at",
-   "spent_at"
   ],
   "pay_accounts": [
    "id",
@@ -4304,16 +4304,6 @@
    "key_id",
    "owner_user_id",
    "route",
-   "created_at"
-  ],
-  "push_devices": [
-   "id",
-   "user_id",
-   "endpoint",
-   "p256dh",
-   "auth",
-   "label",
-   "last_sent_at",
    "created_at"
   ],
   "push_prompt_log": [
@@ -5867,17 +5857,6 @@
    "status",
    "updated_at"
   ],
-  "user_passkeys": [
-   "id",
-   "user_id",
-   "credential_id",
-   "public_key_spki",
-   "algorithm",
-   "counter",
-   "device_label",
-   "created_at",
-   "last_used_at"
-  ],
   "user_scope_roles": [
    "id",
    "user_id",
@@ -6727,6 +6706,21 @@
     "type": "void"
    }
   ],
+  "admin_decide_link_claim": [
+   {
+    "args": [
+     "p_claim",
+     "p_approve",
+     "p_note"
+    ],
+    "required": [
+     "p_claim",
+     "p_approve"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_decide_producer": [
    {
     "args": [
@@ -6955,6 +6949,27 @@
     "columns": [
      "session_id",
      "expires_at"
+    ]
+   }
+  ],
+  "admin_link_claims": [
+   {
+    "args": [
+     "p_status"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "page_name",
+     "page_type",
+     "claimant_name",
+     "member_no",
+     "invited_by_name",
+     "status",
+     "decision_note",
+     "created_at"
     ]
    }
   ],
@@ -10430,6 +10445,22 @@
     "type": "boolean"
    }
   ],
+  "claim_link_page": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "page_name",
+     "state"
+    ]
+   }
+  ],
   "claim_match_after_otp": [
    {
     "args": [
@@ -10463,6 +10494,18 @@
      "claim_id",
      "website_code"
     ]
+   }
+  ],
+  "claimable_page": [
+   {
+    "args": [
+     "p_thing"
+    ],
+    "required": [
+     "p_thing"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "class_finalize": [
@@ -10904,14 +10947,6 @@
      "email",
      "phone"
     ]
-   }
-  ],
-  "crm_broadcast_text_guard": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
    }
   ],
   "d_cutoffs": [
@@ -13112,14 +13147,6 @@
    }
   ],
   "guard_outbound_events": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "guard_payout_face_id": [
    {
     "args": [],
     "required": [],
@@ -16185,6 +16212,42 @@
     "type": "boolean"
    }
   ],
+  "link_claim_ask": [
+   {
+    "args": [
+     "p_member",
+     "p_thing",
+     "p_inviter"
+    ],
+    "required": [
+     "p_member",
+     "p_thing",
+     "p_inviter"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "link_claim_give": [
+   {
+    "args": [
+     "p_member",
+     "p_thing",
+     "p_inviter",
+     "p_intent",
+     "p_campaign"
+    ],
+    "required": [
+     "p_member",
+     "p_thing",
+     "p_inviter",
+     "p_intent",
+     "p_campaign"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "link_target_ok": [
    {
     "args": [
@@ -17916,6 +17979,26 @@
     "type": "uuid"
    }
   ],
+  "page_link": [
+   {
+    "args": [
+     "p_token",
+     "p_entity"
+    ],
+    "required": [
+     "p_token",
+     "p_entity"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "inviter",
+     "intent",
+     "campaign",
+     "by_staff"
+    ]
+   }
+  ],
   "page_search": [
    {
     "args": [
@@ -17965,18 +18048,6 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
-   }
-  ],
-  "passkey_proof_use": [
-   {
-    "args": [
-     "p_user"
-    ],
-    "required": [
-     "p_user"
-    ],
-    "returns": "value",
-    "type": "boolean"
    }
   ],
   "paying_upline": [
@@ -18086,14 +18157,6 @@
      "event_name",
      "source"
     ]
-   }
-  ],
-  "phone_alerts_on": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "boolean"
    }
   ],
   "phone_e164": [
@@ -18797,36 +18860,6 @@
     "type": "integer"
    }
   ],
-  "push_device_remove": [
-   {
-    "args": [
-     "p_endpoint"
-    ],
-    "required": [
-     "p_endpoint"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "push_device_save": [
-   {
-    "args": [
-     "p_endpoint",
-     "p_p256dh",
-     "p_auth",
-     "p_label"
-    ],
-    "required": [
-     "p_endpoint",
-     "p_p256dh",
-     "p_auth",
-     "p_label"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
   "questions_used_today": [
    {
     "args": [
@@ -18851,14 +18884,6 @@
     ],
     "returns": "value",
     "type": "integer"
-   }
-  ],
-  "queue_push": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
    }
   ],
   "quota_day_start": [
@@ -19023,6 +19048,25 @@
     "required": [],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "read_smart_link": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "inviter_yalls_id",
+     "target_entity_uuid",
+     "intent",
+     "campaign_tag",
+     "status"
+    ]
    }
   ],
   "record_share_resolve": [
@@ -20822,12 +20866,14 @@
     "type": "text"
    }
   ],
-  "sms_quiet_now": [
+  "smart_link_rate_ok": [
    {
     "args": [
-     "p_recipient_tz"
+     "p_route"
     ],
-    "required": [],
+    "required": [
+     "p_route"
+    ],
     "returns": "value",
     "type": "boolean"
    }
@@ -22009,57 +22055,6 @@
     ]
    }
   ],
-  "svc_push_claim": [
-   {
-    "args": [
-     "p_limit"
-    ],
-    "required": [
-     "p_limit"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "id",
-     "endpoint",
-     "p256dh",
-     "auth",
-     "notification_id",
-     "title",
-     "body",
-     "link"
-    ]
-   }
-  ],
-  "svc_push_keys": [
-   {
-    "args": [
-     "p_public",
-     "p_private"
-    ],
-    "required": [],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "public_key",
-     "private_key"
-    ]
-   }
-  ],
-  "svc_push_result": [
-   {
-    "args": [
-     "p_id",
-     "p_result"
-    ],
-    "required": [
-     "p_id",
-     "p_result"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
   "svc_research_log": [
    {
     "args": [
@@ -22404,30 +22399,6 @@
     ],
     "returns": "void",
     "type": "void"
-   }
-  ],
-  "tell_business_link": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "tell_tie_waiting": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "tell_transfer_waiting": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
    }
   ],
   "test_row_visible": [

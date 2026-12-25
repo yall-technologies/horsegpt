@@ -4,7 +4,8 @@ import { entityForName, type EntityHit } from "@/lib/data/entities";
 import { entityHref, roleLabel, sexLabel } from "@/lib/entity-core";
 import { Badge } from "@core/ui/badge";
 import { Icon } from "@core/ui/icons";
-import { count, usd } from "@/components/results/format";
+import { RunCountText } from "@/components/entities/run-count";
+import { usd } from "@/components/results/format";
 
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return <p><Link href={href} className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />{children}</Link></p>;
@@ -40,7 +41,7 @@ export function EntityRow({ hit }: { hit: EntityHit }) {
         </span>
         <span className="shrink-0 text-right">
           <span className="block font-bold num">{hit.money ? usd(hit.money) : <span className="text-[14.5px] font-normal text-muted">No money listed</span>}</span>
-          <span className="block text-[14px] text-muted num">{hit.results != null ? `${count(hit.results)} results` : ""}</span>
+          <span className="block text-[14px] text-muted num"><RunCountText results={hit.results} both={hit.both} /></span>
         </span>
         <Icon name="chevronRight" size={18} className="text-muted" />
       </Link>

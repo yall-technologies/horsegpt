@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { placeLabel, type Progeny } from "@/lib/data/results-read";
+import { RunCountText } from "@/components/entities/run-count";
+import { placeLabel } from "@/lib/data/results-read";
+import type { CountedProgeny } from "@/lib/data/progeny";
+import { classResults } from "@/lib/run-words";
 import { count, day, historyHref, usd } from "./format";
 
 // A sire's offspring with published results (one row per offspring and source), each linking to its full history.
-export function ProgenyList({ rows, money, sire, hideSireLink }: { rows: Progeny[]; money: number; sire: string; hideSireLink?: boolean }) {
+export function ProgenyList({ rows, money, sire, hideSireLink }: { rows: CountedProgeny[]; money: number; sire: string; hideSireLink?: boolean }) {
   return (
     <div className="grid gap-2">
       <p className="text-[15.5px] num">{count(rows.length)} offspring of <strong>{sire.toUpperCase()}</strong> with published results · {usd(money)} counted.{hideSireLink ? null : <> <Link href={`/sires/${encodeURIComponent(sire)}`} className="underline">Sire page</Link></>}</p>
@@ -15,7 +18,7 @@ export function ProgenyList({ rows, money, sire, hideSireLink }: { rows: Progeny
                 <span className="block font-semibold underline long-text">{p.horse}</span>
                 <span className="block text-[14.5px] text-muted">{[p.discipline, p.dam ? `out of ${p.dam}` : null, p.best_place ? `best ${placeLabel(String(p.best_place))}` : null, p.last_date ? `last ${day(p.last_date)}` : null].filter(Boolean).join(" · ")}</span>
               </span>
-              <span className="text-right"><span className="block font-bold num">{p.money ? usd(p.money) : "No checks"}</span><span className="block text-[14px] text-muted num">{count(p.results)} results</span></span>
+              <span className="text-right"><span className="block font-bold num">{p.money ? usd(p.money) : "No checks"}</span><span className="block text-[14px] text-muted num">{p.src === "barrel" && !p.both ? classResults(p.results) : <RunCountText results={p.results} both={p.both} />}</span></span>
             </Link>
           </li>
         ))}
