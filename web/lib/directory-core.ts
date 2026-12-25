@@ -214,6 +214,15 @@ export const LINK_ROLE_COUNT: Record<LinkRole, string> = {
   customer: "are customers",
   other: "are connected",
 };
+// What the business owner reads when someone asks: "Sam says they ride for Cedar Draw".
+export const LINK_ROLE_CLAIM: Record<LinkRole, string> = {
+  rides_for: "they ride for",
+  trains_with: "they train with",
+  boards_at: "their horse boards at",
+  works_for: "they work for",
+  customer: "they are a customer of",
+  other: "they are connected to",
+};
 
 export const HORSE_TIE_ROLES = [
   ["lives_at", "Lives here"],

@@ -1,4 +1,5 @@
 "use client";
+import { withoutLocation } from "@core/photos/strip-location";
 import { supabaseBrowser } from "@core/supabase/client";
 import { FRAME_MAX_PX, IMAGE_MAX_BYTES, PHOTO_MAX_PX } from "@/lib/vision/kinds";
 
@@ -103,6 +104,7 @@ export async function uploadVideo(file: File, onProgress: (p: number) => void, s
   const ext = (file.type === "video/quicktime" || /\.mov$/i.test(file.name)) ? "mov" : "mp4";
   const path = `${session.user.id}/video/${crypto.randomUUID()}.${ext}`;
   const base = process.env.NEXT_PUBLIC_SUPABASE_URL!;
+  const clean = await withoutLocation(file);
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${base}/storage/v1/object/records/${path.split("/").map(encodeURIComponent).join("/")}`);
@@ -119,7 +121,7 @@ export async function uploadVideo(file: File, onProgress: (p: number) => void, s
     xhr.onerror = () => reject(new Error("The video didn't send. Check your signal and try again."));
     xhr.onabort = () => reject(new Error("Stopped."));
     signal?.addEventListener("abort", () => xhr.abort(), { once: true });
-    xhr.send(file);
+    xhr.send(clean);
   });
   return path;
 }

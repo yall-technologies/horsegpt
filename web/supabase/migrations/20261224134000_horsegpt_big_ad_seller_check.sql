@@ -1,0 +1,43 @@
+-- An ad over a set price goes live only when its seller has a confirmed cell number, and only a few such ads a day.
+-- Both numbers are Admin settings. "Call for price" counts as over the line, or it would be the way around it.
+-- Drafts are always fine. Ads already live stay live until their price goes up or they are put back up. Changes no member data.
+-- Undo: web/supabase/undo/UNDO_20261224134000_horsegpt_big_ad_seller_check.sql
+insert into horsegpt.system_settings
+  (key, value, is_public, owner_only, description, value_kind, min_value, max_value, nullable, label, category, unit) values
+  ('big_ad_over_cents', '250000'::jsonb, false, true, 'An ad priced over this (or "call for price") goes live only if the seller has a confirmed cell number. In cents.', 'integer', 0, 100000000, false, 'Seller check over this price', 'Marketplace', 'cents'),
+  ('big_ads_per_day', '3'::jsonb, false, true, 'New ads over the seller check price one member can put live in a day.', 'integer', 1, 100, false, 'High-price ads a day', 'Marketplace', 'ads')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'marketplace', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'medium'
+  from horsegpt.system_settings s where s.key in ('big_ad_over_cents', 'big_ads_per_day')
+on conflict (key) do nothing;
+
+create or replace function horsegpt.listing_is_big(p_price bigint, p_mode text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_mode = 'call' or coalesce(p_price, 0) > coalesce(horsegpt.setting_int('big_ad_over_cents'), 0);
+$$;
+
+create or replace function horsegpt.guard_big_ad()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_day integer := coalesce(horsegpt.setting_int('big_ads_per_day'), 0);
+begin
+  if (select auth.uid()) is null or horsegpt.is_admin() then return new; end if;
+  if new.status <> 'active' or not horsegpt.listing_is_big(new.price_cents, new.price_mode) then return new; end if;
+  -- An ad that was already live at this price or more is left alone.
+  if tg_op = 'UPDATE' and old.status = 'active' and horsegpt.listing_is_big(old.price_cents, old.price_mode)
+     and coalesce(new.price_cents, 0) <= coalesce(old.price_cents, 0) then return new; end if;
+  if not exists (select 1 from auth.users u where u.id = new.seller_id and u.phone is not null and u.phone_confirmed_at is not null) then
+    raise exception 'HG_SELLER_CHECK: Confirm your cell number under Account before this ad goes live. Until then, save it as a draft.' using errcode = 'P0001';
+  end if;
+  perform pg_advisory_xact_lock(hashtextextended('big_ad:' || new.seller_id::text, 0));
+  if (select count(*) from horsegpt.listings l where l.seller_id = new.seller_id and l.id <> new.id and l.status <> 'draft'
+        and l.created_at > now() - interval '1 day' and horsegpt.listing_is_big(l.price_cents, l.price_mode)) >= v_day then
+    raise exception 'HG_BIG_AD_LIMIT: You have put up all the high-price ads you can today. Save this one as a draft and publish it tomorrow.' using errcode = 'P0001';
+  end if;
+  return new;
+end $$;
+-- Named to run after guard_listing, which settles the price first.
+create trigger zz_guard_big_ad before insert or update of status, price_cents, price_mode on horsegpt.listings
+  for each row execute function horsegpt.guard_big_ad();
+revoke all on function horsegpt.listing_is_big(bigint, text) from public, anon, authenticated;
+revoke all on function horsegpt.guard_big_ad() from public, anon, authenticated;

@@ -25,6 +25,7 @@ export async function AdminHome() {
           <StatTile label="Open support tickets" n={o.openTickets.n} state={o.openTickets.state} href="/admin/support" linkLabel="Open support tickets" />
           <StatTile label="Open data requests" n={o.openDataRequests.n} state={o.openDataRequests.state} href="/admin/data-requests" linkLabel="Open data requests" sub="Each is due 30 days after it came in." />
           <StatTile label="Waiting to run events" n={asks.rows.length} state={asks.state} href="/admin/claims#producers" linkLabel="Answer them" />
+          <StatTile label="Reported answers" n={o.reportedAnswers.n} state={o.reportedAnswers.state} href="/admin/answer-test#reported" linkLabel="Check reported answers" />
           <StatTile label="Accounts on hold or banned" n={o.onHold.n} state={o.onHold.state} href="/admin/members?status=frozen" linkLabel="See accounts on hold" />
         </div>
       </Section>

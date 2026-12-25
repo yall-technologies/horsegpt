@@ -1,6 +1,6 @@
 import { EmptyState, PageHeader, ButtonLink } from "@core/ui";
 import { supabaseServer, getMe } from "@core/supabase/server";
-import { FollowPushPrompt } from "./follow-push-prompt";
+import { PushToggle } from "@features/app-shell";
 
 export async function CrmHomePage() {
   const me = await getMe();
@@ -12,7 +12,7 @@ export async function CrmHomePage() {
     <div className="mx-auto grid max-w-[760px] gap-3">
       <PageHeader title="Follow to CRM" sub="Follow a person, group, barn or horse. Horse follows roll up to the owner CRM."
         action={<ButtonLink href="/crm/follow" variant="primary">Follow</ButtonLink>} />
-      <FollowPushPrompt />
+      <PushToggle />
       {rows.length === 0 ? <EmptyState title="No follows yet" body="Follow a page to open the subscribe sheet." /> : (
         <ul className="grid gap-2">
           {rows.map((r) => (
