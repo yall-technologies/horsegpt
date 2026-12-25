@@ -8,7 +8,7 @@ const say = async (ref, outcome, error = null) => { await asService(); return (a
 const start = async () => {
   await asOwner();
   await db.query(`delete from horsegpt_lockbox.text_outcomes`);
-  await db.query(`delete from horsegpt.admin_alerts where kind = 'text_failed'`);
+  await db.query(`delete from horsegpt.admin_alerts where period_key like 'text_failed:%'`);
 };
 const many = async (n, outcome) => { for (let i = 0; i < n; i++) await say(rid("SM"), outcome); };
 const health = async (by) => { await as("authenticated", by); return (await one(`select horsegpt.admin_text_health() h`)).h; };

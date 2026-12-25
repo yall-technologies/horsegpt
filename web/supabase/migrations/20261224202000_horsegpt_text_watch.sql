@@ -27,10 +27,6 @@ select s.key, 'admin-support', s.category, s.value_kind, jsonb_build_object('min
   from horsegpt.system_settings s where s.key in ('text_fail_alert_percent', 'text_fail_min_count', 'text_fail_window_hours')
 on conflict (key) do nothing;
 
-alter table horsegpt.admin_alerts drop constraint if exists admin_alerts_kind_check;
-alter table horsegpt.admin_alerts add constraint admin_alerts_kind_check
-  check (kind in ('payment_failed', 'webhook_failed', 'chargeback', 'text_failed', 'other'));
-
 -- Counts for the watched hours. Server only; the two functions below use it, so the notice and the screen always agree.
 create or replace function horsegpt.text_counts()
 returns table (delivered bigint, failed bigint, sending bigint, over_limit boolean)
@@ -61,7 +57,7 @@ begin
   if not coalesce(v_c.over_limit, false) then return 'saved'; end if;
   v_msg := v_c.failed || ' of the last ' || (v_c.delivered + v_c.failed) || ' texts did not arrive. People may be waiting for a sign-in code.';
   insert into horsegpt.admin_alerts (kind, period_key, message)
-  values ('text_failed', to_char(now() at time zone 'UTC', 'YYYY-MM-DD'), v_msg)
+  values ('other', 'text_failed:' || to_char(now() at time zone 'UTC', 'YYYY-MM-DD'), v_msg)
   on conflict (kind, period_key) do nothing returning id into v_alert;
   if v_alert is null then return 'saved'; end if;  -- one notice a day
   perform horsegpt.notify(a.user_id, 'account', 'text_failed', 'Texts are not arriving', v_msg, '/admin') from horsegpt.admins a;
