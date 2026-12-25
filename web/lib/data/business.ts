@@ -27,7 +27,7 @@ export async function createEnquiry(e: { org: string; type: string; wants: strin
   if (error || !data) {
     console.error("[business] create:", error?.message ?? error);
     if (isMissing(error)) return { ok: false, error: "Enquiries aren't switched on yet. Please email support@horsegpt.com instead." };
-    if (/HG_LIMIT/.test(error?.message ?? "")) return { ok: false, error: "That's 5 enquiries today. Please email support@horsegpt.com." };
+    if (/HG_LIMIT/.test(error?.message ?? "")) return { ok: false, error: "You've sent all the questions you can today. Please email support@horsegpt.com." };
     return { ok: false, error: "That didn't send. Check your signal and try again." };
   }
   return { ok: true, id: String(data) };

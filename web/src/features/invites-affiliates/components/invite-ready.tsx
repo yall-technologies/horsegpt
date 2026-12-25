@@ -2,7 +2,8 @@
 import { useState } from "react";
 import { formatPhone } from "@features/accounts-signin";
 import { Button, Icon, buttonClass } from "@core/ui";
-import { markSent } from "../actions/mark-sent";
+import { TrackOnView } from "@features/admin-support";
+import { noteSent } from "../services/note-sent";
 import { inviteMessage } from "../domain/invite-message";
 import type { InviteState } from "../domain/types";
 
@@ -21,7 +22,7 @@ export function InviteReady({ s }: { s: InviteState }) {
       await navigator.clipboard.writeText(full);
       setCopied(full);
       setCopyFailed(false);
-      if (s.id) await markSent(s.id, "copy");
+      await noteSent(s.id, "copy");
     } catch {
       setCopyFailed(true);
     }
@@ -29,13 +30,14 @@ export function InviteReady({ s }: { s: InviteState }) {
   async function share() {
     try {
       await navigator.share({ title: "Your HorseGPT invite", text: message });
-      if (s.id) await markSent(s.id, "other");
+      await noteSent(s.id, "other");
     } catch { /* closed the share sheet */ }
   }
   if (!s.link) return null;
   return (
     <div className="grid max-w-xl gap-3 rounded-[16px] border border-line bg-side p-4" role="status">
       <p className="font-semibold long-text">{who ? `Invite link for ${who} is ready.` : "Your invite link is ready."}</p>
+      {s.emailed && <TrackOnView key={s.id} event="invite_sent" props={{ action: "horsegpt_email" }} />}
       {s.emailed && <p className="long-text">We emailed it to {s.email}.</p>}
       {s.phone && <p className="long-text">We don&rsquo;t text it for you. Tap &ldquo;Send by text&rdquo; to send it from your own phone.</p>}
       {s.emailFailed && <p role="alert" className="font-semibold text-error long-text">The email didn&rsquo;t send. Copy the link or send it by text instead.</p>}
@@ -43,10 +45,10 @@ export function InviteReady({ s }: { s: InviteState }) {
       <div className="flex flex-wrap gap-2">
         <Button variant="primary" icon={copied === full ? "check" : "copy"} onClick={copy}>{copied === full ? "Copied" : "Copy link"}</Button>
         {canShare && <Button variant="secondary" icon="share" onClick={share}>Share</Button>}
-        <a className={buttonClass("secondary")} href={`sms:${s.phone ? s.email : ""}?&body=${encodeURIComponent(message)}`} onClick={() => s.id && markSent(s.id, "text")}>
+        <a className={buttonClass("secondary")} href={`sms:${s.phone ? s.email : ""}?&body=${encodeURIComponent(message)}`} onClick={() => void noteSent(s.id, "text")}>
           <Icon name="chat" />Send by text</a>
         {!s.phone && <a className={buttonClass("secondary")} href={`mailto:${s.email}?subject=${encodeURIComponent("Your HorseGPT invite")}&body=${encodeURIComponent(message)}`}
-          onClick={() => s.id && markSent(s.id, "email")}>Send by email</a>}
+          onClick={() => void noteSent(s.id, "email")}>Send by email</a>}
       </div>
       <details className="text-[15px]">
         <summary className="flex min-h-12 cursor-pointer items-center font-semibold">What your text or email says</summary>
