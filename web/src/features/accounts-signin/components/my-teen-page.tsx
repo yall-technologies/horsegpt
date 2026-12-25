@@ -59,7 +59,7 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
               {rows.map((a, i) => (
                 <li key={`${a.kind}-${a.ref}-${i}`} className="grid gap-1 rounded-[14px] border border-line bg-card px-4 py-3">
                   <span className="flex flex-wrap items-center gap-x-3"><span className="font-semibold">{KIND[a.kind] ?? a.kind}</span><span className="text-[14px] text-muted">{when(a.at)}</span></span>
-                  {a.detail && <span className="whitespace-pre-wrap break-words">{a.detail}</span>}
+                  {a.detail && <span data-no-translate className="whitespace-pre-wrap break-words">{a.detail}</span>}
                 </li>
               ))}
             </ul>

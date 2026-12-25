@@ -28,7 +28,7 @@ export async function ThreadPage({ params, searchParams }: { params: Promise<{ i
             const isMine = m.sender_id === me?.userId;
             return (
               <li key={m.id} className="rounded-[16px] border border-line bg-card px-4 py-3">
-                <p>{m.body}</p>
+                <p data-no-translate>{m.body}</p>
                 <p className="text-[14px] text-muted">{isMine ? "You" : "Member"}</p>
               </li>
             );

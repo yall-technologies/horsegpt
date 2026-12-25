@@ -66,7 +66,7 @@ export async function FeedPage({ searchParams }: FeedPageProps = {}) {
                     <span>Tagged {taggedCount}</span>
                   ) : null}
                 </div>
-                <p>{post.body}</p>
+                <p data-no-translate>{post.body}</p>
                 <ReportBlock targetHref={`/corral#${post.id}`} />
               </li>
             );

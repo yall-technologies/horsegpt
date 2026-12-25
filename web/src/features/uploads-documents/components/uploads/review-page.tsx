@@ -25,7 +25,7 @@ export function UploadReviewPage({ uploadId, proposal, files, note, extractions 
             <div className="flex w-full flex-col items-end gap-2 md:flex-row md:flex-wrap md:justify-end">
               {files.map((f) => <FileCard key={f.name} info={f} />)}
             </div>
-            {note && <p className="max-w-[88%] whitespace-pre-wrap rounded-[22px] bg-soft px-[18px] py-3 text-[16.5px] long-text">{note}</p>}
+            {note && <p data-no-translate className="max-w-[88%] whitespace-pre-wrap rounded-[22px] bg-soft px-[18px] py-3 text-[16.5px] long-text">{note}</p>}
           </div>
           <UploadReview uploadId={uploadId} proposal={proposal} extractions={extractions} onState={onState} saveRef={saveRef} />
         </div>

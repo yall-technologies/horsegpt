@@ -14,7 +14,7 @@ export function TicketThread({ messages, viewer }: { messages: TicketMessage[]; 
         return (
           <li key={m.id} className={cx("grid gap-1 rounded-[16px] border border-line p-4", support ? "bg-side" : "bg-card")}>
             <p className="text-[14px] text-muted"><span className="font-semibold text-ink">{who}</span> · <span className="tabular-nums">{at(m.created_at)}</span></p>
-            <p className="whitespace-pre-wrap long-text">{m.body}</p>
+            <p data-no-translate className="whitespace-pre-wrap long-text">{m.body}</p>
           </li>
         );
       })}

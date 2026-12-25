@@ -180,7 +180,7 @@ export function PageHelper() {
             )}
             <div className="grid gap-2.5">
               {turns.map((t, n) => t.who === "me" ? (
-                <p key={n} className="justify-self-end rounded-[16px] bg-teal px-3.5 py-2 font-semibold text-white">{t.text}</p>
+                <p key={n} data-no-translate className="justify-self-end rounded-[16px] bg-teal px-3.5 py-2 font-semibold text-white">{t.text}</p>
               ) : t.who === "problem" ? (
                 <div key={n} role="alert" className="flex flex-wrap items-center gap-2 rounded-[12px] border border-error-line bg-error-soft px-3 py-2 text-[15px]">
                   <p className="min-w-0 flex-1">{t.text}</p>

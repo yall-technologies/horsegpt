@@ -22,7 +22,7 @@ export function UserBubble({ text }: { text: string }) {
   return (
     <li className="mb-6 mt-5 flex justify-end">
       <h2 className="sr-only">You said:</h2>
-      <p className="max-w-[88%] whitespace-pre-wrap rounded-[22px] bg-soft px-[18px] py-3 text-[16.5px] long-text md:max-w-[80%]">{text}</p>
+      <p data-no-translate className="max-w-[88%] whitespace-pre-wrap rounded-[22px] bg-soft px-[18px] py-3 text-[16.5px] long-text md:max-w-[80%]">{text}</p>
     </li>
   );
 }

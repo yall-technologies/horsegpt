@@ -28,7 +28,7 @@ export async function TeenThreadPage({ params }: { params: Promise<{ teen: strin
             {rows.map((m) => (
               <li key={m.id} className={`grid max-w-[85%] gap-1 rounded-[14px] border px-4 py-3 ${m.from_teen ? "justify-self-end border-ink bg-soft" : "justify-self-start border-line bg-card"}`}>
                 <span className="text-[14px] text-muted">{m.from_teen ? t.display_name : other.other_name || "Member"} · {when(m.created_at)}{m.hidden ? " · hidden by a moderator" : ""}</span>
-                <span className="whitespace-pre-wrap break-words">{m.body || "(photo or file)"}</span>
+                <span data-no-translate={m.body ? true : undefined} className="whitespace-pre-wrap break-words">{m.body || "(photo or file)"}</span>
               </li>
             ))}
           </ol>

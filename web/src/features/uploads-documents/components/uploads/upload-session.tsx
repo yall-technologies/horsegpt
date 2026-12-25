@@ -104,7 +104,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
         <div className="flex w-full flex-col items-end gap-2 md:flex-row md:flex-wrap md:justify-end">
           {files.map((f, i) => <FileCard key={`${f.name}-${i}`} info={infoFor(f)} file={f} status={phase === "sending" ? "Sending…" : null} />)}
         </div>
-        {note && <p className="max-w-[88%] whitespace-pre-wrap rounded-[22px] bg-soft px-[18px] py-3 text-[16.5px] long-text md:max-w-[80%]">{note}</p>}
+        {note && <p data-no-translate className="max-w-[88%] whitespace-pre-wrap rounded-[22px] bg-soft px-[18px] py-3 text-[16.5px] long-text md:max-w-[80%]">{note}</p>}
       </li>
       <li className="mb-4 mt-5 flex gap-3.5">
         <Image src="/logo-96.png" alt="" width={30} height={30} className="mt-0.5 hidden h-[30px] w-[30px] shrink-0 rounded-[8px] md:block" />
