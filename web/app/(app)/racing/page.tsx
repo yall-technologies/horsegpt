@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { findResults, findSales, resultsFor, sireProgeny, placeLabel, type FindHit, type Progeny, type ResultLine, type Sale } from "@/lib/data/results-read";
+import { countedProgeny, type CountedProgeny } from "@/lib/data/progeny";
+import { findResults, findSales, resultsFor, placeLabel, type FindHit, type ResultLine, type Sale } from "@/lib/data/results-read";
 import { buttonClass } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -22,7 +23,7 @@ export default async function RacingPage({ searchParams }: { searchParams: Promi
   const [hits, sales, progeny] = await Promise.all([
     q.length >= 2 ? findResults(q) : null,
     q.length >= 3 ? findSales(q) : null,
-    sire.length >= 3 ? sireProgeny(sire) : null,
+    sire.length >= 3 ? countedProgeny(sire) : null,
   ]);
   const horses = hits?.ok ? hits.data.filter((h) => h.kind === "horse" && h.src === "equine") : [];
   const top = horses[0];
@@ -122,7 +123,7 @@ function SalesAnswer({ q, sales }: { q: string; sales: L<Sale[]> }) {
   );
 }
 
-function ProgenyAnswer({ sire, progeny }: { sire: string; progeny: L<Progeny[]> }) {
+function ProgenyAnswer({ sire, progeny }: { sire: string; progeny: L<CountedProgeny[]> }) {
   if (progeny && !progeny.ok) return <ErrorState title="Offspring can't be read right now" body={progeny.error} />;
   const rows = progeny?.ok ? progeny.data : [];
   if (!rows.length) return <EmptyState icon="horse" title={`No offspring of “${sire}” with published results`} body="Use the sire's full registered name, spelled as on papers." />;
