@@ -18779,22 +18779,6 @@
     "type": "uuid"
    }
   ],
-  "push_tick": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
-  "push_wake": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
   "questions_used_today": [
    {
     "args": [
@@ -22010,18 +21994,6 @@
     ],
     "returns": "void",
     "type": "void"
-   }
-  ],
-  "svc_push_word_ok": [
-   {
-    "args": [
-     "p_word"
-    ],
-    "required": [
-     "p_word"
-    ],
-    "returns": "value",
-    "type": "boolean"
    }
   ],
   "svc_research_log": [

@@ -1,6 +1,6 @@
 // What a phone alert carries, and what the phone maker's answer means. Pure, so it can be tested alone.
 export type DuePush = { id: string; endpoint: string; p256dh: string; auth: string; notification_id: string; title: string; body: string | null; link: string | null };
-export type PushOutcome = "sent" | "gone" | "drop" | "retry";
+export type PushOutcome = "sent" | "gone" | "refused" | "retry";
 
 const HTTP_NOT_FOUND = 404;
 const HTTP_GONE = 410;
@@ -18,5 +18,5 @@ export function pushPayload(p: DuePush): string {
 export function pushOutcome(status: number | undefined): PushOutcome {
   if (status === undefined || status >= HTTP_SERVER_ERROR || status === HTTP_TOO_MANY) return "retry";
   if (status === HTTP_NOT_FOUND || status === HTTP_GONE) return "gone";
-  return status >= HTTP_CLIENT_ERROR ? "drop" : "sent";
+  return status >= HTTP_CLIENT_ERROR ? "refused" : "sent";
 }

@@ -7,7 +7,7 @@ export const manifest = {
   id: "app-shell",
   name: "App shell",
   status: "rebuilt",
-  owns: ["push_device_remove", "push_device_save", "push_devices", "svc_push_claim", "svc_push_keys", "svc_push_result", "svc_push_word_ok"],
+  owns: ["push_device_remove", "push_device_save", "push_devices", "svc_push_claim", "svc_push_keys", "svc_push_result"],
   reads: [],
   routes: ["/api/push/send"],
   aiTools: [],

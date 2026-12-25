@@ -14,7 +14,6 @@ create table if not exists horsegpt.user_passkeys (
 create index if not exists idx_user_passkeys_user on horsegpt.user_passkeys (user_id, created_at desc);
 alter table horsegpt.user_passkeys enable row level security;
 alter table horsegpt.user_passkeys force row level security;
-drop policy if exists user_passkeys_own on horsegpt.user_passkeys;
 create policy user_passkeys_own on horsegpt.user_passkeys for select to authenticated using (user_id = (select auth.uid()));
 revoke all on horsegpt.user_passkeys from public, anon, authenticated;
 grant select on horsegpt.user_passkeys to authenticated;
@@ -79,7 +78,6 @@ begin
   return new;
 end $$;
 revoke all on function horsegpt.guard_payout_face_id() from public, anon, authenticated;
-drop trigger if exists guard_payout_face_id on horsegpt.affiliate_gate2;
 create trigger guard_payout_face_id before insert or update of stage on horsegpt.affiliate_gate2
   for each row execute function horsegpt.guard_payout_face_id();
 
@@ -90,9 +88,7 @@ values
   ('user_passkeys', 'id', '{id}', 'document_artifact', 'user_passkey', null, 'device_label', 'user_id', 'belongs_to', true, false, 'Devices members linked for Face ID'),
   ('passkey_challenges', 'id', '{id}', 'document_artifact', 'passkey_challenge', null, null, 'user_id', 'belongs_to', true, true, 'One-time Face ID checks, made a node when first looked up')
 on conflict (home_table) do nothing;
-drop trigger if exists user_passkeys_node on horsegpt.user_passkeys;
 create trigger user_passkeys_node after insert or delete or update of device_label, user_id on horsegpt.user_passkeys
   for each row execute function core.sync_node_trigger();
-drop trigger if exists passkey_challenges_node on horsegpt.passkey_challenges;
 create trigger passkey_challenges_node after delete on horsegpt.passkey_challenges
   for each row execute function core.sync_node_trigger();

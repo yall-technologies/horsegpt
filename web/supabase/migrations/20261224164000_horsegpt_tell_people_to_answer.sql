@@ -86,7 +86,10 @@ begin
   end if;
   insert into horsegpt.org_members (profile_id, user_id, role, status, added_by)
   values (p_profile, v_user, p_role, 'invited', (select auth.uid()))
-  on conflict (profile_id, user_id) do update set role = excluded.role;
+  on conflict (profile_id, user_id) do nothing;
+  if not found then
+    update horsegpt.org_members set role = p_role where profile_id = p_profile and user_id = v_user;
+  end if;
   perform horsegpt.notify(v_user, 'account', 'team_invite', 'You were added to a team', null, '/needs-you',
                           (select auth.uid()), 'profile', p_profile);
   return v_user;

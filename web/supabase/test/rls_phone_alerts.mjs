@@ -17,11 +17,6 @@ const notice = async (uid, category = "messages", title = "Hello") => {
 };
 const claim = async (n = 50) => { await as("service_role"); return rows(`select * from horsegpt.svc_push_claim($1)`, [n]); };
 // Stands in for the hosted database's caller, and keeps what it was asked to call.
-const fakeNet = async () => {
-  await asOwner();
-  await db.query(`create schema if not exists net; create table net.calls (url text, headers jsonb);
-    create or replace function net.http_post(url text, headers jsonb, body jsonb) returns bigint language sql as $$ insert into net.calls values (url, headers); select 1::bigint $$`);
-};
 
 await check("a real outbid reaches the outbid member's phones and nobody else's", async () => {
   const [host, ann, bob] = [await member(), await member(), await member()];
@@ -85,24 +80,6 @@ await check("a phone that changes hands stops getting the first member's alerts"
   assert(due.length === 1 && due[0].title === "For B", "only B now");
 });
 
-await check("one wake-up call per change, with the right word, and a broken caller never stops the notice", async () => {
-  const uid = await member();
-  await turnOn(uid, address("w1"));
-  await fakeNet();
-  await notice(uid); await notice(uid);
-  const calls = await rows(`select * from net.calls`);
-  assert(calls.length === 1 && calls[0].url === "https://horsegpt.com/api/push/send", JSON.stringify(calls.length));
-  const word = calls[0].headers.Authorization.replace("Bearer ", "");
-  await as("service_role");
-  assert((await one(`select horsegpt.svc_push_word_ok($1) ok`, [word])).ok === true, "right word");
-  for (const w of ["", null, "nope"]) assert((await one(`select horsegpt.svc_push_word_ok($1) ok`, [w])).ok === false, "wrong word");
-  await asOwner();
-  await db.query(`select set_config('horsegpt.push_woken', '', true)`);
-  await db.query(`create or replace function net.http_post(url text, headers jsonb, body jsonb) returns bigint language plpgsql as $$ begin raise exception 'down'; end $$`);
-  const id = await notice(uid);
-  assert(id && (await queued()).length === 3, "the notice and its place in line are kept");
-});
-
 await check("an alert is handed out once, tried again later, and given up after the Admin time", async () => {
   const uid = await member();
   await turnOn(uid, address("r"));
@@ -113,8 +90,9 @@ await check("an alert is handed out once, tried again later, and given up after 
   assert((await claim()).length === 1, "again when due");
   await asOwner();
   await db.query(`update horsegpt_lockbox.push_queue set created_at = now() - interval '61 minutes'`);
-  await db.query(`select horsegpt.push_tick()`);
-  assert((await queued()).length === 0, "given up");
+  assert((await claim()).length === 0, "given up");
+  await asOwner();
+  assert((await queued()).length === 0, "and let go");
   const n = await notice(uid);
   await db.query(`update horsegpt.notifications set read_at = now() where id = $1`, [n]);
   assert((await claim()).length === 0, "already read in the app: no alert");
@@ -140,8 +118,8 @@ await check("the first signing keys are kept for good, and members can't reach k
   assert((await one(`select * from horsegpt.svc_push_keys('pub1', 'priv1')`)).public_key === "pub1", "saved");
   assert((await one(`select * from horsegpt.svc_push_keys('pub2', 'priv2')`)).public_key === "pub1", "never replaced");
   await as("authenticated", await member());
-  for (const sql of [`select * from horsegpt.svc_push_keys()`, `select * from horsegpt.svc_push_claim(1)`, `select horsegpt.svc_push_word_ok('x')`, `select horsegpt.push_tick()`,
-    `select horsegpt.push_wake()`, `select * from horsegpt_lockbox.push_keys`, `select * from horsegpt_lockbox.push_queue`]) await mustFail(sql, [], /permission denied/);
+  for (const sql of [`select * from horsegpt.svc_push_keys()`, `select * from horsegpt.svc_push_claim(1)`, 
+    `select * from horsegpt_lockbox.push_keys`, `select * from horsegpt_lockbox.push_queue`]) await mustFail(sql, [], /permission denied/);
 });
 
 await finish();

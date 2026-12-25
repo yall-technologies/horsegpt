@@ -2,4 +2,4 @@
 // server and phone alike and is exported from ./index.
 import "server-only";
 
-export { pushSendPost } from "./services/push-send-route";
+export { pushSendGet } from "./services/push-send-route";

@@ -18,8 +18,8 @@ test("each answer from the phone maker's service means one thing", () => {
   assert.equal(pushOutcome(201), "sent");
   assert.equal(pushOutcome(404), "gone");
   assert.equal(pushOutcome(410), "gone");
-  assert.equal(pushOutcome(400), "drop");
-  assert.equal(pushOutcome(403), "drop");
+  assert.equal(pushOutcome(400), "refused");
+  assert.equal(pushOutcome(403), "refused");
   assert.equal(pushOutcome(429), "retry");
   assert.equal(pushOutcome(503), "retry");
   assert.equal(pushOutcome(undefined), "retry");
