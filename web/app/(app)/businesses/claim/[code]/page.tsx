@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { businessForCode, claimBusiness } from "@/lib/data/business-directory";
+import { trackAttrs } from "@features/admin-support";
 import { Button, Card, Icon } from "@core/ui";
 
 export const metadata: Metadata = { title: "Claim your business" };
@@ -25,7 +26,7 @@ export default async function ClaimLink({ params }: { params: Promise<{ code: st
       <Card className="grid gap-3">
         <p className="text-[16px]">{[b.type_label, [b.city, b.state].filter(Boolean).join(", ")].filter(Boolean).join(" · ")}</p>
         <p className="text-[16px]">If your confirmed cell phone is one of the numbers listed for this business, the page is yours right away. If not, HorseGPT staff check it.</p>
-        <form action={claimBusiness}>
+        <form action={claimBusiness} {...trackAttrs("directory_claim_started", { listing_id: b.listing_id })}>
           <input type="hidden" name="code" value={code} />
           <Button type="submit" variant="primary" className="w-full sm:w-auto">Claim this business</Button>
         </form>

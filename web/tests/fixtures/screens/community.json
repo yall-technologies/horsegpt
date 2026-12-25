@@ -1,0 +1,31 @@
+{
+  "/community/fundraisers/[id]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('organization', 'sample-rescue', 'Sample Rescue', :member) on conflict do nothing",
+      "insert into horsegpt.fundraisers (profile_id, created_by, title, story, goal_cents) select id, :member, 'New roof for the hay barn (sample)', 'The old roof leaks on the hay.', 250000 from horsegpt.profiles p where slug = 'sample-rescue' and not exists (select 1 from horsegpt.fundraisers f where f.profile_id = p.id)"
+    ],
+    "address": "select '/community/fundraisers/' || f.id from horsegpt.fundraisers f join horsegpt.profiles p on p.id = f.profile_id where p.slug = 'sample-rescue' limit 1"
+  },
+  "/community/fundraisers/[id]/edit": {"under": "/community/fundraisers/[id]"},
+  "/community/rescue/[id]": {
+    "make": [
+      "insert into horsegpt.rehoming_listings (kind, owner_id, horse_name, breed, sex, age_years, story) select 'rehoming', :member, 'SAMPLE RESCUE HORSE', 'Quarter Horse', 'gelding', 12, 'Kind and sound, needs a slower home.' where not exists (select 1 from horsegpt.rehoming_listings where owner_id = :member)"
+    ],
+    "address": "select '/community/rescue/' || id from horsegpt.rehoming_listings where owner_id = :member limit 1"
+  },
+  "/community/rescue/[id]/edit": {"under": "/community/rescue/[id]"},
+  "/groups/[slug]": {
+    "make": [
+      "insert into horsegpt.groups (owner_id, slug, name, about) values (:member, 'sample-riders', 'Sample Riders', 'We ride on Tuesday evenings.') on conflict do nothing",
+      "insert into horsegpt.group_members (group_id, user_id, role, status) select id, :member, 'owner', 'active' from horsegpt.groups where slug = 'sample-riders' on conflict do nothing"
+    ],
+    "address": "select '/groups/' || slug from horsegpt.groups where slug = 'sample-riders'"
+  },
+  "/groups/[slug]/chat": {"under": "/groups/[slug]"},
+  "/sites/[slug]": {
+    "make": [
+      "insert into horsegpt.yallsify_sites (owner_id, slug, title, published) values (:member, 'sample-ranch', 'Sample Ranch', true) on conflict do nothing"
+    ],
+    "address": "select '/sites/' || slug from horsegpt.yallsify_sites where slug = 'sample-ranch'"
+  }
+}
