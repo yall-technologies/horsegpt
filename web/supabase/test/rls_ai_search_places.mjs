@@ -1,4 +1,4 @@
-// Web search places (20261224219600): every healthy AI account with its own address, for the server only.
+// Web search places (20261224219600): every healthy AI account, whatever its address, for the server only.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_ai_search_places.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";
@@ -95,16 +95,16 @@ async function account(a, label, share = 50, url = "https://ai.example.test/v1")
   return id;
 }
 
-await check("web search gets every healthy account with its address and key", async () => {
+await check("web search gets every healthy account and its key", async () => {
   const a = await admin(); await vaultStub();
   const s = await account(a, "Cloud S", 50, "https://ollama.com/v1"); await account(a, "Our machine", 50, "https://ai.example.test/v1");
   await asOwner();
   await db.query(`update horsegpt.system_settings set value = '1'::jsonb where key = 'ai_account_failures_to_trip'`);
   await as("service_role", null);
-  const rows = (await db.query(`select account_label, base_url, api_key from horsegpt.ai_search_places()`)).rows;
-  expect(rows.length === 2 && rows[1].base_url === "https://ai.example.test/v1" && rows.every((r) => r.api_key === FAKE_KEY), JSON.stringify(rows));
+  const rows = (await db.query(`select account_label, api_key from horsegpt.ai_search_accounts()`)).rows;
+  expect(rows.length === 2 && rows[1].account_label === "Our machine" && rows.every((r) => r.api_key === FAKE_KEY), JSON.stringify(rows));
   await db.query(`select horsegpt.ai_account_report($1, false, 'timeout')`, [s]);
-  expect((await db.query(`select account_label from horsegpt.ai_search_places()`)).rows.map((r) => r.account_label).join() === "Our machine", "a cooling account is still searched");
+  expect((await db.query(`select account_label from horsegpt.ai_search_accounts()`)).rows.map((r) => r.account_label).join() === "Our machine", "a cooling account is still searched");
 });
 
 await check("an account that is off, or has no key, is left out", async () => {
@@ -112,13 +112,13 @@ await check("an account that is off, or has no key, is left out", async () => {
   const s = await account(a, "Cloud S", 50, "https://ollama.com/v1");
   await asOwner(); await db.query(`update horsegpt.ai_accounts set enabled = false where id = $1`, [s]);
   await as("service_role", null);
-  expect((await db.query(`select * from horsegpt.ai_search_places()`)).rows.length === 0, "an account that is off is searched");
+  expect((await db.query(`select * from horsegpt.ai_search_accounts()`)).rows.length === 0, "an account that is off is searched");
 });
 
 await check("members and admins can't read it: it holds keys", async () => {
   const a = await admin();
-  await as("authenticated", a); await mustFail(`select * from horsegpt.ai_search_places()`, [], /permission/);
-  await as("anon", null); await mustFail(`select * from horsegpt.ai_search_places()`, [], /permission/);
+  await as("authenticated", a); await mustFail(`select * from horsegpt.ai_search_accounts()`, [], /permission/);
+  await as("anon", null); await mustFail(`select * from horsegpt.ai_search_accounts()`, [], /permission/);
 });
 
 await db.end();

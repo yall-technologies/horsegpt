@@ -5,6 +5,6 @@ branch: claude/mac-ai
 after_live_entry: "20261223088100"
 apply_in_order:
   - file: migrations/20261224219600_horsegpt_ai_search_places.sql
-    does: Adds one server-only function that lists the healthy AI accounts with their addresses. Changes no saved row.
+    does: The server-only list of web search accounts no longer leaves out our own machine. Changes no saved row.
     undo: undo/UNDO_20261224219600_horsegpt_ai_search_places.sql
 undo_in_order: [20261224219600]

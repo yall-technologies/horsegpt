@@ -7,11 +7,11 @@ import { orderPool } from "./order";
 import { keyRests, restKey } from "./key-health";
 import { orderedKeys } from "./platform-default";
 
-// Web search accounts, from the admin AI accounts pool (horsegpt.ai_search_places): healthy accounts only, each asked at
+// Web search accounts, from the admin AI accounts pool (horsegpt.ai_search_accounts): healthy accounts only, each asked at
 // its own address, keys from Vault through the service role. Order follows share of traffic, like model tries. When the
 // pool has no usable account, the platform default keys search instead (in the order Admin picked), the same as chat.
 export type SearchAccount = { account?: string; apiKey: string; url: string; failed?: (e: unknown) => void };
-type Row = { account_id: string; base_url: string; share_of_traffic: number; api_key: string };
+type Row = { account_id: string; share_of_traffic: number; api_key: string };
 const ONE_LEVEL = 1;
 const OFFICIAL = searchUrl();
 
@@ -35,9 +35,13 @@ async function platformAccounts(): Promise<SearchAccount[]> {
 export async function searchAccounts(): Promise<SearchAccount[]> {
   const sb = supabaseService();
   if (!sb) return platformAccounts();
-  const { data, error } = await sb.rpc("ai_search_places");
+  const [{ data, error }, { data: places }] = await Promise.all([sb.rpc("ai_search_accounts"), sb.from("ai_accounts").select("id,base_url")]);
   if (error) console.error("ai pool (web search)", error.message);
-  const ordered = orderPool(((data ?? []) as Row[]).map((r) => ({ ...r, priority: ONE_LEVEL, share: r.share_of_traffic })));
+  const at = new Map(((places ?? []) as { id: string; base_url: string }[]).map((p) => [p.id, p.base_url]));
+  const ordered = orderPool(((data ?? []) as Row[]).flatMap((r) => {
+    const base_url = at.get(r.account_id);
+    return base_url ? [{ ...r, base_url, priority: ONE_LEVEL, share: r.share_of_traffic }] : [];
+  }));
   const safe = await Promise.all(ordered.map((r) => allowed(r.base_url)));
   const pool = ordered.filter((_, i) => safe[i]).map((r) => ({ account: r.account_id, apiKey: r.api_key, url: searchUrl(r.base_url) }));
   return pool.length ? pool : platformAccounts();
