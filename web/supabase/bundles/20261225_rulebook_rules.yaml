@@ -2,9 +2,9 @@
 # Not run live.
 bundle: 20261225_rulebook_rules
 branch: claude/rulebook-rules
-after_live_entry: "20261224138999"
+after_live_entry: "20261224174000"
 apply_in_order:
-  - file: migrations/20261224139000_horsegpt_rulebook_rules.sql
+  - file: migrations/20261224175000_horsegpt_rulebook_rules.sql
     does: Adds 8 associations and 35 rule lines, and rulebook_set_rule, which saves an edit as the next version. Changes no saved row.
-    undo: undo/UNDO_20261224139000_horsegpt_rulebook_rules.sql
-undo_in_order: [20261224139000]
+    undo: undo/UNDO_20261224175000_horsegpt_rulebook_rules.sql
+undo_in_order: [20261224175000]
