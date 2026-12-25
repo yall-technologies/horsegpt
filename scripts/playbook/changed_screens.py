@@ -17,6 +17,7 @@ from proof_check import names
 sys.path.append(str(Path(__file__).resolve().parents[1] / "deadends"))
 from files import CODE_EXT, WEB, app_code, imports_of, read, rel, resolve  # noqa: E402
 
+PICTURES = ("web/tests/e2e/screens/", "web/tests/fixtures/screens/")
 DRAWN = (".tsx", ".css")
 NOT_A_SCREEN = re.compile(r"/(?:api|opengraph-image|icon)(?:/|$)")
 FRAMES = ("layout", "template", "loading", "error")
@@ -98,13 +99,20 @@ def screens(changed: set[str]) -> dict[str, list[str]]:
     return {a: sorted(f) for a, f in sorted(out.items())}
 
 
+def sample_screens(changed: set[str]) -> set[str]:
+    """A change to the picture taking itself takes a picture of every screen that has a sample, so it proves itself."""
+    if not any(f.startswith(PICTURES) or f.endswith(Path(__file__).name) for f in changed):
+        return set()
+    return {a for f in sorted((WEB / "tests/fixtures/screens").glob("*.json")) for a in json.loads(read(f))}
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--base", default="origin/main")
     changed = names(f"{ap.parse_args().base}...HEAD")
     if changed is None:
         sys.exit("changed screens: git can't compare with the base branch; fetch it with full history")
-    print(json.dumps(list(screens(changed))))
+    print(json.dumps(sorted(set(screens(changed)) | sample_screens(changed))))
     return 0
 
 

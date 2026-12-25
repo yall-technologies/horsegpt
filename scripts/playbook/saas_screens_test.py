@@ -152,6 +152,11 @@ class Screens(Harness):
         for changed in ("web/app/layout.tsx", "web/app/all.css"):
             self.assertEqual(list(cs.screens({changed})), ["/wallet"])
 
+    def test_a_change_to_the_picture_taking_tries_every_sample(self) -> None:
+        self.commit("web/tests/fixtures/screens/a.json", '{"/horses/[id]": {}}')
+        self.assertEqual(cs.sample_screens({"web/tests/e2e/screens/changed.spec.ts"}), {"/horses/[id]"})
+        self.assertEqual(cs.sample_screens({WALLET}), set())
+
     def test_through_an_apps_door_only_the_part_named(self) -> None:
         self.commit("web/src/index.ts", 'export { Card } from "./card";\nexport { Other } from "./other";')
         self.commit("web/src/other.tsx", "1")
