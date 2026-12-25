@@ -20,6 +20,8 @@ ROWS = [
     ("Mock Out Four", "BP", None, None),
     ("Mock Out Five", "NT", 16.2, "3"),
     ("Mock Out Six", "SCR", None, None),
+    ("Mock Out Seven", "N/T", 17.1, "99"),
+    ("Mock Out Eight", "2D", 17.3, "99"),
     ("Mock Out One", "2D", 15.9, None),
 ]
 SAYS = {
@@ -29,6 +31,8 @@ SAYS = {
     "Four": ["No time"],
     "Five": ["3"],
     "Six": ["Out"],
+    "Seven": ["No time"],
+    "Eight": ["99"],
 }
 
 

@@ -1,0 +1,19 @@
+# Bundle: bull riding scores are scores (yalls-backend), Dec 25, 2026.
+# Runs after records_31, one transaction. Part of the owner's ask of Dec 25: results must match each show's rules.
+project: yalls-backend
+files:
+  - file: 20261225_records_32_scored_sports.sql
+    does: >-
+      a bull riding line from a barrel site shows its number as a score where it said seconds, on the show's, the rider's and the horse's page.
+      Changes no held result and no count
+expect:
+  lines: 160  # SaddleBook, shows sb-5990, sb-15826 and sb-17423; 13 of 13 classes that can be compared were won by the highest number
+stop_if:
+  - the count or the payout sum of barrel_db.results changed
+undo: [UNDO_20261225_records_32_scored_sports.sql]  # before the undo of records_31
+before:
+  - full backup
+known_limit: "mutton busting (124 lines) mixes scores and seconds, so it was left alone"
+proof:
+  local_test: python3 scripts/loads/names/scored_sports_test.py
+  counted_on_live: Dec 25 2026, read only

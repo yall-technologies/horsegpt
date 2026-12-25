@@ -6,5 +6,5 @@ begin
   for b in select body from records.fn_before where fn like '30 %' loop execute b; end loop;
 end $do$;
 delete from records.fn_before where fn like '30 %';
-drop table records.did_not_count;
+drop table records.did_not_count, records.no_places;
 commit;

@@ -5,9 +5,11 @@ files:
   - file: 20261225_records_30_no_time.sql
     does: >-
       a line whose division says NT, N/T or NO TIME and that has no place says "No time" on the show's, the rider's and the horse's page, where it said "Ran".
-      BP says "No time" too and DQ says "DQ", which fits its column. It stays a run. Changes no held result and no count
+      BP says "No time" too and DQ says "DQ", which fits its column. It stays a run. Changes no held result and no count.
+      99 and 999 typed as the place beside such a code are no place: those lines say "No time" too
 expect:
   lines_with_a_code: 83618  # all eBarrelRacing, none with a place: 83,537 no time, 48 disqualified, 33 broken pattern
+  lines_with_99_or_999_as_place: 1330  # at 9 shows, none paid; they said "99" as the place
   lines_that_change: 38655  # the other 44,963 say "No time" already because of an office number
 stop_if:
   - the count or the payout sum of barrel_db.results changed
