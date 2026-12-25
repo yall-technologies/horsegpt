@@ -99,7 +99,7 @@ export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
     },
   }),
   open_feature: tool({
-    description: `Offer the member a button that opens an app feature. Features: ${Object.keys(FEATURES).join(", ")}.`,
+    description: `Offer the member a button that opens an app feature. Pick the one whose button says what the member needs, and offer none if none does. Features: ${Object.entries(FEATURES).map(([key, f]) => `${key} (${f.label})`).join(", ")}.`,
     inputSchema: z.object({ feature: z.enum(Object.keys(FEATURES) as [string, ...string[]]) }),
     execute: async ({ feature }) => {
       const a = FEATURES[feature];
