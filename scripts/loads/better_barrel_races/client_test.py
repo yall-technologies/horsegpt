@@ -40,7 +40,7 @@ class ClassTest(unittest.TestCase):
         self.assertEqual([money.number(r["pay"]) for r in got], [1052.5, None])
 
     def test_a_class_scored_by_horse_keeps_the_horse(self):
-        heads = "".join(f"<th>{h}</th>" for h in ("Contestant Name", "Horse Name", "Contestant Points", "Horse Points"))
+        heads = "".join(f"<th>{h}</th>" for h in ("Contestant", "Horse Name", "Contestant Points", "Horse Points"))
         got = client.rows(page(placing("Ann A", "Fast One", "12", "8"), heads=heads))
         self.assertEqual([(r["horse_name"], r["points"], r["horse_points"]) for r in got], [("Fast One", "12", "8")])
 
