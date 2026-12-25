@@ -32,6 +32,10 @@ class TableTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             client.runs(table(["CLASS", "SURPRISE"], ["OPEN", "x"]))
 
+    def test_a_sheet_with_both_name_and_rider_stops_the_show(self):
+        with self.assertRaises(ValueError):
+            client.runs(table(["CLASS", "NAME", "RIDER"], ["OPEN", "Ann A", "Bay"]))
+
     def test_a_post_without_a_table_has_no_runs(self):
         self.assertEqual(client.runs("<p>Results on the live sheet</p>"), [])
 
@@ -52,10 +56,11 @@ class DatesTest(unittest.TestCase):
 
 
 class SettledTest(unittest.TestCase):
-    def test_a_post_changed_yesterday_waits(self):
-        now = datetime.datetime(2026, 1, 10, tzinfo=datetime.UTC)
-        self.assertTrue(settled.still_edited("2026-01-09T00:00:00", now))
-        self.assertFalse(settled.still_edited("2026-01-07T00:00:00", now))
+    def test_a_post_waits_two_days_and_is_read_again_when_changed_since(self):
+        now, held = (datetime.datetime(2026, 1, day, tzinfo=datetime.UTC) for day in (10, 5))
+        for changed, read_at, wanted in (("09", None, False), ("07", None, True), ("07", held, True),
+                                         ("04", held, False), ("09", held, False)):
+            self.assertEqual(settled.post_wanted(f"2026-01-{changed}T00:00:00Z", read_at, now), wanted, changed)
 
 
 if __name__ == "__main__":

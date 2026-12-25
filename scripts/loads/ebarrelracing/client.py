@@ -14,12 +14,14 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import columns
 import settled
 
 FEED = "https://ebarrelracing.com/barrel-racing-results/wp-json/wp/v2/posts"
 PAUSE_SECONDS = 2
 PER_PAGE = 20
-# The site's own column titles, as they vary from show to show. A title not listed here stops that show.
+# The site's own column titles, as they vary from show to show. A title not listed here, or two for one name, stops
+# that show.
 COLUMNS = {
     "CLASS": "class_name", "EVENT": "class_name", "D": "division", "PL": "place", "RIDER": "rider_name",
     "NAME": "rider_name", "HORSE": "horse_name", "TIME": "time_raw", "PAY": "pay", "MONEY": "pay", "DRW": "draw",
@@ -62,11 +64,9 @@ def runs(content):
     for table in TABLE.findall(content):
         rows = [[text(c) for c in CELL.findall(row)] for row in ROW.findall(table)]
         heads = [cell.upper() for cell in rows[0]] if rows else []
-        unknown = [head for head in heads if head not in COLUMNS]
-        if unknown:
-            raise ValueError(f"columns we don't know: {', '.join(unknown)}")
+        names = columns.named(heads, COLUMNS)
         for row in rows[1:]:
-            run = {COLUMNS[head]: cell or None for head, cell in zip(heads, row, strict=False) if COLUMNS[head]}
+            run = columns.record(names, row, strict=False)
             named = run.get("rider_name") or run.get("horse_name")
             if named and [cell.upper() for cell in row] != heads:
                 found.append(run)

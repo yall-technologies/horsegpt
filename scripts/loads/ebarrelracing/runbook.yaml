@@ -5,11 +5,11 @@ url: https://ebarrelracing.com
 login: none
 steps:
   - Read the site's public feed of results posts (wp-json/wp/v2/posts) put up in the last 90 days, 20 to a page.
-  - Leave out posts we hold, posts without a results table (draws, live sheets) and posts changed in the last 2 days.
-  - Read each table by its column titles. A title client.COLUMNS doesn't list skips that show and says so.
+  - Leave out posts we hold as they stand now, posts without a results table (draws, live sheets) and posts changed in the last 2 days.
+  - Read each table by its column titles. A title client.COLUMNS doesn't list, or two that mean the same, skips that show and says so.
   - Take the show's days from the post's title; about one show in five names none, and is left without a date.
   - One request at a time with a 2 second pause; robots.txt allows it.
-  - load.py adds the shows to raw.ebr_posts_pull and their runs to raw.ebr_runs_pull.
+  - load.py adds the shows to raw.ebr_posts_pull and their runs to raw.ebr_runs_pull. A post the site changed later is replaced.
 pull:
   script: pull.py
   args: ["{since}"]

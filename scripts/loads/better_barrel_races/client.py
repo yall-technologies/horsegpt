@@ -14,6 +14,7 @@ from pathlib import Path
 import requests
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import columns
 import settled
 
 BASE = "https://betterbarrelraces.com/shows"
@@ -80,8 +81,7 @@ def rows(page):
     if not table:
         raise ValueError("no results table")
     heads = [text(head) for head in HEAD.findall(table[1])]
-    if unknown := [head for head in heads if head not in COLUMNS]:
-        raise ValueError(f"unknown columns {unknown}")
+    names = columns.named(heads, COLUMNS)
     division, found = None, []
     for row in ROW.findall(table[1]):
         if header := DIVISION.search(row):
@@ -89,5 +89,5 @@ def rows(page):
         elif cells := [text(cell) for cell in CELL.findall(row)]:
             if len(cells) != len(heads):
                 raise ValueError(f"a row of {len(cells)} cells under {len(heads)} titles")
-            found.append({"division": division, **{COLUMNS[h]: c or None for h, c in zip(heads, cells, strict=True)}})
+            found.append({"division": division, **columns.record(names, cells, strict=True)})
     return found

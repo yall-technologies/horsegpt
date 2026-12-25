@@ -1,4 +1,4 @@
-"""Pull eBarrelRacing results posts not yet held to a JSON-lines file, one show per line. Resumable.
+"""Pull eBarrelRacing results posts not yet held, or changed since, to a JSON-lines file, one show per line. Resumable.
 
 Usage: python pull.py out.jsonl SINCE_DATE
 """
@@ -15,12 +15,14 @@ import settled
 
 
 def main(out_path, since):
-    done = pulls.held(out_path, lambda rec: rec["post_id"]) | set(db.held("raw.ebr_posts_pull", "post_id", "row_count"))
+    done = pulls.held(out_path, lambda rec: (rec["post_id"], rec["changed_at"]))
+    read_at = db.read_at("raw.ebr_posts_pull", "post_id")
     now, seen = datetime.datetime.now(datetime.UTC), 0
     with open(out_path, "a", encoding="utf-8") as out:
         for post in client.posts(since):
             seen += 1
-            if post["id"] in done or settled.still_edited(post["modified_gmt"], now):
+            changed = post["modified_gmt"] + "Z"
+            if (post["id"], changed) in done or not settled.post_wanted(changed, read_at.get(post["id"]), now):
                 continue
             title = client.text(post["title"]["rendered"])
             try:
@@ -33,7 +35,7 @@ def main(out_path, since):
             first, last = client.dates(title, post["date"])
             out.write(json.dumps({
                 "post_id": post["id"], "title": title, "posted_at": post["date"],
-                "changed_at": post["modified_gmt"] + "Z", "event_date": first and first.isoformat(),
+                "changed_at": changed, "event_date": first and first.isoformat(),
                 "event_end_date": last and last.isoformat(), "source_url": post["link"], "rows": rows,
                 "pulled_at": now.isoformat()}) + "\n")
             out.flush()

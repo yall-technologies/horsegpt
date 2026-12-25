@@ -1,7 +1,8 @@
 """Turn an eBarrelRacing pull (pull.py JSON lines) into add-only SQL for yalls-backend.
 
 Tables: raw.ebr_posts_pull (one row per show) and raw.ebr_runs_pull (class, division, place, rider, horse, time, pay,
-draw). post_id is the number in our older rows' source_event_id (ebr-<post_id>). Usage: python load.py pull.jsonl
+draw). post_id is the number in our older rows' source_event_id (ebr-<post_id>). A post changed since we read
+it takes the new values and rows. Usage: python load.py pull.jsonl
 """
 import json
 import sys
@@ -10,7 +11,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import client
 import money
-import sqllit
+import settled
 import whole
 
 CREATE = """create table if not exists raw.ebr_posts_pull (
@@ -33,12 +34,12 @@ def main(path):
         url, at = show["source_url"], show["pulled_at"]
         post = [show["post_id"], show["title"], show["event_date"], show["event_end_date"], show["posted_at"],
                 show["changed_at"], len(show["rows"]), url, at]
-        print(f"insert into raw.ebr_posts_pull ({', '.join(POST_COLS)}) values\n"
-              f"({', '.join(sqllit.lit(v) for v in post)})\non conflict do nothing;")
+        changed = settled.edited_on(show["changed_at"])
+        print(whole.row_sql("raw.ebr_posts_pull", POST_COLS, post, "post_id", changed))
         rows = [[show["post_id"], n, *(money.amount(r.get(f)) if f == "pay" else r.get(f) for f in client.FIELDS), url,
                  at] for n, r in enumerate(show["rows"], start=1)]
         cols = ["post_id", "row_no", *client.FIELDS, "source_url", "pulled_at"]
-        print(*whole.insert_sql("raw.ebr_runs_pull", cols, rows, ["post_id"]), sep="\n")
+        print(*whole.insert_sql("raw.ebr_runs_pull", cols, rows, ["post_id"], changed), sep="\n")
 
 
 if __name__ == "__main__":

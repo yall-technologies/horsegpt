@@ -38,3 +38,10 @@ def insert_sql(table, cols, rows, group, over_on=None):
     for i in range(0, len(rows), BATCH):
         objects = [{c: None if v == "" else v for c, v in zip(cols, r, strict=True)} for r in rows[i:i + BATCH]]
         yield INSERT.substitute(parts, rows=sqllit.lit(objects, jsonb=True))
+
+
+def row_sql(table, cols, row, key, over_on):
+    """The SQL that adds the one row standing for a show or post; one read before `over_on` takes the new values."""
+    fresh = ", ".join(f"{c} = excluded.{c}" for c in cols if c != key)
+    return (f"insert into {table} ({', '.join(cols)}) values\n({', '.join(sqllit.lit(v) for v in row)})\n"
+            f"on conflict ({key}) do update set {fresh} where {table}.pulled_at < {sqllit.lit(over_on.isoformat())};")

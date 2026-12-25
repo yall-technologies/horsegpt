@@ -35,10 +35,16 @@ def nearest(month, day, near):
     return min(days, key=lambda d: abs(d - near), default=None)
 
 
-def still_edited(modified_gmt, now):
-    """True while a post was changed less than SETTLE_DAYS ago: sites put a post up early and fill it in after."""
-    changed = datetime.datetime.fromisoformat(modified_gmt).replace(tzinfo=datetime.UTC)
-    return now - changed < WAIT
+def edited_on(modified_gmt):
+    """The moment a WordPress feed says a post was last changed."""
+    return datetime.datetime.fromisoformat(modified_gmt).replace(tzinfo=datetime.UTC)
+
+
+def post_wanted(modified_gmt, read_at, now):
+    """True for a post to read now: left alone for SETTLE_DAYS (sites put one up early and fill it in after), and new
+    or changed since `read_at`, the moment we read it (None: not held)."""
+    changed = edited_on(modified_gmt)
+    return now - changed >= WAIT and (read_at is None or read_at < changed)
 
 
 def month(name):

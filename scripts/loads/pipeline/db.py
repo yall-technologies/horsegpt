@@ -8,6 +8,7 @@ Values go in as psql variables, never pasted into SQL: write :'name' for a value
 import datetime
 import os
 import subprocess
+from string import Template
 
 PG_IMAGE = os.environ.get(
     "PG_IMAGE",
@@ -35,17 +36,29 @@ def run(sql, **params):
     return [line for line in done.stdout.splitlines() if line]
 
 
-HELD = """select concat_ws(' ', (pulled_at at time zone 'utc')::date, :"size" > 0, :"key") from :"schema".:"name";"""
+HELD = Template("""select concat_ws(' ', to_char(pulled_at at time zone 'utc', 'YYYY-MM-DD"T"HH24:MI:SS"+00:00"'),
+$whole, :"key") from :"schema".:"name";""")
+
+
+def _held(table, whole, **params):
+    """(key, moment it was read, whether `whole` is true) for all a raw table holds; none before the first load makes
+    the table."""
+    if run("select to_regclass(:'t') is null;", t=table) == ["t"]:
+        return
+    schema, name = table.split(".")
+    for line in run(HELD.substitute(whole=whole), schema=schema, name=name, **params):
+        moment, full, key = line.split(" ", 2)
+        yield int(key) if key.isdigit() else key, datetime.datetime.fromisoformat(moment), full == "t"
 
 
 def held(table, key, size):
-    """{key: (the day it was read, whether its `size` column counts any rows)} for all a raw table holds; empty before
-    the first load makes the table."""
-    if run("select to_regclass(:'t') is null;", t=table) == ["t"]:
-        return {}
-    schema, name = table.split(".")
-    rows = (line.split(" ", 2) for line in run(HELD, key=key, size=size, schema=schema, name=name))
-    return {int(k) if k.isdigit() else k: (datetime.date.fromisoformat(day), whole == "t") for day, whole, k in rows}
+    """{key: (the day it was read, whether its `size` column counts any rows)}, ready for settled.wanted."""
+    return {k: (moment.date(), whole) for k, moment, whole in _held(table, ':"size" > 0', key=key, size=size)}
+
+
+def read_at(table, key):
+    """{key: the moment it was read}, ready for settled.post_wanted."""
+    return {k: moment for k, moment, _ in _held(table, "true", key=key)}
 
 
 NOT_HELD = (None, True)  # what .get() gives for a show we don't have, ready for settled.wanted

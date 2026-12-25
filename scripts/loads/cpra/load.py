@@ -1,7 +1,8 @@
 """Turn a CPRA pull (pull.py JSON lines) into add-only SQL for yalls-backend.
 
 Tables: raw.cpra_results_posts (one row per results post, with its full text) and raw.cpra_results_rows (one row
-per result line). Usage: python load.py pull.jsonl > load.sql. A post already held is left whole.
+per result line). Usage: python load.py pull.jsonl > load.sql. A post changed since we read it
+takes the new values and rows.
 """
 import html
 import json
@@ -11,7 +12,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import money
-import sqllit
+import settled
 import whole
 
 CREATE = """create table if not exists raw.cpra_results_posts (
@@ -38,11 +39,11 @@ def main(path):
             url, at = post["link"], post["pulled_at"]
             about = [post["id"], post["date"], text(post["title"]["rendered"]), text(post["content"]["rendered"]),
                      len(post["rows"]), url, at]
-            print(f"insert into raw.cpra_results_posts ({', '.join(POST_COLS)}) values\n"
-                  f"({', '.join(sqllit.lit(v) for v in about)})\non conflict do nothing;")
+            changed = settled.edited_on(post["modified_gmt"])
+            print(whole.row_sql("raw.cpra_results_posts", POST_COLS, about, "post_id", changed))
             rows = [[post["id"], n, r["event"], r["round"], r["place"], r["contestant"], r["stock"], r["mark"],
                      money.amount(r["money"]), url, at] for n, r in enumerate(post["rows"], start=1)]
-            print(*whole.insert_sql("raw.cpra_results_rows", ROW_COLS, rows, ["post_id"]), sep="\n")
+            print(*whole.insert_sql("raw.cpra_results_rows", ROW_COLS, rows, ["post_id"], changed), sep="\n")
 
 
 if __name__ == "__main__":
