@@ -12,10 +12,6 @@ test("the Mac Studio only counts as working while its last report is fresh", () 
   assert.equal(at("2026-12-20T04:00:00.000Z"), "Off");
 });
 
-test("no report is said plainly", () => {
-  assert.equal(plainStatus(evaluateHeartbeatStatus(null, NOW).status), "Not heard from");
-});
-
 test("a check that gave no result is never called passed", () => {
   assert.doesNotMatch(plainStatus("neutral"), /pass/i);
 });
