@@ -5,6 +5,7 @@ import { useActionState, useCallback, useEffect, useRef, useState, useSyncExtern
 import { deleteChat } from "../actions/delete-chat";
 import { renameChat, type RenameState } from "../actions/rename-chat";
 import { ChatSearch } from "./chat-search";
+import type { ChatSummary } from "../domain/chat-summary";
 import { ConfirmButton } from "@core/ui/confirm-button";
 import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
@@ -14,7 +15,7 @@ const BARE_3 = 3;
 const BARE_4 = 4;
 const BARE_7 = 7;
 const BARE_30 = 30;
-export type ChatSummary = { id: string; title: string; updated_at: string };
+export type { ChatSummary };
 
 const noop = () => () => {};
 // Date groups use the phone's own clock, so they are worked out only in the browser.

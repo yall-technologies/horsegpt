@@ -5,7 +5,7 @@ import { useT } from "@core/i18n/client";
 import { Icon } from "@core/ui/icons";
 import { searchChats, type SearchState } from "../actions/search-chats";
 import { SEARCH_MAX, snippetParts } from "../domain/chat-search-shared";
-import type { ChatSummary } from "./chat-history";
+import type { ChatSummary } from "../domain/chat-summary";
 
 // Search box over the chat list: chats whose name matches, then chats with the words inside them.
 export function ChatSearch({ chats, onNavigate }: { chats: ChatSummary[]; onNavigate?: () => void }) {
