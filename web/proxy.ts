@@ -12,6 +12,7 @@ import {
   studioPathForHost,
   verticalPackForHost,
 } from "@core/hosts";
+import { isScheduled, schedulerCall } from "@core/jobs/schedule";
 import { movedTo } from "@core/config/moved-screens";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
 import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
@@ -22,12 +23,15 @@ const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$
   // Key health check: open for tests everywhere except production (the route itself also 404s there).
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 // API addresses that stay open without a member session. Each one checks its own secret, signature or token.
+// The scheduler's addresses are open too (core/jobs/schedule.ts); each checks the scheduler's key.
 const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/webhooks\/stripe$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//, /^\/api\/v1\/chat$/, /^\/api\/health$/, /^\/api\/og$/,
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 
 export async function proxy(request: NextRequest) {
   const host = requestHost(request.headers.get("host"));
-  if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host)) return new NextResponse("Not found", { status: 404 });
+  // The scheduler may call on the build's own address. Its key lets it through; nobody else gets in there.
+  const scheduler = schedulerCall(request.nextUrl.pathname, request.headers.get("authorization"));
+  if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host) && !scheduler) return new NextResponse("Not found", { status: 404 });
   const pack = verticalPackForHost(host);
   const path = pathForHost(host, request.nextUrl.pathname);
   const studioRewrite = studioPathForHost(host, request.nextUrl.pathname);
@@ -103,7 +107,7 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(to);
   }
   // Member /api/* used to skip the page redirect and rely on each handler. Signed-out callers now get 401 here too.
-  if (!data.user && path.startsWith("/api/") && !PUBLIC_API.some((r) => r.test(path))) {
+  if (!data.user && path.startsWith("/api/") && !isScheduled(path) && !PUBLIC_API.some((r) => r.test(path))) {
     return NextResponse.json({ error: "Sign in first." }, { status: 401 });
   }
   // Private test (TESTER_MODE=1): signed-in people who aren't named testers only see /invite-only.

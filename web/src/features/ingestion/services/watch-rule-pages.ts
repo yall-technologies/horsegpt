@@ -1,22 +1,19 @@
 import "server-only";
-import { NextResponse } from "next/server";
-import { jobAllowed } from "@core/jobs/job-allowed";
+import { timedJob } from "@core/jobs/timed-job";
 import { readPublicPage } from "@core/net/read-public-page";
-import { supabaseService } from "@core/supabase/service";
 import { fingerprint } from "../domain/page-fingerprint";
 
-const NOT_ALLOWED = 401;
-const NOT_READY = 503;
+// No new page is started after this long. The rest wait for the next run.
+const STOP_AFTER_MS = 200_000;
 
-/** GET /api/cron/rulebook. The database clock calls this when a rule-book page is due for its look. One page at a time. */
-export async function watchRulePagesGet(req: Request) {
-  if (!(await jobAllowed(req, "rule_pages"))) return NextResponse.json({ error: "Not allowed" }, { status: NOT_ALLOWED });
-  const svc = supabaseService();
-  if (!svc) return NextResponse.json({ error: "Server settings are missing" }, { status: NOT_READY });
+/** GET /api/cron/rulebook, every hour (web/vercel.json): looks at each rule-book page that is due. One page at a time. */
+export const watchRulePagesGet = timedJob("rule pages", async (svc) => {
   const { data, error } = await svc.rpc("svc_rule_pages_due");
-  if (error) return NextResponse.json({ error: "Could not read which pages are due" }, { status: NOT_READY });
+  if (error) throw new Error(`pages due not read: ${error.code}`);
   const counts = { read: 0, changed: 0, unread: 0, unsaved: 0 };
+  const stopAt = Date.now() + STOP_AFTER_MS;
   for (const due of data as { url: string; timeout_ms: number }[]) {
+    if (Date.now() > stopAt) break;
     const page = await readPublicPage(due.url, due.timeout_ms);
     const print = page.bytes.length ? fingerprint(page.type, page.bytes) : { hash: null, excerpt: "" };
     counts[print.hash ? "read" : "unread"] += 1;
@@ -24,5 +21,5 @@ export async function watchRulePagesGet(req: Request) {
     if (saved.error) { counts.unsaved += 1; console.error("rule page look not saved", saved.error.code); }
     else if (saved.data === true) counts.changed += 1;
   }
-  return NextResponse.json(counts);
-}
+  return counts;
+});

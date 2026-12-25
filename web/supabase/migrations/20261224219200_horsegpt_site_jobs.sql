@@ -1,16 +1,17 @@
--- The site's own timed jobs run again: reminder emails, notice emails, and the weekly look at each rule-book page. Additive, except one
+-- The site's own timed jobs run again: reminder emails, notice emails, the weekly look at each rule-book page, and the papers waiting to be read. Additive, except one
 -- function that now also skips emails too old to send. Undo: supabase/undo/UNDO_20261224219200_horsegpt_site_jobs.sql
 -- How it runs: the site's scheduler (web/vercel.json) calls the job addresses. Nothing here starts by itself.
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('member_emails', '"on"'::jsonb, false, true, 'on: reminders and notices also go out by email, as each member chose. off: none are sent; everything stays in the app.', 'text', null, null, 3, false, 'Reminder and notice emails', 'Notifications', null),
   ('notice_email_wait_minutes', '5'::jsonb, false, true, 'A notice is emailed only if it is still unread in the app after this long.', 'integer', 0, 1440, null, false, 'Wait before emailing a notice', 'Notifications', 'minutes'),
+  ('upload_reader_wait_minutes', '30'::jsonb, false, false, 'When the AI is down, how long a waiting file rests before it is tried again. The try doesn''t count against it.', 'integer', 1, 1440, null, false, 'Wait when the AI is down', 'Uploads', 'minutes'),
   ('email_give_up_hours', '24'::jsonb, false, true, 'A reminder or notice that couldn''t be emailed for this long is not emailed any more. It stays in the app.', 'integer', 1, 168, null, false, 'Give up on an email after', 'Notifications', 'hours')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
-select s.key, 'today-reminders', s.category, s.value_kind,
+select s.key, case when s.category = 'Uploads' then 'uploads-documents' else 'today-reminders' end, s.category, s.value_kind,
        case when s.value_kind = 'integer' then jsonb_build_object('min', s.min_value, 'max', s.max_value) else jsonb_build_object('max_length', s.max_length) end,
        s.unit, s.label, s.description, 'medium'
-  from horsegpt.system_settings s where s.key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours')
+  from horsegpt.system_settings s where s.key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours', 'upload_reader_wait_minutes')
 on conflict (key) do nothing;
 
 create or replace function horsegpt.member_emails_on()
@@ -91,8 +92,22 @@ begin
   return true;
 end $$;
 
+-- The AI was down, so the file was never looked at: back in line, with the try given back.
+create or replace function horsegpt.extraction_put_back(p_job uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare v_upload uuid;
+begin
+  update horsegpt.extraction_jobs j
+     set status = 'queued', attempts = greatest(j.attempts - 1, 0), started_at = null, error = 'The AI was down',
+         run_after = now() + make_interval(mins => coalesce(horsegpt.setting_int('upload_reader_wait_minutes'), 30))
+   where j.id = p_job and j.status = 'running' returning j.upload_id into v_upload;
+  if v_upload is null then return false; end if;
+  update horsegpt.uploads u set status = 'queued' where u.id = v_upload and u.status = 'reading';
+  return true;
+end $$;
+
 revoke all on function horsegpt.member_emails_on(), horsegpt.email_cutoff(), horsegpt.reminders_email_batch(integer), horsegpt.svc_notice_emails(integer),
-  horsegpt.svc_notice_email_result(uuid[], boolean), horsegpt.svc_rule_pages_due(), horsegpt.svc_rule_page_read(text, integer, text, text)
+  horsegpt.svc_notice_email_result(uuid[], boolean), horsegpt.svc_rule_pages_due(), horsegpt.svc_rule_page_read(text, integer, text, text), horsegpt.extraction_put_back(uuid)
   from public, anon, authenticated;
 grant execute on function horsegpt.reminders_email_batch(integer), horsegpt.svc_notice_emails(integer), horsegpt.svc_notice_email_result(uuid[], boolean),
-  horsegpt.svc_rule_pages_due(), horsegpt.svc_rule_page_read(text, integer, text, text) to service_role;
+  horsegpt.svc_rule_pages_due(), horsegpt.svc_rule_page_read(text, integer, text, text), horsegpt.extraction_put_back(uuid) to service_role;

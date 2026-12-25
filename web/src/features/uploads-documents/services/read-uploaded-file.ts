@@ -1,6 +1,6 @@
 import "server-only";
 import type { ModelMessage } from "@core/ai/sdk-types";
-import { readStructured } from "@core/ai";
+import { NoModelAvailable, readStructured } from "@core/ai";
 import { livePrompt } from "@core/ai/prompts";
 import { FileReadSchema, mergeReads, parseFileRead, repairFileRead, textChunks, type FileRead } from "../domain/extract-core";
 import { pdfWords } from "./pdf-words";
@@ -20,9 +20,12 @@ async function heicAsJpeg(bytes: Uint8Array): Promise<Uint8Array | null> {
 }
 
 
+// True when no AI account could take the job, so the file itself was never judged.
+const aiDown = (e: unknown): boolean => e instanceof NoModelAvailable && e.down;
+
 // Reads one stored file with the model: photos go in as pictures (vision), PDFs as their text when they
 // have a text layer (otherwise the PDF itself), spreadsheets as text. Videos are kept, not read.
-export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | null): Promise<{ read: FileRead | null; model: string | null; error: string | null; ms: number; pages: number | null }> {
+export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | null): Promise<{ read: FileRead | null; model: string | null; error: string | null; ms: number; pages: number | null; aiDown?: boolean }> {
   const t0 = Date.now();
   if (file.kind === "video") return { read: mediaOnly("run_video", "Video"), model: null, error: null, ms: 0, pages: null };
   if (!bytes) return { read: null, model: null, error: "File not readable", ms: 0, pages: null };
@@ -61,13 +64,13 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     return { read: parseFileRead(output), model };
   };
   try {
-    let r = await attempt(content).catch((e: Error) => ({ read: null, model: null, err: e.message }));
+    let r = await attempt(content).catch((e: Error) => ({ read: null, model: null, err: e.message, aiDown: aiDown(e) }));
     // Some reading models refuse a PDF file (or a damaged one): a PDF with any text layer is then read from its text.
     if (!r.read && pdfTextOnly && content !== pdfTextOnly) r = await attempt(pdfTextOnly);
-    if ("err" in r) return { read: null, model: null, error: String(r.err), ms: Date.now() - t0, pages };
+    if ("err" in r) return { read: null, model: null, error: String(r.err), ms: Date.now() - t0, pages, aiDown: r.aiDown };
     return { read: r.read, model: r.model, error: r.read ? null : "The model's answer didn't fit the form", ms: Date.now() - t0, pages };
   } catch (e) {
-    return { read: null, model: null, error: (e as Error).message, ms: Date.now() - t0, pages };
+    return { read: null, model: null, error: (e as Error).message, ms: Date.now() - t0, pages, aiDown: aiDown(e) };
   }
 }
 
@@ -76,6 +79,7 @@ async function readInPieces(file: UploadFile, chunks: string[], n: number, t0: n
   const reads: (FileRead | null)[] = new Array(chunks.length).fill(null);
   let model: string | null = null;
   let error: string | null = null;
+  let down = true;
   let next = 0;
   const worker = async () => {
     for (let i = next++; i < chunks.length; i = next++) {
@@ -83,12 +87,12 @@ async function readInPieces(file: UploadFile, chunks: string[], n: number, t0: n
       try {
         const r = await readStructured({ system: await livePrompt("uploads.extract"), messages: [{ role: "user", content: [{ type: "text", text }, { type: "text", text: chunks[i] ?? "" }] }], schema: FileReadSchema, repair: repairFileRead });
         reads[i] = parseFileRead(r.output); model = r.model;
-      } catch (e) { error = (e as Error).message; }
+      } catch (e) { error = (e as Error).message; if (!aiDown(e)) down = false; }
     }
   };
   await Promise.all(Array.from({ length: Math.min(FILE.readWorkers, chunks.length) }, worker));
   const got = reads.filter((r): r is FileRead => !!r);
   if (got.length < chunks.length) console.error(`[uploads] ${file.name}: read ${got.length} of ${chunks.length} parts${error ? ` (${error})` : ""}`);
   const read = got.length ? mergeReads(got) : null;
-  return { read, model, error: read ? null : error ?? "No part could be read", ms: Date.now() - t0, pages: n || null };
+  return { read, model, error: read ? null : error ?? "No part could be read", ms: Date.now() - t0, pages: n || null, aiDown: !read && down };
 }

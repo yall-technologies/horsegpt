@@ -1,10 +1,11 @@
-# The site's timed jobs run again: reminder emails, notice emails and the weekly look at rule-book pages.
-# Not run live. Waits for the owner's go by name.
+# Reminder and notice emails, the weekly look at rule-book pages, and the reading of waiting papers, all run by the site's scheduler.
+# Not run live. Waits for the owner's go by name. Goes after the alerts batch, whose scheduler list it adds to.
+# Nothing runs until CRON_SECRET is set in Vercel. From then on real reminder and notice emails go out.
 bundle: 20261224_site_jobs
-branch: claude/fix-site-jobs
-after_live_entry: "20261223086500"
+branch: claude/timed-jobs
+after_live_entry: "20261224164000"
 apply_in_order:
   - file: migrations/20261224219200_horsegpt_site_jobs.sql
-    does: Adds one private table, ten functions, four Admin settings and two clock jobs. One function now skips emails that are too old. Changes no saved row.
+    does: Adds seven functions and four Admin settings. One function now skips emails that are too old. Changes no saved row.
     undo: undo/UNDO_20261224219200_horsegpt_site_jobs.sql
 undo_in_order: [20261224219200]

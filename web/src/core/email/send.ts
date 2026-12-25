@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { MEMBER_HOSTS } from "@core/hosts";
 import { inviteEmail, noticeEmail, receiptEmail, sendWith, type Receipt, type SendResult } from "@core/email/core";
 
 // Settings live in Vercel: RESEND_API_KEY (secret), EMAIL_FROM, EMAIL_REPLY_TO.
@@ -13,6 +14,8 @@ export async function siteUrl(): Promise<string> {
   if (set) return set.replace(/\/+$/, "");
   const h = await headers();
   const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost:3000";
+  // On live, a link always opens the members' site, whatever address the scheduler or an admin came in on.
+  if (process.env.VERCEL_ENV === "production" && !MEMBER_HOSTS.has(host)) return "https://horsegpt.com";
   const proto = h.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
   return `${proto}://${host}`;
 }

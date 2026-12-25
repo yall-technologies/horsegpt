@@ -8,11 +8,12 @@ language sql stable security definer set search_path = '' as $$
   where n.status = 'due' and n.channel = 'email'
   order by n.due_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
 $$;
+drop function if exists horsegpt.extraction_put_back(uuid);
 drop function if exists horsegpt.svc_rule_page_read(text, integer, text, text);
 drop function if exists horsegpt.svc_rule_pages_due();
 drop function if exists horsegpt.svc_notice_email_result(uuid[], boolean);
 drop function if exists horsegpt.svc_notice_emails(integer);
 drop function if exists horsegpt.email_cutoff();
 drop function if exists horsegpt.member_emails_on();
-delete from horsegpt.setting_definitions where key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours');
-delete from horsegpt.system_settings where key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours');
+delete from horsegpt.setting_definitions where key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours', 'upload_reader_wait_minutes');
+delete from horsegpt.system_settings where key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours', 'upload_reader_wait_minutes');

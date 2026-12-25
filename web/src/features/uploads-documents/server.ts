@@ -10,6 +10,7 @@ export { RecordsIndexPage } from "./components/records-index-page";
 export { UploadPage, uploadMetadata } from "./components/upload-page";
 export { UploadsPage, uploadsMetadata } from "./components/uploads-page";
 export { recordResultsPost } from "./services/record-results-route";
+export { readWaitingGet } from "./services/read-waiting-route";
 export { uploadPost } from "./services/upload-post";
 export { uploadPut } from "./services/upload-put";
 export { uploadsPost } from "./services/uploads-route";

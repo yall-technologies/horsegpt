@@ -1,16 +1,9 @@
-// The site's timed jobs: who can wake them, which emails go out, and how a rule-book page is looked at.
+// The site's timed jobs: who can use them, which emails go out, how a rule-book page is looked at, and a paper put back in line.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_site_jobs.mjs
 import { as, check, db, finish } from "./harness/rls-harness.mjs";
-import { admin, asOwner, assert, member } from "./harness/uploads-helpers.mjs";
+import { addUpload, admin, asOwner, assert, claim, clearQueue, member } from "./harness/uploads-helpers.mjs";
 
 const one = async (q, p = []) => Object.values((await db.query(q, p)).rows[0] ?? {})[0];
-
-async function fakeNet() {
-  await db.query("create schema if not exists net");
-  await db.query("create table if not exists net.calls (url text, headers jsonb)");
-  await db.query("drop function if exists net.http_get(text, jsonb, jsonb, integer)");
-  await db.query("create or replace function net.http_get(url text, headers jsonb) returns bigint language sql as $$ insert into net.calls values (url, headers); select 1::bigint $$");
-}
 
 async function notice(uid, minutesOld, extra = "") {
   return one(`insert into horsegpt.notifications (user_id, category, kind, title, show_in_app, email_state, created_at ${extra ? ", read_at" : ""})
@@ -18,11 +11,11 @@ async function notice(uid, minutesOld, extra = "") {
 }
 const waiting = async (uid) => (await db.query("select s.id from horsegpt.svc_notice_emails(1000) s join horsegpt.notifications n on n.id = s.id where n.user_id = $1", [uid])).rows.map((r) => r.id);
 
-await check("no member, admin or visitor can wake a job, test its word, read the queues or see the words", async () => {
+await check("no member, admin or visitor can read the queues or save a job's result", async () => {
   const uid = await admin();
   for (const role of ["authenticated", "anon"]) {
-    for (const q of ["select horsegpt.wake_site_job('emails')", "select horsegpt.svc_site_job_ok('emails', 'x')", "select * from horsegpt.svc_notice_emails(1)", "select * from horsegpt.reminders_email_batch(1)",
-      "select horsegpt.emails_tick()", "select horsegpt.svc_rule_page_read('x', 200, 'a', '')", "select * from horsegpt_lockbox.site_jobs"]) {
+    for (const q of ["select * from horsegpt.svc_notice_emails(1)", "select * from horsegpt.reminders_email_batch(1)", "select * from horsegpt.svc_rule_pages_due()",
+      "select horsegpt.svc_rule_page_read('x', 200, 'a', '')", "select horsegpt.extraction_put_back(gen_random_uuid())"]) {
       await as(role, role === "anon" ? null : uid);
       await db.query("savepoint s");
       const err = await db.query(q).then(() => null, (e) => e.code);
@@ -30,14 +23,6 @@ await check("no member, admin or visitor can wake a job, test its word, read the
       assert(err === "42501", `${role} ran ${q}: ${err}`);
     }
   }
-});
-
-await check("only the job's own word opens that job", async () => {
-  await asOwner();
-  const word = await one("select wake_word from horsegpt_lockbox.site_jobs where job = 'emails'");
-  assert(word.length === 64, "the word is short");
-  assert(await one("select horsegpt.svc_site_job_ok('emails', $1)", [word]), "the right word was refused");
-  for (const [job, w] of [["rule_pages", word], ["emails", "wrong"], ["emails", null], ["emails", ""], ["none", word]]) assert(!(await one("select horsegpt.svc_site_job_ok($1, $2)", [job, w])), `${job} opened`);
 });
 
 await check("a notice is emailed only when unread after the wait and not too old, and once", async () => {
@@ -62,19 +47,6 @@ await check("one switch stops every reminder and notice email, and a closed acco
   assert((await waiting(uid)).length === 0, "a closed account is still emailed");
 });
 
-await check("the clock wakes the site only when an email is waiting, with the right address and word", async () => {
-  await fakeNet();
-  await db.query("update horsegpt.notifications set email_state = 'none' where email_state = 'pending'");
-  await db.query("update horsegpt.care_notifications set status = 'cancelled' where status = 'due'");
-  assert(await one("select horsegpt.emails_tick()") === "idle", "woke with nothing waiting");
-  const uid = await member();
-  await db.query("insert into horsegpt.care_notifications (user_id, kind, channel, title, due_at, status) values ($1, 'care_due', 'email', 'Farrier', now(), 'due')", [uid]);
-  assert(await one("select horsegpt.emails_tick()") === "woken", "did not wake for a reminder");
-  const call = (await db.query("select * from net.calls")).rows[0];
-  assert(call.url === "https://horsegpt.com/api/cron/reminders", call.url);
-  assert(call.headers.Authorization === `Bearer ${await one("select wake_word from horsegpt_lockbox.site_jobs where job = 'emails'")}`, "wrong word");
-});
-
 await check("a rule page: first look is quiet, a change or a missing page tells every admin once", async () => {
   const boss = await admin();
   const url = "https://rules.example.test/book";
@@ -89,19 +61,31 @@ await check("a rule page: first look is quiet, a change or a missing page tells 
 });
 
 await check("a page that didn't open is tried again tomorrow, and the Imports switch stops the job", async () => {
-  await fakeNet();
   const url = "https://rules.example.test/slow";
   await db.query("insert into horsegpt.rulebook_watch_pages (url, why) values ($1, 'test')", [url]);
   const due = async () => (await db.query("select url from horsegpt.svc_rule_pages_due()")).rows.some((r) => r.url === url);
   await db.query("update horsegpt.rulebook_watch_pages set next_check = now() + interval '9 days' where url <> $1", [url]);
   assert(await due(), "a new page was not due");
   await db.query("update horsegpt.ingest_scrapers set enabled = false where slug = 'rulebook_watch'");
-  assert(!(await due()) && await one("select horsegpt.rule_pages_tick()") === "idle", "the switch did not stop it");
+  assert(!(await due()), "the switch did not stop it");
   await db.query("update horsegpt.ingest_scrapers set enabled = true where slug = 'rulebook_watch'");
-  assert(await one("select horsegpt.rule_pages_tick()") === "woken", "did not wake");
+  assert(await due(), "still stopped after the switch went back on");
   await db.query("select horsegpt.svc_rule_page_read($1, 0, null, '')", [url]);
   assert(await one("select next_check <= now() + interval '1 day' from horsegpt.rulebook_watch_pages where url = $1", [url]), "not tried again tomorrow");
   assert(!(await due()), "still due right away");
+});
+
+await check("when the AI is down a paper goes back in line with its tries left, and rests first", async () => {
+  await clearQueue();
+  const up = await addUpload(await member());
+  const job = await claim();
+  await as("service_role", null);
+  assert(await one("select horsegpt.extraction_put_back($1)", [job.job_id]), "not put back");
+  assert(!(await one("select horsegpt.extraction_put_back($1)", [job.job_id])), "put back twice");
+  await asOwner();
+  const row = (await db.query("select j.status, j.attempts, j.run_after > now() + interval '25 minutes' as rests, u.status as file from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id where u.id = $1", [up])).rows[0];
+  assert(row.status === "queued" && row.attempts === 0 && row.rests && row.file === "queued", JSON.stringify(row));
+  assert((await claim()) === undefined, "tried again before it rested");
 });
 
 await finish();

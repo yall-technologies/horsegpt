@@ -2714,6 +2714,19 @@
    "created_at",
    "row_uuid"
   ],
+  "job_watch": [
+   "id",
+   "job_name",
+   "label",
+   "every_minutes",
+   "state",
+   "waiting_since",
+   "mark",
+   "first_seen",
+   "moved_at",
+   "told_at",
+   "checked_at"
+  ],
   "kill_switch_stepup": [
    "id",
    "admin_user_id",
@@ -11488,14 +11501,6 @@
     "type": "text"
    }
   ],
-  "emails_tick": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
   "emergency_contact_remove": [
    {
     "args": [
@@ -11763,6 +11768,18 @@
     "required": [],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "extraction_put_back": [
+   {
+    "args": [
+     "p_job"
+    ],
+    "required": [
+     "p_job"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "fact_add": [
@@ -14320,6 +14337,22 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "job_work_left": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "job_name",
+     "label",
+     "every_minutes",
+     "waiting_since",
+     "drops_after",
+     "mark"
+    ]
    }
   ],
   "keep_created_by": [
@@ -19919,14 +19952,6 @@
     "type": "text[]"
    }
   ],
-  "rule_pages_tick": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
   "rulebook_decide_link": [
    {
     "args": [
@@ -20018,6 +20043,14 @@
    }
   ],
   "run_daily_reminders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "run_jobs_check": [
    {
     "args": [],
     "required": [],
@@ -22209,20 +22242,6 @@
     ]
    }
   ],
-  "svc_site_job_ok": [
-   {
-    "args": [
-     "p_job",
-     "p_word"
-    ],
-    "required": [
-     "p_job",
-     "p_word"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
   "svc_source_upsert": [
    {
     "args": [
@@ -23072,18 +23091,6 @@
     ],
     "returns": "value",
     "type": "uuid"
-   }
-  ],
-  "wake_site_job": [
-   {
-    "args": [
-     "p_job"
-    ],
-    "required": [
-     "p_job"
-    ],
-    "returns": "value",
-    "type": "text"
    }
   ],
   "watchers_for": [
