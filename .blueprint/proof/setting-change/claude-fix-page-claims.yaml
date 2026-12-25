@@ -7,4 +7,4 @@ roadmap_item: S-0-02-06
 steps:
   ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "gate_log", "ref": "link_claims_per_day is a whole number from 1 to 100, starts at 5, group Members, unit claims; its row and its definition are in the change file"}]}
   ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The settings screen in Admin lists every row of the settings table and edits it inside its lowest and highest value. This row was not opened there by hand"}]}
-  ST-4: {"status": "awaiting", "why": "the inspector has not given a verdict"}
+  ST-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DMZKTp21qAPn1HRTeYXaKeL", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit fe734e88f1582bbd8beb65d41bdbd024d92695e9. It holds while main stays 7ae8b833 and no code changes.", "signs": []}]}
