@@ -1,9 +1,0 @@
-# The number of database changes on Admin, Live numbers. Goes before the code that shows it.
-bundle: 20261223_change_count
-branch: claude/fix-live-readings
-after_live_entry: "20261223087700"
-apply_in_order:
-  - file: migrations/20261223088000_horsegpt_change_count.sql
-    does: Lets admins read how many database changes are in, and nothing else about them
-    undo: undo/UNDO_20261223088000_horsegpt_change_count.sql
-undo_in_order: [20261223088000]

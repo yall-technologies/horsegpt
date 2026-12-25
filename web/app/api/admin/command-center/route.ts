@@ -49,23 +49,20 @@ async function fetchDbBackedTelemetry(live: LiveSystems): Promise<{
     .in("key", ["mac_studio_runner_heartbeat", "command_center_scorecards"]);
   const latencyMs = Math.max(0, Math.round(performance.now() - startMs));
 
-  const [{ data: changes }, progress] = await Promise.all([sb.rpc("admin_change_count"), readProgress(sb)]);
+  const progress = await readProgress(sb);
 
   const map = new Map<string, unknown>();
   if (Array.isArray(rows)) {
     for (const row of rows as SettingRecord[]) map.set(row.key, row.value);
   }
 
-  const migrationCount = asNumber(changes);
-
-  const database: CommandCenterDatabaseSnapshot = pingError
-    ? { status: "degraded", migrationCount, latencyMs, note: "The database answered with an error." }
-    : {
-        status: "healthy",
-        migrationCount,
-        latencyMs,
-        note: migrationCount === null ? "The number of database changes couldn't be read." : null,
-      };
+  const database: CommandCenterDatabaseSnapshot = {
+    status: pingError ? "degraded" : "healthy",
+    migrationCount: live.changes.compared === "passing" ? live.changes.count : null,
+    changes: live.changes,
+    latencyMs,
+    note: pingError ? "The database answered with an error." : null,
+  };
 
   const hbObj = asRecord(map.get("mac_studio_runner_heartbeat"));
   const lastHeartbeatIso = asString(hbObj?.last_heartbeat_iso) ?? asString(process.env.MAC_STUDIO_HEARTBEAT_ISO);

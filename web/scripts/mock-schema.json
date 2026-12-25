@@ -6555,14 +6555,6 @@
     ]
    }
   ],
-  "admin_change_count": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
   "admin_claims": [
    {
     "args": [

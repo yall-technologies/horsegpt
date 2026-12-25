@@ -43,9 +43,15 @@ export type CommandCenterRepoSnapshot = {
   note: string | null;
 };
 
+/** The change files in the code, and GitHub's last comparison of them with the live database. */
+export type DatabaseChanges = { count: number | null; compared: CiState; comparedAtIso: string | null };
+export const CHANGES_NOT_KNOWN: DatabaseChanges = { count: null, compared: "unknown", comparedAtIso: null };
+
 export type CommandCenterDatabaseSnapshot = {
   status: DatabaseHealthStatus;
+  /** Changes in the live database. Null unless the last comparison found the two alike. */
   migrationCount: number | null;
+  changes: DatabaseChanges;
   latencyMs: number | null;
   note: string | null;
 };
@@ -183,6 +189,7 @@ function defaultDatabaseSnapshot(note: string): CommandCenterDatabaseSnapshot {
   return {
     status: "unavailable",
     migrationCount: null,
+    changes: CHANGES_NOT_KNOWN,
     latencyMs: null,
     note,
   };

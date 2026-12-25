@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { Badge, Card } from "@core/ui";
 import { plainStatus } from "@features/admin-studio";
 import { BUILD_WORDS, JOB_WORDS } from "@core/observability/plain-words";
+import { COMPARED_WORDS } from "@core/observability/database-changes";
 import type { CiState, CommandCenterSnapshot } from "@core/observability/commandCenterSnapshot";
 
 type Tone = "ok" | "warn" | "danger" | "neutral";
@@ -49,6 +50,8 @@ export function LiveBoxes({ snapshot: s, waiting }: { snapshot: CommandCenterSna
       </Box>
       <Box name="Database (Supabase)" tone={DB_TONE[db.status]} badge={plainStatus(db.status)} big={db.migrationCount === null ? "Not known" : `${db.migrationCount.toLocaleString("en-US")} changes in`}>
         <p className="font-semibold text-[#0B6E66]">{db.latencyMs === null ? "Speed not known" : `Answered in ${db.latencyMs} ms`}</p>
+        <p className="text-ink">{COMPARED_WORDS[db.changes.compared]}{db.changes.comparedAtIso ? `, ${formatDay(db.changes.comparedAtIso)}` : ""}.</p>
+        {db.changes.count === null && <p>GitHub didn&rsquo;t say how many changes there are.</p>}
         {db.note && <p>{db.note}</p>}
       </Box>
       <Box name="Mac Studio" tone={last ? ciTone(last.result) : "neutral"} badge={last ? `Last job ${JOB_WORDS[last.result]}` : "Not known"} big={last ? formatDay(last.atIso) : "Not known"}>

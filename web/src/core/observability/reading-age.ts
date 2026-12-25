@@ -1,6 +1,6 @@
-// GitHub allows 60 questions an hour without a key and 5,000 with one. One reading asks at most 12.
+// GitHub allows 60 questions an hour without a key and 5,000 with one. One reading asks at most 14, so 42 an hour.
 export const KEEP_WITH_KEY_S = 60;
-export const KEEP_WITHOUT_KEY_S = 900;
+export const KEEP_WITHOUT_KEY_S = 1_200;
 const GRACE_S = 300;
 const MS_PER_SECOND = 1_000;
 

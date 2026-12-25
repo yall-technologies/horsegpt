@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { stripValues } from "../../src/features/admin-studio/domain/strip-values.ts";
 import { githubTime, waitingWords } from "../../src/core/observability/plain-words.ts";
 import { KEEP_WITHOUT_KEY_S, tooOld } from "../../src/core/observability/reading-age.ts";
+import { COMPARED_WORDS, countedChanges } from "../../src/core/observability/database-changes.ts";
 import { runnerNote } from "../../src/core/observability/runner-jobs.ts";
 
 const NOW = Date.parse("2026-12-25T02:00:00Z");
@@ -17,8 +18,8 @@ const silent = {
 };
 
 test("an old GitHub answer is not shown as a fresh one", () => {
-  assert.equal(tooOld(minutesAgo(14), KEEP_WITHOUT_KEY_S, NOW), false);
-  assert.equal(tooOld(minutesAgo(21), KEEP_WITHOUT_KEY_S, NOW), true);
+  assert.equal(tooOld(minutesAgo(24), KEEP_WITHOUT_KEY_S, NOW), false);
+  assert.equal(tooOld(minutesAgo(26), KEEP_WITHOUT_KEY_S, NOW), true);
   assert.equal(tooOld("", KEEP_WITHOUT_KEY_S, NOW), true);
   assert.match(githubTime(minutesAgo(5)), /numbers are from \d/);
   assert.match(githubTime(null), /No fresh answer/);
@@ -58,4 +59,11 @@ test("a missing job list is said out loud", () => {
   assert.match(runnerNote(0, 2), /didn't answer/);
   assert.match(runnerNote(1, 2), /newer job may be missing/);
   assert.match(runnerNote(2, 2), /Between jobs/);
+});
+
+test("only change files are counted, and a list that didn't load is not zero", () => {
+  assert.equal(countedChanges(null), null);
+  assert.equal(countedChanges([]), 0);
+  assert.equal(countedChanges([{ name: "20261223086500_horsegpt_a.sql", type: "file" }, { name: "README", type: "file" }, { name: "old", type: "dir" }]), 1);
+  assert.match(COMPARED_WORDS.failing, /did not match/);
 });
