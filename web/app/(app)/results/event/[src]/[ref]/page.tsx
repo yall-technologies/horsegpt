@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, roundLabel, type Placing } from "@/lib/data/results-read";
 import { eventPage } from "@/lib/data/event-pages";
+import { sameRuns } from "@/lib/same-run";
 import { EventPageDetails } from "@/components/results/event-page-details";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -45,6 +46,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   for (const g of groups.values()) g.sort((a, b) => (a.place_n ?? 9999) - (b.place_n ?? 9999));
+  const { runs, also } = sameRuns(pl.data);
   const picked = (await searchParams).class;
   const one = [...groups].find(([g]) => g === picked) ?? [...groups][0];
   const long = pl.data.length > LONG_SHOW && groups.size > 1;
@@ -60,7 +62,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const fastest = pl.data.reduce<number | null>((a, p) => (p.time_sec != null && p.time_sec > 0 && (a == null || p.time_sec < a) ? p.time_sec : a), null);
   const facts: [string, string][] = [
     ["Classes", count(n(det?.num_classes) ?? groups.size)],
-    ["Runs", count(n(det?.total_entries) ?? pl.data.length)],
+    ["Runs", count(n(det?.total_entries) ?? runs)],
     ["Riders", count(riders)],
     ["Horses", horses ? count(horses) : "Not listed"],
     ["Paid out", usd(n(det?.total_paid_out) ?? head?.money ?? paid)],
@@ -101,7 +103,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
           )}
           {groups.size > 1 && (
             <ul className="grid gap-1 text-[15px]">
-              {long && <li className="text-muted">{count(pl.data.length)} runs. Pick a class to see all of its runs.</li>}
+              {long && <li className="text-muted">{count(runs)} runs. Pick a class to see all of its runs.</li>}
               {[...groups].map(([g, rows]) => {
                 const win = rows.find((r) => r.place_n === 1);
                 const pot = rows.reduce((a, r) => a + (r.money ?? 0), 0);
@@ -142,6 +144,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
                       })()}
                       {p.rider && <p className="text-[14.5px]">Rider: {p.rider_ref ? <Link href={historyHref("rider", src, p.rider_ref, p.rider)} className="underline">{p.rider}</Link> : p.rider}
                         {p.rider_ref && riderInfo.get(p.rider_ref)?.hometown ? <span className="text-muted"> · {riderInfo.get(p.rider_ref)!.hometown}</span> : null}</p>}
+                      {also.has(p) && <p className="text-[14px] text-muted long-text">The same run also counted in {also.get(p)!.join(", ")}</p>}
                       {(ts || p.source_url) && (
                         <p className="text-[14px] text-muted">{ts}{ts && p.source_url ? " · " : ""}
                           {p.source_url && <a href={p.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a>}</p>

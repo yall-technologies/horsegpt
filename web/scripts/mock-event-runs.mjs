@@ -9,6 +9,7 @@ const RUNS = DIVISIONS.flatMap((division, d) => Array.from({ length: 1050 + d },
   ...SAMPLE[0], class_name: "Sample Open", division, place: String(i + 1), place_n: i + 1, horse: `SAMPLE ${division} MOUNT ${i + 1}`, horse_ref: null,
   rider: `Sample Rider ${i + 1}`, rider_ref: null, time_sec: 15 + d + i / 1000, money: null, source_url: null,
 })));
+RUNS.push({ ...RUNS[0], class_name: "Sample Youth", division: null }); // the first run counts in two classes
 
 export function eventRuns({ p_src, p_ref, p_limit, p_offset }) {
   const all = p_src !== "barrel" ? [] : p_ref === "962" ? SAMPLE.map((r) => ({ ...r, division: null })) : p_ref === LONG.ref ? RUNS : [];
