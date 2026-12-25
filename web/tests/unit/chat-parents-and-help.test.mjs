@@ -39,7 +39,14 @@ test("app questions find the right Help article, horse questions find none", () 
   assert.equal(first("How do I report a page that looks fake?"), "report");
   assert.equal(first("How do I set up my profile?"), "setup");
   assert.equal(first("How do I invite a friend?"), "invite");
-  for (const q of ["Who is the dam of Test Colt?", "What does 4D mean in barrel racing?", "How much hay should I feed?"]) assert.equal(first(q), undefined, q);
+  assert.ok(matchArticles("Can I make a page for my kid who rides?", ARTICLES).some((a) => a.id === "young-riders"));
+  for (const q of ["What barrel horse suits my kid?", "Who is the dam of Test Colt?", "What does 4D mean in barrel racing?", "How much hay should I feed?"]) assert.equal(first(q), undefined, q);
+});
+
+test("a button never stands in for the answer", () => {
+  const code = read("src/features/chat-ai/services/tools-howto.ts");
+  assert.match(code, /return \{ shown: a\.label, note: BUTTON_IS_NOT_THE_ANSWER \}/);
+  assert.match(code, /BUTTON_IS_NOT_THE_ANSWER = "[^"]*answer their whole question in words/);
 });
 
 test("every screen the AI can open exists", () => {

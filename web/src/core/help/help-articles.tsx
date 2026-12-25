@@ -49,7 +49,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
       <p>See what happened to your reports in <strong>Help and support</strong>, then <strong>Reports and blocks</strong>. If anyone is in danger, call 911 first.</p></> },
   { id: "block", group: "Safety", title: "Block someone", words: "block unblock hide member",
     body: <p>Open their member page and tap <strong>Block</strong>. You won&rsquo;t see their pages or horses, and they aren&rsquo;t told. Unblock any time from <strong>Reports and blocks</strong>.</p> },
-  { id: "young-riders", group: "Safety", title: "Young riders", words: "kids children young rider parent minor youth",
+  { id: "young-riders", group: "Safety", title: "Young riders", words: "kid kids child children son daughter young rider page parent minor youth",
     body: <p>Riders of every age use HorseGPT. Rider pages for young riders show initials only, never a full name. Parents can <Link href="/support/new?topic=account">contact support</Link> about their child&rsquo;s account at any time.</p> },
   { id: "install", group: "On your phone", title: "Put HorseGPT on your phone", words: "install app home screen iphone android",
     body: <>
