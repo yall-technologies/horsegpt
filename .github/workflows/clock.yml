@@ -1,0 +1,33 @@
+name: clock
+# Starts our timed jobs on time. GitHub's own schedule starts them 5 to 8 hours late in this repository and drops some.
+# Each round waits on the wait timer of the environment "clock" (15 minutes, no machine is held), starts what is due in
+# .github/clock/times.py, and asks for the next round. No saved key: it uses the run's own token.
+# To stop it, switch this workflow off on GitHub's Actions page.
+on:
+  schedule:
+    - cron: "41 * * * *"  # late, and only needed to start the clock again after it stopped
+  workflow_dispatch:
+permissions: {}
+concurrency:  # one round at a time and one waiting behind it, however often it is asked for
+  group: clock
+  cancel-in-progress: false
+jobs:
+  tick:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment:
+      name: clock
+      deployment: false  # only for its wait; the three-way match reads the list of deployments
+    timeout-minutes: 5
+    permissions:
+      actions: write  # to start the jobs and its own next round
+      contents: read
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Start what is due
+        run: python3 .github/clock/tick.py
+      - name: Ask for the next round
+        if: always()
+        run: python3 .github/clock/again.py
