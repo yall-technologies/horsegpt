@@ -3,6 +3,8 @@ import { FOLLOW_UPS } from "../../../core/ai/written-answer.ts";
 // Some models put notes to themselves in square brackets. A made-up source ("[tool]") tells the reader nothing, so it goes.
 // "[general knowledge, not checked]" does, so it stays, said once in plain words instead of after every line.
 const MADE_UP_SOURCE = /\s*\[(?:tool|search|help|no results)\](?!\()/gi;
+// A source written out ("(source 102)") becomes a marker like the others.
+const SOURCE_IN_WORDS = /[([]?\bsource (\d{3})\b[)\]]?/gi;
 const NOT_CHECKED = /\s*\[general knowledge,? not checked\](?!\()/gi;
 const SAID_ONCE = "Anything here without a source number is general knowledge, not checked.";
 // The line that starts the next questions, written with a bracket missing.
@@ -13,7 +15,7 @@ const BUTTON_AS_TEXT = /^[ \t]*(?:<<(?!follow-ups)[a-z_]+>>|[a-z]+(?:_[a-z]+)+[:
 
 /** The answer without a model's private tags. */
 export function plainTags(text: string): string {
-  const clean = text.replace(NEXT_QUESTIONS, FOLLOW_UPS).replace(BUTTON_AS_TEXT, "").replace(MADE_UP_SOURCE, "");
+  const clean = text.replace(NEXT_QUESTIONS, FOLLOW_UPS).replace(BUTTON_AS_TEXT, "").replace(MADE_UP_SOURCE, "").replace(SOURCE_IN_WORDS, "[$1]");
   const plain = clean.replace(NOT_CHECKED, "");
   if (plain === clean) return clean;
   const [body = "", ...next] = plain.split(FOLLOW_UPS);

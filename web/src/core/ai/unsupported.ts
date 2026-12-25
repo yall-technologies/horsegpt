@@ -27,12 +27,25 @@ const numberKey = (text: string) => String(Number(text.replace(/[$,]/g, "")));
 /** Only what the answer says: no headings, table heads, bold labels, source numbers, addresses or next questions. */
 const statements = (answer: string) => answer.replace(NEXT_QUESTIONS, "")
   .replace(/^\s*\|.*\|\s*\n(?=\s*\|[\s:|-]+\|)/gm, "").replace(/^#+ .*$|^\s*(?:[-*]|\d+\.)?\s*\*\*[^*\n]+\*\*:?\s*$/gm, "")
-  .replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, "").replace(/\[[\d, ]+\]/g, "")
+  .replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, "").replace(/\[[\d, ]+\]|\bsources? \d{3}\b(?:(?:,| and) \d{3}\b)*/g, "")
   .replace(/\*\*|__/g, "").replace(/[|()"“”;!?\n]|\. |, | [–—] /g, "$&\n");
 
 function namesIn(text: string): string[] {
   const found = [...text.matchAll(NAMES)].map((m) => m[0]);
   return [...found, ...[...text.matchAll(ONE_WORD)].map((m) => m[1]!)].map((n) => n.replace(/['’]s$|[.'’&-]+$/, ""));
+}
+
+const NEAR = 14; // words
+const LONG_ENOUGH = 8; // letters
+const SAME_START = 6; // letters: "encephalitis" and "encephalomyelitis"
+const sameWord = (a: string, b: string) => a === b || (a.length >= SAME_START && b.startsWith(a.slice(0, SAME_START))) || (a.length > 2 && b.startsWith(a) && b.length > LONG_ENOUGH);
+/** Pages run words together ("DamLady Diane", "Ledoux2014"), and say "Hall of Famer and leading sire X" for "Hall of Famer X". */
+function nearlyThere(all: readonly string[], given: readonly string[], runTogether: string): boolean {
+  const joined = all.join("");
+  if (joined.length >= LONG_ENOUGH && runTogether.includes(joined)) return true;
+  const telling = all.filter((w) => !NEVER_A_NAME_START.has(w));
+  return telling.length > 1 && given.some((w, i) => sameWord(telling[0]!, w)
+    && telling.every((t) => given.slice(Math.max(0, i - NEAR), i + NEAR).some((g) => sameWord(t, g))));
 }
 
 /** A name stands when it, or it without a word that only begins or ends the sentence around it, is in what was given. */
@@ -58,11 +71,11 @@ function percentages(given: readonly number[]): Set<number> {
 export function unsupported(answer: string, givenText: string): string[] {
   const said = statements(answer);
   const given = givenText.replace(SOURCE_NUMBER, "").replace(/\\[nrt]/g, " "); // a line break inside a lookup's JSON is not a letter
-  const givenWords = spaced(words(given));
+  const givenList = words(given), givenWords = spaced(givenList), runTogether = givenList.join("");
   const givenNumbers = new Set((given.match(NUMBERS) ?? []).map(numberKey));
-  const names = namesIn(said).filter((name) => !known(name, givenWords));
+  const names = namesIn(said).filter((name) => !known(name, givenWords)).filter((name) => !nearlyThere(words(name), givenList, runTogether));
   const shares = percentages([...givenNumbers].map(Number));
-  const numbers = [...said.replace(ROUNDED, "").matchAll(NUMBERS)].filter((m) => !(shares.size && IN_PERCENT.test(m.input.slice(m.index)) && shares.has(Number(m[0])))).map((m) => m[0].replace(/,$/, ""))
+  const numbers = [...said.replace(ROUNDED, "").matchAll(NUMBERS)].filter((m) => !(shares.size && IN_PERCENT.test(m.input.slice(m.index)) && shares.has(Number(m[0]))) && !(Number(m[0]) < 1 && shares.has(toTenth(Number(m[0]) * PERCENT)))).map((m) => m[0].replace(/,$/, ""))
     .filter((n) => (n.startsWith("$") || n.includes(".") || Number(numberKey(n)) >= SMALLEST_NUMBER) && !givenNumbers.has(numberKey(n)));
   return [...new Set([...names, ...numbers])];
 }

@@ -28,6 +28,12 @@ test("labels, sentence starts and plain descriptions are not names", () => {
   assert.deepEqual(unsupported("He is a World Champion by Sample Wet Paint.", GIVEN), ["Sample Wet Paint"]);
 });
 
+test("pages that run words together or say it longer still count", () => {
+  const page = JSON.stringify({ source: 106, text: "SireSample Casey's Poco DamSample Lady Diane. Sample Ledoux2014 stallion. Hall of Famer and all-time leading sire Sample Down Dash. Eastern and Western equine encephalomyelitis. NBHA Australia. 1.5% of 100" });
+  assert.deepEqual(unsupported("By Sample Casey's Poco out of Sample Lady Diane. Sample Ledoux ran. Hall of Famer Sample Down Dash. Eastern Equine Encephalitis. The NBHA of Australia. That is 0.015 of it (source 106).", page), []);
+  assert.deepEqual(unsupported("It is out of Sample Missy Baba.", page), ["Sample Missy Baba"]);
+});
+
 test("a questions line in the middle hides nothing", () => {
   assert.deepEqual(unsupported("Yes.\n<<follow-ups>> Who is Nobody Special?\nIt is out of Sample Missy Baba.", GIVEN), ["Sample Missy Baba"]);
 });
@@ -46,46 +52,50 @@ async function run(passes, hasTime = true, sourced = undefined) {
 }
 const GOOD = "It is by Sample High Grove.", BAD = "It is by Sample High Grove, out of Sample Missy Baba.";
 
-test("a supported answer is asked for once", async () => {
-  const r = await run([pass(step("", "web_search"), step(GOOD))]);
-  assert.deepEqual([r.screen, r.rounds.length], [GOOD, 1]);
-});
+const OK = () => pass(step("OK"));
 
-test("a made-up name is named to the AI, which writes the answer again without lookups", async () => {
-  const r = await run([pass(step("", "web_search"), step(BAD)), pass(step(GOOD))]);
-  assert.equal(r.screen, GOOD);
-  assert.equal(r.rounds[1].tools, false);
-  assert.match(r.rounds[1].last, /Sample Missy Baba/);
+test("an answer that rests on lookups is read again; OK keeps it", async () => {
+  const r = await run([pass(step("", "web_search"), step(GOOD)), OK()]);
+  assert.deepEqual([r.screen, r.rounds.length, r.rounds[1].tools], [GOOD, 2, false]);
+  assert.match(r.rounds[1].last, /exact horse/);
   assert.equal(r.rounds[1].roles, "user,assistant,user");
 });
 
-test("an answer from memory alone has to look it up", async () => {
-  const r = await run([pass(step(BAD)), pass(step("", "web_search"), step(GOOD))]);
-  assert.deepEqual([r.screen, r.rounds[1].tools], [GOOD, true]);
+test("a made-up name is named to the AI, and the corrected answer takes its place", async () => {
+  const r = await run([pass(step("", "web_search"), step(BAD)), pass(step(GOOD))]);
+  assert.equal(r.screen, GOOD);
+  assert.match(r.rounds[1].last, /Sample Missy Baba/);
 });
 
-test("what is still not matched is said, never more than three rounds", async () => {
-  const r = await run([pass(step(BAD)), pass(step("", "web_search"), step(BAD)), pass(step(BAD))]);
-  assert.deepEqual([r.screen, r.rounds.length, r.rounds[2].roles], [BAD + NOT_MATCHED, 3, "user,assistant,user,assistant,user"]);
+test("a remark about the answer never replaces it", async () => {
+  const long = `${GOOD} `.repeat(5).trim();
+  assert.equal((await run([pass(step("", "web_search"), step(long)), pass(step("All of it holds."))])).screen, long);
 });
 
-test("no time left, or a second try that fails, keeps the answer and says so", async () => {
-  assert.equal((await run([pass(step(BAD))], false)).screen, BAD + NOT_MATCHED);
-  const r = await run([pass(step("", "web_search"), step(BAD)), pass({ type: "start-step" }, { type: "text-delta", text: "Half" }, new Error("busy"))]);
-  assert.deepEqual([r.screen, r.cut], [BAD + NOT_MATCHED, false]);
+test("a correction with a new made-up name says so", async () => {
+  assert.equal((await run([pass(step("", "web_search"), step(GOOD)), pass(step(BAD))])).screen, BAD + NOT_MATCHED);
 });
 
-test("a list with no name or number still has to be looked up, unless it cites what was given or offers a button", async () => {
-  const real = (text) => text.includes("[104]");
-  const list = "Martingales, blinkers and ear plugs are banned.";
-  const r = await run([pass(step(list)), pass(step("", "web_search"), step(GOOD))], true, real);
-  assert.deepEqual([r.screen, r.rounds.length], [GOOD, 2]);
-  assert.equal((await run([pass(step(`${list} [199]`)), pass(step("", "web_search"), step(GOOD))], true, real)).rounds.length, 2, "a made-up source number");
+test("an answer from memory alone has to look it up, then is read again", async () => {
+  const real = (text) => text.includes("[104]"), list = "Martingales, blinkers and ear plugs are banned.";
+  for (const said of [list, `${list} [199]`]) {
+    const r = await run([pass(step(said)), pass(step("", "web_search"), step(GOOD)), OK()], true, real);
+    assert.deepEqual([r.screen, r.rounds.map((x) => x.tools)], [GOOD, [true, true, false]]);
+    assert.equal(r.rounds[2].roles, "user,assistant,user,assistant,user");
+  }
   for (const fine of [pass(step(`${list} [104]`)), pass(step(list, "open_feature"), step("Tap it."))]) assert.equal((await run([fine], true, real)).rounds.length, 1);
 });
 
 test("a promise to look it up is not an answer, even after a lookup", async () => {
-  const r = await run([pass(step("", "web_search"), step("I'll look this up for you.")), pass(step("", "web_search"), step(GOOD))]);
+  const r = await run([pass(step("", "web_search"), step("I'll look this up for you.")), pass(step("", "web_search"), step(GOOD)), OK()]);
   assert.deepEqual([r.screen, r.rounds[1].tools], [GOOD, true]);
-  assert.equal((await run([pass(step("", "web_search"), step(`${GOOD} If you want, let me know and I'll look for more.`.repeat(3)))])).rounds.length, 1);
+});
+
+test("no time left, or a second try that fails, keeps the answer; what doesn't match is said", async () => {
+  assert.equal((await run([pass(step("", "web_search"), step(BAD))], false)).screen, BAD + NOT_MATCHED);
+  assert.equal((await run([pass(step("", "web_search"), step(GOOD))], false)).screen, GOOD);
+  const broken = () => pass({ type: "start-step" }, { type: "text-delta", text: "Half" }, new Error("busy"));
+  const r = await run([pass(step("", "web_search"), step(BAD)), broken()]);
+  assert.deepEqual([r.screen, r.cut], [BAD + NOT_MATCHED, false]);
+  assert.equal((await run([pass(step("", "web_search"), step(GOOD)), broken()])).screen, GOOD);
 });
