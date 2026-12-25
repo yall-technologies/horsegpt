@@ -1,0 +1,29 @@
+# Bundle: breakaway shows and pole nights filed as barrel races (yalls-backend), Dec 25, 2026.
+# Runs after records_27, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_28_show_sport.sql
+    does: >-
+      a show whose own name says one other sport, and whose times or class names agree, stops counting as a barrel race; its runs and money leave the
+      barrel numbers of its riders and horses, and its quick times show again. The event page can say the fastest time of each sport. Runs nightly with
+      the classes and right after new results. Changes no held result
+expect:
+  shows: 16  # 3 breakaway, 11 pole nights, 1 bull riding, 1 steer wrestling
+  lines_that_change_sport: 1735
+  money_that_leaves_barrels: 81811.96
+  riders_counted_again: 423
+  horses_counted_again: 291
+  low_times: 1567  # 2,137 before; 570 of them were real times of another sport
+stop_if:
+  - records.show_sports holds anything but 16 rows, or any of bbr-57956, bbr-58236, bbr-57582, sb-6524, 2625 is in it
+  - records.low_times holds under 1,540 or over 1,600 rows that are on
+  - the count or the payout sum of barrel_db.results changed
+undo: [UNDO_20261225_records_28_show_sport.sql]  # before the undo of records_27
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/show_sport_test.py
+  counted_on_live: Dec 25 2026, read only, with the same rules in one query
+left_out:
+  - shows named after two sports ("Barrels and Breakaway"), and classes there that name neither; they keep going by their class names
+  - goats, flags and other sports without a line in records.show_sport_proofs change only when most of their classes already say so
