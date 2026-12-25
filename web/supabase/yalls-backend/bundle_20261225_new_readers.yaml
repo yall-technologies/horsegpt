@@ -1,13 +1,13 @@
-# Bundle: names the reader of six more results sites, so the hourly pull reads them (yalls-backend), Dec 25, 2026.
+# Bundle: names the reader of six more results sites and turns on a seventh, so the hourly pull reads them (yalls-backend), Dec 25, 2026.
 # Runs after claude/more-readers is merged, which itself comes after claude/data-pulls has loaded live. Running it
-# starts real loads from these sites within the hour. Only on the owner's yes by name.
+# starts real loads from these sites at the next run. Only on the owner's yes by name.
 project: yalls-backend
 files:
   - file: 20261225_pipeline_new_readers.sql
-    does: names the reader of Better Barrel Races, eBarrelRacing, Equipe, PBR, Stockyard and USTRC. Canadian Pro Rodeo already has its name and stays switched off. Adds one empty column (section_state) to the saved Equipe starts. Turns no source on or off and changes no saved result
-expect: {sources_changed: 6, cpra_enabled: false}
+    does: names the reader of Better Barrel Races, eBarrelRacing, Equipe, PBR, Stockyard and USTRC. Canadian Pro Rodeo already has its name and is switched on. Adds one empty column (section_state) to the saved Equipe starts. Turns no other source on or off and changes no saved result
+expect: {sources_changed: 7, cpra_enabled: true}
 stop_if:
-  - any of the six already names a reader, or the readers' code is not on main
+  - any of the six already names a reader, cpra is already on, or the readers' code is not on main
 undo: [UNDO_20261225_pipeline_new_readers.sql]
 before:
   - full backup
