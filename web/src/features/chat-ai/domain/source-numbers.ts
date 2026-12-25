@@ -17,3 +17,7 @@ export const citer = (citations: Citation[]): CiteFn => (label, href) => {
 };
 
 export const SOURCE_RULE = `\nSource numbers: real source numbers start at ${FIRST_SOURCE}. After a fact, copy the exact "source" number that came with that fact, like [${FIRST_SOURCE}]. Never count sources yourself: [1], [2] and [3] are not real sources and are removed. Cite only the source that says the fact, never the member's own horse or page for something else.`;
+
+// Said beside each question, where a model weighs it most. Without it, a model answering fast fills a gap from memory and
+// adds "I couldn't check this" underneath, which still puts a wrong parent or a made-up rule in front of the member.
+export const NO_GUESS_RULE = `\nBefore you write: every name, parent, rule, date, time and amount must be in what a lookup returned for this question, or in the records above. If it is not there, leave it out of lists and tables, and say in one plain sentence what you could not find. Never fill a gap from memory and mark it unconfirmed afterwards. If you did not read the rule itself, do not list what it bans or allows: say where the rule is. If two sources give different numbers, give both with their sources. Everyday horse care may come from general knowledge, as your instructions say.`;
