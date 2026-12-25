@@ -9,6 +9,7 @@ import { stepTools } from "../../src/core/ai/last-steps.ts";
 import { relevantHits } from "../../src/core/ai/search-filter.ts";
 import { rightLookup } from "../../src/core/ai/right-lookup.ts";
 import { nothingYet, writtenParts } from "../../src/core/ai/written-parts.ts";
+import { registryWords } from "../../src/features/chat-ai/domain/registry-words.ts";
 import { RULES } from "./chat-check-rules.mjs";
 
 const Model = mocks[Object.keys(mocks).filter((k) => /^MockLanguageModelV\d+$/.test(k)).sort().at(-1)];
@@ -79,10 +80,16 @@ test("a lookup asked for by a wrong name runs when only one fits, and never one 
 });
 
 test("nothing in our own listings is an answer; nothing on the web is not", async () => {
-  const looked = async (toolName, output) => {
-    const so = nothingYet(), fullStream = (async function* () { yield { type: "start-step" }; yield { type: "tool-result", toolName, output }; yield { type: "text-delta", text: "None are listed." }; yield { type: "finish-step", finishReason: "stop" }; })();
+  const looked = async (toolName, output, alsoMissed) => {
+    const so = nothingYet(), fullStream = (async function* () { yield { type: "start-step" }; yield { type: "tool-result", toolName, output }; if (alsoMissed) yield { type: "tool-result", toolName: "search_horses", output: [] }; yield { type: "text-delta", text: "None are listed." }; yield { type: "finish-step", finishReason: "stop" }; })();
     for await (const part of writtenParts(so, { fullStream }, async () => ({ fullStream }), () => false, [], [], ["search_member_pages"])) void part;
-    return so.looked;
+    return so.looked || (so.ownNone && !so.missed);
   };
-  assert.deepEqual([await looked("search_member_pages", []), await looked("search_member_pages", { error: "down" }), await looked("web_search", { found: 0 })], [true, false, false]);
+  assert.deepEqual([await looked("search_member_pages", []), await looked("search_member_pages", { error: "down" }), await looked("web_search", { found: 0 }), await looked("search_member_pages", [], true)], [true, false, false, false]);
+});
+
+test("registry codes are read out in full, and a blank is called a blank", () => {
+  assert.deepEqual(registryWords({ color: "b", sex: null }), { color: "bay", sex: "not recorded" });
+  assert.equal(registryWords({ color: "dkb/br", sex: "mare" }).color, "dark bay/brown");
+  assert.equal(registryWords({ color: "perl", sex: "mare" }).color, "perl");
 });
