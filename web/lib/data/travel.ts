@@ -213,7 +213,7 @@ export async function createHaulPost(p: Pick<HaulPost, "kind" | "fromCity" | "fr
     leave_on: p.leaveOn, spaces: p.spaces, notes: p.notes,
   }).select("id").single();
   if (error && /HG_RATE_LIMIT/.test(error.message ?? "")) {
-    return { ok: false, error: "You've posted 20 times today, the daily limit. You can post again tomorrow, or close an old post and edit your notes there." };
+    return { ok: false, error: "You've reached today's limit for posts. You can post again tomorrow, or close an old post and edit your notes there." };
   }
   if (error || !data) return savedError(error, "createHaulPost");
   return { ok: true, id: (data as { id: string }).id };

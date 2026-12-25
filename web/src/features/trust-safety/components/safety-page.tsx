@@ -53,7 +53,7 @@ export async function Safety() {
               })}
             </ul>
           )}
-        <p className="text-[15px] text-muted">A person reviews every report. You can send up to 10 a day. If anyone is in danger, call 911 first.</p>
+        <p className="text-[15px] text-muted">A person reviews every report. There's a limit on how many you can send in a day. If anyone is in danger, call 911 first.</p>
       </section>
 
       <section aria-labelledby="blocked" className="mb-8 grid gap-3">

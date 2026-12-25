@@ -77,7 +77,7 @@ export async function reportJob(_: JobReportState, form: FormData): Promise<JobR
   const sb = await supabaseServer();
   const { error } = await sb.rpc("job_report", { p_job: job, p_reason: reason, p_note: note || null });
   if (error) {
-    if (error.message.includes("HG_REPORT_LIMIT")) return { error: "You've sent 10 reports today. You can send more tomorrow, or email support@horsegpt.com." };
+    if (error.message.includes("HG_REPORT_LIMIT")) return { error: "You've sent all the reports you can today. You can send more tomorrow, or email support@horsegpt.com." };
     if (error.message.includes("HG_OWN_ITEM")) return { error: "You can't report your own post." };
     return { error: "The report didn't send. Try again." };
   }
