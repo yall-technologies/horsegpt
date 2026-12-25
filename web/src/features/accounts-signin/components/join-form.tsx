@@ -6,6 +6,7 @@ import { OAuthButtons } from "./oauth-buttons";
 import type { OAuthProvider } from "../domain/providers";
 import Link from "next/link";
 import { Button, Icon } from "@core/ui";
+import { trackAttrs } from "@features/admin-support";
 import { AGE_GROUPS } from "@features/trust-safety";
 
 // Invite sign-up. Riders under 18 use HorseGPT; the age group only decides whether a parent sets the account up (under 13).
@@ -25,7 +26,7 @@ export function JoinForm({ code, emailHint, providers = [] }: { code: string; em
     </div>
   );
   return (
-    <form ref={formRef} action={action} className="grid gap-5" noValidate>
+    <form ref={formRef} action={action} className="grid gap-5" noValidate {...trackAttrs("signup_started", { surface: "email" })}>
       <input type="hidden" name="code" value={code} />
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       <div className="field">
