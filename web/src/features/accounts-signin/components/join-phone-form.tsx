@@ -7,6 +7,7 @@ import { PhoneInput } from "./phone-input";
 import type { Country } from "../domain/phone";
 import { CodeStep } from "./code-step";
 import { Button } from "@core/ui";
+import { trackAttrs } from "@features/admin-support";
 import { AGE_GROUPS } from "@features/trust-safety";
 import { TurnstileField } from "./turnstile-field";
 
@@ -26,7 +27,7 @@ export function JoinPhoneForm({ code, phoneHint, countries, siteKey = "" }: { co
   );
   if (s.sent && (s.sentAt ?? 0) > backAt) return <CodeStep sent={s.sent} sentAt={s.sentAt} join onChangeNumber={() => setBackAt(s.sentAt ?? Date.now())} />;
   return (
-    <form action={send} className="grid gap-5" noValidate>
+    <form action={send} className="grid gap-5" noValidate {...trackAttrs("signup_started", { surface: "phone" })}>
       <input type="hidden" name="code" value={code} />
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
       {phoneHint && <p className="notice">This invite was sent to the number ending <span className="font-semibold tabular-nums">{phoneHint}</span>.</p>}
