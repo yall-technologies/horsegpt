@@ -38,7 +38,7 @@ await check("posts, comments, pages and horses each follow their own number", as
   await db.query(`insert into horsegpt.posts (body) values ('one')`);
   await mustFail(`insert into horsegpt.posts (body) values ('two')`, [], /HG_RATE_LIMIT: 1 a day/);
   await asOwner(); await horse(a); await as("authenticated", a);
-  await mustFail(`insert into horsegpt.animals (kind, name) values ('horse', 'Second')`, [], /HG_RATE_LIMIT: 1 a day/);
+  await mustFail(`insert into horsegpt.animals (barn_name, owner_id) values ('Second', $1)`, [a], /HG_RATE_LIMIT: 1 a day/);
 });
 await check("support questions and research requests follow Admin", async () => {
   const a = await member(); await set("support_questions_per_day", 1); await set("research_requests_per_day", 1); await as("authenticated", a);
