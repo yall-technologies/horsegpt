@@ -3,13 +3,13 @@ project: yalls-backend
 files:
   - file: 20261225_records_35_time_words.sql
     does: >-
-      reads what a sheet writes in the time column: sat, NT, SCR, NS, BP, DQ and the like (records.time_words, 19 words). A run without a time says "No time" or "DQ" and
+      reads what a sheet writes in the time column: sat, NT, SCR, NS, BP, DQ and the like (records.time_words, 21 words). A run without a time says "No time" or "DQ" and
       shows no place it did not win; a horse that never ran says "Out" and is no run. The rider's and the horse's page show the go-round.
       Changes no held result
 expect:  # counted on the live rows, read only, Dec 25
   brazil_no_times: 206785  # each showed a place; now "No time"
   brazil_no_shows: 11388  # now "Out", no run
-  us_scratches_no_run: 2664  # 2,651 eBarrelRacing, 8 EYRA, 5 sheets, without a scratch code in the division column
+  us_scratches_no_run: 2669  # 2,656 eBarrelRacing, 8 EYRA, 5 sheets, without a scratch code in the division column
   us_no_times_that_said_ran_or_a_time: 34003
   clocks_of_no_times_that_could_be_a_best_time: 5646  # "nt15.234"; 5,602 of them eBarrelRacing
 moves:

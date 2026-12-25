@@ -26,6 +26,7 @@ insert into records.time_words (word, ran, code, only_on, list_place_on, note) v
   ('scr', false, null, null, '{}', 'scratched'), ('scratch', false, null, null, '{}', 'scratched'), ('scratched', false, null, null, '{}', 'scratched'),
   ('ntscratch', false, null, null, '{}', 'scratched, listed under the no times'), ('ntscr', false, null, null, '{}', 'the same'),
   ('drawout', false, null, null, '{}', 'drew out'), ('vetout', false, null, null, '{}', 'out on a vet''s word'), ('medout', false, null, null, '{}', 'out for a medical reason'),
+  ('refund', false, null, null, '{}', 'the entry was paid back'), ('sratch', false, null, null, '{}', 'scratch, misspelled'),
   ('ns', false, null, null, '{}', 'no show'), ('noshow', false, null, null, '{}', 'no show');
 alter table records.time_words enable row level security;
 revoke all on records.time_words from public, anon, authenticated;
@@ -34,6 +35,26 @@ create function horsegpt_read.time_word_code(p_platform text, p_time_raw text) r
   select w.code from records.time_words w where w.word = regexp_replace(lower(p_time_raw), '[^a-z]', '', 'g') and (w.only_on is null or p_platform = any (w.only_on)) $f$;
 comment on function horsegpt_read.time_word_code(text, text) is 'The code records.did_not_count knows a run without a time by, read from the time column.';
 revoke all on function horsegpt_read.time_word_code(text, text) from public, anon, authenticated;
+
+-- for this undo and the later ones: pages the page job made since a moment, for names that have no run
+create function records.drop_new_pages(p_since timestamptz) returns integer language plpgsql security definer set search_path to '' as $f$
+declare n integer;
+begin
+  drop table if exists pg_temp.empty_page;
+  create temp table empty_page on commit drop as select c.kind, c.slug from records.page_changes c
+    left join horsegpt_read.ent_person p on c.kind = 'rider' and p.slug = c.slug left join horsegpt_read.ent_horse h on c.kind = 'horse' and h.slug = c.slug
+    where c.made and c.at >= p_since and not exists (select 1 from records.name_runs n where n.kind = c.kind and coalesce(p.sources, h.sources) -> 'barrel' ? n.name_key)
+      and not exists (select 1 from horsegpt_read.ent_join j where c.slug in (j.slug, j.main_slug, j.hub_slug, j.own_main));
+  delete from horsegpt_read.ent_horse_person l using pg_temp.empty_page e where (e.kind = 'rider' and l.person_slug = e.slug) or (e.kind = 'horse' and l.horse_slug = e.slug);
+  delete from records.page_links l using pg_temp.empty_page e where (e.kind = 'rider' and l.person_slug = e.slug) or (e.kind = 'horse' and l.horse_slug = e.slug);
+  delete from horsegpt_read.ent_person p using pg_temp.empty_page e where e.kind = 'rider' and p.slug = e.slug;
+  delete from horsegpt_read.ent_horse h using pg_temp.empty_page e where e.kind = 'horse' and h.slug = e.slug;
+  delete from records.page_names n using pg_temp.empty_page e where (n.kind, n.slug) = (e.kind, e.slug);
+  delete from records.page_changes c using pg_temp.empty_page e where (c.kind, c.slug) = (e.kind, e.slug);
+  get diagnostics n = row_count;
+  return n;
+end $f$;
+revoke all on function records.drop_new_pages(timestamptz) from public, anon, authenticated;
 
 -- the names whose runs it moves
 create temp table touched on commit drop as select distinct k.kind, k.k from barrel_db.results r

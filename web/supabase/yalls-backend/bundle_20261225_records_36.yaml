@@ -1,0 +1,31 @@
+# Bundle: words in the wrong column (yalls-backend), Dec 25, 2026. Runs after records_35, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_36_wrong_columns.sql
+    does: >-
+      puts back the words that stand in the wrong column at 14 shows: horse and rider the wrong way round, a name split over two columns, a place typed before the name, and a
+      class typed under the division. Keeps every old value in records.second_fixes (source wrong_columns). Pages of names that no line carries any more go; records.gone_pages
+      and records.gone_names keep them whole for the undo
+expect:  # counted on the live rows, read only, Dec 25
+  lines: 1315
+  horse_and_rider_swapped: 153  # ebr-1498 79, ebr-13294 50, SaddleBook 2028 24
+  name_split_time_as_pay: 104  # ebr-10669 AVERAGE
+  place_before_the_name: 294  # ebr-669, ebr-523, ebr-67, ebr-2936, ebr-483; 269 of them get a place
+  class_under_division: 983  # ebr-551, 716, 669, 711, 705, 676, 523; 219 of them had a numbered name too
+moves:
+  payout_sum: falls by exactly 2343.77, clock times that stood as prize money
+  result_count: nothing
+stop_if:
+  - select count(*) from records.second_fixes where source = 'wrong_columns' is not 1315
+  - the payout sum of barrel_db.results moved by anything but 2343.77
+  - the count of barrel_db.results changed
+undo: [UNDO_20261225_records_36_wrong_columns.sql]  # before the undo of records_35
+before:
+  - full backup
+  - not between 07:20 and 10:05 UTC, when the night's jobs run
+proof:
+  local_test: python3 scripts/loads/names/wrong_columns_test.py
+known_limits:
+  - class names stay as the office typed them ("Fut. 2ndt Go", "Derby Trails", "Yth")
+  - the shows are named one by one for the swap and the split name; a new page with the same mistake is not caught by this file (records_16 stops a load whose columns look swapped)
+  - a page that a join, a split or an open question leans on is emptied, not removed
