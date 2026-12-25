@@ -24,7 +24,7 @@ export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
       const r = await calculate(i);
       const o = (r as { open?: Action }).open;
       if (o && !actions.some((x) => x.href === o.href)) actions.push(o);
-      return r;
+      return o ? { ...r, source: cite(`${String(r.calculator)}, HorseGPT calculator`, o.href) } : r;
     },
   }),
   practice_test: tool({

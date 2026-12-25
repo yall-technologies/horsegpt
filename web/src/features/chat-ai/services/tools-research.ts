@@ -1,5 +1,5 @@
 import "server-only";
-import { webSearch } from "@core/ai";
+import { searchWords, webSearch } from "@core/ai";
 import { saveSearch } from "./save-search";
 import { savedSearch } from "./saved-search";
 import { findFacts } from "./find-facts";
@@ -7,11 +7,15 @@ import { learnFacts } from "./learn-facts";
 import { z } from "zod";
 import { money } from "../domain/chat-tools-shared";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
-import type { ToolCtx } from "../domain/tool-ctx";
+import { factSource } from "../domain/fact-source";
+import type { ToolCtx, WikiCtx } from "../domain/tool-ctx";
 
 const BARE_4 = 4;
 const BARE_40 = 40;
 const BARE_300 = 300;
+// A search service that is over its limit stays over it for this question: more tries only use up the answer's steps.
+const WEB_DOWN = "Web search is not available right now, so do not call web_search again for this question. Use HorseGPT's own records, results and saved facts instead. For anything they don't hold, give well-known general horse knowledge labelled as general knowledge, and say in one plain sentence that the web couldn't be checked just now.";
+const webDown = (wiki?: WikiCtx) => { if (wiki) wiki.webDown = true; return WEB_DOWN; };
 export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
   return {
   saved_facts: tool({
@@ -24,11 +28,11 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
       return {
         found: facts.length,
         note: "From HorseGPT's saved research. fresh=false means it may be out of date: check with web_search. other_values = a source said something different; mention it.",
-        facts: facts.map((f) => ({
+        facts: facts.map((f) => { const from = factSource(f); return {
           about: f.subject, field: f.field, value: f.value, unit: f.unit ?? undefined, as_of: f.as_of ?? undefined, fresh: f.fresh,
           pages_agreeing: f.sources_count, checked: f.checked, other_values: f.other_values.length ? f.other_values : undefined,
-          source: f.url ? cite(`${f.title || f.url} (saved ${f.checked})`, f.url) : undefined,
-        })),
+          source: from ? cite(from.label, from.href) : undefined,
+        }; }),
       };
     },
   }),
@@ -38,7 +42,9 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
       queries: z.array(z.string().min(2).max(200)).min(1).max(BARE_4),
       recency: z.enum(["day", "week", "month", "year"]).optional().describe("Only for news or 'latest' questions."),
     }),
-    execute: async ({ queries, recency }) => {
+    execute: async ({ queries: asked, recency }) => {
+      const queries = searchWords(asked);
+      if (queries.length === 0) return { found: 0, note: "Private numbers and emails can't be searched on the web. Search for the horse, event or topic instead." };
       try {
         // The same searches inside their reuse window come back from what we saved: no new web search.
         if (wiki?.savedFirst) {
@@ -50,8 +56,10 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
         if (saved) {
           return { from: `HorseGPT saved research, checked ${saved.checked}`, results: saved.hits.map((h) => ({ title: h.title, checked: h.date, text: h.text, source: cite(h.title, h.url) })) };
         }
+        if (wiki?.webDown) return { found: 0, note: WEB_DOWN };
         const { hits, failed, providers } = await webSearch(queries, { recency, usage: { userId: wiki?.userId, conversationId: wiki?.conversationId } });
-        if (hits.length === 0) return { found: 0, note: failed.length ? "Web search did not answer. Try once more with other words." : "No web results. Try different words." };
+        const limited = failed.includes("ollama"); // the main search; the free Wikipedia look-up alone is not a reason to stop
+        if (hits.length === 0) return { found: 0, note: limited ? webDown(wiki) : "No web results. Try different words." };
         if (wiki) {
           // Save the pages, then pull facts out of them, after the answer is on screen.
           const provider = (providers[0] ?? "web").toLowerCase().replace(/[^a-z0-9_.-]+/g, "_").slice(0, BARE_40) || "web";
@@ -61,9 +69,10 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
               .catch((e) => console.error("horse wiki", (e as Error).message)),
           );
         }
-        return hits.map((h) => ({ title: h.title, date: h.date, text: h.text, source: cite(h.title, h.url) }));
+        const results = hits.map((h) => ({ title: h.title, date: h.date, text: h.text, source: cite(h.title, h.url) }));
+        return limited ? { note: webDown(wiki), results } : results;
       } catch {
-        return { error: "Web search is not answering right now." };
+        return { error: webDown(wiki) };
       }
     },
   }),
