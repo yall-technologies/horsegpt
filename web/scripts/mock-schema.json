@@ -14062,18 +14062,6 @@
     "type": "boolean"
    }
   ],
-  "is_self_or_admin": [
-   {
-    "args": [
-     "p_owner"
-    ],
-    "required": [
-     "p_owner"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
   "is_suppressed": [
    {
     "args": [
@@ -19939,6 +19927,22 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "saved_facts_for": [
+   {
+    "args": [
+     "p_question",
+     "p_words",
+     "p_limit"
+    ],
+    "required": [
+     "p_question",
+     "p_words",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "horsegpt.known_facts"
    }
   ],
   "scrub_pii": [

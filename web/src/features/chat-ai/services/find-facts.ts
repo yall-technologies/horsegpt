@@ -5,6 +5,7 @@ import { scoreFact, searchTerms } from "../domain/fact-terms";
 const BARE_3 = 3;
 const BARE_10 = 10;
 const BARE_0_5 = 0.5;
+const FACTS_READ = 400;
 type FactRow = {
   id: string; subject_kind: string; subject_ref: string; field: string; value: string; unit: string | null; as_of: string | null;
   trust_level: number; status: string; sources_count: number; refresh_after: string | null; last_confirmed_at: string;
@@ -26,10 +27,8 @@ export async function findFacts(text: string, limit = 25): Promise<SavedFact[] |
   if (!sb) return null;
   const terms = searchTerms(text);
   if (!terms.length) return [];
-  const or = terms.flatMap((t) => [`subject_ref.ilike.%${t}%`, `value.ilike.%${t}%`]).join(",");
-  const { data, error } = await sb.from("known_facts")
-    .select("id,subject_kind,subject_ref,field,value,unit,as_of,trust_level,status,sources_count,refresh_after,last_confirmed_at,source_id")
-    .neq("status", "retired").or(or).order("last_confirmed_at", { ascending: false }).limit(400);
+  // The database looks by name and by words through an index. A plain "contains" search read all 1.5 million facts and timed out.
+  const { data, error } = await sb.rpc("saved_facts_for", { p_question: text, p_words: terms, p_limit: FACTS_READ });
   if (error) { console.error("horse wiki read", error.message); return null; }
   const rows = (data ?? []) as unknown as FactRow[];
   const need = terms.length <= 2 ? 1 : BARE_0_5;
