@@ -3,8 +3,9 @@
 // Brand rule: emails say HorseGPT only. Never a person's private name, the owner company, or another brand.
 
 const BARE_256 = 256;
+const SUBJECT_MAX = 200;
 export type Email = { to: string; subject: string; html: string; text: string; tag: string };
-export type SendResult = { ok: true; id: string } | { ok: false; reason: "not_configured" | "bad_address" | "rejected" | "network" };
+export type SendResult = { ok: true; id: string } | { ok: false; reason: "not_configured" | "bad_address" | "rejected" | "network"; busy?: true };
 export type EmailConfig = { apiKey?: string; from?: string; replyTo?: string };
 
 const ADDRESS = /^[^@\s<>"]+@[^@\s<>"]+\.[^@\s<>"]+$/;
@@ -96,6 +97,27 @@ export function receiptEmail(r: Receipt): Email | null {
   return { to: r.to, subject, html, text, tag: "receipt" };
 }
 
+/** A reminder or a notice, with the same words the app shows. The path opens the right screen on the site; anything else is left out. */
+export function noticeEmail(p: { to: string; title: string; body?: string | null; path?: string | null; siteUrl: string }): Email | null {
+  const title = p.title.replace(/\s+/g, " ").trim();
+  if (!ADDRESS.test(p.to) || !title) return null;
+  const link = p.path && /^\/(?!\/)/.test(p.path) ? safeLink(p.siteUrl + p.path, p.siteUrl) : null;
+  const settings = `${p.siteUrl}/notifications/settings`;
+  const why = "You're getting this because email is on for this kind of notice.";
+  const text = [title, p.body, link && `Open it: ${link}`, `${why} Change that here: ${settings}`, "Questions? Write to support@horsegpt.com."].filter(Boolean).join("\n\n");
+  const body = `${p.body ? `<p>${escapeHtml(p.body)}</p>` : ""}`;
+  const change = `<p style="font-size:13px"><a href="${escapeHtml(settings)}" style="color:#095751">Choose what gets emailed</a></p>`;
+  const html = layout(title, body, link ? "Open in HorseGPT" : null, link, why).replace("</div></body>", `${change}\n</div></body>`);
+  return { to: p.to, subject: title.slice(0, SUBJECT_MAX), html, text, tag: "notice" };
+}
+
+const BAD_REQUEST = 400;
+const BAD_CONTENT = 422;
+/** True when trying this same email again could work: the service was busy, down, or not set up yet. */
+export function worthRetrying(r: SendResult): boolean {
+  return !r.ok && (r.reason === "network" || r.reason === "not_configured" || r.busy === true);
+}
+
 // Sends one email. Never throws; never logs the key or the email body.
 export async function sendWith(fetchImpl: typeof fetch, cfg: EmailConfig, e: Email, idempotencyKey?: string): Promise<SendResult> {
   if (!cfg.apiKey || !cfg.from) return { ok: false, reason: "not_configured" };
@@ -114,7 +136,7 @@ export async function sendWith(fetchImpl: typeof fetch, cfg: EmailConfig, e: Ema
         tags: [{ name: "kind", value: e.tag }],
       }),
     });
-    if (!res.ok) return { ok: false, reason: "rejected" };
+    if (!res.ok) return { ok: false, reason: "rejected", ...(res.status === BAD_REQUEST || res.status === BAD_CONTENT ? {} : { busy: true as const }) };
     const body = (await res.json().catch(() => ({}))) as { id?: string };
     return body.id ? { ok: true, id: body.id } : { ok: false, reason: "rejected" };
   } catch {

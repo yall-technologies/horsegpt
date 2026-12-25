@@ -1,6 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
-import { inviteEmail, receiptEmail, sendWith, type Receipt, type SendResult } from "@core/email/core";
+import { inviteEmail, noticeEmail, receiptEmail, sendWith, type Receipt, type SendResult } from "@core/email/core";
 
 // Settings live in Vercel: RESEND_API_KEY (secret), EMAIL_FROM, EMAIL_REPLY_TO.
 function config() {
@@ -33,4 +33,11 @@ export async function sendReceiptEmail(r: Receipt, invoiceId: string): Promise<S
   const e = receiptEmail(r);
   if (!e) return { ok: false, reason: "bad_address" };
   return sendWith(fetch, config(), e, `receipt-${invoiceId}`);
+}
+
+// Reminders and notices. The key makes a second try of the same one safe.
+export async function sendNoticeEmail(p: { to: string; title: string; body?: string | null; path?: string | null }, key: string): Promise<SendResult> {
+  const e = noticeEmail({ ...p, siteUrl: await siteUrl() });
+  if (!e) return { ok: false, reason: "bad_address" };
+  return sendWith(fetch, config(), e, key);
 }
