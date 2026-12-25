@@ -1,0 +1,10 @@
+{
+  "/": { "as": "visitor" },
+  "/sign-in": { "as": "visitor" },
+  "/join": { "as": "visitor" },
+  "/join/[code]": {
+    "as": "visitor",
+    "make": ["insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash('screens.invite@example.test'))"],
+    "address": "select '/join/' || code from horsegpt.invite_links where invitee_email_hash = horsegpt.email_hash('screens.invite@example.test') order by created_at desc limit 1"
+  }
+}

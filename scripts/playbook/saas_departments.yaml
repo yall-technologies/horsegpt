@@ -269,6 +269,7 @@ rule_files:  # the checks themselves: changed in their own pull request, never w
    scripts/matching_pack_check.py, scripts/backup_drive.py, web/scripts/answer-test.mjs, web/scripts/contract-check-b.mjs, web/scripts/contract-check.mjs, web/scripts/magic-numbers.mjs, web/scripts/rls-test.mjs,
    web/eslint.config.mjs, web/eslint/, web/playwright.config.ts, web/playwright.mock.config.ts, web/playwright.real.config.ts,
    web/tsconfig.json, web/next.config.ts, web/.dependency-cruiser.cjs, web/scripts/rls-test/, web/scripts/mock-check.mjs,
+   web/tests/e2e/screens/, web/tests/fixtures/screens/samples.ts, web/tests/fixtures/screens/blank-words.ts,
    web/scripts/mock-schema-gen.mjs, scripts/builder/, scripts/roadmap_tracker_parity.py, .gitleaksignore, ruff.toml]
 guard_names:  # settings a checking tool picks up by file name, in any folder; a new one can overrule the guarded one
   ['\.git\w+', '\.(eslint|npm|prettier|yarn|babel|swc).*', '\.?ruff\.toml', '\.gitleaks.*', '.+\.config\.[cm]?[jt]sx?',
