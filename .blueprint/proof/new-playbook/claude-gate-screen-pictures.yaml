@@ -8,10 +8,10 @@ steps:
   NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "Project instructions section 8, done means working live: a screen counts only when someone opened it at phone and laptop size and said what is still blank"}]}
   NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes. saas_checks_test.py 36, saas_bypass_test.py 29, saas_screens_test.py 21, changed_screens_test.py 14, saas_urgent_test.py 6 tests OK"}]}
   NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "d57cbf8032e50de7f702f790f8e46b8cf50f12ce"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
-  NP-4: {"status": "awaiting", "why": "the inspector has not given a verdict"}
-  NP-5: {"status": "awaiting", "why": "Kinnon's yes is recorded with the verdict"}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DEvhXSLDoyBp8QnvjoeAiJA", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit d57cbf8032e50de7f702f790f8e46b8cf50f12ce", "signs": []}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7D1iirPH6HLCW79tPV6iNBqm", "commit": "d57cbf8032e50de7f702f790f8e46b8cf50f12ce"}]}
 saas_commit: d57cbf8032e50de7f702f790f8e46b8cf50f12ce
-saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: awaiting }
+saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDZyQVW93yvFDbAsJYm1 }
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
