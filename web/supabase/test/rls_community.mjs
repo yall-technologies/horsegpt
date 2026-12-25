@@ -126,6 +126,13 @@ await check("fundraisers: a farm page's owner creates one; strangers can't, and 
   eq(d.rowCount, 0, "stranger delete");
 });
 
+// Only the server marks a gift paid; the app does it after Stripe says so. Then we are the donor again.
+const serverConfirms = async (donor, gift, session) => {
+  await as("service_role", null);
+  await db.query(`select horsegpt.donation_confirm($1, $2)`, [gift, session]);
+  await as("authenticated", donor.id);
+};
+
 await check("donations: pending → session → confirmed counts; wrong session and direct writes refused; anonymous hides name", async () => {
   const O = await member(); const D = await member(); const E = await member();
   const farm = await page(O);
@@ -138,14 +145,15 @@ await check("donations: pending → session → confirmed counts; wrong session 
   await db.query(`select horsegpt.donation_set_session($1, 'cs_test_abc123')`, [gift]);
   await mustFail(`select horsegpt.donation_set_session($1, 'cs_test_other')`, [gift], /HG_NOT_FOUND/);
   eq(Number((await one(`select raised_cents from horsegpt.fundraiser_progress(array[$1]::uuid[])`, [f])).raised_cents), 0, "pending doesn't count");
-  await mustFail(`select horsegpt.donation_confirm($1, 'cs_test_wrong')`, [gift], /HG_NOT_FOUND/);
+  await mustFail(`select horsegpt.donation_confirm($1, 'cs_test_abc123')`, [gift], /permission denied/);
   await as("authenticated", E.id);
-  await mustFail(`select horsegpt.donation_confirm($1, 'cs_test_abc123')`, [gift], /HG_NOT_FOUND/);
-  await as("authenticated", D.id);
-  await db.query(`select horsegpt.donation_confirm($1, 'cs_test_abc123')`, [gift]);
+  await mustFail(`select horsegpt.donation_confirm($1, 'cs_test_abc123')`, [gift], /permission denied/);
+  await as("service_role", null);
+  await mustFail(`select horsegpt.donation_confirm($1, 'cs_test_wrong')`, [gift], /HG_NOT_FOUND/);
+  await serverConfirms(D, gift, "cs_test_abc123");
   const anon = (await one(`select horsegpt.donation_start($1, 1000, false, null) id`, [f])).id;
   await db.query(`select horsegpt.donation_set_session($1, 'cs_test_anon1')`, [anon]);
-  await db.query(`select horsegpt.donation_confirm($1, 'cs_test_anon1')`, [anon]);
+  await serverConfirms(D, anon, "cs_test_anon1");
   const p = await one(`select raised_cents, donors from horsegpt.fundraiser_progress(array[$1]::uuid[])`, [f]);
   eq([Number(p.raised_cents), p.donors], [3500, 1], "progress");
   const list = await rows(`select name, amount_cents from horsegpt.fundraiser_donors($1) order by amount_cents`, [f]);
@@ -155,6 +163,7 @@ await check("donations: pending → session → confirmed counts; wrong session 
   await as("authenticated", O.id);
   eq(await cnt(`select count(*) n from horsegpt.fundraiser_donations`), 2, "page owner sees gifts");
   eq(await cnt(`select count(*) n from horsegpt.notifications where kind = 'donation'`), 2, "page owner is told about each gift");
+  eq(await cnt(`select count(*) n from horsegpt.notifications where kind = 'donation' and body like 'Someone gave%'`), 1, "only the hidden donor is called Someone");
 });
 
 await check("fundraisers: the owner closes it; then no new gifts; can't delete once money came in", async () => {
@@ -165,7 +174,7 @@ await check("fundraisers: the owner closes it; then no new gifts; can't delete o
   await as("authenticated", D.id);
   const g = (await one(`select horsegpt.donation_start($1, 1000, true, null) id`, [f])).id;
   await db.query(`select horsegpt.donation_set_session($1, 'cs_test_close1')`, [g]);
-  await db.query(`select horsegpt.donation_confirm($1, 'cs_test_close1')`, [g]);
+  await serverConfirms(D, g, "cs_test_close1");
   await as("authenticated", O.id);
   await db.query(`update horsegpt.fundraisers set status = 'closed', closed_at = now() where id = $1`, [f]);
   const del = await db.query(`delete from horsegpt.fundraisers where id = $1`, [f]);
