@@ -14,6 +14,7 @@ then:
   - select records.recount_names()
 stop_if:
   - planned fixes are more than 3 percent away from 491,793 for ebr or 13,429 for bbr
+  - new runs are more than 3 percent away from 190,696, or the waiting ones are far from 11,957
 undo: [UNDO_20261224_records_10_new_runs.sql, UNDO_20261224_records_9_pages.sql]
 undo_the_change_only: select records.undo_new_runs('ebr'), records.undo_recount(), records.undo_run_fixes('ebr'), records.undo_run_fixes('bbr')
 before:
