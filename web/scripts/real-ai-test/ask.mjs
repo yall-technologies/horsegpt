@@ -8,7 +8,7 @@ if (error) { console.log("sign-in failed:", error.message); process.exit(1); }
 const cookie = () => [...jar].map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("; ");
 for (let i = 0; i < 90; i++) { if (await fetch(`${B}/sign-in`).then((r) => r.ok).catch(() => false)) break; await new Promise((r) => setTimeout(r, 1000)); }
 const db = new pg.Client({ connectionString: process.env.TEST_DATABASE_URL }); await db.connect();
-const todo = JSON.parse(readFileSync(new URL("questions.json", import.meta.url), "utf8")).slice(0, +process.env.LIMIT), out = []; let bad = 0;
+const todo = JSON.parse(readFileSync(new URL("questions.json", import.meta.url), "utf8")).filter((q) => !process.env.IDS || process.env.IDS.split(",").includes(String(q.id))).slice(0, +process.env.LIMIT), out = []; let bad = 0;
 // The way the chat screen asks: the answer arrives in pieces. `code` is true if any piece ever showed lookup code.
 async function read(x) {
   const body = await x.text(), events = body.trim().split("\n").map((l) => { try { return JSON.parse(l); } catch { return {}; } });
