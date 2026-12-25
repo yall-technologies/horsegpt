@@ -1,4 +1,4 @@
-import { quotaBlock } from "../domain/chat-limit";
+import { quotaBlock, saveBlock } from "../domain/chat-limit";
 import { NextResponse, after } from "next/server";
 import { z } from "zod";
 import type { ModelMessage, ToolSet } from "@core/ai/sdk-types";
@@ -10,19 +10,20 @@ import { buildTools, type Action } from "./build-tools";
 import { savedResearchFor } from "./saved-research-for";
 import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
+import { citer } from "../domain/source-numbers";
 import { tidyCitations } from "../domain/citations";
 import { memberLabel } from "@core/ai/model-route";
 import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, checkQuestion, cleanAnswer, guardTools, recordSafety, SafeAnswer } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
-import { memberRecordsFor } from "@features/uploads-documents/server";
+import { aboutMember } from "./about-member";
 import { agentTools } from "./agent-tools";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 import { pageNote } from "../domain/page-helper";
 import { getLang } from "@core/i18n/server";
 import { isLang } from "@core/i18n";
 import { getSwitches } from "@core/switches/get-switches";
-import { liveNumbers } from "@core/policy/live";
+import { liveNumbers, liveText } from "@core/policy/live";
 import { runCenterRouter } from "./center-router-run";
 import { HOT_PATH_BUDGET_MS, STOP_AI_NOTE } from "../domain/lane5-limits";
 import { scopedToolNames } from "../domain/tool-scope";
@@ -92,8 +93,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const dials = await liveNumbers(["chat_question_max_chars", "chat_history_messages"] as const);
   const parsed = bodyFor(dials.chat_question_max_chars).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: `Type a question first (up to ${dials.chat_question_max_chars.toLocaleString("en-US")} characters).` }, { status: 400 });
-  const deviceLang = await getLang();
-  const check = checkQuestion(scrubPii(parsed.data.message).text, deviceLang);
+  const [deviceLang, emergencyWords] = await Promise.all([getLang(), liveText("ai_emergency_words")]);
+  const check = checkQuestion(scrubPii(parsed.data.message).text, emergencyWords, deviceLang);
   const message = check.text;
   const isBackupModel = (modelId: string | null) => Boolean(modelId && nextProvider("ollama") && BACKUP_BADGE && modelId.toLowerCase().includes("backup"));
   const choice = parsed.data.model ?? "fast";
@@ -126,7 +127,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   if (histErr || (parsed.data.conversationId && (history ?? []).length === 0))
     return NextResponse.json({ error: "Chat not found." }, { status: 404 });
   const { error: saveErr } = await rpc("chat_add_message", { p_conversation: conversationId, p_role: "user", p_content: message });
-  if (saveErr) return NextResponse.json({ error: "Could not save your message. Try again." }, { status: 500 });
+  if (saveErr) { const block = saveBlock(saveErr.message); return NextResponse.json({ error: block.error }, { status: block.status }); }
 
   after(() => recordSafety(check.events, { userId: me.userId, conversationId, startedAt: t0 }));
   if (check.reply) {
@@ -165,12 +166,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const citations: Citation[] = [];
   const actions: Action[] = [];
   const background: Promise<unknown>[] = [];
-  const cite = (label: string, href: string) => {
-    const found = citations.find((c) => c.href === href);
-    if (found) return found.id;
-    citations.push({ id: citations.length + 1, label, href });
-    return citations.length;
-  };
+  const cite = citer(citations);
   // These lookups run side by side. Language: the member's saved setting, else this device's choice.
   // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
   const about = askedAbout(message);
@@ -178,7 +174,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     apiOwner ? Promise.resolve({ data: null }) : sb.rpc("settings_get"),
     savedResearchFor(message, citations).catch(() => null),
     !apiOwner && about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
-    !apiOwner ? memberRecordsFor(sb, me.userId, cite).catch(() => null) : Promise.resolve(null),
+    !apiOwner ? aboutMember(sb, me.userId, cite).catch(() => null) : Promise.resolve(null),
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
