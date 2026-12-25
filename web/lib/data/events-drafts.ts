@@ -16,7 +16,7 @@ export async function createDraftFromFlyer(d: DraftFromFlyer, flyerPath: string 
     name: d.name.length >= 2 ? d.name : "Event from flyer", slug, kind: d.kind, starts_on: d.startsOn, ends_on: d.endsOn, venue: d.venue, city: d.city,
     state: d.state, entries_close_at: d.entriesCloseAt, payment_link: d.paymentLink, contact: d.contact, about: d.about, flyer_path: flyerPath, status: "draft",
   }).select("id,slug").single();
-  if (error || !data) return err(error, "createDraftFromFlyer", [[/HG_RATE_LIMIT/, "You've added 20 events today. Try again tomorrow."]]);
+  if (error || !data) return err(error, "createDraftFromFlyer", [[/HG_RATE_LIMIT/, "You've added all the events you can today. Try again tomorrow."]]);
   const ev = data as { id: string; slug: string };
   if (d.classes.length) {
     const { error: ce } = await sb.from("classes").insert(d.classes.map((c, n) => ({ event_id: ev.id, name: c.name, entry_fee_cents: c.feeCents, added_money_cents: c.addedCents, sort: (n + 1) * 10 })));
