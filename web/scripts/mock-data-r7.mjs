@@ -23,7 +23,7 @@ let mode = "normal";
 const R7_TABLES = ["accounts", "admins", "invite_links", "reports", "inviter_corrections", "support_tickets", "support_messages", "data_requests", "answer_test_questions",
   "answer_test_runs", "answer_test_results", "knowledge_sources", "knowledge_chunks", "support_replies", "ai_usage", "feature_switches", "blocks"];
 const KEEP_WHEN_EMPTY = new Set(["accounts", "admins", "support_replies", "answer_test_questions", "feature_switches"]);
-const R7_RPCS = new Set(["admin_find_members", "admin_set_member_status", "admin_audit_log", "admin_ai_usage", "admin_support_tickets", "admin_support_reply",
+const R7_RPCS = new Set(["admin_find_members", "admin_set_member_status", "admin_audit_log", "admin_ai_usage", "admin_1099_summary", "admin_money_records", "admin_support_tickets", "admin_support_reply",
   "admin_data_requests", "admin_data_request_set", "support_ticket_create", "support_ticket_reply", "support_ticket_close", "data_request_create",
   "admin_reports", "admin_report_log", "invite_list", "revoke_invite", "invite_chain", "admin_correct_inviter", "admin_resolve_report", "my_blocks", "blocked_by_me",
   "member_lookup", "member_card", "my_data_export"]);
@@ -190,6 +190,10 @@ function rpc(name, b) {
       return db.usage.filter((u) => u.day >= from && u.day <= to).map((u) => ({ day: u.day, job: "chat", model: u.model, calls: u.calls, input_tokens: u.tokens_in,
         output_tokens: u.tokens_out, cost_usd: Math.round(u.cost_cents) / 100, failures: 0 }));
     }
+    case "admin_1099_summary": return { people: 1, ready: 1, foreign: 0, waiting: 0, paid_cents: 210000, limit_cents: 200000 };
+    case "admin_money_records": // one page, then none
+      return b.p_after_at ? [] : [{ moved_at: ago(30), record_id: "sample-1", record: "Lesson sale", detail: "Sample lesson", member_no: 7, debit_cents: null, credit_cents: null,
+        amount_cents: 2500, currency: "usd", status: "paid", reference: "pi_sample" }];
     case "admin_support_tickets":
       return db.tickets.filter((t) => !b.p_status || t.status === b.p_status).map((t) => ({ id: t.id, ticket_no: t.ticket_no, topic: t.topic, subject: t.subject, status: t.status, via: "web",
         member_name: nameOf(t.account_id), member_email: db.emails[t.account_id] ?? null, error_id: null, page_url: t.page, about_child: false, due_at: t.due_at,
