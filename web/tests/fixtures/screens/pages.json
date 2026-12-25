@@ -1,0 +1,58 @@
+{
+  "/horse/[slug]": {"address": "select '/horse/c0ffee000001'"},
+  "/person/[slug]": {"address": "select '/person/c0ffee000010'"},
+  "/h/[slug]": {
+    "make": [
+      "with me as materialized (select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, true) as who) select horsegpt.horsepages_publish('Sample Listed Mare', 'horse', 'Stephenville') from me where me.who is not null and not exists (select 1 from core.slug_history where namespace = 'horse' and slug = 'sample-listed-mare')"
+    ],
+    "address": "select '/h/' || slug from core.slug_history where namespace = 'horse' and slug = 'sample-listed-mare'"
+  },
+  "/p/[slug]": {
+    "make": [
+      "with me as materialized (select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, true) as who) select horsegpt.horsepages_publish('Sample Feed Store', 'business', 'Stephenville') from me where me.who is not null and not exists (select 1 from core.slug_history where namespace = 'page' and slug = 'sample-feed-store')"
+    ],
+    "address": "select '/p/' || slug from core.slug_history where namespace = 'page' and slug = 'sample-feed-store'"
+  },
+  "/u/[handle]": {
+    "make": [
+      "with me as materialized (select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, true) as who) select horsegpt.horsepages_publish('Sample Listed Rider', 'person', 'Stephenville') from me where me.who is not null and not exists (select 1 from core.slug_history where namespace = 'person' and slug = 'sample-listed-rider')"
+    ],
+    "address": "select '/u/' || slug from core.slug_history where namespace = 'person' and slug = 'sample-listed-rider'"
+  },
+  "/feed/[id]": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience) select :member, 'First ride on the sample horse today.', 'everyone' where not exists (select 1 from horsegpt.posts where author = :member)"
+    ],
+    "address": "select '/feed/' || id from horsegpt.posts where author = :member order by created_at limit 1"
+  },
+  "/members/[handle]": {
+    "address": "select '/members/' || public_handle from horsegpt.accounts where user_id = :member"
+  },
+  "/market/sellers/[id]": {
+    "make": [
+      "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode) select :member, 'tack', 'active', 'Sample barrel saddle', 'Used one season.', 90000, 'fixed' where not exists (select 1 from horsegpt.listings where seller_id = :member)"
+    ],
+    "address": "select '/market/sellers/' || (:member)::text"
+  },
+  "/profiles/[slug]/people/[line]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('organization', 'sample-rescue', 'Sample Rescue', :member) on conflict do nothing"
+    ],
+    "address": "select '/profiles/' || slug || '/people/t:' || id || ':' || owner_id from horsegpt.profiles where slug = 'sample-rescue'"
+  },
+  "/horses/[id]/people/[line]": {
+    "address": "select '/horses/a-' || t.animal_id || '/people/' || t.id from horsegpt.animal_ties t join horsegpt.animals a on a.id = t.animal_id where a.owner_id = :member and t.status = 'active' order by t.created_at limit 1"
+  },
+  "/e/[slug]": {
+    "make": [
+      "insert into horsegpt.events (owner_id, name, slug, starts_on, city, state, status, show_public) values (:member, 'Sample Barrel Race', 'sample-barrel-race', current_date + 30, 'Stephenville', 'TX', 'draft', true) on conflict do nothing"
+    ],
+    "address": "select '/e/' || slug from horsegpt.events where slug = 'sample-barrel-race'"
+  },
+  "/claim/[token]": {
+    "make": [
+      "with page as (insert into ident.things (thing_uuid, entity_type, home_table, home_key, claim_status, visibility, label) select id, 'organization', 'ident.things', id::text, 'unclaimed', 'public', 'Sample Tack Shop' from (select gen_random_uuid() as id) n where not exists (select 1 from horsegpt.smart_links where token_hash = encode(sha256('sample-claim-link'::bytea), 'hex')) returning thing_uuid) insert into horsegpt.smart_links (token_hash, target_entity_uuid, intent, expires_at) select encode(sha256('sample-claim-link'::bytea), 'hex'), thing_uuid, 'friend_invite', now() + interval '1 day' from page"
+    ],
+    "address": "select '/claim/sample-claim-link'"
+  }
+}
