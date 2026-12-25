@@ -3,6 +3,7 @@ import { zonedToUtc } from "@/lib/care-dates";
 import { type StopType } from "@/lib/travel/stop-types";
 import { readChecklist, type CheckItem } from "@/lib/travel/trip";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
+import { limitIn } from "@core/policy";
 import { YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { isId } from "./travel-shared";
 
@@ -213,7 +214,7 @@ export async function createHaulPost(p: Pick<HaulPost, "kind" | "fromCity" | "fr
     leave_on: p.leaveOn, spaces: p.spaces, notes: p.notes,
   }).select("id").single();
   if (error && /HG_RATE_LIMIT/.test(error.message ?? "")) {
-    return { ok: false, error: "You've posted 20 times today, the daily limit. You can post again tomorrow, or close an old post and edit your notes there." };
+    return { ok: false, error: `You've posted ${limitIn(error.message) ?? "many"} times today, the daily limit. You can post again tomorrow, or close an old post and edit your notes there.` };
   }
   if (error || !data) return savedError(error, "createHaulPost");
   return { ok: true, id: (data as { id: string }).id };
@@ -238,7 +239,7 @@ export async function messageMember(to: string, body: string): Promise<Saved> {
     const m = e?.message ?? "";
     if (/youth_rule/.test(m)) return YOUTH_RULE_TEXT;
     if (/unavailable|HG_DM_NOT_ALLOWED/.test(m)) return "You can't message this member.";
-    if (/HG_RATE_LIMIT/.test(m)) return "You've sent 100 messages today, the daily limit. You can send more tomorrow.";
+    if (/HG_RATE_LIMIT/.test(m)) return "You've sent a lot of messages today. You can send more tomorrow.";
     return "Not sent. Check your signal and try again.";
   };
   if (open.error || !open.data) { console.error("[travel] dm_open:", open.error?.message); return { ok: false, error: why(open.error) }; }
