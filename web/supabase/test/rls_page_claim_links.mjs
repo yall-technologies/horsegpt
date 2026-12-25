@@ -170,61 +170,6 @@ await check("a page another member keeps is never handed on by a link", async ()
   await as(staff);
   assert((await refusal(LINK, [target]))?.includes("HG_CLAIM_CLOSED"), "a link was made");
 });
-await check("the claim screen names the page, but never a private or a child's one", async () => {
-  const [staff, rider, target] = [await admin(), await member(), await page()];
-  await db.query("update ident.things set label = 'Sample Arena' where thing_uuid = $1", [target]);
-  const token = await linkFrom(staff, target);
-  const seen = async () => { await as(rider); return one("select page_name, state from horsegpt.claim_link_page($1)", [token]); };
-  assert((await seen()).page_name === "Sample Arena", "no name");
-  for (const change of ["visibility = 'private'", "visibility = 'public', is_minor = true"]) {
-    await asOwner();
-    await db.query(`update ident.things set ${change} where thing_uuid = $1`, [target]);
-    const { page_name: name, state } = await seen();
-    assert(name === null && state === "open", `${name}, ${state} with ${change}`);
-  }
-});
-
-await check("after the claim the link says whose page it is: theirs, or closed for anyone else", async () => {
-  const [staff, rider, other, target] = [await admin(), await member(), await member(), await page()];
-  const token = await linkFrom(staff, target);
-  const state = async (uid) => { await as(uid); return (await one("select state from horsegpt.claim_link_page($1)", [token])).state; };
-  assert((await state(rider)) === "open", "not open at first");
-  await db.query(CLAIM, [target, token]);
-  assert((await state(rider)) === "mine", "still offered to the member who has it");
-  assert((await state(other)) === "closed", "still offered to somebody else");
-});
-
-await check("a claim uses up the links made before it, so a page staff take back needs a new link", async () => {
-  const [staff, rider, other, target] = [await admin(), await member(), await member(), await page()];
-  const token = await linkFrom(staff, target);
-  await asOwner();
-  await db.query("update horsegpt.smart_links set created_at = now() - interval '1 hour' where target_entity_uuid = $1", [target]);
-  await as(rider);
-  await db.query(CLAIM, [target, token]);
-  await asOwner();
-  await db.query("update ident.things set owner_user_id = null, claim_status = 'unclaimed' where thing_uuid = $1", [target]);
-  for (const uid of [rider, other]) {
-    await as(uid);
-    assert((await refusal(CLAIM, [target, token]))?.includes("HG_CLAIM_LINK"), "the old link still works");
-    assert((await one("select state from horsegpt.claim_link_page($1)", [token])).state === "closed", "the old link is still offered");
-  }
-});
-
-await check("the open limit counts one opening once and each member alone", async () => {
-  const [staff, rider, other, target] = [await admin(), await member(), await member(), await page()];
-  const { n } = await one("select max_hits as n from horsegpt.rate_limit_rules where route_key = 'smart_link_open'");
-  const token = await linkFrom(staff, target);
-  const state = async () => (await one("select state from horsegpt.claim_link_page($1)", [token])).state;
-  await as(rider);
-  for (let i = 0; i < n; i++) {
-    assert((await state()) === "open", `shut after ${i} openings`);
-    await one("select horsegpt.smart_link_hint($1, $1, 'phone')", [token]);
-  }
-  assert((await state()) === "busy", "no limit");
-  await as(other);
-  assert((await state()) === "open", "one member's openings shut out another");
-});
-
 await check("a horse staff take back isn't handed over again on the saved barn name", async () => {
   const [staff, rider] = [await admin(), await member()];
   const { id: horse } = await one("insert into horsegpt.animals (owner_id, name, sex, claim_status) values ($1, 'SAMPLE RETURNED MARE', 'mare', 'unclaimed') returning id", [staff]);

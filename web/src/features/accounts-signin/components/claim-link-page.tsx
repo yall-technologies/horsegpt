@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Button } from "@core/ui";
 import { getMe } from "@core/supabase/server";
 import { claimLinkPageState } from "../services/claim-link-page-state";
+import { resolveSmartLink } from "../services/resolve-smart-link";
 import { smartLinkHint } from "../services/smart-link-hint";
 import { claimByToken } from "../actions/claim-by-token";
 import { SetupFrame } from "./setup-frame";
@@ -43,8 +44,8 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
       </SetupFrame>
     );
   }
-  const page = await claimLinkPageState(token);
-  if (page.state === "busy") {
+  const link = await resolveSmartLink(token);
+  if (link.status === "rate_limited") {
     return (
       <SetupFrame step={1}>
         <div className="grid gap-4">
@@ -54,6 +55,7 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
       </SetupFrame>
     );
   }
+  const page = await claimLinkPageState(token);
   if (page.state === "mine") {
     return (
       <SetupFrame step={1}>
@@ -80,7 +82,7 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
               {phoneHint ? ` Phone ends in ${phoneHint}.` : ""}
             </p>
             <input type="hidden" name="token" value={token} />
-            <input type="hidden" name="entity" value={page.pageId ?? ""} />
+            <input type="hidden" name="entity" value={link.targetEntityUuid ?? ""} />
             <Button type="submit" variant="primary">Claim this profile</Button>
           </form>
         ) : (
