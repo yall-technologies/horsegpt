@@ -3,7 +3,7 @@
 # (scripts/mac_ai), against a throwaway database in its own container. Nothing here has an address or key of the live
 # app. Usage: [IDS=1,2,3] [LIMIT=100] bash scripts/real-ai-test/mac.sh <folder for the answers>
 set -u; cd "$(dirname "$0")/../.."; OUT=${1:?folder for the answers}; mkdir -p "$OUT"
-P=55433; BOX=horsegpt-ai-test-pg; DB=postgresql://postgres@127.0.0.1:$P/horsegpt_test; DOOR=http://127.0.0.1:8020/v1
+P=${TEST_PG_PORT:-55434}; BOX=horsegpt-ai-test-pg; DB=postgresql://postgres@127.0.0.1:$P/horsegpt_test; DOOR=http://127.0.0.1:8020/v1
 export NEXT_TELEMETRY_DISABLED=1 LOCAL_DB_URL=$DB TEST_DATABASE_URL=$DB LOCAL_STACK_PORT=54391 LOCAL_STORAGE_DIR=$OUT/storage \
   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54391 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local-anon-key SUPABASE_SECRET_KEY=local-service-key
 S=; A=
