@@ -140,7 +140,6 @@ begin
 end $function$;
 
 -- checked at the end of each statement, so a new draw can move everyone at once
-alter table horsegpt.entries drop constraint if exists entries_one_spot;
 alter table horsegpt.entries add constraint entries_one_spot
   exclude using btree (class_id with =, draw_position with =)
   where (draw_position is not null and status not in ('scratched', 'cancelled')) deferrable initially immediate;
