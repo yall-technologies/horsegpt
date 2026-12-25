@@ -1,0 +1,10 @@
+# The site checks its AI accounts on a timer and tells the admins when one stops or works again.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261224_ai_account_checks
+branch: claude/fix-ai-health
+after_live_entry: "20261223088100"
+apply_in_order:
+  - file: migrations/20261224219300_horsegpt_ai_account_checks.sql
+    does: Adds one table, two functions, two Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261224219300_horsegpt_ai_account_checks.sql
+undo_in_order: [20261224219300]

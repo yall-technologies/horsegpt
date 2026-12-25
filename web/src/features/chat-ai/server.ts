@@ -13,3 +13,4 @@ export { AgentActionPage, aiDoMetadata } from "./components/ai-do-page";
 export { SearchPage, searchMetadata } from "./components/search-page";
 export { WikiPage, wikiMetadata } from "./components/wiki-page";
 export { WikiSubjectPage, wikiSubjectMetadata } from "./components/wiki-subject-page";
+export { checkAiAccountsGet } from "./services/check-ai-accounts-cron";

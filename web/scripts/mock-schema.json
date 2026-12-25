@@ -155,6 +155,17 @@
    "decided_at",
    "undone_at"
   ],
+  "ai_account_checks": [
+   "id",
+   "ref",
+   "label",
+   "result",
+   "why",
+   "fails",
+   "told",
+   "down_since",
+   "checked_at"
+  ],
   "ai_accounts": [
    "id",
    "label",
@@ -21633,6 +21644,26 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "svc_ai_accounts_checked": [
+   {
+    "args": [
+     "p_seen"
+    ],
+    "required": [
+     "p_seen"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "svc_ai_accounts_due": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "svc_ai_month_cost": [

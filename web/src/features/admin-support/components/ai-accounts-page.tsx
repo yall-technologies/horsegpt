@@ -3,6 +3,7 @@ import { PageHeader } from "@core/ui";
 import { Section } from "./bits";
 import { listAiPool } from "../services/list-ai-pool";
 import { AiAccountForm } from "./ai-account-form";
+import { AiChecks } from "./ai-checks";
 import { AiModelAdder } from "./ai-model-adder";
 import { AiPresetForm } from "./ai-preset-form";
 
@@ -20,6 +21,7 @@ export async function AiAccountsPage() {
     <>
       <PageHeader title="AI accounts" sub="Members only ever see the preset names. Each answer tries the lowest priority number first; accounts at the same number split requests by share of traffic. An account that fails cools down for the time set on Settings, then gets traffic again." />
       {error && <p role="alert" className="error-box">{error}</p>}
+      <AiChecks />
       {!error && <>
         {pool.presets.map((p) => (
           <Section key={p.slug} id={`preset-${p.slug}`} title={`${p.member_label}${p.enabled ? "" : " (off)"}`}>
