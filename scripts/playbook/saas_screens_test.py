@@ -18,12 +18,13 @@ import changed_screens as cs
 import files
 import saas_screens as ss
 from saas_proof import commit_problem
-from saas_test_base import OTHER, SITE, Harness
+from saas_test_base import MSG, OTHER, SITE, Harness
 
 RUN = "7"
 IDS = {"phone": "71", "laptop": "72"}
 PIXELS = {"phone": 412, "laptop": 1366}
 LINK = {size: f"{SITE}/actions/runs/{RUN}/job/{i}" for size, i in IDS.items()}
+REAL = files.ROOT
 SHA = {"phone": "a" * 64, "laptop": "b" * 64}
 WALLET = "web/app/(app)/wallet/page.tsx"
 
@@ -146,11 +147,38 @@ class Screens(Harness):
 
     # which screens a change touches
     def test_a_part_drawn_on_a_screen_changes_that_screen(self) -> None:
-        self.assertEqual(list(cs.screens({"web/src/card.tsx"})), ["/horses/[id]"])
+        self.assertEqual(list(cs.screens({"web/src/card.tsx"}, "main")), ["/horses/[id]"])
+
+    def test_words_in_plain_code_change_the_screen(self) -> None:
+        self.commit("web/src/sums.ts", "export const n = 2; // now with more words in it")
+        self.assertEqual(cs.screens({"web/src/sums.ts"}, "main"), {})
+        self.commit(WALLET, 'import { sum } from "../../../src/sums";')
+        self.commit("web/src/sums.ts", 'export const note = "Nothing to pay today";')
+        cs.uses.cache_clear()
+        self.assertEqual(list(cs.screens({"web/src/sums.ts"}, "main")), ["/wallet"])
+
+    def test_a_picture_file_the_front_door_and_a_moved_screen(self) -> None:
+        self.commit("web/src/card.tsx", '<img src="/barn.png" />')
+        self.assertEqual(list(cs.screens({"web/public/barn.png"}, "main")), ["/horses/[id]"])
+        self.assertEqual(list(cs.screens({cs.FRONT_DOOR}, "main")), ["/wallet"])
+        self.commit(cs.MOVED, 'export const MOVED_SCREENS = { "/purse": "/wallet" };')
+        self.assertEqual(cs.screens({cs.MOVED}, "main"), {"/wallet": [cs.MOVED]})
+
+    def test_a_frame_taken_away_and_the_not_found_screen(self) -> None:
+        self.assertEqual(list(cs.screens({"web/app/(app)/layout.tsx"}, "main")), ["/wallet"])
+        self.commit("web/app/not-found.tsx", "1")
+        self.assertEqual(list(cs.screens({"web/app/not-found.tsx"}, "main")), [cs.NOT_FOUND])
+
+    def test_the_apps_empty_boxes_still_look_the_way_the_pictures_find_them(self) -> None:
+        ui = REAL / "web/src/core/ui"
+        self.assertIn("grid justify-items-center gap-3", (ui / "empty-state.tsx").read_text())
+        self.assertIn("text-center", (ui / "empty-state.tsx").read_text())
+        self.assertIn('<h2 className="text-[19px]">{title}</h2>', (ui / "empty-state.tsx").read_text())
+        self.assertIn('role="alert"', (ui / "error-state.tsx").read_text())
 
     def test_a_shared_frame_or_style_needs_one_picture(self) -> None:
         for changed in ("web/app/layout.tsx", "web/app/all.css"):
-            self.assertEqual(list(cs.screens({changed})), ["/wallet"])
+            self.assertEqual(list(cs.screens({changed}, "main")), ["/wallet"])
 
     def test_a_change_to_the_picture_taking_tries_every_sample(self) -> None:
         self.commit("web/tests/fixtures/screens/a.json", '{"/horses/[id]": {}}')
@@ -162,13 +190,23 @@ class Screens(Harness):
         self.commit("web/src/other.tsx", "1")
         self.commit(WALLET, 'import { Other } from "../../../src";')
         cs.uses.cache_clear()
-        self.assertEqual(list(cs.screens({"web/src/other.tsx"})), ["/wallet"])
+        self.assertEqual(list(cs.screens({"web/src/other.tsx"}, "main")), ["/wallet"])
+
+    def test_through_a_door_in_a_form_that_names_nothing(self) -> None:
+        self.commit("web/src/index.ts", 'export { Other } from "./other";')
+        self.commit("web/src/other.tsx", "1")
+        for form in ('import * as App from "../../../src";',
+                     'dynamic(() => import("../../../src").then((m) => m.Other))'):
+            self.commit(WALLET, form)
+            cs.uses.cache_clear()
+            cs.door_names.cache_clear()
+            self.assertEqual(list(cs.screens({"web/src/other.tsx"}, "main")), ["/wallet"])
 
     # after the merge: the item stays open until the live site has been looked at
-    def merged(self) -> None:
-        self.commit(".blueprint/proof/mini-app/work.yaml", yaml.safe_dump(self.said()))
+    def merged(self, text: str = "") -> None:
+        self.commit(".blueprint/proof/mini-app/work.yaml", text or yaml.safe_dump(self.said()))
         self.git("checkout", "-q", "main")
-        self.git("merge", "-q", "work")
+        self.git("merge", "-q", "--no-ff", "-m", "x", "work")
         self.git("checkout", "-qB", "next")
         self.commit("a.txt", "next")
 
@@ -181,6 +219,49 @@ class Screens(Harness):
         self.merged()
         self.assertIn("work is merged, and on the live site /wallet nobody has looked", self.told({})[0])
         self.looked()
+        self.assertEqual(self.told({}), [])
+
+    def test_an_urgent_fix_goes_ahead_and_the_look_stays_owed(self) -> None:
+        self.merged()
+        steps = {"NP-5": {"status": "done", "evidence": [{"kind": "approval", "ref": MSG}]}}
+        good = {"kind": "security", "approval": MSG, "why": "closes a gap that can't wait for a look"}
+        self.assertEqual(self.told({"urgent": good, "steps": steps}), [])
+        self.assertIn("unfinished: work", self.told({})[0])
+        for bad in ("yes", {**good, "kind": "hurry"}, {**good, "why": "fast"}, {**good, "approval": "kinnon said so"}):
+            self.assertIn("urgent needs kind", self.told({"urgent": bad, "steps": steps})[0])
+        self.assertIn("urgent needs kind", self.told({"urgent": good})[0])
+
+    def test_urgent_does_not_skip_its_own_pictures(self) -> None:
+        steps = {"NP-5": {"status": "done", "evidence": [{"kind": "approval", "ref": MSG}]}}
+        urgent = {"kind": "security", "approval": MSG, "why": "closes a gap that can't wait for a look"}
+        self.assertIn("no pictures of them", self.told({"urgent": urgent, "steps": steps})[0])
+
+    def test_words_that_many_screens_share_need_one_picture(self) -> None:
+        for i in range(cs.SHARED + 1):
+            self.commit(f"web/app/s{i:02}/page.tsx", 'import { note } from "../../src/sums";')
+        self.commit("web/src/sums.ts", 'export const note = "Nothing to pay today";')
+        cs.uses.cache_clear()
+        self.assertEqual(list(cs.screens({"web/src/sums.ts"}, "main")), ["/s00"])
+
+    def test_a_live_record_written_in_another_way_is_still_owed(self) -> None:
+        for text in (json.dumps(self.said()), yaml.safe_dump(self.said()).replace("screens:", '"screens":', 1),
+                     yaml.safe_dump(self.said()).replace("screens:", '"\\x73creens":', 1)):
+            with self.subTest(text[:12]):
+                self.git("checkout", "-qB", "work", self.sha)
+                self.git("branch", "-f", "main", f"{self.sha}~1")
+                self.merged(text)
+                self.assertIn("unfinished: work", self.told({})[0])
+
+    def test_a_live_look_written_before_the_merge(self) -> None:
+        self.looked()
+        self.merged()
+        self.assertIn("unfinished: work", self.told({})[0])
+
+    def test_a_live_look_from_an_earlier_pull_request_counts(self) -> None:
+        self.merged()
+        self.looked()
+        self.git("branch", "-f", "main", "next")
+        self.git("checkout", "-qB", "later")
         self.assertEqual(self.told({}), [])
 
     def test_live_pictures_that_do_not_count(self) -> None:

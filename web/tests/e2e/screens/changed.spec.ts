@@ -15,6 +15,7 @@ const OUT = process.env.SCREENS_DIR ?? "/tmp/changed-screens";
 const STAFF = { ...SEED_MEMBER, email: "screens.staff@example.test", first: "Morgan", last: "Sample" };
 const SETTLE_MS = 8000;
 const FIRST_ERROR = 400;
+const LOST = "/not-found";
 const NOT_THERE = /^(Page not found|This page didn.t load)/;
 const samples = loadSamples();
 const signedIn: Partial<Record<Who, Awaited<ReturnType<BrowserContext["storageState"]>>>> = {};
@@ -37,6 +38,7 @@ async function signIn(page: Page, who: Who) {
 }
 
 async function addressOf(screen: string): Promise<string> {
+  if (screen === LOST) return "/no-such-screen";
   const sample = samples[screen];
   if (sample?.under) return `${await addressOf(sample.under)}${screen.slice(sample.under.length)}`;
   if (!sample?.address) {
@@ -63,13 +65,13 @@ for (const screen of SCREENS) {
     page.on("pageerror", (e) => failed.add(`error on the page: ${e.message.slice(0, 120)}`));
     const answer = await page.goto(address);
     await page.waitForLoadState("networkidle", { timeout: SETTLE_MS }).catch(() => undefined);
-    expect(answer?.status(), `${address} opens`).toBeLessThan(FIRST_ERROR);
+    if (screen !== LOST) expect(answer?.status(), `${address} opens`).toBeLessThan(FIRST_ERROR);
     const landed = new URL(page.url()).pathname;
     if (!screen.startsWith("/sign-in")) expect(landed, `${screen} asks for a sign-in`).not.toMatch(/^\/sign-in/);
-    await expect(page.getByRole("heading", { name: NOT_THERE }), `${address} shows the screen itself`).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: NOT_THERE }), `${address} shows the screen itself`).toHaveCount(screen === LOST ? 1 : 0);
 
     const found = [...await blankParts(page), ...failed];
-    if (!belongs(screen, landed)) found.push(`opens another screen: ${landed}`);
+    if (screen !== LOST && !belongs(screen, landed)) found.push(`opens another screen: ${landed}`);
     const name = `${SCREENS.indexOf(screen)}`;
     mkdirSync(OUT, { recursive: true });
     await page.screenshot({ path: join(OUT, `${name}.png`), fullPage: true });

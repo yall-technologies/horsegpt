@@ -15,6 +15,9 @@ until a record .blueprint/proof/<playbook>/backfill-<name>.yaml says, for every 
     looked_by: session_...
     seen:
       /wallet: { phone: <sha256 of the picture>, laptop: <sha256>, kept: <where the pictures are>, missing: [] }
+A look counts only when it was written after that merge. A security fix or a database run that Kinnon said yes to by
+name can't always wait for it. Its own record then says so, the gate prints it, and the look stays owed by the next one:
+  urgent: { kind: security, approval: cmsg_..., why: "what can't wait, in words that give nothing away" }
 Live pictures can hold members' details, so they stay out of this public repository. The words are typed by whoever
 looked: this can tell that they are there, not that they are true."""
 
@@ -31,7 +34,8 @@ from pathlib import Path
 
 import yaml
 
-from changed_screens import all_screens, screens
+from changed_screens import NOT_FOUND, all_screens, screens
+from common import APPROVAL_ID
 from proof_check import git
 from saas_proof import API, SESSION, TIMEOUT_SEC, job_facts
 
@@ -45,6 +49,8 @@ BIGGEST = 60_000_000
 SHA = re.compile(r"[0-9a-f]{64}")
 CHANGES = re.compile(r"[0-9a-f]{8}-[0-9a-f-]{27}|\d+")  # ids, counts and times differ between two runs
 MIN_KEPT = 8
+MIN_WHY = 20
+URGENT = ("security", "database")
 
 
 class _NoFollow(urllib.request.HTTPRedirectHandler):
@@ -157,11 +163,19 @@ def test_copy_problems(wanted: dict[str, list[str]], record: dict, on_branch, ge
 
 
 def _records(ref: str, key: str) -> dict[str, dict]:
-    """Every proof record at a commit that has this key, by file."""
-    hits = git("grep", "-lE", f"^{key}:", ref, "--", RECORDS).stdout.split("\n")
-    files = [h.split(":", 1)[1] for h in hits if ":" in h]
+    """Every proof record at a commit that has this key, by file. However the key is written: the yaml is read."""
+    hits = git("grep", "-lE", key + r"|\\", ref, "--", RECORDS).stdout.split("\n")
+    files = [h.split(":", 1)[1] for h in hits if h.endswith((".yaml", ".yml"))]
     read = {f: yaml.safe_load(git("show", f"{ref}:{f}").stdout) for f in files}
     return {f: r for f, r in read.items() if isinstance(r, dict) and isinstance(r.get(key), dict)}
+
+
+def looked_after(look: str, record: str, base: str) -> bool:
+    """Was this look written after the change was merged? One that came with the change, or before it, saw nothing."""
+    if git("cat-file", "-e", f"{base}:{look}").returncode:
+        return True  # this pull request brings it, and the record is on main already
+    added = git("log", "--first-parent", "-m", "--diff-filter=A", "--format=%H", base, "--", look).stdout.split()
+    return bool(added) and git("cat-file", "-e", f"{added[-1]}^1:{record}").returncode == 0
 
 
 def live_line_problem(line) -> str | None:
@@ -177,23 +191,42 @@ def live_line_problem(line) -> str | None:
 
 def live_problems(base: str) -> list[str]:
     """Screens already merged that nobody has looked at on the live site yet: that work isn't finished."""
-    looks: dict[str, dict] = {}
-    for file, record in _records("HEAD", "live_screens").items():
-        look = record["live_screens"]
-        if Path(file).name.startswith("backfill-") and SESSION.fullmatch(str(look.get("looked_by") or "")):
-            looks.setdefault(str(look.get("of")), {}).update(look.get("seen") or {})
-    out, owed = [], _records(base, "screens")
-    still = all_screens() if owed else set()
+    owed = _records(base, "screens")
+    looks = _records("HEAD", "live_screens") if owed else {}
+    out, still = [], all_screens() | {NOT_FOUND} if owed else set()
     for file, record in owed.items():
-        name = Path(file).stem
-        for address in record["screens"].get("missing") or {}:
-            why = live_line_problem(looks.get(name, {}).get(address)) if address in still else None
-            if why:
+        name, seen = Path(file).stem, {}
+        for look, said in ((f, r["live_screens"]) for f, r in looks.items()):
+            real = Path(look).name.startswith("backfill-") and SESSION.fullmatch(str(said.get("looked_by") or ""))
+            if real and said.get("of") == name and looked_after(look, file, base):
+                seen |= said.get("seen") or {}
+        for address in set(record["screens"].get("missing") or {}) & still:
+            if why := live_line_problem(seen.get(address)):
                 out.append(f"unfinished: {name} is merged, and on the live site {address} {why}")
     return sorted(set(out))
 
 
+def urgent(record: dict) -> tuple[bool, str | None]:
+    """Did Kinnon let this one go ahead of the live look? Asked for by name, with their message's id."""
+    asked = record.get("urgent")
+    if asked is None:
+        return False, None
+    said = asked if isinstance(asked, dict) else {}
+    why, yes = str(said.get("why") or "").strip(), str(said.get("approval") or "")
+    refs = {e.get("ref") for step in (record.get("steps") or {}).values() if isinstance(step, dict)
+            for e in step.get("evidence") or [] if isinstance(e, dict) and e.get("kind") == "approval"}
+    if said.get("kind") not in URGENT or len(why) < MIN_WHY or not APPROVAL_ID.fullmatch(yes) or yes not in refs:
+        return False, f"urgent needs kind ({' or '.join(URGENT)}), why, and Kinnon's yes, the same id as in the approval step"
+    return True, None
+
+
 def screen_problems(record: dict, changed: set[str], base: str, on_branch, get, grab=download) -> list[str]:
-    wanted = screens(changed)
+    wanted = screens(changed, base)
     here = test_copy_problems(wanted, record, on_branch, get, grab) if wanted else []
-    return here + live_problems(base)
+    owed, (ahead, why) = live_problems(base), urgent(record)
+    if owed and ahead:
+        asked = record["urgent"]
+        print(f"URGENT ({asked['kind']}, {asked['approval']}): {asked['why']}. STILL OWED BY THE NEXT CHANGE:")
+        print("\n".join(owed))
+        owed = []
+    return here + ([why] if why else []) + owed
