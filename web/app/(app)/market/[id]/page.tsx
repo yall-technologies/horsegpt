@@ -5,6 +5,8 @@ import {
   ageLabel, detailPairs, draftInquiry, isFeatured, isHorseKind, isUuid, KIND_LABEL, nextStatuses, NO_PAYMENT_NOTE, placeLine, priceLabel, ratingLabel, sinceWords, STATUS_LABEL, titleWord, usd,
 } from "@/lib/market/core";
 import { researchPrompt } from "@/lib/market/intent";
+import { ChipMatch } from "@features/marketplace/server";
+import { OwnerProof } from "@features/marketplace/server";
 import { Badge, ButtonLink, EmptyState, Icon, buttonClass, cx } from "@core/ui";
 import { Failed, Notice, PhotoBox, Stars } from "@/components/market/bits";
 import { ContactPanel } from "@/components/market/contact-panel";
@@ -78,6 +80,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
             </section>
           )}
 
+          {horse && <OwnerProof listingId={l.id} mine={Boolean(l.is_mine)} />}
+
           {horse && (l.sire || l.dam) && (
             <section aria-labelledby="ped-h" className="grid gap-1">
               <h2 id="ped-h" className="text-[19px]">Pedigree</h2>
@@ -104,6 +108,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
           {l.video_url && /^https:\/\//.test(l.video_url) && (
             <p><a href={l.video_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-12 items-center gap-2 font-semibold"><Icon name="video" />Watch the video (opens the seller&rsquo;s link)</a></p>
           )}
+
+          {horse && <ChipMatch listingId={l.id} animalId={l.animal_id} mine={Boolean(l.is_mine)} />}
 
           {horse && (
             <section aria-labelledby="rec-h" className="grid gap-2 rounded-[16px] border border-line bg-side p-4">

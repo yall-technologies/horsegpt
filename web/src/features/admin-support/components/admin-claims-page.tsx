@@ -7,6 +7,7 @@ import { CLAIM_MESSAGES, roleWord } from "@/lib/registry-claims-core";
 import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { Button } from "@core/ui/button";
 import { LinkClaims } from "./link-claims";
+import { OpenDisputes } from "./open-disputes";
 
 export const metadata: Metadata = { title: "Page claims (admin)" };
 
@@ -29,6 +30,8 @@ export async function AdminClaims({ searchParams }: { searchParams: Promise<{ st
     <>
       <PageHeader title="Page claims" sub="Members claiming a horse or person page from the records. Phone, email or records matches are approved by themselves; these are the rest." />
       {m && <p role={m.tone === "ok" ? "status" : "alert"} className={`mb-4 ${MESSAGE_BOX[m.tone]}`}>{m.text}</p>}
+      <OpenDisputes />
+      <h2 className="mb-3">Claims</h2>
       <nav aria-label="Filter" className="mb-4 flex flex-wrap gap-2">
         {TABS.map(([k, l]) => (
           <Link key={k} href={`/admin/claims?status=${k}`} aria-current={status === k ? "page" : undefined}

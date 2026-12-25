@@ -1,0 +1,42 @@
+{
+  "/messages/[id]": {
+    "make": [
+      "with t as (insert into horsegpt_lockbox.dm_threads default values returning id), m as (insert into horsegpt_lockbox.dm_members (thread_id, link_id) select t.id, l.link_id from t, horsegpt_lockbox.links l join auth.users u on u.id = l.user_id where u.id = :member or u.email = 'e2e.parent@example.test' returning thread_id) insert into horsegpt_lockbox.dm_messages (thread_id, sender_link, body) select t.id, l.link_id, 'Are you hauling to the sample show on Friday?' from t, horsegpt_lockbox.links l join auth.users u on u.id = l.user_id where u.email = 'e2e.parent@example.test'"
+    ],
+    "address": "select '/messages/' || m.thread_id from horsegpt_lockbox.dm_members m join horsegpt_lockbox.links l on l.link_id = m.link_id join horsegpt_lockbox.dm_threads t on t.id = m.thread_id where l.user_id = :member order by t.created_at desc limit 1"
+  },
+  "/chat/[id]": {
+    "make": [
+      "with c as (insert into horsegpt_lockbox.conversations (link_id, title) select link_id, 'Sample chat' from horsegpt_lockbox.links where user_id = :member returning id, link_id) insert into horsegpt_lockbox.messages (conversation_id, link_id, role, content) select c.id, c.link_id, r.role, r.said from c, (values ('user', 'When is my sample horse due for shots?'), ('assistant', 'Spring shots are saved on the sample horse.')) as r(role, said)"
+    ],
+    "address": "select '/chat/' || c.id from horsegpt_lockbox.conversations c join horsegpt_lockbox.links l on l.link_id = c.link_id where l.user_id = :member and c.title = 'Sample chat' order by c.created_at desc limit 1"
+  },
+  "/parent/[teen]": {
+    "as": "parent",
+    "address": "select '/parent/' || id from auth.users where email = 'e2e.teen@example.test'"
+  },
+  "/horses/[id]/people/new": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/people/sell": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/people/shares": {
+    "under": "/horses/[id]"
+  },
+  "/profiles/[slug]/people/new": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('organization', 'sample-rescue', 'Sample Rescue', :member) on conflict do nothing"
+    ],
+    "address": "select '/profiles/' || slug || '/people/new' from horsegpt.profiles where slug = 'sample-rescue'"
+  },
+  "/profiles/[slug]/claim": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) select 'organization', 'sample-riding-club', 'Sample Riding Club', id from auth.users where email = 'e2e.parent@example.test' on conflict do nothing"
+    ],
+    "address": "select '/profiles/' || slug || '/claim' from horsegpt.profiles where slug = 'sample-riding-club'"
+  },
+  "/admin/members/[no]": {
+    "address": "select '/admin/members/' || a.member_no from horsegpt.accounts a join auth.users u on u.id = a.user_id where u.email = 'e2e.parent@example.test'"
+  }
+}

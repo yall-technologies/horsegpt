@@ -7,13 +7,17 @@ import { longDate, todayIn } from "@/lib/care-dates";
 import { listHaulPosts, type HaulPost } from "@/lib/data/travel";
 import { US_STATES, isState, stateName } from "@/lib/travel/states";
 import { getTz } from "@core/config/tz";
+import { getMe } from "@core/supabase/server";
+import { HaulerBadge, HaulerCard, haulerRecords, recheckOldHaulers } from "@features/travel-hauling/server";
 import { closeHaulAction } from "../actions";
 
 export const metadata: Metadata = { title: "Hauling board" };
 
 const place = (city: string | null, state: string) => (city ? `${city}, ${state}` : stateName(state));
 
-function PostCard({ p }: { p: HaulPost }) {
+type Haulers = Awaited<ReturnType<typeof haulerRecords>>;
+
+function PostCard({ p, haulers }: { p: HaulPost; haulers: Haulers }) {
   const route = `${place(p.fromCity, p.fromState)} to ${place(p.toCity, p.toState)}`;
   return (
     <Card className="grid gap-2" aria-label={`${p.kind === "have_room" ? "Has room" : "Needs a ride"}: ${route}`}>
@@ -24,6 +28,7 @@ function PostCard({ p }: { p: HaulPost }) {
       </div>
       <p className="text-[18px] font-bold long-text">{route}</p>
       <p className="text-muted">Leaving {longDate(p.leaveOn)}{p.spaces ? ` · ${p.spaces} ${p.kind === "have_room" ? (p.spaces === 1 ? "space" : "spaces") : (p.spaces === 1 ? "horse" : "horses")}` : ""} · Posted by {p.mine ? "you" : p.authorName}</p>
+      {p.kind === "have_room" && <HaulerBadge record={haulers.get(p.authorId)} />}
       {p.notes && <p className="long-text whitespace-pre-line">{p.notes}</p>}
       {p.mine ? (
         p.status === "open" && (
@@ -50,6 +55,9 @@ export default async function HaulPage({ searchParams }: { searchParams: Promise
   const kind = sp.kind === "have_room" || sp.kind === "need_ride" ? sp.kind : undefined;
   const [open, mine] = await Promise.all([listHaulPosts({ from, to, onOrAfter: date, kind }), listHaulPosts({ mine: true, onOrAfter: today })]);
   const others = open.rows.filter((p) => !p.mine);
+  const me = await getMe();
+  const haulers = await haulerRecords([...open.rows.map((p) => p.authorId), ...(me ? [me.userId] : [])]);
+  recheckOldHaulers([...haulers.values()]);
   const filtered = Boolean(from || to || kind || date !== today);
   const STATES = US_STATES.map(([c, n]) => <option key={c} value={c}>{n}</option>);
   return (
@@ -78,7 +86,7 @@ export default async function HaulPage({ searchParams }: { searchParams: Promise
             <EmptyState icon="share" title={filtered ? "No posts match" : "No open posts yet"}
               body={filtered ? "Try another state or date, or post what you need so others can find you." : "Be the first: post the room you have, or the ride you need."} />
           ) : (
-            <ul className="grid gap-3">{others.map((p) => <li key={p.id}><PostCard p={p} /></li>)}</ul>
+            <ul className="grid gap-3">{others.map((p) => <li key={p.id}><PostCard p={p} haulers={haulers} /></li>)}</ul>
           )}
         </section>
 
@@ -86,12 +94,13 @@ export default async function HaulPage({ searchParams }: { searchParams: Promise
           <section aria-labelledby="post-h" className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
             <h2 id="post-h" className="text-[20px]">Post a haul</h2>
             <HaulPostForm today={today} />
-            <p className="text-[14.5px] text-muted">Up to 20 posts a day. Meet in a public place, check the hauler&rsquo;s insurance and papers, and agree the price in writing.</p>
+            <p className="text-[14.5px] text-muted">There&rsquo;s a limit on posts in a day. Meet in a public place, check the hauler&rsquo;s insurance and papers, and agree the price in writing.</p>
           </section>
+          <HaulerCard record={me ? haulers.get(me.userId) : undefined} />
           <section aria-labelledby="mine-h" className="grid gap-3">
             <h2 id="mine-h" className="text-[20px]">Your posts</h2>
             {mine.rows.length === 0 ? <p className="text-muted">You haven&rsquo;t posted yet.</p> : (
-              <ul className="grid gap-3">{mine.rows.slice(0, 20).map((p) => <li key={p.id}><PostCard p={p} /></li>)}</ul>
+              <ul className="grid gap-3">{mine.rows.slice(0, 20).map((p) => <li key={p.id}><PostCard p={p} haulers={haulers} /></li>)}</ul>
             )}
           </section>
         </aside>

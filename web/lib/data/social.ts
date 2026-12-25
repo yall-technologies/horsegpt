@@ -4,6 +4,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { memberHandles } from "./handles";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { mediaKind, mediaName, parseAudience, type Audience, type MediaKind, type Reaction } from "@/lib/social-core";
+import { stripLocation } from "@core/photos/strip-location";
 
 // Feed, posts, comments, reactions, notifications, follows, mutes and private notes on the live social backend
 // (migration 20261216140000_horsegpt_profiles_social.sql + 20261217010000_horsegpt_wave5_social.sql).
@@ -228,7 +229,7 @@ export async function storePostMedia(userId: string, postId: string, n: number, 
   const sb = await supabaseServer();
   const name = file.name.replace(/[^\w.-]+/g, "_").slice(-80) || "file";
   const path = `${userId}/${postId}/${n}-${name}`;
-  const { error } = await sb.storage.from(SOCIAL_BUCKET).upload(path, new Uint8Array(await file.arrayBuffer()), { contentType: file.type || "application/octet-stream", upsert: false });
+  const { error } = await sb.storage.from(SOCIAL_BUCKET).upload(path, stripLocation(new Uint8Array(await file.arrayBuffer())).bytes, { contentType: file.type || "application/octet-stream", upsert: false });
   if (error) {
     const missing = /bucket not found/i.test(error.message);
     const badType = /mime|type/i.test(error.message);

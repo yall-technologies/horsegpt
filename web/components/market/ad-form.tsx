@@ -11,6 +11,7 @@ import { US_STATES } from "@core/config/states";
 import { AD_MAX, KIND_LABEL, PHOTO_BYTES, PHOTO_MAX, PRICE_MODE_LABEL, factsLine, isHorseKind, perMonth, placeLine, priceLabel, priceModesFor, priceToCents, readDetails, safeFileName, type AdFacts, type Kind } from "@/lib/market/core";
 import { BLANK, shrink, type AdValues, type ExistingPhoto, type NewPhoto } from "./ad-form-core";
 import { DetailFields, HorseFields } from "./ad-form-fields";
+import { withoutLocation } from "@core/photos/strip-location";
 
 export type { AdValues, ExistingPhoto } from "./ad-form-core";
 
@@ -45,7 +46,7 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
           setSending(`Sending photo ${i + 1} of ${added.length}…`);
           const small = await shrink(p.file);
           const path = `${userId}/${id}/${Date.now() % 1_000_000}-${i}-${safeFileName(small.name)}`;
-          const { error } = await sb.storage.from("listings").upload(path, small, { contentType: small.type || "image/jpeg", upsert: true });
+          const { error } = await sb.storage.from("listings").upload(path, await withoutLocation(small), { contentType: small.type || "image/jpeg", upsert: true });
           if (error) {
             setSending(null);
             return { message: /not found/i.test(error.message) ? "Photo storage isn't switched on yet, so the ad wasn't saved. Try Save draft without photos." : `"${p.file.name}" didn't upload. Check your signal and try again.` };

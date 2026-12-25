@@ -1,0 +1,19 @@
+# The market trust batch: the database files of 4 finished fixes, in order. Run it before or together with the code of this branch.
+# Not run live. Waits for Kinnon's go by name.
+bundle: 20261224_batch_3_market_trust
+branch: claude/batch-3-market-trust
+after_live_entry: "20261223088160"
+apply_in_order:
+  - file: migrations/20261224141000_horsegpt_ad_photo_match.sql
+    does: Compares ad photos, holds an ad that copies another member's, and gives staff the decision. Changes no ad and no member data.
+    undo: undo/UNDO_20261224141000_horsegpt_ad_photo_match.sql
+  - file: migrations/20261224142000_horsegpt_hauler_check.sql
+    does: A table for what the federal lists say about a member's USDOT number, written only by the server, and three Admin settings.
+    undo: undo/UNDO_20261224142000_horsegpt_hauler_check.sql
+  - file: migrations/20261224143000_horsegpt_ad_chip_match.sql
+    does: Says whether an ad's horse has a microchip on file, and whether a chip number a buyer reads is that horse's. Never gives the number.
+    undo: undo/UNDO_20261224143000_horsegpt_ad_chip_match.sql
+  - file: migrations/20261224144000_horsegpt_ad_owner_proof.sql
+    does: Lets a seller point an ad at the horse page they proved they own, and shows buyers that proof. Changes no ad.
+    undo: undo/UNDO_20261224144000_horsegpt_ad_owner_proof.sql
+undo_in_order: [20261224144000, 20261224143000, 20261224142000, 20261224141000]

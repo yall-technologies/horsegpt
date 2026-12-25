@@ -50,7 +50,7 @@ async function count(q: CountQuery): Promise<Count> {
 export type Overview = {
   members: Count; newThisWeek: Count; onHold: Count;
   invitesMade: Count; invitesUsed: Count; invitesOpen: Count;
-  openReports: Count; openTickets: Count; openDataRequests: Count;
+  openReports: Count; openTickets: Count; openDataRequests: Count; reportedAnswers: Count;
   knowledge: Count;
   lastRun: { state: Loaded<unknown>["state"]; run: { id: string; started_at: string; passed: number | null; total: number | null; model: string | null } | null };
 };
@@ -59,7 +59,7 @@ export async function adminOverview(): Promise<Overview> {
   const sb = await supabaseServer();
   const week = new Date(Date.now() - BARE_7 * BARE_86_400_000).toISOString();
   const head = { count: "exact" as const, head: true };
-  const [members, newThisWeek, onHold, invitesMade, invitesUsed, invitesOpen, openReports, openTickets, openDataRequests, knowledge, runs] =
+  const [members, newThisWeek, onHold, invitesMade, invitesUsed, invitesOpen, openReports, openTickets, openDataRequests, reportedAnswers, knowledge, runs] =
     await Promise.all([
       count(sb.from("accounts").select("user_id", head)),
       count(sb.from("accounts").select("user_id", head).gte("created_at", week)),
@@ -70,11 +70,12 @@ export async function adminOverview(): Promise<Overview> {
       count(sb.from("reports").select("id", head).eq("status", "open")),
       count(sb.from("support_tickets").select("id", head).in("status", ["open", "waiting"])),
       count(sb.from("data_requests").select("id", head).in("status", ["open", "in_progress"])),
+      count(sb.from("answer_reports").select("id", head).eq("status", "open")),
       count(sb.from("knowledge_sources").select("id", head)),
       loadRows<{ id: string; started_at: string; passed: number | null; total: number | null; model: string | null }>(
         sb.from("answer_test_runs").select("id,started_at,passed,total,model").not("finished_at", "is", null).order("started_at", { ascending: false }).limit(1)),
     ]);
-  return { members, newThisWeek, onHold, invitesMade, invitesUsed, invitesOpen, openReports, openTickets, openDataRequests, knowledge,
+  return { members, newThisWeek, onHold, invitesMade, invitesUsed, invitesOpen, openReports, openTickets, openDataRequests, reportedAnswers, knowledge,
     lastRun: { state: runs.state, run: runs.rows[0] ?? null } };
 }
 

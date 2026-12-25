@@ -8,7 +8,7 @@ import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const KIND: Record<TeenActivity["kind"], string> = {
-  follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message", direct_message: "Message sent", direct_message_received: "Message received",
+  follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message sent", group_message_received: "Group message received", direct_message: "Message sent", direct_message_received: "Message received",
 };
 const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["group_message", "Group messages"]] as const;
 
@@ -20,7 +20,7 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
   const t = teens.rows.find((x) => x.user_id === teen);
   if (!t) notFound();
   const [threads, activity] = await Promise.all([teenThreads(teen), teenActivity(teen)]);
-  const rows = activity.rows.filter((a) => show === "all" || a.kind === show);
+  const rows = activity.rows.filter((a) => show === "all" || a.kind === show || (show === "group_message" && a.kind === "group_message_received"));
   return (
     <div className="max-w-3xl">
       <p className="mb-2"><Link href="/parent" className="inline-flex min-h-11 items-center">Back to my kids</Link></p>
