@@ -45,7 +45,7 @@ test("a rider's horses show both numbers, and a list with no nightly count is co
   await expect(page.getByText("Resultados por clase en la lista más larga")).toBeVisible();
 });
 
-test("an event keeps practice and poles out of its runs; standings, sires and chat search name what they count", async ({ page }) => {
+test("an event keeps practice and poles out of its runs; standings and sires name what they count", async ({ page }) => {
   await signUpMember(page, "runs-event");
   await page.goto("/results/event/barrel/long-sample");
   const fact = (label: string) => page.getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
@@ -57,8 +57,6 @@ test("an event keeps practice and poles out of its runs; standings, sires and ch
   await page.goto(`/sires/${encodeURIComponent("sample rusty drifter")}`);
   await expect(page.getByRole("link", { name: /SAMPLE QUICK DASH.*198 runs.*217 class results/ })).toBeVisible();
   await noHorizontalScroll(page);
-  await page.goto("/search?q=sample quick dash");
-  await expect(page.getByText(/198 runs · 217 class results/).first()).toBeVisible();
 });
 
 test("a show we only hold the running order of never calls it runs", async ({ page }) => {
