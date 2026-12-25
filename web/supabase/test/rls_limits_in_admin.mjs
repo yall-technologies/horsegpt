@@ -47,4 +47,10 @@ await check("support questions and research requests follow Admin", async () => 
   await db.query(`select horsegpt.research_request('other', null, 'one')`);
   await mustFail(`select horsegpt.research_request('other', null, 'two')`, [], /HG_RESEARCH_LIMIT: 1 research/);
 });
+await check("Learn courses, patterns and videos are counted apart, each against the number in Admin", async () => {
+  const a = await member(); await set("learn_items_per_day", 1); await as("authenticated", a);
+  const course = `insert into horsegpt.learn_courses (title, author_id) values ($1, $2)`;
+  await db.query(course, ["First steps", a]); await mustFail(course, ["Second steps", a], /HG_RATE_LIMIT: 1 a day/);
+  await set("learn_items_per_day", 2); await as("authenticated", a); await db.query(course, ["Second steps", a]);
+});
 await finish();

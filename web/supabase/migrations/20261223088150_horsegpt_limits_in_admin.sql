@@ -32,7 +32,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('map_pins_max', '80'::jsonb, false, true, 'How many pins one event map can have.', 'integer', 1, 1000, null, false, 'Pins on a venue map', 'Limits', 'pins'),
   ('video_shares_per_day', '30'::jsonb, false, true, 'How many videos one member can send to a coach in 24 hours.', 'integer', 1, 1000, null, false, 'Videos sent to a coach a day', 'Daily limits', 'videos'),
   ('children_per_parent_max', '10'::jsonb, false, true, 'How many children one parent can add.', 'integer', 1, 100, null, false, 'Children on one parent', 'Limits', 'children'),
-  ('learn_items_per_day', '20'::jsonb, false, true, 'How many courses, videos or articles, counted for each kind, one member can add in 24 hours.', 'integer', 1, 1000, null, false, 'New Learn items a day', 'Learn', 'items'),
+  ('learn_items_per_day', '20'::jsonb, false, true, 'How many courses, patterns or videos, each kind counted alone, one member can add in 24 hours.', 'integer', 1, 1000, null, false, 'New Learn items a day', 'Learn', 'items'),
   ('course_lessons_max', '60'::jsonb, false, true, 'How many lessons one course can have.', 'integer', 1, 1000, null, false, 'Lessons in one course', 'Learn', 'lessons'),
   ('new_lessons_per_day', '60'::jsonb, false, true, 'How many lessons one member can add in 24 hours.', 'integer', 1, 1000, null, false, 'New lessons a day', 'Learn', 'lessons'),
   ('learn_purchase_tries_per_hour', '20'::jsonb, false, true, 'How many times one member can start a Learn purchase in one hour.', 'integer', 1, 1000, null, false, 'Learn purchase tries an hour', 'Learn', 'tries'),
@@ -1088,8 +1088,10 @@ begin
       if new.status = 'published' or new.published_at is not null or new.published_by is not null then
         raise exception 'HG_PUBLISH: only a HorseGPT editor can publish' using errcode = '42501';
       end if;
-      execute format('select count(*) from horsegpt.%I t where t.author_id = $1 and t.created_at > now() - interval ''1 day''',
-                     tg_table_name) into v_count using v_uid;
+      v_count := case tg_table_name
+        when 'learn_courses' then (select count(*) from horsegpt.learn_courses t where t.author_id = v_uid and t.created_at > now() - interval '1 day')
+        when 'learn_patterns' then (select count(*) from horsegpt.learn_patterns t where t.author_id = v_uid and t.created_at > now() - interval '1 day')
+        when 'learn_videos' then (select count(*) from horsegpt.learn_videos t where t.author_id = v_uid and t.created_at > now() - interval '1 day') end;
       if v_count >= horsegpt.setting_int('learn_items_per_day', 20) then raise exception 'HG_RATE_LIMIT: % a day; try again tomorrow', horsegpt.setting_int('learn_items_per_day', 20) using errcode = '54000'; end if;
     else
       new.author_id := coalesce(new.author_id, v_uid);
