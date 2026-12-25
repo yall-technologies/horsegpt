@@ -5,6 +5,7 @@ psql is the local binary when PSQL_BIN is set, otherwise the pinned postgres ima
 Values go in as psql variables, never pasted into SQL: write :'name' for a value, :"name" for a name.
 """
 
+import datetime
 import os
 import subprocess
 
@@ -32,3 +33,15 @@ def run(sql, **params):
     if done.returncode != 0:
         raise RuntimeError(done.stderr.strip() or f"psql exit {done.returncode}")
     return [line for line in done.stdout.splitlines() if line]
+
+
+HELD = """select :"key" || ' ' || (pulled_at at time zone 'utc')::date from :"schema".:"name";"""
+
+
+def held(table, key):
+    """{key: the day it was read} for every row a raw table holds; empty before the first load makes the table."""
+    if run("select to_regclass(:'t') is null;", t=table) == ["t"]:
+        return {}
+    schema, name = table.split(".")
+    rows = (line.rsplit(" ", 1) for line in run(HELD, key=key, schema=schema, name=name))
+    return {int(k) if k.isdigit() else k: datetime.date.fromisoformat(day) for k, day in rows}

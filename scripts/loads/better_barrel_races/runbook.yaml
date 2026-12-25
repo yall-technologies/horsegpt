@@ -1,0 +1,27 @@
+# Runbook: how Better Barrel Races results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: better_barrel_races
+name: Better Barrel Races
+url: https://betterbarrelraces.com
+login: none
+steps:
+  - Read the list of approved shows of the last 90 days (/shows/list/...); one page names them all.
+  - Open each show that has been over for 2 days (/shows/details/N). A class gets a link once its results are in.
+  - Read each linked class we don't hold (/shows/results/N) - rider, hometown, BBR number, time, points, money.
+  - Read each table by its column titles. A title client.COLUMNS doesn't list skips that show and says so.
+  - One request at a time with a 2 second pause; robots.txt allows it. The pages name no horse.
+  - load.py adds the classes to raw.bbr_classes_pull and their placings to raw.bbr_runs_pull.
+pull:
+  script: pull.py
+  args: ["{since}"]
+  since_days: 90                # producers send results in weeks late, so older shows are looked at again
+  resumable: true               # the first pull takes about an hour, a weekly one about 25 minutes
+  max_minutes: 45
+records: rows.*
+expected_fields: [rider_name, rider_member_id, time_raw]
+normal:
+  min_rows: 0                   # a week without newly posted classes is possible around the holidays
+  only_new: true
+markers:
+  sign_in: []
+  blocked: [cf-chl, just a moment]
+fix_login: ""

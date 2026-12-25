@@ -1,0 +1,26 @@
+# Runbook: how Stockyard Events results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: stockyard
+name: Stockyard Events
+url: https://stockyardevents.com
+login: none
+steps:
+  - Read the list of finished shows (/events?when=past); one page names them all, about fifteen.
+  - Open each show we don't hold (/events/NAME?tab=results). Many producers never post results there.
+  - Read every class and side pot by division - place, rider / horse, time, money. Scratched riders are kept as SCR.
+  - A row of another shape skips the show and says so. Shows over for less than 2 days wait.
+  - One request at a time with a 2 second pause; robots.txt allows all.
+  - load.py adds the shows to raw.stockyard_shows_pull and their runs to raw.stockyard_runs_pull.
+pull:
+  script: pull.py
+  args: []
+  resumable: true
+  max_minutes: 10
+records: rows.*
+expected_fields: [class_name, rider_name, horse_name]
+normal:
+  min_rows: 0                   # most days bring no new show
+  only_new: true
+markers:
+  sign_in: []
+  blocked: [cf-chl, just a moment]
+fix_login: ""

@@ -1,0 +1,26 @@
+# Runbook: how Equipe Online results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: equipe_online
+name: Equipe Online (shows in Europe and worldwide)
+url: https://online.equipe.com
+login: none
+steps:
+  - Read /api/v1/meetings, a rolling list from six weeks back; oldest first, because older shows drop off it.
+  - Open each show that has been over for 2 days and that we don't hold finished.
+  - For each - /meetings/ID/schedule, /class_sections/ID for every section with results, /meetings/ID/horses.
+  - A section that fails skips the whole show until the next run, so no show is held with a class missing.
+  - One request at a time with a 1 second pause; robots.txt allows these addresses.
+  - load.py adds the rows to the raw.equipe_* tables. The site's own numbers name each row.
+pull:
+  script: pull.py
+  args: []
+  resumable: true               # a first pull is several hundred shows; each hourly run continues the file
+  max_minutes: 45
+records: sections.*.starts.*
+expected_fields: [rider_name, horse_name]
+normal:
+  min_rows: 0
+  only_new: true
+markers:
+  sign_in: []
+  blocked: [cf-chl, just a moment]
+fix_login: ""

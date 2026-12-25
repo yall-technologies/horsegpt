@@ -14,26 +14,13 @@ import pulls
 import settled
 
 
-def finished():
-    """Posts already loaded."""
-    if db.run("select to_regclass('raw.ebr_posts_pull') is null;") == ["t"]:
-        return set()  # the very first load makes the table
-    return {int(post_id) for post_id in db.run("select post_id from raw.ebr_posts_pull;")}
-
-
-def still_edited(post, now):
-    """The site puts a post up before the show and fills it in after; it is done once left alone a while."""
-    changed = datetime.datetime.fromisoformat(post["modified_gmt"]).replace(tzinfo=datetime.UTC)
-    return now - changed < datetime.timedelta(days=settled.SETTLE_DAYS)
-
-
 def main(out_path, since):
-    done = pulls.held(out_path, lambda rec: rec["post_id"]) | finished()
+    done = pulls.held(out_path, lambda rec: rec["post_id"]) | set(db.held("raw.ebr_posts_pull", "post_id"))
     now, seen = datetime.datetime.now(datetime.UTC), 0
     with open(out_path, "a", encoding="utf-8") as out:
         for post in client.posts(since):
             seen += 1
-            if post["id"] in done or still_edited(post, now):
+            if post["id"] in done or settled.still_edited(post["modified_gmt"], now):
                 continue
             title = client.text(post["title"]["rendered"])
             try:

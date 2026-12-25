@@ -9,8 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
 import client
-import load
-import pull
+import money
+import settled
 
 DAY = datetime.date
 
@@ -26,7 +26,7 @@ class TableTest(unittest.TestCase):
                                 ["", "", "", "", "", "", "$ 1,020", ""]))
         self.assertEqual(len(got), 1)
         self.assertEqual((got[0]["rider_name"], got[0]["horse_name"], got[0]["draw"]), ("Ann A", "Bay & Go", "7"))
-        self.assertEqual(load.money(got[0]["pay"]), 1020)
+        self.assertEqual(money.amount(got[0]["pay"]), 1020)
 
     def test_an_unknown_column_stops_the_show(self):
         with self.assertRaises(ValueError):
@@ -54,8 +54,8 @@ class DatesTest(unittest.TestCase):
 class SettledTest(unittest.TestCase):
     def test_a_post_changed_yesterday_waits(self):
         now = datetime.datetime(2026, 1, 10, tzinfo=datetime.UTC)
-        self.assertTrue(pull.still_edited({"modified_gmt": "2026-01-09T00:00:00"}, now))
-        self.assertFalse(pull.still_edited({"modified_gmt": "2026-01-07T00:00:00"}, now))
+        self.assertTrue(settled.still_edited("2026-01-09T00:00:00", now))
+        self.assertFalse(settled.still_edited("2026-01-07T00:00:00", now))
 
 
 if __name__ == "__main__":

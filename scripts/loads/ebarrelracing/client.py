@@ -4,13 +4,17 @@ Each show is one post; its public feed (wp-json/wp/v2/posts) carries the finishe
 rider, horse, time, pay, draw. robots.txt allows it. One request at a time with a 2 second pause.
 """
 
-import contextlib
 import datetime
 import html
 import re
+import sys
 import time
+from pathlib import Path
 
 import requests
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
+import settled
 
 FEED = "https://ebarrelracing.com/barrel-racing-results/wp-json/wp/v2/posts"
 PAUSE_SECONDS = 2
@@ -75,19 +79,10 @@ def dates(title, posted):
     posted = datetime.date.fromisoformat(posted[:10])
     plain, named = NUMBERS.search(title), DATE.search(title)
     if plain:
-        return nearest(int(plain[1]), int(plain[2]), posted), None
+        return settled.nearest(int(plain[1]), int(plain[2]), posted), None
     if not named:
         return None, None
-    first = nearest(MONTHS[named[1].lower()], int(named[2]), posted)
+    first = settled.nearest(MONTHS[named[1].lower()], int(named[2]), posted)
     end_month = MONTHS.get((named[3] or named[1]).lower())
-    end = nearest(end_month, int(named[4]), posted) if named[4] and end_month else None
+    end = settled.nearest(end_month, int(named[4]), posted) if named[4] and end_month else None
     return first, end if first and end and end > first else None
-
-
-def nearest(month, day, posted):
-    """That month and day in the year closest to the posting date; None when there is no such day."""
-    days = []
-    for year in (posted.year - 1, posted.year, posted.year + 1):
-        with contextlib.suppress(ValueError):
-            days.append(datetime.date(year, month, day))
-    return min(days, key=lambda d: abs(d - posted), default=None)

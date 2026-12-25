@@ -1,0 +1,26 @@
+# Runbook: how Professional Bull Riders results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: pbr_global
+name: Professional Bull Riders, all tours
+url: https://www.pbr.com
+login: none
+steps:
+  - Read the season list on /results/ and take the two newest seasons and the two newest team seasons.
+  - Read each season's tours (resultTourDropdown) and events (resultEventList).
+  - Open each event that has been over for 2 days and that we don't hold finished (ResultsAsync?emsId=).
+  - Keep every table - leaderboard and each round - row by row, with rider, bull, scores, contractor and money.
+  - One request at a time with a 1.5 second pause; the site has no robots.txt.
+  - load.py adds the events to raw.pbr_events and their rows to raw.pbr_result_rows.
+pull:
+  script: pull.py
+  args: []
+  resumable: true
+  max_minutes: 45
+records: tables.*.rows.*
+expected_fields: [Rider]
+normal:
+  min_rows: 0                   # a week without a finished event is normal in the off season
+  only_new: true
+markers:
+  sign_in: []
+  blocked: [cf-chl, just a moment]
+fix_login: ""

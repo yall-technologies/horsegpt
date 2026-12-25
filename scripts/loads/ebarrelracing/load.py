@@ -9,6 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "pipeline"))
 import client
+import money
 import sqllit
 import whole
 
@@ -24,12 +25,6 @@ POST_COLS = ["post_id", "event_name", "event_date", "event_end_date", "posted_at
              "source_url", "pulled_at"]
 
 
-def money(shown):
-    """'$1,250.50' as 1250.5; None when the cell is empty or isn't an amount."""
-    digits = (shown or "").replace("$", "").replace(",", "").strip()
-    return float(digits) if digits.replace(".", "", 1).isdigit() else None
-
-
 def main(path):
     print(CREATE)
     with open(path, encoding="utf-8") as fh:
@@ -40,8 +35,8 @@ def main(path):
                 show["changed_at"], len(show["rows"]), url, at]
         print(f"insert into raw.ebr_posts_pull ({', '.join(POST_COLS)}) values\n"
               f"({', '.join(sqllit.lit(v) for v in post)})\non conflict do nothing;")
-        rows = [[show["post_id"], n, *(money(r.get(f)) if f == "pay" else r.get(f) for f in client.FIELDS), url, at]
-                for n, r in enumerate(show["rows"], start=1)]
+        rows = [[show["post_id"], n, *(money.amount(r.get(f)) if f == "pay" else r.get(f) for f in client.FIELDS), url,
+                 at] for n, r in enumerate(show["rows"], start=1)]
         cols = ["post_id", "row_no", *client.FIELDS, "source_url", "pulled_at"]
         print(*whole.insert_sql("raw.ebr_runs_pull", cols, rows, ["post_id"]), sep="\n")
 

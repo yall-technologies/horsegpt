@@ -1,0 +1,28 @@
+# Runbook: how Canadian Pro Rodeo results are pulled, what a good pull looks like, and what to do when it breaks.
+slug: cpra
+name: Canadian Professional Rodeo Association
+url: https://rodeocanada.com
+login: none
+steps:
+  - Read the site's results categories by name ("2026 Results"), so a new year's category is found by itself.
+  - Read the public feed (wp-json/wp/v2/posts) of those categories for the last 120 days.
+  - Leave out posts we hold and posts changed in the last 2 days.
+  - Read each post's tables - event and round headers, then place, contestant (and stock), mark, money.
+  - One request at a time with a 1.5 second pause; robots.txt allows all.
+  - load.py adds the posts to raw.cpra_results_posts and their rows to raw.cpra_results_rows.
+  - The Canadian Finals are PDF files the post links to. This reader does not open them.
+pull:
+  script: pull.py
+  args: ["{since}"]
+  since_days: 120
+  resumable: true
+  max_minutes: 10
+records: rows.*
+expected_fields: [event, place, contestant]
+normal:
+  min_rows: 0                   # no rodeos in winter
+  only_new: true
+markers:
+  sign_in: []
+  blocked: [cf-chl, just a moment]
+fix_login: ""
