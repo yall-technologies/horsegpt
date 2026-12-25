@@ -6,7 +6,7 @@ import type { InviteRow } from "../domain/types";
 import { RenewInvite } from "./renew-invite";
 
 function InviteItem({ i }: { i: InviteRow }) {
-  const st = inviteStatus(i.status);
+  const st = inviteStatus(i.replaced ? "replaced" : i.status);
   return (
     <li className="grid gap-2 rounded-[14px] border border-line bg-card p-3.5 sm:flex sm:items-center sm:justify-between">
       <div className="min-w-0">
@@ -25,7 +25,7 @@ function InviteItem({ i }: { i: InviteRow }) {
           <button className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-error bg-card px-4 font-semibold text-error hover:bg-error-soft">Turn off</button>
         </form>
       )}
-      {(i.status === "expired" || i.status === "revoked") && <RenewInvite id={i.id} />}
+      {(i.status === "expired" || i.status === "revoked") && <RenewInvite id={i.id} renewed={Boolean(i.replaced)} />}
     </li>
   );
 }
