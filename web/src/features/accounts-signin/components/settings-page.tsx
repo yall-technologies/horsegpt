@@ -5,6 +5,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { CalendarLinkCard } from "@/components/barn/calendar-link";
 import { listFeeds, myBarns } from "@/lib/data/barn-team";
 import { getSettings } from "@/lib/data/riding";
+import { FaceIdSection } from "./face-id-section";
 
 const BARE_10 = 10;
 export async function SettingsPage() {
@@ -26,6 +27,7 @@ export async function SettingsPage() {
             <BarnForm current={s.barn} />
           </section>
         </>
+        <FaceIdSection />
         <section id="calendar-link" aria-labelledby="h-cal" className="rounded-[16px] border border-line bg-card p-4 md:p-6">
           <h2 id="h-cal" className="mb-4">Phone calendar link</h2>
           {feeds.state === "missing" ? <NotSwitchedOn what="Calendar links" />

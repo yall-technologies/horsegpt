@@ -1,6 +1,5 @@
-// App Shell: server-only door. The shell has no server-only code today (its pieces render on server and phone
-// alike and are exported from ./index); this door exists so every app has both doors, and is where any future
-// server-only shell code (cookie or session reads) goes.
+// App Shell: server-only door. The sender for alerts on members' phones. Everything else in the shell renders on
+// server and phone alike and is exported from ./index.
 import "server-only";
 
-export {};
+export { pushSendGet } from "./services/push-send-route";

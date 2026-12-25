@@ -4,6 +4,7 @@
 //    chats, riding, tools, travel). Always fetched fresh when there is signal; the last good copy opens
 //    when there is none. Kept only for the member signed in on this phone: cleared on sign-out and when a
 //    different member signs in. Never /api/*, never other signed-in pages.
+// 3. Alerts: shows a notice sent to this phone, also when HorseGPT is closed, and opens it when tapped.
 // When a page can't load offline and has no saved copy, shows /offline.
 const CACHE = "horsegpt-shell-v2";
 const PAGES = "horsegpt-pages-v1";
@@ -63,6 +64,34 @@ async function keepFiles(urls) {
 
 async function clearPages() { await caches.delete(PAGES); }
 
+// The next person on this phone must never get the last member's alerts.
+async function stopAlerts() {
+  const sub = await self.registration.pushManager?.getSubscription();
+  if (sub) await sub.unsubscribe();
+  for (const n of await self.registration.getNotifications()) n.close();
+}
+
+self.addEventListener("push", (event) => {
+  const msg = event.data ? event.data.json() : {};
+  // A phone requires something to show for every alert, so there is always a title.
+  event.waitUntil(self.registration.showNotification(msg.title || "HorseGPT", {
+    body: msg.body || "", tag: msg.id, icon: "/logo-192.png", badge: "/logo-96.png", data: { link: msg.link || "/notifications" },
+  }));
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const url = new URL(event.notification.data?.link || "/notifications", self.location.origin);
+  if (url.origin !== self.location.origin) return;
+  event.waitUntil((async () => {
+    // Never moves a page the member may be typing on: goes to one already showing this, or opens it.
+    const open = await self.clients.matchAll({ type: "window" });
+    const there = open.find((page) => page.url === url.href);
+    if (there) { await there.focus(); return; }
+    await self.clients.openWindow(url.href);
+  })());
+});
+
 // Messages from the app, handled one at a time in the order they came.
 let queue = Promise.resolve();
 self.addEventListener("message", (event) => {
@@ -70,13 +99,14 @@ self.addEventListener("message", (event) => {
   const job = async () => {
     if (msg.type === "signed-out") {
       await clearPages();
+      await stopAlerts();
       await (await caches.open(META)).delete("/__member");
     } else if (msg.type === "member" && typeof msg.id === "string") {
       const meta = await caches.open(META);
       const had = await meta.match("/__member");
       const prev = had ? await had.text() : null;
       if (prev !== msg.id) {
-        if (prev !== null) await clearPages(); // someone else signed in on this phone
+        if (prev !== null) { await clearPages(); await stopAlerts(); } // someone else signed in on this phone
         await meta.put("/__member", new Response(msg.id));
       }
     } else if (msg.type === "warm") {

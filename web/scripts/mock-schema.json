@@ -3628,7 +3628,8 @@
    "in_app",
    "email",
    "updated_at",
-   "row_uuid"
+   "row_uuid",
+   "push"
   ],
   "notifications": [
    "id",
@@ -3853,6 +3854,16 @@
    "quote",
    "status",
    "created_at"
+  ],
+  "passkey_challenges": [
+   "id",
+   "user_id",
+   "purpose",
+   "challenge",
+   "created_at",
+   "answered_at",
+   "proven_at",
+   "spent_at"
   ],
   "pay_accounts": [
    "id",
@@ -4297,6 +4308,16 @@
    "key_id",
    "owner_user_id",
    "route",
+   "created_at"
+  ],
+  "push_devices": [
+   "id",
+   "user_id",
+   "endpoint",
+   "p256dh",
+   "auth",
+   "label",
+   "last_sent_at",
    "created_at"
   ],
   "push_prompt_log": [
@@ -5849,6 +5870,17 @@
    "context_json",
    "status",
    "updated_at"
+  ],
+  "user_passkeys": [
+   "id",
+   "user_id",
+   "credential_id",
+   "public_key_spki",
+   "algorithm",
+   "counter",
+   "device_label",
+   "created_at",
+   "last_used_at"
   ],
   "user_scope_roles": [
    "id",
@@ -10869,6 +10901,14 @@
     ]
    }
   ],
+  "crm_broadcast_text_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "d_cutoffs": [
    {
     "args": [
@@ -13067,6 +13107,14 @@
    }
   ],
   "guard_outbound_events": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_payout_face_id": [
    {
     "args": [],
     "required": [],
@@ -17892,6 +17940,18 @@
     "type": "trigger"
    }
   ],
+  "passkey_proof_use": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "paying_upline": [
    {
     "args": [
@@ -17999,6 +18059,14 @@
      "event_name",
      "source"
     ]
+   }
+  ],
+  "phone_alerts_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "phone_e164": [
@@ -18702,6 +18770,36 @@
     "type": "integer"
    }
   ],
+  "push_device_remove": [
+   {
+    "args": [
+     "p_endpoint"
+    ],
+    "required": [
+     "p_endpoint"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "push_device_save": [
+   {
+    "args": [
+     "p_endpoint",
+     "p_p256dh",
+     "p_auth",
+     "p_label"
+    ],
+    "required": [
+     "p_endpoint",
+     "p_p256dh",
+     "p_auth",
+     "p_label"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "questions_used_today": [
    {
     "args": [
@@ -18726,6 +18824,14 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "queue_push": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "quota_day_start": [
@@ -20681,6 +20787,16 @@
     "type": "text"
    }
   ],
+  "sms_quiet_now": [
+   {
+    "args": [
+     "p_recipient_tz"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "social_animal_visible": [
    {
     "args": [
@@ -21858,6 +21974,57 @@
     ]
    }
   ],
+  "svc_push_claim": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "endpoint",
+     "p256dh",
+     "auth",
+     "notification_id",
+     "title",
+     "body",
+     "link"
+    ]
+   }
+  ],
+  "svc_push_keys": [
+   {
+    "args": [
+     "p_public",
+     "p_private"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "public_key",
+     "private_key"
+    ]
+   }
+  ],
+  "svc_push_result": [
+   {
+    "args": [
+     "p_id",
+     "p_result"
+    ],
+    "required": [
+     "p_id",
+     "p_result"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "svc_research_log": [
    {
     "args": [
@@ -22202,6 +22369,30 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "tell_business_link": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "tell_tie_waiting": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "tell_transfer_waiting": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "test_row_visible": [

@@ -115,6 +115,7 @@ export async function answerItem(f: FormData) {
   else if (kind === "tr" && UUID.test(id)) ({ code } = await call("animal_transfer_respond", { p_transfer: id, p_accept: a === "yes", p_note: null }));
   else if (kind === "oc" && UUID.test(id)) ({ code } = await call("ownership_change_answer", { p_change: id, p_yes: a === "yes" }));
   else if (kind === "treq" && UUID.test(id)) ({ code } = await call("team_answer_request", { p_request: id, p_accept: a === "yes" }));
+  else if (kind === "blink" && UUID.test(id)) ({ code } = await call("business_link_respond", { p_link: id, p_accept: a === "yes" }));
   else if (kind === "lease" && UUID.test(id)) ({ code } = await call("lease_respond", { p_lease: id, p_accept: a === "yes" }));
   else if (kind === "team" && UUID.test(id)) {
     const me = await getMe();
