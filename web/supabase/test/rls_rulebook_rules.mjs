@@ -50,7 +50,7 @@ async function makeUser(isAdmin = false) {
 
 await check("every rule line this change adds names its rulebook and links a source", async () => {
   const { rows } = await db.query("select title, detail, source_url, org_id from horsegpt.rulebook_rules where id::text like '55555555-%'");
-  assert(rows.length === 36, `expected 36 rule lines, got ${rows.length}`);
+  assert(rows.length === 35, `expected 35 rule lines, got ${rows.length}`);
   for (const r of rows) assert(r.org_id && r.detail && /^https:/.test(r.source_url), `${r.title} has no source`);
 });
 
@@ -74,7 +74,8 @@ await check("an admin's edit is the next version and the old line is kept", asyn
   assert(old.rows[0].amount_text === "5 seconds" && old.rows[0].valid_to, "the old line was not kept");
 });
 
-for (const [name, detail, source] of [["no source", "Something", ""], ["a source that is no https link", "Something", "javascript:alert(1)"], ["nothing in it", " ", "https://example.test/rules"]]) {
+for (const [name, detail, source] of [["no source", "Something", ""], ["a source that is no https link", "Something", "javascript:alert(1)"], ["a source with no site in it", "Something", "https:///"],
+  ["nothing in it", " ", "https://example.test/rules"], ["far too much text", "x".repeat(1001), "https://example.test/rules"]]) {
   await check(`a rule with ${name} is refused`, async () => {
     const [uid, id] = [await makeUser(true), await ruleId()];
     await as("authenticated", uid);
@@ -83,6 +84,16 @@ for (const [name, detail, source] of [["no source", "Something", ""], ["a source
     assert(code === "22023", `expected a refusal, got "${code}"`);
   });
 }
+
+await check("a line someone else just changed is refused by name", async () => {
+  const [uid, id] = [await makeUser(true), await ruleId()];
+  await as("authenticated", uid);
+  const edit = [id, "6 seconds", "The new edition says 6.", "https://example.test/rules", "New edition of the rulebook"];
+  await db.query(EDIT, edit);
+  let message = "";
+  await db.query(EDIT, edit).catch((e) => { message = e.message; });
+  assert(message.includes("HG_NOT_FOUND"), `expected a refusal, got "${message}"`);
+});
 
 await db.end();
 if (failures.length) {

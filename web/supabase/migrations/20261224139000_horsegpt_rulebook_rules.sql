@@ -1,5 +1,5 @@
 -- What each association's own rulebook says about penalties, no times, patterns, time limits and scoring.
--- Every line names the rule and links the page or PDF it was read from on Dec 25, 2026. Shown at /studio/rulebook.
+-- Every line names where the rule stands and links the page or PDF it was read from on Dec 25, 2026. Shown at /studio/rulebook.
 insert into horsegpt.rulebook_orgs (id, kind, name, abbrev, website, status, origin) values
   ('11111111-1111-4111-8111-000000000010', 'association', 'Canadian Professional Rodeo Association', 'CPRA', 'https://rodeocanada.com', 'confirmed', 'rulebook'),
   ('11111111-1111-4111-8111-000000000011', 'association', 'National Reining Horse Association', 'NRHA', 'https://nrha.com', 'confirmed', 'rulebook'),
@@ -42,10 +42,10 @@ insert into horsegpt.rulebook_rules (id, org_id, rule_kind, season_year, season_
    'No prize money goes to a rider who knocks over a barrel (Section D rule 10).',
    'https://nbha.com/wp-content/uploads/2025/12/NBHA-Rulebook-2026-Edition.pdf'),
   ('55555555-5555-4555-8555-000000000011', '11111111-1111-4111-8111-000000000004', 'no_time', 2026, '2026', 'BBR World Finals knocked barrel, divisions', 'No time',
-   'At the World Finals a knocked barrel in the divisions is a no time.',
+   'At the World Finals a knocked barrel in the divisions is a no time (General Conditions, Knocked Down Barrels; the book has no rule numbers).',
    'https://betterbarrelraces.com/sites/default/files/2026-02/2026%20BBRWF%20Rules%20%26%20Conditions.pdf'),
   ('55555555-5555-4555-8555-000000000012', '11111111-1111-4111-8111-000000000004', 'penalty', 2026, '2026', 'BBR World Finals knocked barrel, futurity', '5 seconds',
-   'At the World Finals a knocked barrel in the futurity adds 5 seconds.',
+   'At the World Finals a knocked barrel in the futurity adds 5 seconds (General Conditions, Knocked Down Barrels; the book has no rule numbers).',
    'https://betterbarrelraces.com/sites/default/files/2026-02/2026%20BBRWF%20Rules%20%26%20Conditions.pdf'),
   ('55555555-5555-4555-8555-000000000013', '11111111-1111-4111-8111-000000000010', 'pattern', 2025, '2025', 'CPRA barrel pattern', '90, 105 and 60 feet',
    '90 feet between barrels 1 and 2, 105 feet from each to barrel 3, 60 feet to the score line (Section IX).',
@@ -63,7 +63,7 @@ insert into horsegpt.rulebook_rules (id, org_id, rule_kind, season_year, season_
    'Each judge scores from 0 up with no top; 70 is an average run. Maneuvers count from 1.5 below to 1.5 above (Rules for judging B.1).',
    'https://nrha.com/wp-content/uploads/2026/05/2026-NRHA-Handbook.pdf'),
   ('55555555-5555-4555-8555-000000000018', '11111111-1111-4111-8111-000000000011', 'scoring', 2026, '2026', 'NRHA five judges', 'High and low dropped',
-   'With five judges the highest and the lowest score are dropped. Shows may have two, three or five judges, so totals from different shows do not compare.',
+   'With five judges the highest and the lowest score are dropped. One judge is enough under $5,000 added money, two from $5,000, five from $50,000, so totals from different shows do not compare (Event Approval, 7).',
    'https://nrha.com/wp-content/uploads/2026/05/2026-NRHA-Handbook.pdf'),
   ('55555555-5555-4555-8555-000000000019', '11111111-1111-4111-8111-000000000012', 'scoring', 2027, '2027', 'NRCHA score', '60 to 80',
    'Each judge scores each work from 60 to 80; 70 is average (18.3).',
@@ -71,69 +71,52 @@ insert into horsegpt.rulebook_rules (id, org_id, rule_kind, season_year, season_
   ('55555555-5555-4555-8555-000000000020', '11111111-1111-4111-8111-000000000012', 'scoring', 2027, '2027', 'NRCHA several judges', 'Scores are added',
    'Two judges: both added. Three: all added, or the odd one dropped. Five: highest and lowest dropped, three added (12.2.12 to 12.2.14).',
    'https://www.nrcha.com/wp-content/uploads/2026/12/2027-NRCHARuleBook.pdf'),
-  ('55555555-5555-4555-8555-000000000021', '11111111-1111-4111-8111-000000000013', 'scoring', 2025, '2025', 'FEI jumping, A tables', '4 penalties a knockdown',
-   'The A tables count penalties, then time; the C tables count seconds. The show picks which, and that decides the placing (Articles 236 to 239 and 248).',
-   'https://inside.fei.org/sites/default/files/Jumping_Rules_2025_clean.pdf'),
-  ('55555555-5555-4555-8555-000000000022', '11111111-1111-4111-8111-000000000013', 'scoring', 2025, '2025', 'FEI dressage', 'Highest percentage wins',
-   'Marks run from 0 to 10; the highest total percentage wins (Articles 423 and 425).',
-   'https://inside.fei.org/sites/default/files/FEI_Dressage_Rules_2025_Clean_Version.pdf'),
-  ('55555555-5555-4555-8555-000000000023', '11111111-1111-4111-8111-000000000014', 'scoring', 2025, '2025', 'AERC placing', 'Order of finish',
-   'Placed by order of finish among those who meet the completion rules (rule 7). Rides run from 50 to 150 miles, so times do not compare.',
+  ('55555555-5555-4555-8555-000000000021', '11111111-1111-4111-8111-000000000013', 'scoring', 2026, '2026', 'FEI jumping, scoring A and C', '4 penalties or 4 seconds a knockdown',
+   'Scoring A counts penalties, 4 a knockdown (217.1.1). Scoring C adds seconds, 4 outdoors and 3 indoors (217.2.1). Every competition uses one of the two (216.1). Equal penalties go to the faster time only when the show runs it against the clock (220).',
+   'https://www.equestrian.org.au/sites/default/files/EA_FEI%20Clean_Jumping_Rules_2026%20Final_as%20at%2015.06.2026.pdf'),
+  ('55555555-5555-4555-8555-000000000022', '11111111-1111-4111-8111-000000000014', 'scoring', 2025, '2025', 'AERC placing', 'Order of finish',
+   'Placed by order of finish among those who meet the completion rules (rule 7). Endurance rides run 50 to 150 miles (rule 1), so times do not compare. Limited Distance rides, 25 to 35 miles, place by when the pulse is down to 60 (L1, L3.4, L5).',
    'https://aerc.org/wp-content/uploads/2025/07/2025Rules4Web_071725.pdf'),
-  ('55555555-5555-4555-8555-000000000024', '11111111-1111-4111-8111-000000000015', 'scoring', 2026, '2026', 'SCA campdraft score', '100 at most a round',
+  ('55555555-5555-4555-8555-000000000023', '11111111-1111-4111-8111-000000000015', 'scoring', 2026, '2026', 'SCA campdraft score', '100 at most a round',
    'Cut out 26, course 4, horse work 70. Scores carry into later rounds, so a total above 100 is several rounds (1.3 and 11.8).',
    'https://www.campdraft.org.au/wp-content/uploads/2026/07/SCA-Large-Print-Rule-Book.pdf'),
-  ('55555555-5555-4555-8555-000000000025', '11111111-1111-4111-8111-000000000016', 'scoring', 2025, '2025', 'RSNC ranch sorting', 'Most cattle, then least time',
-   'Teams rank by cattle sorted, then the fastest time (2.4.1). No cattle sorted is a no time (4.5.3).',
+  ('55555555-5555-4555-8555-000000000024', '11111111-1111-4111-8111-000000000016', 'scoring', 2025, '2025', 'RSNC ranch sorting', 'Most go-rounds, then cattle, then time',
+   'A team with more go-rounds ranks above one with fewer. Then the most cattle sorted, then the fastest time (2.4.1). No cattle sorted is a no time (4.5.3).',
    'https://rsnc.us/wp-content/uploads/2025/12/RSNC-Rulebook.pdf'),
-  ('55555555-5555-4555-8555-000000000026', '11111111-1111-4111-8111-000000000002', 'scoring', 2026, '2026', 'PRCA riding events score', '100 at most',
+  ('55555555-5555-4555-8555-000000000025', '11111111-1111-4111-8111-000000000002', 'scoring', 2026, '2026', 'PRCA riding events score', '100 at most',
    'Each judge gives the ride and the animal 0 to 25, so the most is 100 (R9.1.1). The ride must last eight seconds to be marked (R9.1.2).',
    'https://prorodeo.org/Documents/Portal/Home/PrcaBusiness/2026-PRCA-Rule-Book.pdf'),
-  ('55555555-5555-4555-8555-000000000027', '11111111-1111-4111-8111-000000000002', 'penalty', 2026, '2026', 'PRCA timed event barrier', '10 seconds',
+  ('55555555-5555-4555-8555-000000000026', '11111111-1111-4111-8111-000000000002', 'penalty', 2026, '2026', 'PRCA timed event barrier', '10 seconds',
    'Breaking or beating the barrier adds 10 seconds (R10.3.3).',
    'https://prorodeo.org/Documents/Portal/Home/PrcaBusiness/2026-PRCA-Rule-Book.pdf'),
-  ('55555555-5555-4555-8555-000000000028', '11111111-1111-4111-8111-000000000002', 'penalty', 2026, '2026', 'PRCA team roping, one hind foot', '5 seconds',
+  ('55555555-5555-4555-8555-000000000027', '11111111-1111-4111-8111-000000000002', 'penalty', 2026, '2026', 'PRCA team roping, one hind foot', '5 seconds',
    'One hind foot adds 5 seconds (R10.8.8.2).',
    'https://prorodeo.org/Documents/Portal/Home/PrcaBusiness/2026-PRCA-Rule-Book.pdf'),
-  ('55555555-5555-4555-8555-000000000029', '11111111-1111-4111-8111-000000000002', 'time_limit', 2026, '2026', 'PRCA time limits', '25, 30 and 60 seconds',
+  ('55555555-5555-4555-8555-000000000028', '11111111-1111-4111-8111-000000000002', 'time_limit', 2026, '2026', 'PRCA time limits', '25, 30 and 60 seconds',
    'Tie-down roping 25 seconds (R10.6.3), steer wrestling 60 (R10.7.9), team roping 30 (R10.8.10), steer roping 30 (R10.9.6). A penalty can take the recorded time past the limit.',
    'https://prorodeo.org/Documents/Portal/Home/PrcaBusiness/2026-PRCA-Rule-Book.pdf'),
-  ('55555555-5555-4555-8555-000000000030', '11111111-1111-4111-8111-000000000017', 'pattern', 2026, '2026', 'NHSRA barrel pattern', '90, 105 and 60 feet at most',
+  ('55555555-5555-4555-8555-000000000029', '11111111-1111-4111-8111-000000000017', 'pattern', 2026, '2026', 'NHSRA barrel pattern', '90, 105 and 60 feet at most',
    'At most 90 feet between barrels 1 and 2, 105 feet to barrel 3, 60 feet to the start line, arena permitting (Barrel Racing III.6).',
    'https://nhsra.com/wp-content/uploads/2026/08/NHSRA_Rulebook_3.5x5.875_2026-2028.pdf'),
-  ('55555555-5555-4555-8555-000000000031', '11111111-1111-4111-8111-000000000017', 'penalty', 2026, '2026', 'NHSRA barrel knocked over', '5 seconds',
+  ('55555555-5555-4555-8555-000000000030', '11111111-1111-4111-8111-000000000017', 'penalty', 2026, '2026', 'NHSRA barrel knocked over', '5 seconds',
    'Each barrel knocked over adds 5 seconds, even if it stands up again; off the pattern is a no time (Barrel Racing IV.3 and IV.4).',
    'https://nhsra.com/wp-content/uploads/2026/08/NHSRA_Rulebook_3.5x5.875_2026-2028.pdf'),
-  ('55555555-5555-4555-8555-000000000032', '11111111-1111-4111-8111-000000000017', 'pattern', 2026, '2026', 'NHSRA pole pattern', '21 feet',
+  ('55555555-5555-4555-8555-000000000031', '11111111-1111-4111-8111-000000000017', 'pattern', 2026, '2026', 'NHSRA pole pattern', '21 feet',
    'Six poles 21 feet apart, the first 21 feet from the start line (Pole Bending III.2 and III.5).',
    'https://nhsra.com/wp-content/uploads/2026/08/NHSRA_Rulebook_3.5x5.875_2026-2028.pdf'),
-  ('55555555-5555-4555-8555-000000000033', '11111111-1111-4111-8111-000000000017', 'penalty', 2026, '2026', 'NHSRA pole knocked over', '5 seconds',
+  ('55555555-5555-4555-8555-000000000032', '11111111-1111-4111-8111-000000000017', 'penalty', 2026, '2026', 'NHSRA pole knocked over', '5 seconds',
    'Each pole knocked over adds 5 seconds; off the pattern is a no time (Pole Bending IV.3 and IV.4).',
    'https://nhsra.com/wp-content/uploads/2026/08/NHSRA_Rulebook_3.5x5.875_2026-2028.pdf'),
-  ('55555555-5555-4555-8555-000000000034', '11111111-1111-4111-8111-000000000017', 'penalty', 2026, '2026', 'NHSRA roping and steer wrestling barrier', '10 seconds',
+  ('55555555-5555-4555-8555-000000000033', '11111111-1111-4111-8111-000000000017', 'penalty', 2026, '2026', 'NHSRA roping and steer wrestling barrier', '10 seconds',
    'Breaking the barrier adds 10 seconds in breakaway roping and steer wrestling (IV.4 of each).',
    'https://nhsra.com/wp-content/uploads/2026/08/NHSRA_Rulebook_3.5x5.875_2026-2028.pdf'),
-  ('55555555-5555-4555-8555-000000000035', '11111111-1111-4111-8111-000000000017', 'penalty', 2026, '2026', 'NHSRA goat tying', '10 seconds',
+  ('55555555-5555-4555-8555-000000000034', '11111111-1111-4111-8111-000000000017', 'penalty', 2026, '2026', 'NHSRA goat tying', '10 seconds',
    'The horse crossing or touching the rope or goat before the rider signals adds 10 seconds; a tie that does not hold six seconds is a no time (Goat Tying IV.3 and IV.5).',
    'https://nhsra.com/wp-content/uploads/2026/08/NHSRA_Rulebook_3.5x5.875_2026-2028.pdf'),
-  ('55555555-5555-4555-8555-000000000036', '11111111-1111-4111-8111-000000000017', 'scoring', 2026, '2026', 'NHSRA riding events score', '100 at most',
-   'Each judge gives the ride and the animal 1 to 25.',
+  ('55555555-5555-4555-8555-000000000035', '11111111-1111-4111-8111-000000000017', 'scoring', 2026, '2026', 'NHSRA riding events score', '100 at most',
+   'Each judge gives the ride and the animal 1 to 25 (IV.3 of each riding event).',
    'https://nhsra.com/wp-content/uploads/2026/08/NHSRA_Rulebook_3.5x5.875_2026-2028.pdf');
 
-insert into horsegpt.rulebook_watch_pages (id, url, thing_id, why) values
-  ('66666666-6666-4666-8666-000000000001', 'https://wpra.com/pdfs/WPRA0128-Rulebook_2027.pdf', '11111111-1111-4111-8111-000000000001', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000002', 'https://nbha.com/wp-content/uploads/2025/12/NBHA-Rulebook-2026-Edition.pdf', '11111111-1111-4111-8111-000000000007', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000003', 'https://rodeocanada.com/wp-content/uploads/2025/04/2025-CPRA-Rulebook.pdf', '11111111-1111-4111-8111-000000000010', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000004', 'https://nrha.com/wp-content/uploads/2026/05/2026-NRHA-Handbook.pdf', '11111111-1111-4111-8111-000000000011', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000005', 'https://www.nrcha.com/wp-content/uploads/2026/12/2027-NRCHARuleBook.pdf', '11111111-1111-4111-8111-000000000012', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000006', 'https://inside.fei.org/sites/default/files/Jumping_Rules_2025_clean.pdf', '11111111-1111-4111-8111-000000000013', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000007', 'https://inside.fei.org/sites/default/files/FEI_Dressage_Rules_2025_Clean_Version.pdf', '11111111-1111-4111-8111-000000000013', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000008', 'https://aerc.org/wp-content/uploads/2025/07/2025Rules4Web_071725.pdf', '11111111-1111-4111-8111-000000000014', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000009', 'https://www.campdraft.org.au/wp-content/uploads/2026/07/SCA-Large-Print-Rule-Book.pdf', '11111111-1111-4111-8111-000000000015', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000010', 'https://rsnc.us/wp-content/uploads/2025/12/RSNC-Rulebook.pdf', '11111111-1111-4111-8111-000000000016', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000011', 'https://prorodeo.org/Documents/Portal/Home/PrcaBusiness/2026-PRCA-Rule-Book.pdf', '11111111-1111-4111-8111-000000000002', 'association rulebook'),
-  ('66666666-6666-4666-8666-000000000012', 'https://nhsra.com/wp-content/uploads/2026/08/NHSRA_Rulebook_3.5x5.875_2026-2028.pdf', '11111111-1111-4111-8111-000000000017', 'association rulebook')
-on conflict (url) do nothing;
 
 -- An edit keeps the old line with its end time and saves the new one as the next version, so a rule's history stays readable.
 create or replace function horsegpt.rulebook_set_rule(p_id uuid, p_amount text, p_detail text, p_source_url text, p_reason text)
@@ -145,7 +128,10 @@ begin
     raise exception 'HG_BAD_VALUE: reason' using errcode = '22023';
   end if;
   if btrim(coalesce(p_detail, '')) = '' then raise exception 'HG_BAD_VALUE: detail' using errcode = '22023'; end if;
-  if coalesce(p_source_url, '') !~ '^https://[^[:space:]]+$' then raise exception 'HG_BAD_VALUE: source' using errcode = '22023'; end if;
+  if coalesce(p_source_url, '') !~ '^https://[^[:space:]/]+[.][^[:space:]]+$' then raise exception 'HG_BAD_VALUE: source' using errcode = '22023'; end if;
+  if char_length(p_amount) > 200 or char_length(p_detail) > 1000 or char_length(p_source_url) > 500 then
+    raise exception 'HG_BAD_VALUE: too long' using errcode = '22023';
+  end if;
   update horsegpt.rulebook_rules set valid_to = now() where id = p_id and valid_to is null returning * into v_old;
   if not found then raise exception 'HG_NOT_FOUND: rule' using errcode = '22023'; end if;
   insert into horsegpt.rulebook_rules (org_id, program_id, rule_kind, season_year, season_label, title, amount, amount_text,

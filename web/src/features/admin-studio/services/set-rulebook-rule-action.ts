@@ -15,6 +15,7 @@ export async function setRulebookRuleAction(_: { error?: string; done?: string }
     p_source_url: String(f.get("source") ?? "").trim(),
     p_reason: reason,
   });
+  if (error?.message.includes("HG_NOT_FOUND")) return { error: "Someone else changed this rule. Reload the page to see their version, then make your change." };
   if (error) return { error: "The rule didn't save. It needs what the rule says and a source link that starts with https." };
   revalidatePath("/admin/rulebook");
   revalidatePath("/studio/rulebook");
