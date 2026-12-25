@@ -3,7 +3,7 @@
 # Based on in-toto layouts (named steps, who may do each, what each step must leave behind, a final check),
 # SOC 2 CC8.1 change evidence, ISO 9001 7.5 (approved, versioned, protected documents) and OpenLineage runs.
 # Locked: changing this file needs a PR and Kinnon's yes (rule PB-1 below).
-template_version: 1
+template_version: 2
 required_fields:
   id: "kebab-case, same as the file name"
   title: "plain words"
@@ -15,6 +15,7 @@ required_fields:
   checked_by: "list: ci (PR check), database (trigger or proof_gaps view), inspector"
   steps: "ordered list; ids unique; each step uses the step fields below"
   done_when: "plain words"
+  standing_rules: "the rules below that every run follows from start to end; always holds PB-6 and PB-7"
 step_fields:
   id: "PREFIX-n, unique inside the playbook"
   name: "plain words"
@@ -49,5 +50,7 @@ rules:
   - { id: PB-3, rule: "Every run leaves one proof record (.blueprint/proof/<playbook>/<run>.yaml for PRs; horsegpt.proof_runs for runtime). A PR whose files trigger a playbook fails CI without a complete record." }
   - { id: PB-4, rule: "A new process is a new playbook file. It loads only if it matches this template; the database refuses anything else." }
   - { id: PB-5, rule: "Never mark a step done without its evidence. UNKNOWN is allowed in a backfill record and counts as missing." }
+  - { id: PB-6, rule: "Use what is already there: build, run and test inside GitHub, Vercel and Supabase with the keys and accounts they hold. Check by name what exists before asking Kinnon for a key, an account or setup. Use a key where it sits; never read, print or copy its value. Go to Kinnon only when no route inside those systems works, and say what was checked and what blocks it. This is not a yes to go live." }
+  - { id: PB-7, rule: "Done means working live: list every screen, button, box, table and connection first; never call a screen live or fixed while a part is blank, fake or not connected; use it signed in on horsegpt.com, on phone and laptop, start to finish with real data; show Kinnon the pictures; someone who did not build it checks it against every check. If any part fails, it stays open." }
   - { id: DE-1, rule: "Nothing merges that adds a dead end (scripts/deadends/check.py)." }
   - { id: DE-2, rule: ".blueprint/dead-ends.yaml can only shrink; adding a line needs Kinnon's yes." }

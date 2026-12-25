@@ -1,7 +1,7 @@
 # Playbook: add a new horse-sport event record (a show, rodeo, race or clinic) to the data. Locked (rule PB-1).
 id: sport-event
 title: Add a new horse-sport event record
-version: 1
+version: 2
 purpose: Every event record comes from a named source, matches official reports, links to its venue, producer and results, and is visible.
 owner: kinnon
 triggers:
@@ -9,6 +9,7 @@ triggers:
   runtime: ["events insert", "records.event_place insert"]
 subject: event_record
 checked_by: [database, inspector]
+standing_rules: [PB-6, PB-7]  # _template.yaml: use the keys and accounts already there; done means working live
 steps:
   - { id: SE-1, name: "Source named: official site, entry system or member upload, with its source label", who: pipeline, when: runtime, must_leave: [spec_link, audit_row], may_skip: false }
   - { id: SE-2, name: "Matched to one venue, producer and association through the matching rule pack; unsure matches go to the review list", who: database, when: runtime, must_leave: [audit_row], may_skip: false }

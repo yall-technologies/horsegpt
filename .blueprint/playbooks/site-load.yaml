@@ -1,7 +1,7 @@
 # Playbook: add or run a site pull or data load (yalls-backend pipeline). Locked (rule PB-1).
 id: site-load
 title: Add or run a site pull or data load
-version: 1
+version: 2
 purpose: Every source is registered, scheduled, loaded add-only, quality-checked, reconciled with official numbers and shown.
 owner: kinnon
 triggers:
@@ -9,6 +9,7 @@ triggers:
   runtime: ["pipeline.load_runs insert"]
 subject: load_run
 checked_by: [ci, database, inspector]
+standing_rules: [PB-6, PB-7]  # _template.yaml: use the keys and accounts already there; done means working live
 steps:
   - { id: SL-1, name: "Source row in pipeline.sources with owner, schedule and terms note (terms questions go on the Attorney list only)", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
   - { id: SL-2, name: "Loader is add-only with an undo; raw copy kept; no DROP or TRUNCATE", who: builder, when: in_pr, must_leave: [undo_file, gate_log], may_skip: false }

@@ -11,7 +11,8 @@ markdown_policy:
   rule: Zero .md, .mdx, or .markdown files anywhere in the repo (enforced by scripts/no_md.py).
   replacement: Use typed .yaml or .ts files in git; human docs live in Google Docs and Sheets.
 
-# Kinnon approved these six rules on 2026-12-23, after AIs taking over from each other kept undoing finished work.
+# Kinnon approved HO-1 to HO-6 on 2026-12-23, after AIs taking over from each other kept undoing finished work.
+# HO-7 and HO-8 are Kinnon's words of 2026-12-25 (tracker, Kinnon corrections KEYS-1 and LIVE-1).
 handover:
   applies_to: Every AI on this project, whichever company makes it. Read this section before touching anything.
   record: Tracker Google Sheet 1eT0clrDKSzz733vIWiwTCdvKmu-yGj2ks0GfZC47lUU, tab Handoffs, newest row at the bottom.
@@ -49,6 +50,20 @@ handover:
       rule: >-
         Read the tracker's Decision log and Kinnon corrections tabs first. Changing a settled decision or
         rebuilding finished work needs a reason and Kinnon's yes.
+    - id: HO-7
+      name: Use what we already have
+      rule: >-
+        Use what is already there: build, run and test inside GitHub, Vercel and Supabase with the keys and
+        accounts they hold. Check by name what exists before asking Kinnon for a key, an account or setup. Use a
+        key where it sits; never read, print or copy its value. Go to Kinnon only when no route inside those
+        systems works, and say what was checked and what blocks it. This is not a yes to go live.
+    - id: HO-8
+      name: Done means working live
+      rule: >-
+        Done means working live: list every screen, button, box, table and connection first; never call a screen
+        live or fixed while a part is blank, fake or not connected; use it signed in on horsegpt.com, on phone
+        and laptop, start to finish with real data; show Kinnon the pictures; someone who did not build it
+        checks it against every check. If any part fails, it stays open.
 
 stage_0_preflight:
   description: Run all 10 deterministic checks before committing or pushing any PR.

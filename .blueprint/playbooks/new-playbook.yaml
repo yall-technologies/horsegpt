@@ -1,7 +1,7 @@
 # Playbook: add a new process (a new playbook). Locked (rule PB-1). Rule PB-4: it must match _template.yaml.
 id: new-playbook
 title: Add a new process
-version: 1
+version: 2
 purpose: A new process is written to the template, checked, approved by Kinnon, hashed, synced to the database and used.
 owner: kinnon
 triggers:
@@ -12,6 +12,7 @@ triggers:
   runtime: ["horsegpt.playbooks insert"]
 subject: pr
 checked_by: [ci, database]
+standing_rules: [PB-6, PB-7]  # _template.yaml: use the keys and accounts already there; done means working live
 steps:
   - { id: NP-1, name: "Why the process is needed and which work it covers", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
   - { id: NP-2, name: "Playbook file matches _template.yaml (template_check.py green)", who: builder, when: in_pr, must_leave: [gate_log], may_skip: false }

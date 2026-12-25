@@ -1,7 +1,7 @@
 # Playbook: add a new app event (core/events). Locked (rule PB-1).
 id: app-event
 title: Add a new app event
-version: 1
+version: 2
 purpose: An event one app sends and others listen to is declared once, typed, sent, received and shown.
 owner: kinnon
 triggers:
@@ -9,6 +9,7 @@ triggers:
   runtime: []
 subject: pr
 checked_by: [ci, inspector]
+standing_rules: [PB-6, PB-7]  # _template.yaml: use the keys and accounts already there; done means working live
 steps:
   - { id: EV-1, name: "Spec: who sends it, who listens, what the payload holds, what the member sees", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
   - { id: EV-2, name: "Declare it once in core/events/registry.ts and payloads.ts; the sender lists it in emits, each listener in consumes", who: builder, when: in_pr, must_leave: [commit], may_skip: false }

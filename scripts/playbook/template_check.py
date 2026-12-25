@@ -11,6 +11,7 @@ WHO = {"builder", "inspector", "pipeline", "database", "kinnon"}
 WHEN = {"before_pr", "in_pr", "before_merge", "after_merge", "runtime"}
 SUBJECTS = {"pr", "load_run", "record_merge", "settings_change", "ai_rule_change", "event_record"}
 CHECKERS = {"ci", "database", "inspector"}
+ALWAYS = ("PB-6", "PB-7")  # use the keys and accounts already there; done means working live
 STEP_ID = re.compile(r"^[A-Z]{2}-\d{1,2}$")
 
 
@@ -31,6 +32,9 @@ def problems(name: str, book: dict, tpl: dict) -> list[str]:
     trig = book["triggers"] or {}
     if not (trig.get("paths") or trig.get("runtime")):
         out.append(f"{name}: triggers needs paths or runtime")
+    for rule in ALWAYS:
+        if rule not in (book["standing_rules"] or []):
+            out.append(f"{name}: standing_rules must hold {rule} ({', '.join(ALWAYS)} are in every playbook)")
     kinds, ids = set(), set()
     for i, step in enumerate(book["steps"] or []):
         where = f"{name} step {i + 1}"

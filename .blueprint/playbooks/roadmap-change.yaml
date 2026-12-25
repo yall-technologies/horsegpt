@@ -2,7 +2,7 @@
 # Locked (rule PB-1). Like an ADR: proposed, then accepted or rejected, never silently edited.
 id: roadmap-change
 title: Change the roadmap or a process
-version: 1
+version: 2
 purpose: The roadmap order and the playbooks change only through a logged change request, a PR and Kinnon's yes.
 owner: kinnon
 triggers:
@@ -10,6 +10,7 @@ triggers:
   runtime: ["horsegpt.change_requests insert"]
 subject: pr
 checked_by: [ci, database]
+standing_rules: [PB-6, PB-7]  # _template.yaml: use the keys and accounts already there; done means working live
 steps:
   - { id: RC-1, name: "Change request row in horsegpt.change_requests: what changes, why, which items or steps, status proposed", who: builder, when: before_pr, must_leave: [audit_row, spec_link], may_skip: false }
   - { id: RC-2, name: "PR that edits only the roadmap or playbook yaml, with version bumps; template and order checks green", who: builder, when: in_pr, must_leave: [gate_log, commit], may_skip: false }

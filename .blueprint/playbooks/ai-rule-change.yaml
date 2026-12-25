@@ -1,7 +1,7 @@
 # Playbook: add or change an AI rule, prompt, preset or model pool entry. Locked (rule PB-1). All AI through one connector.
 id: ai-rule-change
 title: Add or change an AI rule or prompt
-version: 1
+version: 2
 purpose: Prompts, presets and AI rules live in the database, are tested against the answer test, and every change is logged.
 owner: kinnon
 triggers:
@@ -9,6 +9,7 @@ triggers:
   runtime: ["horsegpt.prompts update", "horsegpt.ai_presets update", "horsegpt.ai_models update"]
 subject: ai_rule_change
 checked_by: [ci, database, inspector]
+standing_rules: [PB-6, PB-7]  # _template.yaml: use the keys and accounts already there; done means working live
 steps:
   - { id: AI-1, name: "Spec: what the rule changes and why (public-record rule, sources shown, no member BYOK)", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
   - { id: AI-2, name: "Stored as a database row edited on the admin panel; code keeps only the connector", who: builder, when: in_pr, must_leave: [gate_log], may_skip: false }

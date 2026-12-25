@@ -1,7 +1,7 @@
 # Playbook: add or change a setting, switch, limit or plan value. Locked (rule PB-1). Database is the rules.
 id: setting-change
 title: Add or change a setting
-version: 1
+version: 2
 purpose: Business limits live in the database with bounds, an Admin Studio editor and a logged reason; never in code.
 owner: kinnon
 triggers:
@@ -9,6 +9,7 @@ triggers:
   runtime: ["horsegpt.system_settings update", "horsegpt.feature_flags update", "horsegpt.plans update"]
 subject: settings_change
 checked_by: [ci, database]
+standing_rules: [PB-6, PB-7]  # _template.yaml: use the keys and accounts already there; done means working live
 steps:
   - { id: ST-1, name: "New key: row with kind, lowest, highest, label, group and unit; listed in core/policy", who: builder, when: in_pr, must_leave: [commit, gate_log], may_skip: "this is a value change, not a new key" }
   - { id: ST-2, name: "Admin Studio editor shows it (no setting-no-editor dead end)", who: builder, when: in_pr, must_leave: [gate_log], may_skip: "this is a value change, not a new key" }

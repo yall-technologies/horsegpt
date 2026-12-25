@@ -1,7 +1,7 @@
 # Playbook: change the database (any file in web/supabase/migrations). Locked (rule PB-1). SYNC-1 rule.
 id: db-change
 title: Change the database
-version: 1
+version: 2
 purpose: Every database change is a file with an undo, add-only, applied only by the pipeline after a backup, and recorded.
 owner: kinnon
 triggers:
@@ -9,6 +9,7 @@ triggers:
   runtime: []
 subject: pr
 checked_by: [ci, inspector]
+standing_rules: [PB-6, PB-7]  # _template.yaml: use the keys and accounts already there; done means working live
 steps:
   - { id: DB-1, name: "Spec or finding the change answers", who: builder, when: before_pr, must_leave: [spec_link], may_skip: false }
   - { id: DB-2, name: "Change file plus undo file; db_guard refuses DROP, TRUNCATE, destructive ALTER and mail/fleet_ops/yalls_id", who: builder, when: in_pr, must_leave: [undo_file, gate_log], may_skip: false }

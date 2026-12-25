@@ -5,7 +5,7 @@
 # and the full-auto build mode message cmsg_01WW137n9H7GCZqBpA7dWu7DGwbQN5fHUMYEuf1iRRWz2k.
 id: mini-app
 title: Build or rebuild one mini-app
-version: 1
+version: 2
 purpose: Every mini-app is built the same way, wired end to end, proven, inspected and merged with a proof record.
 owner: kinnon
 triggers:
@@ -14,6 +14,7 @@ triggers:
   runtime: []
 subject: pr
 checked_by: [ci, inspector]
+standing_rules: [PB-6, PB-7]  # _template.yaml: use the keys and accounts already there; done means working live
 steps:
   - { id: MA-1, name: "Start-of-session check: git status, last 5 commits, horsegpt.roadmap_items, features/index.ts, catalog.ts", who: builder, when: before_pr, must_leave: [gate_log], may_skip: false }
   - { id: MA-2, name: "Pick the next approved story from horsegpt.roadmap_items order; its catalog row exists and Kinnon has seen it", who: builder, when: before_pr, must_leave: [catalog_row], may_skip: false }
