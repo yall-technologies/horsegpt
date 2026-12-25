@@ -18,8 +18,8 @@ import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./fail
 const ERROR_CHARS = 200;
 // For the whole answer, every model tried included: the chat route is cut off at 120 seconds.
 const TOTAL_STREAM_MS = 100_000;
-// With less left than this, an answer that fails its check is marked instead of written again.
-const LEAST_ROUND_MS = 30_000;
+// With less left than this, an answer is not read again, and one that fails its check is marked.
+const LEAST_ROUND_MS = 40_000;
 
 // Same as answer(), streamed piece by piece. Falls through to the next model only if the current one
 // fails before it has written any answer text.
@@ -51,7 +51,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       yield* checkedParts(so, {
         asked: opts.messages, lookups, beside, sourced: opts.sourced, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
         start: (round) => start(round.messages, round.tools),
-        writeNow: (replies) => start(askAgain(opts.messages, replies), false),
+        writeNow: (talk) => start(askAgain([], talk), false),
         stopped: () => opts.signal.aborted, hasTime: () => endsAt - Date.now() > LEAST_ROUND_MS,
       });
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
