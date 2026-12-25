@@ -5,6 +5,7 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type BrowserContext, type Page } from "@playwright/test";
 import { seedTestMember, SEED_MEMBER } from "../../fixtures/seed";
+import { SEED_PARENT } from "../../fixtures/seed-parent";
 import { blankParts } from "../../fixtures/screens/blank-words";
 import { belongs, loadSamples, lookerOf, type Who } from "../../fixtures/screens/samples";
 import { sql } from "../helpers";
@@ -22,7 +23,7 @@ async function signIn(page: Page, who: Who) {
   if (who === "visitor") return;
   const kept = signedIn[who];
   if (kept) return page.context().addCookies(kept.cookies);
-  const person = who === "admin" ? STAFF : SEED_MEMBER;
+  const person = { member: SEED_MEMBER, parent: SEED_PARENT, admin: STAFF }[who];
   if (who === "admin") {
     const { userId } = await seedTestMember(STAFF);
     await sql("insert into horsegpt.admins (user_id) values ($1) on conflict do nothing", [userId]);
@@ -37,6 +38,7 @@ async function signIn(page: Page, who: Who) {
 
 async function addressOf(screen: string): Promise<string> {
   const sample = samples[screen];
+  if (sample?.under) return `${await addressOf(sample.under)}${screen.slice(sample.under.length)}`;
   if (!sample?.address) {
     if (screen.includes("[")) throw new Error(`${screen} needs a sample: add a file in web/tests/fixtures/screens`);
     return screen;
@@ -51,7 +53,7 @@ async function addressOf(screen: string): Promise<string> {
 
 for (const screen of SCREENS) {
   test(`picture of ${screen}`, async ({ page, baseURL }, info) => {
-    await signIn(page, lookerOf(screen, samples[screen]));
+    await signIn(page, lookerOf(screen, samples));
     const address = await addressOf(screen);
     const failed = new Set<string>();
     page.on("response", (r) => {

@@ -1,9 +1,17 @@
 {
-  "/horses/[id]": { "address": "select '/horses/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1" },
-  "/horses/[id]/edit": { "address": "select '/horses/' || id || '/edit' from horsegpt.animals where owner_id = :member order by created_at limit 1" },
-  "/horses/[id]/share": { "address": "select '/horses/' || id || '/share' from horsegpt.animals where owner_id = :member order by created_at limit 1" },
-  "/horses/[id]/people": { "address": "select '/horses/' || id || '/people' from horsegpt.animals where owner_id = :member order by created_at limit 1" },
-  "/care/[horseId]": { "address": "select '/care/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1" },
-  "/records/[horseId]": { "address": "select '/records/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1" },
-  "/vet/[horseId]": { "address": "select '/vet/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1" }
+  "/horses/[id]": {
+    "address": "select '/horses/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
+  },
+  "/horses/[id]/edit": {"under": "/horses/[id]"},
+  "/horses/[id]/share": {"under": "/horses/[id]"},
+  "/horses/[id]/people": {"under": "/horses/[id]"},
+  "/care/[horseId]": {
+    "address": "select '/care/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
+  },
+  "/records/[horseId]": {
+    "address": "select '/records/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
+  },
+  "/vet/[horseId]": {
+    "address": "select '/vet/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
+  }
 }
