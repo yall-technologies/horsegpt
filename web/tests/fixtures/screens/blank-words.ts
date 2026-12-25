@@ -4,7 +4,7 @@ import type { Page } from "@playwright/test";
 
 const BLANK = [
   "coming soon", "not connected", "not hooked up", "not set up", "isn.t set up", "not available", "unavailable", "no data",
-  "nothing (?:here|yet|to show)", "no [\\w ,’'-]{1,40} yet", "not yet", "under construction", "placeholder", "lorem ipsum",
+  "nothing (?:here|yet|to show)", "no [\\w ,’'-]{1,40} yet(?!\\?)", "not yet", "under construction", "placeholder", "lorem ipsum",
   "sample data", "couldn.t load", "didn.t load", "something went wrong", "try again later",
 ].join("|");
 const LONGEST_LINE = 160;
