@@ -1,0 +1,26 @@
+# Bundle: results the site readers pulled become results on their show's page, every night (yalls-backend), Dec 25, 2026.
+# Runs after records_26, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_27_pulled_results.sql
+    does: >-
+      adds pulled WPRA, SGP, BarrelEntryPro and Australian barrel lines we do not hold, under the master columns; the rest wait in records.pull_lines
+      with the reason. Runs itself once, then nightly at 09:00 UTC. Prize money paid without a run no longer counts as a run. Changes no held result
+expect:
+  added: 19439  # WPRA 490 (6 rodeos), SGP 18,661 (177 shows, 62 of them new), BarrelEntryPro 202 (2 shows), APRA 86 (9 rodeos)
+  shows: 194
+  results_after: 3558621
+  payout_added: 2715554.64  # 51,375.05 of it in Australian dollars
+  waiting: 1434  # WPRA 69 changed on a rodeo we hold, SGP 223 read too early, BarrelEntryPro 85 with no show name, APRA 1,001 held and 56 older reports
+stop_if:
+  - added is anything but 19,439 while the hourly pull is off, or any held result changed (count before plus added is not the count after)
+  - the National Finals (wpra-prorodeo-24186) has anything but 180 lines, or its runs count the 15 guaranteed prize lines
+  - select count(*) from horsegpt_read.shared_event_numbers() is higher than before
+undo: [UNDO_20261225_records_27_pulled_results.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/pulled_results_test.py
+  counted_on_live: read only, Dec 25 2026; the 108,834 SGP lines we already hold are the same number of lines class by class in the pulled table
+left_out:
+  - PRCA barrel runs (302 lines, 7 rodeos, all of them on WPRA), EWU and France Galop (not barrel races)
