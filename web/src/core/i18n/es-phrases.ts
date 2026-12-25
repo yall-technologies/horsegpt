@@ -25,7 +25,7 @@ const DAY = "(?:(Mon|Tue|Wed|Thu|Fri|Sat|Sun)(?:day|sday|nesday|rsday|urday)?,? 
 const MONTH = "(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)(uary|ruary|ch|il|e|y|ust|tember|ober|ember)?";
 const DATE = new RegExp(`\\b${DAY}${MONTH} (\\d{1,2})(?:,? (\\d{4}))?\\b`, "g");
 const MONTH_YEAR = /\b(January|February|March|April|May|June|July|August|September|October|November|December) (\d{4})\b/g;
-const DATE_LINE = new RegExp(`^(?:${MONTH_YEAR.source}|${DATE.source})(?: to (?:${DATE.source}|\\d{1,2}(?:, \\d{4})?))?(?= · |$)`);
+const DATE_LINE = new RegExp(`^(?:${MONTH_YEAR.source}|${DATE.source})(?: to (?:${DATE.source}|\\d{1,2}(?:, \\d{4})?))?(?= · |, \\d{1,2}:\\d{2} [AP]M$|$)`);
 
 /** "Thursday, December 24" becomes "jueves, 24 de diciembre", "Dec 24, 2026" "24 dic 2026", "May 2026" "mayo de 2026". */
 export function spanishDates(text: string): string {

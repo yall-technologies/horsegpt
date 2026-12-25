@@ -21,7 +21,7 @@ test("every pattern turns a line of its own into Spanish", () => {
 
 test("numbers go in whole, commas and decimals included", () => {
   assert.equal(spanishPhrase("Showing 1–24 of about 1,028 stallions", book, TEXT), "Mostrando 1–24 de unos 1,028 sementales");
-  assert.equal(spanishPhrase("15.2 hands (62 in, 157 cm)", book, TEXT), "15.2 hands (62 pulgadas, 157 cm)");
+  assert.equal(spanishPhrase("15.2 hands (62 in, 157 cm)", book, TEXT), "15.2 manos (62 pulgadas, 157 cm)");
   assert.equal(spanishPhrase("Digit 3 of 6", book, LABEL), "Dígito 3 de 6");
 });
 
@@ -30,6 +30,7 @@ test("names stay as they are and dates turn Spanish", () => {
   assert.equal(spanishPhrase("Thursday, December 24. Tick each horse when it's fed.", book, TEXT), "jueves, 24 de diciembre. Marca cada caballo cuando haya comido.");
   assert.equal(spanishPhrase("Jan 2, 2027 to Jan 3, 2027 · Blue Town, TX", book, TEXT), "2 ene 2027 a 3 ene 2027 · Blue Town, TX");
   assert.equal(spanishDates("Wednesday, May 6"), "miércoles, 6 de mayo");
+  assert.equal(spanishPhrase("Dec 24, 2026, 4:41 PM", book, TEXT), "24 dic 2026, 4:41 PM");
   assert.equal(spanishPhrase("December 2026", book, TEXT), "diciembre de 2026");
   assert.equal(spanishPhrase("Open Friday, December 11", book, LABEL), "Abrir viernes, 11 de diciembre");
   assert.equal(spanishPhrase(", done by 11:59 PM", book, TEXT), ", hecho a las 11:59 PM");
