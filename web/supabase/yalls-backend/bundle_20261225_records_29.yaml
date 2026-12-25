@@ -1,0 +1,22 @@
+# Bundle: scratched horses are out, and nobody's run (yalls-backend), Dec 25, 2026.
+# Runs after records_28, one transaction, and after the site part of the same fix (PR 109) is live: the old page would call them practice runs.
+# Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_29_scratched.sql
+    does: >-
+      a line whose division says SCR, NS or N/S and that has no place says "Out" on the show's, the rider's and the horse's page, and no longer counts as
+      a run or a class result on their pages. Changes no held result
+expect:
+  lines: 1982  # all eBarrelRacing, 183 shows; 315 of them carry an office number for a time. None has a place or pay
+  riders_counted_again: 974
+  horses_counted_again: 1187
+stop_if:
+  - select count(*) from barrel_db.results_money where counts_as = 'Scratched' is anything but 1,982
+  - the count or the payout sum of barrel_db.results changed
+undo: [UNDO_20261225_records_29_scratched.sql]  # before the undo of records_28
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/scratched_test.py
+  counted_on_live: Dec 25 2026, read only
