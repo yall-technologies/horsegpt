@@ -2,7 +2,7 @@
 # Not run live. Waits for Kinnon's go by name.
 bundle: 20261224_batch_5_alerts_signin
 branch: claude/batch-5-alerts-signin
-after_live_entry: "20261223088160"
+after_live_entry: "20261223088200"
 apply_in_order:
   - file: migrations/20261224161000_horsegpt_text_quiet_hours.sql
     does: Stops a text to followers from being queued or sent in quiet hours or past the day's limit. Adds three Admin settings. Changes no member data and sends nothing.
