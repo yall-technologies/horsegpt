@@ -196,7 +196,7 @@ await check("after the claim the link says whose page it is: theirs, or closed f
 
 await check("a horse staff take back isn't handed over again on the saved barn name", async () => {
   const [staff, rider] = [await admin(), await member()];
-  const { id: horse } = await one("insert into horsegpt.animals (name, owner_id, created_by, claim_status) values ('SAMPLE RETURNED MARE', $1, $1, 'unclaimed') returning id", [staff]);
+  const { id: horse } = await one("insert into horsegpt.animals (owner_id, name, sex, claim_status) values ($1, 'SAMPLE RETURNED MARE', 'mare', 'unclaimed') returning id", [staff]);
   await db.query("insert into horsegpt.lane1_name_memory (member_id, barn_name, animal_id) values ($1, 'sample', $2)", [rider, horse]);
   await as(rider);
   assert((await refusal(CLAIM, [horse, null]))?.includes("HG_CLAIM_LINK"), "claimed with no link");
