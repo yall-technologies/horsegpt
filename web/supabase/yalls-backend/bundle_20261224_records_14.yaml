@@ -1,0 +1,16 @@
+# Bundle: PRCA rodeos get their names, and bare PRCA barrel runs are filled or marked as WPRA's copies (yalls-backend), Dec 25, 2026.
+# Runs after records_8 to 13, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_records_14_prca.sql
+    does: builds the naming step and the repair, and shows PRCA's special rounds by name (Average, Finals, Semifinals). Changes no result row
+then:
+  - load raw.prca_rodeos_pull (scripts/loads/prca_rodeos/load.py)
+  - select records.name_prca_rodeos()
+  - after records.apply_run_fixes('line'), select records.plan_prca_fixes(), look at the counts, then select records.apply_run_fixes('prca')
+  - select records.recount_names(), then horsegpt_read.refresh_summaries_live()
+undo: [UNDO_20261224_records_14_prca.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/prca_test.py

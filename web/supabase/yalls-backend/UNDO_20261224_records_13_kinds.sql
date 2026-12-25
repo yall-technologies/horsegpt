@@ -14,5 +14,5 @@ begin
 end $do$;
 revoke all on function horsegpt_read.names_event_rows(text) from public, anon, authenticated;
 delete from records.fn_before where fn like '13 %';
-drop function records.edit_fn(text, text[]);
+drop function records.edit_fn(text, text[], text);
 commit;

@@ -1,0 +1,18 @@
+# Runbook: PRCA's own rodeo feed, so a rodeo we hold results for has its name, town, arena and dates.
+slug: prca_rodeos
+name: PRCA rodeo names
+url: https://d1kfpvgfupbmyo.cloudfront.net/services/pro_rodeo.ashx
+login: none
+steps:
+  - List the rodeo numbers in prca_db.runs that prca_db.rodeos lacks, one feed address each (rodeo?id=NUMBER).
+  - Save every page once with ../result_pages/pull.py, four at a time with a pause. Run again after a break and it goes on where it stopped.
+  - load.py writes them into raw.prca_rodeos_pull. It leaves out the people in the feed.
+  - records.name_prca_rodeos() adds the missing ones to prca_db.rodeos, only on the owner's yes.
+pull:
+  script: ../result_pages/pull.py
+  resumable: true
+  max_minutes: 120
+markers:
+  sign_in: []
+  blocked: ["access denied", "captcha"]
+fix_login: ""

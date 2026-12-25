@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, type Placing } from "@/lib/data/results-read";
+import { eventExtra, eventPlacings, getEvent, isSrc, placeLabel, roundLabel, type Placing } from "@/lib/data/results-read";
 import { eventPage } from "@/lib/data/event-pages";
 import { EventPageDetails } from "@/components/results/event-page-details";
 import { EmptyState } from "@core/ui/empty-state";
@@ -41,7 +41,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
   }
   const groups = new Map<string, Placing[]>();
   for (const p of pl.data) {
-    const k = [p.class_name ?? "Class not named", p.division, p.go_round ? `Go-round ${p.go_round}` : null].filter(Boolean).join(" · ");
+    const k = [p.class_name ?? "Class not named", p.division, roundLabel(p.go_round)].filter(Boolean).join(" · ");
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   for (const g of groups.values()) g.sort((a, b) => (a.place_n ?? 9999) - (b.place_n ?? 9999));

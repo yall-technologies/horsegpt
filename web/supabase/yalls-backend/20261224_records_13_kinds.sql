@@ -6,17 +6,17 @@
 set local statement_timeout = 0;
 
 -- Changes one function line by line; stops if a line is not there exactly once. The text before the change is kept for the undo.
-create function records.edit_fn(p_fn text, p_edits text[]) returns void language plpgsql set search_path to '' as $f$
+create function records.edit_fn(p_fn text, p_edits text[], p_file text default '13') returns void language plpgsql set search_path to '' as $f$
 declare d text := pg_get_functiondef(p_fn::regprocedure); e text[];
 begin
-  insert into records.fn_before (fn, body) values ('13 ' || p_fn, d);
+  insert into records.fn_before (fn, body) values (p_file || ' ' || p_fn, d);
   foreach e slice 1 in array p_edits loop
     if length(d) - length(replace(d, e[1], '')) <> length(e[1]) then raise exception '% changed; edit this line by hand: %', p_fn, e[1]; end if;
     d := replace(d, e[1], e[2]);
   end loop;
   execute d;
 end $f$;
-revoke all on function records.edit_fn(text, text[]) from public, anon, authenticated;
+revoke all on function records.edit_fn(text, text[], text) from public, anon, authenticated;
 
 do $do$
 declare v text := pg_get_viewdef('barrel_db.results_money'::regclass); race text := 'r.sport is null and r.counts_as is null';

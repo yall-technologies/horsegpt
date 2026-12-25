@@ -112,7 +112,8 @@ begin
   update barrel_db.results r set rider_name = v.rider_name, rider_key = v.rider_key, horse_name = v.horse_name, horse_key = v.horse_key, class_name = v.class_name,
     division = v.division, go_round = v.go_round, place = v.place, time_sec = v.time_sec, time_raw = v.time_raw, payout = v.payout, points = v.points,
     horse_points = v.horse_points, owner = v.owner, rider_hometown = v.rider_hometown, rider_member_id = v.rider_member_id, rider_native_id = v.rider_native_id,
-    draw_order = v.draw_order, run_type = v.run_type
+    draw_order = v.draw_order, run_type = v.run_type, source_platform = v.source_platform, event_name = v.event_name, event_date = v.event_date,
+    event_end_date = v.event_end_date, city = v.city, state = v.state, dup_reason = v.dup_reason
   from (select x.* from records.run_fixes f join barrel_db.results h on h.row_uuid = f.run_uuid
     cross join lateral jsonb_populate_record(h, case when p_back then f.old else f.new end) x
     where f.source = p_source and f.new <> '{}' and (f.applied_at is not null) = p_back) v

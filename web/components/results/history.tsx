@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {
-  boardLabel, disciplines, incentivePayouts, wpraRiderSeasons, prcaRiderSeasons, prcaGapLabel, PRCA_EVENT, placeLabel, standings, standingsBoards,
+  boardLabel, disciplines, incentivePayouts, wpraRiderSeasons, prcaRiderSeasons, prcaGapLabel, PRCA_EVENT, placeLabel, roundLabel, standings, standingsBoards,
   type Kind, type Payout, type ResultLine, type Src,
 } from "@/lib/data/results-read";
 import { allResultsFor } from "@/lib/data/event-pages";
@@ -229,7 +229,7 @@ function Line({ l, kind }: { l: ResultLine; kind: Kind }) {
           {l.event_src && l.event_ref ? <Link href={eventHref(l.event_src, l.event_ref)} className="underline">{l.event_name ?? "Event"}</Link> : (l.event_name ?? "Event not named")}
         </p>
         <p className="text-[14.5px] text-muted">{day(l.event_date)}{l.city ? <> · <Link href={atHref("town", [l.city, l.state].filter(Boolean).join(", "))} className="underline">{[l.city, l.state].filter(Boolean).join(", ")}</Link></> : l.state ? ` · ${l.state}` : ""}</p>
-        <p className="text-[14.5px]">{[l.class_name !== l.event_name ? l.class_name : null, l.go_round ? `Go-round ${l.go_round}` : null, l.discipline && l.discipline !== l.class_name ? l.discipline : null].filter(Boolean).join(" · ")}</p>
+        <p className="text-[14.5px]">{[l.class_name !== l.event_name ? l.class_name : null, roundLabel(l.go_round), l.discipline && l.discipline !== l.class_name ? l.discipline : null].filter(Boolean).join(" · ")}</p>
         {!other.name && kind === "rider" && otherSrc === "barrel" && <p className="text-[14.5px] text-muted">Horse not named at entry</p>}
         {other.name && (
           <p className="text-[14.5px]">{other.word}: {other.ref && !(otherSrc === "prca" && other.k === "horse")

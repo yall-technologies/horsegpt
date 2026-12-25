@@ -157,3 +157,6 @@ export function placeLabel(place: string | null): string {
   const s = n % 100 >= 11 && n % 100 <= 13 ? "th" : ({ 1: "st", 2: "nd", 3: "rd" } as Record<number, string>)[n % 10] ?? "th";
   return `${n}${s}`;
 }
+
+/** "Go-round 2" for a numbered round; a named one (Average, Finals) by its name. */
+export const roundLabel = (round: string | null) => (round && /^\d+$/.test(round) ? `Go-round ${round}` : round);
