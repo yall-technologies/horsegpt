@@ -2,7 +2,8 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import type { Role } from "@/lib/people";
 import { loadRows, type Loaded } from "@core/data/safe";
-import { UUID, animalIdOf, horseTies, memberCards, tieRoleToRole, type PageRef, type TieRow } from "./page-people-shared";
+import { sharesIn, type ShareLine } from "@/lib/share-lines";
+import { UUID, animalIdOf, horseTies, memberCards, pageNames, tieRoleToRole, type PageRef, type TieRow } from "./page-people-shared";
 
 export type ChangeLine = {
   change_id: string; kind: string; date_of_sale: string | null; status: string; sold_pct: number | null;
@@ -13,6 +14,17 @@ export type ChangeLine = {
 export type PartyHit = { party_id: string; name: string; kind: "person" | "business"; slug: string | null; detail: string | null };
 export type BusinessHorse = { horse_ref: string; name: string; call_name: string | null; role: Role; status: string; ends_on: string | null; added_by_name: string | null };
 
+// Which co-owners have said yes to a sale (sale_answers shows it only to the people in the sale).
+export type SaleAnswer = { sale: string; signer: string; party_profile_id: string | null; share_pct: number | null; said_yes: boolean };
+export async function saleAnswers(sales: string[]): Promise<SaleAnswer[]> {
+  const sb = await supabaseServer();
+  const all = await Promise.all(sales.map(async (sale) => {
+    const r = await loadRows<Omit<SaleAnswer, "sale">>(sb.rpc("sale_answers", { p_transfer: sale }));
+    return r.rows.map((s) => ({ ...s, sale, share_pct: s.share_pct == null ? null : Number(s.share_pct) }));
+  }));
+  return all.flat();
+}
+
 // The open change of a horse: an owner share change (everyone on the list says yes) or the sale of the whole horse.
 export async function getOpenChange(page: PageRef): Promise<Loaded<ChangeLine>> {
   if (page.kind !== "animal") return { rows: [], state: "ok" };
@@ -20,29 +32,38 @@ export async function getOpenChange(page: PageRef): Promise<Loaded<ChangeLine>> 
   if (!a.id) return { rows: [], state: a.state };
   const sb = await supabaseServer();
   const [r, oc] = await Promise.all([
-    loadRows<{ id: string; kind: string; from_user: string | null; to_user: string | null; sale_date: string | null; status: string }>(
-      sb.from("animal_transfers").select("id,kind,from_user,to_user,sale_date,status").eq("animal_id", a.id).eq("kind", "offer").eq("status", "pending").limit(5)),
+    loadRows<{ id: string; kind: string; from_user: string | null; to_user: string | null; sale_date: string | null; status: string; buyer_yes_at: string | null }>(
+      sb.from("animal_transfers").select("id,kind,from_user,to_user,sale_date,status,buyer_yes_at").eq("animal_id", a.id).eq("kind", "offer").eq("status", "pending").limit(5)),
     loadRows<{ id: string; kind: string; date_of_sale: string | null; status: string }>(
       sb.from("ownership_changes").select("id,kind,date_of_sale,status").eq("animal_id", a.id).eq("status", "waiting").limit(1)),
   ]);
   const lines = oc.rows[0]
-    ? await loadRows<{ change_id: string; party_user_id: string; share_pct: number | string | null; joint_no_split: boolean; must_sign: boolean; decision: string | null }>(
-        sb.from("ownership_change_lines").select("change_id,party_user_id,share_pct,joint_no_split,must_sign,decision").eq("change_id", oc.rows[0].id))
+    ? await loadRows<ShareLine & { change_id: string; must_sign: boolean; decision: string | null }>(
+        sb.from("ownership_change_lines").select("change_id,party_user_id,party_profile_id,share_pct,joint_no_split,other_shares,must_sign,decision").eq("change_id", oc.rows[0].id))
     : { rows: [], state: "ok" as const };
+  const shares = lines.rows.flatMap(sharesIn);
   const now = oc.rows[0] ? await horseTies(a.id, ["active"]) : { rows: [] as TieRow[], state: "ok" as const };
-  const people = await memberCards([...r.rows.flatMap((x) => [x.from_user, x.to_user]), ...lines.rows.map((l) => l.party_user_id)]);
+  const signers = await saleAnswers(r.rows.map((x) => x.id));
+  const [people, pages] = await Promise.all([
+    memberCards([...r.rows.flatMap((x) => [x.from_user, x.to_user]), ...lines.rows.map((l) => l.party_user_id), ...signers.map((s) => s.signer)]),
+    pageNames([...shares, ...signers].map((l) => l.party_profile_id)),
+  ]);
+  const party = (l: { party_profile_id: string | null }) => (l.party_profile_id ? "business" : "person");
+  const nameOf = (user: string, page: string | null) => (page ? pages.get(page)?.name ?? "A business" : people.get(user)?.name ?? "Member");
   const rows: ChangeLine[] = r.rows.flatMap((x) => {
     const common = { change_id: x.id, kind: "sale", date_of_sale: x.sale_date, status: x.status, sold_pct: 100, party_kind: "person" as const, share_before: null, share_after: null };
     return [
       { ...common, name: (x.from_user && people.get(x.from_user)?.name) || "Owner", side: "seller" as const, must_sign: true, decision: "yes" as const },
-      { ...common, name: (x.to_user && people.get(x.to_user)?.name) || "Anyone with the code", side: "buyer" as const, must_sign: true, decision: null },
+      ...signers.filter((s) => s.sale === x.id).map((s) => ({ ...common, party_kind: party(s) as ChangeLine["party_kind"], share_before: s.share_pct, name: nameOf(s.signer, s.party_profile_id),
+        side: "seller" as const, must_sign: true, decision: s.said_yes ? "yes" as const : null })),
+      { ...common, name: (x.to_user && people.get(x.to_user)?.name) || "Anyone with the code", side: "buyer" as const, must_sign: true, decision: x.buyer_yes_at ? "yes" as const : null },
     ];
   });
   if (oc.rows[0]) {
     const c = oc.rows[0];
-    for (const l of lines.rows) {
-      const before = now.rows.find((t) => t.party_user_id === l.party_user_id && (t.role === "owner" || t.role === "co_owner"));
-      rows.push({ change_id: c.id, kind: c.kind, date_of_sale: c.date_of_sale, status: c.status, sold_pct: null, party_kind: "person", name: people.get(l.party_user_id)?.name ?? "Member",
+    for (const l of shares) {
+      const before = now.rows.find((t) => (l.party_profile_id ? t.party_profile_id === l.party_profile_id : t.party_user_id === l.party_user_id) && (t.role === "owner" || t.role === "co_owner"));
+      rows.push({ change_id: c.id, kind: c.kind, date_of_sale: c.date_of_sale, status: c.status, sold_pct: null, party_kind: party(l), name: nameOf(l.party_user_id, l.party_profile_id),
         side: "owner", share_before: before?.share_pct == null ? null : Number(before.share_pct), share_after: l.share_pct == null ? null : Number(l.share_pct),
         must_sign: l.must_sign, decision: (l.decision as "yes" | "no" | null) ?? null });
     }

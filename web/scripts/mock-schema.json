@@ -423,7 +423,9 @@
    "created_at",
    "decided_by",
    "decided_at",
-   "decision_note"
+   "decision_note",
+   "buyer_yes_at",
+   "owners_yes"
   ],
   "animals": [
    "id",
@@ -3765,7 +3767,9 @@
    "must_sign",
    "decision",
    "decided_at",
-   "row_uuid"
+   "row_uuid",
+   "party_profile_id",
+   "other_shares"
   ],
   "ownership_changes": [
    "id",
@@ -10036,6 +10040,24 @@
      "all_day",
      "assignees",
      "record_kind"
+    ]
+   }
+  ],
+  "change_shares": [
+   {
+    "args": [
+     "p_change"
+    ],
+    "required": [
+     "p_change"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "party_user_id",
+     "party_profile_id",
+     "share_pct",
+     "joint_no_split"
     ]
    }
   ],
@@ -17913,6 +17935,14 @@
     "type": "trigger"
    }
   ],
+  "one_share_each": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "outbreak_alerts_near": [
    {
     "args": [
@@ -20208,6 +20238,60 @@
     ]
    }
   ],
+  "sale_answers": [
+   {
+    "args": [
+     "p_transfer"
+    ],
+    "required": [
+     "p_transfer"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "signer",
+     "party_profile_id",
+     "share_pct",
+     "said_yes"
+    ]
+   }
+  ],
+  "sale_asks_co_owners": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "sale_finish": [
+   {
+    "args": [
+     "p_transfer"
+    ],
+    "required": [
+     "p_transfer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "sale_signers": [
+   {
+    "args": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "required": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "save_waitlist_lead": [
    {
     "args": [
@@ -20876,6 +20960,20 @@
     "type": "void"
    }
   ],
+  "share_signer": [
+   {
+    "args": [
+     "p_profile",
+     "p_user"
+    ],
+    "required": [
+     "p_profile",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "share_team": [
    {
     "args": [
@@ -20939,6 +21037,22 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "signs_sale": [
+   {
+    "args": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "required": [
+     "p_animal",
+     "p_seller",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "smart_link_hint": [

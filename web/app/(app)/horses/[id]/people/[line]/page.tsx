@@ -21,7 +21,7 @@ export default async function HorseLine({ params, searchParams }: {
       <Flash msg={sp.msg} />
       {lines.state === "error"
         ? <p role="alert" className="error-box">This person didn&rsquo;t load. Reload the page to try again.</p>
-        : <LineManage line={line} state={st.state} here={here} back={c.back} what={c.short} to={sp.to?.slice(0, 254)} />}
+        : <LineManage line={line} state={st.state} here={here} back={c.back} what={c.short} sharesHref={`${c.base}/shares${c.q}`} to={sp.to?.slice(0, 254)} />}
     </SubPage>
   );
 }

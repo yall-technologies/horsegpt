@@ -1,7 +1,10 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
+import { saleAnswers } from "./page-people-more";
 import { EMPTY_STATE, type Access, type Line, type PageKind, type PageState, type Role } from "@/lib/people";
 import { loadRows, isMissing, type Loaded } from "@core/data/safe";
+import { liveNumbers } from "@core/policy/live";
+import { totalShare, type ShareLine } from "@/lib/share-lines";
 import { TEAM_ACCESS, TEAM_ROLE_IN, TIE_COLS, TIE_STATUS, UUID, animalIdOf, confidence, horseTies, me, memberCards, pageNames, teamOf, tieAccess, tieRoleToRole, type PageRef, type TieRow } from "./page-people-shared";
 
 export { memberCards, animalIdOf, tieRoleToRole } from "./page-people-shared";
@@ -35,7 +38,7 @@ export type { ChangeLine, PartyHit, BusinessHorse, LeaseRow, LienRow, PageProfil
 //           (member) or "p:<profile id>" (page). Needs-you items are "tie:<id>", "tr:<transfer id>" or "team:<profile id>".
 // Migration 20261216230000_horsegpt_screen_gaps.sql adds what the People screens needed:
 //   animal_ties + party_name (people not on HorseGPT), share_pct, joint_no_split, is_primary, can_add_records, request_note and the
-//   roles vet, care, staff and client; ownership_changes + ownership_change_lines (owner share changes, everyone says yes, 7-day
+//   roles vet, care, staff and client; ownership_changes + ownership_change_lines (owner share changes, everyone says yes, a wait
 //   cool-down); animal_leases, animal_liens, animal_disputes (an open dispute freezes the people lines); people_history (append-only,
 //   written by triggers). Still not in the backend: requests to join a business page (pages are joined by invite only).
 //   "Can add records" = permission view with can_add_records on.
@@ -131,7 +134,7 @@ export async function getPageState(page: PageRef): Promise<{ state: PageState; l
       extra.lease_open = lease.rows.length > 0;
       extra.lien_on_file = lien.rows.length > 0;
       const at = done.rows[0]?.decided_at;
-      const until = at ? new Date(new Date(at).getTime() + 7 * 86_400_000) : null;
+      const until = at ? new Date(new Date(at).getTime() + (await liveNumbers(["owner_change_wait_days"])).owner_change_wait_days * 86_400_000) : null;
       extra.cooldown_until = until && until.getTime() > Date.now() ? until.toISOString().slice(0, 10) : null;
     }
   }
@@ -202,13 +205,13 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
   const sb = await supabaseServer();
   const [ties, transfers, teams, myPages, changes] = await Promise.all([
     loadRows<TieRow>(sb.from("animal_ties").select(TIE_COLS).eq("status", "pending").order("created_at", { ascending: false }).limit(200)),
-    loadRows<{ id: string; animal_id: string; kind: string; from_user: string | null; to_user: string | null; sale_date: string | null; note: string | null; created_by: string | null }>(
-      sb.from("animal_transfers").select("id,animal_id,kind,from_user,to_user,sale_date,note,created_by").eq("status", "pending").limit(100)),
+    loadRows<{ id: string; animal_id: string; kind: string; from_user: string | null; to_user: string | null; sale_date: string | null; note: string | null; created_by: string | null; buyer_yes_at: string | null }>(
+      sb.from("animal_transfers").select("id,animal_id,kind,from_user,to_user,sale_date,note,created_by,buyer_yes_at").eq("status", "pending").limit(100)),
     loadRows<{ profile_id: string; role: string; added_by: string | null; created_at: string }>(
       sb.from("org_members").select("profile_id,role,added_by,created_at").eq("user_id", uid).eq("status", "invited")),
     loadRows<{ id: string; name: string }>(sb.from("profiles").select("id,name").eq("owner_id", uid).limit(200)),
-    loadRows<{ change_id: string; share_pct: number | string | null; joint_no_split: boolean; decision: string | null }>(
-      sb.from("ownership_change_lines").select("change_id,share_pct,joint_no_split,decision").eq("party_user_id", uid).is("decision", null).limit(50)),
+    loadRows<ShareLine & { change_id: string; decision: string | null }>(
+      sb.from("ownership_change_lines").select("change_id,party_user_id,party_profile_id,share_pct,joint_no_split,other_shares,decision").eq("party_user_id", uid).is("decision", null).limit(50)),
   ]);
   const waiting = changes.rows.length
     ? await loadRows<{ id: string; animal_id: string; kind: string; date_of_sale: string | null; note: string | null; created_by: string }>(
@@ -238,10 +241,13 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
       out.push({ ...base, id: `tie:${t.id}`, kind: "access_request", ...page, from_name: nm(t.created_by), role: tieRoleToRole(t.role), access: "Can view", message: t.request_note });
     }
   }
+  const asked = await saleAnswers(transfers.rows.filter((x) => x.kind === "offer" && x.from_user !== uid && x.to_user !== uid).map((x) => x.id));
   for (const x of transfers.rows) {
     const h = horse(x.animal_id);
     const page = { page_kind: "animal" as const, page_ref: `a-${x.animal_id}`, page_name: h?.name ?? "A horse" };
-    if (x.kind === "offer" && x.to_user === uid) {
+    if (asked.some((s) => s.sale === x.id && s.signer === uid && !s.said_yes)) {
+      out.push({ ...base, id: `tr:${x.id}`, kind: "sale", ...page, from_name: nm(x.from_user), subject_name: nm(x.to_user), role: "owner", access: "Full owner" });
+    } else if (x.kind === "offer" && x.to_user === uid && !x.buyer_yes_at) {
       out.push({ ...base, id: `tr:${x.id}`, kind: "invite", ...page, from_name: nm(x.from_user), role: "owner", access: "Full owner",
         message: [x.sale_date ? `Sold on ${x.sale_date}` : null, x.note].filter(Boolean).join(" · ") || "They are handing the horse over to you." });
     } else if (x.kind === "claim" && h?.owner_id === uid) {
@@ -253,7 +259,7 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
     const mine = changes.rows.find((x) => x.change_id === c.id);
     const h = horse(c.animal_id);
     out.push({ ...base, id: `oc:${c.id}`, kind: "share_change", page_kind: "animal", page_ref: `a-${c.animal_id}`, page_name: h?.name ?? "A horse", from_name: nm(c.created_by),
-      role: "owner", access: "Full owner", share_pct: mine?.share_pct == null ? null : Number(mine.share_pct),
+      role: "owner", access: "Full owner", share_pct: mine ? totalShare(mine) : null,
       message: [mine?.joint_no_split ? "Joint owner, no split" : null, c.date_of_sale ? `Date ${c.date_of_sale}` : null, c.note].filter(Boolean).join(" · ") || null });
   }
   for (const t of teams.rows) {
@@ -273,4 +279,3 @@ export async function getNeedsMe(): Promise<Loaded<NeedsItem>> {
   const state = [ties.state, transfers.state, teams.state, changes.state, waiting.state, asks.state].includes("error") ? "error" : "ok";
   return { state, rows: out };
 }
-
