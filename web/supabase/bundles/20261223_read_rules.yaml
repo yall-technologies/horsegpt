@@ -4,6 +4,6 @@ branch: claude/tidy-read-rules
 after_live_entry: "20261223086500"
 apply_in_order:
   - file: migrations/20261223086700_horsegpt_read_rules.sql
-    does: Sets the read rules of two tables. No rows change.
+    does: Adds one read rule to each of two tables. No rows change.
     undo: undo/UNDO_20261223086700_horsegpt_read_rules.sql
 undo_in_order: [20261223086700]
