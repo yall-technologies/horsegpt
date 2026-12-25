@@ -10026,6 +10026,24 @@
     ]
    }
   ],
+  "change_shares": [
+   {
+    "args": [
+     "p_change"
+    ],
+    "required": [
+     "p_change"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "party_user_id",
+     "party_profile_id",
+     "share_pct",
+     "joint_no_split"
+    ]
+   }
+  ],
   "chat_add_message": [
    {
     "args": [
@@ -17884,6 +17902,14 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "one_share_each": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "outbreak_alerts_near": [
