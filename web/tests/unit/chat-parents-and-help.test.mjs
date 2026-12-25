@@ -56,3 +56,7 @@ test("every screen the AI can open exists", () => {
 });
 
 test("an admin is told the real limit", () => assert.match(adminLimitNote(200), /200 questions/));
+
+test("how to make a farm page is answered from the Help page, not guessed", () => {
+  assert.equal(matchArticles("How do I make a page for my farm?", ARTICLES)[0].id, "make-page");
+});

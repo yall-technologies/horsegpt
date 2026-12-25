@@ -14,9 +14,11 @@ import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
 import { splitFollowUps } from "../domain/answer-format";
 import { citer, NO_GUESS_RULE } from "../domain/source-numbers";
+import { isSmallTalk } from "../domain/small-talk";
 import { plainTags } from "../domain/plain-tags";
 import { tidyCitations } from "../domain/citations";
 import { allPages, type ReadPages } from "../domain/pages-read";
+import { lookUpFor } from "./look-up-for";
 import { learnFacts } from "./learn-facts";
 import { withoutUnnamedOwn } from "../domain/own-sources";
 import { memberLabel } from "@core/ai/model-route";
@@ -271,7 +273,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       }, BARE_1000);
       try {
         let model = "", unfinished = false;
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, sourced: appHelp || parsed.data.page ? undefined : (text) => sourcesOf(text).citations.length > 0 })) {
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, lookUp: () => lookUpFor(messages, tools), sourced: appHelp || parsed.data.page || isSmallTalk(message) ? undefined : (text) => sourcesOf(text).citations.length > 0 })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);
