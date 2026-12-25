@@ -1,5 +1,6 @@
 // Pure rules for groups, barn announcements, ride cards, Meet and the fan games. No server or React imports,
 // so the unit tests (tests/unit/groups.test.mjs) can load this file directly.
+import { limitIn } from "../src/core/policy/limit-in.ts";
 
 export const GROUP_KINDS = [
   { value: "club", label: "Club" },
@@ -138,7 +139,7 @@ export function monthName(iso: string | null | undefined) {
   return Number.isNaN(d.getTime()) ? "This month" : d.toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
 }
 
-// Plain words for the database's HG_ codes. Unknown errors get a safe retry line.
+// Plain words for the database's HG_ codes. {n} is the number Admin set, as the database names it. Unknown errors get a safe retry line.
 const ERRORS: [RegExp, string][] = [
   [/HG_ADULTS_ONLY/, "This is for members 18 or older."],
   [/HG_RATE_LIMIT/, "You've done that a lot today. Try again tomorrow."],
@@ -150,7 +151,7 @@ const ERRORS: [RegExp, string][] = [
   [/HG_OWNER_STAYS/, "The owner can't leave or be removed."],
   [/HG_NOT_MATCHED/, "You can message once you both tap Interested."],
   [/HG_PICKS_CLOSED/, "Picks closed when the event started."],
-  [/HG_PICKS_FULL/, "You have all the picks you can make for this event. Take one off first."],
+  [/HG_PICKS_FULL/, "You can pick up to {n}. Take one off first."],
   [/HG_NOT_IN_FIELD/, "Pick a horse and rider entered in this event."],
   [/HG_LOCKED/, "The official score is posted, so your score is locked."],
   [/HG_BAD_SCORE/, "Enter a score from 0 to 1000."],
@@ -162,5 +163,5 @@ const ERRORS: [RegExp, string][] = [
 ];
 export function friendlyError(message: string | null | undefined, fallback = "That didn't work. Check your signal and try again.") {
   const m = message ?? "";
-  return ERRORS.find(([re]) => re.test(m))?.[1] ?? fallback;
+  return (ERRORS.find(([re]) => re.test(m))?.[1] ?? fallback).replace("{n}", limitIn(m) ?? "the limit");
 }
