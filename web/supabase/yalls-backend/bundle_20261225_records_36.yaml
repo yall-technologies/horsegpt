@@ -13,6 +13,7 @@ expect:  # counted on the live rows, read only, Dec 25
   place_before_the_name: 294  # ebr-669, ebr-523, ebr-67, ebr-2936, ebr-483; 269 of them get a place
   pages_that_go: 538  # 405 riders, 133 horses; with them 237 open questions and about 57 joins (a real rider had opened under "1. Name" in a few)
   pages_that_stay_for_another_list: 5  # 2 riders, 3 horses; the barrel name and its clock money come off
+  old_pages_of_shared_names_that_lose_clock_money: 29  # horsegpt_read.ent_horse_shared.before; none falls below 0
   class_under_division: 983  # ebr-551, 716, 669, 711, 705, 676, 523; 219 of them had a numbered name too
 moves:
   payout_sum: falls by exactly 2343.77, clock times that stood as prize money
@@ -33,3 +34,4 @@ known_limits:
   - the shows are named one by one for the swap and the split name; a new page with the same mistake is not caught by this file (records_16 stops a load whose columns look swapped)
   - a horse of a shared barn name gets its riders and its own money right on the next names run (09:50 UTC), not in this file
   - three rows of barrel_db.horse_incentive_links and one key in equine_db.horses still name horses that go; no function, view or app file on the live site reads them
+  - an undo after nights and names runs lacks one shared name's horse page (its lines all moved) until the next names run makes it again

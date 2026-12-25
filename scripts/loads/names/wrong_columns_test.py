@@ -46,6 +46,14 @@ ROWS = [
         ["Mocky Ann Unplaced", None, "AVERAGE", "-", None, None, None],
     ),
     (
+        (EBR, "ebr-10669", "AVERAGE", "1D", "2", "Mock Una", "Thompsen", "Mock Una Horse", 37.6),
+        ["Mock Una Thompsen", "Mock Una Horse", "AVERAGE", "1D", "2", 37.6, None],
+    ),
+    (
+        (EBR, "ebr-10669", "AVERAGE", "1D", "3", "Mock Duo", "Thompsen", "Mock Duo Horse", 37.7),
+        ["Mock Duo Thompsen", "Mock Duo Horse", "AVERAGE", "1D", "3", 37.7, None],
+    ),
+    (
         (EBR, "ebr-669", None, "Fut. Trials 1D", None, "1. Mock Numbered", "Mock Seven", "16.4", 40),
         ["Mock Numbered", "Mock Seven", "Fut. Trials", "1D", "1", 16.4, 40],
     ),
@@ -99,6 +107,10 @@ insert into horsegpt_read.ent_horse (slug, name, name_norm, results, money, sour
 insert into horsegpt_read.ent_maybe_same (kind, slug_a, slug_b, reason, score, status, created_at)
   select 'horse', least(slug, 'mockhorse'), greatest(slug, 'mockhorse'), 'made up', 0.5, 'open', now()
   from horsegpt_read.ent_person where name = 'Mock Stud'"""
+# "Thompsen" is a horse in the older list, and two riders' last name in the horse column: a shared name to the names run
+SHARED = """update horsegpt_read.ent_horse set sources = sources || '{"equine": ["900003"]}' where name = 'Thompsen';
+insert into equine_db.results (id, horse_id, status) values (900003, 900003, 'ok');
+select horsegpt_read.names_run()"""
 LINKS = """select md5(string_agg(t, '' order by t)) from (select to_jsonb(j)::text t from horsegpt_read.ent_join j
   union all select to_jsonb(m)::text from horsegpt_read.ent_maybe_same m) x"""
 PEOPLE = "select string_agg(name, ', ' order by name) from horsegpt_read.ent_person where name_norm ~ :'like'"
@@ -109,6 +121,8 @@ class WrongColumnsTest(unittest.TestCase):
     def setUp(self):
         words.TimeWordsTest.setUp(self)
         sql(ADD, rows=json.dumps([row for row, _ in ROWS]))
+        sql(sport.NIGHT)
+        sql(SHARED)
         sql(sport.NIGHT)
         sql(AROUND)
         self.state = [sql(q) for q in (BODIES, sport.RECORDS, STATE, LINES, LINKS)]
@@ -145,6 +159,16 @@ class WrongColumnsTest(unittest.TestCase):
         self.assertEqual(sql(page), '1|0|{"equine": ["900001"]}')
         sql(sport.NIGHT)
         self.assertEqual(sql(page), '1|0|{"equine": ["900001"]}')
+
+    def test_a_name_no_longer_shared_comes_back_without_the_clock_money(self):
+        kept = """select concat_ws('|', before ->> 'results', trim_scale((before ->> 'money')::numeric))
+          from horsegpt_read.ent_horse_shared"""
+        self.assertEqual(sql(f"{kept} where horse_key = 'thompsen'"), "1|0")
+        for job in ("select horsegpt_read.names_run()", sport.NIGHT, "select horsegpt_read.names_run()"):
+            sql(job)
+            page = """select concat_ws('|', results, trim_scale(money), sources)
+              from horsegpt_read.ent_horse where name = 'Thompsen'"""
+            self.assertEqual(sql(page), '1|0|{"equine": ["900003"]}')
 
     def test_no_wrong_page_stays_for_a_question_or_a_join(self):
         self.assertEqual(sql(PEOPLE, like="^[0-9]+ mock"), "")

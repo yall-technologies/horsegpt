@@ -107,9 +107,13 @@ insert into records.columns_kept
   union all select 'made_name', to_jsonb(n) from records.page_names n where n.at = now()
   union all select 'made_change', to_jsonb(c) from records.page_changes c where c.at = now() and not c.made;
 
--- a page with other lists too keeps the larger number each night, so what only the clocks and the moved lines gave it comes off here
+-- a page with other lists too keeps the larger number each night, so what only the clocks and the moved lines gave it comes off here.
+-- A shared name's copy of its old page is no nightly count, so the lines that left the name are taken off it one by one
+create temp table moved on commit drop as select x.k, sum(x.n)::int n, sum(x.m) m from records.second_fixes f cross join lateral (values (f.old ->> 'horse_key', -1, -coalesce((f.old ->> 'payout')::numeric, 0)),
+  (f.new ->> 'horse_key', 1, coalesce((f.new ->> 'payout')::numeric, 0))) x(k, n, m) where f.source = 'wrong_columns' and x.k <> '' group by 1;
 create temp table now on commit drop as
-select x.kind, x.slug, x.was_n, x.was_m, case when k.keys = '{}' then '{}' else jsonb_build_object('barrel', to_jsonb(k.keys)) end barrel, k.keys = '{}' none, greatest(coalesce(b.n, 0), e.n) n, greatest(coalesce(b.m, 0), e.m) m, e.y1, e.y2
+select x.kind, x.slug, x.was_n, x.was_m, case when k.keys = '{}' then '{}' else jsonb_build_object('barrel', to_jsonb(k.keys)) end barrel, k.keys = '{}' none, o.n moved_n, o.m moved_m, e.n else_n, e.m else_m,
+  greatest(coalesce(b.n, 0), e.n) n, greatest(coalesce(b.m, 0), e.m) m, e.y1, e.y2
 from pg_temp.hit x cross join lateral (select case x.kind when 'rider' then 'rider' else 'horse' end list) t
 cross join lateral (select p.sources from horsegpt_read.ent_person p where x.kind = 'rider' and p.slug = x.slug union all select h.sources from horsegpt_read.ent_horse h where x.kind = 'horse' and h.slug = x.slug
   union all (select s.before -> 'sources' from horsegpt_read.ent_horse_shared s where x.kind = 'before' and s.hub_slug = x.slug and s.before is not null limit 1)) p
@@ -119,6 +123,7 @@ cross join lateral (select max(c.class_results) n, max(c.money) m from records.n
 cross join lateral (select count(*)::int n, coalesce(sum(r.payout), 0) m, min(v.year) y1, max(v.year) y2 from (
     select * from equine_db.results where x.kind = 'rider' and rider_id = any (k.ids) union all select * from equine_db.results where x.kind <> 'rider' and horse_id = any (k.ids)) r
   left join equine_db.events v on v.id = r.event_id where r.status::text <> 'rejected' and coalesce(r.row_type, '') not in ('standings', 'aggregate')) e
+cross join lateral (select coalesce(sum(m.n), 0)::int n, coalesce(sum(m.m), 0) m from pg_temp.moved m where x.kind = 'before' and m.k in (select s.horse_key from horsegpt_read.ent_horse_shared s where s.hub_slug = x.slug)) o
 where not x.goes;
 update horsegpt_read.ent_person p set sources = p.sources - 'barrel' || w.barrel, results = case when p.results = w.was_n then w.n else p.results end, money = case when p.money = w.was_m then w.m else p.money end
 from pg_temp.now w where w.kind = 'rider' and p.slug = w.slug;
@@ -126,6 +131,7 @@ update horsegpt_read.ent_horse h set sources = h.sources - 'barrel' || w.barrel,
   first_year = case when w.none then w.y1 else h.first_year end, last_year = case when w.none then w.y2 else h.last_year end
 from pg_temp.now w where w.kind = 'horse' and h.slug = w.slug and not exists (select 1 from horsegpt_read.ent_horse_shared s where s.is_on and s.hub_slug = h.slug);
 update horsegpt_read.ent_horse_shared s set before = s.before || jsonb_build_object('sources', (s.before -> 'sources') - 'barrel' || w.barrel,
-  'results', case when (s.before ->> 'results')::int = w.was_n then w.n else (s.before ->> 'results')::int end, 'money', case when (s.before ->> 'money')::numeric = w.was_m then w.m else (s.before ->> 'money')::numeric end)
+  'results', greatest((s.before ->> 'results')::int + w.moved_n, w.else_n), 'money', greatest((s.before ->> 'money')::numeric + w.moved_m, w.else_m))
+  || case when w.none then jsonb_build_object('first_year', w.y1, 'last_year', w.y2) else '{}' end
 from pg_temp.now w where w.kind = 'before' and s.hub_slug = w.slug and s.before is not null;
 select horsegpt_read.names_events();
