@@ -15,7 +15,7 @@ import { memberLabel } from "@core/ai/model-route";
 import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, checkQuestion, cleanAnswer, guardTools, recordSafety, SafeAnswer } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
-import { memberRecordsFor } from "@features/uploads-documents/server";
+import { aboutMember } from "./about-member";
 import { agentTools } from "./agent-tools";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 import { pageNote } from "../domain/page-helper";
@@ -178,7 +178,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     apiOwner ? Promise.resolve({ data: null }) : sb.rpc("settings_get"),
     savedResearchFor(message, citations).catch(() => null),
     !apiOwner && about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
-    !apiOwner ? memberRecordsFor(sb, me.userId, cite).catch(() => null) : Promise.resolve(null),
+    !apiOwner ? aboutMember(sb, me.userId, cite).catch(() => null) : Promise.resolve(null),
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");

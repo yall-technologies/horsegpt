@@ -7,6 +7,7 @@ import { learnFacts } from "./learn-facts";
 import { z } from "zod";
 import { money } from "../domain/chat-tools-shared";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
+import { factSource } from "../domain/fact-source";
 import type { ToolCtx } from "../domain/tool-ctx";
 
 const BARE_4 = 4;
@@ -24,11 +25,11 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
       return {
         found: facts.length,
         note: "From HorseGPT's saved research. fresh=false means it may be out of date: check with web_search. other_values = a source said something different; mention it.",
-        facts: facts.map((f) => ({
+        facts: facts.map((f) => { const from = factSource(f); return {
           about: f.subject, field: f.field, value: f.value, unit: f.unit ?? undefined, as_of: f.as_of ?? undefined, fresh: f.fresh,
           pages_agreeing: f.sources_count, checked: f.checked, other_values: f.other_values.length ? f.other_values : undefined,
-          source: f.url ? cite(`${f.title || f.url} (saved ${f.checked})`, f.url) : undefined,
-        })),
+          source: from ? cite(from.label, from.href) : undefined,
+        }; }),
       };
     },
   }),
