@@ -4,6 +4,7 @@ import { requireAdmin } from "../server/admin";
 import { listQuestions, listRuns } from "../server/admin-quality";
 import { Button, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { DataTable, FilterLinks, NotOnYet, Section, td, when } from "./bits";
+import { ReportedAnswers } from "./reported-answers";
 import { AddQuestion } from "./add-question";
 import { addQuestionAction } from "../services/add-question-action";
 import { questionActiveAction } from "../services/question-active-action";
@@ -20,6 +21,7 @@ export async function AnswerTest({ searchParams }: { searchParams: Promise<{ q?:
   return (
     <>
       <PageHeader title="Answer test" sub="Real horse questions run against the chat every week. A pass means the answer had what it should and cited a source when one was needed." />
+      <ReportedAnswers />
       <Section id="runs" title="Runs" sub="Newest first. Open one to see each answer.">
         {runs.state === "error" ? <ErrorState title="Runs didn't load" body="Reload the page to try again." />
           : runs.state === "missing" ? <NotOnYet what="The answer test" />

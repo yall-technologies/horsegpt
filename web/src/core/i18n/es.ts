@@ -1,4 +1,5 @@
 import type { Dict } from "@core/i18n/en";
+import { esAiPapers } from "@core/i18n/es-ai-papers";
 import { esRoadmap } from "@core/i18n/es-roadmap";
 
 // Spanish (Latin American, "tú"). Same keys as en.ts.
@@ -21,6 +22,13 @@ export const es: Dict = {
   "speak.listening": "Escuchando. Toca el micrófono para parar.",
   "speak.blocked": "El micrófono está bloqueado. Permite el micrófono para HorseGPT en tus ajustes.",
   "speak.failed": "El micrófono se detuvo. Tócalo para intentar de nuevo.",
+  "chatSearch.label": "Busca en tus chats",
+  "chatSearch.button": "Buscar",
+  "chatSearch.busy": "Buscando…",
+  "chatSearch.none": "No se encontraron chats para “{q}”.",
+  "chatSearch.found": "Encontrados",
+  "chatSearch.short": "Escribe al menos 2 letras.",
+  "chatSearch.failed": "La búsqueda no funcionó. Inténtalo de nuevo.",
   "shell.skip": "Ir al contenido",
 
   "account.menu": "Menú de la cuenta",
@@ -227,6 +235,7 @@ export const es: Dict = {
   "registry.saveFail": "El id de edición no se guardó. Inténtalo de nuevo.",
   "registry.saved": "Id de edición guardado.",
   ...esRoadmap,
+  ...esAiPapers,
 };
 
 // Navigation labels and top-bar titles, matched by their English words (nav.ts stays English).

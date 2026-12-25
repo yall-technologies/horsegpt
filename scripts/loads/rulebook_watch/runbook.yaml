@@ -16,7 +16,7 @@ pull:
   script: pull.py
   args: []
   resumable: false
-  max_minutes: 40
+  max_minutes: 35
 records: rows.*
 expected_fields: [url, checked_at]
 normal:

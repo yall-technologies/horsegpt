@@ -1,0 +1,19 @@
+# Bundle: two settings the hourly results pull needs before it starts (yalls-backend), Dec 25, 2026.
+# Runs after records_27's first run and before claude/data-pulls is merged; merging it starts real loads.
+# Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_pipeline_swap_fields.sql
+    does: adds seven rules so a load with riders and horses swapped is stopped for Australia, Germany, France and PRCA too, as it already is for the other sites. Changes no saved row
+  - file: 20261225_pipeline_france_daily.sql
+    does: makes France Galop due every day in place of every 7 days, because its reader reads only yesterday
+expect: {new_rules: 7, sources_changed: 1}
+stop_if:
+  - either file raises, which it does when it finds anything but 7 new rules or one French source
+undo: [UNDO_20261225_pipeline_france_daily.sql, UNDO_20261225_pipeline_swap_fields.sql]
+before:
+  - full backup
+known_limit: a swap is only seen when at least 20 of the load's names are already known as the other kind, so France is not covered yet and a small German load can slip through
+proof:
+  local_test: python3 scripts/loads/pipeline/swap_fields_test.py
+  run_twice_and_undone_on_a_copy: Dec 25 2026

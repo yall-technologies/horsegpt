@@ -89,6 +89,7 @@ jobs:
         project: [phone, laptop]
     steps:
       - uses: actions/checkout@v4
+        with: { fetch-depth: 0 }  # the screens this branch changes are worked out against main
       - uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - uses: supabase/setup-cli@v1
@@ -152,7 +153,23 @@ jobs:
       - name: Ensure Playwright OS deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: dpkg -s libgbm1 libnss3 >/dev/null 2>&1 || npx playwright install-deps chromium
+      - name: Work out which screens this branch changes
+        working-directory: .
+        run: |
+          python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
+          list="$(python3 scripts/playbook/changed_screens.py --base "origin/${{ github.base_ref || 'main' }}")"
+          echo "$list"
+          echo "CHANGED_SCREENS=$list" >> "$GITHUB_ENV"
       - run: npx playwright test --project=${{ matrix.project }}
+      - name: Keep a picture of every changed screen, with what is blank on it
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens-${{ matrix.project }}
+          path: /tmp/changed-screens
+          if-no-files-found: ignore
+          overwrite: true
+          retention-days: 90
       - uses: actions/upload-artifact@v4
         if: always()
         with:

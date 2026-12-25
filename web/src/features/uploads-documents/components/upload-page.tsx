@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { getUpload } from "../services/get-upload";
+import { paperLines } from "../services/paper-lines";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { UploadReviewPage } from "./uploads/review-page";
+import { PaperLinesPage } from "./uploads/paper-lines-page";
 import { ReadAgain } from "./uploads/read-again";
 
 export const uploadMetadata: Metadata = { title: "Check your upload" };
@@ -13,11 +15,21 @@ export async function UploadPage({ params }: { params: Promise<{ id: string }> }
   const r = await getUpload(id);
   if (!r.ok) return <div className="mt-4"><ErrorState title={r.missing ? "Uploads aren't switched on yet" : "This upload didn't load"} body={r.error} /></div>;
   if (!r.data) return <EmptyState className="mt-4" icon="doc" title="Upload not found" body="It may have been removed." action={{ label: "See your uploads", href: "/uploads" }} />;
-  if (r.data.status === "saved" && r.data.record_id) redirect(`/horses/a-${r.data.record_id}`);
+  // What the reader found, line by line: shown once the horse is known, or when no review was made for these files.
+  const saved = r.data.status === "saved" && Boolean(r.data.record_id);
+  const read = saved || (!r.data.proposal && r.data.status === "needs_review") ? await paperLines(id) : null;
+  const files = read?.ok ? read.data : [];
+  if (saved && files.length) return <PaperLinesPage files={files} horseId={r.data.record_id} />;
+  if (saved) redirect(`/horses/a-${r.data.record_id}`);
   if (!r.data.proposal) {
     const st = r.data.status;
     const canReadAgain = st === "failed" || st === "needs_review";
     const title = st === "failed" ? "I couldn't read these files" : st === "needs_review" ? "Read and waiting for you" : st === "cancelled" ? "Nothing saved" : "Still reading";
+    if (files.length) return (
+      <PaperLinesPage files={files} horseId={null}>
+        <ReadAgain uploadId={r.data.id} note={r.data.note} title="Not on your horse list yet?" body="Read the papers again and I'll help you make a page for this horse." />
+      </PaperLinesPage>
+    );
     if (canReadAgain) return <ReadAgain uploadId={r.data.id} note={r.data.note} title={title}
       body={st === "failed" ? "Your files are kept. Read them again, or send a clearer photo in chat." : "Nothing is saved until you check them. Read them here to get the questions."} />;
     return <EmptyState className="mt-4" icon="doc" title={title}

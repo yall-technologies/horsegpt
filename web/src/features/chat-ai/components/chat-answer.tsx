@@ -11,6 +11,7 @@ import { citedIds, splitFollowUps } from "../domain/answer-format";
 import { answerLabel, tidySources } from "../domain/answer-sources";
 import { ListenButton } from "@/components/learn/listen-button";
 import { MarkdownAnswer } from "./markdown-answer";
+import { AnswerRating } from "./answer-rating";
 import { AgentCard } from "./agent-card";
 import { useT } from "@core/i18n/client";
 import type { Msg, Live } from "../domain/chat-message";
@@ -31,7 +32,7 @@ export function Logo() {
   return <Image src="/logo-96.png" alt="" width={30} height={30} className="mt-0.5 hidden h-[30px] w-[30px] shrink-0 rounded-[8px] md:block" />;
 }
 
-export function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean; onAsk: (q: string) => void; onRetry?: () => void }) {
+export function Answer({ msg, chat, last, onAsk, onRetry }: { msg: Msg; chat: string | null; last: boolean; onAsk: (q: string) => void; onRetry?: () => void }) {
   const { body: rawBody, followUps } = splitFollowUps(msg.content);
   const { text: body, sources } = tidySources(rawBody, msg.citations ?? []);
   const [showSources, setShowSources] = useState(true);
@@ -71,22 +72,28 @@ export function Answer({ msg, last, onAsk, onRetry }: { msg: Msg; last: boolean;
             {(() => { const links = msg.actions!.filter((a) => !a.href.startsWith(AGENT)); return links.map((a) => <ButtonLink key={a.href} href={a.href} variant={links.length === 1 ? "primary" : "secondary"} size="sm" icon="chevronRight" className="min-h-12">{a.label}</ButtonLink>); })()}
           </div>
         )}
-        <div className="mt-1 flex gap-0.5 text-muted">
-          <button type="button" aria-label={copied ? t("chat.copied") : t("chat.copy")} title={t("chat.copy")}
-            onClick={async () => { await navigator.clipboard?.writeText(body).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), BARE_2000); }}
-            className="grid h-11 w-11 place-items-center rounded-[10px] hover:bg-soft hover:text-ink">
-            <Icon name={copied ? "check" : "copy"} />
-          </button>
-          <ListenButton text={body} size="sm" what="this answer" />
-          {onRetry && (
-            <button type="button" aria-label={t("chat.askAgain")} title={t("chat.askAgain")} onClick={onRetry}
+        <AnswerRating answer={{ chat: chat ?? "", id: msg.id, content: msg.content }} given={msg.rating}>
+          {(thumbs, panel) => <>
+          <div className="mt-1 flex gap-0.5 text-muted">
+            <button type="button" aria-label={copied ? t("chat.copied") : t("chat.copy")} title={t("chat.copy")}
+              onClick={async () => { await navigator.clipboard?.writeText(body).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), BARE_2000); }}
               className="grid h-11 w-11 place-items-center rounded-[10px] hover:bg-soft hover:text-ink">
-              <Icon name="retry" />
+              <Icon name={copied ? "check" : "copy"} />
             </button>
-          )}
-          <span className="sr-only" aria-live="polite">{copied ? "Answer copied." : ""}</span>
-          {answerLabel(msg) && <span className="ml-auto self-center pr-1 text-[13px]" data-testid="answer-model">{answerLabel(msg)}</span>}
-        </div>
+            <ListenButton text={body} size="sm" what="this answer" />
+            {onRetry && (
+              <button type="button" aria-label={t("chat.askAgain")} title={t("chat.askAgain")} onClick={onRetry}
+                className="grid h-11 w-11 place-items-center rounded-[10px] hover:bg-soft hover:text-ink">
+                <Icon name="retry" />
+              </button>
+            )}
+            <span className="sr-only" aria-live="polite">{copied ? "Answer copied." : ""}</span>
+            {thumbs}
+            {answerLabel(msg) && <span className="ml-auto self-center pr-1 text-[13px]" data-testid="answer-model">{answerLabel(msg)}</span>}
+          </div>
+            {panel}
+          </>}
+        </AnswerRating>
         {last && followUps.length > 0 && (
           <div className="mt-2">
             <h3 className="sr-only">Ask next</h3>
