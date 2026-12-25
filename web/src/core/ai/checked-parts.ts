@@ -1,7 +1,8 @@
 import type { ModelMessage, TextStreamPart, ToolSet } from "ai";
 import type { AnswerEvent } from "./answer-event.ts";
-import { lookItUp, readAgain, type Round } from "./checked-again.ts";
-import { reviewReply } from "./review-reply.ts";
+import type { CheckRules } from "./check-rules.ts";
+import { lookItUp, readAgain, writeWithout, type Round } from "./checked-again.ts";
+import { reviewReply, unprovenParents } from "./review-reply.ts";
 import { unsupported } from "./unsupported.ts";
 import { onlyPromises } from "./written-answer.ts";
 import { nothingYet, writtenParts, type Written } from "./written-parts.ts";
@@ -16,24 +17,23 @@ type Checks = {
   lookUp?: () => Promise<string>;
   stopped: () => boolean; hasTime: () => boolean;
 };
-export const NOT_MATCHED = "\n\nSome names or numbers here could not be matched to a source. Check them before you rely on them.";
-export const NOT_CHECKED = "\n\nI couldn't match this answer to a source, so treat it as general knowledge and check it before you rely on it.";
 const CHECKING: AnswerEvent = { type: "tool", name: "check_answer" };
 
 /** Writes the answer, then reads it against what the lookups gave back. The member reads the first one meanwhile. */
-export async function* checkedParts(so: Written, c: Checks): AsyncGenerator<AnswerEvent> {
+export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): AsyncGenerator<AnswerEvent> {
   const talk = [...c.asked];
   const again = (pass: Pass) => async () => c.writeNow([...talk, ...await pass.responseMessages]);
   const uncited = () => !so.button && !!c.sourced && !c.sourced(so.text);
+  const line = (text: string): AnswerEvent[] => (text ? [{ type: "text", text: `\n\n${text}` }] : []);
 
-  let pass = c.start({ messages: talk, tools: true });
+  let pass = c.start({ messages: talk, tools: true, think: true });
   yield* writtenParts(so, pass, again(pass), c.stopped, c.lookups, c.beside);
   if (so.cut) return;
 
-  const memory = !so.button && (onlyPromises(so.text) || (!so.looked && uncited()));
-  if (memory) {
+  const memory = !so.button && (onlyPromises(so.text, rules.promiseChars) || (!so.looked && uncited()));
+  if (memory && rules.lookUp) {
     so.trace.push("check:unread");
-    if (!c.hasTime()) { yield { type: "text", text: NOT_CHECKED }; return; }
+    if (!c.hasTime()) { yield* line(rules.notChecked); return; }
     const before = so.text;
     talk.push(...await pass.responseMessages);
     yield { type: "tool", name: "web_search" };
@@ -41,7 +41,7 @@ export async function* checkedParts(so: Written, c: Checks): AsyncGenerator<Answ
     yield { type: "tool-done", name: "web_search" };
     so.trace.push(found ? "looked-up:found" : "looked-up:nothing");
     if (found) { so.given.push(found); so.looked = true; }
-    const round = lookItUp(talk, found);
+    const round = lookItUp(rules, talk, found);
     talk.push(...round.messages.slice(talk.length));
     pass = c.start(round);
     try {
@@ -53,34 +53,58 @@ export async function* checkedParts(so: Written, c: Checks): AsyncGenerator<Answ
     if (so.cut) { // looking it up took too long: the answer it already had stands, and says what it is
       so.cut = false; so.text = before; so.trace.push("check:kept-first");
       yield { type: "step" };
-      yield { type: "text", text: before + NOT_CHECKED };
+      yield { type: "text", text: before };
+      yield* line(rules.notChecked);
       return;
     }
   }
 
   const given = [c.given, ...so.given].join("\n");
-  const missing = unsupported(so.text, given);
+  const unmatched = (text: string) => (rules.sources ? unsupported(text, given, rules) : []);
+  const missing = unmatched(so.text);
   so.trace.push(`check:${missing.length}`);
-  const doubt = (unmatched: boolean): AnswerEvent[] => memory && uncited() ? [{ type: "text", text: NOT_CHECKED }] : unmatched ? [{ type: "text", text: NOT_MATCHED }] : [];
-  if ((!missing.length && !so.looked) || !c.hasTime()) { yield* doubt(missing.length > 0); return; }
+  const doubt = (some: boolean) => line(memory && uncited() ? rules.notChecked : some ? rules.notMatched : "");
+  if (!rules.review || (!missing.length && !so.looked) || !c.hasTime()) { yield* doubt(missing.length > 0); return; }
+
+  /** One more round nobody sees. Null when it ran out of time or failed: the answer so far stays. */
+  const quietly = async (round: Round) => {
+    const reply = nothingYet(), quiet = c.start(round);
+    talk.push(...round.messages.slice(talk.length));
+    try {
+      for await (const ev of writtenParts(reply, quiet, () => Promise.reject(new Error("nothing written")), c.stopped, c.lookups, c.beside)) void ev;
+      if (reply.cut) return null;
+      talk.push(...await quiet.responseMessages);
+      return reply.text;
+    } catch (e) {
+      if (c.stopped()) throw e;
+      return null;
+    }
+  };
 
   yield CHECKING;
-  const second = nothingYet();
+  const first = so.text;
   talk.push(...await pass.responseMessages);
-  const last = c.start(readAgain(talk, missing));
-  try {
-    for await (const ev of writtenParts(second, last, () => Promise.reject(new Error("nothing written")), c.stopped, c.lookups, c.beside)) void ev;
-  } catch (e) {
-    if (c.stopped()) throw e;
-    second.cut = true;
+  const reply = await quietly(readAgain(rules, talk, missing));
+  if (reply === null) { so.trace.push("review:cut"); yield* doubt(missing.length > 0); return; }
+  const { better, lines } = reviewReply(reply, so.text, rules);
+  const noWords = lines.filter((l) => l.words === null);
+  so.trace.push(better ? "review:rewritten" : "review:ok", `quoted:${lines.length - noWords.length}`, `not-found:${noWords.length}`);
+  if (better) so.text = better;
+  // The AI said OK, yet has no plain words for a parent or a foal: it writes the answer once more without them.
+  const unproven = better ? [] : unprovenParents(lines, given, rules);
+  let settled = !unproven.length;
+  if (unproven.length) {
+    const without = c.hasTime() ? await quietly(writeWithout(rules, talk, unproven)) : null;
+    const fixed = without === null ? null : reviewReply(without, so.text, rules).better;
+    so.trace.push(`unproven:${unproven.length}`, fixed ? "parents:rewritten" : "parents:kept");
+    if (fixed) { so.text = fixed; settled = true; }
   }
-  if (second.cut) { so.trace.push("review:cut"); yield* doubt(missing.length > 0); return; }
-  const { better, quoted, notFound } = reviewReply(second.text, so.text);
-  so.trace.push(better ? "review:rewritten" : "review:ok", `quoted:${quoted}`, `not-found:${notFound}`);
-  if (!better) { yield* doubt(notFound > 0); return; }
-  so.text = better; so.outLen += better.length;
-  yield { type: "step" };
-  yield { type: "text", text: better };
-  // What the software named and the AI kept, it kept because a source says it in other words.
-  yield* doubt(unsupported(better, given).some((item) => !missing.includes(item)));
+  if (so.text !== first) {
+    so.outLen += so.text.length;
+    yield { type: "step" };
+    yield { type: "text", text: so.text };
+  }
+  // What the software named and the AI kept, it kept because a source says it in other words, unless it says there is none.
+  const left = so.text === first ? missing.filter((item) => noWords.some((l) => l.said.includes(item))) : unmatched(so.text).filter((item) => !missing.includes(item));
+  yield* doubt(!settled || left.length > 0);
 }

@@ -2,9 +2,8 @@
 // any tools: offering tools and forbidding them (toolChoice "none") threw the whole answer away when a model asked for
 // one more anyway.
 import type { ModelMessage } from "ai";
-import { WRITE_NOW } from "./written-answer.ts";
 
-type Dials = { maxSteps: number; lookupMs?: number };
+type Dials = { writeNow: ModelMessage; maxSteps: number; lookupMs?: number };
 const TOOL_FREE_LAST_STEPS = 2;
 const toolsStopAt = (d: Dials) => Math.max(0, d.maxSteps - TOOL_FREE_LAST_STEPS);
 
@@ -17,6 +16,6 @@ export const stepTools = (d: Dials, now: () => number = Date.now) => {
     // The note is added once: the messages of a step carry on into the next.
     const first = !told && stepNumber > 0;
     told = true;
-    return first ? { activeTools: [], messages: [...messages, WRITE_NOW] } : { activeTools: [] };
+    return first ? { activeTools: [], messages: [...messages, d.writeNow] } : { activeTools: [] };
   };
 };

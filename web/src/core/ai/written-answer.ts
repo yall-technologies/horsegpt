@@ -27,19 +27,13 @@ export const isWritten = (text: string, lookups: readonly string[] = []) => with
 
 // "I'll look this up for you." and nothing more: the model said what it would do and stopped.
 const PROMISE = /\b(?:i['’]?ll|i will|let me|i['’]?m going to|i am going to)\s+(?:now\s+)?(?:look|check|search|find|pull|dig|get|grab)\b/i;
-const LONGEST_PROMISE = 200;
-export const onlyPromises = (text: string): boolean => {
+export const onlyPromises = (text: string, longest: number): boolean => {
   const said = text.split(FOLLOW_UPS)[0]!.trim();
-  return said.length <= LONGEST_PROMISE && PROMISE.test(said);
-};
-
-export const WRITE_NOW: ModelMessage = {
-  role: "user",
-  content: "(Note from HorseGPT, not the member: lookups are finished for this question. Write the full answer to my question above now, in plain words, from what the lookups returned. Do not write tool calls. If something could not be found or checked, say so in one plain sentence.)",
+  return said.length <= longest && PROMISE.test(said);
 };
 
 /** The same talk again, ending with the note, minus the failed last try. */
-export const askAgain = (asked: ModelMessage[], replies: readonly ModelMessage[]): ModelMessage[] => {
+export const askAgain = (asked: ModelMessage[], replies: readonly ModelMessage[], writeNow: ModelMessage): ModelMessage[] => {
   const keep = replies.at(-1)?.role === "assistant" ? replies.slice(0, -1) : replies;
-  return [...asked, ...keep, WRITE_NOW];
+  return [...asked, ...keep, writeNow];
 };

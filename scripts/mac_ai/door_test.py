@@ -111,6 +111,12 @@ class DoorTest(unittest.TestCase):
             },
         )
 
+    def test_the_app_can_ask_for_one_round_without_thinking(self) -> None:
+        asked = door.model_request({**QUESTION, "stream": True, "reasoning_effort": "none"})
+        self.assertEqual(asked["chat_template_kwargs"], {"enable_thinking": False})
+        self.assertNotIn("reasoning_effort", asked)
+        self.assertNotIn("chat_template_kwargs", door.model_request({**QUESTION, "stream": True}))
+
     def test_thinking_first_can_be_switched_off(self) -> None:
         self.assertNotIn("chat_template_kwargs", door.model_request(QUESTION))
         with unittest.mock.patch.object(settings, "THINK_FIRST", 0):
