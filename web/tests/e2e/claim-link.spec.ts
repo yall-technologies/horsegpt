@@ -66,3 +66,10 @@ test("a member who opened too many links is told to wait, and nobody else is", a
   await page.goto(target.link);
   await expect(page.getByRole("heading", { name: "Give it a few minutes" })).toBeVisible();
 });
+
+test("a claim link opened as an invite goes to the claim page, not a sign-up nobody can finish", async ({ page }) => {
+  const target = await pageWithLink("Sample Wrong Door Arena", null);
+  await page.goto(target.link.replace("/claim/", "/join/"));
+  await expect(page).toHaveURL(new RegExp(`${target.link}$`));
+  await expect(page.getByRole("heading", { name: "Sign in to claim this page" })).toBeVisible();
+});

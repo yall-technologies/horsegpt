@@ -101,6 +101,25 @@ await check("a claim uses up the links made before it, so a page staff take back
   }
 });
 
+await check("a link the same member used the second time is used up too", async () => {
+  const [staff, rider, target] = [await admin(), await member(), await page()];
+  const takeBack = async () => {
+    await asOwner();
+    await db.query("update ident.things set owner_user_id = null, claim_status = 'unclaimed' where thing_uuid = $1", [target]);
+  };
+  for (const hours of [3, 1]) {
+    const token = await linkFrom(staff, target);
+    await asOwner();
+    await db.query("update horsegpt.smart_links set created_at = now() - make_interval(hours => $1) where target_entity_uuid = $2", [hours, target]);
+    await db.query("update horsegpt.profile_claim_binds set claimed_at = now() - interval '2 hours' where target_entity_uuid = $1", [target]);
+    await as(rider);
+    assert((await one(CLAIM, [target, token])).id, "a new link didn't work");
+    await takeBack();
+    await as(rider);
+    assert((await refusal(CLAIM, [target, token]))?.includes("HG_CLAIM_LINK"), "the used link still works");
+  }
+});
+
 await check("the open limit counts one opening once and each member alone", async () => {
   const [staff, rider, other, target] = [await admin(), await member(), await member(), await page()];
   const { n } = await one("select max_hits as n from horsegpt.rate_limit_rules where route_key = 'smart_link_open'");
