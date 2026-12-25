@@ -109,6 +109,22 @@ await check("another member's horse is never offered to staff or handed on", asy
     assert(!(await waiting(id)).length && (await ownerOf(id)) === keeper, `${status}: a claim was made`);
   }
 });
+await check("when two members ask for one horse, both hear what staff decided, once each", async () => {
+  const [winner, other, staff] = [await member(), await member(), await admin()];
+  const id = await horse(staff);
+  await tap(winner, id);
+  await tap(other, id);
+  const claims = await waiting(id);
+  await decide(staff, claims.find((c) => c.claimant === winner).id, true);
+  await asOwner();
+  const { rows } = await db.query(`select user_id, kind, body, ref_id from horsegpt.notifications where user_id = any($1) and ref_kind = 'link_claim'`, [[winner, other]]);
+  const heard = (uid) => rows.filter((n) => n.user_id === uid);
+  assert(heard(winner).length === 1 && heard(winner)[0].kind === "claim_approved", "the winner didn't get one yes");
+  assert(heard(other).length === 1 && heard(other)[0].kind === "claim_rejected", "the other member didn't get one no");
+  assert(heard(other)[0].body === "Another claim on this page was approved", "the no doesn't say why");
+  assert(heard(other)[0].ref_id === claims.find((c) => c.claimant === other).id, "the no is about the wrong claim");
+  assert(!(await waiting(id)).length && (await ownerOf(id)) === winner, "the horse isn't settled");
+});
 await check("a member sees only their own waiting claims", async () => {
   const [rider, other, staff] = [await member(), await member(), await admin()];
   const id = await horse(staff);

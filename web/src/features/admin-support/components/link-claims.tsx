@@ -26,7 +26,7 @@ export async function LinkClaims({ status }: { status: string }) {
                     <span className="text-muted">{TYPES[r.page_type] ?? "Page"}</span>
                     {r.status !== "pending" && <Badge>{r.status}</Badge>}
                   </p>
-                  <p>Claimed by <Link href={`/members/${r.member_no}`} className="underline">{r.claimant_name}</Link> · {r.invited_by_name ? `link from ${r.invited_by_name}` : "from the setup screen"}</p>
+                  <p>Claimed by <Link href={`/members/${r.member_no}`} className="underline">{r.claimant_name}</Link> · {r.invited_by_name ? `link from ${r.invited_by_name}` : "no sender: from setup, or the sender's account is closed"}</p>
                   {r.decision_note && <p className="text-[14.5px] text-muted">Decision: {r.decision_note}</p>}
                   {r.status === "pending" && (
                     <form action={decideLinkClaim} className="grid gap-2">
