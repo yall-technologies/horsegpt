@@ -22,6 +22,11 @@ export const SPECIALIST_SLUGS = [
   "admin_ops",
 ] as const;
 
+/** The helpers this caller works with: an admin or a partner key gets every one, a member never gets the owner's. */
+export function specialistsFor(rows: readonly SpecialistRow[], seesAll: boolean): SpecialistRow[] {
+  return rows.filter((row) => seesAll || !row.owner_only);
+}
+
 export function visibleSpecialists(rows: readonly SpecialistRow[], host: string, isAdmin: boolean): SpecialistRow[] {
   return rows.filter((row) => {
     if (!row.enabled) return false;

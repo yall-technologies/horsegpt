@@ -1,4 +1,5 @@
 import "server-only";
+import { SOURCE_RULE } from "../domain/source-numbers";
 import { livePrompt } from "@core/ai/prompts";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 import { NEVER } from "../domain/agent-policy";
@@ -13,5 +14,5 @@ export async function systemPrompt(lang: "en" | "es" = "en") {
     lang === "es" ? livePrompt("chat.lang_es") : Promise.resolve(""),
   ]);
   const main = await livePrompt("chat.system", { today, shortcuts });
-  return main + (es ? `\n${es}` : "") + `\n${agent}`;
+  return main + (es ? `\n${es}` : "") + `\n${agent}` + SOURCE_RULE;
 }
