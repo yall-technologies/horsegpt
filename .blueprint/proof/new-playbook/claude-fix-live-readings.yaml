@@ -8,5 +8,5 @@ steps:
   NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "No process changes here. The playbook covers the proof folder, and this pull request adds its proof files there"}]}
   NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes; the template check in process proof covers it"}]}
   NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "4c2d5711290f8f8e54efabe9f84d5e16264e721d"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
-  NP-4: {"status": "awaiting", "why": "the inspector has not given a verdict"}
-  NP-5: {"status": "awaiting", "why": "Kinnon's yes is recorded with the verdict"}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DUVkt4nEyB5TqmzvZxg5dED", "by": "session_01VXTDa1CkNVhj6E5tjq9x94", "verdict": "VERIFIED for commit 4c2d5711290f8f8e54efabe9f84d5e16264e721d", "signs": ["web/tests/unit/runner-status.test.mjs"]}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DL6VHVrzwnSH16TKigXTNK9", "commit": "4c2d5711290f8f8e54efabe9f84d5e16264e721d"}]}
