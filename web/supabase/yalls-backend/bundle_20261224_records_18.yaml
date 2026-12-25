@@ -1,0 +1,13 @@
+# Bundle: class names and rules read again every night (yalls-backend), Dec 25, 2026.
+# Runs after records_8 to 17, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_records_18_nightly_classes.sql
+    does: adds records.read_classes() and a nightly job at 09:10 UTC, before the race counts are refreshed at 09:30. Changes no result row
+then:
+  - select records.read_classes() once, last of all, after every load and repair above, and note how long it takes
+undo: [UNDO_20261224_records_18_nightly_classes.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/nightly_classes_test.py

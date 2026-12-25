@@ -28,6 +28,11 @@ select 'ebr', '2', 100 + n, 'Mock Twin' || n, 'Mock Twin Horse', 20 + n / 10.0 f
 insert into barrel_db.results (source_platform, source_event_id, source_result_id, rider_key, horse_key, time_sec)
 select 'OTHER', 'x', 'x' || n, 'mock twin' || n, 'mock twin horse', 20 + n / 10.0
 from generate_series(1, :'count'::int) n"""
+MOST = "update records.settings set value = :'most' where key = 'new_runs_unpaired_most'"
+WAITS = """select jsonb_object_agg(w.rider || ' ' || a.seq, a.unsure) from records.run_adds a
+join raw.result_page_rows w using (source, page_id, seq) where a.unsure is not null"""
+HELD_AS = """update barrel_db.results set rider_key = :'rider', time_sec = :'time'
+where source_result_id = 'ebr-1-r00009'"""
 RIDER = "select to_jsonb(p) from barrel_db.riders p where rider_key = '{}'"
 
 
@@ -37,6 +42,7 @@ class NewRunsTest(unittest.TestCase):
         fixes.start()
         sql(LISTS)
         sql(f"begin;\n{(fixes.FOLDER / NEW).read_text()}\ncommit;")
+        sql(MOST, most=20)  # one of the six runs held at the made-up show has no line there
         self.start = sql(STATE)
 
     def go(self):
@@ -57,6 +63,18 @@ class NewRunsTest(unittest.TestCase):
         self.go()
         self.assertEqual([row[0] for row in json.loads(sql(ADDED))], ["Mock Dee2"])
         self.assertEqual(sql("select count(*) from records.run_adds where unsure is not null"), "2")
+
+    def test_a_show_that_pairs_badly_waits_whole(self):
+        sql(MOST, most=10)
+        self.go()
+        self.assertEqual([row[0] for row in json.loads(sql(ADDED))], ["Mock Dee2"])
+        self.assertEqual({why.split()[0] for why in json.loads(sql(WAITS)).values()}, {"too"})
+
+    def test_part_of_the_name_or_the_same_time_waits(self):
+        for rider, time, waiting in (("added", 19.9, 2), ("ghost", 19.9, 0), ("ghost", 16.0, 1)):
+            sql(HELD_AS, rider=rider, time=time)
+            sql(APPLY)
+            self.assertEqual(len(json.loads(sql(WAITS) or "{}")), waiting, (rider, time))
 
     def copy_of(self, count):
         """Another site shows the first of these new runs too; which of ours are then marked as copies."""

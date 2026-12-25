@@ -7,11 +7,13 @@ files:
   - file: 20261224_records_10_new_runs.sql
     does: lists runs the pages print that we never saved, adds them, and counts the rider and horse lists again; doubtful ones wait with the reason. Changes nothing until its functions are called
 then:
-  - load the saved pages (scripts/loads/result_pages/load.py ebr and bbr)
+  - load the saved pages with scripts/loads/result_pages/load.py, in this order, since a page read later replaces the earlier copy. ebr ebr_pages, ebr ebr_whole (the full lists), bbr bbr_pages
   - select records.plan_run_fixes('ebr'), records.plan_run_fixes('bbr'), and read the list
   - select records.apply_run_fixes('ebr'), records.apply_run_fixes('bbr')
-  - select records.plan_new_runs('ebr'), read the list, then select records.add_new_runs('ebr')
+  - select records.plan_new_runs('ebr'), read the list and the unsure ones, then select records.add_new_runs('ebr')
   - select records.recount_names()
+stop_if:
+  - planned fixes are more than 3 percent away from 491,793 for ebr or 13,429 for bbr
 undo: [UNDO_20261224_records_10_new_runs.sql, UNDO_20261224_records_9_pages.sql]
 undo_the_change_only: select records.undo_new_runs('ebr'), records.undo_recount(), records.undo_run_fixes('ebr'), records.undo_run_fixes('bbr')
 before:

@@ -8,6 +8,7 @@ drop function records.undo_new_runs(text);
 drop function records.recount_names();
 drop function records.add_new_runs(text);
 drop function records.plan_new_runs(text);
+delete from records.settings where key = 'new_runs_unpaired_most';
 drop table records.name_counts;
 drop table records.run_adds;
 commit;

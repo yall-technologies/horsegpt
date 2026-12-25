@@ -64,7 +64,9 @@ def main(folder, urls):
     wanted = [u for u in Path(urls).read_text().split() if u]
     with concurrent.futures.ThreadPoolExecutor(AT_ONCE) as pool:
         saved = [s for s in pool.map(lambda u: save(folder, u), wanted) if s]
-    (folder / "pages.txt").write_text("\n".join(saved) + "\n")
+    listed = folder / "pages.txt"
+    earlier = listed.read_text().splitlines() if listed.exists() else []
+    listed.write_text("\n".join(dict.fromkeys([*earlier, *saved])) + "\n")
     print(f"{len(saved)} of {len(wanted)} pages saved", file=sys.stderr)
     if len(saved) < len(wanted):
         sys.exit("some pages could not be read: run it again")

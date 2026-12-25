@@ -33,8 +33,10 @@ def sql(head, rows):
 
 def main(source, folder):
     seen = set()
-    for entry in (Path(folder) / "pages.txt").read_text().splitlines():
-        name, url = entry.split(" ", 1)
+    pages = dict(entry.split(" ", 1) for entry in (Path(folder) / "pages.txt").read_text().splitlines())
+    if left := {p.name for p in Path(folder).glob("*.gz")} - pages.keys():
+        sys.exit(f"{len(left)} saved pages are not in pages.txt, so nothing was read. Run pull.py again")
+    for name, url in pages.items():
         with gzip.open(Path(folder) / name) as fh:
             got = read.page(source, url, fh.read().decode("utf-8", "replace"))
         if got and got[1] and got[0]["page_id"] not in seen:

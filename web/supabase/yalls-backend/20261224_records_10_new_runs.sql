@@ -14,21 +14,30 @@ comment on column records.name_counts.old is 'The line as it stood before the fi
 alter table records.run_adds enable row level security; alter table records.name_counts enable row level security;
 revoke all on records.run_adds, records.name_counts from public, anon, authenticated;
 
--- A page line we could not pair is new, unless a run we also could not pair at that show has the same rider or the same horse.
+insert into records.settings (key, value, note) values
+  ('new_runs_unpaired_most', 10, 'percent: when more of the runs we hold at a show than this pair with no line of its page, none of that page''s new lines go in');
+
+-- A page line we could not pair is new, unless it may be a run we hold in other words. Then it waits, with the reason:
+--   the show itself did not pair well, so nearly every line of the page would look new; or a run we also could not pair at that show has the same
+--   rider, horse or time, or holds one part of the rider's name.
 create function records.plan_new_runs(p_source text) returns integer language plpgsql security definer set search_path to '' set work_mem to '256MB' as $f$
-declare n integer;
+declare n integer; v_most numeric := (select value from records.settings where key = 'new_runs_unpaired_most');
 begin
   delete from records.run_adds where source = p_source and added_at is null;
-  with lonely as materialized (
-    select h.page_id, x.k from records.held_runs h cross join lateral (values (h.rider_key), (h.horse_key)) x(k)
-    where h.page_source = p_source and x.k is not null and not exists (select 1 from records.run_fixes f where f.run_uuid = h.row_uuid)
-      and not exists (select 1 from records.run_adds a where a.run_uuid = h.row_uuid)),
-  held as materialized (select distinct page_id from records.held_runs where page_source = p_source)
+  drop table if exists pg_temp.lonely, pg_temp.shows;
+  create temp table lonely on commit drop as select h.page_id, h.rider_key rk, h.horse_key hk, h.time_sec t from records.held_runs h
+    where h.page_source = p_source and not exists (select 1 from records.run_fixes f where f.run_uuid = h.row_uuid);
+  create index on pg_temp.lonely (page_id);
+  create temp table shows on commit drop as select h.page_id, coalesce(max(l.n), 0) * 100 > count(*) * v_most far from records.held_runs h
+    left join (select page_id, count(*) n from pg_temp.lonely group by 1) l using (page_id) where h.page_source = p_source group by 1;
+  analyze pg_temp.lonely; analyze pg_temp.shows;
   insert into records.run_adds (source, page_id, seq, unsure)
-  select w.source, w.page_id, w.seq, case when exists (select 1 from lonely l where l.page_id = w.page_id
-    and l.k in (records.barrel_key(w.rider), records.barrel_key(w.horse))) then 'a run we hold at this show has the same rider or horse' end
-  from raw.result_page_rows w join held using (page_id)
-  where w.source = p_source and w.kind = 'run' and coalesce(records.barrel_key(w.rider), records.barrel_key(w.horse)) is not null
+  select w.source, w.page_id, w.seq, case when s.far then 'too many runs we hold at this show pair with no line of its page'
+    when exists (select 1 from pg_temp.lonely l where l.page_id = w.page_id and (l.rk = k.rk or l.hk = k.hk or l.t = w.seconds
+      or ' ' || k.rk || ' ' like '% ' || l.rk || ' %')) then 'a run we hold at this show has the same rider, horse or time' end
+  from raw.result_page_rows w join pg_temp.shows s using (page_id)
+  cross join lateral (select records.barrel_key(w.rider) rk, records.barrel_key(w.horse) hk) k
+  where w.source = p_source and w.kind = 'run' and coalesce(k.rk, k.hk) is not null
     and not exists (select 1 from records.run_fixes f where (f.source, f.page_id, f.seq) = (w.source, w.page_id, w.seq))
   on conflict (source, page_id, seq) do nothing;
   select count(*) into n from records.run_adds where source = p_source and added_at is null and unsure is null;
