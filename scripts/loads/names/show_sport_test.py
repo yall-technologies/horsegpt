@@ -48,6 +48,12 @@ ROWS = [
     *show("k7", "Mock Breakaway", [3.1, 4.2]),
     *show("k8", "Mock Weekend", [2.42], "Friday Breakaway"),
     *show("k8", "Mock Weekend", [15.5, 16.5]),
+    *show("k9", "Mock Breakaway Finals", [3.1, 3.2, 3.3, 3.4, 13.4], "Friday Breakaway"),
+    *show("k9", "Mock Breakaway Finals", [3.5, 13.6], "Saturday Open"),
+    *show("k9", "Mock Breakaway Finals", [17.1, 17.2], "Open Barrels", 100),
+    *show("k9", "Mock Breakaway Finals", [None, None], "Barrels Exhibition", 0),
+    *show("k9", "Mock Breakaway Finals", [16.5, 16.6, 17.0, 17.1, 17.7], "Open 4D"),
+    ("k2", "Mock Night Pole Bending", "Open Team Bi-Wrangle", "Mock Wrangler", 31.5, 20),
     ("k1", "Mock Breakaway 2026", OPEN, "Mock Both", 3.3, 500),
     ("k3", "Goofy Goat", OPEN, "Mock Both", 16.3, 70),
 ]
@@ -75,7 +81,8 @@ class ShowSportTest(unittest.TestCase):
         sql("""create temp table touched as select distinct k.kind, k.k from barrel_db.results r cross join lateral
           (values ('rider', r.rider_key), ('horse', r.horse_key)) k(kind, k) where r.source_event_id ~ '^k[0-9]$';
           select records.recount_touched();
-          select horsegpt_read.count_events(array(select 'k' || n from generate_series(1, 8) n))""")
+          select horsegpt_read.count_events(array(select 'k' || n from generate_series(1, 9) n));
+          delete from records.name_counts where name_key ~ '^mock (k[0-9]|both|sporty|wrangler)'""")
         sql(NIGHT)
         self.before = [sql(BODIES), sql(RECORDS), said()]
         self.assertEqual(rider("mock both"), "2 570")
@@ -83,7 +90,10 @@ class ShowSportTest(unittest.TestCase):
 
     def test_the_name_needs_a_second_sign(self):
         got = json.loads(sql("select json_object_agg(event_ref, concat_ws(' ', sport, why)) from records.show_sports"))
-        self.assertEqual(got, {"k1": "Breakaway times", "k2": "Poles times", "k6": "Steer wrestling classes"})
+        self.assertEqual(
+            got,
+            {"k1": "Breakaway times", "k2": "Poles times", "k6": "Steer wrestling classes", "k9": "Breakaway times"},
+        )
 
     def test_the_show_says_its_sport_and_which_classes_are_its_own(self):
         self.assertEqual(sports("k1"), {"Breakaway": (7, [OPEN])})
@@ -93,6 +103,22 @@ class ShowSportTest(unittest.TestCase):
         self.assertEqual(one("horsegpt_event_get", "k", "barrel", "k3")["discipline"], "Barrel racing")
         found = {r["ref"]: r["discipline"] for r in call("horsegpt_events_find", "k", "mock night pole")}
         self.assertEqual(found, {"k2": "Poles"})
+
+    def test_a_barrel_race_at_such_a_show_stays_one(self):
+        got = call("horsegpt_event_counts", "k", "barrel", "k9")
+        says = {(r["sport"], r["counts_as"]): (r["runs"], r["classes"]) for r in got}
+        self.assertEqual(
+            says,
+            {
+                ("Breakaway", None): (7, ["Friday Breakaway", "Saturday Open"]),
+                ("Barrel racing", None): (7, ["Open 4D", "Open Barrels"]),
+                ("Barrel racing", "Exhibition"): (2, ["Barrels Exhibition"]),
+            },
+        )
+        self.assertEqual(one("horsegpt_event_get", "k", "barrel", "k9")["discipline"], "Barrel racing")
+
+    def test_a_team_game_at_a_pole_night_is_not_poles(self):
+        self.assertEqual((sports("k2")["Bi-wrangle"][0], rider("mock wrangler")), (1, "0"))
 
     def test_its_runs_and_money_leave_the_barrel_counts(self):
         self.assertEqual((rider("mock both"), rider("mock k1 0")), ("1 70", "0"))
@@ -112,7 +138,7 @@ class ShowSportTest(unittest.TestCase):
     def test_a_show_that_no_longer_fits_goes_back(self):
         sql("update barrel_db.results set event_name = 'Mock Barrels' where source_event_id = 'k2'")
         sql(NIGHT)
-        self.assertEqual((rider("mock k2 0"), list(sports("k2"))), ("1 10", ["Barrel racing"]))
+        self.assertEqual((rider("mock k2 0"), list(sports("k2"))), ("1 10", ["Barrel racing", "Bi-wrangle"]))
 
     def test_a_quiet_night_counts_nothing_again(self):
         state = said()
@@ -138,6 +164,20 @@ class ShowSportTest(unittest.TestCase):
         sql(NIGHT)
         sql(text(f"UNDO_{FILE}"))
         self.assertEqual([sql(BODIES), sql(RECORDS), said()], self.before)
+
+    def test_the_undo_before_it_still_works(self):
+        """A night adds a pulled breakaway and gives a show back; both undos leave no rider behind."""
+        sql(PULLED, rows=json.dumps([[i, f"MOCK LOOP {i}", f"{3 + i / 10:.3f}"] for i in range(5)]))
+        sql(f"select records.add_pulled(); {NIGHT}; select horsegpt_read.names_events()")
+        sql("update barrel_db.results set event_name = 'Mock Barrels' where source_event_id = 'k2'")
+        sql(NIGHT)
+        mine = "select count(*) from records.name_counts where name_key like 'mock k2%'"
+        self.assertEqual(sql(mine), "5")
+        sql(text(f"UNDO_{FILE}"))
+        self.assertEqual(sql(mine), "0")
+        sql(text(f"UNDO_{pulled.FILE}"))
+        left = "select count(*) from barrel_db.riders where rider_key like 'mock loop%'"
+        self.assertEqual((sql(left), sql("select count(*) from records.name_counts")), ("0", "0"))
 
 
 if __name__ == "__main__":
