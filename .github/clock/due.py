@@ -34,6 +34,6 @@ def last_time(schedule, now):
 
 
 def is_due(schedule, started, now):
-    """True when a time has passed that no run answers. `started` is when the job last ran, None when it never did."""
+    """True when a time has passed that no run answers. `started` is when the job last ran."""
     time = last_time(schedule, now)
-    return time is not None and (started is None or started < time)
+    return time is not None and started < time

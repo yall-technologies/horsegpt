@@ -10,15 +10,23 @@ import github
 from times import TIMES
 
 
+def tick(workflow, schedule, now, look):
+    """Starts one job if it is due, and says what it did."""
+    started = github.moment(github.runs(workflow)[0]["created_at"])
+    if not due.is_due(schedule, started, now):
+        return f"not due, last started {started}"
+    if not github.switched_on(workflow):
+        return "due, but switched off on GitHub, so left alone"
+    if not look:
+        github.start(workflow)
+    return f"due, last started {started}"
+
+
 def main(look):
     now, failed = datetime.datetime.now(datetime.UTC), False
     for workflow, schedule in TIMES.items():
         try:
-            started = github.last_started(workflow)
-            wanted = due.is_due(schedule, started, now)
-            if wanted and not look:
-                github.start(workflow)
-            print(f"{workflow}: last started {started}, {'due' if wanted else 'not due'}")
+            print(f"{workflow}: {tick(workflow, schedule, now, look)}")
         except (OSError, ValueError, KeyError) as err:
             print(f"::error::{workflow}: {err}")
             failed = True
