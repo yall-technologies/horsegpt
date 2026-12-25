@@ -35,5 +35,8 @@
       "insert into horsegpt.profiles (kind, slug, name, owner_id) select 'organization', 'sample-riding-club', 'Sample Riding Club', id from auth.users where email = 'e2e.parent@example.test' on conflict do nothing"
     ],
     "address": "select '/profiles/' || slug || '/claim' from horsegpt.profiles where slug = 'sample-riding-club'"
+  },
+  "/admin/members/[no]": {
+    "address": "select '/admin/members/' || a.member_no from horsegpt.accounts a join auth.users u on u.id = a.user_id where u.email = 'e2e.parent@example.test'"
   }
 }

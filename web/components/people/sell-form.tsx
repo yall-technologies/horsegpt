@@ -26,7 +26,7 @@ export function SellForm({ owners, what, page, back, sharesHref, today, leaseOpe
       <fieldset className="grid gap-2">
         <legend className="label mb-1">1. Buyer</legend>
         <PersonPicker idPrefix="buyer" fieldName="buyer" label="Who is buying" find={findBuyers} onPick={(p) => setBuyer(p?.name ?? "")}
-          hint="Type a name or a member number, then tap the person. To sell to a business, pick its owner: they can move the shares to the business after." />
+          hint="Type a name, or # and a member number, then tap the person. To sell to a business, pick its owner: they can move the shares to the business after." />
       </fieldset>
 
       <fieldset className="grid gap-2">

@@ -201,4 +201,49 @@ await check("when a business page on the list changes hands or is deleted, the w
     const now = Object.fromEntries((await owners(h)).map((r) => [r.who, r.s])); expect(now[o] === 60 && now[b] === 40, JSON.stringify(now));
   }
 });
+const close = async (who) => { await asOwner(); await db.query(`select set_config('horsegpt.allow_status_change', 'on', true)`); await db.query(`update horsegpt.accounts set status = 'closed' where user_id = $1`, [who]); };
+const coTie = async (h) => { await asOwner(); return (await one(`select id from horsegpt.animal_ties where animal_id = $1 and role = 'co_owner' and status = 'active'`, [h])).id; };
+await check("the owner can take back their yes to a claim while a co-owner is asked, and nobody else can", async () => {
+  const o = await member(), b = await member(), buyer = await member(), x = await member(); const h = await shared(o, b); const t = await claim(h, buyer);
+  await as("authenticated", o); await mustFail(`select horsegpt.animal_transfer_cancel($1)`, [t], /HG_NOT_PENDING/);
+  expect(await respond(t) === "waiting", "waits");
+  for (const who of [b, x]) { await as("authenticated", who); await mustFail(`select horsegpt.animal_transfer_cancel($1)`, [t], /HG_NOT_PENDING/); }
+  await as("authenticated", o); await one(`select horsegpt.animal_transfer_cancel($1)`, [t]);
+  expect(await status(t) === "cancelled" && await mainOwner(h) === o, "not cancelled");
+});
+await check("staff take off the share of a member whose account is closed, never of one who can answer, and it is logged", async () => {
+  const o = await member(), b = await member(), buyer = await member(), boss = await member(); const h = await shared(o, b); const t = await offer(h, o, buyer);
+  await as("authenticated", buyer); expect(await respond(t) === "waiting", "waits"); const tie = await coTie(h);
+  await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [boss]);
+  const end = [`select horsegpt.admin_end_share($1, 'Account closed, owner asked us')`, [tie]];
+  await as("authenticated", boss); await mustFail(...end, /HG_NOT_ALLOWED/);
+  await close(b);
+  await as("authenticated", o); await mustFail(...end, /Only an admin/); expect((await rows(`select * from horsegpt.admin_member_shares($1)`, [b])).length === 0, "a member saw the staff list");
+  await as("authenticated", boss); const [s] = await rows(`select tie_id, share_pct::float pct, sale_waits from horsegpt.admin_member_shares($1)`, [b]);
+  expect(s.tie_id === tie && s.pct === 40 && s.sale_waits, JSON.stringify(s));
+  await mustFail(`select horsegpt.admin_end_share($1, 'no')`, [tie], /HG_REASON_REQUIRED/);
+  await one(...end); await mustFail(...end, /HG_NOT_FOUND/);
+  expect(await status(t) === "accepted" && await mainOwner(h) === buyer, "the sale is still stuck");
+  expect((await one(`select count(*)::int c from horsegpt.audit_log where action = 'horse.share_end' and actor = $1 and target_id = $2`, [boss, h])).c === 1, "not logged");
+});
+await check("a buyer whose account closed after their yes ends the sale, and the co-owner can leave", async () => {
+  const o = await member(), b = await member(), buyer = await member(); const h = await shared(o, b); const t = await offer(h, o, buyer);
+  await as("authenticated", buyer); await respond(t); const tie = await coTie(h); await close(buyer);
+  await as("authenticated", b); await one(`select horsegpt.tie_end($1)`, [tie]);
+  expect(await status(t) === "cancelled" && await mainOwner(h) === o && (await owners(h)).length === 1, "stuck");
+});
+await check("a claim staff approve hands over the part the old owner held through their own business", async () => {
+  const o = await member(), b = await member(), buyer = await member(), boss = await member(); const mine = await page(o); const h = await horse(o);
+  await as("authenticated", o); const c = await propose(h, [{ profile_id: mine, share_pct: 60 }, { user_id: b, share_pct: 40 }]);
+  await as("authenticated", b); await answer(c); await asOwner(); await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [boss]);
+  const t = await claim(h, buyer); await as("authenticated", boss); await one(`select horsegpt.admin_decide_claim($1::uuid, true)`, [t]);
+  const now = Object.fromEntries((await owners(h)).map((r) => [r.who, r.s])); expect(now[buyer] === 60 && now[b] === 40 && Object.keys(now).length === 2, JSON.stringify(now));
+});
+await check("a member number finds its member, and nobody blocked, closed or under 18", async () => {
+  const me = await member(), x = await member(), shut = await member(), teen = await member(), foe = await member(); await close(shut);
+  await db.query(`alter table horsegpt.accounts disable trigger user`); await db.query(`update horsegpt.accounts set adult_on = current_date + 400 where user_id = $1`, [teen]); await db.query(`alter table horsegpt.accounts enable trigger user`); await db.query(`insert into horsegpt.blocks (blocker, blocked) values ($1, $2)`, [foe, me]);
+  const no = async (who) => { await asOwner(); return (await one(`select member_no::text no from horsegpt.accounts where user_id = $1`, [who])).no; };
+  const found = async (who) => { const n = await no(who); await as("authenticated", me); return (await rows(`select user_id from horsegpt.member_by_number($1)`, [n])).map((r) => r.user_id).join() === who; };
+  expect(await found(x), "not found by number"); for (const who of [me, shut, teen, foe]) expect(!(await found(who)), "found someone the name search hides");
+});
 await finish();

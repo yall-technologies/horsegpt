@@ -81,6 +81,12 @@ begin
     update horsegpt.animal_transfers set status = 'cancelled', decided_at = now() where id = t.id;
     return 'cancelled';
   end if;
+  -- A buyer whose account was closed since their yes can't take the horse, so this sale is over.
+  if t.buyer_yes_at is not null and not coalesce(horsegpt.account_active(t.to_user), false) then
+    update horsegpt.animal_transfers set status = 'cancelled', decided_at = now() where id = t.id;
+    perform horsegpt.notify(t.from_user, 'horses', 'sale_off', 'A sale you sent is off: the buyer''s account is closed', null, '/needs-you', (select auth.uid()), 'animal', t.animal_id);
+    return 'cancelled';
+  end if;
   if t.buyer_yes_at is null
      or exists (select 1 from horsegpt.sale_signers(t.animal_id, t.from_user, t.to_user) s(signer) where s.signer <> all (t.owners_yes)) then
     return 'waiting';
@@ -116,6 +122,43 @@ grant execute on function horsegpt.signs_sale(uuid, uuid, uuid), horsegpt.sale_a
 create policy animal_transfers_co_owner_select on horsegpt.animal_transfers for select to authenticated
   using ((kind = 'offer' or buyer_yes_at is not null) and horsegpt.signs_sale(animal_id, from_user, to_user));
 
+-- The owners aren't who they were: a waiting share change is over, and a sale that waited only for the one who left goes through.
+create function horsegpt.owner_left(p_animal uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  update horsegpt.ownership_changes set status = 'cancelled', decided_at = now() where animal_id = p_animal and status = 'waiting';
+  perform horsegpt.sale_finish(x.id) from horsegpt.animal_transfers x
+   where x.animal_id = p_animal and x.status = 'pending' and x.buyer_yes_at is not null;
+end $$;
+-- For staff: the shares a member answers for, themselves or through a business page they own.
+create function horsegpt.admin_member_shares(p_user uuid)
+returns table (tie_id uuid, animal_id uuid, horse text, page_name text, share_pct numeric, sale_waits boolean)
+language sql stable security definer set search_path = '' as $$
+  select t.id, t.animal_id, a.name, p.name, t.share_pct,
+         exists (select 1 from horsegpt.animal_transfers x where x.animal_id = t.animal_id and x.status = 'pending' and x.buyer_yes_at is not null)
+  from horsegpt.animal_ties t join horsegpt.animals a on a.id = t.animal_id left join horsegpt.profiles p on p.id = t.party_profile_id
+  where horsegpt.is_admin() and t.role = 'co_owner' and t.status = 'active' and horsegpt.share_signer(t.party_profile_id, t.party_user_id) = p_user
+  order by a.name, t.id;
+$$;
+-- Staff take a share off a horse when the member who answers for it has no open account, so can never say yes or no. Logged with the reason.
+create function horsegpt.admin_end_share(p_tie uuid, p_reason text) returns void
+language plpgsql security definer set search_path = '' as $$
+declare t horsegpt.animal_ties%rowtype; v_least int := horsegpt.setting_int('audit_reason_min', 5);
+begin
+  if not horsegpt.is_admin() then raise exception 'Only an admin can take a share off a horse' using errcode = '42501'; end if;
+  if coalesce(char_length(btrim(p_reason)), 0) < v_least then raise exception 'HG_REASON_REQUIRED: % letters or more', v_least using errcode = '22023'; end if;
+  select * into t from horsegpt.animal_ties where id = p_tie and role = 'co_owner' and status = 'active' for update;
+  if not found then raise exception 'HG_NOT_FOUND: this share is already off' using errcode = '22023'; end if;
+  if coalesce(horsegpt.account_active(horsegpt.share_signer(t.party_profile_id, t.party_user_id)), false) then
+    raise exception 'HG_NOT_ALLOWED: this member can still answer for themselves' using errcode = '42501';
+  end if;
+  update horsegpt.animal_ties set status = 'ended', end_date = greatest(coalesce(start_date, current_date), current_date) where id = t.id;
+  perform horsegpt.audit_write('horse.share_end', 'animal', t.animal_id::text, jsonb_build_object('tie', t.id, 'share_pct', t.share_pct), jsonb_build_object('status', 'ended'), p_reason);
+  perform horsegpt.owner_left(t.animal_id);
+end $$;
+revoke all on function horsegpt.owner_left(uuid), horsegpt.admin_member_shares(uuid), horsegpt.admin_end_share(uuid, text) from public, anon, authenticated;
+grant execute on function horsegpt.admin_member_shares(uuid), horsegpt.admin_end_share(uuid, text) to authenticated;
+
 CREATE OR REPLACE FUNCTION horsegpt.tie_end(p_tie uuid, p_end date DEFAULT NULL::date)
  RETURNS void
  LANGUAGE plpgsql
@@ -141,10 +184,7 @@ begin
          end_date = greatest(coalesce(p_end, current_date), coalesce(start_date, coalesce(p_end, current_date)))
    where id = p_tie;
   if t.role = 'co_owner' and t.status = 'active' then
-    -- The owners aren't who they were: a waiting share change is over, and a sale that waited only for this person goes through.
-    update horsegpt.ownership_changes set status = 'cancelled', decided_at = now() where animal_id = t.animal_id and status = 'waiting';
-    perform horsegpt.sale_finish(x.id) from horsegpt.animal_transfers x
-     where x.animal_id = t.animal_id and x.status = 'pending' and x.buyer_yes_at is not null;
+    perform horsegpt.owner_left(t.animal_id);
   end if;
 end $function$;
 
@@ -416,6 +456,32 @@ begin
   return 'declined';
 end $function$;
 
+-- The owner can take back a yes to a claim while the co-owners are still being asked.
+CREATE OR REPLACE FUNCTION horsegpt.animal_transfer_cancel(p_transfer uuid)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  update horsegpt.animal_transfers set status = 'cancelled', decided_at = now()
+   where id = p_transfer and status = 'pending'
+     and (created_by = (select auth.uid()) or (kind = 'claim' and buyer_yes_at is not null and from_user = (select auth.uid())));
+  if not found then raise exception 'HG_NOT_PENDING: nothing to cancel' using errcode = '22023'; end if;
+end $function$;
+
+-- One member by their number, however short, for picking a buyer or an owner. The same people as in the name search: open accounts,
+-- nobody blocked, and nobody under 18 unless they are connected.
+create function horsegpt.member_by_number(p_no bigint)
+returns table (user_id uuid, member_no bigint, display_name text, roles text[], city text, residence_state text, photo_path text)
+language sql stable security definer set search_path = '' as $$
+  select c.* from horsegpt.accounts a cross join lateral horsegpt.member_card(a.user_id) c
+  where horsegpt.is_member() and a.member_no = p_no and a.status = 'active' and a.user_id <> (select auth.uid()) and not horsegpt.blocked_either(a.user_id)
+    and (a.adult_on is null or a.adult_on <= current_date or horsegpt.is_connected((select auth.uid()), a.user_id));
+$$;
+revoke all on function horsegpt.member_by_number(bigint) from public, anon, authenticated;
+grant execute on function horsegpt.member_by_number(bigint) to authenticated;
+
 CREATE OR REPLACE FUNCTION horsegpt.animal_claim_with_code(p_code text)
  RETURNS uuid
  LANGUAGE plpgsql
@@ -461,13 +527,14 @@ begin
   perform set_config('horsegpt.change_ref', coalesce(p_ref, ''), true);
   update horsegpt.animals set owner_id = p_to, farm_id = null, photo_path = null, sale_status = 'not_for_sale' where id = p_animal;
   -- Co-owners who are still on the horse keep their shares. The new owner takes over the old owner's, with their own share if they had one.
-  select t.share_pct, t.joint_no_split into v_share, v_joint from horsegpt.animal_ties t
-   where t.animal_id = p_animal and t.role = 'owner' and t.party_user_id = v_old and t.status = 'active' limit 1;
+  -- The old owner's part can also sit with a business page of theirs.
+  select sum(t.share_pct), bool_or(t.joint_no_split) into v_share, v_joint from horsegpt.animal_ties t
+   where t.animal_id = p_animal and t.role in ('owner', 'co_owner') and t.status = 'active' and horsegpt.share_signer(t.party_profile_id, t.party_user_id) = v_old;
   select t.share_pct into v_mine from horsegpt.animal_ties t
    where t.animal_id = p_animal and t.role = 'co_owner' and t.party_user_id = p_to and t.status = 'active' limit 1;
   update horsegpt.animal_ties set status = 'ended', end_date = greatest(coalesce(start_date, v_date), v_date)
    where animal_id = p_animal and status = 'active'
-     and ((role = 'owner' and party_user_id = v_old) or (role = 'co_owner' and party_user_id = p_to));
+     and ((role in ('owner', 'co_owner') and horsegpt.share_signer(party_profile_id, party_user_id) = v_old) or (role = 'co_owner' and party_user_id = p_to));
   v_shared := exists (select 1 from horsegpt.animal_ties t where t.animal_id = p_animal and t.role = 'co_owner' and t.status = 'active' and t.party_name is null);
   insert into horsegpt.animal_ties (animal_id, party_user_id, role, permission, status, start_date, source, source_ref, created_by, responded_at, share_pct, joint_no_split)
   values (p_animal, p_to, 'owner', 'manage', 'active', v_date, 'transfer', p_ref, p_to, now(),
