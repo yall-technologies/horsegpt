@@ -1,6 +1,7 @@
 import "server-only";
 import { findFacts } from "./find-facts";
 import { factSource } from "../domain/fact-source";
+import { citer } from "../domain/source-numbers";
 import type { Citation } from "../domain/chat-types";
 
 // Before the model starts: fresh saved facts that match every word of the question. When there are enough,
@@ -11,13 +12,7 @@ export async function savedResearchFor(question: string, citations: Citation[]) 
   const facts = (await findFacts(question, BARE_30)) ?? [];
   const strong = facts.filter((f) => f.fresh && f.match >= 1);
   if (strong.length < BARE_3) return null;
-  const cite = (label: string, href: string) => {
-    const found = citations.find((c) => c.href === href);
-    if (found) return found.id;
-    const id = citations.length + 1;
-    citations.push({ id, label, href });
-    return id;
-  };
+  const cite = citer(citations);
   const lines = strong.map((f) => {
     const from = factSource(f);
     const src = from ? ` [${cite(from.label, from.href)}]` : "";

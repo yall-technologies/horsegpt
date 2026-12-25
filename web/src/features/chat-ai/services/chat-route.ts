@@ -10,6 +10,7 @@ import { buildTools, type Action } from "./build-tools";
 import { savedResearchFor } from "./saved-research-for";
 import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
+import { citer } from "../domain/source-numbers";
 import { tidyCitations } from "../domain/citations";
 import { memberLabel } from "@core/ai/model-route";
 import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, checkQuestion, cleanAnswer, guardTools, recordSafety, SafeAnswer } from "@core/ai";
@@ -165,12 +166,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const citations: Citation[] = [];
   const actions: Action[] = [];
   const background: Promise<unknown>[] = [];
-  const cite = (label: string, href: string) => {
-    const found = citations.find((c) => c.href === href);
-    if (found) return found.id;
-    citations.push({ id: citations.length + 1, label, href });
-    return citations.length;
-  };
+  const cite = citer(citations);
   // These lookups run side by side. Language: the member's saved setting, else this device's choice.
   // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
   const about = askedAbout(message);
