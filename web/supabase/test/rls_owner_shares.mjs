@@ -201,7 +201,7 @@ await check("when a business page on the list changes hands or is deleted, the w
     const now = Object.fromEntries((await owners(h)).map((r) => [r.who, r.s])); expect(now[o] === 60 && now[b] === 40, JSON.stringify(now));
   }
 });
-const close = async (who) => { await asOwner(); await db.query(`select set_config('horsegpt.allow_status_change', 'on', true)`); await db.query(`update horsegpt.accounts set status = 'closed' where user_id = $1`, [who]); };
+const close = async (who, how = 'closed') => { await asOwner(); await db.query(`select set_config('horsegpt.allow_status_change', 'on', true)`); await db.query(`update horsegpt.accounts set status = $2 where user_id = $1`, [who, how]); };
 const coTie = async (h) => { await asOwner(); return (await one(`select id from horsegpt.animal_ties where animal_id = $1 and role = 'co_owner' and status = 'active'`, [h])).id; };
 await check("the owner can take back their yes to a claim while a co-owner is asked, and nobody else can", async () => {
   const o = await member(), b = await member(), buyer = await member(), x = await member(); const h = await shared(o, b); const t = await claim(h, buyer);
@@ -217,6 +217,7 @@ await check("staff take off the share of a member whose account is closed, never
   await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [boss]);
   const end = [`select horsegpt.admin_end_share($1, 'Account closed, owner asked us')`, [tie]];
   await as("authenticated", boss); await mustFail(...end, /HG_NOT_ALLOWED/);
+  await close(b, 'frozen'); await as("authenticated", boss); await mustFail(...end, /HG_NOT_ALLOWED/);
   await close(b);
   await as("authenticated", o); await mustFail(...end, /Only an admin/); expect((await rows(`select * from horsegpt.admin_member_shares($1)`, [b])).length === 0, "a member saw the staff list");
   await as("authenticated", boss); const [s] = await rows(`select tie_id, share_pct::float pct, sale_waits from horsegpt.admin_member_shares($1)`, [b]);
@@ -225,6 +226,12 @@ await check("staff take off the share of a member whose account is closed, never
   await one(...end); await mustFail(...end, /HG_NOT_FOUND/);
   expect(await status(t) === "accepted" && await mainOwner(h) === buyer, "the sale is still stuck");
   expect((await one(`select count(*)::int c from horsegpt.audit_log where action = 'horse.share_end' and actor = $1 and target_id = $2`, [boss, h])).c === 1, "not logged");
+});
+await check("an owner who is also staff can't take a co-owner off their own horse without their yes", async () => {
+  const o = await member(), b = await member(); const h = await shared(o, b); const tie = await coTie(h);
+  await db.query(`insert into horsegpt.admins (user_id) values ($1)`, [o]);
+  await as("authenticated", o); await mustFail(`select horsegpt.tie_end($1)`, [tie], /HG_NOT_ALLOWED/); await mustFail(`select horsegpt.admin_end_share($1, 'Wanted them gone')`, [tie], /HG_NOT_ALLOWED/);
+  expect((await owners(h)).length === 2, "the co-owner is gone");
 });
 await check("a buyer whose account closed after their yes ends the sale, and the co-owner can leave", async () => {
   const o = await member(), b = await member(), buyer = await member(); const h = await shared(o, b); const t = await offer(h, o, buyer);

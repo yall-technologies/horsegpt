@@ -140,7 +140,7 @@ language sql stable security definer set search_path = '' as $$
   where horsegpt.is_admin() and t.role = 'co_owner' and t.status = 'active' and horsegpt.share_signer(t.party_profile_id, t.party_user_id) = p_user
   order by a.name, t.id;
 $$;
--- Staff take a share off a horse when the member who answers for it has no open account, so can never say yes or no. Logged with the reason.
+-- Staff take a share off a horse when the account that answers for it is closed or banned, so can never say yes or no. Logged with the reason.
 create function horsegpt.admin_end_share(p_tie uuid, p_reason text) returns void
 language plpgsql security definer set search_path = '' as $$
 declare t horsegpt.animal_ties%rowtype; v_least int := horsegpt.setting_int('audit_reason_min', 5);
@@ -149,8 +149,8 @@ begin
   if coalesce(char_length(btrim(p_reason)), 0) < v_least then raise exception 'HG_REASON_REQUIRED: % letters or more', v_least using errcode = '22023'; end if;
   select * into t from horsegpt.animal_ties where id = p_tie and role = 'co_owner' and status = 'active' for update;
   if not found then raise exception 'HG_NOT_FOUND: this share is already off' using errcode = '22023'; end if;
-  if coalesce(horsegpt.account_active(horsegpt.share_signer(t.party_profile_id, t.party_user_id)), false) then
-    raise exception 'HG_NOT_ALLOWED: this member can still answer for themselves' using errcode = '42501';
+  if exists (select 1 from horsegpt.accounts a where a.user_id = horsegpt.share_signer(t.party_profile_id, t.party_user_id) and a.status not in ('closed', 'banned')) then
+    raise exception 'HG_NOT_ALLOWED: this member can still answer, or can once their account is off hold' using errcode = '42501';
   end if;
   update horsegpt.animal_ties set status = 'ended', end_date = greatest(coalesce(start_date, current_date), current_date) where id = t.id;
   perform horsegpt.audit_write('horse.share_end', 'animal', t.animal_id::text, jsonb_build_object('tie', t.id, 'share_pct', t.share_pct), jsonb_build_object('status', 'ended'), p_reason);
@@ -176,7 +176,7 @@ begin
     raise exception 'HG_NOT_ALLOWED' using errcode = '42501';
   end if;
   if t.role = 'co_owner' and t.status = 'active' and t.party_name is null
-     and horsegpt.share_signer(t.party_profile_id, t.party_user_id) is distinct from (select auth.uid()) and not horsegpt.is_admin() then
+     and horsegpt.share_signer(t.party_profile_id, t.party_user_id) is distinct from (select auth.uid()) then
     raise exception 'HG_NOT_ALLOWED: a co-owner leaves by a share change they say yes to' using errcode = '42501';
   end if;
   update horsegpt.animal_ties
