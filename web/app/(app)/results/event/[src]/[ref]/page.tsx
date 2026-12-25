@@ -148,7 +148,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
                 const ts = [timeOrScore(p.time_sec, p.score), pts != null && !Number.isNaN(pts) ? `${pts} pts` : ""].filter(Boolean).join(" · ");
                 return (
                   <li key={i} className="grid grid-cols-[56px_1fr_auto] items-start gap-x-3 px-4 py-3 md:px-5">
-                    <p className="text-[20px] font-bold leading-tight num">{!p.place && neverRan(p.division) ? "Out" : placeLabel(p.place)}</p>
+                    <p className="text-[20px] font-bold leading-tight num">{p.place_n == null && neverRan(p.division) ? "Out" : placeLabel(p.place)}</p>
                     <div className="min-w-0">
                       <p className="font-semibold long-text">{p.horse ? (p.horse_ref ? <Link href={historyHref("horse", src, p.horse_ref, p.horse)} className="underline">{p.horse}</Link> : p.horse) : "Horse not named"}</p>
                       {(() => {

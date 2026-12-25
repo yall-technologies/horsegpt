@@ -16,10 +16,10 @@ const CODED = [["NT", 14.9, null], ["-", 15, null], ["SCR", null, null], ["1D", 
   ...SAMPLE[0], class_name: "Sample Open", division, place: place_n && String(place_n), place_n, horse: `SAMPLE CODED ${i + 1}`, horse_ref: null, rider: `Sample Rider ${i + 1}`,
   rider_ref: null, time_sec, money: null, source_url: null,
 }));
-/** A weekend with a roping beside its barrel race: the roping's times are quicker and are not the show's fastest. */
-export const TWO_SPORTS = { ...LONG, ref: "two-sports-sample", name: "Sample Two Sports Show", results: 2 };
-const BOTH = [["Sample Breakaway", 2.42], ["Sample Open", 15.2]].map(([class_name, time_sec], i) => ({
-  ...SAMPLE[0], class_name, division: null, place: "1", place_n: 1, horse: `SAMPLE BOTH ${i + 1}`, horse_ref: null, rider: `Sample Rider ${i + 1}`, rider_ref: null, time_sec, money: null, source_url: null,
+/** A weekend with a roping beside its barrel race: the roping's times are quicker and are not the show's fastest. One horse was scratched, and its sheet wrote 999 for the time. */
+export const TWO_SPORTS = { ...LONG, ref: "two-sports-sample", name: "Sample Two Sports Show", results: 3 };
+const BOTH = [["Sample Breakaway", 2.42], ["Sample Open", 15.2], ["Sample Open", null, "SCR"]].map(([class_name, time_sec, division = null], i) => ({
+  ...SAMPLE[0], class_name, division, place: division ? "No time" : "1", place_n: division ? null : 1, horse: `SAMPLE BOTH ${i + 1}`, horse_ref: null, rider: `Sample Rider ${i + 1}`, rider_ref: null, time_sec, money: null, source_url: null,
 }));
 const DIVISIONS = ["1D", "2D"];
 const RUNS = DIVISIONS.flatMap((division, d) => Array.from({ length: 1050 + d }, (_, i) => ({

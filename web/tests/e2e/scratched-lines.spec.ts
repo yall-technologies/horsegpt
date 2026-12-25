@@ -11,4 +11,6 @@ test("a scratched horse is out, a no time ran", async ({ page }) => {
   await expect(line("SAMPLE CODED 1").getByText("Ran", { exact: true })).toBeVisible();
   await expect(page.getByText("Sample Open · Scratched: 1 line")).toBeVisible();
   await checkA11y(page, "scratched lines");
+  await page.goto("/results/event/barrel/two-sports-sample"); // the sheet wrote 999 for the time of this one
+  await expect(line("SAMPLE BOTH 3").getByText("Out", { exact: true })).toBeVisible();
 });

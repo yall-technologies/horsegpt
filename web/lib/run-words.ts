@@ -20,19 +20,23 @@ export const fullest = (all: RunCount[]): RunCount =>
 export type SportCount = RunCount & { sport: string; counts_as: string | null; classes?: string[] | null };
 const BARRELS = "Barrel racing";
 const ORDER_ONLY = "Running order"; // a draw list: nobody has run yet
+const SCRATCHED = "Scratched"; // scratched or a no show: no run at all
+const NO_RUN = [ORDER_ONLY, SCRATCHED];
 
 /** What stands where "Runs" would, for a show we only hold the draw of. */
 export const DRAWN = "In the running order";
 
-/** An event's figures: barrel runs and class results, then the runs of each other sport, then practice. A running order is none of these: it is only named when a show has nothing else. */
+/** An event's figures: barrel runs and class results, then the runs of each other sport, then practice and the horses that were scratched. A running order is none of these: it is only named when a show has nothing else. */
 export function eventFigures(all: SportCount[]): [string, number][] {
   const real = all.filter((c) => !c.counts_as);
-  const practice = all.filter((c) => c.counts_as && c.counts_as !== ORDER_ONLY).reduce((t, c) => t + c.runs, 0);
+  const practice = all.filter((c) => c.counts_as && !NO_RUN.includes(c.counts_as)).reduce((t, c) => t + c.runs, 0);
   const said: [string, number][] = [
     ...real.filter((c) => c.sport === BARRELS).flatMap((c): [string, number][] => [["Runs", c.runs], ["Class results", c.class_results]]),
     ...real.filter((c) => c.sport !== BARRELS).map((c): [string, number] => [`${c.sport} runs`, c.runs]),
     ...(practice ? [["Practice runs", practice] as [string, number]] : []),
   ];
+  const out = all.filter((c) => c.counts_as === SCRATCHED).reduce((t, c) => t + c.runs, 0);
+  if (out) said.push([SCRATCHED, out]);
   const drawn = all.filter((c) => c.counts_as === ORDER_ONLY).reduce((t, c) => t + c.runs, 0);
   return said.length || !drawn ? said : [[DRAWN, drawn]];
 }
