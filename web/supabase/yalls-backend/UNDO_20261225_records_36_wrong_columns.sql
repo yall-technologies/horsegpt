@@ -10,20 +10,37 @@ from records.second_fixes f cross join lateral jsonb_populate_record(null::barre
 create temp table refs on commit drop as select distinct r.source_event_id ref from barrel_db.results r join records.second_fixes f on f.run_uuid = r.row_uuid where f.source = 'wrong_columns';
 delete from records.second_fixes where source = 'wrong_columns';
 
-insert into barrel_db.riders select x.* from records.gone_names g cross join lateral jsonb_populate_record(null::barrel_db.riders, g.line) x where g.kind = 'rider'
-  and not exists (select 1 from barrel_db.riders p where p.rider_key = g.name_key);
-insert into barrel_db.horses select x.* from records.gone_names g cross join lateral jsonb_populate_record(null::barrel_db.horses, g.line) x where g.kind = 'horse'
-  and not exists (select 1 from barrel_db.horses h where h.horse_key = g.name_key);
-delete from horsegpt_read.ent_person p using records.gone_pages g where g.kind = 'rider' and p.slug = g.slug;
-delete from horsegpt_read.ent_horse h using records.gone_pages g where g.kind = 'horse' and h.slug = g.slug;
-insert into horsegpt_read.ent_person select x.* from records.gone_pages g cross join lateral jsonb_populate_record(null::horsegpt_read.ent_person, g.page) x where g.kind = 'rider';
-insert into horsegpt_read.ent_horse select x.* from records.gone_pages g cross join lateral jsonb_populate_record(null::horsegpt_read.ent_horse, g.page) x where g.kind = 'horse';
-insert into horsegpt_read.ent_horse_person select distinct x.* from records.gone_pages g cross join lateral jsonb_array_elements(g.links) l(v) cross join lateral jsonb_populate_record(null::horsegpt_read.ent_horse_person, l.v) x
-  where not exists (select 1 from horsegpt_read.ent_horse_person o where (o.horse_slug, o.person_slug, o.role) = (x.horse_slug, x.person_slug, x.role));
+-- what the file's own reading added to pages that were there
+delete from horsegpt_read.ent_horse_person l using records.columns_kept k where k.tbl = 'made_link' and l.role = 'rider' and (l.horse_slug, l.person_slug) = (k.line ->> 'horse_slug', k.line ->> 'person_slug');
+delete from records.page_links l using records.columns_kept k where k.tbl = 'made_link' and (l.horse_slug, l.person_slug) = (k.line ->> 'horse_slug', k.line ->> 'person_slug');
+delete from records.page_names n using records.columns_kept k where k.tbl = 'made_name' and (n.kind, n.name_key) = (k.line ->> 'kind', k.line ->> 'name_key');
+delete from records.page_changes c using records.columns_kept k where k.tbl = 'made_change' and (c.kind, c.slug) = (k.line ->> 'kind', k.line ->> 'slug');
+-- every row that went or changed stands as it was
+delete from barrel_db.riders o using records.columns_kept k where k.tbl = 'riders' and (o.rider_key)::text = k.line ->> 'rider_key';
+insert into barrel_db.riders select x.* from records.columns_kept k cross join lateral jsonb_populate_record(null::barrel_db.riders, k.line) x where k.tbl = 'riders';
+delete from barrel_db.horses o using records.columns_kept k where k.tbl = 'horses' and (o.horse_key)::text = k.line ->> 'horse_key';
+insert into barrel_db.horses select x.* from records.columns_kept k cross join lateral jsonb_populate_record(null::barrel_db.horses, k.line) x where k.tbl = 'horses';
+delete from horsegpt_read.ent_person o using records.columns_kept k where k.tbl = 'ent_person' and (o.slug)::text = k.line ->> 'slug';
+insert into horsegpt_read.ent_person select x.* from records.columns_kept k cross join lateral jsonb_populate_record(null::horsegpt_read.ent_person, k.line) x where k.tbl = 'ent_person';
+delete from horsegpt_read.ent_horse o using records.columns_kept k where k.tbl = 'ent_horse' and (o.slug)::text = k.line ->> 'slug';
+insert into horsegpt_read.ent_horse select x.* from records.columns_kept k cross join lateral jsonb_populate_record(null::horsegpt_read.ent_horse, k.line) x where k.tbl = 'ent_horse';
+delete from horsegpt_read.ent_horse_shared o using records.columns_kept k where k.tbl = 'ent_horse_shared' and (o.horse_key)::text = k.line ->> 'horse_key';
+insert into horsegpt_read.ent_horse_shared select x.* from records.columns_kept k cross join lateral jsonb_populate_record(null::horsegpt_read.ent_horse_shared, k.line) x where k.tbl = 'ent_horse_shared';
+delete from horsegpt_read.ent_horse_person o using records.columns_kept k where k.tbl = 'ent_horse_person' and (o.horse_slug)::text = k.line ->> 'horse_slug' and (o.person_slug)::text = k.line ->> 'person_slug' and (o.role)::text = k.line ->> 'role';
+insert into horsegpt_read.ent_horse_person select x.* from records.columns_kept k cross join lateral jsonb_populate_record(null::horsegpt_read.ent_horse_person, k.line) x where k.tbl = 'ent_horse_person';
+delete from horsegpt_read.ent_maybe_same o using records.columns_kept k where k.tbl = 'ent_maybe_same' and (o.kind)::text = k.line ->> 'kind' and (o.slug_a)::text = k.line ->> 'slug_a' and (o.slug_b)::text = k.line ->> 'slug_b';
+insert into horsegpt_read.ent_maybe_same select x.* from records.columns_kept k cross join lateral jsonb_populate_record(null::horsegpt_read.ent_maybe_same, k.line) x where k.tbl = 'ent_maybe_same';
+delete from horsegpt_read.ent_pair_proof o using records.columns_kept k where k.tbl = 'ent_pair_proof' and (o.slug_a)::text = k.line ->> 'slug_a' and (o.slug_b)::text = k.line ->> 'slug_b';
+insert into horsegpt_read.ent_pair_proof select x.* from records.columns_kept k cross join lateral jsonb_populate_record(null::horsegpt_read.ent_pair_proof, k.line) x where k.tbl = 'ent_pair_proof';
+delete from horsegpt_read.ent_part o using records.columns_kept k where k.tbl = 'ent_part' and (o.joint_slug)::text = k.line ->> 'joint_slug' and (o.part_slug)::text = k.line ->> 'part_slug';
+insert into horsegpt_read.ent_part select x.* from records.columns_kept k cross join lateral jsonb_populate_record(null::horsegpt_read.ent_part, k.line) x where k.tbl = 'ent_part';
+delete from horsegpt_read.ent_join o using records.columns_kept k where k.tbl = 'ent_join' and (o.slug)::text = k.line ->> 'slug';
+insert into horsegpt_read.ent_join select x.* from records.columns_kept k cross join lateral jsonb_populate_record(null::horsegpt_read.ent_join, k.line) x where k.tbl = 'ent_join';
+insert into horsegpt_read.ent_join_log (action, slug, main_slug, actor, after, note) select 'joined', k.line ->> 'slug', k.line ->> 'main_slug', 'undo of records_36', k.line, 'the page is back' from records.columns_kept k where k.tbl = 'ent_join';
 -- names only the mended lines had
 delete from barrel_db.riders p using pg_temp.touched t where t.kind = 'rider' and p.rider_key = t.k and not exists (select 1 from barrel_db.results r where r.rider_key = t.k);
 delete from barrel_db.horses h using pg_temp.touched t where t.kind = 'horse' and h.horse_key = t.k and not exists (select 1 from barrel_db.results r where r.horse_key = t.k);
-drop table records.gone_pages, records.gone_names;
+drop table records.columns_kept;
 select records.read_class_names();
 select records.recount_touched();
 select horsegpt_read.count_events(array(select ref from pg_temp.refs));

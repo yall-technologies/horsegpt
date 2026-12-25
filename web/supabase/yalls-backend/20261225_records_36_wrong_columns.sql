@@ -4,17 +4,17 @@
 --   2. ebr-10669, AVERAGE: first and last name in two columns, so the horse stood under time and the time under pay: 104 lines, $2,343.77 nobody won.
 --   3. The place typed before the name ("1. Rider Name"): 294 lines at five shows. The number becomes the place where none is given.
 --   4. The class printed under the division ("Fut. Trials 1D"), eBarrelRacing pages with no class column: about 900 lines at seven shows.
--- The pages of names that no line carries any more ("1. Rider Name", a horse listed as a person) go; records.gone_pages and gone_names keep them for the undo.
+-- Names that no line carries any more ("1. Rider Name", a horse listed as a person) leave the site: 538 pages go, with their horse and rider links, the open
+-- questions whether they are somebody else, and their joins. A page that also stands in another list (5) stays, without the barrel name. A clock that counted as
+-- money goes off every such page too. records.columns_kept holds each row as it was, for the undo.
+-- A horse of a shared barn name ("Shug") gets its riders right on the next night's names run, as always.
 -- Runs after 20261225_records_35_time_words.sql, inside one transaction. Undo: UNDO_20261225_records_36_wrong_columns.sql.
 set local statement_timeout = 0;
 
-create table records.gone_pages (kind text not null, slug text not null, page jsonb not null, links jsonb not null, primary key (kind, slug));
-comment on table records.gone_pages is 'Pages of names no result carries any more, as they were. deleted, or left with nothing on them when another page leans on them.';
-create table records.gone_names (kind text not null, name_key text not null, line jsonb not null, primary key (kind, name_key));
-comment on table records.gone_names is 'The same names as the rider and horse lists had them.';
-alter table records.gone_pages enable row level security;
-alter table records.gone_names enable row level security;
-revoke all on records.gone_pages, records.gone_names from public, anon, authenticated;
+create table records.columns_kept (tbl text not null, line jsonb not null);
+comment on table records.columns_kept is 'Pages, names, links, joins and questions that records_36 took off or changed, each row as it was. For the undo.';
+alter table records.columns_kept enable row level security;
+revoke all on records.columns_kept from public, anon, authenticated;
 
 create temp table plan on commit drop as
 with line as (
@@ -48,31 +48,84 @@ from records.second_fixes f cross join lateral jsonb_populate_record(null::barre
 create temp table touched on commit drop as select distinct k.kind, k.k from records.second_fixes f
   cross join lateral (values ('rider', f.old ->> 'rider_key'), ('rider', f.new ->> 'rider_key'), ('horse', f.old ->> 'horse_key'), ('horse', f.new ->> 'horse_key')) k(kind, k) where f.source = 'wrong_columns' and k.k <> '';
 
--- names no line carries any more
-insert into records.gone_names select 'rider', p.rider_key, to_jsonb(p) from pg_temp.touched t join barrel_db.riders p on t.kind = 'rider' and p.rider_key = t.k where not exists (select 1 from barrel_db.results r where r.rider_key = t.k)
-  union all select 'horse', h.horse_key, to_jsonb(h) from pg_temp.touched t join barrel_db.horses h on t.kind = 'horse' and h.horse_key = t.k where not exists (select 1 from barrel_db.results r where r.horse_key = t.k);
-delete from pg_temp.touched t using records.gone_names g where (g.kind, g.name_key) = (t.kind, t.k);
-delete from barrel_db.riders p using records.gone_names g where g.kind = 'rider' and p.rider_key = g.name_key;
-delete from barrel_db.horses h using records.gone_names g where g.kind = 'horse' and h.horse_key = g.name_key;
-insert into records.gone_pages select o.kind, o.slug, coalesce(to_jsonb(p), to_jsonb(h)),
-    coalesce((select jsonb_agg(to_jsonb(l)) from horsegpt_read.ent_horse_person l where o.slug = case o.kind when 'rider' then l.person_slug else l.horse_slug end), '[]')
-  from (select o.kind, o.slug from records.on_page() o left join records.gone_names g on (g.kind, g.name_key) = (o.kind, o.name_key)
-    group by 1, 2 having bool_and(g.name_key is not null)) o
-  left join horsegpt_read.ent_person p on o.kind = 'rider' and p.slug = o.slug left join horsegpt_read.ent_horse h on o.kind = 'horse' and h.slug = o.slug
-  where coalesce(p.sources, h.sources) - 'barrel' = '{}';
-create temp table leaned_on on commit drop as select g.kind, g.slug from records.gone_pages g where exists (select 1 from horsegpt_read.ent_join j where g.kind = 'rider' and g.slug in (j.slug, j.main_slug, j.hub_slug, j.own_main))
-  or exists (select 1 from horsegpt_read.ent_part x where g.kind = 'rider' and g.slug in (x.joint_slug, x.part_slug)) or exists (select 1 from horsegpt_read.ent_maybe_same m where g.slug in (m.slug_a, m.slug_b))
-  or exists (select 1 from horsegpt_read.ent_horse_part x where g.slug in (x.slug, x.main_slug, x.person_slug)) or exists (select 1 from horsegpt_read.ent_horse_shared x where g.slug = x.hub_slug);
-delete from horsegpt_read.ent_horse_person l using records.gone_pages g where g.slug = case g.kind when 'rider' then l.person_slug else l.horse_slug end;
-delete from horsegpt_read.ent_person p using records.gone_pages g where g.kind = 'rider' and p.slug = g.slug and not exists (select 1 from pg_temp.leaned_on x where (x.kind, x.slug) = (g.kind, g.slug));
-delete from horsegpt_read.ent_horse h using records.gone_pages g where g.kind = 'horse' and h.slug = g.slug and not exists (select 1 from pg_temp.leaned_on x where (x.kind, x.slug) = (g.kind, g.slug));
-update horsegpt_read.ent_person p set results = 0, money = 0 from pg_temp.leaned_on x where x.kind = 'rider' and p.slug = x.slug;
-update horsegpt_read.ent_horse h set results = 0, money = 0 from pg_temp.leaned_on x where x.kind = 'horse' and h.slug = x.slug;
+-- names no line carries any more leave the name lists
+create temp table gone on commit drop as select t.kind, t.k from pg_temp.touched t
+  where not exists (select 1 from barrel_db.results r where t.kind = 'rider' and r.rider_key = t.k) and not exists (select 1 from barrel_db.results r where t.kind = 'horse' and r.horse_key = t.k);
+insert into records.columns_kept select 'riders', to_jsonb(p) from barrel_db.riders p join pg_temp.gone g on g.kind = 'rider' and g.k = p.rider_key
+  union all select 'horses', to_jsonb(h) from barrel_db.horses h join pg_temp.gone g on g.kind = 'horse' and g.k = h.horse_key;
+delete from barrel_db.riders p using pg_temp.gone g where g.kind = 'rider' and p.rider_key = g.k;
+delete from barrel_db.horses h using pg_temp.gone g where g.kind = 'horse' and h.horse_key = g.k;
+
+-- the pages of the touched names, with what the barrel lines gave them until now. A shared barn name's page keeps its own copy of the page it was ("before")
+create temp table on_a_page on commit drop as select * from records.on_page() union select 'before', s.hub_slug, k.v from horsegpt_read.ent_horse_shared s
+  cross join lateral jsonb_array_elements_text(case when jsonb_typeof(s.before -> 'sources' -> 'barrel') = 'array' then s.before -> 'sources' -> 'barrel' else '[]' end) k(v);
+create index on pg_temp.on_a_page (slug, kind);
+analyze pg_temp.on_a_page;
+create temp table hit on commit drop as
+select o.kind, o.slug, coalesce(p.sources, h.sources) - 'barrel' = '{}' and bool_and(g.k is not null) and o.kind <> 'before' goes, max(c.class_results) was_n, max(c.money) was_m
+from pg_temp.on_a_page o cross join lateral (select case o.kind when 'rider' then 'rider' else 'horse' end list) x
+  left join pg_temp.gone g on (g.kind, g.k) = (x.list, o.name_key) left join records.name_runs c on (c.kind, c.name_key) = (x.list, o.name_key)
+  left join horsegpt_read.ent_person p on o.kind = 'rider' and p.slug = o.slug left join horsegpt_read.ent_horse h on o.kind <> 'rider' and h.slug = o.slug
+where exists (select 1 from pg_temp.on_a_page y join pg_temp.touched t on t.k = y.name_key and t.kind = case y.kind when 'rider' then 'rider' else 'horse' end where (y.kind, y.slug) = (o.kind, o.slug))
+group by o.kind, o.slug, p.sources, h.sources;
+create temp table goes on commit drop as select kind, slug from pg_temp.hit where goes;
+
+insert into records.columns_kept
+  select 'ent_person', to_jsonb(p) from horsegpt_read.ent_person p join pg_temp.hit x on x.kind = 'rider' and x.slug = p.slug
+  union all select 'ent_horse', to_jsonb(h) from horsegpt_read.ent_horse h join pg_temp.hit x on x.kind = 'horse' and x.slug = h.slug
+  union all select 'ent_horse_shared', to_jsonb(s) from horsegpt_read.ent_horse_shared s join pg_temp.hit x on x.kind = 'before' and x.slug = s.hub_slug
+  union all select 'ent_horse_person', to_jsonb(l) from horsegpt_read.ent_horse_person l where l.person_slug in (select slug from pg_temp.goes where kind = 'rider') or l.horse_slug in (select slug from pg_temp.goes where kind = 'horse')
+  union all select 'ent_maybe_same', to_jsonb(m) from horsegpt_read.ent_maybe_same m where m.kind = 'person' and (m.slug_a in (select slug from pg_temp.goes where kind = 'rider') or m.slug_b in (select slug from pg_temp.goes where kind = 'rider')) or m.kind = 'horse' and (m.slug_a in (select slug from pg_temp.goes where kind = 'horse') or m.slug_b in (select slug from pg_temp.goes where kind = 'horse'))
+  union all select 'ent_pair_proof', to_jsonb(m) from horsegpt_read.ent_pair_proof m where m.slug_a in (select slug from pg_temp.goes where kind = 'rider') or m.slug_b in (select slug from pg_temp.goes where kind = 'rider')
+  union all select 'ent_join', to_jsonb(j) from horsegpt_read.ent_join j where j.slug in (select slug from pg_temp.goes where kind = 'rider') or j.main_slug in (select slug from pg_temp.goes where kind = 'rider') or j.hub_slug in (select slug from pg_temp.goes where kind = 'rider') or j.own_main in (select slug from pg_temp.goes where kind = 'rider')
+  union all select 'ent_part', to_jsonb(q) from horsegpt_read.ent_part q where q.joint_slug in (select slug from pg_temp.goes where kind = 'rider') or q.part_slug in (select slug from pg_temp.goes where kind = 'rider');
+delete from horsegpt_read.ent_horse_person l where l.person_slug in (select slug from pg_temp.goes where kind = 'rider') or l.horse_slug in (select slug from pg_temp.goes where kind = 'horse');
+delete from horsegpt_read.ent_maybe_same m where m.kind = 'person' and (m.slug_a in (select slug from pg_temp.goes where kind = 'rider') or m.slug_b in (select slug from pg_temp.goes where kind = 'rider')) or m.kind = 'horse' and (m.slug_a in (select slug from pg_temp.goes where kind = 'horse') or m.slug_b in (select slug from pg_temp.goes where kind = 'horse'));
+delete from horsegpt_read.ent_pair_proof m where m.slug_a in (select slug from pg_temp.goes where kind = 'rider') or m.slug_b in (select slug from pg_temp.goes where kind = 'rider');
+delete from horsegpt_read.ent_part q where q.joint_slug in (select slug from pg_temp.goes where kind = 'rider') or q.part_slug in (select slug from pg_temp.goes where kind = 'rider');
+delete from horsegpt_read.ent_join j using records.columns_kept c where c.tbl = 'ent_join' and j.slug = c.line ->> 'slug';
+insert into horsegpt_read.ent_join_log (action, slug, main_slug, actor, before, note) select 'dropped', c.line ->> 'slug', c.line ->> 'main_slug', 'records_36', c.line, 'a page of a name no result carries any more'
+  from records.columns_kept c where c.tbl = 'ent_join';
+delete from horsegpt_read.ent_person p using pg_temp.goes g where g.kind = 'rider' and p.slug = g.slug;
+delete from horsegpt_read.ent_horse h using pg_temp.goes g where g.kind = 'horse' and h.slug = g.slug;
 
 -- the undo of records_28 takes these old numbers back with its own
 insert into records.show_sport_names select t.kind, t.k from pg_temp.touched t where not exists (select 1 from records.name_counts c where (c.kind, c.name_key) = (t.kind, t.k)) on conflict do nothing;
 select records.read_class_names();
 select records.recount_touched();
 select horsegpt_read.count_events(array(select distinct source_event_id from pg_temp.plan));
+-- the night's own job gives the mended names their pages. What it adds to a page or a link that was there is kept for the undo
+create temp table person_was on commit drop as select slug, results, money, sources from horsegpt_read.ent_person;
+create temp table horse_was on commit drop as select slug, results, money, sources, first_year, last_year from horsegpt_read.ent_horse;
 select records.read_classes();
+insert into records.columns_kept
+  select 'ent_person', to_jsonb(p) || to_jsonb(w) from horsegpt_read.ent_person p join pg_temp.person_was w using (slug)
+    where p.slug in (select n.slug from records.page_names n where n.kind = 'rider' and n.at = now()) and not exists (select 1 from pg_temp.hit x where x.kind = 'rider' and x.slug = p.slug)
+  union all select 'ent_horse', to_jsonb(h) || to_jsonb(w) from horsegpt_read.ent_horse h join pg_temp.horse_was w using (slug)
+    where h.slug in (select n.slug from records.page_names n where n.kind = 'horse' and n.at = now()) and not exists (select 1 from pg_temp.hit x where x.kind = 'horse' and x.slug = h.slug)
+  union all select 'made_link', to_jsonb(l) from records.page_links l where l.at = now()
+  union all select 'made_name', to_jsonb(n) from records.page_names n where n.at = now()
+  union all select 'made_change', to_jsonb(c) from records.page_changes c where c.at = now() and not c.made;
+
+-- a page with other lists too keeps the larger number each night, so what only the clocks and the moved lines gave it comes off here
+create temp table now on commit drop as
+select x.kind, x.slug, x.was_n, x.was_m, case when k.keys = '{}' then '{}' else jsonb_build_object('barrel', to_jsonb(k.keys)) end barrel, k.keys = '{}' none, greatest(coalesce(b.n, 0), e.n) n, greatest(coalesce(b.m, 0), e.m) m, e.y1, e.y2
+from pg_temp.hit x cross join lateral (select case x.kind when 'rider' then 'rider' else 'horse' end list) t
+cross join lateral (select p.sources from horsegpt_read.ent_person p where x.kind = 'rider' and p.slug = x.slug union all select h.sources from horsegpt_read.ent_horse h where x.kind = 'horse' and h.slug = x.slug
+  union all (select s.before -> 'sources' from horsegpt_read.ent_horse_shared s where x.kind = 'before' and s.hub_slug = x.slug and s.before is not null limit 1)) p
+cross join lateral (select array(select v from jsonb_array_elements_text(p.sources -> 'barrel') v where not exists (select 1 from pg_temp.gone g where (g.kind, g.k) = (t.list, v))) keys,
+  array(select v::bigint from jsonb_array_elements_text(p.sources -> 'equine') v) ids) k
+cross join lateral (select max(c.class_results) n, max(c.money) m from records.name_runs c where c.kind = t.list and c.name_key = any (k.keys)) b
+cross join lateral (select count(*)::int n, coalesce(sum(r.payout), 0) m, min(v.year) y1, max(v.year) y2 from (
+    select * from equine_db.results where x.kind = 'rider' and rider_id = any (k.ids) union all select * from equine_db.results where x.kind <> 'rider' and horse_id = any (k.ids)) r
+  left join equine_db.events v on v.id = r.event_id where r.status::text <> 'rejected' and coalesce(r.row_type, '') not in ('standings', 'aggregate')) e
+where not x.goes;
+update horsegpt_read.ent_person p set sources = p.sources - 'barrel' || w.barrel, results = case when p.results = w.was_n then w.n else p.results end, money = case when p.money = w.was_m then w.m else p.money end
+from pg_temp.now w where w.kind = 'rider' and p.slug = w.slug;
+update horsegpt_read.ent_horse h set sources = h.sources - 'barrel' || w.barrel, results = case when h.results = w.was_n then w.n else h.results end, money = case when h.money = w.was_m then w.m else h.money end,
+  first_year = case when w.none then w.y1 else h.first_year end, last_year = case when w.none then w.y2 else h.last_year end
+from pg_temp.now w where w.kind = 'horse' and h.slug = w.slug and not exists (select 1 from horsegpt_read.ent_horse_shared s where s.is_on and s.hub_slug = h.slug);
+update horsegpt_read.ent_horse_shared s set before = s.before || jsonb_build_object('sources', (s.before -> 'sources') - 'barrel' || w.barrel,
+  'results', case when (s.before ->> 'results')::int = w.was_n then w.n else (s.before ->> 'results')::int end, 'money', case when (s.before ->> 'money')::numeric = w.was_m then w.m else (s.before ->> 'money')::numeric end)
+from pg_temp.now w where w.kind = 'before' and s.hub_slug = w.slug and s.before is not null;
 select horsegpt_read.names_events();

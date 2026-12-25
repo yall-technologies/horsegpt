@@ -4,19 +4,22 @@ files:
   - file: 20261225_records_36_wrong_columns.sql
     does: >-
       puts back the words that stand in the wrong column at 14 shows: horse and rider the wrong way round, a name split over two columns, a place typed before the name, and a
-      class typed under the division. Keeps every old value in records.second_fixes (source wrong_columns). Pages of names that no line carries any more go; records.gone_pages
-      and records.gone_names keep them whole for the undo
+      class typed under the division. Keeps every old value in records.second_fixes (source wrong_columns). Pages of names that no line carries any more go, with
+      their links, open questions and joins; clock money comes off the pages that stay. records.columns_kept keeps every row whole for the undo
 expect:  # counted on the live rows, read only, Dec 25
   lines: 1315
   horse_and_rider_swapped: 153  # ebr-1498 79, ebr-13294 50, SaddleBook 2028 24
   name_split_time_as_pay: 104  # ebr-10669 AVERAGE
   place_before_the_name: 294  # ebr-669, ebr-523, ebr-67, ebr-2936, ebr-483; 269 of them get a place
+  pages_that_go: 538  # 405 riders, 133 horses; with them 237 open questions and about 57 joins (a real rider had opened under "1. Name" in a few)
+  pages_that_stay_for_another_list: 5  # 2 riders, 3 horses; the barrel name and its clock money come off
   class_under_division: 983  # ebr-551, 716, 669, 711, 705, 676, 523; 219 of them had a numbered name too
 moves:
   payout_sum: falls by exactly 2343.77, clock times that stood as prize money
   result_count: nothing
 stop_if:
   - select count(*) from records.second_fixes where source = 'wrong_columns' is not 1315
+  - select count(*) from records.columns_kept where tbl in ('riders', 'horses') is not between 530 and 550  # 544 names
   - the payout sum of barrel_db.results moved by anything but 2343.77
   - the count of barrel_db.results changed
 undo: [UNDO_20261225_records_36_wrong_columns.sql]  # before the undo of records_35
@@ -28,4 +31,5 @@ proof:
 known_limits:
   - class names stay as the office typed them ("Fut. 2ndt Go", "Derby Trails", "Yth")
   - the shows are named one by one for the swap and the split name; a new page with the same mistake is not caught by this file (records_16 stops a load whose columns look swapped)
-  - a page that a join, a split or an open question leans on is emptied, not removed
+  - a horse of a shared barn name gets its riders and its own money right on the next names run (09:50 UTC), not in this file
+  - three rows of barrel_db.horse_incentive_links and one key in equine_db.horses still name horses that go; no function, view or app file on the live site reads them

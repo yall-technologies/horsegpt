@@ -38,12 +38,12 @@ ROWS = [
         ["Mock Owner", "Mock Stud", PAYOUT, None, "1", 31.2, 50],
     ),
     (
-        (EBR, "ebr-10669", "AVERAGE", "1D", "1", "Mocky", "Shifted", "Mock Comet", 34.05),
-        ["Mocky Shifted", "Mock Comet", "AVERAGE", "1D", "1", 34.05, None],
+        (EBR, "ebr-10669", "AVERAGE", "1D", "1", "Mocky Ann", "Shifted", "Mock Comet", 34.05),
+        ["Mocky Ann Shifted", "Mock Comet", "AVERAGE", "1D", "1", 34.05, None],
     ),
     (
-        (EBR, "ebr-10669", "AVERAGE", "-", None, "Mocky", "Unplaced", None, 0),
-        ["Mocky Unplaced", None, "AVERAGE", "-", None, None, None],
+        (EBR, "ebr-10669", "AVERAGE", "-", None, "Mocky Ann", "Unplaced", None, 0),
+        ["Mocky Ann Unplaced", None, "AVERAGE", "-", None, None, None],
     ),
     (
         (EBR, "ebr-669", None, "Fut. Trials 1D", None, "1. Mock Numbered", "Mock Seven", "16.4", 40),
@@ -80,6 +80,27 @@ select horsegpt_read.count_events(array(select distinct source_event_id from bar
   where event_name like 'Mock Columns %'))"""
 LINES = """select json_agg(json_build_array(rider_name, horse_name, class_name, division, place, time_sec, payout)
   order by substring(source_result_id from 4)::int) from barrel_db.results where source_result_id like 'col%'"""
+# "Mocky Ann" is also in the older list, with one result and no money. "Mock Numbered" was joined to "1. Mock Numbered",
+# and a question asks whether "12. Mock Finalist" is somebody else. The horse "Mock Stud" has the rider's address.
+AROUND = """update horsegpt_read.ent_person set sources = sources || '{"equine": ["900001"]}' where name = 'Mocky Ann';
+insert into equine_db.results (id, rider_id, status) values (900001, 900001, 'ok');
+insert into horsegpt_read.ent_person (slug, name, name_norm, results, money, sources)
+  values ('mocknumbered', 'Mock Numbered', 'mock numbered', 0, 0, '{"prca": ["900002"]}');
+insert into horsegpt_read.ent_join (id, slug, name, main_slug, hub_slug, reason, horses, checks,
+    status, changed_by, changed_at)
+  select gen_random_uuid(), 'mocknumbered', 'Mock Numbered', slug, slug, 'made up', 0, 0, 'joined', 'test', now()
+  from horsegpt_read.ent_person where name = '1. Mock Numbered';
+insert into horsegpt_read.ent_maybe_same (kind, slug_a, slug_b, reason, score, status, created_at)
+  select 'person', least(a.slug, 'mocknumbered'), greatest(a.slug, 'mocknumbered'), 'made up', 0.5, 'open', now()
+  from horsegpt_read.ent_person a where a.name = '12. Mock Finalist';
+insert into horsegpt_read.ent_horse (slug, name, name_norm, results, money, sources)
+  select slug, 'Mock Stud', 'mock stud', 0, 0, '{"barrel": ["mock stud"]}'
+  from horsegpt_read.ent_person where name = 'Mock Stud';
+insert into horsegpt_read.ent_maybe_same (kind, slug_a, slug_b, reason, score, status, created_at)
+  select 'horse', least(slug, 'mockhorse'), greatest(slug, 'mockhorse'), 'made up', 0.5, 'open', now()
+  from horsegpt_read.ent_person where name = 'Mock Stud'"""
+LINKS = """select md5(string_agg(t, '' order by t)) from (select to_jsonb(j)::text t from horsegpt_read.ent_join j
+  union all select to_jsonb(m)::text from horsegpt_read.ent_maybe_same m) x"""
 PEOPLE = "select string_agg(name, ', ' order by name) from horsegpt_read.ent_person where name_norm ~ :'like'"
 
 
@@ -89,7 +110,8 @@ class WrongColumnsTest(unittest.TestCase):
         words.TimeWordsTest.setUp(self)
         sql(ADD, rows=json.dumps([row for row, _ in ROWS]))
         sql(sport.NIGHT)
-        self.state = [sql(q) for q in (BODIES, sport.RECORDS, STATE, LINES)]
+        sql(AROUND)
+        self.state = [sql(q) for q in (BODIES, sport.RECORDS, STATE, LINES, LINKS)]
         self.assertIn("Mock Colt", sql(PEOPLE, like="mock colt"))
         sql(f"begin;\n{text(FILE)}\ncommit;")
 
@@ -106,7 +128,7 @@ class WrongColumnsTest(unittest.TestCase):
         self.assertEqual(call("horsegpt_results_for", "k", "rider", "barrel", "mock colt", 50, 0), [])
 
     def test_a_clock_is_nobodys_money(self):
-        won = "select usd_won from barrel_db.riders where rider_key = 'mocky shifted'"
+        won = "select usd_won from barrel_db.riders where rider_key = 'mocky ann shifted'"
         self.assertEqual(sql(won), "")
 
     def test_a_second_night_changes_nothing(self):
@@ -116,12 +138,25 @@ class WrongColumnsTest(unittest.TestCase):
 
     def test_nobody_outside_reads_the_lists(self):
         for role in ("anon", "authenticated"):
-            for table in ("gone_pages", "gone_names"):
-                self.assertEqual(sql(f"select has_table_privilege('{role}', 'records.{table}', 'select')"), "f")
+            self.assertEqual(sql(f"select has_table_privilege('{role}', 'records.columns_kept', 'select')"), "f")
+
+    def test_a_page_in_another_list_stays_without_the_clock_money(self):
+        page = "select concat_ws('|', results, money, sources) from horsegpt_read.ent_person where name = 'Mocky Ann'"
+        self.assertEqual(sql(page), '1|0|{"equine": ["900001"]}')
+        sql(sport.NIGHT)
+        self.assertEqual(sql(page), '1|0|{"equine": ["900001"]}')
+
+    def test_no_wrong_page_stays_for_a_question_or_a_join(self):
+        self.assertEqual(sql(PEOPLE, like="^[0-9]+ mock"), "")
+        self.assertEqual(sql("select count(*) from horsegpt_read.ent_join where slug = 'mocknumbered'"), "0")
+        self.assertEqual(
+            sql("select string_agg(kind, ',') from horsegpt_read.ent_maybe_same where reason = 'made up'"), "horse"
+        )
+        self.assertEqual(sql("select count(*) from horsegpt_read.ent_horse where name = 'Mock Stud'"), "1")
 
     def test_undo(self):
         sql(text(f"UNDO_{FILE}"))
-        self.assertEqual([sql(q) for q in (BODIES, sport.RECORDS, STATE, LINES)], self.state)
+        self.assertEqual([sql(q) for q in (BODIES, sport.RECORDS, STATE, LINES, LINKS)], self.state)
 
 
 if __name__ == "__main__":
