@@ -26,7 +26,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160145704347"}
   SAAS-004: {"status": "untouched", "why": "Nothing the tests open for 'Database connection pooling and 5s timeouts' is edited by this change"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160145704347"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51805073313/job/160156899986"}
   SAAS-007: {"status": "untouched", "why": "Nothing the tests open for 'Barn and business data kept apart' is edited by this change"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160145704347"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/mini-app/claude-screen-picture-files-looks.txt"}
@@ -121,7 +121,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/mini-app/claude-screen-picture-files-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/mini-app/claude-screen-picture-files-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/mini-app/claude-screen-picture-files-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51805073313/job/160156899986"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/mini-app/claude-screen-picture-files-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/mini-app/claude-screen-picture-files-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160145704347"}
@@ -250,5 +250,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-screen-picture-files-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-screen-picture-files-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160145704347", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160145703876", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160146593947", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160146593994", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551497/job/160145703460", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551430/job/160145703252", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551557/job/160145704102"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160145704347", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160145703876", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160146593947", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551598/job/160146593994", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551497/job/160145703460", "https://github.com/yall-technologies/horsegpt/actions/runs/51805073313/job/160156899986", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551430/job/160145703252", "https://github.com/yall-technologies/horsegpt/actions/runs/51801551557/job/160145704102"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-screen-picture-files-looks.txt"}
