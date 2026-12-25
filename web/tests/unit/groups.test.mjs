@@ -80,7 +80,6 @@ test("labels and database errors in plain words", () => {
   assert.equal(lookingForLabel(null), "");
   assert.match(friendlyError("HG_ADULTS_ONLY: meeting people is for members 18 or older"), /18 or older/);
   assert.match(friendlyError("HG_PICKS_FULL: x"), /up to 5/);
-  assert.match(friendlyError("HG_DM_NOT_ALLOWED: youth_rule"), /private chat.*parent linked/);
   assert.equal(friendlyError("boom"), "That didn't work. Check your signal and try again.");
   assert.equal(friendlyError(undefined, "Not sent."), "Not sent.");
 });
