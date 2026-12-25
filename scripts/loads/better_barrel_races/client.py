@@ -24,7 +24,9 @@ COLUMNS = {
     "Points": "points", "Amt Won": "pay",
 }
 FIELDS = ["division", *COLUMNS.values()]
-SHOW = re.compile(r'<tr><td>([^<]*)</td><td><a href="[^"]*/shows/details/(\d+)">([^<]*)</a></td><td>([^<]*)</td>')
+SHOW = re.compile(r'<tr><td>([^<]*)</td><td><a href="[^"]*/shows/details/(\d+)">([^<]*)</a>(?:<img[^>]*>)*</td>'
+                  r"<td>([^<]*)</td>")
+LINK = re.compile(r"/shows/details/(\d+)")
 CLASS = re.compile(r'<a href="[^"]*/shows/results/(\d+)">([^<]*)</a>')
 TABLE = re.compile(r"<h3>BBR Show Results</h3>.*?<table>(.*?)</table>", re.S)
 HEAD = re.compile(r"<th[^>]*>(.*?)</th>", re.S)
@@ -48,11 +50,17 @@ def get(path):
 
 def list_shows(first, last):
     """Every approved show between two days (YYYY-MM-DD), in date order."""
+    return read_shows(get(f"list/all/all/0/{first}/{last}/0"))
+
+
+def read_shows(page):
     shows = []
-    for when, show_id, name, where in SHOW.findall(get(f"list/all/all/0/{first}/{last}/0")):
+    for when, show_id, name, where in SHOW.findall(page):
         start, end = settled.dates(text(when))
         shows.append({"show_id": int(show_id), "name": text(name), "place": text(where), "dates": text(when),
                       "start_date": start, "end_date": end})
+    if missed := {int(number) for number in LINK.findall(page)} - {show["show_id"] for show in shows}:
+        raise ValueError(f"{len(missed)} shows on the list can't be read, such as {min(missed)}")
     return shows
 
 

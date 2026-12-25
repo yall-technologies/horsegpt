@@ -23,6 +23,17 @@ def is_over(show, today):
     return last + settled.WAIT <= today
 
 
+def attempt(read, number):
+    """What the page holds, or None when it can't be read: named, passed over and tried again on the next run."""
+    try:
+        return read(number)
+    except Exception as err:
+        if "BLOCKED" in str(err):
+            raise
+        print(f"skip {read.__name__} {number}: {err}", file=sys.stderr, flush=True)
+        return None
+
+
 def main(out_path, since):
     done = pulls.held(out_path, lambda rec: rec["class_id"]) | set(db.held("raw.bbr_classes_pull", "class_id"))
     today = datetime.datetime.now(datetime.UTC).date()
@@ -33,20 +44,14 @@ def main(out_path, since):
         for show in shows:
             if not is_over(show, today):
                 continue
-            try:
-                for class_id, class_name in client.list_classes(show["show_id"]):
-                    if class_id in done:
-                        continue
-                    rows = client.class_rows(class_id)
-                    pulled_at = datetime.datetime.now(datetime.UTC).isoformat()
-                    out.write(json.dumps({"class_id": class_id, "class_name": class_name, "show": show, "rows": rows,
-                                          "pulled_at": pulled_at}, default=str) + "\n")
-                    out.flush()
-                    print(show["show_id"], class_id, len(rows), flush=True)
-            except Exception as err:  # keep going; the show is tried again on the next run
-                if "BLOCKED" in str(err):
-                    raise
-                print(f"skip show {show['show_id']}: {err}", file=sys.stderr, flush=True)
+            for class_id, class_name in attempt(client.list_classes, show["show_id"]) or []:
+                if class_id in done or (rows := attempt(client.class_rows, class_id)) is None:
+                    continue
+                pulled_at = datetime.datetime.now(datetime.UTC).isoformat()
+                out.write(json.dumps({"class_id": class_id, "class_name": class_name, "show": show, "rows": rows,
+                                      "pulled_at": pulled_at}, default=str) + "\n")
+                out.flush()
+                print(show["show_id"], class_id, len(rows), flush=True)
 
 
 if __name__ == "__main__":

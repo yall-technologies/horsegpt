@@ -2,7 +2,9 @@
 """Proves Better Barrel Races' pages are read right, on made-up shows.
 Usage: python3 scripts/loads/better_barrel_races/client_test.py (no database or network needed)"""
 
+import contextlib
 import datetime
+import io
 import sys
 import unittest
 from pathlib import Path
@@ -59,10 +61,25 @@ class ShowTest(unittest.TestCase):
         for words, wanted in cases.items():
             self.assertEqual(settled.dates(words), wanted, words)
 
+    def test_every_show_on_the_list_is_read(self):
+        line = ('<tr><td>Oct 30-Nov 1, 2026</td><td><a href="https://b.com/shows/details/{n}">A Bash </a>{icon}</td>'
+                "<td>Town, IL</td></tr>")
+        page = line.format(n=1, icon="") + line.format(n=2, icon='<img src="/x.png" align="right" />')
+        self.assertEqual([(s["show_id"], s["name"]) for s in client.read_shows(page)], [(1, "A Bash"), (2, "A Bash")])
+        with self.assertRaises(ValueError):
+            client.read_shows(page + line.format(n=3, icon="<b>new</b>"))
+
     def test_only_classes_with_results_are_listed(self):
         shown = 'x<a href="https://b.com/shows/results/7">Open 5D Results</a></td><td>Youth</td>'
         with mock.patch.object(client, "get", return_value=shown):
             self.assertEqual(client.list_classes(1), [(7, "Open 5D Results")])
+
+    def test_a_class_the_site_fails_on_is_passed_over(self):
+        def class_rows(_):
+            raise OSError("500 Server Error")
+        with contextlib.redirect_stderr(io.StringIO()) as said:
+            self.assertIsNone(pull.attempt(class_rows, 7))
+        self.assertIn("skip class_rows 7", said.getvalue())
 
     def test_a_show_waits_until_two_days_after_its_last_day(self):
         show = {"show_id": 1, "dates": "", "start_date": DAY(2026, 11, 6), "end_date": DAY(2026, 11, 8)}
