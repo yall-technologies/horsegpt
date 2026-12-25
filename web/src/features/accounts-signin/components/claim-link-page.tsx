@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button } from "@core/ui";
+import { getMe } from "@core/supabase/server";
 import { claimLinkPageState } from "../services/claim-link-page-state";
-import { resolveSmartLink } from "../services/resolve-smart-link";
 import { smartLinkHint } from "../services/smart-link-hint";
 import { claimByToken } from "../actions/claim-by-token";
 import { SetupFrame } from "./setup-frame";
@@ -32,9 +32,29 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
       </SetupFrame>
     );
   }
-  const link = await resolveSmartLink(token);
-  const page = link.status === "ok" ? await claimLinkPageState(token) : null;
-  if (page?.state === "mine") {
+  if (!(await getMe())) {
+    return (
+      <SetupFrame step={1}>
+        <div className="grid gap-4">
+          <h1>Sign in to claim this page</h1>
+          <p>Sign in and this link opens again. If you&apos;re new to HorseGPT, join with your invite first.</p>
+          <p><Link className="tap-link" href={`/sign-in?next=${encodeURIComponent(`/claim/${token}`)}`}>Sign in</Link></p>
+        </div>
+      </SetupFrame>
+    );
+  }
+  const page = await claimLinkPageState(token);
+  if (page.state === "busy") {
+    return (
+      <SetupFrame step={1}>
+        <div className="grid gap-4">
+          <h1>Give it a few minutes</h1>
+          <p role="status">You&apos;ve opened a lot of links in a short time. This one still works. Open it again in 10 minutes.</p>
+        </div>
+      </SetupFrame>
+    );
+  }
+  if (page.state === "mine") {
     return (
       <SetupFrame step={1}>
         <div className="grid gap-4">
@@ -46,7 +66,7 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
       </SetupFrame>
     );
   }
-  const open = page?.state === "open" && claim !== "refused";
+  const open = page.state === "open" && claim !== "refused";
   const phoneHint = open ? await smartLinkHint(token, token, "phone") : null;
   return (
     <SetupFrame step={1}>
@@ -60,7 +80,7 @@ export async function ClaimLinkPage({ params, searchParams }: Props) {
               {phoneHint ? ` Phone ends in ${phoneHint}.` : ""}
             </p>
             <input type="hidden" name="token" value={token} />
-            <input type="hidden" name="entity" value={link.targetEntityUuid ?? ""} />
+            <input type="hidden" name="entity" value={page.pageId ?? ""} />
             <Button type="submit" variant="primary">Claim this profile</Button>
           </form>
         ) : (

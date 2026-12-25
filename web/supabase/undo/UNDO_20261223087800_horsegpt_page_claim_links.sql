@@ -1,8 +1,75 @@
 -- Undoes 20261223087800. Any member's link claims a page by itself again. Pages already given stay with their members;
 -- the list of claims waiting for staff goes away.
 drop function if exists horsegpt.claim_link_page(text);
-alter function horsegpt.resolve_smart_link(text) stable;
-alter function horsegpt.smart_link_hint(text, text, text) stable;
+CREATE OR REPLACE FUNCTION horsegpt.resolve_smart_link(p_token text)
+ RETURNS TABLE(inviter_yalls_id uuid, target_entity_uuid uuid, intent text, campaign_tag text, status text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  v_hash text;
+  v_row horsegpt.smart_links%rowtype;
+  v_throttle integer;
+  v_max integer;
+  v_window integer;
+begin
+  if p_token is null or btrim(p_token) = '' then
+    return query select null::uuid, null::uuid, null::text, null::text, 'unknown';
+    return;
+  end if;
+  select r.max_hits, r.window_seconds into v_max, v_window
+    from horsegpt.rate_limit_rules r where r.route_key = 'smart_link_open' and r.status = 'active';
+  if v_max is not null and not horsegpt_lockbox.rate_ok(
+    'smart_link_open', coalesce(horsegpt_lockbox.client_ip(), 'unknown'), v_max, make_interval(secs => v_window)
+  ) then
+    return query select null::uuid, null::uuid, null::text, null::text, 'rate_limited';
+    return;
+  end if;
+  v_hash := encode(sha256(convert_to(btrim(p_token), 'UTF8')), 'hex');
+  select * into v_row from horsegpt.smart_links s where s.token_hash = v_hash;
+  if not found then
+    return query select null::uuid, null::uuid, null::text, null::text, 'unknown';
+    return;
+  end if;
+  if v_row.expires_at <= now() then
+    return query select v_row.inviter_yalls_id, v_row.target_entity_uuid, v_row.intent, v_row.campaign_tag, 'expired';
+    return;
+  end if;
+  if v_row.intent = 'business_lead' and v_row.lead_hold_expires_at is not null and v_row.lead_hold_expires_at <= now() then
+    return query select v_row.inviter_yalls_id, v_row.target_entity_uuid, v_row.intent, v_row.campaign_tag, 'expired';
+    return;
+  end if;
+  v_throttle := horsegpt.setting_int('wave_rollout_throttle', 100);
+  if v_row.intent = 'first_wave' and v_throttle <= 0 then
+    return query select v_row.inviter_yalls_id, v_row.target_entity_uuid, v_row.intent, v_row.campaign_tag, 'throttled';
+    return;
+  end if;
+  return query select v_row.inviter_yalls_id, v_row.target_entity_uuid, v_row.intent, v_row.campaign_tag, 'ok';
+end $function$;
+CREATE OR REPLACE FUNCTION horsegpt.smart_link_hint(p_token text, p_invite_code text, p_kind text)
+ RETURNS text
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_status text; v_max integer; v_window integer;
+begin
+  select status into v_status from horsegpt.resolve_smart_link(p_token);
+  if v_status is distinct from 'ok' then return null; end if;
+  select r.max_hits, r.window_seconds into v_max, v_window
+    from horsegpt.rate_limit_rules r where r.route_key = 'smart_link_hint' and r.status = 'active';
+  if v_max is not null and not horsegpt_lockbox.rate_ok(
+    'smart_link_hint', coalesce(horsegpt_lockbox.client_ip(), 'unknown'), v_max, make_interval(secs => v_window)
+  ) then
+    return null;
+  end if;
+  if p_kind = 'phone' then return horsegpt.invite_phone_hint(p_invite_code); end if;
+  if p_kind = 'email' then return horsegpt.invite_email_hint(p_invite_code); end if;
+  return null;
+end $function$;
+drop function if exists horsegpt.smart_link_rate_ok(text);
+drop function if exists horsegpt.read_smart_link(text);
 CREATE OR REPLACE FUNCTION horsegpt.lane1_horse_score(p_animal uuid)
  RETURNS integer
  LANGUAGE plpgsql

@@ -43,3 +43,26 @@ test("another member's link asks staff and gives nothing yet", async ({ page }) 
   const waiting = await sql("select id from horsegpt.link_claims where thing_uuid = $1 and claimant = $2 and status = 'pending'", [target.id, me]);
   expect(waiting).toHaveLength(1);
 });
+
+test("signed out, the link asks for sign-in and comes back to the page", async ({ page }) => {
+  const target = await pageWithLink("Sample Signed Out Arena", null);
+  await page.goto(target.link);
+  await expect(page.getByRole("heading", { name: "Sign in to claim this page" })).toBeVisible();
+  await checkA11y(page, "claim link signed out");
+  const back = await page.getByRole("link", { name: "Sign in", exact: true }).getAttribute("href");
+  await page.goto(`${back}&method=email`);
+  await page.getByLabel("Email").fill(SEED_MEMBER.email);
+  await page.getByLabel("Password").fill(SEED_MEMBER.password);
+  await page.getByRole("button", { name: "Sign in" }).click();
+  await expect(claimButton(page)).toBeVisible();
+});
+
+test("a member who opened too many links is told to wait, and nobody else is", async ({ page }) => {
+  const me = await memberId(await signUpMember(page, "claim-busy"));
+  const target = await pageWithLink("Sample Busy Arena", null);
+  await sql(`insert into horsegpt_lockbox.rate_hits (bucket, key_hash)
+    select r.route_key, encode(extensions.digest($1::text, 'sha256'), 'hex') from horsegpt.rate_limit_rules r, generate_series(1, r.max_hits)
+     where r.route_key = 'smart_link_open'`, [me]);
+  await page.goto(target.link);
+  await expect(page.getByRole("heading", { name: "Give it a few minutes" })).toBeVisible();
+});
