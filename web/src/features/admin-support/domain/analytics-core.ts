@@ -3,6 +3,7 @@
 
 const SECRET_PATHS: [RegExp, string][] = [
   [/\/join\/[^/?#]+/g, "/join/[code]"],
+  [/\/claim\/[^/?#]+/g, "/claim/[code]"],
 ];
 const SECRET_PARAMS = ["code", "token", "token_hash", "access_token", "refresh_token", "key", "email", "next"];
 
@@ -21,11 +22,10 @@ export function scrubUrl(raw: string): string {
   }
 }
 
-const URL_KEYS = ["$current_url", "$pathname", "$referrer", "$initial_referrer", "$initial_current_url", "$prev_pageview_pathname"];
+const ADDRESS = /^(https?:\/\/|\/)/;
 
-// Cleans one PostHog event's properties in place-safe way (returns a new object).
+// Cleans one PostHog event's properties (returns a new object). Every value that is an address is cleaned, whatever its
+// name, because PostHog keeps adding places it repeats one (the first page of a visit, for example).
 export function scrubEventProps<T extends Record<string, unknown>>(props: T): T {
-  const out: Record<string, unknown> = { ...props };
-  for (const k of URL_KEYS) if (typeof out[k] === "string") out[k] = scrubUrl(out[k] as string);
-  return out as T;
+  return Object.fromEntries(Object.entries(props).map(([k, v]) => [k, typeof v === "string" && ADDRESS.test(v) ? scrubUrl(v) : v])) as T;
 }
