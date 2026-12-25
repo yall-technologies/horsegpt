@@ -10,16 +10,18 @@ jobs:
   gitleaks:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with:
           fetch-depth: 0
       - name: gitleaks (whole history)
         run: |
           arch=$(uname -m)
           case "$arch" in
-            aarch64|arm64) target=linux_arm64 ;;
-            x86_64) target=linux_x64 ;;
+            aarch64|arm64) target=linux_arm64 sum=b4cbbb6ddf7d1b2a603088cd03a4e3f7ce48ee7fd449b51f7de6ee2906f5fa2f ;;
+            x86_64) target=linux_x64 sum=79a3ab579b53f71efd634f3aaf7e04a0fa0cf206b7ed434638d1547a2470a66e ;;
             *) echo "unsupported arch $arch"; exit 1 ;;
           esac
-          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_${target}.tar.gz" | tar -xz gitleaks
+          curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v8.30.0/gitleaks_8.30.0_${target}.tar.gz" -o "$RUNNER_TEMP/gitleaks.tgz"
+          echo "$sum  $RUNNER_TEMP/gitleaks.tgz" | sha256sum -c -  # the file its makers published, byte for byte
+          tar -xzf "$RUNNER_TEMP/gitleaks.tgz" gitleaks
           ./gitleaks git --redact --no-banner --exit-code 1 --log-opts="HEAD" .

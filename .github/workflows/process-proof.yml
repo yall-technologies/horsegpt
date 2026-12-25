@@ -27,7 +27,7 @@ jobs:
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
         with: { fetch-depth: 0 }
       - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
       - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
@@ -80,7 +80,7 @@ jobs:
     runs-on: ubuntu-latest
     environment: db-live
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4
       - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
       - run: command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
       - run: python3 scripts/playbook/proof_sync.py

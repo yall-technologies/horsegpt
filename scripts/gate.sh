@@ -51,6 +51,8 @@ run "events" python3 "$ROOT/scripts/events_check.py"
 run "policy" python3 "$ROOT/scripts/policy_check.py"
 run "catalog" python3 "$ROOT/scripts/blueprint/catalog_ts.py" --check
 run "pinned-apps-guard" python3 "$ROOT/scripts/pinned_apps_guard.py"
+run "pinned-steps" python3 "$ROOT/scripts/pinned_steps.py"
+run "pinned-steps-test" python3 "$ROOT/scripts/pinned_steps_test.py"
 run "language-law" python3 "$ROOT/scripts/language_law.py"
 run "no-md-files" bash -c "cd \"$ROOT\" && python3 scripts/no_md.py"
 run "sharding" python3 "$ROOT/scripts/shard_check.py"
