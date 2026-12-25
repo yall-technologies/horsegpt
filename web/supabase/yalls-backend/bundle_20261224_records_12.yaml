@@ -1,0 +1,15 @@
+# Bundle: whole result lines saved as the rider's name, taken apart (yalls-backend), Dec 25, 2026.
+# Runs after records_9 and 10, one transaction. Only on the owner's yes by name; making the change itself is the last step and is named on its own.
+project: yalls-backend
+files:
+  - file: 20261224_records_12_lines.sql
+    does: adds a list of how each source writes such a line, and a plan that keeps the old and the new values of every run. Changes no result until apply_run_fixes('line') is called
+then:
+  - select records.plan_line_fixes(), and read the list
+  - select records.apply_run_fixes('line'), then select records.recount_names()
+undo: [UNDO_20261224_records_12_lines.sql]
+undo_the_change_only: select records.undo_recount(), records.undo_run_fixes('line')
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/line_fixes_test.py
