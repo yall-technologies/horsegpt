@@ -1,0 +1,1 @@
+{ "framework": null, "buildCommand": "timeout 40m bash scripts/real-ai-test/run.sh", "outputDirectory": "real-ai-out" }
