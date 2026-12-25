@@ -1,11 +1,11 @@
 -- A run without a time said "Ran", and often a clock reading beside it: the sheets write NT in the division column and keep the clock of the run.
--- 83,603 lines of eBarrelRacing carry such a code and no place; 44,948 of them say "No time" already because of an office number, so 38,655 change.
+-- 83,618 lines of eBarrelRacing carry such a code and no place; 44,948 of them say "No time" already because of an office number, so 38,670 change.
 -- They now say "No time" on the show's, the rider's and the horse's page, a broken pattern too, and a disqualified one says "DQ". They stay runs.
 -- A line with a place keeps its place. Runs after the website change that takes no best time from a line that says a word (web/lib/best-time.ts).
 -- Changes no result row and no count. Runs after 20261225_records_29_scratched.sql, inside one transaction. Undo: UNDO_20261225_records_30_no_time.sql.
 create table records.did_not_count (division text primary key, says text not null);
 comment on table records.did_not_count is 'What a sheet writes in the division column, in capitals, for a run that did not count, and what the pages say for it.';
-insert into records.did_not_count values ('NT', 'No time'), ('N/T', 'No time'), ('DQ', 'DQ'), ('BP', 'No time');
+insert into records.did_not_count values ('NT', 'No time'), ('N/T', 'No time'), ('NO TIME', 'No time'), ('DQ', 'DQ'), ('BP', 'No time');
 alter table records.did_not_count enable row level security;
 revoke all on records.did_not_count from public, anon, authenticated;
 

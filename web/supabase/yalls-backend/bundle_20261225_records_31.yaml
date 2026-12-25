@@ -1,0 +1,20 @@
+# Bundle: times that stood as prize money (yalls-backend), Dec 25, 2026.
+# Runs after records_30, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_31_time_as_pay.sql
+    does: >-
+      moves the clock of 43 lines from the pay column to the time, in two classes whose offices typed it there: Poles at ebr-18959 and Y.C. at ebr-3767.
+      Takes $12,916.62 of money nobody won off those riders, horses and shows. Old values are kept beside the change
+expect:
+  lines: 43  # 33 and 10
+  payout_sum_drops_by: 12916.616  # 12,747.12 and 169.496
+stop_if:
+  - the count of barrel_db.results changed, or its payout sum fell by anything but 12,916.616
+undo: [UNDO_20261225_records_31_time_as_pay.sql]  # before the undo of records_30
+before:
+  - full backup
+known_limit: "two WPRA jackpot classes of 2015 and 2017 look the same (10 lines, $181.55) and were left alone: WPRA pays that little too"
+proof:
+  source_pages: both read on Dec 25 2026; the page prints the clock under Pay and 0.00 or nothing under Time
+  local_test: python3 scripts/loads/names/time_as_pay_test.py
