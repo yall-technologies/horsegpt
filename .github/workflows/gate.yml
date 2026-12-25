@@ -75,7 +75,7 @@ jobs:
         if: ${{ success() || steps.answers.outcome == 'failure' }}  # missing answers must not hide the checks below
         run: |
           python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
-          python3 scripts/playbook/saas_checks_test.py && python3 scripts/playbook/saas_bypass_test.py && python3 scripts/playbook/saas_screens_test.py
+          python3 scripts/playbook/saas_checks_test.py && python3 scripts/playbook/saas_bypass_test.py && python3 scripts/playbook/saas_screens_test.py && python3 scripts/playbook/changed_screens_test.py && python3 scripts/playbook/saas_urgent_test.py
       - name: No newer work is wiped out by an old copy
         if: ${{ success() || steps.answers.outcome == 'failure' }}
         env:
