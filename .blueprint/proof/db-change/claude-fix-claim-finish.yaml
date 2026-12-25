@@ -10,16 +10,16 @@ steps:
   DB-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "apply, undo and redo on a local Postgres 16 gave identical function and grant fingerprints"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979520"}]}
   DB-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/supabase/bundles/20261224_claims_finish.yaml"}]}
   DB-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "no new table or setting; the four functions changed are called by the setup screen, the claim link and the staff list"}]}
-  DB-6: {"status": "awaiting", "why": "the inspector has not given a verdict"}
+  DB-6: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DDq1U2UMGUCVczU7DDPAszt", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit ade8b8d22a84725149193ba7e8f4fc762fb7996c. It holds while main stays 20daa09c and no code changes.", "signs": []}, {"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DYKuVXyfJAojPSeajMxDVot", "commit": "ade8b8d22a84725149193ba7e8f4fc762fb7996c"}]}
 saas_commit: ade8b8d22a84725149193ba7e8f4fc762fb7996c
-saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: awaiting }
+saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDZyQVW93yvFDbAsJYm1 }
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979846"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979520"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979846"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51752824384/job/159989456219"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979520"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979846"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-claim-finish-looks.txt"}
@@ -114,7 +114,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-claim-finish-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-claim-finish-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-claim-finish-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51752824384/job/159989456219"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-claim-finish-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-claim-finish-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979846"}
@@ -243,5 +243,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-claim-finish-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-claim-finish-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979846", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979520", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159981227383", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159981227377", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812258/job/159979864362", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812218/job/159979864802", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812230/job/159979864864"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979846", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159979979520", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159981227383", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812279/job/159981227377", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812258/job/159979864362", "https://github.com/yall-technologies/horsegpt/actions/runs/51752824384/job/159989456219", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812218/job/159979864802", "https://github.com/yall-technologies/horsegpt/actions/runs/51749812230/job/159979864864"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-claim-finish-looks.txt"}
