@@ -6,7 +6,7 @@ import { adminReason } from "./admin-reason";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/** Staff take the share of a member with no open account off a horse, with a logged reason. */
+/** Staff take the share of a member whose account is closed or banned off a horse, with a logged reason. */
 export async function endShareAction(_: FormState, f: FormData): Promise<FormState> {
   const r = await adminReason(f);
   if ("error" in r) return r;

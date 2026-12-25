@@ -81,7 +81,7 @@ export async function AdminMember({ params }: { params: Promise<{ no: string }> 
               )}
           </Section>
 
-          <MemberShares userId={a.user_id} open={a.status === "active"} />
+          <MemberShares userId={a.user_id} status={a.status} />
 
           <Section id="reports" title="Reports">
             <div className="grid gap-4 md:grid-cols-2">
