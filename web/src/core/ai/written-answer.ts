@@ -23,7 +23,7 @@ export function withoutLookupCode(text: string, lookups: readonly string[] = [],
 }
 
 /** True when something is left to read once lookup code and the suggested questions are taken out. */
-export const isWritten = (text: string) => withoutLookupCode(text).split(FOLLOW_UPS)[0]!.trim().length > 0;
+export const isWritten = (text: string, lookups: readonly string[] = []) => withoutLookupCode(text, lookups).split(FOLLOW_UPS)[0]!.trim().length > 0;
 
 export const WRITE_NOW: ModelMessage = {
   role: "user",

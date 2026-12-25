@@ -1,13 +1,14 @@
 import "server-only";
 import { AppPage, Sb, like } from "../domain/app-records-shared";
-import { PAGE_COLS, PageWhere, byWords, disciplineSpellings, fitsDiscipline, isListing, stateCode } from "../domain/page-filter";
+import { PAGE_COLS, PageWhere, byWords, disciplineSpellings, fitsDiscipline, isListing, searchWords, stateCode } from "../domain/page-filter";
 
 // Read when no page holds the discipline as typed, to find near spellings such as "barrels" for "Barrel racing".
 const NEAR_PAGES = 200;
 
 /** Pages by what they are, where they are and what they do, not only by name. Null when the lookup itself failed. */
 export async function findPagesWhere(sb: Sb, where: PageWhere, kind: string | undefined, limit: number): Promise<AppPage[] | null> {
-  const { words, city, state, discipline } = where;
+  const { city, state, discipline } = where;
+  const words = searchWords(where.words);
   const pages = (most: number) => {
     let q = sb.from("profiles").select(PAGE_COLS).order("name").limit(most);
     if (kind) q = q.eq("kind", kind);

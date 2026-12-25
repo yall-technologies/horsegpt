@@ -5,6 +5,7 @@ const STARTS = [
   "when(?=(?:'s|\\s+(?:is|are|was|were|do|does|did|will|should|can|could|would))\\b)",
   "do(?=\\s+(?!an?\\b|the\\b|it\\b|this\\b|that\\b))", "have(?=\\s+(?:i|we|you|they)\\b)",
   "(?:can|could|may|would)\\s+(?:i|we)", "(?:(?:can|could|would|will)\\s+you\\s+(?:please\\s+)?)?(?:explain|describe|tell\\s+me|show\\s+me\\s+how)",
+  "i\\s+(?:want|need|would\\s+like)\\s+to\\s+know", "i'd\\s+like\\s+to\\s+know",
   "qué|que|cómo|como|cuál|cuáles|cuánto|cuándo|dónde|quién|por qué",
 ].join("|");
 const QUESTION = new RegExp(`^(?:${STARTS})(?=[\\s',?]|$)`, "i");

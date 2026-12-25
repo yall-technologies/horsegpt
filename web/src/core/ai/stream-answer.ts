@@ -51,7 +51,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       const again = async () => { const r = streamText({ ...base(), messages: askAgain(opts.messages, await first.responseMessages) }); passes.push(r); return r; };
       const lookups = Object.keys(opts.tools ?? {});
       let raw = "", shown = "";
-      for await (const part of partsOf(first, () => !opts.signal.aborted && !isWritten(raw), again)) {
+      for await (const part of partsOf(first, () => !opts.signal.aborted && !isWritten(raw, lookups), again)) {
         if (part.type === "start-step") { raw = shown = ""; yield { type: "step" }; }
         else if (part.type === "text-delta") {
           raw += part.text;
@@ -67,7 +67,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       if (opts.signal.aborted) throw new Error("stopped");
       const last = withoutLookupCode(raw, lookups).slice(shown.length); // what was held back in case it was a lookup's name
       if (last) { wrote = true; outLen += last.length; yield { type: "text", text: last }; }
-      if (!isWritten(raw)) yield { type: "step" }; // still nothing to read: clear the screen, the chat says so in plain words
+      if (!isWritten(raw, lookups)) yield { type: "step" }; // still nothing to read: clear the screen, the chat says so in plain words
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
       console.info("chat steps", slot.label, wrote ? "wrote" : "no-text", `${Date.now() - t0}ms`, trace.join(" "));
       const backup = errors.length > 0;

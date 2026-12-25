@@ -1,8 +1,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { amountCents, matchHotPath } from "../../src/features/chat-ai/domain/hot-paths.ts";
-import { withoutLookupCode } from "../../src/core/ai/written-answer.ts";
-import { byWords, disciplineSpellings, fitsDiscipline, isListing, stateCode } from "../../src/features/uploads-documents/domain/page-filter.ts";
+import { isWritten, withoutLookupCode } from "../../src/core/ai/written-answer.ts";
+import { byWords, disciplineSpellings, fitsDiscipline, isListing, searchWords, stateCode } from "../../src/features/uploads-documents/domain/page-filter.ts";
 
 test("a question about splits is answered, never turned into a money order", () => {
   for (const q of [
@@ -13,6 +13,7 @@ test("a question about splits is answered, never turned into a money order", () 
     "Split the class into a 4D",
     "Can I split $900 three ways?", "Could you explain how to split $900?", "Tell me how to split $500", "Hey, how do I split $900?",
     "Do we split a $300 vet bill?", "Do you remind people about shots?", "Was the 500 split fair?", "Would it be fair to split $900?",
+    "I want to know how to split 900 dollars", "I'd like to know how to split $900",
   ]) assert.equal(matchHotPath(q), null, q);
 });
 
@@ -52,6 +53,8 @@ test("a lookup's own name never reaches the member, whole or half-arrived, and o
     assert.ok(!clean.includes("[search_app"), clean);
     shown = clean;
   }
+  assert.equal(isWritten("[search_app_horses]", names), false);
+  assert.equal(isWritten("No page [search_app_horses]", names), true);
   assert.equal(withoutLookupCode("Ends with [web_sea", names, true), "Ends with ");
   assert.equal(withoutLookupCode("Ends with [web_sea", names), "Ends with [web_sea");
 });
@@ -64,5 +67,8 @@ test("pages: near spellings fit, and a listing by place or discipline is told ap
   assert.deepEqual(disciplineSpellings('bar{rel"'), ["bar rel", "Bar rel", "Bar Rel"]);
   for (const where of [{}, { state: "OK" }, { words: "barn", city: "Lehi" }, { words: "barn", discipline: "cutting" }]) assert.ok(isListing(where));
   assert.ok(!isListing({ words: "Sample Farm" }));
+  for (const words of ["  ", "%%", "**", ". ", "a ", "*a*", "__"]) assert.ok(isListing({ words }), `"${words}" is no name`);
+  assert.equal(searchWords("** "), undefined);
+  assert.equal(searchWords("Sample*Farm"), "Sample Farm");
   assert.deepEqual(byWords("%x%"), ["name.ilike.%x%,about.ilike.%x%,city.ilike.%x%", "name.ilike.%x%,is_minor.eq.false"]);
 });
