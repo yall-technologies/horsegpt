@@ -10431,7 +10431,8 @@
     "type": "record",
     "columns": [
      "page_name",
-     "state"
+     "state",
+     "page_id"
     ]
    }
   ],
@@ -19002,6 +19003,25 @@
     "type": "boolean"
    }
   ],
+  "read_smart_link": [
+   {
+    "args": [
+     "p_token"
+    ],
+    "required": [
+     "p_token"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "inviter_yalls_id",
+     "target_entity_uuid",
+     "intent",
+     "campaign_tag",
+     "status"
+    ]
+   }
+  ],
   "record_share_resolve": [
    {
     "args": [
@@ -20781,6 +20801,18 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "smart_link_rate_ok": [
+   {
+    "args": [
+     "p_route"
+    ],
+    "required": [
+     "p_route"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "social_animal_visible": [
