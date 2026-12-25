@@ -16,9 +16,9 @@
   },
   "/profiles/[slug]/claim": {
     "make": [
-      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('organization', 'sample-unclaimed-club', 'Sample Riding Club', null) on conflict do nothing"
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) select 'organization', 'sample-riding-club', 'Sample Riding Club', id from auth.users where email = 'e2e.parent@example.test' on conflict do nothing"
     ],
-    "address": "select '/profiles/' || slug || '/claim' from horsegpt.profiles where slug = 'sample-unclaimed-club'"
+    "address": "select '/profiles/' || slug || '/claim' from horsegpt.profiles where slug = 'sample-riding-club'"
   },
   "/barn/join/[code]": {
     "make": [
