@@ -15,13 +15,25 @@ export type Review = {
   lines: { said: string; words: string | null }[];
 };
 
-export function reviewReply(reply: string, answer: string, rules: Pick<CheckRules, "rewriteShare">): Review {
+type Reading = Pick<CheckRules, "rewriteShare" | "remarkWords">;
+
+/** A corrected answer that opens by telling the member about the check: that first paragraph goes. */
+function withoutRemark(text: string, shortest: number, remarkWords: string): string {
+  const [first = "", ...rest] = text.split(/\n\s*\n/);
+  const left = rest.join("\n\n").trim(), opening = ` ${plain(first).join(" ")} `;
+  const remark = remarkWords.split(",").map((w) => plain(w).join(" ")).filter(Boolean).some((w) => opening.includes(` ${w} `));
+  return remark && left.length >= shortest ? left : text;
+}
+
+export function reviewReply(reply: string, answer: string, rules: Reading): Review {
   const parts = reply.split(DIVIDER);
   const list = parts.length > 1 ? parts[0]!.split("\n").filter((line) => line.includes("|")) : [];
   let verdict = parts.slice(parts.length > 1 ? 1 : 0).join("\n").trim();
   const holds = HOLDS.test(verdict);
   while (LEAD_IN.test(verdict)) verdict = verdict.replace(LEAD_IN, "");
-  const isAnswer = !holds && verdict.length >= answer.length * rules.rewriteShare;
+  const shortest = answer.length * rules.rewriteShare;
+  verdict = withoutRemark(verdict, shortest, rules.remarkWords);
+  const isAnswer = !holds && verdict.length >= shortest;
   // A worklist that never got to its verdict is not an answer.
   const stray = parts.length === 1 && verdict.split("\n").some((line) => NO_SOURCE.test(line));
   const lines = list.map((line) => {
@@ -40,4 +52,11 @@ export function unprovenParents(lines: Review["lines"], given: string, rules: Pi
   const pages = plain(given).join("");
   return lines.filter(({ said }) => holdsOne(said, parent))
     .filter(({ words }) => !words || !holdsOne(words, [...parent, "by"]) || !pages.includes(plain(words).join(""))).map(({ said }) => said);
+}
+
+/** Does the answer still say it? True when one sentence or line of it holds every name and number of the statement. */
+export function stillSays(answer: string, said: string): boolean {
+  const names = plain((said.match(/\p{Lu}[\p{L}'’]*|\d[\d,.]*/gu) ?? []).join(" "));
+  if (names.length < 2) return false;
+  return answer.split(/\n+|(?<=[.!?])\s+/).some((part) => { const has = new Set(plain(part)); return names.every((name) => has.has(name)); });
 }

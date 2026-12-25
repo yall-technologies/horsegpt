@@ -6,7 +6,7 @@ export type CheckRules = {
   lookUp: boolean; sources: boolean; review: boolean; reviewThinks: boolean;
   answerMs: number; leastMs: number;
   smallestNumber: number; percentNumbers: number; nearWords: number; rewriteShare: number; promiseChars: number; namedMost: number;
-  plainWords: string; parentWords: string; notMatched: string; notChecked: string;
+  plainWords: string; parentWords: string; remarkWords: string; notMatched: string; notChecked: string;
   note: string; lookedUp: string; lookAgain: string; readAgain: string; missing: string; unproven: string; writeNow: string;
 };
 

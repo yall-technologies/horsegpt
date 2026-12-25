@@ -1,0 +1,57 @@
+// Thinking that runs long ends in an answer, a mistake that survives the rewrite is said, and pages on another subject are left out.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { jsonSchema, isStepCount, simulateReadableStream, streamText, tool } from "ai";
+import * as mocks from "ai/test";
+import { thinksInTime } from "../../src/core/ai/thinks-in-time.ts";
+import { reviewReply, stillSays } from "../../src/core/ai/review-reply.ts";
+import { relevantHits } from "../../src/core/ai/search-filter.ts";
+import { RULES } from "./chat-check-rules.mjs";
+
+const Model = mocks[Object.keys(mocks).filter((k) => /^MockLanguageModelV\d+$/.test(k)).sort().at(-1)];
+const usage = { inputTokens: { total: 1 }, outputTokens: { total: 1 } };
+const end = (unified) => ({ type: "finish", finishReason: { unified, raw: unified }, usage });
+const slow = (type, pieces) => [{ type: `${type}-start`, id: "1" }, ...Array.from({ length: pieces }, () => ({ type: `${type}-delta`, id: "1", delta: "so " })), { type: `${type}-end`, id: "1" }, end("stop")];
+const LOOK = [{ type: "tool-call", toolCallId: "c1", toolName: "web_search", input: "{}" }, end("tool-calls")];
+const PIECE_MS = 10, PIECES = 40, LATE_MS = 120;
+
+async function ask(second) {
+  const replies = [LOOK, second], clock = thinksInTime(new AbortController().signal, LATE_MS);
+  const model = new Model({ doStream: async () => ({ stream: simulateReadableStream({ chunks: replies.shift(), chunkDelayInMs: PIECE_MS }) }) });
+  const pass = streamText({ model, ...clock.watch, prompt: "q", stopWhen: isStepCount(5), onError: () => {}, tools: { web_search: tool({ inputSchema: jsonSchema({ type: "object" }), execute: () => "Found it" }) } });
+  const seen = [];
+  for await (const part of pass.fullStream) seen.push(part.type);
+  clock.done();
+  return { seen, said: clock.said };
+}
+
+test("a model still thinking when time runs short is stopped, and what it looked up is kept", async () => {
+  const { seen, said } = await ask(slow("reasoning", PIECES));
+  assert.equal(seen.at(-1), "abort");
+  assert.match(JSON.stringify(said), /Found it/);
+});
+
+test("a model that is writing by then is left to finish", async () => {
+  const { seen } = await ask(slow("text", PIECES));
+  assert.ok(!seen.includes("abort"));
+});
+
+test("a statement still in the rewritten answer is noticed, one left out is not", () => {
+  const said = "Sample High Grove is the sire of Sample Echo";
+  assert.ok(stillSays("Yes.\nSample Echo is by Sample High Grove. It ran.", said));
+  assert.ok(!stillSays("Sample Echo ran 17.5. Nothing names its sire, and Sample High Grove is another horse.", said));
+  assert.ok(!stillSays("Feed hay.", "feed hay"));
+});
+
+test("a corrected answer never opens by talking about the check", () => {
+  const answer = "Give the horse 8 to 16 gallons a day [104].";
+  assert.equal(reviewReply(`===\nThe 25 gallons were my own estimates, so I'll drop them.\n\n${answer}`, answer, RULES).better, answer);
+  assert.equal(reviewReply(`===\nBottom line first.\n\n${answer}`, answer, RULES).better, `Bottom line first.\n\n${answer}`);
+});
+
+test("a page that shares one everyday word with the question is left out", () => {
+  const page = (url, text) => ({ title: "", url, text });
+  const hits = [page("https://a.example", "Press under the jaw to feel the pulse of a horse"), page("https://b.example", "They take off for the stars")];
+  assert.deepEqual(relevantHits(hits, ["How do I take my horse's pulse?"], 2).map((h) => h.url), ["https://a.example"]);
+  assert.equal(relevantHits([page("https://c.example", "Laminitis is a foot disease")], ["laminitis"], 2).length, 1);
+});

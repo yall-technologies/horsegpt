@@ -5,6 +5,7 @@ import { Section } from "./bits";
 import { listSettings } from "../services/list-settings";
 import { groupSettings } from "../domain/group-settings";
 import { SettingForm } from "./setting-form";
+import { PromptsEditor } from "./prompts-editor";
 import { FlagsEditor } from "./flags-editor";
 
 export const settingsMetadata: Metadata = { title: "Settings" };
@@ -24,6 +25,7 @@ export async function SettingsPage() {
         </Section>
       ))}
       <p className="text-[15px] text-muted">Each plan&apos;s questions a day, AI limits and storage are on the <Link href="/admin/plans">Plans</Link> tab.</p>
+      <PromptsEditor />
       <FlagsEditor />
     </>
   );

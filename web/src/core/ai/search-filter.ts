@@ -1,4 +1,4 @@
-// Drops web results that share no word with the question (an unrelated page ranked first). Pure.
+// Drops web results that share too few words with the question (an unrelated page ranked first). Pure.
 const BARE_3 = 3;
 const STOP = new Set(["the", "and", "for", "who", "what", "when", "where", "which", "how", "does", "did", "was", "were", "are", "with", "from", "that", "this", "have", "has", "his", "her", "their", "about", "tell", "give", "show", "list", "latest", "best"]);
 
@@ -8,11 +8,12 @@ export function queryWords(queries: string[]): string[] {
   return [...new Set(named.length ? named : words)];
 }
 
-export function relevantHits<T extends { title: string; url: string; text: string }>(hits: T[], queries: string[]): T[] {
+export function relevantHits<T extends { title: string; url: string; text: string }>(hits: T[], queries: string[], least = 1): T[] {
   const words = queryWords(queries);
   if (!words.length) return hits;
+  const wanted = Math.min(least, words.length);
   return hits.filter((h) => {
     const hay = `${h.title} ${h.url} ${h.text}`.toLowerCase();
-    return words.some((w) => hay.includes(w));
+    return words.filter((w) => hay.includes(w)).length >= wanted;
   });
 }

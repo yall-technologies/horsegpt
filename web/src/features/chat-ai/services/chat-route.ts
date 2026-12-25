@@ -34,8 +34,9 @@ import { getLang } from "@core/i18n/server";
 import { isLang } from "@core/i18n";
 import { getSwitches } from "@core/switches/get-switches";
 import { liveNumbers, liveText } from "@core/policy/live";
+import { memberLine } from "@core/policy/member-lines";
 import { runCenterRouter } from "./center-router-run";
-import { HOT_PATH_BUDGET_MS, STOP_AI_NOTE } from "../domain/lane5-limits";
+import { HOT_PATH_BUDGET_MS } from "../domain/lane5-limits";
 import { scopedToolNames } from "../domain/tool-scope";
 import type { Sb } from "../domain/tool-ctx";
 
@@ -63,14 +64,7 @@ const bodyFor = (maxChars: number) => z.object({
   confirmHotPath: z.boolean().optional(),
 });
 
-const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
-const BUSY = "HorseGPT can't reach its answer service right now. Send it again in a minute. If it keeps happening, email support@horsegpt.com.";
-const READY = "Here's what I found. Tap a button below to open it, already filled in.";
-const UNFINISHED = "_This answer ran out of time before it was finished. Ask me to carry on and I'll pick up from here._";
 const BESIDE = ["open_feature"]; // only puts a button under the answer
-const FAILED = "Something went wrong answering. Send it again.";
-const STOPPED = "HorseGPT's AI is paused right now. Your chats and records are still here. Try again a little later.";
-const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1st. Thanks for your patience.";
 
 const ADMIN_DIAG_MAX_CHARS = 160;
 const SECRET_RE = /(?:sk-|key-|AIza|Bearer\s+|api[_-]?key[=:\s]+)\S+/gi;
@@ -78,8 +72,8 @@ const SECRET_RE = /(?:sk-|key-|AIza|Bearer\s+|api[_-]?key[=:\s]+)\S+/gi;
 const ndjson = (lines: unknown[]) => new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n",
   { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
 
-function errorForMember(e: unknown, isAdmin: boolean): string {
-  const base = e instanceof NoModelAvailable ? BUSY : FAILED;
+async function errorForMember(e: unknown, isAdmin: boolean): Promise<string> {
+  const base = await memberLine(e instanceof NoModelAvailable ? "chat_line_busy" : "chat_line_failed");
   if (!isAdmin) return base;
   const raw = e instanceof Error ? e.message : String(e ?? "");
   const clean = raw.replace(SECRET_RE, "[redacted]").replace(/\s+/g, " ").trim().slice(0, ADMIN_DIAG_MAX_CHARS);
@@ -120,10 +114,10 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const rpc = (name: string, args?: Record<string, unknown>) => sb.rpc(apiOwner ? (apiRpc[name] ?? name) : name, apiOwner ? { p_owner: apiOwner.userId, ...args } : args);
 
   // Admin "Stop AI" flag: no new answers at all until it is switched back.
-  if ((await getSwitches()).stopAi) return NextResponse.json({ error: STOP_AI_NOTE || STOPPED }, { status: 503 });
+  if ((await getSwitches()).stopAi) return NextResponse.json({ error: await memberLine("chat_line_ai_paused") }, { status: 503 });
 
   // Monthly AI cap (AI_MONTHLY_CAP_USD, default $500, or the admin setting): over it, no new answers.
-  if ((await monthlyCap()).paused) return NextResponse.json({ error: PAUSED }, { status: 503 });
+  if ((await monthlyCap()).paused) return NextResponse.json({ error: await memberLine("chat_line_month_paused") }, { status: 503 });
 
   const { data: quota } = await rpc("chat_quota");
   { const block = quotaBlock(quota); if (block) return NextResponse.json({ error: block.error }, { status: block.status }); }
@@ -219,7 +213,6 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const intent = parseIntent(message);
   const intentBtn = intent ? intentAction(intent) : null;
   if (intentBtn) actions.push(intentBtn);
-  const HERE = "Here's what you asked for. Tap the button to carry on; it opens filled in, so one more tap finishes it.";
 
   // The member sees the admin-named preset (e.g. "HorseGPT Fast") (also what is stored in messages.model, so old chats show it too).
   // The real model id is in ai_usage (admin) and the logs.
@@ -240,13 +233,13 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     try {
       const result = await answer({ system, messages, tools, choice, usage, beside: BESIDE });
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
-      const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
+      const reply = await save(result.text.trim() || await memberLine(actions.length ? "chat_line_ready" : "chat_line_empty"), result.model);
       after(learned);
       return NextResponse.json({ conversationId, reply, backup: isBackupModel(result.model) });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
-      if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
-      return NextResponse.json({ conversationId, error: errorForMember(e, me.isAdmin) }, { status: 503 });
+      if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(await memberLine("chat_line_button"), null) });
+      return NextResponse.json({ conversationId, error: await errorForMember(e, me.isAdmin) }, { status: 503 });
     }
   }
 
@@ -286,8 +279,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
           else if (ev.type === "done") ({ model, unfinished } = ev);
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);
-        const said = unfinished ? `${splitFollowUps(written.text).body.trim()}\n\n${UNFINISHED}` : written.text.trim();
-        send({ type: "done", reply: await save(said || (actions.length ? READY : EMPTY), model), backup: isBackupModel(model) });
+        const said = unfinished ? `${splitFollowUps(written.text).body.trim()}\n\n${await memberLine("chat_line_unfinished")}` : written.text.trim();
+        send({ type: "done", reply: await save(said || await memberLine(actions.length ? "chat_line_ready" : "chat_line_empty"), model), backup: isBackupModel(model) });
       } catch (e) {
         if (stop.signal.aborted) {
           // Stopped by the member: keep what was written so far, so the chat reads the same next time.
@@ -299,11 +292,12 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
         } else {
           console.error("chat failed", (e as Error).message);
           if (intentBtn && e instanceof NoModelAvailable) {
-            send({ type: "text", text: HERE });
-            send({ type: "done", reply: await save(HERE, null) });
+            const here = await memberLine("chat_line_button");
+            send({ type: "text", text: here });
+            send({ type: "done", reply: await save(here, null) });
             return;
           }
-          send({ type: "error", error: errorForMember(e, me.isAdmin) });
+          send({ type: "error", error: await errorForMember(e, me.isAdmin) });
         }
       } finally {
         clearInterval(watch);
