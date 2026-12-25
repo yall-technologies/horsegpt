@@ -1,0 +1,16 @@
+# Bundle: times too fast to be a run, and names no run stands under (yalls-backend), Dec 25, 2026.
+# Runs after records_18, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_19_leftovers.sql
+    does: hides the seconds of a run too fast to be one (no place, no pay, about half its class's middle time) and says Time unclear; the search stops offering names with no run left. Read again every night. Changes no result row
+expect: {low_times: 419}
+stop_if:
+  - low_times is under 380 or over 460
+  - select count(*) or sum(payout) of barrel_db.results moves
+undo: [UNDO_20261225_records_19_leftovers.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/leftover_times_test.py
+  counted_on_live: Dec 25 2026, read only, every held row; eBarrelRacing 278, split_timing 80, MBRA 58, IBRA 2, SGP 1

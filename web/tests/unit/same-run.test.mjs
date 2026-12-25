@@ -16,9 +16,14 @@ test("Open and Youth on one time are one run, and each line names the other clas
 test("what isn't proven to be one run stays apart", () => {
   const apart = [
     line("Open"), line("Youth", { horse: "OTHER MOUNT" }), line("Youth", { event_ref: "2" }), line("Youth", { time_sec: 15.124 }),
-    line("Open", { time_sec: null }), line("Youth", { time_sec: null }), line("Open", { horse: null, time_sec: 16 }), line("Youth", { horse: null, time_sec: 16 }),
+    line("Open", { time_sec: null }), line("Youth", { time_sec: null }), line("Open", { event_ref: null }), line("Youth", { event_ref: null }), line("Open", { horse: null }),
   ];
   const { runs, also } = sameRuns(apart);
   assert.deepEqual([runs, also.size], [apart.length, 0]);
-  assert.equal(sameRuns([line("Open"), line("Open")]).runs, 2);
+});
+
+test("a line printed twice is one run, and a horse nobody named is still one horse", () => {
+  assert.deepEqual([sameRuns([line("Open"), line("Open")]).runs, sameRuns([line("Open"), line("Open")]).also.size], [1, 0]);
+  assert.equal(sameRuns([line("Open", { horse: null }), line("Youth", { horse: null })]).runs, 1);
+  assert.equal(sameRuns([line("Open", { event_ref: undefined }), line("Youth", { event_ref: undefined })]).runs, 1); // one event's own page
 });

@@ -1,0 +1,15 @@
+# Bundle: runs and class results of every rider and horse (yalls-backend), Dec 25, 2026.
+# Runs after records_19, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_20_runs.sql
+    does: counts runs and class results of every barrel rider and horse, every night, and answers them for up to 200 names at once. The site shows them once its own part is live. Changes no result row
+expect: {rider_runs: 2449731, rider_class_results: 2831649}
+stop_if:
+  - the sums over kind = 'rider' are more than 1 percent off either number
+undo: [UNDO_20261225_records_20_runs.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/run_counts_test.py
+  counted_on_live: Dec 25 2026, read only; 2,010,156 timed lines are 1,628,238 runs, 821,493 lines have no time to match on

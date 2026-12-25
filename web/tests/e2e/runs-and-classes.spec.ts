@@ -1,0 +1,41 @@
+import { test, expect, type Page } from "@playwright/test";
+import { checkA11y, signUpMember } from "./helpers";
+
+// Runs and class results are two numbers everywhere a rider or horse is shown. Counts come from scripts/mock-run-counts.mjs (made-up names).
+const figure = (page: Page, label: string) => page.getByText(label, { exact: true }).first().locator("xpath=following-sibling::p[1]");
+const noHorizontalScroll = async (page: Page) =>
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(1);
+
+test("a horse shows runs and class results in search, on its results page and on its own page", async ({ page }) => {
+  await signUpMember(page, "runs-horse");
+  await page.goto("/results/find?q=sample q");
+  const hit = page.getByRole("link", { name: /SAMPLE QUICK DASH.*198 runs.*217 class results/ });
+  await expect(hit).toHaveCount(2); // its own page, and its list of results
+  const name = await hit.first().getByText("SAMPLE QUICK DASH").boundingBox();
+  expect(name!.width).toBeGreaterThan(110); // the numbers leave the name its room on a phone
+  await noHorizontalScroll(page);
+  await checkA11y(page, "find with both numbers");
+  await hit.last().click();
+  for (const path of [null, "/horse/c0ffee000001"]) {
+    if (path) await page.goto(path);
+    await expect(figure(page, "Runs")).toHaveText("198");
+    await expect(figure(page, "Class results")).toHaveText("217");
+    await expect(page.getByText("One run can count in several classes").first()).toBeVisible();
+    await noHorizontalScroll(page);
+    await checkA11y(page, `both numbers ${path ?? "results page"}`);
+  }
+});
+
+test("a rider's horses show both numbers, and a list with no nightly count is counted from its lines", async ({ page, context, baseURL }) => {
+  await signUpMember(page, "runs-rider");
+  await page.goto("/person/c0ffee000010");
+  await expect(figure(page, "Runs")).toHaveText("301");
+  await expect(page.getByRole("link", { name: /SAMPLE QUICK DASH.*198 runs.*217 class results/ })).toBeVisible();
+  await page.goto("/person/c0ffee000014"); // two lists of three lines; two of the lines are one run in two classes
+  await expect(figure(page, "Runs in the longest list")).toHaveText("2");
+  await expect(figure(page, "Class results in the longest list")).toHaveText("3");
+  await noHorizontalScroll(page);
+  await context.addCookies([{ name: "hg_lang", value: "es", url: baseURL! }]);
+  await page.reload();
+  await expect(page.getByText("Resultados por clase en la lista más larga")).toBeVisible();
+});

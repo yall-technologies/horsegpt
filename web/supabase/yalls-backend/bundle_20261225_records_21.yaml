@@ -1,0 +1,18 @@
+# Bundle: a page for every rider and horse with a run, and today's totals on old pages (yalls-backend), Dec 25, 2026.
+# Runs after records_20, one transaction. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261225_records_21_pages.sql
+    does: makes the missing pages, brings page totals up to date and links riders to the horses they rode, every night at 09:10 UTC. Names that are a whole printed line get no page. What a page said before is kept. Changes no result row
+expect: {people: 3430, horses: 15610}
+stop_if:
+  - people is under 3200 or over 3600, or horses is under 14800 or over 16400
+  - it runs past 20 minutes
+then:
+  - select horsegpt_read.names_run() is left to its own nightly time, 09:50 UTC
+undo: [UNDO_20261225_records_21_pages.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/new_pages_test.py
+  counted_on_live: Dec 25 2026, read only, before the last three words of records.no_page were added
