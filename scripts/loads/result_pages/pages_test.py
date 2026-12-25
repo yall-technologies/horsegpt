@@ -5,6 +5,7 @@ import unittest
 
 import bbr
 import ebr
+import read
 
 
 def page(*tables):
@@ -117,6 +118,13 @@ class EbrTest(unittest.TestCase):
 
     def test_the_page_number(self):
         self.assertEqual(ebr.post_id(page()), "77")
+
+
+class LineTest(unittest.TestCase):
+    def test_a_place_is_a_number_and_a_word_is_the_reason(self):
+        said = [read.line(1, {"place": p}) for p in ("1st", "22ND", "3", "N/T", "")]
+        self.assertEqual([r["place"] for r in said], ["1", "22", "3", None, None])
+        self.assertEqual(said[3]["time_raw"], "N/T")
 
 
 class BbrTest(unittest.TestCase):

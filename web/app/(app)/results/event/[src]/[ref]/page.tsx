@@ -21,8 +21,11 @@ const NO_HORSES: Record<string, string> = {
 };
 const n = (v: string | number | null | undefined) => (v == null || v === "" || Number.isNaN(Number(v)) ? null : Number(v));
 
-// One published event: where and when, a summary, then every placing grouped by class and go-round.
-export default async function EventResultsPage({ params }: { params: Promise<{ src: string; ref: string }> }) {
+// Above this many runs the page opens one class at a time, so a show with thousands still loads fast on a phone.
+const LONG_SHOW = 1000;
+
+// One published event: where and when, a summary, then every placing grouped by class, division and go-round.
+export default async function EventResultsPage({ params, searchParams }: { params: Promise<{ src: string; ref: string }>; searchParams: Promise<{ class?: string }> }) {
   const { src, ref: raw } = await params;
   const ref = param(raw);
   const back = <p><Link href="/results/find" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Find results</Link></p>;
@@ -38,10 +41,14 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
   }
   const groups = new Map<string, Placing[]>();
   for (const p of pl.data) {
-    const k = [p.class_name ?? "Class not named", p.go_round ? `Go-round ${p.go_round}` : null].filter(Boolean).join(" · ");
+    const k = [p.class_name ?? "Class not named", p.division, p.go_round ? `Go-round ${p.go_round}` : null].filter(Boolean).join(" · ");
     groups.set(k, [...(groups.get(k) ?? []), p]);
   }
   for (const g of groups.values()) g.sort((a, b) => (a.place_n ?? 9999) - (b.place_n ?? 9999));
+  const picked = (await searchParams).class;
+  const one = [...groups].find(([g]) => g === picked) ?? [...groups][0];
+  const long = pl.data.length > LONG_SHOW && groups.size > 1;
+  const shown = long && one ? [one] : [...groups];
   const det = extra?.details ?? null;
   const horseInfo = new Map((extra?.horses ?? []).map((h) => [h.horse_key, h]));
   const riderInfo = new Map((extra?.riders ?? []).map((r) => [r.rider_key, r]));
@@ -94,10 +101,14 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
           )}
           {groups.size > 1 && (
             <ul className="grid gap-1 text-[15px]">
+              {long && <li className="text-muted">{count(pl.data.length)} runs. Pick a class to see all of its runs.</li>}
               {[...groups].map(([g, rows]) => {
                 const win = rows.find((r) => r.place_n === 1);
                 const pot = rows.reduce((a, r) => a + (r.money ?? 0), 0);
-                return <li key={g} className="long-text"><span className="font-semibold">{g}</span>: {rows.length} runs{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(3)} s)` : ""}` : ""}</li>;
+                const name = long
+                  ? <Link href={`?class=${encodeURIComponent(g)}#runs`} aria-current={one?.[0] === g ? "true" : undefined} className="inline-flex min-h-12 items-center font-semibold underline">{g}</Link>
+                  : <span className="font-semibold">{g}</span>;
+                return <li key={g} className="long-text">{name}: {rows.length} runs{pot ? ` · ${usd(pot)} paid` : ""}{win ? ` · won by ${win.rider ?? win.horse}${win.horse && win.rider ? ` on ${win.horse}` : ""}${win.time_sec ? ` (${win.time_sec.toFixed(3)} s)` : ""}` : ""}</li>;
               })}
             </ul>
           )}
@@ -111,8 +122,8 @@ export default async function EventResultsPage({ params }: { params: Promise<{ s
       {!pl.data.length ? (
         <EmptyState icon="ribbon" title="No placings listed yet" body="We know about this event but don't hold its placings yet." />
       ) : (
-        [...groups].map(([g, rows], gi) => (
-          <section key={g} aria-labelledby={`g-${gi}`} className="grid gap-2">
+        shown.map(([g, rows], gi) => (
+          <section key={g} id={gi ? undefined : "runs"} aria-labelledby={`g-${gi}`} className="grid gap-2">
             <h2 id={`g-${gi}`} className="text-[19px] long-text">{g} <span className="text-[15px] font-normal text-muted">({rows.length})</span></h2>
             <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
               {rows.map((p, i) => {

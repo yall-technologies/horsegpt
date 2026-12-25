@@ -185,7 +185,7 @@ class RunFixesTest(unittest.TestCase):
 
     def test_a_moved_line_without_a_time_is_found_by_rider_and_horse(self):
         row = self.fixed()["ebr-1-r00006"]
-        self.assertEqual([row[k] for k in ("time_sec", "division", "place", "run_type")], [18.2, "2D", "7th", "run"])
+        self.assertEqual([row[k] for k in ("time_sec", "division", "place", "run_type")], [18.2, "2D", "7", "run"])
 
     def test_no_proof_no_change(self):
         self.assertEqual(self.fixed()["ebr-1-r00009"], json.loads(self.before)["ebr-1-r00009"])

@@ -11,6 +11,7 @@ ROW = """seq kind class race session day go division place rider horse owner hom
   points horse_points money draw"""
 COLS = ROW.split()
 NUMBER = re.compile(r"^\$?\s*(\d[\d,]*(?:\.\d+)?|\.\d+)\s*$")
+PLACE = re.compile(r"^\s*(\d+)\s*(?:st|nd|rd|th)?\.?\s*$", re.I)
 RENAMED = {"time": "time_raw"}
 NUMBERS = {"seconds", "points", "horse_points", "money"}
 
@@ -26,12 +27,20 @@ def seconds(row):
     return number(row.get("seconds")) or number(row.get("time"))
 
 
+def place(text):
+    """'1st' as '1', the way every other source keeps it; None for 'N/T', '-' and other words."""
+    found = PLACE.match(text or "")
+    return found[1] if found else None
+
+
 def line(seq, row):
     """One page row under the table's column names."""
     out = {RENAMED.get(k, k): v for k, v in row.items()}
     out |= {k: number(out.get(k)) for k in NUMBERS} | {"seconds": seconds(row), "seq": seq}
+    out["place"] = place(row.get("place"))
     out.setdefault("kind", "run")
-    out.setdefault("time_raw", row.get("seconds"))
+    # a word where the place belongs ("N/T", "SCR") says why there is no time
+    out["time_raw"] = out.get("time_raw") or row.get("seconds") or (None if out["place"] else row.get("place"))
     return {k: out.get(k) for k in COLS}
 
 

@@ -54,6 +54,21 @@ test.describe("Wave 3: published results", () => {
     await expect(page.getByRole("heading", { level: 1, name: "TESSA QUILLAN" })).toBeVisible();
   });
 
+  test("A show with thousands of runs: every division opens whole", async ({ page }) => {
+    await signUpMember(page, "res-long");
+    await page.goto("/results/event/barrel/long-sample");
+    await expect(page.getByRole("heading", { level: 1, name: "Sample Long Show" })).toBeVisible();
+    await expect(page.getByText("2,101 runs. Pick a class to see all of its runs.")).toBeVisible();
+    const runs = page.locator("#runs li");
+    await expect(runs).toHaveCount(1050);
+    await noHorizontalScroll(page);
+    await checkA11y(page, "long event");
+    await page.getByRole("link", { name: "Sample Open · 2D" }).click();
+    await expect(page.getByRole("heading", { level: 2, name: /Sample Open · 2D/ })).toBeVisible();
+    await expect(runs).toHaveCount(1051);
+    await expect(page.getByText("SAMPLE 2D MOUNT 1051")).toBeAttached();
+  });
+
   test("Rider page from PRCA results", async ({ page }) => {
     await signUpMember(page, "res-rider");
     await page.goto("/results/find?q=R.J.");

@@ -1,0 +1,11 @@
+# Bundle: event pages that show every run, with its division (yalls-backend), Dec 24, 2026.
+# Runs after records_9, one transaction, before the site release that reads it. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261224_records_11_event_runs.sql
+    does: adds a lookup that answers an event's runs a page at a time, with the division and how many there are; the old lookup calls it. The results view gains division and go-round. Changes no result
+undo: [UNDO_20261224_records_11_event_runs.sql]
+before:
+  - full backup
+proof:
+  local_test: python3 scripts/loads/names/event_runs_test.py

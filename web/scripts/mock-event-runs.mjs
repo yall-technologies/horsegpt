@@ -1,0 +1,16 @@
+// Test-only stand-in for horsegpt_event_runs: the small sample show, and a made-up one too long for one answer.
+import { readFileSync } from "node:fs";
+
+const { placings_barrel: SAMPLE } = JSON.parse(readFileSync(new URL("../tests/fixtures/results-read.json", import.meta.url), "utf8"));
+export const LONG = { src: "barrel", ref: "long-sample", name: "Sample Long Show", start_date: "2024-06-01", end_date: null, city: null, state: null,
+  discipline: "Barrel racing", results: 2101, money: null, source_url: null };
+const DIVISIONS = ["1D", "2D"];
+const RUNS = DIVISIONS.flatMap((division, d) => Array.from({ length: 1050 + d }, (_, i) => ({
+  ...SAMPLE[0], class_name: "Sample Open", division, place: String(i + 1), place_n: i + 1, horse: `SAMPLE ${division} MOUNT ${i + 1}`, horse_ref: null,
+  rider: `Sample Rider ${i + 1}`, rider_ref: null, time_sec: 15 + d + i / 1000, money: null, source_url: null,
+})));
+
+export function eventRuns({ p_src, p_ref, p_limit, p_offset }) {
+  const all = p_src !== "barrel" ? [] : p_ref === "962" ? SAMPLE.map((r) => ({ ...r, division: null })) : p_ref === LONG.ref ? RUNS : [];
+  return all.slice(p_offset, p_offset + p_limit).map((r) => ({ ...r, total: all.length }));
+}
