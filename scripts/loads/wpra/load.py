@@ -13,6 +13,9 @@ import sqllit
 
 COLS = ["row_key", "results_kind", "standing_year", "month", "rodeo_id", "rodeo", "rodeo_type", "go_name",
         "place", "rider_name", "time_or_score", "money", "line", "source_url", "pulled_at"]
+# Kinds not loaded yet. Many jackpots are also held from another site (SGP, SaddleBook), and until the nightly
+# results step can tell the two apart, a second copy would count the same run twice.
+HELD_BACK = {"jackpot"}
 CREATE = """create table if not exists raw.wpra_results_pull (
   row_key text primary key, results_kind text not null, standing_year int not null, month int not null,
   rodeo_id text, rodeo text, rodeo_type text, go_name text, place int, rider_name text, time_or_score text,
@@ -29,6 +32,8 @@ def main(path):
     seen, rows = set(), []
     for r in data["rows"]:
         if r["results_kind"] != "pro_rodeo" or not settled.is_over(r["rodeo"]):
+            continue
+        if (r["rodeo_type"] or "").strip().lower() in HELD_BACK:
             continue
         raw_key = "|".join([str(r["rodeo_id"]), r["go_name"], r["line"]]).encode()
         key = hashlib.md5(raw_key, usedforsecurity=False).hexdigest()

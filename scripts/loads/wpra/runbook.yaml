@@ -8,6 +8,7 @@ steps:
   - Each page holds every rodeo and jackpot up to that month, each go-round and all placings (hidden rows included).
   - Read it with type=all. With type=pro the page leaves out every jackpot and half the rodeos (checked Dec 25 2026).
   - Write one JSON file; load.py adds new rows to raw.wpra_results_pull by row_key.
+  - Jackpots are read but not loaded yet (HELD_BACK in load.py), so a run held from another site isn't counted twice.
   - Known gap - the public pages show rider, time and money, not the horse.
 pull:
   script: pull.py
