@@ -31,6 +31,8 @@ export type CommandCenterRepoSnapshot = {
   latestCommitSha: string | null;
   latestCommitMessage: string | null;
   latestCommitAtIso: string | null;
+  /** The code this very site was built from, when it runs on Vercel. */
+  siteCommitSha: string | null;
   openPrCount: number;
   openPrs: CommandCenterPrItem[];
   note: string | null;
@@ -46,7 +48,7 @@ export type CommandCenterDatabaseSnapshot = {
 export type CommandCenterRunnerSnapshot = {
   status: RunnerHeartbeatStatus;
   host: string;
-  version: string;
+  version: string | null;
   lastHeartbeatIso: string | null;
   ageSeconds: number | null;
   note: string | null;
@@ -156,6 +158,7 @@ function defaultRepoSnapshot(note: string): CommandCenterRepoSnapshot {
     latestCommitSha: null,
     latestCommitMessage: null,
     latestCommitAtIso: null,
+    siteCommitSha: null,
     openPrCount: 0,
     openPrs: [],
     note,
@@ -175,7 +178,7 @@ function defaultRunnerSnapshot(note: string): CommandCenterRunnerSnapshot {
   return {
     status: "offline",
     host: "Andys-Mac-Studio",
-    version: "unknown",
+    version: null,
     lastHeartbeatIso: null,
     ageSeconds: null,
     note,
@@ -190,7 +193,7 @@ function defaultScorecardsSnapshot(): CommandCenterScorecardsSnapshot {
     activeDepartments: DEFAULT_ACTIVE_DEPARTMENTS,
     departmentAuditStatus: "unknown",
     checklistUrl: WAVE_1_CHECKLIST_URL,
-    summary: "The results are in the wave 1 checklist.",
+    summary: "The company checks are in the wave 1 checklist.",
   };
 }
 
