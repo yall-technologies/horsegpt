@@ -48,12 +48,13 @@ export async function runCenterRouter(
 ): Promise<CenterHit> {
   void userId;
   const started = Date.now();
-  const [switches, { data: tools }, { data: specs }, { data: runtime }] = await Promise.all([
+  const [switches, { data: tools, error: toolsError }, { data: specs }, { data: runtime }] = await Promise.all([
     getSwitches(),
-    sb.from("ai_tool_registry").select("tool_key, app_id, enabled, risk_tier"),
+    sb.from("ai_tool_registry").select("tool_key, app_id, enabled, risk_tier, always_on, ai_tools, words, pages"),
     (supabaseService() ?? sb).from("ai_specialists").select("slug, label, system_prompt, model_route, allowed_tool_keys, max_hops, enabled, owner_only, host"),
     sb.from("ai_runtime_settings").select("key, value_int"),
   ]);
+  if (toolsError) console.error("ai tools read", toolsError.message);
   const runtimeRows = (runtime ?? []) as RuntimeRow[];
   const hotBudgetMs = settingInt(runtimeRows, "hot_path_budget_ms", HOT_PATH_BUDGET_MS);
   const parallelMax = settingInt(runtimeRows, "specialist_parallel_max", SPECIALIST_PARALLEL_MAX);

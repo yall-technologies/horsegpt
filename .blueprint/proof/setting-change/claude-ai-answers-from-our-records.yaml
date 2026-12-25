@@ -1,0 +1,33 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/ai-answers-from-our-records
+roadmap_item: S-2-01-07
+steps:
+  ST-1:
+    status: done
+    evidence:
+    - kind: commit
+      ref: ai_platform_first_key, ai_emergency_words, chat_lookup_seconds, post_tags_max and saved_facts_reach in change files 087000, 087500 and 087700 and in core/policy/settings.ts
+    - kind: gate_log
+      ref: Each has a kind, limits, label and group
+  ST-2:
+    status: done
+    evidence:
+    - kind: gate_log
+      ref: 'Dead-end scan: settings without an editor 0'
+  ST-4:
+    status: done
+    evidence:
+    - kind: inspector_verdict
+      ref: cmsg_01WW137n9H7GCZqBpA7dWu7DPD2gD7NEtHWBvU6CzHdTCT
+      by: session_01VXTDZyQVW93yvFDbAsJYm1
+      verdict: VERIFIED for commit 55ffd0413c68c901f32dff75094bb63435ec171f
+      signs:
+      - web/supabase/test/rls_ai_pool.mjs
+      - web/supabase/test/rls_records_nodes.mjs
+      - web/tests/unit/ai-safety-check.test.mjs
+      - web/tests/unit/chat-limit.test.mjs
+      - web/tests/unit/health-keys.test.mjs
+      - web/tests/unit/lane5-ai-safety.test.mjs

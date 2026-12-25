@@ -1,12 +1,10 @@
 import type { ModelMessage, ToolSet } from "ai";
 import { pickRoute, type ModelChoice, type Route } from "./model-route";
 import type { UsageCtx } from "./usage";
+export { stepTools } from "./last-steps";
 
-// Admin dials for one answer (settings chat_max_steps, chat_deep_over_chars), read by liveDials().
-export type AnswerDials = { maxSteps: number; deepOverChars: number };
-// The last steps of an answer may not call tools, so a long lookup always ends in a written answer.
-const TOOL_FREE_LAST_STEPS = 2;
-export const toolsStopAt = (d: AnswerDials) => Math.max(0, d.maxSteps - TOOL_FREE_LAST_STEPS);
+// Admin dials for one answer (settings chat_max_steps, chat_deep_over_chars, chat_lookup_seconds), read by liveDials().
+export type AnswerDials = { maxSteps: number; deepOverChars: number; lookupMs: number };
 
 export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route; usage?: UsageCtx };
 
