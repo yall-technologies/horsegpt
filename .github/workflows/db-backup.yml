@@ -76,17 +76,24 @@ jobs:
           ls -la "$BACKUP_DIR"
           test -s /tmp/live_before.txt || { echo "no live counts: restore check cannot pass"; exit 1; }
           if [ -s /tmp/count_diff.txt ]; then echo "RESTORE CHECK FAILED: row counts differ"; exit 1; fi
-      # Each of the four test machines keeps its own backups. The Mac's folder is the one place all four can see, so the
-      # Drive copy finds this very backup there, whichever machine it runs on.
-      - name: Put this backup where the Drive copy finds it
+      # The Drive copy. Each of the four test machines keeps its own backups; the Mac's folder is the one place all four can
+      # see. The backup is locked before it goes there. Only in the nightly run: db-apply needs just the backup above.
+      - name: Get the scripts for the Drive copy
+        if: github.workflow == 'db-backup'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Lock the backup and put it where the Drive copy finds it (the backup itself is good when only this fails)
         id: share
         if: github.workflow == 'db-backup'
+        env:
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          BACKUP_RETENTION_KEEP: 3  # locked copies on the Mac, besides each machine's own
         run: |
-          home=$(ls -d /Users/*/horsegpt-backups); share="$home/nightly"; mkdir -p "$share"; chmod 700 "$share"
-          for f in "horsegpt_app_$STAMP.dump" "horsegpt_app_$STAMP.dump.sha256"; do
-            cp "$BACKUP_DIR/$f" "$share/$f.part"; mv "$share/$f.part" "$share/$f"
-          done
-          (cd "$share" && sha256sum -c "horsegpt_app_$STAMP.dump.sha256")
+          test -n "$BACKUP_ENCRYPTION_KEY" || { echo "BACKUP_ENCRYPTION_KEY is not set, so there is no Drive copy tonight"; exit 1; }
+          homes=(/Users/*/horsegpt-backups)
+          [ "${#homes[@]}" -eq 1 ] && [ -d "${homes[0]}" ] || { echo "expected one backup folder on the Mac, found: ${homes[*]}"; exit 1; }
+          python3 -c 'import cryptography' || python3 -m pip install -q cryptography
+          BACKUP_DUMP="$BACKUP_DIR/horsegpt_app_$STAMP.dump" HORSEGPT_BACKUP_DRIVE_LOCAL_DIR="${homes[0]}/nightly" python3 scripts/backup_drive.py
+          rm -f "$BACKUP_DIR/horsegpt_app_$STAMP".dump.enc* "$BACKUP_DIR/horsegpt_app_$STAMP".manifest.json*
           echo "stamp=$STAMP" >> "$GITHUB_OUTPUT"
 
   drive:

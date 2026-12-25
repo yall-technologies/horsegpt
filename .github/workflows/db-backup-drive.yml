@@ -1,5 +1,6 @@
 name: db-backup-drive
-# S-0-02-02: lock the nightly backup, copy it to Google Drive, then open and restore that copy in a separate database.
+# S-0-02-02: copy the locked nightly backup to Google Drive, then open and restore that copy in a separate database.
+# db-backup.yml locks it and leaves it on the Mac.
 # It uses the Mac Studio's own signed-in Google Drive, so the only secret is BACKUP_ENCRYPTION_KEY (environment db-live).
 # Without that key a copy can't be opened: it is also in 1Password, for the day this repository or this Mac is gone.
 # Pull requests run unit tests only. A missing key, folder or backup fails closed.
@@ -52,42 +53,40 @@ jobs:
     timeout-minutes: 90
     env:
       PGIMG: public.ecr.aws/docker/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101
-      BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Find the key, the Drive folder and the backup
+      - name: Find the Drive folder and the locked backup, and save it in Drive
         env:
           WANTED: ${{ inputs.stamp }}
           INSIDE: Shared drives/08_Systems/Projects/HorseGPT/04 Operations/Database backups
         run: |
-          test -n "$BACKUP_ENCRYPTION_KEY" || { echo "BACKUP_ENCRYPTION_KEY is not set"; exit 1; }
+          python3 -c 'import cryptography' || python3 -m pip install -q cryptography
           folder=$(python3 scripts/backup_mount.py find "$INSIDE")
           share=$(ls -d /Users/*/horsegpt-backups/nightly)
-          stamp="${WANTED:-$(ls "$share" | sed -n 's/^horsegpt_app_\(.*\)\.dump$/\1/p' | sort | tail -1)}"
-          test -f "$share/horsegpt_app_$stamp.dump" || { echo "no backup $stamp on the Mac"; exit 1; }
-          work=$(mktemp -d "$RUNNER_TEMP/drive-copy.XXXXXX")
-          cp "$share/horsegpt_app_$stamp.dump" "$share/horsegpt_app_$stamp.dump.sha256" "$work/"
-          { echo "HORSEGPT_BACKUP_DRIVE_LOCAL_DIR=$folder"; echo "BACKUP_STAMP=$stamp"; echo "SHARE=$share"; echo "WORK=$work"; } >> "$GITHUB_ENV"
-          python3 -c 'import cryptography' || python3 -m pip install -q cryptography
-      - name: Lock the backup and save it in Drive
-        env:
-          BACKUP_RETENTION_KEEP: ${{ vars.BACKUP_RETENTION_KEEP }}
-        run: BACKUP_DUMP="$WORK/horsegpt_app_$BACKUP_STAMP.dump" python3 scripts/backup_drive.py
+          stamp="${WANTED:-$(ls "$share" | sed -n 's/^horsegpt_app_\(.*\)\.dump\.enc$/\1/p' | sort | tail -1)}"
+          python3 scripts/backup_mount.py save "$share" "$folder" "$stamp"
+          { echo "HORSEGPT_BACKUP_DRIVE_LOCAL_DIR=$folder"; echo "BACKUP_STAMP=$stamp"; } >> "$GITHUB_ENV"
       - name: Wait until Drive has sent it
         run: python3 scripts/backup_mount.py wait "$HORSEGPT_BACKUP_DRIVE_LOCAL_DIR" "$BACKUP_STAMP"
       - name: Open the Drive copy and restore it into a separate local database
+        env:
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
+          work=$(mktemp -d "$RUNNER_TEMP/drive-copy.XXXXXX"); echo "WORK=$work" >> "$GITHUB_ENV"
           docker rm -f hg-drive-restore >/dev/null 2>&1 || true
           docker run -d --name hg-drive-restore -e POSTGRES_PASSWORD=check -p 55432:5432 "$PGIMG" >/dev/null
           for i in $(seq 1 30); do docker exec hg-drive-restore pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
           docker exec hg-drive-restore psql -U postgres -c 'create database horsegpt_restore_copy'
-          export BACKUP_WORK_DIR="$WORK/restore"
+          export BACKUP_WORK_DIR="$work"
           export RESTORE_DATABASE_URL="postgresql://postgres:check@127.0.0.1:55432/horsegpt_restore_copy"
           export BACKUP_PG_DOCKER_IMAGE="$PGIMG" PGPASSWORD=check
           python3 scripts/backup_restore.py
-      - name: Leave nothing unlocked behind, and keep the newest three on the Mac
+      - name: Take out old Drive copies, now that the new one has been opened
+        env:
+          KEEP: ${{ vars.BACKUP_RETENTION_KEEP || 14 }}
+        run: python3 scripts/backup_mount.py trim "$HORSEGPT_BACKUP_DRIVE_LOCAL_DIR" "$KEEP"
+      - name: Leave nothing unlocked behind
         if: always()
         run: |
           docker rm -f hg-drive-restore >/dev/null 2>&1 || true
           [ -z "$WORK" ] || rm -rf "$WORK"
-          [ -z "$SHARE" ] || ls "$SHARE"/horsegpt_app_*.dump | sort -r | tail -n +4 | while read -r old; do rm -f "$old" "$old.sha256"; done
