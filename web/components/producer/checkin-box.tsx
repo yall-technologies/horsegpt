@@ -3,7 +3,9 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
-import { checkInAction } from "@/app/(app)/producer/office-actions-run";
+import type { GateRow } from "@/lib/offline/gate-words";
+import { saveCheckIn, type GateResult } from "./save-checkin";
+import { WaitingCheckIns } from "./waiting-checkins";
 import { useBrowserValue } from "@core/ui/use-browser-value";
 
 type Detector = { detect: (src: CanvasImageSource) => Promise<{ rawValue: string }[]> };
@@ -11,8 +13,8 @@ type DetectorCtor = new (o: { formats: string[] }) => Detector;
 
 // Gate check-in: type a back number or entry code, or scan the rider's entry QR with the camera
 // (where the browser can read QR codes itself; otherwise typing is the way).
-export function CheckInBox({ eventId }: { eventId: string }) {
-  const [result, run, pending] = useActionState(checkInAction, null);
+export function CheckInBox({ eventId, roster }: { eventId: string; roster: GateRow[] }) {
+  const [result, run, pending] = useActionState((_: GateResult, f: FormData) => saveCheckIn(eventId, String(f.get("code") ?? ""), roster), null);
   const [code, setCode] = useState("");
   const [scanning, setScanning] = useState(false);
   const canScan = useBrowserValue(() => Boolean(navigator.mediaDevices?.getUserMedia), false);
@@ -21,10 +23,10 @@ export function CheckInBox({ eventId }: { eventId: string }) {
   const form = useRef<HTMLFormElement>(null);
   const input = useRef<HTMLInputElement>(null);
 
-  // A new check-in result clears the box (set while rendering, React's pattern for state that follows a prop).
+  // A new check-in result clears the box, unless the next number is already in it (set while rendering, React's pattern for state that follows a prop).
   const [seen, setSeen] = useState(result);
-  if (result !== seen) { setSeen(result); if (result?.ok) setCode(""); }
-  useEffect(() => { if (result?.ok) input.current?.focus(); }, [result]);
+  if (result !== seen) { setSeen(result); if ((result?.ok || result?.kept) && code === result.sent) setCode(""); }
+  useEffect(() => { if (result?.ok || result?.kept) input.current?.focus(); }, [result]);
 
   useEffect(() => {
     if (!scanning) return;
@@ -96,6 +98,7 @@ export function CheckInBox({ eventId }: { eventId: string }) {
         result?.ok ? "border-[#B9D8BF] bg-ok-soft" : result ? "border-[#E7B8B1] bg-error-soft" : "")}>
         {result ? <><Icon name={result.ok ? "check" : "alert"} className={cx("mt-0.5 shrink-0", result.ok ? "text-ok" : "text-error")} />{result.message}</> : ""}
       </p>
+      <WaitingCheckIns eventId={eventId} />
     </div>
   );
 }

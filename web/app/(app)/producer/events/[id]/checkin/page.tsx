@@ -25,11 +25,13 @@ export default async function CheckInPage({ params }: { params: Promise<{ id: st
   const recent = live.filter((e) => e.checked_in_at).sort((x, y) => (y.checked_in_at ?? "").localeCompare(x.checked_in_at ?? "")).slice(0, 8);
   const noPapers = cg.failed ? null : live.filter((e) => ["none", "expired"].includes(papers(e.id).state)).length;
   const cname = (cid: string) => classes.rows.find((c) => c.id === cid)?.name ?? "";
+  // What the gate can still answer without signal: who has which number, and whether the horse's papers were fine.
+  const roster = live.map((e) => ({ code: entryCode(e.id), back: e.back_number ?? "", who: `${e.rider_name} on ${e.horse_name}`, papers: cg.failed ? "" : papers(e.id).words, in: e.status === "checked_in" }));
   return (
     <div className="mx-auto grid max-w-[700px] gap-4">
       <p><Link href={`/producer/events/${id}?tab=entries`} className="underline">Back to {a.event.name}</Link></p>
       <PageHeader title="Gate check-in" sub={`${live.filter((e) => e.status === "checked_in").length} of ${live.length} runs checked in.`} />
-      {entries.state === "error" ? <ErrorState title="Entries can't be read right now" body="Try again in a minute." /> : <CheckInBox eventId={id} />}
+      {entries.state === "error" ? <ErrorState title="Entries can't be read right now" body="Try again in a minute." /> : <CheckInBox eventId={id} roster={roster} />}
       {noPapers != null && <p className="text-[15.5px]" data-testid="gate-papers">Coggins check: {noPapers === 0 ? "every entered horse has a current Coggins on file." : `${noPapers} entered horse${noPapers === 1 ? " has" : "s have"} no current Coggins on file. Ask to see the paper at the gate.`}</p>}
       <Card className="grid gap-2">
         <h2 className="text-[19px]">Just checked in</h2>
