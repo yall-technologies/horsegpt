@@ -11,6 +11,7 @@ import { usd } from "@/lib/market/core";
 import { answerOffer } from "../actions/offer-answer";
 import { readRows } from "../data/call";
 import { iAmUnder18 } from "../data/shop-read";
+import { QUIET_LINE } from "../domain/deal-state";
 import { isUuid, TEXT } from "../domain/form";
 import { OFFER_STATUS, timeLeft } from "../domain/offer-words";
 import { AdActForm } from "./ad-act-form";
@@ -74,7 +75,7 @@ export async function OffersPage({ searchParams }: { searchParams: Promise<{ don
                     <Fact label="Offer from">{iMade ? "You" : "Them"}</Fact>
                     {o.asking_cents !== null && <Fact label="Asking">{usd(Number(o.asking_cents))}</Fact>}
                     {o.deposit_cents !== null && <Fact label="Deposit">{usd(o.deposit_cents)}</Fact>}
-                    {o.note && <Fact label="Note"><span data-no-translate>{o.note}</span></Fact>}
+                    {o.note && <Fact label="Note"><span data-no-translate={o.note === QUIET_LINE ? undefined : true}>{o.note}</span></Fact>}
                     <Fact label="Where it stands">{o.my_turn ? "Your turn to answer" : OFFER_STATUS[o.status] ?? "Closed"}</Fact>
                     {left && <Fact label="Time left">{left}</Fact>}
                   </dl>

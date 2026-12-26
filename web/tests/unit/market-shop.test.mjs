@@ -1,8 +1,8 @@
 // Shops: the basket kept on a device, and the booth's queue of sales waiting to send.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { addToBasket, basketCount, parseBasket, setQty, BASKET_MAX_QTY } from "../../src/features/marketplace/domain/basket-rules.ts";
-import { afterSend, changeDue, isBoothSale, lastSale, newSale, saleTotal, sendArgs, shopSales, staleSales, undoSale, waitingSales } from "../../src/features/marketplace/domain/booth-queue.ts";
+import { addToBasket, basketCount, basketKey, parseBasket, setQty, BASKET_MAX_QTY } from "../../src/features/marketplace/domain/basket-rules.ts";
+import { afterSend, changeDue, isBoothSale, lastSale, newSale, saleTotal, sendArgs, shopSales, staleSales, tryAgain, undoSale, waitingSales } from "../../src/features/marketplace/domain/booth-queue.ts";
 
 const A = "11111111-1111-4111-8111-111111111111";
 const B = "22222222-2222-4222-8222-222222222222";
@@ -40,10 +40,10 @@ test("rows from the old booth are passed over, and each shop sees its own sales 
   assert.deepEqual(shopSales(rows, "s1").map((s) => s.offlineKey), ["early-sale", "late-sale"]);
 });
 
-test("a sale is sent with its own key, sizes and counts only", () => {
+test("a sale is sent with its own key and every line at the till's price and name", () => {
   const s = sale("key-12345");
   assert.equal(s.buyer, "Pat");
-  assert.deepEqual(sendArgs(s), { shop: "s1", key: "key-12345", lines: [{ variant: A, qty: 2 }], how: "cash", buyer: "Pat", soldAt: "2026-05-01T12:00:00.000Z", voided: false });
+  assert.deepEqual(sendArgs(s), { shop: "s1", key: "key-12345", lines: LINES, how: "cash", buyer: "Pat", soldAt: "2026-05-01T12:00:00.000Z", voided: false });
 });
 
 test("no signal keeps a sale waiting; a refusal keeps it and says why; success marks it sent", () => {
@@ -73,4 +73,16 @@ test("undo drops a sale that never left, and takes back one that may have", () =
 test("only the newest sent sales are kept", () => {
   const sent = Array.from({ length: 12 }, (_, i) => ({ ...sale(`key-${100 + i}`), state: "sent" }));
   assert.deepEqual(staleSales([...sent, sale("still-waiting")]), ["key-100", "key-101"]);
+});
+
+test("a refused sale can be tried again: it stays, only the refusal is cleared", () => {
+  const no = afterSend(sale("key-12345"), { ok: false, error: "That isn't yours to change.", refused: true });
+  const again = tryAgain(no);
+  assert.equal(again.problem, null);
+  assert.deepEqual([waitingSales([again]).length, again.totalCents, again.lines], [1, 2500, LINES]);
+});
+
+test("the next member on the same phone doesn't get the basket of the one before", () => {
+  assert.notEqual(basketKey("member-1", "s1"), basketKey("member-2", "s1"));
+  assert.notEqual(basketKey("member-1", "s1"), basketKey("member-1", "s2"));
 });

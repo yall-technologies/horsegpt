@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Button, ConfirmButton } from "@core/ui";
 import { Field, TextArea } from "@/components/care/fields";
 import { answerVisit } from "../actions/visit-answer";
+import { QUIET_LINE } from "../domain/deal-state";
 import { TEXT } from "../domain/form";
 import { VISIT_KIND, VISIT_STATUS } from "../domain/offer-words";
 import { AdActForm } from "./ad-act-form";
@@ -31,7 +32,7 @@ export function VisitCard({ visit: v, words }: { visit: Visit; words: boolean })
           <Fact label="When"><VisitWhen at={v.starts_at} /></Fact>
           {v.ends_at && <Fact label="Until"><VisitWhen at={v.ends_at} /></Fact>}
           {v.who && <Fact label="Who is coming"><span data-no-translate>{v.who}</span></Fact>}
-          {v.note && <Fact label="Note"><span data-no-translate>{v.note}</span></Fact>}
+          {v.note && <Fact label="Note"><span data-no-translate={v.note === QUIET_LINE ? undefined : true}>{v.note}</span></Fact>}
           <Fact label="Where it stands">{VISIT_STATUS[v.status] ?? "Closed"}</Fact>
           {v.answer && <Fact label="Seller said"><span data-no-translate>{v.answer}</span></Fact>}
         </dl>

@@ -62,7 +62,7 @@ export function callOff(d: Deal): CallOff {
 export const mayReport = (d: Deal) => d.side !== "staff" && !d.quiet && !d.problem_at && d.status !== "refunded" && d.status !== "settled";
 
 // The database puts this line where an adult's words to a member under 18 would stand (market_quiet_line).
-const QUIET_LINE = "Your parent has this message";
+export const QUIET_LINE = "Your parent has this message";
 /** A reason as this reader sees it: the one under 18 is told their parent has it, everyone else finds the words in the notes. */
 export const reasonWords = (words: string | null, quiet: boolean): string | null => (words === QUIET_LINE && !quiet ? "The reason is in the notes below." : words);
 

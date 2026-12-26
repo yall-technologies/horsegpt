@@ -6349,6 +6349,8 @@
    "problem_at",
    "problem_by",
    "problem_reason",
+   "done_at",
+   "cancelled_at",
    "kind",
    "offer_id",
    "lot_id",
@@ -6359,9 +6361,9 @@
    "got_money_at",
    "handed_at",
    "got_item_at",
-   "done_at",
-   "cancelled_at",
    "cancelled_by",
+   "cancel_asked_at",
+   "cancel_asked_by",
    "cancel_reason",
    "staff_asked_at",
    "refund_due_at",
@@ -7141,6 +7143,32 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "ad_cleared": [
+   {
+    "args": [
+     "p_seller",
+     "p_ok"
+    ],
+    "required": [
+     "p_seller",
+     "p_ok"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ad_content": [
+   {
+    "args": [
+     "l"
+    ],
+    "required": [
+     "l"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "ad_photo_check_on": [
@@ -11185,6 +11213,20 @@
     ]
    }
   ],
+  "case_note_quiet": [
+   {
+    "args": [
+     "p_order",
+     "p_by"
+    ],
+    "required": [
+     "p_order",
+     "p_by"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "cash_account": [
    {
     "args": [
@@ -12569,7 +12611,8 @@
    {
     "args": [
      "p_paper",
-     "p_name"
+     "p_name",
+     "p_words"
     ],
     "required": [
      "p_paper",
@@ -14966,6 +15009,14 @@
     "type": "trigger"
    }
   ],
+  "guard_lot_ad": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_meet_profile": [
    {
     "args": [],
@@ -15014,7 +15065,23 @@
     "type": "trigger"
    }
   ],
+  "guard_quiet_words": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_refund_due": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_sale_host": [
    {
     "args": [],
     "required": [],
@@ -16203,6 +16270,20 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "inquiry_quiet": [
+   {
+    "args": [
+     "p_listing",
+     "p_buyer"
+    ],
+    "required": [
+     "p_listing",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "inventory_low": [
@@ -19085,6 +19166,18 @@
     "type": "trigger"
    }
   ],
+  "lot_ad_ok": [
+   {
+    "args": [
+     "p_listing"
+    ],
+    "required": [
+     "p_listing"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "luhn_ok": [
    {
     "args": [
@@ -19128,6 +19221,20 @@
     "type": "void"
    }
   ],
+  "market_acts_for": [
+   {
+    "args": [
+     "p_buyer",
+     "p_seller"
+    ],
+    "required": [
+     "p_buyer",
+     "p_seller"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "market_ad_fits": [
    {
     "args": [
@@ -19156,7 +19263,8 @@
    {
     "args": [
      "p_listing",
-     "p_special"
+     "p_special",
+     "p_seen"
     ],
     "required": [
      "p_listing",
@@ -19240,8 +19348,8 @@
      "p_order",
      "p_reason"
     ],
-    "returns": "void",
-    "type": "void"
+    "returns": "value",
+    "type": "text"
    }
   ],
   "market_deal_open": [
@@ -19346,6 +19454,9 @@
      "done_at",
      "cancelled_at",
      "cancel_reason",
+     "cancel_asked_at",
+     "cancel_asked_mine",
+     "quiet",
      "released_at",
      "problem_at",
      "problem_mine",
@@ -19671,6 +19782,42 @@
     ]
    }
   ],
+  "market_quiet": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "market_quiet_line": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "market_quiet_me": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "market_refund_done": [
    {
     "args": [
@@ -19744,7 +19891,8 @@
      "p_minor",
      "p_title",
      "p_link",
-     "p_ref"
+     "p_ref",
+     "p_body"
     ],
     "required": [
      "p_minor",
@@ -19822,7 +19970,9 @@
   ],
   "market_visits_list": [
    {
-    "args": [],
+    "args": [
+     "p_kids"
+    ],
     "required": [],
     "returns": "rows",
     "type": "record",
