@@ -1,0 +1,24 @@
+# The Money app. Six change files, run in this order before the code of this branch.
+bundle: 20261226_money_app
+branch: claude/project-thread-ocgk7c
+after_live_entry: "20261224205000"
+apply_in_order:
+  - file: migrations/20261226000000_horsegpt_money_rules.sql
+    does: Adds the app's numbers, lists, switches and the receipt reader's words as Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261226000000_horsegpt_money_rules.sql
+  - file: migrations/20261226000100_horsegpt_money_books.sql
+    does: Adds categories with tax lines, money in, separate books, a closed month and people who may look. Gives the seven shared categories a tax line and clearer names; changes no expense.
+    undo: undo/UNDO_20261226000100_horsegpt_money_books.sql
+  - file: migrations/20261226000200_horsegpt_money_plan.sql
+    does: Adds bills to pay, budgets and savings goals, and copies in the repeating bills and budgets members already saved. The old copies stay.
+    undo: undo/UNDO_20261226000200_horsegpt_money_plan.sql
+  - file: migrations/20261226000300_horsegpt_money_invoices.sql
+    does: Lets a barn bill clients without an account, take part payments, send estimates and add late fees. Writes one payment row for each invoice already paid.
+    undo: undo/UNDO_20261226000300_horsegpt_money_invoices.sql
+  - file: migrations/20261226000400_horsegpt_money_people.sql
+    does: Adds co-owners' parts of a bill, crew hours and pay, insurance policies and claims, and what a member owns and owes. Moves no money.
+    undo: undo/UNDO_20261226000400_horsegpt_money_people.sql
+  - file: migrations/20261226000500_horsegpt_money_reports.sql
+    does: Adds one report and one searchable list over each set of books, and finds costs paid elsewhere in the app. Changes no saved row.
+    undo: undo/UNDO_20261226000500_horsegpt_money_reports.sql
+undo_in_order: [20261226000500, 20261226000400, 20261226000300, 20261226000200, 20261226000100, 20261226000000]
