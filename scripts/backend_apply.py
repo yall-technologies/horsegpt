@@ -35,8 +35,8 @@ HOLD = "lock table barrel_db.results in share row exclusive mode;\n"
 TOTALS = "select count(*) as results, coalesce(sum(payout), 0) as money from barrel_db.results"
 NOT_RUN = "select count(*) = 0 from supabase_migrations.schema_migrations where name in (:names)"
 OURS = secrets.token_hex(8)  # stands before our own lines, so a file's output can't pass for one
-SHOW = ("select :ours || ' before: ' || b.results || ' results, ' || b.money || ' paid; after: ' || a.results || ' results, ' "
-        "|| a.money || ' paid' from totals_before b, totals_after a;\n")
+SHOW = ("select :ours || ' before: ' || b.results || ' results, ' || b.money || ' paid; after: ' "
+        "|| a.results || ' results, ' || a.money || ' paid' from totals_before b, totals_after a;\n")
 SAME = "select (b.results, b.money) = (a.results, a.money) from totals_before b, totals_after a"
 RECORD = """insert into supabase_migrations.schema_migrations (version, name, created_by, statements, rollback)
 values (:version, :name, 'backend-apply', array[:file], array[:undo]);
