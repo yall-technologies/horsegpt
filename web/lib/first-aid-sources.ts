@@ -7,5 +7,5 @@ export const PENN_COLIC: Source = { label: "Penn Vet New Bolton Center: colic, w
 export const RUTGERS_ER: Source = { label: "Rutgers Cooperative Extension: exertional rhabdomyolysis (tying-up), FS1277", href: "https://esc.rutgers.edu/fact_sheet/5531/", checked: CHECKED };
 export const PURDUE_FOAL: Source = { label: "Purdue Extension: foaling (VA-26-W)", href: "https://www.extension.purdue.edu/extmedia/VA/VA-26-W.pdf", checked: CHECKED };
 export const OKSTATE_SNAKE: Source = { label: "Oklahoma State Extension: snake bites to people, pets and livestock", href: "https://extension.okstate.edu/programs/pest-and-hazard-management/snakes/snake-bites-to-people-pets-and-livestock.html", checked: CHECKED };
-export const AAEP: Source = { label: "American Association of Equine Practitioners (AAEP): horse owners", href: "https://aaep.org/horse-owners/", checked: "general index page only; the specific steps are not taken from it" };
+export const AAEP: Source = { label: "American Association of Equine Practitioners (AAEP): horse owners", href: "https://aaep.org/horse-owners/", checked: "for more reading; the steps here are not taken from it" };
 export const AAEP_VAX: Source = { label: "AAEP vaccination guidelines (tetanus is a core vaccine)", href: "https://aaep.org/resource/vaccination-guidelines/", checked: CHECKED };

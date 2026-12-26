@@ -1,0 +1,1 @@
+{ "/health/first-aid/[slug]": { "address": "select '/health/first-aid/burns'" } }

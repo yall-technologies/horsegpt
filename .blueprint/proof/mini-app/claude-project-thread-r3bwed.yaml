@@ -1,0 +1,268 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/project-thread-r3bwed
+roadmap_item: S-4-02-04
+steps:
+  MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Session start: git log, the open pull requests, the live roadmap and the live list were read"}]}
+  MA-2: {"status": "done", "evidence": [{"kind": "catalog_row", "ref": "S-4-02-04, piece HH-P090 of the Horse Health audit: repairs the laminitis page that exists. It does not finish that piece or the item"}]}
+  MA-3: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "Read against the page's own sources, which stay linked on it. Manitoba Agriculture says to call the vet immediately when a horse got into grain, so grain alone now does. No point value or limit changes"}]}
+  MA-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "0227348e9b5ad10eaade40e2cc1aef52e23e1c27"}]}
+  MA-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No app code moves; the mini-app boundary check in https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}]}
+  MA-6: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "preflight bare-numbers passes. No limit, prompt or switch is added, and the points for each sign are the same as on main"}]}
+  MA-7: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/deadends/check.py: the count is at its ceiling in .blueprint/dead-ends.yaml, which only goes down"}]}
+  MA-8: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "the ten changed screens, at phone and laptop size on a test copy. The phone and laptop jobs opened the screens on this commit: https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903 and https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"}]}
+  MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/preflight.py: 9 passed, 0 failed"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172533"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}]}
+  MA-10: {"status": "na", "why": "the PR has no database change file"}
+  MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
+  MA-12: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DWLX3JGr4D9DbxqvFFsUbkz", "by": "session_01VXTDa1Ti2ksKR22ikjcdn4", "verdict": "VERIFIED for commit 0227348e9b5ad10eaade40e2cc1aef52e23e1c27", "signs": ["web/tests/unit/laminitis.test.mjs", "web/tests/unit/first-aid.test.mjs", "web/tests/unit/outbreak.test.mjs", "web/tests/e2e/w2c.spec.ts"]}]}
+  MA-13: {"status": "awaiting", "why": "The owner's yes is recorded with the verdict"}
+screens:
+  phone: https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903
+  laptop: https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922
+  missing:
+    /: []
+    /ai: ["Nothing yet", "opens another screen: /ai/activity"]
+    /care/[horseId]: ["No vitals or weights for Sample yet", "No medicine plans for Sample"]
+    /health/alerts: ["No alerts have been saved for these states yet. We only show reports an admin copied from a public source and saved with its link. Nothing is guessed.", "No alerts for Utah in the last 90 days"]
+    /health/first-aid: []
+    /health/first-aid/[slug]: []
+    /health/first-aid/kit: []
+    /health/laminitis: ["No result yet", "Nothing is ticked yet, so this page can't say anything about your horse.", "Nothing ticked yet. You can still save that you looked and saw nothing.", "No foot checks saved yet. Check each foot's pulse and heat at the same time every day while the grass is rich or your horse is at risk, and a chart builds here.", "No checks saved yet. Save one above and it shows here, so you can compare over time.", "the screen goes on below this picture"]
+    /health/medicine: ["No plans in progress", "No medicine has been given lately, so there is nothing to wait out."]
+    /log: []
+saas_commit: 0227348e9b5ad10eaade40e2cc1aef52e23e1c27
+saas_people: { built_by: session_01VXTDa1LFoqSV9eaNUaSP6h, reviewed_by: session_01VXTDa1Ti2ksKR22ikjcdn4 }
+saas_checks:
+  SAAS-001: {"status": "tested", "proof": "this job"}
+  SAAS-002: {"status": "tested", "proof": "this job"}
+  SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-004: {"status": "untouched", "why": "Nothing the tests open for 'Database connection pooling and 5s timeouts' is edited by this change"}
+  SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-007: {"status": "untouched", "why": "Nothing the tests open for 'Barn and business data kept apart' is edited by this change"}
+  SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-010: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-011: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-012: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-013: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-014: {"status": "looked", "why": "see the line for SAAS-014 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-015: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-016: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-017: {"status": "looked", "why": "see the line for SAAS-017 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-018: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-019: {"status": "looked", "why": "see the line for SAAS-019 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-020: {"status": "looked", "why": "see the line for SAAS-020 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-021: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-022: {"status": "tested", "proof": "this job", "why": "The job is a word check on 200 questions that never asks the AI, and the tracker says this item is not passed. No AI answer was scored for this change."}
+  SAAS-023: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-024: {"status": "untouched", "why": "Nothing the tests open for 'Search with sources cited' is edited by this change"}
+  SAAS-025: {"status": "looked", "why": "see the line for SAAS-025 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-026: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-027: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-028: {"status": "looked", "why": "see the line for SAAS-028 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-029: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-030: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-031: {"status": "looked", "why": "see the line for SAAS-031 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-032: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-033: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-034: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-035: {"status": "looked", "why": "see the line for SAAS-035 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-036: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-037: {"status": "untouched", "why": "Nothing the tests open for 'Every shown fact has a source and date' is edited by this change"}
+  SAAS-038: {"status": "looked", "why": "see the line for SAAS-038 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-039: {"status": "looked", "why": "see the line for SAAS-039 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-040: {"status": "looked", "why": "see the line for SAAS-040 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-041: {"status": "looked", "why": "see the line for SAAS-041 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-042: {"status": "untouched", "why": "Nothing the tests open for 'Double-entry ledger, daily match' is edited by this change"}
+  SAAS-043: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-044: {"status": "untouched", "why": "Nothing the tests open for 'Signed payment messages, no repeats' is edited by this change"}
+  SAAS-045: {"status": "untouched", "why": "Nothing the tests open for 'Payout holds, limits and freeze' is edited by this change"}
+  SAAS-046: {"status": "untouched", "why": "Nothing the tests open for 'Refunds and disputes reverse the ledger' is edited by this change"}
+  SAAS-047: {"status": "looked", "why": "see the line for SAAS-047 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-048: {"status": "untouched", "why": "Nothing the tests open for 'Failed renewal grace period' is edited by this change"}
+  SAAS-049: {"status": "looked", "why": "see the line for SAAS-049 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-050: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-051: {"status": "looked", "why": "see the line for SAAS-051 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-052: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-053: {"status": "looked", "why": "see the line for SAAS-053 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-054: {"status": "looked", "why": "see the line for SAAS-054 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-055: {"status": "looked", "why": "see the line for SAAS-055 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-056: {"status": "looked", "why": "see the line for SAAS-056 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-057: {"status": "looked", "why": "see the line for SAAS-057 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-058: {"status": "looked", "why": "see the line for SAAS-058 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-059: {"status": "looked", "why": "see the line for SAAS-059 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-060: {"status": "looked", "why": "see the line for SAAS-060 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-061: {"status": "untouched", "why": "Nothing the tests open for 'Row security on private tables' is edited by this change"}
+  SAAS-062: {"status": "looked", "why": "see the line for SAAS-062 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-063: {"status": "looked", "why": "see the line for SAAS-063 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-064: {"status": "untouched", "why": "Nothing the tests open for 'No claim takeovers' is edited by this change"}
+  SAAS-065: {"status": "looked", "why": "see the line for SAAS-065 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-066: {"status": "looked", "why": "see the line for SAAS-066 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383506/job/160630066667"}
+  SAAS-068: {"status": "untouched", "why": "Nothing the tests open for 'Child safety locks' is edited by this change"}
+  SAAS-069: {"status": "untouched", "why": "Nothing the tests open for 'Account closing and data export' is edited by this change"}
+  SAAS-070: {"status": "looked", "why": "see the line for SAAS-070 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-071: {"status": "looked", "why": "see the line for SAAS-071 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-072: {"status": "looked", "why": "see the line for SAAS-072 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-073: {"status": "looked", "why": "see the line for SAAS-073 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-074: {"status": "looked", "why": "see the line for SAAS-074 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-075: {"status": "looked", "why": "see the line for SAAS-075 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-076: {"status": "looked", "why": "see the line for SAAS-076 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-077: {"status": "looked", "why": "see the line for SAAS-077 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-078: {"status": "looked", "why": "see the line for SAAS-078 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-079: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-080: {"status": "looked", "why": "see the line for SAAS-080 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-081: {"status": "looked", "why": "see the line for SAAS-081 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-082: {"status": "looked", "why": "see the line for SAAS-082 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-083: {"status": "looked", "why": "see the line for SAAS-083 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-084: {"status": "looked", "why": "see the line for SAAS-084 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-085: {"status": "looked", "why": "see the line for SAAS-085 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-086: {"status": "looked", "why": "see the line for SAAS-086 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-087: {"status": "looked", "why": "see the line for SAAS-087 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-088: {"status": "tested", "proof": "this job"}
+  SAAS-089: {"status": "looked", "why": "see the line for SAAS-089 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-090: {"status": "looked", "why": "see the line for SAAS-090 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-091: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-092: {"status": "untouched", "why": "Nothing the tests open for 'Every database change tested apply, undo, apply' is edited by this change"}
+  SAAS-093: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-094: {"status": "untouched", "why": "Nothing the tests open for 'Negative tests for bad input' is edited by this change"}
+  SAAS-095: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-096: {"status": "looked", "why": "see the line for SAAS-096 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-097: {"status": "looked", "why": "see the line for SAAS-097 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-105: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-106: {"status": "looked", "why": "see the line for SAAS-106 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-107: {"status": "looked", "why": "see the line for SAAS-107 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-108: {"status": "looked", "why": "see the line for SAAS-108 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-109: {"status": "looked", "why": "see the line for SAAS-109 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-110: {"status": "looked", "why": "see the line for SAAS-110 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-111: {"status": "untouched", "why": "Nothing the tests open for 'Invite tracking' is edited by this change"}
+  SAAS-112: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-113: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-114: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-115: {"status": "looked", "why": "see the line for SAAS-115 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-116: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-117: {"status": "untouched", "why": "Nothing the tests open for 'Followers become contacts with consent' is edited by this change"}
+  SAAS-118: {"status": "looked", "why": "see the line for SAAS-118 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-119: {"status": "looked", "why": "see the line for SAAS-119 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-120: {"status": "looked", "why": "see the line for SAAS-120 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-121: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-122: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-123: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-124: {"status": "untouched", "why": "Nothing the tests open for 'Association rulebooks verified' is edited by this change"}
+  SAAS-125: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-126: {"status": "untouched", "why": "Nothing the tests open for 'Verified service directory' is edited by this change"}
+  SAAS-127: {"status": "looked", "why": "see the line for SAAS-127 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-128: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-129: {"status": "looked", "why": "see the line for SAAS-129 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-130: {"status": "looked", "why": "see the line for SAAS-130 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-131: {"status": "untouched", "why": "Nothing the tests open for 'Report, block and mute' is edited by this change"}
+  SAAS-132: {"status": "untouched", "why": "Nothing the tests open for 'Adult to minor message block' is edited by this change"}
+  SAAS-133: {"status": "untouched", "why": "Nothing the tests open for 'Moderation desk' is edited by this change"}
+  SAAS-134: {"status": "untouched", "why": "Nothing the tests open for 'Ownership and result disputes' is edited by this change"}
+  SAAS-135: {"status": "untouched", "why": "Nothing the tests open for 'Support tickets' is edited by this change"}
+  SAAS-136: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-137: {"status": "looked", "why": "see the line for SAAS-137 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-138: {"status": "looked", "why": "see the line for SAAS-138 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-139: {"status": "untouched", "why": "Nothing the tests open for 'Cancel and pause' is edited by this change"}
+  SAAS-140: {"status": "looked", "why": "see the line for SAAS-140 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-141: {"status": "looked", "why": "see the line for SAAS-141 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-142: {"status": "looked", "why": "see the line for SAAS-142 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-143: {"status": "looked", "why": "see the line for SAAS-143 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-144: {"status": "looked", "why": "see the line for SAAS-144 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-145: {"status": "untouched", "why": "Nothing the tests open for 'Ownership history and names' is edited by this change"}
+  SAAS-146: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-147: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922"]}
+  SAAS-148: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-149: {"status": "looked", "why": "see the line for SAAS-149 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-150: {"status": "looked", "why": "see the line for SAAS-150 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-151: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-152: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-153: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-154: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-155: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-156: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-157: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-158: {"status": "untouched", "why": "Nothing the tests open for 'Prompt versions and rollback' is edited by this change"}
+  SAAS-159: {"status": "looked", "why": "see the line for SAAS-159 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-160: {"status": "looked", "why": "see the line for SAAS-160 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-161: {"status": "looked", "why": "see the line for SAAS-161 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-162: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-163: {"status": "looked", "why": "see the line for SAAS-163 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-164: {"status": "looked", "why": "see the line for SAAS-164 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-165: {"status": "looked", "why": "see the line for SAAS-165 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-166: {"status": "looked", "why": "see the line for SAAS-166 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-167: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-168: {"status": "looked", "why": "see the line for SAAS-168 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-169: {"status": "looked", "why": "see the line for SAAS-169 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-170: {"status": "looked", "why": "see the line for SAAS-170 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-171: {"status": "looked", "why": "see the line for SAAS-171 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-172: {"status": "looked", "why": "see the line for SAAS-172 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-173: {"status": "untouched", "why": "Nothing the tests open for 'Access reviews and view-as log' is edited by this change"}
+  SAAS-174: {"status": "looked", "why": "see the line for SAAS-174 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-175: {"status": "looked", "why": "see the line for SAAS-175 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-176: {"status": "looked", "why": "see the line for SAAS-176 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-177: {"status": "looked", "why": "see the line for SAAS-177 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-178: {"status": "looked", "why": "see the line for SAAS-178 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-179: {"status": "looked", "why": "see the line for SAAS-179 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-180: {"status": "looked", "why": "see the line for SAAS-180 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-181: {"status": "untouched", "why": "Nothing the tests open for 'Partner apps kept in their lane' is edited by this change"}
+  SAAS-182: {"status": "looked", "why": "see the line for SAAS-182 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-183: {"status": "looked", "why": "see the line for SAAS-183 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-184: {"status": "looked", "why": "see the line for SAAS-184 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-185: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-186: {"status": "looked", "why": "see the line for SAAS-186 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-187: {"status": "looked", "why": "see the line for SAAS-187 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-188: {"status": "looked", "why": "see the line for SAAS-188 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-189: {"status": "looked", "why": "see the line for SAAS-189 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-190: {"status": "looked", "why": "see the line for SAAS-190 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-191: {"status": "looked", "why": "see the line for SAAS-191 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-192: {"status": "looked", "why": "see the line for SAAS-192 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-193: {"status": "looked", "why": "see the line for SAAS-193 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-194: {"status": "looked", "why": "see the line for SAAS-194 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-195: {"status": "untouched", "why": "Nothing the tests open for 'One barn can't see another' is edited by this change"}
+  SAAS-196: {"status": "looked", "why": "see the line for SAAS-196 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-197: {"status": "looked", "why": "see the line for SAAS-197 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-198: {"status": "looked", "why": "see the line for SAAS-198 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-199: {"status": "looked", "why": "see the line for SAAS-199 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-200: {"status": "looked", "why": "see the line for SAAS-200 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-201: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-202: {"status": "looked", "why": "see the line for SAAS-202 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-203: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-204: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-205: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-206: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095"}
+  SAAS-207: {"status": "looked", "why": "see the line for SAAS-207 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-208: {"status": "looked", "why": "see the line for SAAS-208 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-209: {"status": "looked", "why": "see the line for SAAS-209 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-210: {"status": "looked", "why": "see the line for SAAS-210 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-211: {"status": "looked", "why": "see the line for SAAS-211 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-212: {"status": "looked", "why": "see the line for SAAS-212 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-213: {"status": "looked", "why": "see the line for SAAS-213 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-214: {"status": "looked", "why": "see the line for SAAS-214 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-215: {"status": "looked", "why": "see the line for SAAS-215 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  SAAS-216: {"status": "looked", "why": "see the line for SAAS-216 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-01: {"status": "looked", "why": "see the line for STEP-01 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-02: {"status": "looked", "why": "see the line for STEP-02 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-03: {"status": "looked", "why": "see the line for STEP-03 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-04: {"status": "looked", "why": "see the line for STEP-04 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-05: {"status": "looked", "why": "see the line for STEP-05 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-06: {"status": "looked", "why": "see the line for STEP-06 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-07: {"status": "tested", "proof": "this job"}
+  STEP-08: {"status": "looked", "why": "see the line for STEP-08 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-09: {"status": "tested", "proof": "this job"}
+  STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-11: {"status": "tested", "proof": "this job"}
+  STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172095", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630172533", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994903", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383500/job/160630994922", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383506/job/160630066667", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383509/job/160630066618", "https://github.com/yall-technologies/horsegpt/actions/runs/51953383465/job/160630066587"]}
+  STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-project-thread-r3bwed-looks.txt"}

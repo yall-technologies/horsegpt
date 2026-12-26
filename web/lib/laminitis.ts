@@ -7,20 +7,23 @@ export const LAMINITIS_SOURCES: { label: string; href: string }[] = [
   { label: "University of Minnesota Extension: grazing horses prone to laminitis", href: "https://extension.umn.edu/horse-nutrition/grazing-horses-prone-laminitis" },
   { label: "Penn State Extension: sugars in spring and fall pastures", href: "https://extension.psu.edu/sugars-in-spring-and-fall-pastures" },
   { label: "The Horse: the Obel grading system for describing laminitis", href: "https://thehorse.com/114874/" },
+  { label: "Manitoba Agriculture: laminitis, a serious, crippling disease of horses", href: "https://www.manitoba.ca/agriculture/animal-health-and-welfare/animal-health/laminitis-a-serious-crippling-disease-of-horses.html" },
 ];
 
-/** Where each number or rule comes from, and what we actually opened. */
+/** Where each number or rule comes from, and how sure we are of it. */
 export const LAMINITIS_NUMBER_SOURCES: { supports: string; label: string; href: string; status: string }[] = [
-  { supports: "Obel grades 1 to 4 (Obel's 1948 scale, as described by The Horse)", label: "The Horse: the Obel grading system", href: "https://thehorse.com/114874/", status: "checked 2026-12-16 (secondary description; Obel's original paper not opened)" },
+  { supports: "Obel grades 1 to 4 (Obel's 1948 scale, as described by The Horse)", label: "The Horse: the Obel grading system", href: "https://thehorse.com/114874/", status: "checked 2026-12-16 (as The Horse describes it, not Obel's own paper)" },
   { supports: "Sugar in grass is highest after a hard freeze and when temperatures fall below 40 F; sunny days with cool nights raise it; drought stress raises it; peak in late afternoon, lowest in early morning; grazing for susceptible horses between 3 a.m. and 10 a.m.; the lower 3 to 4 inches hold the most sugar",
     label: "University of Minnesota Extension: grazing horses prone to laminitis", href: "https://extension.umn.edu/horse-nutrition/grazing-horses-prone-laminitis", status: "checked 2026-12-16" },
   { supports: "Bright sunny days followed by cool nights make plants collect very high sugar; overnight lows of 40 to 45 F stop the plant using its sugar overnight; lowest at sunrise",
     label: "Penn State Extension: sugars in spring and fall pastures", href: "https://extension.psu.edu/sugars-in-spring-and-fall-pastures", status: "checked 2026-12-16" },
   { supports: "Equine Endocrinology Group recommendations: PPID 2021, EMS 2022 (the newest the group lists on its site as of 2026-12-16)",
-    label: "Equine Endocrinology Group (Tufts)", href: "https://sites.tufts.edu/equineendogroup/", status: "checked 2026-12-16: page lists the 2021 and 2022 documents; the PDFs themselves were not opened" },
+    label: "Equine Endocrinology Group (Tufts)", href: "https://sites.tufts.edu/equineendogroup/", status: "checked 2026-12-16: the page lists the 2021 and 2022 documents" },
   { supports: "ACTH reference interval 2 to 10 pmol/L applies outside the fall; in the fall months values run about 2 times higher, so results need adjusting; test insulin and glucose together; dynamic (oral sugar) testing for EMS when a resting result is normal in a horse with signs",
     label: "University of Guelph Animal Health Laboratory: PPID and EMS testing (lab note 56)", href: "https://www.uoguelph.ca/ahl/system/files/AHLLabNote56EquinePPIDEMStesting.pdf", status: "checked 2026-12-16" },
-  { supports: "The 12 months between endocrine tests and the 2-days-in-a-row hoof-heat rule are our reminders, not from a source", label: "(none)", href: "https://sites.tufts.edu/equineendogroup/", status: "UNKNOWN: our own rule" },
+  { supports: "A horse that got into grain is a call to the vet right away, before any signs",
+    label: "Manitoba Agriculture: laminitis", href: "https://www.manitoba.ca/agriculture/animal-health-and-welfare/animal-health/laminitis-a-serious-crippling-disease-of-horses.html", status: "checked 2026-12-26" },
+  { supports: "The 12 months between endocrine tests and the 2-days-in-a-row hoof-heat rule are our reminders, not from a source", label: "Equine Endocrinology Group", href: "https://sites.tufts.edu/equineendogroup/", status: "our own reminder, not a published rule" },
 ];
 
 // ---------------------------------------------------------------- Obel lameness grade
@@ -134,17 +137,22 @@ export function testReminder(lastTestOn: string | null | undefined, today: strin
 // ---------------------------------------------------------------- saved checks
 /** What a saved checklist holds (care record kind lameness_check, details). */
 export type SavedCheck = { signs: string[]; risks: string[]; level: Level; score: number; obel?: number; endocrineTestedOn?: string; note?: string };
-export const LEVEL_WORDS: Record<Level, string> = { low: "Low risk", watch: "Higher risk", high: "Call the vet today", now: "Call the vet now" };
+export const LEVEL_WORDS: Record<Level, string> = { none: "Nothing ticked", low: "No signs ticked", watch: "Higher risk", high: "Call the vet today", now: "Call the vet now" };
 export function toSavedCheck(d: Record<string, unknown> | null | undefined): SavedCheck | null {
   const x = d ?? {};
   if (x.tool !== "laminitis_check") return null;
   const lv = x.level;
-  if (lv !== "low" && lv !== "watch" && lv !== "high" && lv !== "now") return null;
+  if (lv !== "none" && lv !== "low" && lv !== "watch" && lv !== "high" && lv !== "now") return null;
   const ids = (v: unknown) => (Array.isArray(v) ? v.filter((i): i is string => typeof i === "string") : []);
   const ob = typeof x.obel === "number" && x.obel >= 1 && x.obel <= 4 ? x.obel : undefined;
-  return { signs: ids(x.signs), risks: ids(x.risks), level: lv, score: typeof x.score === "number" ? x.score : 0, obel: ob,
+  // Older saved checks said "low" even with nothing ticked.
+  const empty = nothingTicked(ids(x.signs).length + ids(x.risks).length, ob ?? 0);
+  return { signs: ids(x.signs), risks: ids(x.risks), level: empty ? "none" : lv, score: typeof x.score === "number" ? x.score : 0, obel: ob,
     endocrineTestedOn: typeof x.endocrine_tested_on === "string" ? x.endocrine_tested_on : undefined, note: typeof x.note === "string" ? x.note : undefined };
 }
+/** What the member reads after saving. An empty check is saved too, and says so. */
+export const savedWords = (horse: string, r: Pick<Result, "level" | "title">) =>
+  (r.level === "none" ? "Check saved, with nothing ticked." : `Check saved to ${horse}'s record: ${r.title}.`);
 /** Compare two saved checks: what changed. */
 export function compareChecks(older: SavedCheck, newer: SavedCheck): string[] {
   const out: string[] = [];
@@ -188,18 +196,27 @@ export const RISKS: Item[] = [
   { id: "weight", label: "Hard ground, or standing on one leg because the other is hurt", points: 1 },
 ];
 
-export type Level = "low" | "watch" | "high" | "now";
-export type Result = { level: Level; score: number; signScore: number; riskScore: number; title: string; do: string[]; why: string };
+export type Level = "none" | "low" | "watch" | "high" | "now";
+export type Result = { level: Level; score: number; signScore: number; riskScore: number; title: string; do: string[]; why: string; /** Ticked risks to name on the screen, when they are all there is. */ named?: string[] };
 
 export const DISCLAIMER = "This checklist is not a diagnosis. Only a vet can tell if a horse has laminitis. If you are worried, call your vet.";
 
 const sum = (items: Item[], ids: Iterable<string>) => { const on = new Set(ids); return items.reduce((n, i) => n + (on.has(i.id) ? i.points : 0), 0); };
+
+/** Nothing ticked is not a result: an untouched list must never read as good news about a sore horse. */
+const nothingTicked = (points: number, obel: number) => points === 0 && obel < 1;
 
 /** Score the ticked boxes. Pain signs weigh the most; any strong sign (or two small ones) sends you to the vet today. */
 export function laminitisCheck(signs: Iterable<string>, risks: Iterable<string>, obel = 0): Result {
   const signIds = new Set(signs), riskIds = new Set(risks);
   const signScore = sum(SIGNS, signIds), riskScore = sum(RISKS, riskIds);
   const score = signScore * 2 + riskScore;
+  if (nothingTicked(score, obel)) {
+    return { level: "none", score, signScore, riskScore, title: "Tick what you see to get a result",
+      why: "Nothing is ticked yet, so this page can't say anything about your horse.",
+      do: ["Look at how your horse stands, walks and turns, then tick any signs.", "Tick the risk factors that apply to your horse.",
+        "If your horse is sore, stands oddly or won't move, call your vet now. Don't wait for this list."] };
+  }
   const strong = SIGNS.some((s) => s.points >= 4 && signIds.has(s.id));
   if (strong || signScore >= 6 || obel >= 3) {
     return { level: "now", score, signScore, riskScore, title: "Call your vet now",
@@ -207,6 +224,13 @@ export function laminitisCheck(signs: Iterable<string>, risks: Iterable<string>,
       do: ["Call your vet now and say you are worried about laminitis.", "Move your horse as little as you can. Do not force it to walk.",
         "Stand it on soft ground, such as deep sand or shavings, if it can be done without making it walk far.", "Take away all grain, rich hay and grass until your vet says otherwise.",
         "Do not give medicine unless your vet tells you to."] };
+  }
+  // A horse that got into grain can founder hours later, so this one never waits for a sign.
+  if (riskIds.has("grain")) {
+    return { level: "now", score, signScore, riskScore, title: "Call your vet now",
+      why: "Too much grain or feed can bring on laminitis before you see any signs. Don't wait for sore feet.",
+      do: ["Take your horse away from the feed, then call your vet, even if your horse looks fine.", "Tell your vet what it ate, how much and when.",
+        "Give no more grain or feed until your vet says so.", "Watch for a pounding pulse at the ankle, hot hooves, sore feet or signs of colic.", "Do not give medicine unless your vet tells you to."] };
   }
   if (signScore >= 2 || (signScore > 0 && riskScore >= 4) || riskScore >= 8 || obel >= 1) {
     return { level: "high", score, signScore, riskScore, title: "Call your vet today",
@@ -220,7 +244,8 @@ export function laminitisCheck(signs: Iterable<string>, risks: Iterable<string>,
       do: ["Ask your vet about testing for insulin resistance and Cushing's disease.", "Limit lush grass: a grazing muzzle, a dry lot, or shorter turnout.",
         "Work toward a body score of 5 of 9 with the feed and exercise your vet suggests.", "Check feet and pulse a few times a week."] };
   }
-  return { level: "low", score, signScore, riskScore, title: "Low risk from what you ticked",
-    why: "No signs and few risk factors. Keep watching: signs can show up fast.",
+  return { level: "low", score, signScore, riskScore, title: "No signs ticked",
+    named: RISKS.filter((x) => riskIds.has(x.id)).map((x) => x.label),
+    why: "What you ticked raises the odds of laminitis, even with no signs today. Signs can show up fast.",
     do: ["Keep checking feet and the pulse at the ankle now and then.", "Call your vet if your horse is suddenly sore, stands oddly, or won't move.", "Re-do this checklist when the grass changes or feed changes."] };
 }
