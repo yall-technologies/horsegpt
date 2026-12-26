@@ -7,6 +7,6 @@ branch: claude/timed-jobs
 after_live_entry: "20261224199500"
 apply_in_order:
   - file: migrations/20261224219200_horsegpt_site_jobs.sql
-    does: Adds nine functions six Admin settings and one empty column. The list of notice emails that start on moves into a setting, same three kinds. Emails that are too old, and safety emails the member turned off, are not sent. Changes no saved row.
+    does: Adds nine functions, six Admin settings and one empty column. The list of notice emails that start on moves into a setting, same three kinds. Emails that are too old, and safety emails the member turned off, are not sent. Changes no saved row.
     undo: undo/UNDO_20261224219200_horsegpt_site_jobs.sql
 undo_in_order: [20261224219200]

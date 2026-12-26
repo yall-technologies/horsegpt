@@ -1,0 +1,9 @@
+# Not run live.
+bundle: 20261224_last_three_limits
+branch: claude/fix-last-three-limits
+after_live_entry: "20261224174000"
+apply_in_order:
+  - file: migrations/20261224199500_horsegpt_last_three_limits.sql
+    does: Adds three settings with their definitions and rewrites the three functions that held those numbers so they read the settings. Changes no saved row.
+    undo: undo/UNDO_20261224199500_horsegpt_last_three_limits.sql
+undo_in_order: [20261224199500]
