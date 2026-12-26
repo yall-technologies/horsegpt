@@ -58,6 +58,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
       { href: "/admin/sport-results", label: "Sport Results", keywords: "shows payouts leaderboards" },
       { href: "/admin/business", label: "Business", keywords: "farms ranches pages" },
       { href: "/admin/directory", label: "Directory", keywords: "listings businesses" },
+      { href: "/admin/riding-lists", label: "Riding Lists", keywords: "goals badges exercises trail sessions patterns" },
       { href: "/admin/same-names", label: "Same Names", keywords: "aliases barn registered" },
     ],
   },

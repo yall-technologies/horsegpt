@@ -72,3 +72,41 @@ export async function weeklySummary(horseId: string | null, from: string, to: st
     failed: out.failed,
   };
 }
+
+const CHOICES_MOST = 100;
+/** My other rides on the same horse or the same saved route, newest first. */
+export async function compareChoices(log: TrainingLog): Promise<Loaded<TrainingLog>> {
+  const [horse, route] = await Promise.all([
+    log.animal_id ? listLogs({ horseId: log.animal_id, limit: CHOICES_MOST }) : null,
+    log.route_id ? listRouteRides(log.route_id) : null,
+  ]);
+  const byId = new Map([...(horse?.rows ?? []), ...(route?.rows ?? [])].map((r) => [r.id, r]));
+  byId.delete(log.id);
+  return { rows: [...byId.values()].filter((r) => r.kind !== "rest").sort((a, b) => b.on_date.localeCompare(a.on_date)), failed: Boolean(horse?.failed || route?.failed) };
+}
+
+async function listRouteRides(routeId: string): Promise<Loaded<TrainingLog>> {
+  const { sb, userId } = await db();
+  if (!userId) return { rows: [], failed: false };
+  const { data, error } = await sb.from("training_logs").select(LOG_COLS).eq("rider_id", userId).eq("route_id", routeId).order("on_date", { ascending: false }).limit(CHOICES_MOST);
+  const out = loaded((data ?? []) as TrainingLog[], error, "listRouteRides");
+  return { rows: out.rows.map(toLog), failed: out.failed };
+}
+
+/** Heart rate saved for a ride, and the highest reading on any ride of that horse that I may see. */
+export async function rideHeart(logId: string, animalId: string | null): Promise<{ samples: unknown; avg: number; max: number; horseMax: number } | null> {
+  const { sb, userId } = await db();
+  if (!userId) return null;
+  const { data } = await sb.from("ride_heart").select("samples,avg_bpm,max_bpm").eq("log_id", logId).maybeSingle();
+  const row = data as { samples: unknown; avg_bpm: number; max_bpm: number } | null;
+  if (!row) return null;
+  let horseMax = row.max_bpm;
+  if (animalId) {
+    const ids = (await listLogs({ horseId: animalId, limit: CHOICES_MOST })).rows.map((r) => r.id);
+    if (ids.length) {
+      const top = await sb.from("ride_heart").select("max_bpm").in("log_id", ids).order("max_bpm", { ascending: false }).limit(1);
+      horseMax = Math.max(horseMax, (top.data as { max_bpm: number }[] | null)?.[0]?.max_bpm ?? 0);
+    }
+  }
+  return { samples: row.samples, avg: row.avg_bpm, max: row.max_bpm, horseMax };
+}

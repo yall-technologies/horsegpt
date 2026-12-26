@@ -85,6 +85,7 @@ $$;
 create or replace function horsegpt.ride_badge_board()
 returns table (badge text, label text, how text, at numeric, have numeric, earned_at timestamptz, is_new boolean)
 language plpgsql volatile security definer set search_path = '' as $$
+#variable_conflict use_column
 declare v_me uuid := (select auth.uid());
 begin
   if not horsegpt.is_member() then return; end if;
@@ -104,11 +105,11 @@ end $$;
 
 -- Plans other riders share, newest first.
 create or replace function horsegpt.public_plan_list(p_q text default null)
-returns table (id uuid, title text, about text, subject text, weeks smallint, sessions integer, author_name text, copies integer, mine boolean, i_copied boolean)
+returns table (id uuid, title text, about text, subject text, weeks smallint, sessions integer, author_name text, copies integer, mine boolean, i_copied boolean, items jsonb)
 language sql stable security definer set search_path = '' as $$
   select p.id, p.title, p.about, p.subject, p.weeks, jsonb_array_length(p.items), horsegpt.safe_name(p.user_id),
          (select count(*)::int from horsegpt.training_plans c where c.copied_from = p.id), p.user_id = (select auth.uid()),
-         exists (select 1 from horsegpt.training_plans c where c.copied_from = p.id and c.user_id = (select auth.uid()))
+         exists (select 1 from horsegpt.training_plans c where c.copied_from = p.id and c.user_id = (select auth.uid())), p.items
   from horsegpt.training_plans p
   where horsegpt.is_member() and p.is_public and horsegpt.account_active(p.user_id) and not horsegpt.blocked_either(p.user_id)
     and (p_q is null or char_length(btrim(p_q)) < 2 or position(lower(btrim(p_q)) in lower(p.title || ' ' || coalesce(p.about, ''))) > 0)

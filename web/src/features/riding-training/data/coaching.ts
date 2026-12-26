@@ -54,3 +54,15 @@ export async function coachingComments(id: string): Promise<Loaded<VideoComment>
   const sb = await supabaseServer();
   return loadRows<VideoComment>(sb.rpc("coaching_comments", { p_log: id }));
 }
+
+export type OwnVideo = { id: string; on_date: string; what: string | null };
+const OWN_MOST = 100;
+
+/** My coaching videos, newest first. coaching_list() leaves out the ones never shared (saved for the AI coach, or a share that failed). */
+export async function ownVideos(): Promise<Loaded<OwnVideo>> {
+  const sb = await supabaseServer();
+  const { data: auth } = await sb.auth.getUser();
+  if (!auth.user) return { rows: [], state: "ok" };
+  return loadRows<OwnVideo>(sb.from("training_logs").select("id,on_date,what").eq("rider_id", auth.user.id)
+    .like("video_path", `user/${auth.user.id}/coaching/%`).order("on_date", { ascending: false }).limit(OWN_MOST));
+}

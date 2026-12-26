@@ -37,3 +37,5 @@ export { CoachingLogPage, coachingLogMetadata } from "./pages/coaching-log-page"
 export { addLog, deleteLog } from "./data/ride-write";
 export { addGoal, deleteGoal, listGoals, setGoalDone } from "./data/rider-goals";
 export { addPlan, deletePlan } from "./data/plans";
+export { AdminListsPage, adminListsMetadata } from "./pages/admin-lists-page";
+export { rideGpxResponse } from "./data/gpx-file";

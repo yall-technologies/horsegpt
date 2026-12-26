@@ -1,33 +1,41 @@
 "use server";
-import { isYmd, longDate, todayIn } from "@/lib/care-dates";
-import { getPlan } from "../data/plans";
-import { addLog } from "../data/ride-write";
-import { EXERCISE_BY_KEY } from "../config/ride-exercises";
-import { getTz } from "@core/config/tz";
+import { longDate } from "@/lib/care-dates";
 import { NO_SIGNAL, refresh, str, type FormResult } from "../data/action-shared";
-import { ID_CHARS, RATING_MAX } from "../config/limits";
+import { saveCheckIn } from "../data/checkins";
+import { readCheck } from "../data/plan-check";
+import { loadPlanLists } from "../data/plan-lists";
+import { addLog, deleteLog } from "../data/ride-write";
+import { RATING_MAX } from "../config/limits";
+import { NOTE_CHARS, findExercise, itemTitle } from "../domain/plan-items";
+import { logWhat } from "../domain/plan-progress";
+import { totalMinutes } from "../domain/sessions";
 
-const ITEM_CHARS = 3;
-const YMD_CHARS = 10;
-
-/** Log one plan item as done (today, or the day it was planned). */
+/** One planned session done: it goes in the training log and is checked in. */
 export async function logPlanItemAction(_: FormResult, f: FormData): Promise<FormResult> {
   try {
-    const today = todayIn(await getTz());
-    const plan = await getPlan(str(f, "id", ID_CHARS));
-    if (!plan) return { ok: false, message: "That plan wasn't found." };
-    const it = plan.items[Number(str(f, "item", ITEM_CHARS))];
-    const ex = it ? EXERCISE_BY_KEY.get(it.exercise) : null;
-    if (!it || !ex) return { ok: false, message: "That exercise isn't in the plan any more." };
-    const date = str(f, "date", YMD_CHARS);
-    const onDate = isYmd(date) && date <= today ? date : today;
+    const c = await readCheck(f);
+    if (!c.ok) return c;
+    if (c.before?.status === "done") return { ok: true, message: "That one is already marked done." };
+    const lists = await loadPlanLists(true);
+    if (lists.failed) return { ok: false, message: NO_SIGNAL };
+    const title = itemTitle(c.it, lists.exercises, lists.sessions);
+    const ex = findExercise(c.it.exercise, lists.exercises);
+    const session = lists.sessions.find((s) => s.key === c.it.exercise);
+    const rest = !c.it.minutes && ex?.detail.minutes === 0;
     const how = Number(str(f, "how", 1));
+    const note = str(f, "note", NOTE_CHARS) || null;
     const saved = await addLog({
-      animalId: plan.animal_id, kind: it.exercise === "rest-turnout" ? "rest" : "workout", onDate, minutes: it.minutes || (it.exercise === "rest-turnout" ? 0 : ex.minutes),
-      what: `${ex.title} (${plan.title})`, howItWent: how >= 1 && how <= RATING_MAX ? how : null, notes: null, source: "manual",
+      animalId: c.plan.animal_id, kind: rest ? "rest" : c.plan.subject === "rider" ? "fitness" : session ? "ride" : "workout", onDate: c.date,
+      minutes: rest ? 0 : c.it.minutes || ex?.detail.minutes || totalMinutes(session?.detail.steps) || null,
+      what: logWhat(title, c.plan.title), howItWent: how >= 1 && how <= RATING_MAX ? how : null, notes: note, source: "manual", planId: c.plan.id,
     });
     if (!saved.ok) return { ok: false, message: saved.error };
+    const checked = await saveCheckIn({ planId: c.plan.id, week: c.week, item: c.item, status: "done", logId: saved.id, note, onDate: c.date });
+    if (!checked.ok) {
+      await deleteLog(saved.id); // never a log without its check-in
+      return { ok: false, message: checked.error };
+    }
     refresh();
-    return { ok: true, id: saved.id, message: `Logged: ${ex.title}, ${longDate(onDate)}.` };
+    return { ok: true, id: saved.id, message: `Done: ${title}, ${longDate(c.date)}.` };
   } catch { return { ok: false, message: NO_SIGNAL }; }
 }

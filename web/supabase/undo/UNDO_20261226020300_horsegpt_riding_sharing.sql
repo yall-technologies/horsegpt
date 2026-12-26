@@ -14,6 +14,7 @@ drop table if exists horsegpt.ride_challenge_people;
 drop table if exists horsegpt.ride_challenges;
 drop table if exists horsegpt.trail_reports;
 drop table if exists horsegpt.ride_routes;
+drop function if exists horsegpt.ride_route_open(uuid, text);
 drop table if exists horsegpt.ride_comments;
 drop table if exists horsegpt.ride_kudos;
 delete from core.node_sources where home_table in ('ride_challenge_people', 'ride_challenges', 'trail_reports', 'ride_routes', 'ride_comments', 'ride_kudos');

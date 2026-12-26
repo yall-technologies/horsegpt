@@ -5,6 +5,5 @@ export * from "./ride-words.ts";
 export * from "./ride-kinds.ts";
 export * from "./streaks.ts";
 export * from "./goal-progress.ts";
-export * from "./badges.ts";
 export * from "./fall.ts";
 export * from "./billing.ts";

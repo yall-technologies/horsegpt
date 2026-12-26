@@ -8,20 +8,24 @@ import { num } from "./rides";
 export type Goal = {
   id: string; animal_id: string | null; kind: GoalKind; title: string; target: number | null; starts_on: string;
   ends_on: string | null; done_at: string | null; created_at: string;
+  /** The app the goal belongs to; null means riding. */
+  owner_app: string | null; subject: string | null; goal_type: string | null;
 };
 export async function listGoals(): Promise<Loaded<Goal>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
-  const { data, error } = await sb.from("rider_goals").select("id,animal_id,kind,title,target,starts_on,ends_on,done_at,created_at")
+  const { data, error } = await sb.from("rider_goals").select("id,animal_id,kind,title,target,starts_on,ends_on,done_at,created_at,owner_app,subject,goal_type")
     .eq("user_id", userId).order("done_at", { ascending: true, nullsFirst: true }).order("created_at", { ascending: false }).limit(200);
   const out = loaded((data ?? []) as Goal[], error, "listGoals");
   return { rows: out.rows.map((g) => ({ ...g, target: num(g.target) })), failed: out.failed };
 }
-export async function addGoal(g: { animalId: string | null; kind: GoalKind; title: string; target: number | null; startsOn: string; endsOn: string | null }): Promise<Saved> {
+export async function addGoal(g: { animalId: string | null; kind: GoalKind; title: string; target: number | null; startsOn: string; endsOn: string | null;
+  ownerApp?: string; subject?: string; goalType?: string | null }): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const { data, error } = await sb.from("rider_goals").insert({
     user_id: userId, animal_id: g.animalId, kind: g.kind, title: g.title, target: g.target, starts_on: g.startsOn, ends_on: g.endsOn,
+    owner_app: g.ownerApp ?? null, subject: g.subject ?? null, goal_type: g.goalType ?? null,
   }).select("id").single();
   if (error || !data) return savedError(error, "addGoal");
   return { ok: true, id: (data as { id: string }).id };

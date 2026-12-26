@@ -13,8 +13,10 @@ import { todayIn } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { getUnits } from "../data/units";
 import { listGoals } from "../data/rider-goals";
+import { loadRidePrefs } from "../data/prefs";
+import { restLine, restStreak } from "../domain/streaks";
 import { listLogs } from "../data/rides";
-import { dayStreak, distWords, goalProgress, minutesWords, mondayOf, weekStreak, ymdAdd } from "../domain/ride-core";
+import { distWords, goalProgress, minutesWords, mondayOf, weekStreak, ymdAdd } from "../domain/ride-core";
 import { getTz } from "@core/config/tz";
 
 const HISTORY_DAYS = 400;
@@ -37,12 +39,12 @@ export async function RideHomePage({ searchParams }: { searchParams: Promise<{ h
   const sp = await searchParams;
   const tz = await getTz();
   const today = todayIn(tz);
-  const [horses, units, all, goals] = await Promise.all([listHorses(), getUnits(), listLogs({ from: ymdAdd(today, -HISTORY_DAYS), limit: ALL_LOGS }), listGoals()]);
+  const [prefs, horses, units, all, goals] = await Promise.all([loadRidePrefs(), listHorses(), getUnits(), listLogs({ from: ymdAdd(today, -HISTORY_DAYS), limit: ALL_LOGS }), listGoals()]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   const horseId = sp.horse && names.has(sp.horse) ? sp.horse : "";
   const shown = (horseId ? all.rows.filter((l) => l.animal_id === horseId) : all.rows).slice(0, RECENT);
   const week = all.rows.filter((l) => l.on_date >= mondayOf(today) && l.kind !== "rest");
-  const days = dayStreak(all.rows, today), weeks = weekStreak(all.rows, today);
+  const days = restStreak(all.rows, today, prefs.restDays), weeks = weekStreak(all.rows, today);
   const open = goals.rows.filter((g) => !g.done_at).slice(0, OPEN_GOALS);
   const opts = horses.rows.map((h) => ({ id: h.id, name: callName(h) }));
 
@@ -62,6 +64,7 @@ export async function RideHomePage({ searchParams }: { searchParams: Promise<{ h
           <h2 className="text-[16px] text-muted">Streak</h2>
           <p className="num mt-1 text-[28px] font-bold">{days} {days === 1 ? "day" : "days"}</p>
           <p className="text-[15px] text-muted">{weeks} {weeks === 1 ? "week" : "weeks"} in a row with a session</p>
+          <p className="text-[14px] text-muted">{restLine(prefs.restDays)}</p>
         </Card>
         <Card className="grid content-start gap-2">
           <h2 className="text-[16px] text-muted">Log something</h2>

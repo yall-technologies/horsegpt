@@ -10,7 +10,7 @@ export const GOAL_KINDS = [
   ["minutes_per_week", "Minutes in the saddle a week", "minutes"],
   ["run_time", "Beat a run time", "seconds"],
   ["distance_month", "Distance a month", "distance"],
-  ["custom", "Something else", ""],
+  ["custom", "I'll mark it done myself", ""],
 ] as const;
 export type GoalKind = (typeof GOAL_KINDS)[number][0];
 export const isGoalKind = (k: string): k is GoalKind => GOAL_KINDS.some((g) => g[0] === k);

@@ -7,50 +7,39 @@ import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
+import { Library } from "../components/plans/library";
+import { sharedPlans } from "../data/plan-library";
 import { listPlans } from "../data/plans";
-import { EXERCISES, GROUP_LABEL, type ExerciseGroup } from "../config/ride-exercises";
+import { SEARCH_CHARS } from "../config/limits";
 
 export const plansMetadata: Metadata = { title: "Training plans" };
 
-export async function PlansPage() {
-  const [plans, horses] = await Promise.all([listPlans(), listHorses()]);
+export async function PlansPage({ searchParams }: { searchParams?: Promise<{ q?: string }> }) {
+  const q = String((await searchParams)?.q ?? "").trim().slice(0, SEARCH_CHARS);
+  const [plans, horses, shared] = await Promise.all([listPlans(), listHorses(), sharedPlans(q)]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   return (
     <>
-      <PageHeader title="Training plans" sub="A week of exercises for a horse, repeated for as many weeks as you like."
+      <PageHeader title="Training plans" sub="A week of work for a horse or for you, repeated for as many weeks as you like."
         action={<ButtonLink href="/ride/plans/new" variant="primary" icon="plus">New plan</ButtonLink>} />
       {plans.failed && !plans.rows.length ? (
         <ErrorState title="Your plans didn't load." body="Reload the page to try again." />
       ) : !plans.rows.length ? (
-        <EmptyState icon="calendar" title="No plans yet" body="Pick exercises for each day of the week, then put them on your calendar and log them as you go." action={{ label: "Build a plan", href: "/ride/plans/new" }} />
+        <EmptyState icon="calendar" title="No plans yet" body="Pick exercises for each day of the week, then put them on your calendar and mark them done as you go." action={{ label: "Build a plan", href: "/ride/plans/new" }} />
       ) : (
         <ul className="grid gap-3 md:grid-cols-2" aria-label="Plans">
           {plans.rows.map((p) => (
             <li key={p.id}>
               <Link href={`/ride/plans/${p.id}`} className="grid gap-1 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:bg-side hover:text-ink">
-                <span className="flex flex-wrap items-center gap-2"><span className="font-bold long-text">{p.title}</span>{!p.active && <Badge>Paused</Badge>}</span>
-                <span className="text-[15px] text-muted">{[p.animal_id ? names.get(p.animal_id) : null, `${p.items.length} exercises a week`, `${p.weeks} weeks from ${longDate(p.starts_on)}`].filter(Boolean).join(" · ")}</span>
+                <span className="flex flex-wrap items-center gap-2"><span className="font-bold long-text">{p.title}</span>{!p.active && <Badge>Paused</Badge>}{p.is_public && <Badge tone="teal">Shared</Badge>}</span>
+                <span className="text-[15px] text-muted">{[p.subject === "rider" ? "For you" : p.animal_id ? names.get(p.animal_id) : null, `${p.items.length} a week`, `${p.weeks} ${p.weeks === 1 ? "week" : "weeks"} from ${longDate(p.starts_on)}`].filter(Boolean).join(" · ")}</span>
               </Link>
             </li>
           ))}
         </ul>
       )}
-      <section aria-labelledby="lib-h" className="mt-8 grid gap-3">
-        <h2 id="lib-h">Exercise library</h2>
-        <p className="text-muted">{EXERCISES.length} standard exercises. Shorten them for young, unfit or older horses, and ask your trainer or vet when bringing a horse back from time off.</p>
-        <div className="grid gap-3 md:grid-cols-2">
-          {(Object.keys(GROUP_LABEL) as ExerciseGroup[]).map((g) => (
-            <details key={g} className="rounded-[14px] border border-line bg-card p-3">
-              <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{GROUP_LABEL[g]} ({EXERCISES.filter((e) => e.group === g).length})</summary>
-              <ul className="mt-2 grid gap-2">
-                {EXERCISES.filter((e) => e.group === g).map((e) => (
-                  <li key={e.key}><p className="font-semibold">{e.title}{e.minutes ? <span className="font-normal text-muted"> · {e.minutes} min</span> : null}</p><p className="text-[15px] text-muted">{e.how}</p></li>
-                ))}
-              </ul>
-            </details>
-          ))}
-        </div>
-      </section>
+      <p className="mt-4"><Link href="/ride/exercises" className="inline-flex min-h-12 items-center font-semibold">See all exercises and add your own</Link></p>
+      <Library q={q} rows={shared.rows.filter((p) => !p.mine)} failed={shared.failed} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} />
     </>
   );
 }

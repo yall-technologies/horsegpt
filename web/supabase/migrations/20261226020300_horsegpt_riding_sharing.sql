@@ -66,6 +66,15 @@ on conflict (home_table) do nothing;
 create trigger ride_comments_node after delete on horsegpt.ride_comments for each row execute function core.sync_node_trigger();
 create index ride_comments_log_idx on horsegpt.ride_comments (log_id, created_at);
 
+-- May the signed-in member see a route or trail report of this rider's? One from a rider under 18 shows only to them and their parent. Its own function, because members can't run the parent and age checks themselves.
+create or replace function horsegpt.ride_route_open(p_owner uuid, p_visibility text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.is_member() and (horsegpt.guardian_teen_link(p_owner) is not null
+    or (p_visibility in ('public', 'members') and horsegpt.account_active(p_owner) and not horsegpt.blocked_either(p_owner) and not horsegpt.is_minor_account(p_owner)));
+$$;
+revoke all on function horsegpt.ride_route_open(uuid, text) from public, anon, authenticated;
+grant execute on function horsegpt.ride_route_open(uuid, text) to authenticated;
+
 create table horsegpt.ride_routes (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
@@ -83,7 +92,7 @@ create table horsegpt.ride_routes (
 comment on table horsegpt.ride_routes is 'A route worth riding again: from a ride, a file or drawn by hand.';
 alter table horsegpt.ride_routes enable row level security;
 alter table horsegpt.ride_routes force row level security;
-create policy ride_routes_select on horsegpt.ride_routes for select to authenticated using (user_id = (select auth.uid()) or (visibility in ('public', 'members') and horsegpt.is_member() and horsegpt.account_active(user_id) and not horsegpt.blocked_either(user_id) and not horsegpt.is_minor_account(user_id)) or horsegpt.guardian_teen_link(user_id) is not null);
+create policy ride_routes_select on horsegpt.ride_routes for select to authenticated using (user_id = (select auth.uid()) or horsegpt.ride_route_open(user_id, visibility));
 create policy ride_routes_insert on horsegpt.ride_routes for insert to authenticated with check (user_id = (select auth.uid()) and horsegpt.is_member());
 create policy ride_routes_update on horsegpt.ride_routes for update to authenticated using (user_id = (select auth.uid())) with check (user_id = (select auth.uid()));
 create policy ride_routes_delete on horsegpt.ride_routes for delete to authenticated using (user_id = (select auth.uid()));
@@ -115,7 +124,7 @@ create table horsegpt.trail_reports (
 comment on table horsegpt.trail_reports is 'What a rider found on a trail, on a day. Old ones stop showing after the days Admin sets.';
 alter table horsegpt.trail_reports enable row level security;
 alter table horsegpt.trail_reports force row level security;
-create policy trail_reports_select on horsegpt.trail_reports for select to authenticated using (user_id = (select auth.uid()) or (horsegpt.is_member() and horsegpt.account_active(user_id) and not horsegpt.blocked_either(user_id)));
+create policy trail_reports_select on horsegpt.trail_reports for select to authenticated using (user_id = (select auth.uid()) or horsegpt.ride_route_open(user_id, 'members'));
 create policy trail_reports_insert on horsegpt.trail_reports for insert to authenticated with check (user_id = (select auth.uid()) and horsegpt.is_member());
 create policy trail_reports_delete on horsegpt.trail_reports for delete to authenticated using (user_id = (select auth.uid()));
 revoke all on horsegpt.trail_reports from public, anon, authenticated;
@@ -190,7 +199,7 @@ returns table (id uuid, rider_id uuid, rider_name text, horse_name text, animal_
   route jsonb, mine boolean, kudos integer, i_gave boolean, comments integer)
 language sql stable security definer set search_path = '' as $$
   select l.id, l.rider_id, horsegpt.safe_name(l.rider_id), coalesce(a.barn_name, a.name), l.animal_id, l.kind, l.day_type, l.what, l.on_date, l.started_at,
-         l.minutes, l.distance_m, l.avg_speed_mps, l.max_speed_mps, l.climb_m, l.gaits, l.weather, l.how_it_went, l.visibility,
+         l.minutes, l.distance_m, l.avg_speed_mps, l.max_speed_mps, l.climb_m, coalesce(l.gait_edit, l.gaits), l.weather, l.how_it_went, l.visibility,
          case when l.rider_id = (select auth.uid()) or horsegpt.guardian_teen_link(l.rider_id) is not null then l.route
               when horsegpt.is_minor_account(l.rider_id) then null
               else horsegpt._ride_line(l.route, p.zone_lat, p.zone_lng, p.zone_m) end,

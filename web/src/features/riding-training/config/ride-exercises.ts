@@ -1,4 +1,4 @@
-// Exercise library for training plans, and rider fitness programs.
+// The built-in exercises, still read by the chat's lesson tool. The riding app itself reads them from ride_lists ("exercise").
 // These are standard, widely taught exercises (the kind found in Pony Club, AQHA, USDF and NBHA
 // teaching material). Minutes are typical session lengths, not rules: shorten for young, unfit or
 // older horses, and ask your trainer or vet before starting a horse back after time off.
@@ -54,52 +54,3 @@ export const EXERCISES: Exercise[] = [
   { key: "trail-hack", group: "conditioning", title: "Trail ride or hack out", minutes: 45, how: "A relaxed ride out of the arena on varied ground. Good for the mind and the legs." },
   { key: "rest-turnout", group: "conditioning", title: "Rest day with turnout", minutes: 0, how: "No riding. Turnout or a hand walk so the horse can move freely and recover." },
 ];
-
-export const EXERCISE_BY_KEY = new Map(EXERCISES.map((e) => [e.key, e]));
-
-// ---- Rider fitness ----------------------------------------------------------
-// Three 4-week programs of 3 sessions a week (12 sessions). Common bodyweight exercises; stop if
-// anything hurts and check with a doctor if you have an injury or health worry.
-
-export type FitnessSession = { day: number; title: string; minutes: number; moves: string[] };
-export type FitnessProgram = { key: string; title: string; why: string; sessions: FitnessSession[] };
-
-function program(key: string, title: string, why: string, weeks: { title: string; minutes: number; moves: string[] }[][]): FitnessProgram {
-  const sessions: FitnessSession[] = [];
-  for (const w of weeks) for (const s of w) sessions.push({ day: sessions.length + 1, ...s });
-  return { key, title, why, sessions };
-}
-
-const CORE_A = ["Plank, 3 × 20–30 s", "Dead bug, 3 × 8 each side", "Bird dog, 3 × 8 each side", "Glute bridge, 3 × 12"];
-const CORE_B = ["Side plank, 3 × 20 s each side", "Single-leg stand, eyes closed, 3 × 30 s each leg", "Russian twist, 3 × 12", "Superman hold, 3 × 20 s"];
-const LEG_A = ["Bodyweight squat, 3 × 12", "Wall sit, 3 × 30 s", "Calf raise, 3 × 15", "Side-lying leg lift, 3 × 12 each side"];
-const LEG_B = ["Reverse lunge, 3 × 8 each leg", "Sumo squat hold, 3 × 30 s", "Step-ups on a sturdy step, 3 × 10 each leg", "Clamshell, 3 × 15 each side"];
-const CARDIO_A = ["5 min brisk walk warm-up", "Intervals: 1 min jog, 2 min walk × 5", "5 min easy walk", "Stretch hips and calves"];
-const CARDIO_B = ["5 min brisk walk warm-up", "Jumping jacks 30 s, march 30 s × 8", "Mountain climbers 20 s, rest 40 s × 5", "Stretch hips and back"];
-
-export const FITNESS_PROGRAMS: FitnessProgram[] = [
-  program("core", "Core and balance", "A steady core keeps you quiet in the saddle and helps you stay on when the horse moves suddenly.", [
-    [{ title: "Core basics", minutes: 15, moves: CORE_A }, { title: "Balance", minutes: 15, moves: CORE_B }, { title: "Core basics", minutes: 15, moves: CORE_A }],
-    [{ title: "Balance", minutes: 18, moves: CORE_B }, { title: "Core basics", minutes: 18, moves: CORE_A }, { title: "Balance", minutes: 18, moves: CORE_B }],
-    [{ title: "Core, longer holds", minutes: 20, moves: CORE_A.map((m) => m.replace("20–30 s", "40 s")) }, { title: "Balance", minutes: 20, moves: CORE_B }, { title: "Core, longer holds", minutes: 20, moves: CORE_A.map((m) => m.replace("20–30 s", "40 s")) }],
-    [{ title: "Mixed core and balance", minutes: 25, moves: [...CORE_A.slice(0, 2), ...CORE_B.slice(0, 2)] }, { title: "Balance", minutes: 25, moves: CORE_B }, { title: "Mixed core and balance", minutes: 25, moves: [...CORE_A.slice(2), ...CORE_B.slice(2)] }],
-  ]),
-  program("legs", "Leg strength", "Strong legs and seat help you keep your position in two-point, through stops and over fences.", [
-    [{ title: "Legs A", minutes: 15, moves: LEG_A }, { title: "Legs B", minutes: 15, moves: LEG_B }, { title: "Legs A", minutes: 15, moves: LEG_A }],
-    [{ title: "Legs B", minutes: 18, moves: LEG_B }, { title: "Legs A", minutes: 18, moves: LEG_A }, { title: "Legs B", minutes: 18, moves: LEG_B }],
-    [{ title: "Legs A, longer", minutes: 20, moves: LEG_A.map((m) => m.replace("30 s", "45 s")) }, { title: "Legs B", minutes: 20, moves: LEG_B }, { title: "Legs A, longer", minutes: 20, moves: LEG_A.map((m) => m.replace("30 s", "45 s")) }],
-    [{ title: "Legs, full", minutes: 25, moves: [...LEG_A, ...LEG_B.slice(0, 2)] }, { title: "Legs B", minutes: 25, moves: LEG_B }, { title: "Legs, full", minutes: 25, moves: [...LEG_B, ...LEG_A.slice(0, 2)] }],
-  ]),
-  program("cardio", "Cardio for riders", "Better wind means you ride the whole pattern, course or trail without tiring and losing position.", [
-    [{ title: "Walk-jog intervals", minutes: 20, moves: CARDIO_A }, { title: "Home cardio", minutes: 15, moves: CARDIO_B }, { title: "Walk-jog intervals", minutes: 20, moves: CARDIO_A }],
-    [{ title: "Home cardio", minutes: 18, moves: CARDIO_B }, { title: "Walk-jog intervals", minutes: 22, moves: CARDIO_A.map((m) => m.replace("× 5", "× 6")) }, { title: "Home cardio", minutes: 18, moves: CARDIO_B }],
-    [{ title: "Walk-jog intervals", minutes: 25, moves: CARDIO_A.map((m) => m.replace("1 min jog, 2 min walk × 5", "2 min jog, 1 min walk × 6")) }, { title: "Home cardio", minutes: 20, moves: CARDIO_B }, { title: "Walk-jog intervals", minutes: 25, moves: CARDIO_A.map((m) => m.replace("1 min jog, 2 min walk × 5", "2 min jog, 1 min walk × 6")) }],
-    [{ title: "Steady jog", minutes: 25, moves: ["5 min brisk walk warm-up", "15 min easy jog or bike", "5 min walk and stretch"] }, { title: "Home cardio", minutes: 22, moves: CARDIO_B }, { title: "Steady jog", minutes: 30, moves: ["5 min brisk walk warm-up", "20 min easy jog or bike", "5 min walk and stretch"] }],
-  ]),
-];
-
-export const FITNESS_BY_KEY = new Map(FITNESS_PROGRAMS.map((p) => [p.key, p]));
-/** What we save on the log for a fitness session, so we can tell which ones are done. */
-export const fitnessWhat = (p: FitnessProgram, s: FitnessSession) => `${p.title}, day ${s.day}: ${s.title}`;
-
-export const WEEKDAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];

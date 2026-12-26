@@ -28,11 +28,12 @@ export async function CoachingLogPage({ params, searchParams }: { params: Promis
   if (!log) notFound();
   const rider = log.role === "rider";
   const title = log.what || "Ride";
+  const fromCoach = comments.rows.filter((c) => !c.from_rider);
   // AI feedback: the rider's own notes and the coach's comments go to the chat as a question (never the video).
   const question = rider ? [
     `I'd like riding feedback on a ${log.kind} from ${day(log.on_date)}${log.horse_name ? ` on ${log.horse_name}` : ""}: ${title}.`,
     log.notes ? `My notes: ${log.notes}` : "",
-    comments.rows.length ? `My coach's comments: ${comments.rows.filter((c) => !c.from_rider).slice(0, AI_COMMENTS).map((c) => `at ${fmtTime(c.at_ms)}, ${c.body}`).join("; ")}` : "",
+    fromCoach.length ? `My coach's comments: ${fromCoach.slice(0, AI_COMMENTS).map((c) => `at ${fmtTime(c.at_ms)}, ${c.body}`).join("; ")}` : "",
     "What should I work on next, and what exercises would help?",
   ].filter(Boolean).join(" ").slice(0, AI_QUESTION_CHARS) : "";
 
@@ -47,13 +48,13 @@ export async function CoachingLogPage({ params, searchParams }: { params: Promis
         <p className="rounded-[14px] border border-line bg-side px-4 py-3 text-[15.5px]"><span className="font-semibold">{rider ? "Your note to the coach: " : "Note from the rider: "}</span>{log.share_note}</p>
       )}
       {comments.state === "error" && <LoadFailed what="the comments" href={`/coaching/${logId}`} />}
-      <VideoReview logId={log.log_id} videoUrl={videoUrl} comments={comments.rows} canComment title={title} />
+      <VideoReview logId={log.log_id} videoUrl={videoUrl} comments={comments.rows} canComment title={title} ownRide={rider} />
 
       {rider && (
         <>
           <Card tone="cream" className="grid gap-2">
             <h2 className="text-[18px]">Ask HorseGPT</h2>
-            <p className="text-[15.5px]">Sends your notes{comments.rows.length ? " and your coach's comments" : ""} to the chat as a question. The video itself is not sent.</p>
+            <p className="text-[15.5px]">Sends your notes{fromCoach.length ? " and your coach's comments" : ""} to the chat as a question. The video itself is not sent.</p>
             {log.notes && <p className="text-[15px] text-muted long-text">Your notes: {log.notes}</p>}
             <ButtonLink href={`/chat?q=${encodeURIComponent(question)}`} variant="primary" icon="chat" className="sm:justify-self-start">Get AI feedback</ButtonLink>
           </Card>

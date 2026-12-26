@@ -9,34 +9,21 @@ import { RideExtras } from "./billing-fields";
 import type { LinkRef } from "@features/uploads-documents";
 import { Button } from "@core/ui/button";
 import { HorseOptions } from "@/components/horses/horse-options";
-import { HOW_LABEL, LOG_KINDS } from "../../domain/ride-core";
-import { RATING_MAX } from "../../config/limits";
+import { HowPicker } from "./how-picker";
+import { DayTypeField } from "./day-type-field";
+import { VisibilitySelect } from "./visibility-select";
+import type { DayType } from "../../data/log-options";
+import type { Visibility } from "../../domain/ride-rules";
 
+export { HowPicker };
 export type HorseOption = { id: string; name: string };
-type Initial = { id: string; animal_id: string | null; kind: string; on_date: string; minutes: number | null; what: string | null; how_it_went: number | null; notes: string | null; riding_for?: string | null; rate_cents?: number | null; rate_per?: string | null; billable?: boolean };
+type Initial = { id: string; animal_id: string | null; kind: string; on_date: string; minutes: number | null; what: string | null; how_it_went: number | null; notes: string | null; riding_for?: string | null; rate_cents?: number | null; rate_per?: string | null; billable?: boolean; day_type?: string | null; visibility?: Visibility | null };
 
 const NO_SIGNAL: FormResult = { ok: false, message: "No signal, or the server didn't answer. Nothing was saved: try again when you're back online." };
 
-/** "How did it go?" as five big radio buttons (1 to 5). */
-export function HowPicker({ name = "how", defaultValue, legend = "How did it go? (optional)" }: { name?: string; defaultValue?: number | null; legend?: string }) {
-  const [v, setV] = useState<string>(defaultValue ? String(defaultValue) : "");
-  return (
-    <fieldset className="grid gap-2">
-      <legend className="mb-1 text-[15px] font-semibold">{legend}</legend>
-      <div className="flex flex-wrap gap-2">
-        {Array.from({ length: RATING_MAX }, (_, i) => i + 1).map((n) => (
-          <label key={n} className={`inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[12px] border-[1.5px] px-3.5 font-semibold has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-teal ${v === String(n) ? "border-teal bg-teal text-white" : "border-line bg-card text-ink"}`}>
-            <input type="radio" name={name} value={n} checked={v === String(n)} onChange={() => setV(String(n))} className="sr-only" />
-            {n} · {HOW_LABEL[n]}
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
-}
-
 /** Log a session by hand, or change one (when initial is given). */
-export function LogForm({ horses, today, initial, defaultHorse, links }: { horses: HorseOption[]; today: string; initial?: Initial; defaultHorse?: string; links?: LinkRef[] }) {
+type Props = { horses: HorseOption[]; today: string; dayTypes: DayType[]; visibility: Visibility; initial?: Initial; defaultHorse?: string; links?: LinkRef[] };
+export function LogForm({ horses, today, dayTypes, visibility, initial, defaultHorse, links }: Props) {
   const editing = Boolean(initial);
   const [round, setRound] = useState(0);
   const [result, action, pending] = useActionState<FormResult, FormData>(async (prev, fd) => {
@@ -45,21 +32,18 @@ export function LogForm({ horses, today, initial, defaultHorse, links }: { horse
     if (r?.ok && !editing) setRound((n) => n + 1);
     return r;
   }, null);
-  const [kind, setKind] = useState(initial?.kind ?? "ride");
+  const oldKind = initial && !initial.day_type ? initial.kind : undefined;
+  const [picked, setPicked] = useState(oldKind ? `kind:${oldKind}` : initial?.day_type ?? "ride");
+  const kind = dayTypes.find((d) => d.key === picked)?.kind ?? (picked.startsWith("kind:") ? oldKind : "workout");
   const id = useId();
   return (
     <form action={action} className="grid gap-4" key={round}>
       {initial && <input type="hidden" name="id" value={initial.id} />}
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label="What kind of session" htmlFor={`${id}-kind`}>
-          <Select id={`${id}-kind`} name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>
-            {LOG_KINDS.map(([k, label]) => <option key={k} value={k}>{label}</option>)}
-            {initial?.kind === "run" && <option value="run">Timed run</option>}
-          </Select>
-        </Field>
+        <DayTypeField id={`${id}-kind`} dayTypes={dayTypes} value={picked} onChange={setPicked} oldKind={oldKind} />
         {kind !== "fitness" ? (
           <Field label="Horse" htmlFor={`${id}-horse`} hint={horses.length ? undefined : "Add a horse on the Horses page to log rides on it."}>
-            <Select id={`${id}-horse`} name="horse" defaultValue={initial ? initial.animal_id ?? "" : defaultHorse ?? horses[0]?.id ?? ""}>
+            <Select id={`${id}-horse`} name="horse" key={initial?.animal_id ?? ""} defaultValue={initial ? initial.animal_id ?? "" : defaultHorse ?? horses[0]?.id ?? ""}>
               <HorseOptions horses={horses} />
               <option value="">No horse (or not on my list)</option>
             </Select>
@@ -81,6 +65,7 @@ export function LogForm({ horses, today, initial, defaultHorse, links }: { horse
       <Field label="Notes (optional)" htmlFor={`${id}-notes`}>
         <TextArea id={`${id}-notes`} name="notes" maxLength={4000} defaultValue={initial?.notes ?? ""} />
       </Field>
+      <VisibilitySelect id={`${id}-seen`} current={initial ? initial.visibility ?? null : visibility} />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="primary" icon="check" disabled={pending}>{pending ? "Saving…" : editing ? "Save changes" : "Save session"}</Button>
       </div>

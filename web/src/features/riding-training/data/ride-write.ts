@@ -59,3 +59,29 @@ export async function deleteLog(id: string): Promise<Saved> {
   if (!data?.length) return { ok: false, error: "That session was already deleted." };
   return { ok: true, id };
 }
+
+/** Changes a few columns of one of my own rides. */
+export async function patchMyLog(id: string, patch: Partial<{ animal_id: string | null; visibility: Visibility; gait_edit: Gaits | null }>): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return { ok: false, error: "Sign in again to save." };
+  const { data, error } = await sb.from("training_logs").update(patch).eq("id", id).eq("rider_id", userId).select("id");
+  if (error) return savedError(error, "patchMyLog");
+  return data?.length ? { ok: true, id } : { ok: false, error: "That ride isn't yours to change, or it was deleted." };
+}
+
+/** Writes the numbers and line of a merged ride onto the one that stays. */
+export async function saveMergedRide(id: string, patch: Record<string, unknown>): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return { ok: false, error: "Sign in again to save." };
+  const { data, error } = await sb.from("training_logs").update(patch).eq("id", id).eq("rider_id", userId).select("id");
+  if (error) return savedError(error, "saveMergedRide");
+  return data?.length ? { ok: true, id } : { ok: false, error: "That ride isn't yours to change, or it was deleted." };
+}
+
+/** Heart rate that came in a ride file. */
+export async function saveFileHeart(logId: string, samples: [number, number][], avg: number, max: number): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return { ok: false, error: "Sign in again to save." };
+  const { error } = await sb.from("ride_heart").insert({ user_id: userId, log_id: logId, source: "file", avg_bpm: avg, max_bpm: max, samples });
+  return error && error.code !== "23505" ? savedError(error, "saveFileHeart") : { ok: true, id: logId };
+}

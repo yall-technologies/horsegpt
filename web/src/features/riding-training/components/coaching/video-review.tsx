@@ -1,6 +1,8 @@
 "use client";
 import { useActionState, useEffect, useRef, useState } from "react";
 import { addVideoComment } from "../../actions/add-video-comment";
+import { removeVideoComment } from "../../actions/remove-video-comment";
+import { ConfirmButton } from "@core/ui/confirm-button";
 import type { CoachState } from "../../actions/share-ride";
 import { Button, Icon, cx } from "@core/ui";
 import type { VideoComment } from "../../data/coaching";
@@ -9,8 +11,8 @@ import { COMMENT_CHARS } from "../../config/limits";
 import { MS_PER_SECOND } from "@core/config/units";
 
 // Watch the ride with a timeline of comments. Tap a time to jump there; add a comment at the current time.
-export function VideoReview({ logId, videoUrl, comments, canComment, title }: {
-  logId: string; videoUrl: string | null; comments: VideoComment[]; canComment: boolean; title: string;
+export function VideoReview({ logId, videoUrl, comments, canComment, title, ownRide }: {
+  logId: string; videoUrl: string | null; comments: VideoComment[]; canComment: boolean; title: string; ownRide: boolean;
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const box = useRef<HTMLTextAreaElement>(null);
@@ -62,6 +64,12 @@ export function VideoReview({ logId, videoUrl, comments, canComment, title }: {
                 <div className="grid min-w-0 gap-0.5">
                   <p className="text-[14px] text-muted"><span className="font-semibold text-ink">{c.mine ? "You" : c.author_name ?? "Member"}</span>{c.from_rider ? " · rider" : " · coach"}</p>
                   <p className="whitespace-pre-line long-text">{c.body}</p>
+                  {(c.mine || ownRide) && (
+                    <form action={removeVideoComment}>
+                      <input type="hidden" name="comment" value={c.id} /><input type="hidden" name="log" value={logId} />
+                      <ConfirmButton label="Remove" confirmLabel="Tap again to remove" className="btn btn-secondary min-h-12" aria={`Remove the comment at ${fmtTime(c.at_ms)}`} />
+                    </form>
+                  )}
                 </div>
               </li>
             ))}

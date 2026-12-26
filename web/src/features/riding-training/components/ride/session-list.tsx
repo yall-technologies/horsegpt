@@ -2,10 +2,13 @@ import Link from "next/link";
 import { Icon } from "@core/ui/icons";
 import { shortDate } from "@/lib/care-dates";
 import type { TrainingLog } from "../../data/rides";
+import { rideList } from "../../data/lists";
+import { entryLabel } from "../../domain/ride-lists";
 import { HOW_LABEL, KIND_LABEL, distWords, minutesWords, runWords, type Units } from "../../domain/ride-core";
 
 // Sessions, newest first. Each row opens the session.
-export function SessionList({ rows, names, units, today }: { rows: TrainingLog[]; names: Map<string, string>; units: Units; today: string }) {
+export async function SessionList({ rows, names, units, today }: { rows: TrainingLog[]; names: Map<string, string>; units: Units; today: string }) {
+  const dayTypes = (await rideList("day_type")).rows;
   return (
     <ul className="grid gap-2" aria-label="Sessions">
       {rows.map((l) => {
@@ -23,7 +26,7 @@ export function SessionList({ rows, names, units, today }: { rows: TrainingLog[]
               </span>
               <span className="grid min-w-0 flex-1 gap-0.5">
                 <span className="font-semibold long-text">
-                  {KIND_LABEL[l.kind] ?? l.kind}{l.animal_id && names.get(l.animal_id) ? ` · ${names.get(l.animal_id)}` : ""}{l.source === "gps" ? " · GPS" : ""}
+                  {entryLabel(dayTypes, l.day_type) ?? KIND_LABEL[l.kind] ?? l.kind}{l.animal_id && names.get(l.animal_id) ? ` · ${names.get(l.animal_id)}` : ""}{l.source === "gps" ? " · GPS" : ""}
                 </span>
                 <span className="text-[15px] text-muted long-text">{[shortDate(l.on_date, today), ...bits].join(" · ")}</span>
                 {l.what && <span className="text-[15px] text-muted long-text">{l.what}</span>}

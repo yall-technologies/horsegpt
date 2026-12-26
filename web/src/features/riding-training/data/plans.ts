@@ -1,15 +1,16 @@
 import "server-only";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { addCalendarItem } from "@/lib/data/calendar";
+import { cleanItems, type PlanItem } from "../domain/plan-items";
 
 // A weekly plan (table training_plans): items [{ day: 0 (Monday) .. 6 (Sunday), exercise, minutes, note }]
 
-export type PlanItem = { day: number; exercise: string; minutes: number; note?: string };
+export type { PlanItem };
 export type Plan = {
   id: string; animal_id: string | null; title: string; goal: string | null; starts_on: string; weeks: number; items: PlanItem[];
-  active: boolean; created_at: string; user_id: string;
+  active: boolean; created_at: string; user_id: string; subject: "horse" | "rider"; is_public: boolean; about: string | null;
 };
-const PLAN_COLS = "id,animal_id,title,goal,starts_on,weeks,items,active,created_at,user_id";
+const PLAN_COLS = "id,animal_id,title,goal,starts_on,weeks,items,active,created_at,user_id,subject,is_public,about";
 export async function listPlans(): Promise<Loaded<Plan>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
@@ -25,11 +26,15 @@ export async function getPlan(id: string): Promise<Plan | null> {
   if (error || !data) return null;
   return data as Plan;
 }
-export async function addPlan(p: { animalId: string | null; title: string; goal: string | null; startsOn: string; weeks: number; items: PlanItem[] }): Promise<Saved> {
+/** source "ai": the chat's plan tool, whose days run 1 to 7. */
+export async function addPlan(p: { animalId: string | null; title: string; goal: string | null; startsOn: string; weeks: number; items: PlanItem[]; subject?: "horse" | "rider"; source?: "app" | "ai" }): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
+  const items = cleanItems(p.items, p.source ?? "app");
+  if (!items.length) return { ok: false, error: "Add at least one exercise to a day." };
+  const subject = p.subject ?? "horse";
   const { data, error } = await sb.from("training_plans").insert({
-    user_id: userId, animal_id: p.animalId, title: p.title, goal: p.goal, starts_on: p.startsOn, weeks: p.weeks, items: p.items,
+    user_id: userId, animal_id: subject === "rider" ? null : p.animalId, title: p.title, goal: p.goal, starts_on: p.startsOn, weeks: p.weeks, items, subject,
   }).select("id").single();
   if (error || !data) return savedError(error, "addPlan");
   return { ok: true, id: (data as { id: string }).id };

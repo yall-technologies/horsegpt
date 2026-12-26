@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { BarChart } from "../components/ride/bar-chart";
+import { PinnedCharts } from "../components/goals/pinned-charts";
+import { RecordList } from "../components/goals/record-list";
+import { loadAllRides } from "../data/all-logs";
+import { loadRideRules } from "../data/load-rules";
+import { loadRidePrefs } from "../data/prefs";
+import { records } from "../domain/records";
+import { restLine, restStreak } from "../domain/streaks";
 import { HorseFilter } from "../components/ride/horse-filter";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
@@ -28,7 +34,10 @@ export async function ProgressPage({ searchParams }: { searchParams: Promise<{ h
   const horses = await listHorses();
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   const horseId = sp.horse && names.has(sp.horse) ? sp.horse : null;
-  const [sum, units] = await Promise.all([weeklySummary(horseId, first, today), getUnits()]);
+  const [sum, units, all, rules, prefs] = await Promise.all([weeklySummary(horseId, first, today), getUnits(), loadAllRides(), loadRideRules(), loadRidePrefs()]);
+  const picked = horseId ? all.rows.filter((r) => r.animal_id === horseId) : all.rows;
+  const best = records(picked, units, rules.outlierMph);
+  const streak = restStreak(picked, today, prefs.restDays);
   const byWeek = new Map(sum.rows.map((r) => [String(r.week).slice(0, ISO_DATE_CHARS), r]));
   const weeks = Array.from({ length: WEEKS }, (_, i) => {
     const wk = ymdAdd(first, i * DAYS_PER_WEEK);
@@ -42,6 +51,24 @@ export async function ProgressPage({ searchParams }: { searchParams: Promise<{ h
     <>
       <PageHeader title="Progress" sub={`The last ${WEEKS} weeks${horseId ? ` with ${names.get(horseId)}` : ""}. Weeks start on Monday.`} />
       <div className="mb-4"><HorseFilter horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} current={horseId ?? ""} path="/ride/progress" /></div>
+      {all.failed ? (
+        <div className="mb-4"><ErrorState title="Your records didn't load." body="It may be a weak signal. Reload the page to try again." /></div>
+      ) : (
+        <>
+          <Card className="mb-4">
+            <p className="text-[14px] font-semibold text-muted">Current streak</p>
+            <p className="num text-[26px] font-bold">{streak} {streak === 1 ? "day" : "days"}</p>
+            <p className="text-[15px] text-muted">{restLine(prefs.restDays)}</p>
+          </Card>
+          {best.length > 0 && (
+            <section aria-labelledby="records-h" className="mb-5 grid gap-3">
+              <h2 id="records-h">Personal records</h2>
+              <p className="text-muted">Your best{horseId ? ` with ${names.get(horseId)}` : ""} from everything you&apos;ve logged. Tap one to open that ride.</p>
+              <RecordList records={best} label="Personal records" />
+            </section>
+          )}
+        </>
+      )}
       {sum.failed ? (
         <ErrorState title="Your progress didn't load." body="It may be a weak signal. Reload the page to try again." />
       ) : tot.sessions === 0 ? (
@@ -54,11 +81,11 @@ export async function ProgressPage({ searchParams }: { searchParams: Promise<{ h
             <Card><p className="text-[14px] font-semibold text-muted">Distance</p><p className="num text-[26px] font-bold">{distWords(tot.distance, units)}</p></Card>
             <Card><p className="text-[14px] font-semibold text-muted">Best run time</p><p className="num text-[26px] font-bold">{bests.length ? runWords(Math.min(...bests)) : "None yet"}</p></Card>
           </div>
-          <div className="grid gap-4 md:grid-cols-3">
-            <Card><BarChart title="Sessions a week" rows={weeks.map((w) => ({ label: w.label, value: w.sessions }))} fmt={(v) => String(v)} /></Card>
-            <Card><BarChart title="Minutes a week" rows={weeks.map((w) => ({ label: w.label, value: w.minutes }))} fmt={(v) => `${v} min`} /></Card>
-            <Card><BarChart title={`Distance a week (${unit})`} rows={weeks.map((w) => ({ label: w.label, value: Math.round(fromMetres(w.distance, units) * TENTHS) / TENTHS }))} fmt={(v) => `${v} ${unit}`} /></Card>
-          </div>
+          <PinnedCharts pins={prefs.pins} charts={[
+            { pin: "chart_sessions", title: "Sessions a week", unit: "", rows: weeks.map((w) => ({ label: w.label, value: w.sessions })) },
+            { pin: "chart_minutes", title: "Minutes a week", unit: "min", rows: weeks.map((w) => ({ label: w.label, value: w.minutes })) },
+            { pin: "chart_distance", title: `Distance a week (${unit})`, unit, rows: weeks.map((w) => ({ label: w.label, value: Math.round(fromMetres(w.distance, units) * TENTHS) / TENTHS })) },
+          ]} />
           <Card>
             <h2 className="mb-3">Week by week</h2>
             <div className="overflow-x-auto">

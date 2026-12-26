@@ -1,6 +1,8 @@
 import Link from "next/link";
 import type { Metadata } from "next";
-import { coachingList, type CoachingRow } from "../data/coaching";
+import { coachingList, ownVideos, type CoachingRow } from "../data/coaching";
+import { getTz } from "@core/config/tz";
+import { todayIn } from "@/lib/care-dates";
 import { Badge, EmptyState, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { ShareRideForm } from "../components/coaching/share-form";
@@ -26,12 +28,15 @@ function Row({ r }: { r: CoachingRow }) {
 }
 
 export async function CoachingPage() {
-  const list = await coachingList();
+  const [list, own, tz] = await Promise.all([coachingList(), ownVideos(), getTz()]);
   const coach = list.rows.filter((r) => r.role === "coach");
   const mine = list.rows.filter((r) => r.role === "rider");
-  const today = new Date().toISOString().slice(0, ISO_DATE_CHARS);
+  const listed = new Set(list.rows.map((r) => r.log_id));
+  const unshared = own.rows.filter((v) => !listed.has(v.id));
+  const today = todayIn(tz);
   return (
-    <div className="mx-auto grid max-w-[760px] gap-6">
+    <div className="mx-auto grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-6">
+      <Link href="/ride" className="-mb-4 inline-flex min-h-12 items-center gap-1 justify-self-start font-semibold"><Icon name="chevronLeft" size={18} />Riding</Link>
       <PageHeader title="Coaching" sub="Share a ride video with your coach. They comment at the exact moment, and you see it on the video." />
       {list.state === "missing" ? (
         <EmptyState icon="video" title="Coaching isn't switched on yet" body="Soon you can share ride videos with your coach and get comments right on the video." />
@@ -53,6 +58,21 @@ export async function CoachingPage() {
               <ul className="grid gap-2">{mine.map((r) => <li key={r.log_id}><Row r={r} /></li>)}</ul>
             )}
           </section>
+          {unshared.length > 0 && (
+            <section aria-labelledby="u-h" className="grid gap-3">
+              <h2 id="u-h">Your videos not shared with anyone</h2>
+              <ul className="grid gap-2">
+                {unshared.map((v) => (
+                  <li key={v.id}>
+                    <Link href={`/coaching/${v.id}`} className="flex min-h-14 flex-wrap items-center gap-2 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side hover:text-ink">
+                      <Icon name="video" className="text-teal" /><span className="min-w-0 flex-1 font-semibold long-text">{v.what || "Ride"}</span><span className="text-[14.5px] text-muted">{day(v.on_date)}</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+          {own.state === "error" && <LoadFailed what="your other videos" href="/coaching" />}
           <ShareRideForm today={today} />
         </>
       )}

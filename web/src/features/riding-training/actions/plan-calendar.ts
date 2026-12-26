@@ -4,7 +4,8 @@ import { longDate, zonedToUtc } from "@/lib/care-dates";
 import { callName, getHorse } from "@/lib/data/care";
 import { getPlan, planToCalendar } from "../data/plans";
 import { mondayOf, ymdAdd } from "../domain/ride-core";
-import { EXERCISE_BY_KEY } from "../config/ride-exercises";
+import { loadPlanLists } from "../data/plan-lists";
+import { itemDay, itemTitle } from "../domain/plan-items";
 import { getTz } from "@core/config/tz";
 import { NO_SIGNAL, refresh, str, type FormResult } from "../data/action-shared";
 import { ID_CHARS } from "../config/limits";
@@ -18,11 +19,12 @@ export async function planCalendarAction(_: FormResult, f: FormData): Promise<Fo
     if (!plan) return { ok: false, message: "That plan wasn't found." };
     const hn = plan.animal_id ? await getHorse(plan.animal_id) : null;
     const startMon = mondayOf(plan.starts_on);
+    const lists = await loadPlanLists(true);
+    if (lists.failed) return { ok: false, message: NO_SIGNAL };
     const entries = plan.items.map((it) => {
-      let first = ymdAdd(startMon, it.day);
+      let first = ymdAdd(startMon, itemDay(it.day));
       if (first < plan.starts_on) first = ymdAdd(first, DAYS_PER_WEEK);
-      const ex = EXERCISE_BY_KEY.get(it.exercise);
-      return { title: `${ex?.title ?? "Training"}${hn ? `: ${callName(hn)}` : ""}`, firstDate: first, startsAt: zonedToUtc(first, null, tz) };
+      return { title: `${itemTitle(it, lists.exercises, lists.sessions)}${hn ? `: ${callName(hn)}` : ""}`, firstDate: first, startsAt: zonedToUtc(first, null, tz) };
     });
     const r = await planToCalendar(plan, entries, tz);
     if (!r.ok) return { ok: false, message: r.error };
