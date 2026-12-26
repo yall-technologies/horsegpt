@@ -8,6 +8,7 @@ import { cx } from "@core/ui/cx";
 import { goalProgress, goalRule, streakWords, type GoalPeriod } from "@/lib/goals";
 import type { Goal, GoalExtras, GoalLogRow } from "@/lib/data/riding";
 import { Bar, Dialog, Note } from "./dialog";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type HorseOpt = { id: string; name: string };
 type LogsBy = Record<string, GoalLogRow[]>;
@@ -223,7 +224,7 @@ function GoalForm({ goal, preset, horses, today, onDone }: {
       <Field label="Horse (optional)" htmlFor={`${id}-horse`}>
         <Select id={`${id}-horse`} name="horse" defaultValue={d.animalId ?? ""}>
           <option value="">Any horse</option>
-          {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          <HorseOptions horses={horses} />
         </Select>
       </Field>
       <div className="grid grid-cols-2 gap-3">

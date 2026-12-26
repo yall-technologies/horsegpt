@@ -13,6 +13,7 @@ import { ENDO_GUIDE, LAMINITIS_NUMBER_SOURCES, LAMINITIS_SOURCES, LEVEL_WORDS, c
 import { getTz } from "@core/config/tz";
 
 import { need } from "@core/data/need";
+import { HorseOptions } from "@/components/horses/horse-options";
 export const metadata: Metadata = { title: "Laminitis and metabolic risk" };
 
 const TONE = { none: "neutral", low: "neutral", watch: "warn", high: "warn", now: "danger" } as const;
@@ -34,7 +35,7 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
       <PageHeader title="Laminitis and metabolic risk" sub="Tick the signs you see and the risk factors that apply. The result says what to do next. It is not a diagnosis." />
       {horses.length > 1 && (
         <form method="get" className="mb-5 flex flex-wrap items-end gap-3" aria-label="Choose a horse">
-          <div className="field"><label htmlFor="lam-pick">Horse</label><select id="lam-pick" name="horse" defaultValue={horse?.id} className="input min-h-12 appearance-auto">{horses.map((h) => <option key={h.id} value={h.id}>{callName(h)}</option>)}</select></div>
+          <div className="field"><label htmlFor="lam-pick">Horse</label><select id="lam-pick" name="horse" defaultValue={horse?.id} className="input min-h-12 appearance-auto"><HorseOptions horses={horses.map((h) => ({ id: h.id, name: callName(h) }))} /></select></div>
           <button type="submit" className="min-h-12 rounded-[12px] border-[1.5px] border-line bg-card px-5 font-semibold hover:bg-soft">Show this horse</button>
         </form>
       )}

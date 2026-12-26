@@ -13,9 +13,10 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
+import { EventDepth, FollowButton, RunLink, SharePage, ShowFavorites, linesWithVideo, runName } from "@features/results-standings/server";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { MoneyCell } from "@/components/results/money-cell";
-import { SRC_LABEL, count, day, historyHref, param, timeOrScore, usd } from "@/components/results/format";
+import { SRC_LABEL, count, day, eventHref, historyHref, param, timeOrScore, usd } from "@/components/results/format";
 
 export const metadata: Metadata = { title: "Event results" };
 
@@ -57,6 +58,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const one = [...groups].find(([g]) => g === picked) ?? [...groups][0];
   const long = pl.data.length > LONG_SHOW && groups.size > 1;
   const shown = long && one ? [one] : [...groups];
+  const filmed = await linesWithVideo(shown.flatMap(([, rows]) => rows), { src, ref });
   const det = extra?.details ?? null;
   const horseInfo = new Map((extra?.horses ?? []).map((h) => [h.horse_key, h]));
   const riderInfo = new Map((extra?.riders ?? []).map((r) => [r.rider_key, r]));
@@ -98,6 +100,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
         sub={<>{[when, where || null, head?.discipline ?? null, SRC_LABEL[src]].filter(Boolean).join(" · ")}
           {head?.source_url && <> · <a href={head.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a></>}</>} />
       <ResultsTabs current="find" />
+      <div className="flex flex-wrap items-start gap-2"><FollowButton side={{ kind: "event", src, ref }} name={title} /><SharePage path={eventHref(src, ref)} what={title} /></div>
       {pl.data.length > 0 && (
         <section aria-labelledby="ev-sum" className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
           <h2 id="ev-sum" className="text-[19px]">About this event</h2>
@@ -132,6 +135,8 @@ export default async function EventResultsPage({ params, searchParams }: { param
         </section>
       )}
       <EventPageDetails page={{ ...page, producer: page.producer ?? det?.producer ?? null, venue: page.venue ?? head?.venue ?? det?.venue ?? null }} town={town} />
+      <ShowFavorites src={src} refId={ref} lines={pl.data} />
+      <EventDepth groups={shown} lines={long ? pl.data.filter((p) => p.class_name === one?.[1][0]?.class_name) : pl.data} />
       {!pl.data.length ? (
         <EmptyState icon="ribbon" title="No placings listed yet" body="We know about this event but don't hold its placings yet." />
       ) : (
@@ -145,6 +150,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
             <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
               {rows.map((p, i) => {
                 const pts = p.rider_ref ? pointsOf.get(ptsKey(p.rider_ref, p.time_sec)) : undefined;
+                const run = runName(p, { src, ref });
                 const ts = [timeOrScore(p.time_sec, p.score), pts != null && !Number.isNaN(pts) ? `${pts} pts` : ""].filter(Boolean).join(" · ");
                 return (
                   <li key={i} className="grid grid-cols-[56px_1fr_auto] items-start gap-x-3 px-4 py-3 md:px-5">
@@ -160,6 +166,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
                       {p.rider && <p className="text-[14.5px]">Rider: {p.rider_ref ? <Link href={historyHref("rider", src, p.rider_ref, p.rider)} className="underline">{p.rider}</Link> : p.rider}
                         {p.rider_ref && riderInfo.get(p.rider_ref)?.hometown ? <span className="text-muted"> · {riderInfo.get(p.rider_ref)!.hometown}</span> : null}</p>}
                       {also.has(p) && <p className="text-[14px] text-muted long-text">The same run also counted in {also.get(p)!.join(", ")}</p>}
+                      {run && <p className="text-[14px]"><RunLink run={run} video={filmed.has(p)} /></p>}
                       {(ts || p.source_url) && (
                         <p className="text-[14px] text-muted">{ts}{ts && p.source_url ? " · " : ""}
                           {p.source_url && <a href={p.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a>}</p>

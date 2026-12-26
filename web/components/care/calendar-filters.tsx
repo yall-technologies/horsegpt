@@ -4,6 +4,7 @@ import { useState } from "react";
 import { AREAS, type AreaSlug } from "@/lib/areas";
 import { Icon } from "@core/ui/icons";
 import { AreaGlyph } from "./area-icon";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type H = { id: string; name: string };
 
@@ -80,7 +81,7 @@ export function CalendarFilterSelects({ horses, selHorses, selAreas }: { horses:
         <Icon name="horse" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2" />
         <select id="cal-horse" className={sel} value={selHorses.length === 1 ? selHorses[0] : ""} onChange={(e) => go(e.target.value ? [e.target.value] : [], null)}>
           <option value="">All horses</option>
-          {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+          <HorseOptions horses={horses} />
         </select>
         <Icon name="chevronDown" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2" />
       </div>
