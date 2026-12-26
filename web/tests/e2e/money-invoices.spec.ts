@@ -71,8 +71,10 @@ test("make an invoice for a new client, send it, take payments and cancel anothe
   await expect.poll(async () => (await invoice(id)).status).toBe("sent");
 
   await page.getByLabel("Amount ($)").fill("390");
+  await page.getByLabel("Note", { exact: true }).fill("Sample note for the barn");
   await page.getByRole("button", { name: "Write down a payment" }).click();
   await expect(page.getByTestId("balance")).toHaveText("$1,000.00");
+  await expect(page.getByTestId("payment")).toContainText("Sample note for the barn");
   expect(await invoice(id)).toMatchObject({ status: "sent", paid: "39000" });
   await expect(page.getByRole("button", { name: /^Cancel invoice/ })).toHaveCount(0);
   await checkA11y(page, "invoice-part-paid");
@@ -147,6 +149,28 @@ test("an estimate becomes an invoice and a team client gets a reminder", async (
   await page.getByRole("button", { name: "Send invoice" }).click();
   await page.getByRole("button", { name: /^Remind/ }).click();
   await expect.poll(async () => (await sql<{ reminded: boolean }>("select reminded_at is not null reminded from horsegpt.client_invoices where id = $1", [made]))[0].reminded).toBe(true);
+});
+
+test("a closed month takes no payment and no late fee on an invoice", async ({ page }) => {
+  const me = await userId(await signUpMember(page, "inv-closed"));
+  const barn = await newBarn(me);
+  const [client] = await sql<One>("insert into horsegpt.money_clients (barn_id, created_by, name) values ($1, $2, 'Sample Client') returning id", [barn, me]);
+  const [inv] = await sql<One>("insert into horsegpt.client_invoices (barn_id, created_by, client_id, status, number, due_on) values ($1, $2, $3, 'sent', 'S-1', current_date - 50) returning id", [barn, me, client.id]);
+  await sql("insert into horsegpt.invoice_lines (invoice_id, description, unit_cents) values ($1, 'Board', 60000)", [inv.id]);
+  await sql("insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_on, paid_how) values ($1, 10000, current_date - 45, 'check')", [inv.id]);
+  await sql("insert into horsegpt.money_locks (created_by, barn_id, through_on) values ($1, $2, current_date - 40)", [me, barn]);
+  const [{ day }] = await sql<{ day: string }>("select (current_date - 42)::text as day");
+
+  await page.goto(`/money/invoices/${inv.id}?book=b-${barn}`, { waitUntil: "networkidle" });
+  await page.getByLabel("Day it came in").fill(day);
+  await page.getByRole("button", { name: "Write down a payment" }).click();
+  await expect(page.getByText("That month is closed. Open it again under Close a month first.")).toBeVisible();
+  await page.getByRole("button", { name: "Add a late fee" }).click();
+  const sheet = page.getByRole("dialog");
+  await sheet.getByLabel("Late fee ($)").fill("25");
+  await sheet.getByRole("button", { name: "Add late fee" }).click();
+  await expect(sheet.getByText(/^Part of this invoice was paid in a closed month/)).toBeVisible();
+  expect(await invoice(inv.id)).toMatchObject({ status: "sent", total: "60000", paid: "10000" });
 });
 
 test("the barn's own clients can be added, changed and put away", async ({ page }) => {

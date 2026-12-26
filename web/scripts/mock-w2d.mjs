@@ -27,8 +27,8 @@ const PEPPER = "11111111-1111-4111-8111-000000000003", TUFF = "11111111-1111-411
 const BARN = "bbbbbbbb-0000-4000-8000-000000000001", PRACTICE = "bbbbbbbb-0000-4000-8000-000000000002";
 const PRO = "cccccccc-0000-4000-8000-000000000001";
 const TABLES = ["animals", "horse_shares", "providers", "provider_horses", "care_records", "calendar_events", "care_helper_asks", "medication_plans", "expenses",
-  "expense_splits", "outbreak_alerts", "invoice_lines", "client_invoices", "board_plans", "profiles"];
-const RPCS = ["my_care_horses", "my_barns", "barn_team", "care_record_add", "invoice_send", "invoice_mark_paid", "board_billing_run", "care_invite_create",
+  "expense_splits", "outbreak_alerts", "invoice_lines", "invoice_payments", "client_invoices", "board_plans", "profiles"];
+const RPCS = ["my_care_horses", "my_barns", "barn_team", "care_record_add", "invoice_send", "invoice_mark_paid", "invoice_card_paid", "invoice_pay_notes", "board_billing_run", "care_invite_create",
   "calendar_range", "money_report", "care_report"];
 
 export function w2dMock(userId, port) {
@@ -100,6 +100,8 @@ export function w2dMock(userId, port) {
   };
   const onTeam = (u) => team.some((m) => m.user_id === u);
   const invoiceTotal = (id) => t.invoice_lines.filter((l) => l.invoice_id === id).reduce((n, l) => n + Number(l.amount_cents), 0);
+  const paidOn = (id) => t.invoice_payments.filter((p) => p.invoice_id === id).reduce((n, p) => n + p.amount_cents, 0);
+  const pay = (i, cents, how, ref = null) => t.invoice_payments.push({ id: randomUUID(), invoice_id: i.id, amount_cents: cents, paid_on: TODAY, paid_how: how, created_by: null, card_ref: ref });
   const seeInvoice = (i) => as === "client" || as === "owner" ? i.client_user_id === userId && i.status !== "draft" : true;
 
   function rpc(name, b) {
@@ -154,8 +156,20 @@ export function w2dMock(userId, port) {
       case "invoice_mark_paid": {
         const i = t.client_invoices.find((x) => x.id === b.p_invoice);
         if (!i) return { __error: "HG_NOT_ALLOWED: needs money access" };
+        pay(i, invoiceTotal(i.id) - paidOn(i.id), "other");
         Object.assign(i, { status: "paid", paid_on: b.p_paid_on ?? TODAY });
         return null;
+      }
+      case "invoice_pay_notes": return [];
+      // The same answers as the database function: one row per checkout, "paid" when it was the amount owed.
+      case "invoice_card_paid": {
+        const i = t.client_invoices.find((x) => x.id === b.p_invoice);
+        if (!i) return { __error: "HG_NOT_FOUND: that invoice is gone" };
+        if (t.invoice_payments.some((p) => p.card_ref === b.p_ref)) return "duplicate";
+        const owed = ["sent", "overdue"].includes(i.status) ? invoiceTotal(i.id) - paidOn(i.id) : 0;
+        pay(i, b.p_cents, "card", b.p_ref);
+        if (owed > 0 && b.p_cents >= owed) Object.assign(i, { status: "paid", paid_on: b.p_paid_on });
+        return b.p_cents === owed ? "paid" : b.p_cents > owed ? "over" : "part";
       }
     }
     return undefined;
@@ -241,7 +255,7 @@ export function w2dMock(userId, port) {
     const reply = (code, rows) => send(res, code, single ? rows[0] ?? null : rows);
     if (req.method === "GET") {
       let rows = query(t[table], url.searchParams);
-      if (table === "client_invoices") rows = rows.filter(seeInvoice).map((i) => ({ ...i, invoice_lines: t.invoice_lines.filter((l) => l.invoice_id === i.id) }));
+      if (table === "client_invoices") rows = rows.filter(seeInvoice).map((i) => ({ ...i, invoice_lines: t.invoice_lines.filter((l) => l.invoice_id === i.id), invoice_payments: t.invoice_payments.filter((p) => p.invoice_id === i.id) }));
       if (table === "invoice_lines") rows = rows.filter((l) => seeInvoice(t.client_invoices.find((i) => i.id === l.invoice_id) ?? {}));
       return reply(200, rows), true;
     }
