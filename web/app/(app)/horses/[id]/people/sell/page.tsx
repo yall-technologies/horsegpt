@@ -1,10 +1,12 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getLines, getOpenChange, getPageState } from "@/lib/data/page-people";
 import { SellForm } from "@/components/people/sell-form";
 import { ChangeStatus } from "@/components/people/change-status";
 import { Flash } from "@/components/people/flash";
 import { FrozenBanner } from "@/components/people/people-lists";
 import { SubPage } from "@/components/people/sub-page";
+import { ownersOnRecord } from "@/lib/people-owners";
 import { ButtonLink, EmptyState } from "@core/ui";
 import { horseCtx } from "../ctx";
 
@@ -16,8 +18,7 @@ export default async function Sell({ params, searchParams }: {
   const sp = await searchParams;
   const c = await horseCtx(params, Promise.resolve(sp));
   const [lines, st, open] = await Promise.all([getLines(c.page), getPageState(c.page), getOpenChange(c.page)]);
-  const owners = lines.rows.filter((l) => l.role === "owner" && l.status === "active")
-    .map((l) => ({ id: l.id, name: l.name, kind: l.party_kind, share: l.share_pct }));
+  const owners = ownersOnRecord(lines, st.state.my_access);
   const sale = open.rows.filter((r) => r.kind === "sale");
   const here = `${c.base}/sell${c.q}`;
   const s = st.state;
@@ -48,6 +49,7 @@ export default async function Sell({ params, searchParams }: {
       sub="Every selling owner and the buyer say yes. HorseGPT records the sale; it never handles money or sells shares.">
       <Flash msg={sp.msg} />
       {body}
+      <p><Link href={`${c.base}/sell/paper${c.q}`} className="inline-flex min-h-12 items-center font-semibold underline">Print a bill of sale to sign</Link></p>
     </SubPage>
   );
 }

@@ -1,4 +1,4 @@
-// Work that a timed job leaves undone is noticed and each admin is told (migration 20261224223000).
+// Work that a timed job leaves undone is noticed and each admin is told (migration 20261225139920).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_stopped_jobs.mjs
 import { db, as, asOwner, check, finish, mustFail } from "./harness/rls-harness.mjs";
 import { addUpload, clearQueue } from "./harness/uploads-helpers.mjs";

@@ -16,6 +16,7 @@ import { RouteSvg } from "./route-svg";
 import { load, store, uuid, type Saved, type Status } from "./tracker-store";
 
 import { need } from "@core/data/need";
+import { HorseOptions } from "@/components/horses/horse-options";
 // GPS ride tracker. Points are kept on the phone (localStorage) while riding, so a reload, a dead
 // screen or lost signal doesn't lose the ride. Saved to the server only when the rider taps Save.
 
@@ -263,7 +264,7 @@ export function Tracker({ horses, units, checkin }: { horses: { id: string; name
             <div className="field">
               <label htmlFor={`${id}-horse`}>Main horse</label>
               <Select id={`${id}-horse`} name="horse" defaultValue={horses[0]?.id ?? ""}>
-                {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                <HorseOptions horses={horses} />
                 <option value="">No horse picked</option>
               </Select>
             </div>

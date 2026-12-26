@@ -2,9 +2,9 @@
 # Runs every 5 minutes from the site's scheduler (needs CRON_SECRET) and every hour from a clean-up the database already runs.
 bundle: 20261224_stopped_jobs
 branch: claude/timed-jobs
-after_live_entry: "20261224219200"
+after_live_entry: "20261225139910"
 apply_in_order:
-  - file: migrations/20261224223000_horsegpt_stopped_jobs.sql
+  - file: migrations/20261225139920_horsegpt_stopped_jobs.sql
     does: Watches 12 timed jobs by the work they leave undone and tells each admin, at most once a day for each job. The hourly chat clean-up also runs the check.
-    undo: undo/UNDO_20261224223000_horsegpt_stopped_jobs.sql
-undo_in_order: [20261224223000]
+    undo: undo/UNDO_20261225139920_horsegpt_stopped_jobs.sql
+undo_in_order: [20261225139920]

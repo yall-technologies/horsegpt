@@ -9,6 +9,7 @@ import { kgToLb, lbToKg, type WeightUnit } from "@/lib/units";
 import Link from "next/link";
 import { NutrientCheck } from "./nutrient-check";
 import { Note } from "./kit";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type Horse = { id: string; name: string };
 const f = (n: number) => (Math.round(n * 10) / 10).toLocaleString("en-US");
@@ -74,7 +75,7 @@ export function RationForm({ horses, unit }: { horses: Horse[]; unit: WeightUnit
           {horses.length === 0 ? <p className="text-muted">Add a horse first, then you can save this as its feed plan.</p> : (
             <>
               <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Horse" htmlFor={`${id}-h`}><Select id={`${id}-h`} value={horse} onChange={(e) => setHorse(e.target.value)}>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
+                <Field label="Horse" htmlFor={`${id}-h`}><Select id={`${id}-h`} value={horse} onChange={(e) => setHorse(e.target.value)}><HorseOptions horses={horses} /></Select></Field>
                 <Field label="Aim for" htmlFor={`${id}-a`}><Select id={`${id}-a`} value={at} onChange={(e) => setAt(e.target.value)}><option value="0">Low end of the range</option><option value="0.5">Middle of the range</option><option value="1">High end of the range</option></Select></Field>
               </div>
               <fieldset className="flex flex-wrap gap-2"><legend className="mb-1 font-semibold">Feedings</legend>

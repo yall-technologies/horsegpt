@@ -12,6 +12,7 @@ import { AD_MAX, KIND_LABEL, PHOTO_BYTES, PHOTO_MAX, PRICE_MODE_LABEL, factsLine
 import { BLANK, shrink, type AdValues, type ExistingPhoto, type NewPhoto } from "./ad-form-core";
 import { DetailFields, HorseFields } from "./ad-form-fields";
 import { withoutLocation } from "@core/photos/strip-location";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export type { AdValues, ExistingPhoto } from "./ad-form-core";
 
@@ -145,7 +146,7 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
           <Field label="Your horse" htmlFor="from-horse">
             <Select id="from-horse" defaultValue={fromHorse ?? ""} onChange={(e) => router.push(`/market/new?kind=${kind}${e.target.value ? `&horse=${e.target.value}` : ""}`)}>
               <option value="">Pick a horse…</option>
-              {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+              <HorseOptions horses={horses} />
             </Select>
           </Field>
         </section>
