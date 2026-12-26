@@ -268,7 +268,8 @@ begin
   select * into c from horsegpt.classes where id = p_class for update;
   if not found or not horsegpt.can_run_event(c.event_id) then raise exception 'HG_NOT_ALLOWED: show office only' using errcode = '42501'; end if;
   perform horsegpt.class_pull_runs(p_class);
-  select coalesce(c.unfilled, u.unfilled, 'even') into v_unfilled from (select 1) one left join horsegpt.payout_rules u on u.id = c.payout_rule_id;
+  -- money typed in by hand is paid just as typed, unless the office picks what happens to empty places
+  select coalesce(c.unfilled, u.unfilled, case c.payout_by when 'hand' then 'keep' else 'even' end) into v_unfilled from (select 1) one left join horsegpt.payout_rules u on u.id = c.payout_rule_id;
   select min(r.time_seconds) into v_fast from horsegpt.results r
    where r.class_id = p_class and r.status in ('unofficial', 'official', 'corrected') and r.time_seconds is not null and r.no_time_code is null;
   select count(*) into v_scored from horsegpt.results r

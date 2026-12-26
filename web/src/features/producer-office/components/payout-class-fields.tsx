@@ -27,8 +27,8 @@ export async function ClassPayoutFields({ k, p }: { k?: Klass; p: string }) {
               {ADDED_CHOICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </Select>
           </Field>
-          <Field label="If nobody fills a place" htmlFor={`${p}-unfilled`}>
-            <Select id={`${p}-unfilled`} name="unfilled" defaultValue={k?.unfilled ?? ""}>
+          <Field label="If nobody fills a place" htmlFor={`${p}-unfilled`} hint="If you type the split yourself, money for empty places stays unpaid until you pick one here.">
+            <Select id={`${p}-unfilled`} name="unfilled" defaultValue={k?.unfilled ?? ""} aria-describedby={`${p}-unfilled-hint`}>
               <option value="">As the payout rule says</option>
               {UNFILLED_CHOICES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
             </Select>
