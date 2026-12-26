@@ -25,7 +25,7 @@ function Toggle({ shop, c }: { shop: string; c: ShopCode }) {
   );
 }
 
-export function Codes({ shop, codes }: { shop: string; codes: ShopCode[] }) {
+export function Codes({ shop, codes, tz }: { shop: string; codes: ShopCode[]; tz: string }) {
   const [state, run, pending] = useActionState(saveCode, null);
   const [kind, setKind] = useState("percent");
   const [ends, setEnds] = useState("");
@@ -38,7 +38,7 @@ export function Codes({ shop, codes }: { shop: string; codes: ShopCode[] }) {
               <p className="font-semibold long-text">{c.code}{c.off && <span> · <span>Turned off</span></span>}</p>
               <p className="text-[15px]">{c.percent_off ? <><span className="num">{c.percent_off}%</span> <span>off</span></> : <><span className="num">{usd(c.cents_off ?? 0)}</span> <span>off</span></>}</p>
               <p className="text-[15px] text-muted"><span>Times used:</span> <span className="num">{c.uses}</span>{c.uses_max && <> <span>of</span> <span className="num">{c.uses_max}</span></>}
-                {c.ends_at && <> · <span>Ends</span> {new Date(c.ends_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</>}</p>
+                {c.ends_at && <> · <span>Ends</span> {new Date(c.ends_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: tz })}</>}</p>
               <Toggle shop={shop} c={c} />
             </li>
           ))}

@@ -5,6 +5,7 @@ import { INQUIRY_LABEL, isFeatured, LEAD_STATUSES, nextStatuses, priceLabel, sin
 import { Badge, ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { Failed, MarketNav, NotOn, Notice, PhotoBox } from "@/components/market/bits";
 import { MineAdTools, MineStillForSale, MySales, type MineNumbers, type MinePrivate } from "@features/marketplace/server";
+import { getTz } from "@core/config/tz";
 import { db } from "@core/data/db";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { myGroups } from "@/lib/data/groups";
@@ -19,7 +20,7 @@ export default async function MyAdsPage({ searchParams }: { searchParams: Promis
   const sp = await searchParams;
   const tab = sp.tab === "leads" ? "leads" : "ads";
   const { sb } = await db();
-  const boardsOn = await readLiveFlag("market_group_boards");
+  const [boardsOn, timeZone] = await Promise.all([readLiveFlag("market_group_boards"), getTz()]);
   const [ads, leads, numbers, secrets, onBoards, groups] = await Promise.all([
     myListings(), myLeads(), sb.rpc("my_ad_numbers"), sb.from("listing_private").select("listing_id, min_offer_cents, auto_reply, note"),
     sb.from("listing_groups").select("listing_id, group_id"), boardsOn ? myGroups() : Promise.resolve(null),
@@ -62,7 +63,7 @@ export default async function MyAdsPage({ searchParams }: { searchParams: Promis
                   <div className="grid min-w-0 gap-2">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={TONE[a.status] ?? "neutral"}>{STATUS_LABEL[a.status] ?? a.status}</Badge>
-                      {isFeatured(a.featured_until) && <Badge tone="gold">Featured until {new Date(a.featured_until!).toLocaleDateString("en-US", { month: "short", day: "numeric" })}</Badge>}
+                      {isFeatured(a.featured_until) && <Badge tone="gold">Featured until {new Date(a.featured_until!).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone })}</Badge>}
                     </div>
                     <h2 className="text-[18px] long-text"><Link href={`/market/${a.id}`} className="text-ink">{a.title}</Link></h2>
                     <p className="text-[15px] text-muted num">{priceLabel(a.price_cents, a.price_mode, a.kind)} · {a.views.toLocaleString()} views · {perAd.get(a.id) ?? 0} messages · posted {sinceWords(a.created_at)}</p>

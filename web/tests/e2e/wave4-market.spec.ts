@@ -161,14 +161,19 @@ const offers = (on: boolean) => sql(`update horsegpt.feature_flags set enabled =
 test.afterAll(() => offers(true));
 
 test("contact a seller with offers off: request a trial ride, open the conversation, seller sees the lead, buyer reviews", async ({ page, browser }) => {
+  test.setTimeout(90_000);
   await offers(false);
   const s = await seller(browser);
   const tag = Date.now().toString(36);
   const id = await seedListing(s.id, { kind: "horse_sale", title: `Trial mare ${tag}`, price_cents: 2_200_000, price_mode: "obo", state: "OK", sex: "mare", breed: "Quarter Horse", foal_year: 2016 });
 
   const buyer = await userId(await signUpMember(page, "asker"));
-  await page.goto(`/market/${id}`);
-  await expect(page.getByRole("heading", { level: 1, name: `Trial mare ${tag}` })).toBeVisible();
+  // The app remembers a switch for 15 seconds, so open the ad again until it sees that offers are off.
+  await expect(async () => {
+    await page.goto(`/market/${id}`);
+    await expect(page.getByRole("heading", { level: 1, name: `Trial mare ${tag}` })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Request a trial ride" })).toBeVisible({ timeout: 2_000 });
+  }).toPass({ timeout: 40_000 });
   await expect(page.getByText("$22,000 or best offer").first()).toBeVisible();
   await expect(page.getByText("HorseGPT doesn't take payment; you pay the seller directly.").first()).toBeVisible();
   await checkA11y(page, "market-listing");

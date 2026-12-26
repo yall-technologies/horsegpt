@@ -1,6 +1,7 @@
 import "server-only";
 import Link from "next/link";
 import { Badge, ButtonLink, EmptyState } from "@core/ui";
+import { getTz } from "@core/config/tz";
 import { liveNumbers } from "@core/policy/live";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { Failed, Notice } from "@/components/market/bits";
@@ -123,7 +124,7 @@ export async function ShopManagePage({ searchParams }: { searchParams: Promise<Q
       </ShopFrame>
     );
   }
-  const [orders, codes] = await Promise.all([shopOrders(shop.id), shopCodes(shop.id)]);
+  const [orders, codes, tz] = await Promise.all([shopOrders(shop.id), shopCodes(shop.id), getTz()]);
   const span = sp.span === "week" || sp.span === "year" ? sp.span : "month";
   const booth = await readLiveFlag("market_booth");
   return (
@@ -134,7 +135,7 @@ export async function ShopManagePage({ searchParams }: { searchParams: Promise<Q
       {orders.failed ? <Failed what="your orders" href="/shop/manage" /> : <ToDo orders={orders.rows} />}
       <Numbers shop={shop.id} span={span} products={products.rows} />
       {products.failed ? <Failed what="your products" href="/shop/manage" /> : <ProductList products={products.rows} />}
-      <Section id="codes" title="Discount codes"><Codes shop={shop.id} codes={codes} /></Section>
+      <Section id="codes" title="Discount codes"><Codes shop={shop.id} codes={codes} tz={tz} /></Section>
       <Section id="details" title="Shop details"><ShopSettings userId={userId} shop={shop} /></Section>
     </ShopFrame>
   );

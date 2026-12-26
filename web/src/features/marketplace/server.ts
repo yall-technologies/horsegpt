@@ -32,3 +32,4 @@ export { ShopProductPage } from "./components/shop-product-page";
 export { BasketPage } from "./components/basket-page";
 export { MyShopOrdersPage } from "./components/order-mine";
 export { ShopManagePage } from "./components/shop-manage";
+export { ReaderZone } from "./components/reader-zone";

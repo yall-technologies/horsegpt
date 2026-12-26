@@ -6,6 +6,7 @@ import { Icon } from "@core/ui";
 import { perMonth, usd, type Kind } from "@/lib/market/core";
 import { readRows } from "../data/call";
 import { adSettingList } from "../services/ad-setting-list";
+import { readerDay } from "../services/reader-day";
 import { QuestionList } from "./question-list";
 import { Box, Section } from "./section";
 
@@ -18,19 +19,19 @@ type Change = { id: string; old_cents: number | null; new_cents: number | null; 
 
 const PERCENT = 100;
 const SHOWN = { changes: 20 } as const;
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
 const money = (c: number | null) => (c === null ? "No price" : usd(Number(c)));
 
 /** Price history, what ads like this sold for, cautions, safety tips and public questions. */
 export async function AdMarketFacts({ ad }: { ad: Ad }) {
   const { sb, userId } = await db();
   if (!userId) return null;
-  const [questionsOn, soldOn, history, tips, scam] = await Promise.all([
+  const [questionsOn, soldOn, history, tips, scam, day] = await Promise.all([
     readLiveFlag("market_questions"),
     readLiveFlag("market_sold_prices"),
     sb.from("listing_price_changes").select("id, old_cents, new_cents, created_at").eq("listing_id", ad.id).order("created_at", { ascending: false }).limit(SHOWN.changes),
     adSettingList("market_safety_tips"),
     adSettingList("market_scam_words"),
+    readerDay(),
   ]);
   const changes = (history.data ?? []) as Change[];
   const usual = soldOn

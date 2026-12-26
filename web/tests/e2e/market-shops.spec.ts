@@ -9,8 +9,8 @@ test.use({ actionTimeout: 15_000 });
 const userId = async (email: string) => (await sql<{ id: string }>("select id from auth.users where email = $1", [email]))[0]!.id;
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
 
-async function other(browser: Browser, tag: string) {
-  const ctx = await browser.newContext({ ...(test.info().project.use as BrowserContextOptions), baseURL: test.info().project.use.baseURL ?? process.env.BASE_URL ?? "http://localhost:3000" });
+async function other(browser: Browser, tag: string, more: BrowserContextOptions = {}) {
+  const ctx = await browser.newContext({ ...(test.info().project.use as BrowserContextOptions), ...more, baseURL: test.info().project.use.baseURL ?? process.env.BASE_URL ?? "http://localhost:3000" });
   const page = await ctx.newPage();
   const email = await signUpMember(page, tag);
   return { ctx, page, id: await userId(email) };
@@ -184,4 +184,28 @@ test("the booth sells with and without signal, once each, and undoes the last sa
   await sql("update horsegpt.shop_products set status = 'live' where id = $1", [seeded.product]);
   await page.getByRole("button", { name: "Send now" }).click();
   await expect.poll(sales).toHaveLength(3);
+});
+
+test("a code works through its last day, and dates follow the reader's own clock", async ({ browser }) => {
+  const zone = "America/Los_Angeles";
+  const tag = Date.now().toString(36);
+  const { page, id, ctx } = await other(browser, "shopzone", { timezoneId: zone });
+  const s = await seedShop(id, tag);
+  // 9:30 PM on March 1 for this member, already March 2 on the server and in Chicago just before midnight.
+  await sql("insert into horsegpt.shop_orders (shop_id, number, kind, pay_how, items_cents, total_cents, paid, status, placed_at, sold_at) values ($1, 1, 'online', 'direct', 1250, 1250, false, 'new', now(), '2026-03-02T05:30:00Z')", [s.shop]);
+
+  await page.goto("/shop/manage", { waitUntil: "networkidle" });
+  await expect(page.getByText("Mar 1, 2026")).toBeVisible();
+  const [soon] = await sql<{ day: string; words: string }>("select to_char(d, 'YYYY-MM-DD') as day, to_char(d, 'Mon FMDD, YYYY') as words from (select (now() at time zone $1)::date + 3 as d) x", [zone]);
+  await page.getByLabel("New code").fill("LASTDAY");
+  await page.getByLabel("How much off").fill("10");
+  await page.getByLabel("Last day (not required)").fill(soon!.day);
+  await page.getByRole("button", { name: "Save code" }).click();
+  await expect(page.getByLabel("Your codes")).toContainText(`Ends ${soon!.words}`);
+  // Still the same day when the page comes fresh from the server, which runs on another clock.
+  const html = await (await page.request.get("/shop/manage")).text();
+  expect(html).toContain(soon!.words);
+  const [row] = await sql<{ at: string }>("select to_char(ends_at at time zone $2, 'YYYY-MM-DD HH24:MI') as at from horsegpt.shop_codes where shop_id = $1 and code = 'LASTDAY'", [s.shop, zone]);
+  expect(row!.at).toBe(`${soon!.day} 23:59`);
+  await ctx.close();
 });

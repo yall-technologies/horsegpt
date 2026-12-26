@@ -3,11 +3,11 @@ import { Badge } from "@core/ui";
 import { usd } from "@/lib/market/core";
 import { orderState, PAY_WORDS } from "../domain/order-words";
 import type { ShopOrder } from "../domain/shop-types";
-
-export const orderDay = (at: string) => new Date(at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+import { readerDay } from "../services/reader-day";
 
 /** One order, as the buyer or the shop sees it. */
-export function OrderCard({ o, side, title, children }: { o: ShopOrder; side: "buyer" | "shop"; title: ReactNode; children?: ReactNode }) {
+export async function OrderCard({ o, side, title, children }: { o: ShopOrder; side: "buyer" | "shop"; title: ReactNode; children?: ReactNode }) {
+  const day = await readerDay();
   return (
     <li className="grid min-w-0 gap-2 rounded-[16px] border border-line bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
@@ -16,7 +16,7 @@ export function OrderCard({ o, side, title, children }: { o: ShopOrder; side: "b
         {o.deal_problem && <Badge tone="warn">A problem is open</Badge>}
       </div>
       <p className="font-semibold long-text">{title}</p>
-      <p className="text-[15px] text-muted"><span>Order</span> <span className="num">{o.number}</span> · {orderDay(o.sold_at)}</p>
+      <p className="text-[15px] text-muted"><span>Order</span> <span className="num">{o.number}</span> · {day(o.sold_at)}</p>
       <ul className="grid gap-0.5">
         {o.lines.map((l, i) => <li key={i} className="flex justify-between gap-3"><span className="min-w-0 long-text">{l.qty} × {l.title}</span><span className="num">{usd(l.price_cents * l.qty)}</span></li>)}
       </ul>

@@ -8,13 +8,13 @@ import { readLiveFlag } from "@core/policy/live-flag";
 import { myAlerts } from "@/lib/data/market";
 import { filtersFromAlert, filtersToQuery, isUuid, sinceWords, usd } from "@/lib/market/core";
 import { alertsWithCounts, COUNT_UP_TO, savedAds, type AlertWithCount } from "../data/saved-reads";
+import { readerDay } from "../services/reader-day";
 import { CompareTable } from "./saved-compare";
 import { AlertControls, SavedNote } from "./saved-forms";
 import { linkClass } from "./section";
 
 export type SavedParams = { open?: string | string[]; compare?: string | string[] };
 
-const day = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", timeZone: "UTC" });
 const resultsHref = (id: string, filters: unknown) => {
   const q = filtersToQuery({ ...filtersFromAlert(filters), sort: "new" });
   return `/market?${q}${q ? "&" : ""}alert=${id}`;
@@ -33,7 +33,7 @@ function Count({ a }: { a: AlertWithCount }) {
 
 // Saved ads (hearts) and saved searches with how many new ads match each.
 export async function SavedPage({ params }: { params: SavedParams }) {
-  const [saves, alerts, max, noticesOn] = await Promise.all([savedAds(), myAlerts(), compareMax(), readLiveFlag("market_alerts")]);
+  const [saves, alerts, max, noticesOn, day] = await Promise.all([savedAds(), myAlerts(), compareMax(), readLiveFlag("market_alerts"), readerDay()]);
   const open = typeof params.open === "string" && isUuid(params.open) ? params.open : "";
   const opened = open ? alerts.rows.find((a) => a.id === open) : undefined;
   if (opened) redirect(resultsHref(opened.id, opened.filters)); // Browse marks it seen.
