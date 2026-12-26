@@ -233,7 +233,7 @@ end $$;
 
 create or replace function horsegpt.race_show_tz(p_class uuid)
 returns text language sql stable security definer set search_path = '' as $$
-  select coalesce((select z.name from horsegpt.classes k join horsegpt.events ev on ev.id = k.event_id join pg_catalog.pg_timezone_names z on z.name = ev.timezone where k.id = p_class), 'America/Denver');
+  select coalesce((select z.name from horsegpt.classes k join horsegpt.events ev on ev.id = k.event_id join pg_catalog.pg_timezone_names z on z.name = ev.timezone where k.id = p_class), 'America/Chicago');
 $$;
 create or replace function horsegpt.race_show_start(p_class uuid)
 returns timestamptz language sql stable security definer set search_path = '' as $$

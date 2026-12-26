@@ -89,4 +89,12 @@ export const SWITCHES = {
   social_contacts: { table: F, kind: B, owner: "social-feed", whenOff: "Nobody can share contact with a page, and owners see no list" },
   social_contact_download: { table: F, kind: B, owner: "social-feed", whenOff: "The download button is hidden" },
   social_insights: { table: F, kind: B, owner: "social-feed", whenOff: "The numbers page is hidden" },
+  race_best_pick: { table: F, kind: B, owner: "racing-fan", whenOff: "The best pick of the day is hidden" },
+  race_shows: { table: F, kind: B, owner: "racing-fan", whenOff: "Picks on classes at shows are hidden" },
+  race_leagues: { table: F, kind: B, owner: "racing-fan", whenOff: "Leagues are hidden" },
+  race_clubs: { table: F, kind: B, owner: "racing-fan", whenOff: "Fan clubs and watch parties are hidden" },
+  race_votes: { table: F, kind: B, owner: "racing-fan", whenOff: "The vote for the race of the day is hidden" },
+  race_notices: { table: F, kind: B, owner: "racing-fan", whenOff: "Nobody is told about their own picks" },
+  race_soon_notices: { table: F, kind: B, owner: "racing-fan", whenOff: "Nobody is told before post time" },
+  race_morning_line: { table: F, kind: B, owner: "racing-fan", whenOff: "The morning line is hidden; members see the share of picks" },
 } as const satisfies Record<string, PolicySpec>;
