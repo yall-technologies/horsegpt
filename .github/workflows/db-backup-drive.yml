@@ -8,6 +8,7 @@ on:
   pull_request:
     paths:
       - "scripts/backup_*.py"
+      - "scripts/backend_*.py"
       - "scripts/cloud_store*.py"
       - "scripts/pull_state.py"
       - ".github/workflows/db-backup-drive.yml"
@@ -41,6 +42,7 @@ jobs:
       - name: Manifest, Drive retention, restore guard, separate-copy restore
         env:
           BACKUP_TEST_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
+          SCRATCH_DB_URL: postgresql://postgres@127.0.0.1:5432/postgres
           PGPASSWORD: postgres
           BACKUP_PG_DOCKER_IMAGE: mirror.gcr.io/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101
         run: |
