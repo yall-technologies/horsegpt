@@ -2755,6 +2755,7 @@
    "animal_id",
    "token",
    "is_on",
+   "picks_hidden",
    "note",
    "contact_ids",
    "vet_ids",
@@ -25808,12 +25809,14 @@
     "args": [
      "p_animal",
      "p_what",
-     "p_link"
+     "p_link",
+     "p_who"
     ],
     "required": [
      "p_animal",
      "p_what",
-     "p_link"
+     "p_link",
+     "p_who"
     ],
     "returns": "void",
     "type": "void"

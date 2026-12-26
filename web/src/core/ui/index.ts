@@ -2,6 +2,7 @@
 export { cx } from "@core/ui/cx";
 export { Icon, type IconName } from "@core/ui/icons";
 export { Button, ButtonLink, buttonClass, type ButtonVariant, type ButtonSize } from "@core/ui/button";
+export { ConfirmButton } from "@core/ui/confirm-button";
 export { Chip } from "@core/ui/chip";
 export { Card } from "@core/ui/card";
 export { Badge } from "@core/ui/badge";

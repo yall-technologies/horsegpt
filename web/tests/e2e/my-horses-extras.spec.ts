@@ -29,6 +29,7 @@ test("a video by link plays on the horse and comes off again", async ({ page }) 
   await page.screenshot({ path: test.info().outputPath("horse-linked-video.png"), fullPage: true });
   await videos.getByText("Change", { exact: true }).click();
   await videos.getByRole("button", { name: "Remove video Futurity run" }).click();
+  await videos.getByRole("button", { name: "Remove video Futurity run" }).click();
   await expect(videos).toHaveCount(0, { timeout: 20_000 });
 });
 
