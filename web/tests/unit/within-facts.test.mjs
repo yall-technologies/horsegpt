@@ -2,7 +2,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { heldToFacts, withinFacts } from "../../src/core/ai/within-facts.ts";
-import { RULES } from "./chat-check-rules.mjs";
+import { RULES, careFacts } from "./chat-check-rules.mjs";
 
 const FACTS = "- Hauling a horse | how often to stop: Stop every three to four hours, for 30 to 60 minutes, and offer water each time. [104]\n- Hauling a horse | longest trip: No more than 18 hours without taking the horse off the trailer. [105]";
 const held = (answer, question = "How long can a horse stay in the trailer?") => withinFacts(answer, { facts: FACTS, question, sources: "" }, RULES);
@@ -83,4 +83,47 @@ test("a warning is never taken out for its number", () => {
   const colic = "Colic signs that last over 1 hour are an emergency."; // the facts' 60 minutes is that same hour
   assert.equal(held(colic), colic);
   for (const calm of ["Vets say 24 hours is fine.", "Your vet will tell you 24 hours is safe."]) assert.equal(held(`Stop every 4 hours. ${calm}`), "Stop every 4 hours.", calm);
+});
+
+// The two lines that could have hurt a horse in the 100-question run of Dec 26, against the facts as the change file saves them.
+const [COLIC_NOW, HEAT_NOW] = RULES.careRightAway.split("\n").map((row) => row.slice(row.indexOf("=") + 1).trim());
+const colic = (answer, question = "What do I do when my horse colics?", sources = "") => withinFacts(answer, { facts: careFacts("Colic in a horse"), question, sources }, RULES);
+const heat = (answer, question = "Is it too hot to ride?", sources = "") => withinFacts(answer, { facts: careFacts("Horse in the heat"), question, sources }, RULES);
+
+test("no answer on colic tells a member to walk a set time before the vet is called", () => {
+  const list = "Call the vet right away if your horse:\n- keeps rolling\n- does not improve after 30 minutes of walking\n- passes no manure";
+  assert.equal(colic(list), `Call the vet right away if your horse:\n- keeps rolling\n- passes no manure\n\n${COLIC_NOW}`);
+  const page = JSON.stringify({ text: "Walk for 30 minutes. If there is no change, call." });
+  for (const bad of ["Walk him for 30 minutes first.", "Wait an hour or 2 hours to see if it passes.", "Give it half an hour.", "Walk him for an hour.", "Wait a couple of hours.", "See how he is after a day.", "Watch him for 1 day."]) assert.equal(colic(`Take the feed away. ${bad}`, undefined, page), `Take the feed away.\n\n${COLIC_NOW}`, bad);
+  assert.equal(colic("Walk him for 30 minutes first."), COLIC_NOW);
+});
+
+test("a colic warning with a time stays, with the line to call right away beside it", () => {
+  const vet = "Call the vet if he is no better after 30 minutes of walking.";
+  assert.equal(colic(`- ${vet} Take the feed away.\n- Keep calm.`), `- ${vet} ${COLIC_NOW} Take the feed away.\n- Keep calm.`);
+  const signs = "Colic that lasts over 3 hours is an emergency.";
+  assert.equal(colic(`${signs}\n\n${vet}`), `${signs} ${COLIC_NOW}\n\n${vet}\n\n${RULES.notMatched}`); // the line is given once
+  const row = "| Call the vet | after 30 minutes |";
+  assert.equal(colic(row), `${row}\n\n${COLIC_NOW}`);
+});
+
+test("a colic answer that keeps to the facts is left alone, the member's own time too", () => {
+  for (const good of ["Haul him in at 50 miles an hour.", "Check on him twice a day.", "Call the vet as soon as you notice it. Take the feed away.", "Change feed over 10 to 14 days.", "A pulse over 45 to 50 beats a minute is a sign."]) assert.equal(colic(good), good);
+  assert.equal(colic("After 2 hours of colic, call the vet now.", "My horse has been colicking for 2 hours"), "After 2 hours of colic, call the vet now.");
+});
+
+test("a heat answer gives temperature plus humidity, never a heat index, even when a page calls the sum one", () => {
+  const page = JSON.stringify({ text: "Do not ride when the heat index is greater than 150." });
+  assert.equal(heat("Ride early. Don't ride when the heat index exceeds 150.", undefined, page), `Ride early.\n\n${HEAT_NOW}`);
+  const good = "Don't ride when the temperature plus the humidity is over 150.";
+  assert.equal(heat(good, undefined, page), good);
+  const vet = "It is dangerous when the heat index is over 150.";
+  assert.equal(heat(vet, undefined, page), `${vet} ${HEAT_NOW}\n\n${RULES.notMatched}`);
+  assert.equal(heat("Call a vet if he is still hot after 45 minutes."), `Call a vet if he is still hot after 45 minutes. ${HEAT_NOW}`);
+});
+
+test("the facts themselves and the lines for the member pass their own guard", () => {
+  for (const topic of ["Colic in a horse", "Horse in the heat"]) { const facts = careFacts(topic); assert.ok(facts.split("\n").length > 7); assert.equal(withinFacts(facts, { facts, question: "q", sources: "" }, RULES), facts); }
+  assert.equal(colic(COLIC_NOW), COLIC_NOW);
+  assert.equal(heat(HEAT_NOW), HEAT_NOW);
 });

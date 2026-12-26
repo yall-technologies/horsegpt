@@ -29,6 +29,7 @@ export const ANSWER_CHECK_SETTINGS = {
   chat_care_index_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_care_fine_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_care_keep_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_care_right_away: { table: S, kind: "text", owner: "chat-ai", maxLength: 2000 },
   chat_care_topics: { table: S, kind: "text", owner: "chat-ai", maxLength: 4000 },
   chat_check_dose_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_check_keep_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },

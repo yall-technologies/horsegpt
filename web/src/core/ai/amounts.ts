@@ -8,11 +8,14 @@ const IN_WORDS = new Map(Array.from({ length: LAST_IN_WORDS + 1 }, (_, n) => [nu
 const TOKENS = /\d+(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\p{L}+/gu;
 const HALVES: Record<string, string> = { "½": "1/2", "¼": "1/4", "¾": "3/4" };
 const FRACTION = /(?:(\d+)[\s-]+)?(?<![\d./])(\d)\/(\d)(?![\d/])/g; // "1/2", "1 1/2", not a date
+const HALF = /\bhalf an? (?=hour|day)/g, COUPLE = /\ba couple of (?=minutes|hours|days)/g; // "half an hour", "a couple of hours"
+// "for an hour" is a time, "30 miles an hour" and "twice a day" are not.
+const ONE = /\b(for|after|within|wait|than|over|under|about|least|most|another|in) an? (?=minute|hour|day)\b/g;
 const BETWEEN = new Set(["to", "or", "and"]); // "3 to 4 hours"
 const RANGE = 3; // words: "3 to 4"
 
 export function readNumbers(text: string): Read {
-  const plainText = text.toLowerCase().replace(/\\[nrt]/g, " ").replace(/\s?[½¼¾]/g, (half) => ` ${HALVES[half.trim()]}`)
+  const plainText = text.toLowerCase().replace(/\\[nrt]/g, " ").replace(HALF, "0.5 ").replace(COUPLE, "2 ").replace(ONE, "$1 1 ").replace(/\s?[½¼¾]/g, (half) => ` ${HALVES[half.trim()]}`)
     .replace(FRACTION, (all, whole: string | undefined, top: string, under: string) => (Number(top) < Number(under) ? ` ${Number(whole ?? 0) + Number(top) / Number(under)} ` : all));
   const words = plainText.match(TOKENS) ?? [], out: Read = [];
   for (let i = 0; i < words.length; i++) {

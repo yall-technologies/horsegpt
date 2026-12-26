@@ -26,6 +26,12 @@ test("the words people really use for a haul, a pulse, a thin horse or a layoff 
   assert.deepEqual(topics("When can I ride again after a tendon injury?"), ["Bringing a horse back to work"]);
 });
 
+test("colic and heat bring up their facts, a mare in heat and a heat race do not", () => {
+  for (const q of ["What are the signs of colic?", "My horse is colicking, what do I do?", "My gelding hasn't pooped since last night", "He keeps rolling, is something wrong?"]) assert.deepEqual(topics(q), ["Colic in a horse"], q);
+  for (const q of ["Is it too hot to ride today?", "What heat index is too high for horses?", "How do I cool down my horse?", "My mare stopped sweating", "Signs of heat stroke in horses"]) assert.deepEqual(topics(q), ["Horse in the heat"], q);
+  for (const q of ["How long is a mare in heat?", "Who won the second heat?", "Is my horse a hot bleeder?"]) assert.deepEqual(topics(q), [], q);
+});
+
 test("a question about something else brings up nothing", () => {
   for (const q of ["Who is the sire of Sample Chico?", "Show me trailers for sale in Texas", "Is there a horse trailer for sale near me?", "What did my horse win last year?", "What does 4D mean in barrel racing?", "What is the NBHA tie rule?"]) assert.deepEqual(topics(q), [], q);
 });
