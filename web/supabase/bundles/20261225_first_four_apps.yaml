@@ -1,0 +1,95 @@
+# The first four apps in one release: the Yalls Cash wallet (sending stays off), My Horses, Results and Standings, and the social feed.
+# 29 change files, run in this order before the code of this branch. The last one ties My Horses and Results together.
+# Kinnon picked all four together on 2026-12-26 at 07:26 UTC, once every check passes. No saved data is removed.
+bundle: 20261225_first_four_apps
+branch: claude/first-four-apps
+after_live_entry: "20261224205000"
+apply_in_order:
+  - file: migrations/20261225100000_horsegpt_cash_requests.sql
+    does: Adds money requests and bill splits between members, with six Admin settings. Moves no money and changes no saved row.
+    undo: undo/UNDO_20261225100000_horsegpt_cash_requests.sql
+  - file: migrations/20261225101000_horsegpt_cash_sending.sql
+    does: Adds sending behind a new switch that starts off, with four Admin settings.
+    undo: undo/UNDO_20261225101000_horsegpt_cash_sending.sql
+  - file: migrations/20261225102000_horsegpt_cash_views.sql
+    does: Adds what the wallet, a linked parent and staff can read. Opening the wallet files a member under their real inviter.
+    undo: undo/UNDO_20261225102000_horsegpt_cash_views.sql
+  - file: migrations/20261225110000_horsegpt_clear_barn_name.sql
+    does: An owner who empties the barn name box gets an empty barn name. Before this, the old name was put back without a word. The registry number stays locked exactly as before. Changes no saved row.
+    undo: undo/UNDO_20261225110000_horsegpt_clear_barn_name.sql
+  - file: migrations/20261225111000_horsegpt_horse_life_story.sql
+    does: "A horse's life story: milestones with a date, a short \"about\" text, and whether it is active, retired or has died. Additive."
+    undo: undo/UNDO_20261225111000_horsegpt_horse_life_story.sql
+  - file: migrations/20261225112000_horsegpt_horse_tag_and_alert.sql
+    does: A QR tag for a horse's halter that opens a page anyone can read, notes from whoever finds the horse, and missing or stolen alerts. Additive.
+    undo: undo/UNDO_20261225112000_horsegpt_horse_tag_and_alert.sql
+  - file: migrations/20261225113000_horsegpt_horse_identity.sql
+    does: "What proves a horse is that horse: its height, ID photos by side with marks on them, and finding a horse by its chip. Additive."
+    undo: undo/UNDO_20261225113000_horsegpt_horse_identity.sql
+  - file: migrations/20261225114000_horsegpt_horse_lists.sql
+    does: "A member's own ways of finding horses: stars kept on the account, named groups, and saved searches. Additive."
+    undo: undo/UNDO_20261225114000_horsegpt_horse_lists.sql
+  - file: migrations/20261225115000_horsegpt_horse_pedigree_settings.sql
+    does: "The pedigree screen's numbers, set in Admin. Settings only: no table or rule changes."
+    undo: undo/UNDO_20261225115000_horsegpt_horse_pedigree_settings.sql
+  - file: migrations/20261225116000_horsegpt_horse_cards_and_contacts.sql
+    does: A card for one horse that opens from a link until a day the owner picks, how to reach people who have no account, who follows a horse, and how often its page is opened. Additive.
+    undo: undo/UNDO_20261225116000_horsegpt_horse_cards_and_contacts.sql
+  - file: migrations/20261225117000_horsegpt_horse_dna_and_records.sql
+    does: DNA tests kept on the horse, and a member's answers to "is this registry record your horse?". Additive.
+    undo: undo/UNDO_20261225117000_horsegpt_horse_dna_and_records.sql
+  - file: migrations/20261225118000_horsegpt_horse_ai_tools.sql
+    does: "The AI's lookups and actions for one horse, as one row Admin can switch off or change (Admin > AI tools). One new row only: no table, rule or existing row changes."
+    undo: undo/UNDO_20261225118000_horsegpt_horse_ai_tools.sql
+  - file: migrations/20261225119000_horsegpt_horse_result_videos.sql
+    does: Which result a ride video shows. The videos stay where they are (training_logs); this only ties one to a result on the same horse.
+    undo: undo/UNDO_20261225119000_horsegpt_horse_result_videos.sql
+  - file: migrations/20261225119100_horsegpt_horse_quiet_reminders.sql
+    does: When a horse is marked died, its open calendar items and waiting reminders stop. If that mark is taken back, the same items open again. Additive.
+    undo: undo/UNDO_20261225119100_horsegpt_horse_quiet_reminders.sql
+  - file: migrations/20261225119200_horsegpt_horse_merges.sql
+    does: "The same horse added twice: its owner folds one copy into the other. Nothing is deleted, and the owner can take it apart again. Additive."
+    undo: undo/UNDO_20261225119200_horsegpt_horse_merges.sql
+  - file: migrations/20261225119300_horsegpt_horse_locked_facts.sql
+    does: Facts an owner can't quietly change once their horse is tied to its registry record. Which facts lock is one Admin list, and it starts empty, so nothing locks until the Owner picks.
+    undo: undo/UNDO_20261225119300_horsegpt_horse_locked_facts.sql
+  - file: migrations/20261225120000_horsegpt_results_app_rules.sql
+    does: Fifteen Admin settings at their starting values and five switches. Alerts to followers and pages without an account start off.
+    undo: undo/UNDO_20261225120000_horsegpt_results_app_rules.sql
+  - file: migrations/20261225120100_horsegpt_results_members.sql
+    does: Seven new tables for what members add around results, each readable only by the member it belongs to or by the server, and the functions that hold the Admin limits. The undo deletes what members wrote in them.
+    undo: undo/UNDO_20261225120100_horsegpt_results_members.sql
+  - file: migrations/20261225120200_horsegpt_results_ai_lookups.sql
+    does: One row under Admin, AI tools, for three result lookups. It starts off until an answer test with a real AI has passed.
+    undo: undo/UNDO_20261225120200_horsegpt_results_ai_lookups.sql
+  - file: migrations/20261225120300_horsegpt_results_leaders.sql
+    does: Two Admin settings and the switch of the leaders page. It starts off until yalls-backend/20261226_statbook_1_leaders.sql is on the results database.
+    undo: undo/UNDO_20261225120300_horsegpt_results_leaders.sql
+  - file: migrations/20261225120400_horsegpt_results_added_challenges.sql
+    does: Six Admin settings and one switch for challenges, two new tables (who started and joined one), and the functions for marks on runs a rider added. One new trigger on app_runs makes a checked run unchecked when its facts change. The undo deletes members' challenges.
+    undo: undo/UNDO_20261225120400_horsegpt_results_added_challenges.sql
+  - file: migrations/20261225120500_horsegpt_results_videos.sql
+    does: Two Admin settings and one switch for videos on runs, and one new table that says which published run a member's post shows. The post's own rules decide who sees it. The undo leaves the posts and their videos.
+    undo: undo/UNDO_20261225120500_horsegpt_results_videos.sql
+  - file: migrations/20261225129900_horsegpt_follow_suggestions.sql
+    does: Find people offers members and pages worth following before a name is typed. One read-only function and one Admin setting.
+    undo: undo/UNDO_20261225129900_horsegpt_follow_suggestions.sql
+  - file: migrations/20261225130000_horsegpt_social_rules.sql
+    does: The feed's Admin settings at their starting values and eight switches.
+    undo: undo/UNDO_20261225130000_horsegpt_social_rules.sql
+  - file: migrations/20261225130100_horsegpt_social_tables.sql
+    does: New columns on posts, comments, groups and group members, and ten new tables, each readable only by the member it belongs to. The undo deletes what members kept in them and leaves the posts and comments.
+    undo: undo/UNDO_20261225130100_horsegpt_social_tables.sql
+  - file: migrations/20261225130200_horsegpt_social_reading.sql
+    does: One rule for who can see a post and one for a comment, the lists of the feed, and the cards. Two added stricter rules on comments, and older words show to the people they were written for.
+    undo: undo/UNDO_20261225130200_horsegpt_social_reading.sql
+  - file: migrations/20261225130300_horsegpt_social_writing.sql
+    does: The functions members write through, each holding its Admin limit. A trigger reads hashtags and keeps what a post said before an edit. Posts change through these functions only. Three added file rules put a page's photos under the page and keep a photo its group looked at.
+    undo: undo/UNDO_20261225130300_horsegpt_social_writing.sql
+  - file: migrations/20261225130400_horsegpt_social_contacts_groups.sql
+    does: Sharing contact with a page and taking it back, group rules, questions and approval, numbers for posts and groups, and the new kinds in the parent view, My data and reports.
+    undo: undo/UNDO_20261225130400_horsegpt_social_contacts_groups.sql
+  - file: migrations/20261225139900_horsegpt_apps_joined.sql
+    does: "My Horses and Results and Standings together: when an owner puts two copies of a horse together, a member's notes on a run that name the copy go with the horse, and come back if it is taken apart. The rest of both functions is unchanged. Additive."
+    undo: undo/UNDO_20261225139900_horsegpt_apps_joined.sql
+undo_in_order: [20261225139900, 20261225130400, 20261225130300, 20261225130200, 20261225130100, 20261225130000, 20261225129900, 20261225120500, 20261225120400, 20261225120300, 20261225120200, 20261225120100, 20261225120000, 20261225119300, 20261225119200, 20261225119100, 20261225119000, 20261225118000, 20261225117000, 20261225116000, 20261225115000, 20261225114000, 20261225113000, 20261225112000, 20261225111000, 20261225110000, 20261225102000, 20261225101000, 20261225100000]
