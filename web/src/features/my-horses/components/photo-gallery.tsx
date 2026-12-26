@@ -1,5 +1,5 @@
 "use client";
-import { useRef, useState, useTransition } from "react";
+import { startTransition, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Badge, Button, EmptyState, Photo } from "@core/ui";
 import { addHorsePhoto } from "../actions/add-photo";
@@ -20,11 +20,14 @@ export function PhotoGallery({ animalId, name, photos, canEdit, canRemoveAll }: 
   const [said, setSaid] = useState<{ ok: boolean; text: string } | null>(null);
   const [step, setStep] = useState("");
 
+  // The words and the photos in their new order show up together, so no card moves under a finger after "done" is on the screen.
+  const showWith = (words: { ok: boolean; text: string } | null) => startTransition(() => { router.refresh(); if (words) setSaid(words); });
+
   const run = (work: () => Promise<PhotoDone>, text: string) => start(async () => {
     setSaid(null);
     const r = await work();
-    setSaid(r.ok ? { ok: true, text } : { ok: false, text: r.error });
-    if (r.ok) router.refresh();
+    if (r.ok) showWith({ ok: true, text });
+    else setSaid({ ok: false, text: r.error });
   });
 
   const pick = (files: File[]) => start(async () => {
@@ -38,8 +41,7 @@ export function PhotoGallery({ animalId, name, photos, canEdit, canRemoveAll }: 
       added += 1;
     }
     setStep("");
-    if (added) router.refresh();
-    if (added === files.length) setSaid({ ok: true, text: added === 1 ? "Photo added." : `${added} photos added.` });
+    if (added) showWith(added === files.length ? { ok: true, text: added === 1 ? "Photo added." : `${added} photos added.` } : null);
   });
 
   return (

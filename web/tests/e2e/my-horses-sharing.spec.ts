@@ -63,6 +63,7 @@ test("share a card, read it signed out, close it, and see who follows", async ({
   await open(page, `/horses/a-${id}/audience`);
   await expect(page.getByTestId("visits")).not.toHaveText("0");
   await page.getByTestId("followers").getByRole("button").click();
+  await page.getByTestId("followers").getByRole("button").click();
   await expect(page.getByText("Nobody follows this horse yet.")).toBeVisible({ timeout: 20_000 });
   await checkA11y(page, "horse-audience");
 

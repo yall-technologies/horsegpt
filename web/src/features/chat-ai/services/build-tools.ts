@@ -13,7 +13,7 @@ import { toolsHowto } from "./tools-howto";
 import type { Sb } from "../domain/tool-ctx";
 import { citer } from "../domain/source-numbers";
 import { shortcutTools } from "./shortcut-tools";
-import { resultFollowTools, resultRecordTools } from "@features/results-standings/server";
+import { resultRecordTools } from "@features/results-standings/server";
 
 export type { Action, WikiCtx };
 
@@ -32,7 +32,6 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
     ...toolsAppRecords(ctx),
     ...toolsResults(ctx),
     ...resultRecordTools(cite),
-    ...resultFollowTools(cite),
     ...toolsResearch(ctx),
     ...toolsHowto(ctx),
   };

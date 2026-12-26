@@ -26,10 +26,10 @@ create index if not exists idx_horse_id_photos_photo on horsegpt.horse_id_photos
 create index if not exists idx_horse_id_photos_by on horsegpt.horse_id_photos (updated_by);
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_id_marks_max', '30'::jsonb, true, true, 'How many marks (scars, brands, whorls) one ID photo can have.', 'integer', 1, 100, null, false, 'Marks on one ID photo', 'Horses', 'marks'),
-  ('horse_mark_kinds', '"White marking, Scar, Brand, Whorl, Tattoo, Lump or dent, Other"'::jsonb, true, true, 'The kinds of mark a member picks from on an ID photo, with commas between them.', 'text', null, null, 600, false, 'Kinds of mark', 'Horses', null),
-  ('horse_colors', '"Bay, Black, Blue roan, Bay roan, Brown, Buckskin, Chestnut, Cremello, Dun, Gray, Grullo, Palomino, Perlino, Pinto, Red dun, Red roan, Sorrel, White"'::jsonb, true, true, 'The colors offered while typing a horse''s color, with commas between them. Members can still type any color.', 'text', null, null, 1000, false, 'Horse colors offered', 'Horses', null),
-  ('horse_paper_soon_days', '30'::jsonb, true, true, 'How many days before a Coggins or health certificate runs out it shows as expiring soon.', 'integer', 0, 365, null, false, 'Papers expiring soon', 'Horses', 'days'),
+  ('horse_id_marks_max', '30'::jsonb, false, true, 'How many marks (scars, brands, whorls) one ID photo can have.', 'integer', 1, 100, null, false, 'Marks on one ID photo', 'Horses', 'marks'),
+  ('horse_mark_kinds', '"White marking, Scar, Brand, Whorl, Tattoo, Lump or dent, Other"'::jsonb, false, true, 'The kinds of mark a member picks from on an ID photo, with commas between them.', 'text', null, null, 600, false, 'Kinds of mark', 'Horses', null),
+  ('horse_colors', '"Bay, Black, Blue roan, Bay roan, Brown, Buckskin, Chestnut, Cremello, Dun, Gray, Grullo, Palomino, Perlino, Pinto, Red dun, Red roan, Sorrel, White"'::jsonb, false, true, 'The colors offered while typing a horse''s color, with commas between them. Members can still type any color.', 'text', null, null, 1000, false, 'Horse colors offered', 'Horses', null),
+  ('horse_paper_soon_days', '30'::jsonb, false, true, 'How many days before a Coggins or health certificate runs out it shows as expiring soon.', 'integer', 0, 365, null, false, 'Papers expiring soon', 'Horses', 'days'),
   ('horse_chip_lookups_per_day', '20'::jsonb, false, true, 'How many microchip numbers one member can look up in 24 hours.', 'integer', 1, 1000, null, false, 'Chip lookups a day', 'Horses', 'lookups')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)

@@ -108,11 +108,13 @@ await check("both are linked to the horse on the graph, and go when the horse go
   assert(await count(`select 1 from ident.things where thing_uuid = any($1)`, [[m.id, life.id]]) === 0, "a node was left behind");
 });
 
-await check("members can read the story settings, and signed-out visitors can read neither table", async () => {
+await check("the story settings stay with the server, and signed-out visitors can read neither table", async () => {
   const me = await member();
   await as(me);
   const keys = (await db.query(`select key from horsegpt.public_settings() where key like 'horse\\_%'`)).rows.map((r) => r.key);
-  for (const k of ["horse_milestone_kinds", "horse_birthday_days_ahead", "horse_story_rows"]) assert(keys.includes(k), `${k} can't be read`);
+  assert(keys.length === 0, `a member reads ${keys.join(", ")}`);
+  await asOwner(); await db.query("set local role service_role");
+  assert(await count(`select 1 from horsegpt.system_settings where key in ('horse_milestone_kinds', 'horse_birthday_days_ahead', 'horse_story_rows')`) === 3, "the server can't read them");
   await asOwner(); await db.query("set local role anon");
   for (const t of ["horse_milestones", "horse_life"]) assert((await refusal(`select 1 from horsegpt.${t}`))?.includes("permission denied"), `${t} is open`);
 });

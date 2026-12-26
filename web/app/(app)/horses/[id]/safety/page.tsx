@@ -30,7 +30,7 @@ export default async function SafetyPage({ params }: { params: Promise<{ id: str
       {(failed || contacts.failed || extras.failed || notes.state === "error") && <p role="alert" className="error-box">Part of this page didn&rsquo;t load. Reload it before you change anything.</p>}
       <section aria-labelledby="alert" className="grid gap-3">
         <h2 id="alert">Missing or stolen</h2>
-        {alert && <AlertNotice alert={alert} name={name}><Link href={`${page}/poster`} className="inline-flex min-h-12 items-center font-semibold">Open the poster</Link></AlertNotice>}
+        {alert && <AlertNotice alert={alert} name={name}><Link href={`/horses/a-${access.animalId}/poster`} className="inline-flex min-h-12 items-center font-semibold">Open the poster</Link></AlertNotice>}
         {alert && <FoundButton animalId={access.animalId} />}
         <details className="rounded-[14px] border border-line bg-side">
           <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold">{alert ? "Change the alert" : `Post ${name} as missing or stolen`}</summary>

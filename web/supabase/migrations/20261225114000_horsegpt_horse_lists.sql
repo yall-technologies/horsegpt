@@ -23,10 +23,10 @@ create table if not exists horsegpt.horse_list_items (
 create index if not exists idx_horse_list_items_animal on horsegpt.horse_list_items (animal_id);
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_groups_max', '50'::jsonb, true, true, 'How many groups of horses one member can make.', 'integer', 1, 1000, null, false, 'Groups of horses', 'Horses', 'groups'),
-  ('horse_searches_max', '50'::jsonb, true, true, 'How many horse searches one member can save.', 'integer', 1, 1000, null, false, 'Saved horse searches', 'Horses', 'searches'),
-  ('horse_bulk_add_max', '50'::jsonb, true, true, 'How many horses a member can add in one go. The daily limit on new horses still counts.', 'integer', 1, 500, null, false, 'Horses added at once', 'Horses', 'horses'),
-  ('horse_search_on', 'true'::jsonb, true, true, 'On: members can search the horse registry from the Horses page. Off: the search box is hidden and searching finds nothing.', 'boolean', null, null, null, false, 'Horse registry search', 'Horses', null)
+  ('horse_groups_max', '50'::jsonb, false, true, 'How many groups of horses one member can make.', 'integer', 1, 1000, null, false, 'Groups of horses', 'Horses', 'groups'),
+  ('horse_searches_max', '50'::jsonb, false, true, 'How many horse searches one member can save.', 'integer', 1, 1000, null, false, 'Saved horse searches', 'Horses', 'searches'),
+  ('horse_bulk_add_max', '50'::jsonb, false, true, 'How many horses a member can add in one go. The daily limit on new horses still counts.', 'integer', 1, 500, null, false, 'Horses added at once', 'Horses', 'horses'),
+  ('horse_search_on', 'true'::jsonb, false, true, 'On: members can search the horse registry from the Horses page. Off: the search box is hidden and searching finds nothing.', 'boolean', null, null, null, false, 'Horse registry search', 'Horses', null)
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind,

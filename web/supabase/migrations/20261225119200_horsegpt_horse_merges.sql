@@ -20,7 +20,7 @@ create index if not exists idx_horse_merges_kept on horsegpt.horse_merges (kept_
 create index if not exists idx_horse_merges_by on horsegpt.horse_merges (merged_by);
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_merge_on', 'true'::jsonb, true, true, 'On: an owner can put two copies of the same horse together. Off: the page says it is switched off. Copies already put together can still be taken apart.', 'boolean', null, null, null, false, 'Put two copies together', 'Horses', null)
+  ('horse_merge_on', 'true'::jsonb, false, true, 'On: an owner can put two copies of the same horse together. Off: the page says it is switched off. Copies already put together can still be taken apart.', 'boolean', null, null, null, false, 'Put two copies together', 'Horses', null)
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind, '{}'::jsonb, s.unit, s.label, s.description, 'low'

@@ -71,6 +71,16 @@ await check("a listed fact locks only with a registry record, and a blank can st
   assert(await refusal(set("color"), [id, "Bay"]) === null, "an unlisted fact was locked");
 });
 
+await check("the registry record locks along with any listed fact", async () => {
+  const me = await member(); const id = await papered(me); await lock("Sire"); await as(me);
+  assert((await refusal(set("registry_ref"), [id, null]))?.includes("HG_LOCKED: registry_ref"), "the record came off");
+  assert((await refusal(set("registry_ref"), [id, "SAMPLE-2"]))?.includes("HG_LOCKED: registry_ref"), "the record was swapped");
+  assert((await one(`select horsegpt.horse_locked($1) as l`, [id])).l.join() === "registry_ref,sire", "the page isn't told both are locked");
+  assert(await claim(me, id, "record", "Not this record", "done") === null && (await now(id)).registry_ref === null, "an agreed claim didn't take the record off");
+  const other = await papered(me); await lock("Something else"); await as(me);
+  assert(await refusal(set("registry_ref"), [other, null]) === null, "a word that isn't a fact locked the record");
+});
+
 await check("the pedigree can't say a different sire, but the same name can be tied to its record", async () => {
   const me = await member(); const id = await papered(me); await lock("Sire"); await as(me);
   const add = `insert into horsegpt.animal_parentage (animal_id, side, parent_name, source) values ($1, 'sire', $2, 'user')`;

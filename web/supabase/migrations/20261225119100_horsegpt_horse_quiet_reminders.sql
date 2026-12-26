@@ -12,10 +12,10 @@ create index if not exists idx_horse_quiet_events_animal on horsegpt.horse_quiet
 create index if not exists idx_horse_quiet_events_by on horsegpt.horse_quiet_events (stopped_by);
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_died_stops_reminders', 'true'::jsonb, true, true, 'On: marking a horse died stops its open calendar items and reminders, and taking the mark back opens them again. Off: they stay as they are.', 'boolean', null, null, null, false, 'Stop reminders when a horse died', 'Horses', null),
-  ('horse_title_kinds', '"Title or award"'::jsonb, true, true, 'Which kinds of milestone count as a title and show at the top of the horse''s page, with commas between them. Empty shows none.', 'text', null, null, 600, false, 'Milestones shown as titles', 'Horses', null),
-  ('horse_titles_shown', '6'::jsonb, true, true, 'How many titles show at the top of a horse''s page. 0 shows none.', 'integer', 0, 50, null, false, 'Titles shown', 'Horses', 'titles'),
-  ('horse_page_guide_on', 'true'::jsonb, true, true, 'On: owners and editors see a short list of what is still missing on their horse''s page.', 'boolean', null, null, null, false, 'What''s missing list', 'Horses', null)
+  ('horse_died_stops_reminders', 'true'::jsonb, false, true, 'On: marking a horse died stops its open calendar items and reminders, and taking the mark back opens them again. Off: they stay as they are.', 'boolean', null, null, null, false, 'Stop reminders when a horse died', 'Horses', null),
+  ('horse_title_kinds', '"Title or award"'::jsonb, false, true, 'Which kinds of milestone count as a title and show at the top of the horse''s page, with commas between them. Empty shows none.', 'text', null, null, 600, false, 'Milestones shown as titles', 'Horses', null),
+  ('horse_titles_shown', '6'::jsonb, false, true, 'How many titles show at the top of a horse''s page. 0 shows none.', 'integer', 0, 50, null, false, 'Titles shown', 'Horses', 'titles'),
+  ('horse_page_guide_on', 'true'::jsonb, false, true, 'On: owners and editors see a short list of what is still missing on their horse''s page.', 'boolean', null, null, null, false, 'What''s missing list', 'Horses', null)
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind,
