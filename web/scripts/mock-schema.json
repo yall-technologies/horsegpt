@@ -1863,7 +1863,8 @@
    "minutes_before",
    "channel",
    "created_at",
-   "until_done"
+   "until_done",
+   "usual"
   ],
   "event_rsvps": [
    "event_id",
@@ -7084,6 +7085,14 @@
      "occurs_end",
      "idx"
     ]
+   }
+  ],
+  "_picked_alert_wins": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "_planned_date": [

@@ -1,6 +1,9 @@
 -- Undoes 20261225150200. Alerts work as before: not for a moved date, not in the bell, no quiet hours, no morning summary.
 drop trigger if exists calendar_events_record_alert on horsegpt.calendar_events;
 drop function if exists horsegpt._record_date_alert();
+drop trigger if exists event_reminders_picked_wins on horsegpt.event_reminders;
+drop function if exists horsegpt._picked_alert_wins();
+alter table horsegpt.event_reminders drop column if exists usual;
 CREATE OR REPLACE FUNCTION "horsegpt"."care_tick"() RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''

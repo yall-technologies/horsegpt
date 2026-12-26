@@ -277,22 +277,29 @@ begin
   return null;
 end $$;
 
--- The next date a care record books (or the day a paper runs out) gets the usual alert, so it never goes by in silence. Looked at when everything is
--- saved: a member who picked an alert keeps only that one, and a date that comes back with a record that was taken off keeps the alerts it had.
+-- The next date a care record books (or the day a paper runs out) gets the usual alert, so it never goes by in silence. A member who picks an alert
+-- in the same save keeps only that one, and a date that comes back with a record that was taken off keeps the alerts it had.
+alter table horsegpt.event_reminders add column if not exists usual boolean not null default false;
+comment on column horsegpt.event_reminders.usual is 'The app set this alert, the member did not pick it.';
 create or replace function horsegpt._record_date_alert()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  if exists (select 1 from horsegpt.calendar_events e where e.id = new.id)
-     and not exists (select 1 from horsegpt.event_reminders r where r.event_id = new.id and r.user_id = new.created_by) then
-    insert into horsegpt.event_reminders (event_id, user_id, minutes_before, channel)
-    values (new.id, new.created_by, horsegpt.setting_int('daysheet_default_alert_day_min', 0), 'app') on conflict do nothing;
-  end if;
+  insert into horsegpt.event_reminders (event_id, user_id, minutes_before, channel, usual)
+  values (new.id, new.created_by, horsegpt.setting_int('daysheet_default_alert_day_min', 0), 'app', true) on conflict do nothing;
   return null;
 end $$;
-create constraint trigger calendar_events_record_alert after insert on horsegpt.calendar_events deferrable initially deferred for each row
+create trigger calendar_events_record_alert after insert on horsegpt.calendar_events for each row
   when (new.source_table = 'care_records' and new.kind in ('due', 'expires') and new.created_at >= now()) execute function horsegpt._record_date_alert();
+create or replace function horsegpt._picked_alert_wins()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from horsegpt.event_reminders r where r.event_id = new.event_id and r.user_id = new.user_id and r.usual and r.created_at >= now();
+  return new;
+end $$;
+create trigger event_reminders_picked_wins before insert on horsegpt.event_reminders for each row
+  when (not new.usual) execute function horsegpt._picked_alert_wins();
 
-revoke all on function horsegpt._record_date_alert(), horsegpt._ring_at(timestamptz, boolean, text, integer), horsegpt._alerts_queue(), horsegpt._alert_bell(uuid, uuid, text, timestamptz), horsegpt._alerts_ring(),
+revoke all on function horsegpt._record_date_alert(), horsegpt._picked_alert_wins(), horsegpt._ring_at(timestamptz, boolean, text, integer), horsegpt._alerts_queue(), horsegpt._alert_bell(uuid, uuid, text, timestamptz), horsegpt._alerts_ring(),
   horsegpt._day_count(uuid, timestamptz, timestamptz, boolean), horsegpt._morning_summaries(), horsegpt.reminder_snooze(uuid, timestamptz),
   horsegpt.calendar_alerts_set(uuid, integer[], text[], boolean, uuid[]) from public, anon, authenticated;
 grant execute on function horsegpt.reminder_snooze(uuid, timestamptz), horsegpt.calendar_alerts_set(uuid, integer[], text[], boolean, uuid[]) to authenticated;

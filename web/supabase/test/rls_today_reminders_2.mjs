@@ -147,13 +147,12 @@ await check("the next date a care record books gets the usual alert, unless the 
   const w = await world();
   await as("authenticated", w.O.id);
   const add = async (picked) => (await one("select horsegpt.care_record_add(p_animal => $1, p_area => 'farrier', p_kind => 'farrier', p_occurred_on => current_date, p_next_due_on => current_date + 40, p_remind_minutes => $2, p_tz => 'UTC') j", [w.dash, picked])).j.event_id;
-  const [plain, picked] = [await add([]), await add([1440])];
+  const [plain, picked, same, two] = [await add([]), await add([1440]), await add([0]), await add([1440, 60])];
   await asOwner();
   const back = (await one("insert into horsegpt.calendar_events (created_by, animal_id, area_code, kind, title, starts_at, source_table, source_id, created_at) values ($1, $2, 'farrier', 'due', 'Came back', now(), 'care_records', gen_random_uuid(), now() - interval '1 day') returning id", [w.O.id, w.dash])).id;
-  // The usual alert is set as the change is saved; this is that moment.
-  await db.query("set constraints all immediate");
-  const set = (ev) => rows("select minutes_before m, channel c from horsegpt.event_reminders where event_id = $1", [ev]);
-  eq([await set(plain), await set(picked), await set(back)], [[{ m: 0, c: "app" }], [{ m: 1440, c: "app" }], []], "alerts");
+  const set = (ev) => rows("select minutes_before m, channel c from horsegpt.event_reminders where event_id = $1 order by 1", [ev]);
+  eq([await set(plain), await set(picked), await set(same), await set(two), await set(back)],
+    [[{ m: 0, c: "app" }], [{ m: 1440, c: "app" }], [{ m: 0, c: "app" }], [{ m: 60, c: "app" }, { m: 1440, c: "app" }], []], "alerts");
 });
 
 await check("members read and set only their own quiet hours", async () => {
