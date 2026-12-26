@@ -1353,6 +1353,23 @@
    "purse_cents",
    "payout_pcts"
   ],
+  "class_draws": [
+   "id",
+   "class_id",
+   "version",
+   "kind",
+   "seed",
+   "detail",
+   "drawn",
+   "made_by",
+   "made_at"
+  ],
+  "class_payees": [
+   "id",
+   "class_id",
+   "payee_role",
+   "pct"
+  ],
   "classes": [
    "id",
    "event_id",
@@ -1381,7 +1398,22 @@
    "entry_limit",
    "min_age",
    "max_age",
-   "needs_membership"
+   "needs_membership",
+   "payout_rule_id",
+   "payout_by",
+   "gaps",
+   "added_split",
+   "unfilled",
+   "rides_on",
+   "rides_as",
+   "parent_share_pct",
+   "round_no",
+   "draw_gap",
+   "pace_seconds",
+   "drag_every",
+   "drag_minutes",
+   "score_rule",
+   "judges"
   ],
   "client_contracts": [
    "id",
@@ -1767,7 +1799,9 @@
    "created_at",
    "updated_at",
    "terms_agreed_at",
-   "paid_how"
+   "paid_how",
+   "buddy_group",
+   "scratch_reason"
   ],
   "entry_extras": [
    "id",
@@ -1799,6 +1833,32 @@
    "body",
    "drift",
    "status",
+   "created_at"
+  ],
+  "event_awards": [
+   "id",
+   "event_id",
+   "series_id",
+   "result_id",
+   "kind",
+   "title",
+   "winner_name",
+   "winner_horse",
+   "sponsor_id",
+   "note",
+   "sort",
+   "created_by",
+   "created_at"
+  ],
+  "event_blasts": [
+   "id",
+   "event_id",
+   "class_id",
+   "audience",
+   "body",
+   "sent_to",
+   "parent_copies",
+   "sent_by",
    "created_at"
   ],
   "event_claims": [
@@ -1953,6 +2013,25 @@
    "arena",
    "sort"
   ],
+  "event_series": [
+   "id",
+   "owner_id",
+   "name",
+   "about",
+   "points",
+   "counts_for",
+   "best_shows",
+   "min_shows",
+   "is_public",
+   "created_at",
+   "updated_at"
+  ],
+  "event_series_shows": [
+   "id",
+   "series_id",
+   "event_id",
+   "times"
+  ],
   "event_sources": [
    "id",
    "key",
@@ -1974,7 +2053,9 @@
    "logo_path",
    "level",
    "thanks_text",
-   "sort"
+   "sort",
+   "class_id",
+   "gives_for"
   ],
   "event_staff": [
    "event_id",
@@ -1998,6 +2079,23 @@
    "created_by",
    "created_at",
    "updated_at"
+  ],
+  "event_templates": [
+   "id",
+   "name",
+   "about",
+   "classes",
+   "active",
+   "sort",
+   "updated_at"
+  ],
+  "event_thanks": [
+   "id",
+   "event_id",
+   "user_id",
+   "body",
+   "hidden_at",
+   "created_at"
   ],
   "event_ticket_orders": [
    "id",
@@ -4340,6 +4438,47 @@
    "status",
    "created_at"
   ],
+  "payout_checks": [
+   "id",
+   "event_id",
+   "payee_key",
+   "payee_name",
+   "payee_profile_id",
+   "amount_cents",
+   "method",
+   "check_no",
+   "status",
+   "paid_at",
+   "claimed_at",
+   "void_at",
+   "void_reason",
+   "client_uuid",
+   "recorded_by"
+  ],
+  "payout_rules": [
+   "id",
+   "key",
+   "name",
+   "association",
+   "source_url",
+   "read_on",
+   "note",
+   "divisions",
+   "gaps",
+   "division_splits",
+   "places",
+   "payback_pct",
+   "max_office_pct",
+   "big_added_cents",
+   "big_max_office_pct",
+   "flyer_office_pct",
+   "added_split",
+   "unfilled",
+   "prize_tie",
+   "active",
+   "sort",
+   "updated_at"
+  ],
   "payout_screens": [
    "id",
    "payout_id",
@@ -5317,7 +5456,8 @@
    "client_uuid",
    "as_of",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "prize_rank"
   ],
   "rider_claims": [
    "id",
@@ -5483,6 +5623,14 @@
    "last_changed",
    "next_check",
    "active"
+  ],
+  "run_scores": [
+   "id",
+   "entry_id",
+   "judge_no",
+   "score",
+   "saved_by",
+   "updated_at"
   ],
   "safehaven_cases": [
    "id",
@@ -5788,6 +5936,58 @@
    "hide_counts",
    "play_next",
    "updated_at"
+  ],
+  "sponsor_asks": [
+   "id",
+   "slot_id",
+   "user_id",
+   "business_name",
+   "website",
+   "note",
+   "status",
+   "created_at",
+   "decided_at"
+  ],
+  "sponsor_counts": [
+   "id",
+   "sponsor_id",
+   "user_id",
+   "kind",
+   "on_day"
+  ],
+  "sponsor_offer_claims": [
+   "id",
+   "offer_id",
+   "user_id",
+   "code",
+   "status",
+   "created_at",
+   "used_at"
+  ],
+  "sponsor_offers": [
+   "id",
+   "event_id",
+   "sponsor_id",
+   "title",
+   "details",
+   "for_whom",
+   "max_claims",
+   "ends_on",
+   "active",
+   "created_at"
+  ],
+  "sponsor_slots": [
+   "id",
+   "event_id",
+   "class_id",
+   "kind",
+   "title",
+   "details",
+   "price_cents",
+   "gives_for",
+   "sponsor_id",
+   "status",
+   "created_at"
   ],
   "sponsors": [
    "id",
@@ -9227,6 +9427,34 @@
     "type": "trigger"
    }
   ],
+  "announcer_list": [
+   {
+    "args": [
+     "p_class"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "entry_id",
+     "draw_position",
+     "back_number",
+     "rider_name",
+     "rider_from",
+     "horse_name",
+     "sire",
+     "dam",
+     "best_seconds",
+     "best_at",
+     "starts",
+     "last_line",
+     "drag_before",
+     "notes"
+    ]
+   }
+  ],
   "answer_cache_scrub": [
    {
     "args": [],
@@ -9775,6 +10003,46 @@
     "type": "void"
    }
   ],
+  "award_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "award_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "back_numbers_give": [
+   {
+    "args": [
+     "p_event",
+     "p_by",
+     "p_start"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "barn_announce": [
    {
     "args": [
@@ -10121,6 +10389,18 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "board_extras": [
+   {
+    "args": [
+     "p_class"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "book_slot": [
@@ -10728,6 +11008,20 @@
     ],
     "required": [
      "p_event"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "can_run_event_as": [
+   {
+    "args": [
+     "p_event",
+     "p_user"
+    ],
+    "required": [
+     "p_event",
+     "p_user"
     ],
     "returns": "value",
     "type": "boolean"
@@ -11880,6 +12174,57 @@
     "type": "boolean"
    }
   ],
+  "class_add_round": [
+   {
+    "args": [
+     "p_class",
+     "p"
+    ],
+    "required": [
+     "p_class",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "class_cutoffs": [
+   {
+    "args": [
+     "p_class",
+     "p_fastest"
+    ],
+    "required": [
+     "p_class",
+     "p_fastest"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "division",
+     "sort",
+     "starts_at_seconds"
+    ]
+   }
+  ],
+  "class_draw_log": [
+   {
+    "args": [
+     "p_class",
+     "p_kind",
+     "p_seed",
+     "p_detail"
+    ],
+    "required": [
+     "p_class",
+     "p_kind",
+     "p_seed",
+     "p_detail"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "class_finalize": [
    {
     "args": [
@@ -11901,7 +12246,89 @@
     "type": "trigger"
    }
   ],
+  "class_live_entries": [
+   {
+    "args": [
+     "p_class"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "class_offer_next": [
+   {
+    "args": [
+     "p_class"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "class_own_purse": [
+   {
+    "args": [
+     "p_class"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "class_payees_save": [
+   {
+    "args": [
+     "p_class",
+     "p"
+    ],
+    "required": [
+     "p_class",
+     "p"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "class_payout_plan": [
+   {
+    "args": [
+     "p_class",
+     "p_rule"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "division",
+     "sort",
+     "purse_cents",
+     "pcts",
+     "entries"
+    ]
+   }
+  ],
+  "class_pays": [
+   {
+    "args": [
+     "p_class"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "class_pull_runs": [
    {
     "args": [
      "p_class"
@@ -11965,6 +12392,33 @@
     ]
    }
   ],
+  "class_ride_enter": [
+   {
+    "args": [
+     "p_class",
+     "p_entries"
+    ],
+    "required": [
+     "p_class",
+     "p_entries"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "class_ride_times": [
+   {
+    "args": [
+     "p_class",
+     "p_from"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "class_spots_left": [
    {
     "args": [
@@ -11972,6 +12426,22 @@
     ],
     "required": [
      "p_class"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "class_tie_roll": [
+   {
+    "args": [
+     "p_class",
+     "p_division",
+     "p_place"
+    ],
+    "required": [
+     "p_class",
+     "p_division",
+     "p_place"
     ],
     "returns": "value",
     "type": "integer"
@@ -12960,6 +13430,46 @@
     "type": "uuid"
    }
   ],
+  "draw_move": [
+   {
+    "args": [
+     "p_entry",
+     "p_to",
+     "p_why"
+    ],
+    "required": [
+     "p_entry",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "draw_tell": [
+   {
+    "args": [
+     "p_class"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "draw_together": [
+   {
+    "args": [
+     "p_entries",
+     "p_on"
+    ],
+    "required": [
+     "p_entries"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "earnings_by_registry_ids": [
    {
     "args": [
@@ -13148,12 +13658,76 @@
     "type": "trigger"
    }
   ],
+  "entry_horse_key": [
+   {
+    "args": [
+     "p_animal",
+     "p_registry",
+     "p_name"
+    ],
+    "required": [
+     "p_animal",
+     "p_registry",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "entry_paid_how": [
    {
     "args": [],
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "entry_rider_key": [
+   {
+    "args": [
+     "p_profile",
+     "p_name",
+     "p_entrant"
+    ],
+    "required": [
+     "p_profile",
+     "p_name",
+     "p_entrant"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "entry_scratch": [
+   {
+    "args": [
+     "p_entry",
+     "p_reason"
+    ],
+    "required": [
+     "p_entry",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "event_blast": [
+   {
+    "args": [
+     "p_event",
+     "p_class",
+     "p_audience",
+     "p_body"
+    ],
+    "required": [
+     "p_event",
+     "p_class",
+     "p_audience",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "event_can": [
@@ -13221,6 +13795,21 @@
      "source_name",
      "alike"
     ]
+   }
+  ],
+  "event_copy": [
+   {
+    "args": [
+     "p_event",
+     "p_starts_on",
+     "p_name"
+    ],
+    "required": [
+     "p_event",
+     "p_starts_on"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "event_draw_list": [
@@ -13695,6 +14284,22 @@
     "type": "void"
    }
   ],
+  "event_settlement": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "line",
+     "amount_cents"
+    ]
+   }
+  ],
   "event_source_done": [
    {
     "args": [
@@ -13767,6 +14372,95 @@
      "p_title",
      "p_body",
      "p_link"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "event_template_save": [
+   {
+    "args": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "event_thanks_can": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "event_thanks_hide": [
+   {
+    "args": [
+     "p_id",
+     "p_hide"
+    ],
+    "required": [
+     "p_id",
+     "p_hide"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "event_thanks_list": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "who",
+     "body",
+     "hidden",
+     "created_at"
+    ]
+   }
+  ],
+  "event_thanks_save": [
+   {
+    "args": [
+     "p_event",
+     "p_body"
+    ],
+    "required": [
+     "p_event",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "event_use_template": [
+   {
+    "args": [
+     "p_event",
+     "p_template"
+    ],
+    "required": [
+     "p_event",
+     "p_template"
     ],
     "returns": "value",
     "type": "integer"
@@ -17305,6 +17999,22 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "judge_score_save": [
+   {
+    "args": [
+     "p_entry",
+     "p_judge",
+     "p_score"
+    ],
+    "required": [
+     "p_entry",
+     "p_judge",
+     "p_score"
+    ],
+    "returns": "value",
+    "type": "numeric"
    }
   ],
   "keep_created_by": [
@@ -21443,6 +22153,20 @@
     "type": "boolean"
    }
   ],
+  "payee_key": [
+   {
+    "args": [
+     "p_profile",
+     "p_name"
+    ],
+    "required": [
+     "p_profile",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "paying_upline": [
    {
     "args": [
@@ -21483,6 +22207,55 @@
     ]
    }
   ],
+  "payout_check_set": [
+   {
+    "args": [
+     "p_check",
+     "p_status",
+     "p_reason"
+    ],
+    "required": [
+     "p_check",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "payout_name_save": [
+   {
+    "args": [
+     "p_payout",
+     "p_name"
+    ],
+    "required": [
+     "p_payout",
+     "p_name"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "payout_pay": [
+   {
+    "args": [
+     "p_event",
+     "p_payee",
+     "p_cents",
+     "p_method",
+     "p_check_no",
+     "p_client"
+    ],
+    "required": [
+     "p_event",
+     "p_payee",
+     "p_cents",
+     "p_method"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "payout_person": [
    {
     "args": [
@@ -21509,6 +22282,63 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "payout_rule_save": [
+   {
+    "args": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "payout_tax_list": [
+   {
+    "args": [
+     "p_year"
+    ],
+    "required": [
+     "p_year"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "payee_name",
+     "payee_profile_id",
+     "paid_cents",
+     "checks",
+     "shows",
+     "over"
+    ]
+   }
+  ],
+  "payouts_due": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "payee_key",
+     "payee_name",
+     "payee_profile_id",
+     "won_cents",
+     "paid_cents",
+     "due_cents",
+     "lines"
+    ]
    }
   ],
   "people_dispute_open": [
@@ -22120,6 +22950,34 @@
      "riders",
      "fees_cents",
      "paid_out_cents"
+    ]
+   }
+  ],
+  "producer_today": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "event_id",
+     "event_name",
+     "slug",
+     "starts_on",
+     "status",
+     "entries",
+     "new_entries",
+     "scratched",
+     "waiting",
+     "not_checked_in",
+     "taken_cents",
+     "due_cents",
+     "closes_at",
+     "classes_to_draw",
+     "classes_to_close",
+     "sponsor_asks",
+     "spots_open",
+     "unpaid_people"
     ]
    }
   ],
@@ -24304,6 +25162,83 @@
     "type": "boolean"
    }
   ],
+  "series_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "series_mine": [
+   {
+    "args": [
+     "p_series"
+    ],
+    "required": [
+     "p_series"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "series_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "series_show_set": [
+   {
+    "args": [
+     "p_series",
+     "p_event",
+     "p_times"
+    ],
+    "required": [
+     "p_series",
+     "p_event",
+     "p_times"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "series_standings": [
+   {
+    "args": [
+     "p_series"
+    ],
+    "required": [
+     "p_series"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "class_name",
+     "division",
+     "rank",
+     "who",
+     "horse",
+     "points",
+     "shows",
+     "money_cents",
+     "eligible"
+    ]
+   }
+  ],
   "service_affiliate_events_since": [
    {
     "args": [
@@ -25331,6 +26266,227 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "sponsor_ask": [
+   {
+    "args": [
+     "p_slot",
+     "p_business",
+     "p_website",
+     "p_note"
+    ],
+    "required": [
+     "p_slot",
+     "p_business",
+     "p_website",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "sponsor_ask_answer": [
+   {
+    "args": [
+     "p_id",
+     "p_yes",
+     "p_add_money"
+    ],
+    "required": [
+     "p_id",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "sponsor_ask_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "sponsor_asks_list": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slot_id",
+     "title",
+     "business_name",
+     "website",
+     "note",
+     "who",
+     "status",
+     "created_at"
+    ]
+   }
+  ],
+  "sponsor_board": [
+   {
+    "args": [
+     "p_state"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "slot_id",
+     "event_id",
+     "event_name",
+     "slug",
+     "starts_on",
+     "city",
+     "state",
+     "kind",
+     "title",
+     "details",
+     "price_cents",
+     "my_status"
+    ]
+   }
+  ],
+  "sponsor_offer_claim": [
+   {
+    "args": [
+     "p_offer",
+     "p_hide"
+    ],
+    "required": [
+     "p_offer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "sponsor_offer_save": [
+   {
+    "args": [
+     "p_id",
+     "p_event",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p_event",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "sponsor_offer_use": [
+   {
+    "args": [
+     "p_event",
+     "p_code"
+    ],
+    "required": [
+     "p_event",
+     "p_code"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "sponsor_offers_list": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sponsor",
+     "title",
+     "details",
+     "for_whom",
+     "ends_on",
+     "left_over",
+     "my_code",
+     "my_status",
+     "can_claim"
+    ]
+   }
+  ],
+  "sponsor_report": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "sponsor_id",
+     "name",
+     "people_saw",
+     "people_opened",
+     "claims",
+     "used"
+    ]
+   }
+  ],
+  "sponsor_seen": [
+   {
+    "args": [
+     "p_sponsors",
+     "p_kind"
+    ],
+    "required": [
+     "p_sponsors",
+     "p_kind"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "sponsor_slot_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "sponsor_slot_save": [
+   {
+    "args": [
+     "p_id",
+     "p_event",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p_event",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "sponsors_allowed": [
