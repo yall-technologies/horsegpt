@@ -1,7 +1,7 @@
 "use server";
 import { rideSwitchOn } from "../data/load-rules";
 import { addGpsRide } from "../data/gps-ride";
-import { saveFileHeart } from "../data/ride-write";
+import { saveHeart } from "../data/ride-write";
 import { checkHorse, NO_SIGNAL, refresh, uuidOrNull, type FormResult } from "../data/action-shared";
 import { getUnits } from "../data/units";
 import { cleanRoute, distWords } from "../domain/ride-core";
@@ -36,10 +36,7 @@ export async function gpxImportAction(u: GpxUpload): Promise<FormResult> {
     });
     if (!saved.ok) return { ok: false, message: saved.error };
     const beats = readBeats((Array.isArray(u.beats) ? u.beats : []).slice(0, GPX_MAX_BEATS));
-    if (beats.length) {
-      const avg = Math.round(beats.reduce((s, b) => s + b.bpm, 0) / beats.length);
-      await saveFileHeart(saved.id, beats.map((b) => [b.t, b.bpm]), avg, Math.max(...beats.map((b) => b.bpm)));
-    }
+    await saveHeart(saved.id, "file", beats.map((b) => [b.t, b.bpm]));
     refresh();
     return { ok: true, id: saved.id, message: `Ride brought in: ${distWords(stats.distanceM, await getUnits())}${horse.name ? ` on ${horse.name}` : ""}. The same file again won't be saved twice.` };
   } catch { return { ok: false, message: NO_SIGNAL }; }

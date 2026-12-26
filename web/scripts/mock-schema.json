@@ -21830,7 +21830,8 @@
      "author_name",
      "copies",
      "mine",
-     "i_copied"
+     "i_copied",
+     "items"
     ]
    }
   ],
@@ -23339,6 +23340,20 @@
      "check_it",
      "me"
     ]
+   }
+  ],
+  "ride_route_open": [
+   {
+    "args": [
+     "p_owner",
+     "p_visibility"
+    ],
+    "required": [
+     "p_owner",
+     "p_visibility"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "ride_share": [

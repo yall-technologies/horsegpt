@@ -48,7 +48,7 @@ export async function readLogForm(f: FormData): Promise<{ ok: true; v: LogFields
 
 type Day = { ok: true; kind: string; key?: string; label: string; newName?: string } | { ok: false; message: string };
 /** "kind:ride" keeps an older session as it was saved, with no day type. */
-async function readDayType(f: FormData): Promise<Day> {
+export async function readDayType(f: FormData): Promise<Day> {
   const raw = str(f, "dayType", KIND_CHARS);
   const no = { ok: false as const, message: "Pick what kind of session it was." };
   if (raw === OWN) {

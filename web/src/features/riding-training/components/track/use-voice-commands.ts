@@ -5,7 +5,7 @@ import { speechLang } from "@core/voice/speech-lang";
 import { useBrowserValue } from "@core/ui/use-browser-value";
 import { commandOf, type RideCommand } from "../../domain/ride-voice";
 
-/** Listens for "start ride", "pause", "resume" and "finish ride" until turned off. */
+/** Listens for "start ride", "pause", "resume" and "finish ride" until turned off or the ride is finished. */
 export function useVoiceCommands(onCommand: (c: RideCommand) => void) {
   const supported = useBrowserValue(() => recognitionCtor() !== null, false);
   const [listening, setListening] = useState(false);
@@ -30,6 +30,7 @@ export function useVoiceCommands(onCommand: (c: RideCommand) => void) {
     r.onresult = (e) => {
       const c = commandOf(e.results[e.results.length - 1]?.[0]?.transcript ?? "");
       if (c) act.current(c);
+      if (c === "finish") stop();
     };
     r.onerror = (e) => { if (e?.error === "not-allowed" || e?.error === "service-not-allowed") { setRefused(true); stop(); } };
     // Browsers stop listening after a silence: go again until the rider turns it off.

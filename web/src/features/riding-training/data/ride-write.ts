@@ -78,10 +78,13 @@ export async function saveMergedRide(id: string, patch: Record<string, unknown>)
   return data?.length ? { ok: true, id } : { ok: false, error: "That ride isn't yours to change, or it was deleted." };
 }
 
-/** Heart rate that came in a ride file. */
-export async function saveFileHeart(logId: string, samples: [number, number][], avg: number, max: number): Promise<Saved> {
+/** Heart rate through one of my rides, from a strap or a ride file. Nothing to save is fine. */
+export async function saveHeart(logId: string, source: "strap" | "file", samples: [number, number][]): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
-  const { error } = await sb.from("ride_heart").insert({ user_id: userId, log_id: logId, source: "file", avg_bpm: avg, max_bpm: max, samples });
-  return error && error.code !== "23505" ? savedError(error, "saveFileHeart") : { ok: true, id: logId };
+  if (!samples.length) return { ok: true, id: logId };
+  const bpm = samples.map(([, b]) => b);
+  const row = { user_id: userId, log_id: logId, source, avg_bpm: Math.round(bpm.reduce((s, b) => s + b, 0) / bpm.length), max_bpm: Math.max(...bpm), samples };
+  const { error } = await sb.from("ride_heart").insert(row);
+  return error && error.code !== "23505" ? savedError(error, "saveHeart") : { ok: true, id: logId };
 }

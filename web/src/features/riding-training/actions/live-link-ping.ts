@@ -2,9 +2,9 @@
 import { MAX_LATITUDE, MAX_LONGITUDE } from "@core/config/units";
 import { pingLiveLink } from "../data/live-link";
 
-/** ok false: the link has ended, so the phone stops sending. */
-export async function liveLinkPingAction(lat: number, lng: number, battery: number | null): Promise<{ ok: boolean }> {
-  if (!(Math.abs(lat) <= MAX_LATITUDE && Math.abs(lng) <= MAX_LONGITUDE)) return { ok: false };
+/** over: the link has ended, so the phone stops sending. */
+export async function liveLinkPingAction(lat: number, lng: number, battery: number | null): Promise<{ over: boolean }> {
+  if (!(Math.abs(lat) <= MAX_LATITUDE && Math.abs(lng) <= MAX_LONGITUDE)) return { over: false };
   const level = typeof battery === "number" && Number.isFinite(battery) ? Math.round(battery) : null;
-  return { ok: await pingLiveLink(lat, lng, level) };
+  return { over: (await pingLiveLink(lat, lng, level)) === "over" };
 }

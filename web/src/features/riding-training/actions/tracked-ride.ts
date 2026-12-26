@@ -1,60 +1,67 @@
 "use server";
-import { isYmd, todayIn, ymdIn } from "@/lib/care-dates";
-import { addLog } from "../data/ride-write";
-import { getUnits } from "../data/units";
-import { cleanRoute, distWords, rideStats, type Gaits, type Route } from "../domain/ride-core";
 import { saveLinks } from "@features/uploads-documents/server";
 import { parseLinks } from "@features/uploads-documents";
-import { getTz } from "@core/config/tz";
-import { NO_SIGNAL, checkHorse, readBilling, refresh, uuidOrNull, type FormResult } from "../data/action-shared";
-import { LINKS_CHARS, NOTES_CHARS, RATING_MAX } from "../config/limits";
-import { HOURS_PER_DAY, SEC_PER_HOUR } from "../domain/measures";
 import { MS_PER_MINUTE, MS_PER_SECOND } from "@core/config/units";
+import { ID_CHARS, LINKS_CHARS, NOTES_CHARS, RATING_MAX } from "../config/limits";
+import { NO_SIGNAL, checkHorse, readBilling, refresh, str, uuidOrNull, type FormResult } from "../data/action-shared";
+import { addGpsRide } from "../data/gps-ride";
+import { rideSwitchOn } from "../data/load-rules";
+import { readDayType } from "../data/read-log-form";
+import { saveHeart } from "../data/ride-write";
+import { getSavedRoute } from "../data/saved-routes";
+import { stableRef } from "../data/stable-ref";
+import { getUnits } from "../data/units";
+import { cleanRoute, distWords } from "../domain/ride-core";
+import { HOURS_PER_DAY, SEC_PER_HOUR } from "../domain/measures";
+import { isVisibility } from "../domain/ride-rules";
+import { cleanLegs, type TrackedRide } from "../domain/tracked-form";
 
-const TENTHS = 10;
-const roundTo = (n: number, parts: number) => Math.round(n * parts) / parts;
+const DAY_MS = HOURS_PER_DAY * SEC_PER_HOUR * MS_PER_SECOND;
+const VISIBILITY_CHARS = 10;
 
-// ---- GPS ride -----------------------------------------------------------------
-export type TrackedRide = {
-  clientRef: string; startedAt: number; endedAt: number; activeMs: number; breaks: number[];
-  route: Route; accuracyM: number | null;
-  horse: string; kind: string; how: string; notes: string;
-  links?: string; ridingFor?: string; billable?: boolean; rate?: string; ratePer?: string;
-};
-
-/** Saves a finished GPS ride. Distance, speeds and gaits are worked out again here from the points. */
-export async function saveTrackedRideAction(t: TrackedRide): Promise<FormResult> {
+/** Saves a finished GPS ride: one ride for each horse. Everything is worked out again here from the points. */
+export async function saveTrackedRideAction(t: TrackedRide, f: FormData): Promise<FormResult> {
   try {
-    const tz = await getTz();
-    if (!t || typeof t !== "object") return { ok: false, message: "That ride didn't come through. Try again." };
-    const clientRef = uuidOrNull(String(t.clientRef ?? ""));
-    const kind = t.kind === "trail" ? "trail" : "ride";
-    // Stats from every point (breaks = where the rider pressed Resume); the saved route is thinned to stay small.
-    const route = cleanRoute(t.route);
-    const fullRoute = cleanRoute(t.route, Number.MAX_SAFE_INTEGER);
-    const breaks = Array.isArray(t.breaks) ? t.breaks.map(Number).filter((n) => Number.isInteger(n) && n > 0) : [];
-    const stats = rideStats(fullRoute?.coordinates ?? [], breaks);
-    const activeMs = Math.max(0, Math.min(Number(t.activeMs) || 0, HOURS_PER_DAY * SEC_PER_HOUR * MS_PER_SECOND));
-    const minutes = Math.max(1, Math.round(activeMs / MS_PER_MINUTE));
-    const how = Number(t.how);
-    const horse = await checkHorse(String(t.horse ?? ""));
-    if (!horse.ok) return horse;
-    const started = Number(t.startedAt);
-    const onDate = Number.isFinite(started) && started > 0 && started <= Date.now() + MS_PER_MINUTE ? ymdIn(new Date(started), tz) : todayIn(tz);
-    const acc = Number(t.accuracyM);
-    const gaits: Gaits = stats.gaits;
-    const bill = readBilling((k) => (k === "billable" ? (t.billable ? "on" : "") : k === "ridingFor" ? String(t.ridingFor ?? "") : k === "rate" ? String(t.rate ?? "") : String(t.ratePer ?? "")));
+    const clientRef = uuidOrNull(String(t?.clientRef ?? ""));
+    const legs = cleanLegs(t?.legs);
+    if (!clientRef || !legs.length) return { ok: false, message: "That ride didn't come through. Try again." };
+    if (!(await rideSwitchOn("tracking"))) return { ok: false, message: "Saving GPS rides is switched off right now. Your ride is kept on this phone." };
+    const horses = new Map<string, string | null>();
+    for (const id of new Set(legs.flatMap((l) => l.horses))) {
+      const h = await checkHorse(id);
+      if (!h.ok) return h;
+      if (h.id) horses.set(id, h.name);
+    }
+    const day = await readDayType(f);
+    if (!day.ok) return day;
+    const bill = readBilling((k) => str(f, k, k === "ridingFor" ? NOTES_CHARS : ID_CHARS));
     if (!bill.ok) return bill;
-    const saved = await addLog({
-      animalId: horse.id, kind, onDate: isYmd(onDate) ? onDate : todayIn(tz), minutes, what: kind === "trail" ? "Trail ride (GPS)" : "Ride (GPS)",
-      howItWent: how >= 1 && how <= RATING_MAX ? how : null, notes: String(t.notes ?? "").trim().slice(0, NOTES_CHARS) || null, source: "gps",
-      distanceM: roundTo(stats.distanceM, TENTHS), avgMps: Math.round(stats.avgMps * 100) / 100, maxMps: Math.round(stats.maxMps * 100) / 100,
-      accuracyM: Number.isFinite(acc) && acc >= 0 ? roundTo(acc, TENTHS) : null, gaits, route, clientRef, ...bill.v,
-    });
-    if (!saved.ok) return { ok: false, message: saved.error };
-    await saveLinks("ride", saved.id, parseLinks(String(t.links ?? "").slice(0, LINKS_CHARS)));
+    const how = Number(str(f, "how", 1));
+    const seen = str(f, "visibility", VISIBILITY_CHARS);
+    const route = t.routeId ? (await getSavedRoute(String(t.routeId))).route : null;
+    const accuracy = Number(t.accuracyM);
+    const same = {
+      kind: day.kind, dayType: day.key ?? null, what: `${day.label} (GPS)`, howItWent: how >= 1 && how <= RATING_MAX ? how : null, notes: str(f, "notes", NOTES_CHARS) || null,
+      visibility: isVisibility(seen) ? seen : undefined, routeId: route?.id ?? null, accuracyM: t.accuracyM != null && accuracy >= 0 ? accuracy : null,
+    };
+    let firstId = "", distanceM = 0, activeMs = 0;
+    for (const [i, leg] of legs.entries()) {
+      const points = cleanRoute({ coordinates: leg.points }, Number.MAX_SAFE_INTEGER)?.coordinates ?? [];
+      const ridden = leg.horses.filter((h) => horses.has(h));
+      for (const [n, animalId] of (ridden.length ? ridden : [null]).entries()) {
+        const first = i === 0 && n === 0;
+        const { saved, stats } = await addGpsRide({
+          ...same, animalId, points, breaks: leg.breaks, activeMs: Math.min(leg.activeMs, DAY_MS),
+          clientRef: first ? clientRef : stableRef(`${clientRef}:${i}:${n}`), billing: first ? bill.v : undefined,
+        });
+        if (!saved.ok) return { ok: false, message: saved.error };
+        if (n === 0) { distanceM += stats.distanceM; activeMs += leg.activeMs; await saveHeart(saved.id, "strap", leg.beats); }
+        if (first) { firstId = saved.id; await saveLinks("ride", saved.id, parseLinks(str(f, "links", LINKS_CHARS))); }
+      }
+    }
     refresh();
-    const u = await getUnits();
-    return { ok: true, id: saved.id, message: `Ride saved: ${distWords(stats.distanceM, u)} in ${minutes} minutes${horse.name ? ` on ${horse.name}` : ""}.` };
+    const names = [...horses.values()].filter(Boolean).join(", ");
+    const minutes = Math.max(1, Math.round(activeMs / MS_PER_MINUTE));
+    return { ok: true, id: firstId, message: `Ride saved: ${distWords(distanceM, await getUnits())} in ${minutes} minutes${names ? ` on ${names}` : ""}.` };
   } catch { return { ok: false, message: NO_SIGNAL }; }
 }

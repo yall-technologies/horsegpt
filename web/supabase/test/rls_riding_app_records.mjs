@@ -1,0 +1,119 @@
+// The riding app: who can see and change rides, tracks, places, straps, heart rate, lists, choices and plans.
+// Usage: DATABASE_URL=postgres://... node supabase/test/rls_riding_app_records.mjs
+import { check, db, finish, mustFail, asOwner } from "./harness/rls-harness.mjs";
+import { admin, assert } from "./harness/profiles_social-helpers.mjs";
+import { LINE, addRow, cnt, horse, me, one, people, ride, setting } from "./harness/riding-helpers.mjs";
+
+const DENIED = /row-level security|permission denied/;
+
+await check("a ride's row stays with the rider and the horse's people, whatever it is opened to; only me means only me", async () => {
+  const { rider, stranger } = await people();
+  const h = await horse(stranger);
+  await asOwner();
+  const open = await ride(rider, "public");
+  await me(stranger);
+  assert(await cnt("training_logs", "id = $1", [open]) === 0, "a public ride's notes and route row leaked");
+  await asOwner();
+  const mine = (await one("insert into horsegpt.training_logs (rider_id, animal_id, kind, minutes, visibility) values ($1, $2, 'ride', 10, 'private') returning id", [rider, h])).id;
+  const team = (await one("insert into horsegpt.training_logs (rider_id, animal_id, kind, minutes, visibility) values ($1, $2, 'ride', 10, 'team') returning id", [rider, h])).id;
+  await me(stranger);
+  assert(await cnt("training_logs", "id = $1", [mine]) === 0, "the horse's owner sees an Only me ride");
+  assert(await cnt("training_logs", "id = $1", [team]) === 1, "the horse's owner can't see a ride shared with the horse's people");
+});
+
+await check("tracks, places, markers and choices: mine only, and never saved as someone else", async () => {
+  const { rider, stranger } = await people();
+  const theirs = await horse(stranger);
+  await me(rider);
+  await addRow("ride_tracks", { started_at: new Date(), route: LINE });
+  const place = await addRow("ride_places", { name: "Home arena", lat: 40, lng: -100 });
+  await addRow("ride_markers", { place_id: place, seq: 1, name: "First", lat: 40, lng: -100 });
+  await addRow("ride_prefs", { zone_lat: 40, zone_lng: -100, zone_m: 200 });
+  await mustFail("insert into horsegpt.ride_tracks (started_at, route, animal_id) values (now(), $1, $2)", [LINE, theirs], DENIED);
+  await mustFail("insert into horsegpt.ride_prefs (user_id, zone_lat) values ($1, 40)", [stranger], /row-level security|check constraint|duplicate/);
+  await me(stranger);
+  for (const t of ["ride_tracks", "ride_places", "ride_markers", "ride_prefs"]) {
+    assert(await cnt(t) === 0, `${t} leaked`);
+    assert((await db.query(`delete from horsegpt.${t}`)).rowCount === 0, `${t} deleted by a stranger`);
+  }
+  await mustFail("insert into horsegpt.ride_markers (place_id, seq, name, lat, lng) values ($1, 2, 'Mine', 40, -100)", [place], DENIED);
+  await mustFail("insert into horsegpt.ride_places (user_id, name, lat, lng) values ($1, 'Fake', 40, -100)", [rider], DENIED);
+});
+
+await check("runs, heart rate, straps and tags: only on my own rides; the horse's owner reads the heart rate", async () => {
+  const { rider, stranger } = await people();
+  const h = await horse(stranger);
+  await asOwner();
+  const log = (await one("insert into horsegpt.training_logs (rider_id, animal_id, kind, minutes, visibility) values ($1, $2, 'ride', 10, 'team') returning id", [rider, h])).id;
+  const alone = await ride(rider, "public");
+  for (const l of [log, alone]) {
+    await addRow("ride_heart", { log_id: l, source: "strap", avg_bpm: 90, max_bpm: 150, samples: JSON.stringify([[1, 90]]) });
+    await addRow("ride_runs", { log_id: l, from_ms: 1, to_ms: 2, seconds: 15, path: "[]" });
+  }
+  await addRow("ride_devices", { kind: "tag", label: "Halter tag", device_ref: "tag-1", last_lat: 40, last_lng: -100 });
+  await mustFail("insert into horsegpt.ride_devices (kind, label, device_ref, animal_id) values ('tag', 'x', 'y', $1)", [h], DENIED);
+  await me(stranger);
+  assert(await cnt("ride_heart") === 1, "the horse's owner should see one heart record, the one on their horse");
+  assert(await cnt("ride_runs") === 1, "a run on a public ride leaked its path");
+  assert(await cnt("ride_devices") === 0, "someone else's tag leaked");
+  await mustFail("insert into horsegpt.ride_heart (log_id, source, avg_bpm, max_bpm, samples) values ($1, 'file', 80, 90, '[]')", [alone], DENIED);
+  await mustFail("insert into horsegpt.ride_runs (log_id, from_ms, to_ms, seconds, path) values ($1, 5, 6, 15, '[]')", [log], DENIED);
+});
+
+await check("lists: built-in rows are Admin's; mine are mine; shared ones show, blocked ones don't; the limit holds", async () => {
+  const { rider, stranger, blocked } = await people();
+  await asOwner();
+  const boss = await admin();
+  const add = (label, open) => db.query("insert into horsegpt.ride_lists (user_id, list, key, label, is_public) values (auth.uid(), 'exercise', $1, $1, $2)", [label, open]);
+  await me(rider);
+  await add("hill_work", true); await add("secret_work", false);
+  await mustFail("insert into horsegpt.ride_lists (user_id, list, key, label) values (null, 'exercise', 'fake', 'Fake')", [], DENIED);
+  await mustFail("insert into horsegpt.ride_lists (user_id, list, key, label) values (auth.uid(), 'badge', 'my_badge', 'Mine')", [], DENIED);
+  assert((await db.query("update horsegpt.ride_lists set label = 'x' where user_id is null")).rowCount === 0, "a member changed a built-in row");
+  await mustFail("select horsegpt.ride_list_save('badge', 'x_x', 'X', '{}', 0, true)", [], /HG_ADMIN/);
+  await me(stranger);
+  assert(await cnt("ride_lists", "user_id = $1", [rider]) === 1, "a shared entry should show, a private one should not");
+  await me(blocked);
+  assert(await cnt("ride_lists", "user_id = $1", [rider]) === 0, "a blocked member sees the entries");
+  await me(boss);
+  await db.query("select horsegpt.ride_list_save('badge', 'long_haul', 'Long haul', '{\"at\": 5}', 1, false)");
+  await me(stranger);
+  assert(await cnt("ride_lists", "key = 'long_haul'") === 0, "an entry Admin switched off still shows");
+  await setting("ride_lists_per_member", 10);
+  await me(stranger);
+  await db.query("insert into horsegpt.ride_lists (user_id, list, key, label) select auth.uid(), 'drill', 'drill_' || n, 'D' from generate_series(1, 10) n");
+  await mustFail("insert into horsegpt.ride_lists (user_id, list, key, label) values (auth.uid(), 'drill', 'one_more', 'D')", [], /HG_LIST_LIMIT/);
+});
+
+await check("plans: shared ones can be copied without the owner's horse; check-ins stay with the plan; badges only come from my own rides", async () => {
+  const { rider, stranger, blocked } = await people();
+  const [theirs, mine] = [await horse(rider), await horse(stranger)];
+  await me(rider);
+  const items = JSON.stringify([{ day: 0, exercise: "walk", minutes: 20 }]);
+  const plan = await addRow("training_plans", { title: "Legging up", weeks: 2, items, animal_id: theirs });
+  await addRow("plan_checkins", { plan_id: plan, week: 1, item: 0, status: "done" });
+  await me(stranger);
+  await mustFail("select horsegpt.plan_copy($1, null)", [plan], /HG_NOT_FOUND/);
+  assert(await cnt("plan_checkins") === 0, "check-ins leaked");
+  await mustFail("insert into horsegpt.plan_checkins (plan_id, week, item) values ($1, 1, 0)", [plan], DENIED);
+  await me(rider);
+  await db.query("update horsegpt.training_plans set is_public = true where id = $1", [plan]);
+  await me(blocked);
+  await mustFail("select horsegpt.plan_copy($1, null)", [plan], /HG_NOT_FOUND/);
+  assert((await db.query("select * from horsegpt.public_plan_list(null)")).rowCount === 0, "a blocked member sees the shared plan");
+  await me(stranger);
+  assert(await cnt("training_plans", "id = $1", [plan]) === 0, "sharing a plan opened its row, horse and all");
+  await mustFail("select horsegpt.plan_copy($1, $2)", [plan, theirs], /HG_|row-level|horse/);
+  const copy = (await one("select horsegpt.plan_copy($1, $2) id", [plan, mine])).id;
+  const got = await one("select user_id, animal_id, copied_from, is_public from horsegpt.training_plans where id = $1", [copy]);
+  assert(got.user_id === stranger && got.animal_id === mine && got.copied_from === plan && got.is_public === false, "the copy isn't mine alone");
+  await mustFail("insert into horsegpt.ride_awards (badge) values ('first_ride')", [], DENIED);
+  const before = (await db.query("select * from horsegpt.ride_badge_board()")).rows.filter((b) => b.earned_at);
+  assert(before.length === 0, "badges with no rides");
+  await ride(stranger, "private");
+  const after = (await db.query("select * from horsegpt.ride_badge_board()")).rows.filter((b) => b.earned_at);
+  assert(after.length > 0 && after.every((b) => b.is_new), "a first ride earns its badge");
+  assert((await db.query("select * from horsegpt.ride_badge_board()")).rows.every((b) => !b.is_new), "a badge is new only once");
+});
+
+await finish();

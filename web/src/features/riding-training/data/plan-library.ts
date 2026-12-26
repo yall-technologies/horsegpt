@@ -1,8 +1,9 @@
 import "server-only";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
+import type { PlanItem } from "../domain/plan-items";
 
 // Plans other riders share. The database leaves out blocked and closed members.
-export type SharedPlan = { id: string; title: string; about: string | null; subject: "horse" | "rider"; weeks: number; sessions: number; author_name: string | null; copies: number; mine: boolean; i_copied: boolean };
+export type SharedPlan = { id: string; title: string; about: string | null; subject: "horse" | "rider"; weeks: number; sessions: number; author_name: string | null; copies: number; mine: boolean; i_copied: boolean; items: PlanItem[] };
 
 export async function sharedPlans(q: string): Promise<Loaded<SharedPlan>> {
   const { sb, userId } = await db();

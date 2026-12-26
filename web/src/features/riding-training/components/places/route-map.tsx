@@ -1,13 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import "maplibre-gl/dist/maplibre-gl.css";
-import type { GeoJSONSource, Map as MlMap, StyleSpecification } from "maplibre-gl";
+import type { GeoJSONSource, Map as MlMap } from "maplibre-gl";
 import { Button } from "@core/ui/button";
 import type { LinePoint } from "../../domain/route-line";
+import { BLANK_MAP, MAP_STYLE } from "./map-style";
 
-// Free map tiles from OpenFreeMap, like the business map. No tiles: a blank board that still takes taps.
-const STYLE = "https://tiles.openfreemap.org/styles/liberty";
-const BLANK: StyleSpecification = { version: 8, sources: {}, layers: [{ id: "board", type: "background", paint: { "background-color": "#F8F4EA" } }] };
+// No tiles: a blank board that still takes taps.
 /** The middle of the United States, until the phone says where you are. */
 const US_LNG = -98.35, US_LAT = 39.5;
 const START: LinePoint = [US_LNG, US_LAT];
@@ -27,11 +26,11 @@ export function RouteMap({ points, onAdd, center }: { points: LinePoint[]; onAdd
     (async () => {
       const ml = (await import("maplibre-gl")).default;
       if (stop || !box.current) return;
-      const m = new ml.Map({ container: box.current, style: STYLE, center: START, zoom: FAR_ZOOM, attributionControl: { compact: true } });
+      const m = new ml.Map({ container: box.current, style: MAP_STYLE, center: START, zoom: FAR_ZOOM, attributionControl: { compact: true } });
       map.current = m;
       m.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       let styled = false;
-      m.on("error", () => { if (!styled) { styled = true; setNoTiles(true); m.setStyle(BLANK); } });
+      m.on("error", () => { if (!styled) { styled = true; setNoTiles(true); m.setStyle(BLANK_MAP); } });
       m.on("styledata", () => {
         if (!m.isStyleLoaded() || m.getSource("drawn")) return;
         styled = true;

@@ -1,9 +1,11 @@
 import { ErrorState } from "@core/ui/error-state";
 import type { SharedPlan } from "../../data/plan-library";
+import type { NamedExercise, NamedSession } from "../../domain/plan-items";
+import { WeekPreview } from "./week-preview";
 import { UsePlan } from "./shared-plan";
 
 /** Plans other riders share, with a search. */
-export function Library({ q, rows, failed, horses }: { q: string; rows: SharedPlan[]; failed: boolean; horses: { id: string; name: string }[] }) {
+export function Library({ q, rows, failed, horses, lists }: { q: string; rows: SharedPlan[]; failed: boolean; horses: { id: string; name: string }[]; lists: { exercises: NamedExercise[]; sessions: NamedSession[] } }) {
   return (
     <section aria-labelledby="shared-h" className="mt-8 grid gap-3">
       <h2 id="shared-h">Plans other riders share</h2>
@@ -25,6 +27,7 @@ export function Library({ q, rows, failed, horses }: { q: string; rows: SharedPl
                 <summary className="flex min-h-12 cursor-pointer items-center font-semibold">Preview<span className="sr-only">: {p.title}</span></summary>
                 <div className="grid gap-2">
                   <p className="whitespace-pre-wrap long-text">{p.about || "No note from the rider."}</p>
+                  <WeekPreview items={p.items} {...lists} />
                   <p className="text-[15px] text-muted">{p.sessions} {p.sessions === 1 ? "session" : "sessions"} a week for {p.weeks} {p.weeks === 1 ? "week" : "weeks"}. Copied {p.copies} {p.copies === 1 ? "time" : "times"}.{p.i_copied ? " You have a copy." : ""}</p>
                 </div>
               </details>

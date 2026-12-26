@@ -2,6 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { SEARCH_CHARS } from "../config/limits";
+import { HOURS_PER_DAY, SEC_PER_HOUR } from "../domain/measures";
 
 const MAX_CARDS = 50;
 
@@ -16,6 +17,12 @@ export async function myCheckin(): Promise<MyCheckin | null> {
   const [id, backAt] = decodeURIComponent(raw).split("|");
   if (!id || !/^[0-9a-f-]{36}$/i.test(id) || !backAt || Number.isNaN(Date.parse(backAt))) return null;
   return { id, backAt, late: Date.parse(backAt) < Date.now() };
+}
+
+/** Remembers the open check-in on this phone for as long as Admin lets one run, and a day more. */
+export async function keepCheckin(id: string, backAt: string, maxHours: number): Promise<void> {
+  const maxAge = (maxHours + HOURS_PER_DAY) * SEC_PER_HOUR;
+  (await cookies()).set(CHECKIN_COOKIE, encodeURIComponent(`${id}|${backAt}`), { path: "/", sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production", maxAge });
 }
 
 export type Watcher = { user_id: string; display_name: string; why: string };
@@ -57,11 +64,12 @@ export async function searchWatchers(q: string): Promise<Loaded<Watcher>> {
   };
 }
 
-/** Turns database errors from the safety functions into plain words. */
+/** Turns database errors from the safety functions into plain words. The limits in them are Admin's, sent by the database. */
 function safetyError(e: { message?: string } | null): string {
   const m = e?.message ?? "";
-  if (m.includes("HG_TIME")) return "Pick a time back within the next 2 days.";
-  if (m.includes("HG_WATCHERS: pick 1")) return "Pick at least 1 person (up to 10) to watch over your ride.";
+  const most = /HG_(?:TIME|WATCHERS): (\d+)/.exec(m)?.[1];
+  if (m.includes("HG_TIME")) return `Pick a time back within the next ${most ?? "few"} hours.`;
+  if (m.includes("HG_WATCHERS") && most) return `Pick at least 1 person (up to ${most}) to watch over your ride.`;
   if (m.includes("HG_WATCHERS")) return "One of the people you picked can't be told right now. Pick someone else.";
   if (m.includes("HG_NOT_FOUND")) return "That check-in is already finished.";
   return "That didn't go through. Check your signal and try again.";
@@ -73,6 +81,12 @@ export async function safetyStart(backAt: string, watchers: string[], animalId: 
   const { data, error } = await sb.rpc("safety_start", { p_expected_back: backAt, p_watchers: watchers, p_animal: animalId });
   if (error || !data) return { ok: false, error: safetyError(error) };
   return { ok: true, id: data as string };
+}
+/** Back later than planned. */
+export async function safetyExtend(id: string, backAt: string): Promise<Saved> {
+  const { sb } = await db();
+  const { error } = await sb.rpc("safety_extend", { p_id: id, p_expected_back: backAt });
+  return error ? { ok: false, error: safetyError(error) } : { ok: true, id };
 }
 export async function safetyPing(id: string, lat: number, lng: number): Promise<Saved> {
   const { sb } = await db();

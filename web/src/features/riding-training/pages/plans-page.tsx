@@ -9,6 +9,7 @@ import { longDate } from "@/lib/care-dates";
 import { callName, listHorses } from "@/lib/data/care";
 import { Library } from "../components/plans/library";
 import { sharedPlans } from "../data/plan-library";
+import { loadPlanLists } from "../data/plan-lists";
 import { listPlans } from "../data/plans";
 import { SEARCH_CHARS } from "../config/limits";
 
@@ -16,7 +17,7 @@ export const plansMetadata: Metadata = { title: "Training plans" };
 
 export async function PlansPage({ searchParams }: { searchParams?: Promise<{ q?: string }> }) {
   const q = String((await searchParams)?.q ?? "").trim().slice(0, SEARCH_CHARS);
-  const [plans, horses, shared] = await Promise.all([listPlans(), listHorses(), sharedPlans(q)]);
+  const [plans, horses, shared, lists] = await Promise.all([listPlans(), listHorses(), sharedPlans(q), loadPlanLists(true)]);
   const names = new Map(horses.rows.map((h) => [h.id, callName(h)]));
   return (
     <>
@@ -39,7 +40,7 @@ export async function PlansPage({ searchParams }: { searchParams?: Promise<{ q?:
         </ul>
       )}
       <p className="mt-4"><Link href="/ride/exercises" className="inline-flex min-h-12 items-center font-semibold">See all exercises and add your own</Link></p>
-      <Library q={q} rows={shared.rows.filter((p) => !p.mine)} failed={shared.failed} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} />
+      <Library q={q} rows={shared.rows.filter((p) => !p.mine)} failed={shared.failed} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} lists={lists} />
     </>
   );
 }

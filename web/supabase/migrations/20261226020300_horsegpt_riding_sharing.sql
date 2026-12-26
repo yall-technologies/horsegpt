@@ -269,7 +269,7 @@ language sql stable security definer set search_path = '' as $$
     from horsegpt.training_logs l
     where l.route_id = p_route and horsegpt.is_member() and l.on_date > current_date - horsegpt.setting_int('ride_legend_days', 90)
       and (l.visibility in ('public', 'members') or l.rider_id = (select auth.uid())) and horsegpt.account_active(l.rider_id) and not horsegpt.blocked_either(l.rider_id)
-      and exists (select 1 from horsegpt.ride_routes r where r.id = p_route and (r.user_id = (select auth.uid()) or (r.visibility in ('public', 'members') and not horsegpt.blocked_either(r.user_id))))
+      and exists (select 1 from horsegpt.ride_routes r where r.id = p_route and (r.user_id = (select auth.uid()) or horsegpt.ride_route_open(r.user_id, r.visibility)))
     group by l.rider_id)
   select (rank() over (order by t.rides desc))::int, horsegpt.safe_name(t.rider_id), t.rides, t.best, t.check_it, t.rider_id = (select auth.uid()) from t order by t.rides desc, t.best limit 20;
 $$;

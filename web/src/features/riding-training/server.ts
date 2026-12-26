@@ -30,6 +30,7 @@ export { NewPlanPage, newPlanMetadata } from "./pages/new-plan-page";
 export { ProgressPage, progressMetadata } from "./pages/progress-page";
 export { RoutesPage, routesMetadata } from "./pages/routes-page";
 export { SafetyPage, safetyMetadata } from "./pages/safety-page";
+export { LivePage, liveMetadata } from "./pages/live-page";
 export { TrackPage, trackMetadata } from "./pages/track-page";
 export { CoachingPage, coachingMetadata } from "./pages/coaching-page";
 export { CoachingLogPage, coachingLogMetadata } from "./pages/coaching-log-page";

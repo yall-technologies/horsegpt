@@ -1,11 +1,14 @@
 import "server-only";
 import { db, type Saved } from "@core/data/db";
+import { MS_PER_MINUTE } from "@core/config/units";
 
 // Live location links. Everything goes through the live_link_* functions: only the rider starts, moves or stops one.
 export type MyLiveLink = { token: string; expiresAt: string };
 export type LiveView = {
   rider_name: string; horse_name: string | null; lat: number | null; lng: number | null; seen_at: string | null; battery: number | null; started_at: string; expires_at: string;
 };
+/** minutesAgo: since the phone last sent a place. */
+export type LiveNow = LiveView & { minutesAgo: number };
 const TOKEN = /^[0-9a-f]{64}$/;
 
 export async function myLiveLink(): Promise<MyLiveLink | null> {
@@ -32,16 +35,18 @@ export async function stopLiveLink(): Promise<boolean> {
   return !(await sb.rpc("live_link_stop")).error;
 }
 
-export async function pingLiveLink(lat: number, lng: number, battery: number | null): Promise<boolean> {
+export async function pingLiveLink(lat: number, lng: number, battery: number | null): Promise<"sent" | "over" | "failed"> {
   const { sb } = await db();
   const { data, error } = await sb.rpc("live_link_ping", { p_lat: lat, p_lng: lng, p_battery: battery });
-  return !error && data === true;
+  return error ? "failed" : data === true ? "sent" : "over";
 }
 
 /** What the person holding the link sees. link null: wrong, ended, or not theirs to open. */
-export async function readLiveLink(token: string): Promise<{ link: LiveView | null; failed: boolean }> {
+export async function readLiveLink(token: string): Promise<{ link: LiveNow | null; failed: boolean }> {
   if (!TOKEN.test(token)) return { link: null, failed: false };
   const { sb } = await db();
   const { data, error } = await sb.rpc("live_link_read", { p_token: token });
-  return { link: (data as LiveView[] | null)?.[0] ?? null, failed: Boolean(error) };
+  const k = (data as LiveView[] | null)?.[0];
+  const minutesAgo = k?.seen_at ? Math.max(0, Math.floor((Date.now() - Date.parse(k.seen_at)) / MS_PER_MINUTE)) : 0;
+  return { link: k ? { ...k, minutesAgo } : null, failed: Boolean(error) };
 }

@@ -1,5 +1,9 @@
 import type { Metadata } from "next";
-import { SafetyActive, SafetyStart } from "../components/ride/safety";
+import { SafetyActive } from "../components/safety/active";
+import { SafetyLiveLink } from "../components/safety/safety-live-link";
+import { SafetyStart } from "../components/safety/start";
+import { myLiveLink } from "../data/live-link";
+import { loadRideRules } from "../data/load-rules";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { PageHeader } from "@core/ui/page-header";
@@ -19,15 +23,17 @@ const timeIn = (iso: string, tz: string) => new Date(iso).toLocaleString("en-US"
 export async function SafetyPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const sp = await searchParams;
   const q = (sp.q ?? "").slice(0, SEARCH_CHARS);
-  const [checkin, watching, horses, known, found] = await Promise.all([
+  const rules = await loadRideRules();
+  const [checkin, watching, horses, known, found, live] = await Promise.all([
     myCheckin(), safetyWatching(), listHorses(), watcherChoices(), q ? searchWatchers(q) : Promise.resolve({ rows: [], failed: false }),
+    rules.on.liveLink ? myLiveLink() : null,
   ]);
   const tz = await getTz();
   const time = (iso: string) => timeIn(iso, tz);
   const people = [...found.rows, ...known.rows.filter((k) => !found.rows.some((f) => f.user_id === k.user_id))];
   return (
     <>
-      <PageHeader title="Safety check-in" sub="Riding alone? Pick up to 10 people. If you don't check in on time, or you fall, they're told where you are." />
+      <PageHeader title="Safety check-in" sub={`Riding alone? Pick up to ${rules.checkinMaxPeople} people. If you don't check in on time, or you fall, they're told where you are.`} />
       <div className="grid gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <div className="grid content-start gap-4">
           <Card className="grid gap-4">
@@ -42,15 +48,17 @@ export async function SafetyPage({ searchParams }: { searchParams: Promise<{ q?:
                   <button type="submit" className="btn btn-secondary">Search</button>
                 </form>
                 {q && found.rows.length === 0 && <p role="status" className="text-muted">No members found for &ldquo;{q}&rdquo;.</p>}
-                <SafetyStart people={people} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} />
+                <SafetyStart people={people} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))}
+                  maxPeople={rules.checkinMaxPeople} maxHours={rules.checkinMaxHours} usualMin={rules.checkinUsualMin} />
               </>
             )}
           </Card>
+          {rules.on.liveLink && <SafetyLiveLink link={live} />}
           <Card tone="cream" className="grid gap-2">
             <h2>What your watchers get</h2>
             <ul className="list-disc pl-5 text-[15px]">
               <li>A notice in HorseGPT (and an email, unless they turned those off) if you aren&apos;t back by your time.</li>
-              <li>The same right away if you tap I need help, or if the tracker senses a fall and you don&apos;t tap I&apos;m OK within 30 seconds.</li>
+              <li>The same right away if you tap I need help, or if the tracker senses a fall and you don&apos;t tap I&apos;m OK within {rules.helpCountdownSeconds} seconds.</li>
               <li>Your last location while the check-in is on, on their own Safety page. It&apos;s hidden again as soon as you finish.</li>
               <li>Your name and horse. Never your phone number or email.</li>
             </ul>

@@ -8,7 +8,6 @@ export const COMMENT_CHARS = 2000;
 export const LINKS_CHARS = 6000;
 export const SEARCH_CHARS = 60;
 export const RATING_MAX = 5;
-export const MAX_WATCHERS = 10;
 export const MAX_ITEM_MINUTES = 300;
 export const DAY_MINUTES = 1440;
 /** How long a plan can be, as offered in the plan builder. */
