@@ -305,7 +305,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_t text := lower(btrim(coalesce(p_target, ''), ' #'));
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
-  if not (case p_choice when 'not_for_me' then p_kind = 'post' when 'snooze' then p_kind in ('member', 'profile') when 'hide' then p_kind = 'member' when 'restrict' then p_kind = 'member'
+  if not (case p_choice when 'not_for_me' then p_kind = 'post' when 'snooze' then p_kind in ('member', 'profile') when 'favorite' then p_kind in ('member', 'profile') when 'hide' then p_kind = 'member' when 'restrict' then p_kind = 'member'
             when 'follow_topic' then p_kind = 'topic' when 'more_topic' then p_kind = 'topic' when 'less_topic' then p_kind = 'topic' else false end)
      or (p_kind = 'topic' and v_t !~ '^[[:alnum:]_]{2,40}$') or (p_kind <> 'topic' and v_t !~ '^[0-9a-f-]{36}$') or v_t = v_me::text then
     raise exception 'HG_BAD_KIND' using errcode = '22023';
@@ -370,7 +370,7 @@ returns table (user_id uuid, name text, friend boolean, i_follow boolean, favori
   ids as (select f.target_id as id from horsegpt.follows f, me where f.follower = me.uid and f.target_kind = 'member'
           union select f.follower from horsegpt.follows f, me where f.target_id = me.uid and f.target_kind = 'member' and not f.is_private
           union select lp.user_id from horsegpt.social_list_people lp join horsegpt.social_lists l on l.id = lp.list_id, me where l.owner_id = me.uid)
-  select i.id, coalesce(horsegpt.display_name(i.id), 'Member'), horsegpt.are_friends(me.uid, i.id), f.id is not null, coalesce(f.favorite, false), coalesce(f.alerts, false),
+  select i.id, coalesce(horsegpt.display_name(i.id), 'Member'), horsegpt.are_friends(me.uid, i.id), f.id is not null, exists (select 1 from horsegpt.feed_choices x where x.user_id = me.uid and x.choice = 'favorite' and x.target_kind = 'member' and x.target = i.id::text), coalesce(f.alerts, false),
          array(select lp.list_id from horsegpt.social_list_people lp join horsegpt.social_lists l on l.id = lp.list_id where l.owner_id = me.uid and lp.user_id = i.id)
     from ids i cross join me left join horsegpt.follows f on f.follower = me.uid and f.target_kind = 'member' and f.target_id = i.id
    where horsegpt.is_member() and horsegpt.account_active(i.id) and not horsegpt.blocked_either(i.id)

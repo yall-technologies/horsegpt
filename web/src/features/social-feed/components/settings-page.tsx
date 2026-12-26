@@ -13,6 +13,7 @@ import { QuickForm } from "./quick-form";
 
 const START = new Set(["everyone", "followers", "friends", "only_me"]);
 const GROUPS: { choice: FeedChoice["choice"]; title: string; undo: string }[] = [
+  { choice: "favorite", title: "My favorites", undo: "Take off" },
   { choice: "follow_topic", title: "Topics I follow", undo: "Unfollow" }, { choice: "more_topic", title: "Topics I want more of", undo: "Take back" }, { choice: "less_topic", title: "Topics I want less of", undo: "Take back" },
   { choice: "snooze", title: "Taking a break from", undo: "Show again" }, { choice: "hide", title: "Not showing me", undo: "Show again" }, { choice: "restrict", title: "Limited on my posts", undo: "Stop limiting" },
 ];

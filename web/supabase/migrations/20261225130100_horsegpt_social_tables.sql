@@ -124,7 +124,7 @@ create index if not exists comment_likes_user_idx on horsegpt.comment_likes (use
 create table if not exists horsegpt.feed_choices (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
-  choice text not null check (choice in ('not_for_me', 'snooze', 'hide', 'restrict', 'follow_topic', 'more_topic', 'less_topic')),
+  choice text not null check (choice in ('not_for_me', 'snooze', 'hide', 'restrict', 'favorite', 'follow_topic', 'more_topic', 'less_topic')),
   target_kind text not null check (target_kind in ('post', 'member', 'profile', 'topic')),
   target text not null check (char_length(target) between 1 and 60),
   until timestamptz,

@@ -14,7 +14,7 @@ export async function myContactShare(page: string): Promise<{ shared: boolean; a
     userId ? getMemberProfile(userId) : null,
   ]);
   const since = follow.rows[0]?.created_at, yes = row.rows[0]?.shared_at;
-  return { shared: Boolean(since && yes && Date.parse(yes) >= Date.parse(since)), allowed: Boolean(since) && account?.rows[0]?.is_minor === false };
+  return { shared: Boolean(since && yes && Date.parse(yes) >= Date.parse(since)), allowed: Boolean(since) && account?.rows[0]?.is_minor !== true };
 }
 
 export const pageContacts = (page: string) => ask<Contact>("page_contacts", { p_page: page });

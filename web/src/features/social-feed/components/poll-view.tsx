@@ -23,7 +23,7 @@ export function PollView({ post, poll }: { post: string; poll: Poll }) {
           );
           const row = cx("relative flex min-h-12 w-full items-center gap-3 overflow-hidden rounded-[12px] border-[1.5px] bg-card px-3.5 py-2 font-semibold", mine ? "border-ink" : "border-line");
           return (
-            <li key={text}>
+            <li key={choice}>
               {poll.closed ? <div className={row}>{inside}</div> : (
                 <QuickForm action={votePoll} hidden={{ post, choice: String(choice) }}>
                   <button type="submit" aria-pressed={mine} className={cx(row, "hover:bg-soft")}>{inside}</button>

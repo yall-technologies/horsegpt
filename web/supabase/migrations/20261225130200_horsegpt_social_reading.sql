@@ -184,8 +184,8 @@ returns table (id uuid, why text) language sql stable security definer set searc
            or (p.aud = 'team' and horsegpt.is_team_member(coalesce(p.team_profile_id, p.circle_ref)))
            or (p.group_id is not null and horsegpt.in_group(p.group_id))
          when 'friends' then p.as_profile is null and p.group_id is null and horsegpt.are_friends(me.uid, p.author)
-         when 'favorites' then exists (select 1 from horsegpt.follows f where f.follower = me.uid and f.favorite
-                      and ((f.target_kind = 'member' and p.as_profile is null and p.group_id is null and f.target_id = p.author) or (f.target_kind = 'profile' and f.target_id = p.as_profile)))
+         when 'favorites' then p.group_id is null and exists (select 1 from horsegpt.feed_choices x where x.user_id = me.uid and x.choice = 'favorite'
+                      and x.target_kind = case when p.as_profile is null then 'member' else 'profile' end and x.target = coalesce(p.as_profile, p.author)::text)
          when 'near' then p.aud = 'everyone' and exists (select 1 from horsegpt.accounts a join horsegpt.accounts mine on mine.user_id = me.uid
                       where a.user_id = p.author and a.residence_state = mine.residence_state and (p.as_profile is null))
                       or p.aud = 'everyone' and exists (select 1 from horsegpt.profiles pr join horsegpt.accounts mine on mine.user_id = me.uid where pr.id = p.as_profile and pr.state = mine.residence_state)

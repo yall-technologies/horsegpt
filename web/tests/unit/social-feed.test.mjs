@@ -32,8 +32,8 @@ test("tags and hubs: only real tags get through", () => {
 });
 
 test("the contact file: a name typed as a formula can't run, quotes are kept, and a phone keeps its +", () => {
-  const file = contactsCsv([{ name: '=HYPERLINK("x")', phone: "15555550100", email: null, since: "2026-12-01T10:00:00Z" }]);
-  assert.equal(file, 'Name,Phone,Email,Shared on\r\n"\'=HYPERLINK(""x"")","+15555550100","","2026-12-01"');
+  const file = contactsCsv([{ name: '=HYPERLINK("x")', phone: "15555550100", email: null, since: "2026-12-01T10:00:00Z", texts: true, emails: false }]);
+  assert.equal(file, 'Name,Phone,Email,Shared on,Said yes to texts,Said yes to emails\r\n"\'=HYPERLINK(""x"")","+15555550100","","2026-12-01","Yes","No"');
 });
 
 test("a page posts to everyone or its followers, never to a member's own lists", () => {

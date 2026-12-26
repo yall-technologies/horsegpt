@@ -11,7 +11,7 @@ import { ConfirmButton } from "@core/ui/confirm-button";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { FollowButton } from "@/components/profiles/follow-button";
-import { ContactShare, PagePosts } from "@features/social-feed/server";
+import { FollowedPage, PagePosts } from "@features/social-feed/server";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
 import { Badge, ButtonLink, Card, DynamicFields, EmptyState, Icon } from "@core/ui";
@@ -99,7 +99,7 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
         </div>
       </header>
 
-      {!mine && follow.following && <ContactShare page={p.id} name={p.name} />}
+      {!mine && follow.following && <FollowedPage page={p.id} name={p.name} />}
 
       {p.hidden_at && mine && (
         <p className="notice">An admin hid this page after a report, so other members can&rsquo;t see it. Questions? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.</p>

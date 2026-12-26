@@ -14,6 +14,16 @@ export async function myPeople(): Promise<Loaded<Person>> {
   return { ...r, rows: r.rows.map((p) => ({ ...p, handle: handles.get(p.user_id) ?? null })) };
 }
 
+/** Whether somebody or a page I follow is a favorite, and whether I'm told when they post. */
+export async function myFollow(kind: "member" | "profile", target: string): Promise<{ favorite: boolean; bell: boolean }> {
+  const { sb, userId } = await db();
+  const [star, bell] = await Promise.all([
+    loadRows<{ id: string }>(sb.from("feed_choices").select("id").eq("choice", "favorite").eq("target_kind", kind).eq("target", target).limit(1)),
+    loadRows<{ alerts: boolean }>(sb.from("follows").select("alerts").eq("follower", userId).eq("target_kind", kind).eq("target_id", target).limit(1)),
+  ]);
+  return { favorite: star.rows.length > 0, bell: bell.rows[0]?.alerts === true };
+}
+
 export type PeopleList = { id: string; name: string; is_inner: boolean };
 export async function myLists(): Promise<Loaded<PeopleList>> {
   const { sb } = await db();
@@ -29,5 +39,5 @@ export const mySocialPrefs = cache(async (): Promise<SocialPrefs> => {
   return r.rows[0] ?? START;
 });
 
-export type FeedChoice = { choice: "snooze" | "hide" | "restrict" | "follow_topic" | "more_topic" | "less_topic"; target_kind: "member" | "profile" | "topic"; target: string; name: string; until: string | null };
+export type FeedChoice = { choice: "snooze" | "hide" | "restrict" | "favorite" | "follow_topic" | "more_topic" | "less_topic"; target_kind: "member" | "profile" | "topic"; target: string; name: string; until: string | null };
 export const myFeedChoices = () => ask<FeedChoice>("my_feed_choices");

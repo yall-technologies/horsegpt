@@ -31,11 +31,13 @@ end $$;
 
 -- The followers who said yes, for the page's owner and team admins only.
 create or replace function horsegpt.page_contacts(p_page uuid)
-returns table (name text, phone text, email text, since timestamptz) language plpgsql stable security definer set search_path = '' as $$
+returns table (name text, phone text, email text, since timestamptz, texts boolean, emails boolean) language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt.speaks_for_page(p_page) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
-  return query select a.first_name || ' ' || a.last_name, u.phone::text, u.email::text, c.shared_at
+  return query select a.first_name || ' ' || a.last_name, u.phone::text, u.email::text, c.shared_at, coalesce(y.tcpa_ok, false), coalesce(y.canspam_ok, false)
     from horsegpt.follow_contacts c join horsegpt.accounts a on a.user_id = c.user_id join auth.users u on u.id = c.user_id
+    left join lateral (select k.tcpa_ok, k.canspam_ok from horsegpt_lockbox.crm_contact_consents k
+                        where k.member_id = c.user_id and k.business_id = p_page order by k.logged_at desc limit 1) y on true
    where c.profile_id = p_page and horsegpt.contact_shared(c.user_id, p_page) order by c.shared_at desc limit 20000;
 end $$;
 

@@ -14,10 +14,11 @@ import { dropComment } from "../actions/drop-comment";
 import { editComment } from "../actions/edit-comment";
 import type { Comment } from "../data/comments";
 import { CommentForm } from "./comment-form";
+import { Disclose } from "./disclose";
 import { QuickForm } from "./quick-form";
 import { RichText } from "./rich-text";
 
-const SMALL = "inline-flex min-h-12 cursor-pointer list-none items-center gap-1.5 rounded-[12px] px-3 text-[15px] font-semibold text-ink hover:bg-soft [&::-webkit-details-marker]:hidden";
+const SMALL = "inline-flex min-h-12 cursor-pointer items-center gap-1.5 rounded-[12px] px-3 text-[15px] font-semibold text-ink hover:bg-soft";
 type Setting = { postId: string; myPost: boolean; canReply: boolean; max: number; now: Date };
 
 const Do = ({ id, what, children, pressed }: { id: string; what: string; children: React.ReactNode; pressed?: boolean }) => (
@@ -27,14 +28,13 @@ const Do = ({ id, what, children, pressed }: { id: string; what: string; childre
 function MyTools({ c, s }: { c: Comment; s: Setting }) {
   return (
     <>
-      <details className="open:basis-full">
-        <summary className={SMALL}>Edit</summary>
+      <Disclose label="Edit" className={SMALL}>
         <QuickForm action={editComment} hidden={{ comment: c.id }}>
           <label htmlFor={`edit-${c.id}`} className="sr-only">Change your comment</label>
           <textarea id={`edit-${c.id}`} name="body" rows={2} maxLength={s.max} required defaultValue={c.body} className="input py-3" />
           <button type="submit" className={cx(SMALL, "justify-self-start border border-line")}>Save the change</button>
         </QuickForm>
-      </details>
+      </Disclose>
       <QuickForm action={dropComment} hidden={{ comment: c.id }}>
         <ConfirmButton label="Delete" confirmLabel="Tap again to delete" className={cx(SMALL, "text-error hover:bg-error-soft")} />
       </QuickForm>
@@ -67,7 +67,7 @@ export function CommentRow({ c, s, reply }: { c: Comment; s: Setting; reply?: bo
         <div className="-ml-3 flex flex-wrap items-start gap-x-1">
           <Do id={c.id} what={c.i_like ? "unlike" : "like"} pressed={c.i_like}><Icon name={c.i_like ? "check" : "heart"} size={16} />Like{c.likes > 0 && <span className="num text-muted">{c.likes}</span>}</Do>
           {s.canReply && (
-            <details className="open:basis-full"><summary className={SMALL}>Reply</summary><CommentForm postId={s.postId} max={s.max} parent={{ id: c.id, name: c.author_name }} /></details>
+            <Disclose label="Reply" className={SMALL}><CommentForm postId={s.postId} max={s.max} parent={{ id: c.id, name: c.author_name }} /></Disclose>
           )}
           {s.myPost && !reply && <Do id={c.id} what={c.pinned ? "unpin" : "pin"}>{c.pinned ? "Unpin" : "Pin"}</Do>}
           {s.myPost && !c.mine && <Do id={c.id} what={c.tucked ? "untuck" : "tuck"}>{c.tucked ? "Show to everyone" : "Hide from others"}</Do>}

@@ -197,11 +197,11 @@ AS $function$
 $function$;
 
 drop function if exists horsegpt.social_numbers(uuid, integer);
-drop function if exists horsegpt.page_contacts(uuid);
-drop function if exists horsegpt.group_rules_set(uuid, text, text[], boolean, boolean, uuid);
-drop function if exists horsegpt.group_numbers(uuid);
 drop function if exists horsegpt.group_badges(uuid);
+drop function if exists horsegpt.group_numbers(uuid);
 drop function if exists horsegpt.group_ask(uuid, text, text[]);
-drop function if exists horsegpt.group_answers_clear();
+drop function if exists horsegpt.group_rules_set(uuid, text, text[], boolean, boolean, uuid);
+drop function if exists horsegpt.page_contacts(uuid);
 drop function if exists horsegpt.follow_contact_set(uuid, boolean);
+drop function if exists horsegpt.group_answers_clear();
 drop function if exists horsegpt.contact_shared(uuid, uuid);

@@ -3,7 +3,7 @@ import type { ActionResult } from "@/components/community/action-form";
 import { send } from "../data/call";
 import { field, STALE, told } from "../data/form";
 
-const CHOICES = new Set(["not_for_me", "snooze", "hide", "restrict", "follow_topic", "more_topic", "less_topic"]);
+const CHOICES = new Set(["not_for_me", "snooze", "hide", "restrict", "favorite", "follow_topic", "more_topic", "less_topic"]);
 const DAYS = /^\d{1,3}$/;
 
 /** What the member tells their feed: not for me, take a break from somebody, follow or see less of a tag. */

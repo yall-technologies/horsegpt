@@ -6,7 +6,10 @@ import { EmptyState } from "@core/ui/empty-state";
 import { day } from "@/components/results/format";
 import { pageBySlug, pageContacts, speaksFor } from "../data/contacts";
 import { feedSwitches } from "../data/switches";
+import type { Contact } from "../domain/csv";
 import { FeedFrame } from "./feed-frame";
+
+const ASKED = (c: Contact) => (c.texts && c.emails ? "Texts and emails are fine" : c.texts ? "Texts are fine, no emails" : c.emails ? "Emails are fine, no texts" : "Hasn't said yes to texts or emails");
 
 /** For a page's owner and team admins: followers who chose to share their contact. */
 export async function ContactsPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -25,7 +28,7 @@ export async function ContactsPage({ params }: { params: Promise<{ slug: string 
             {list.rows.map((c) => (
               <li key={`${c.since}${c.name}`} className="grid gap-0.5 px-4 py-3"><strong className="long-text">{c.name}</strong>
                 <span className="flex flex-wrap gap-x-4">{c.phone && <a href={`tel:+${c.phone.replace(/^\+/, "")}`} className="inline-flex min-h-11 items-center">+{c.phone.replace(/^\+/, "")}</a>}{c.email && <a href={`mailto:${c.email}`} className="inline-flex min-h-11 items-center long-text">{c.email}</a>}</span>
-                <span className="text-[14.5px] text-muted">Shared {day(c.since.slice(0, "2026-01-01".length))}</span></li>
+                <span className="text-[14.5px] text-muted">Shared {day(c.since.slice(0, "2026-01-01".length))} · {ASKED(c)}</span></li>
             ))}
           </ul>
           <p className="text-[14.5px] text-muted">Text or email people only about what they said yes to, and stop when they ask.</p>

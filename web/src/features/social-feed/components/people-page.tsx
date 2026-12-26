@@ -5,23 +5,14 @@ import { Avatar } from "@core/ui/avatar";
 import { buttonClass } from "@core/ui/button";
 import { ConfirmButton } from "@core/ui/confirm-button";
 import { EmptyState } from "@core/ui/empty-state";
-import { Icon, type IconName } from "@core/ui/icons";
 import { Tabs } from "@core/ui/tabs";
 import { dropList } from "../actions/drop-list";
-import { markFollow } from "../actions/mark-follow";
 import { putOnList } from "../actions/put-on-list";
 import { saveList } from "../actions/save-list";
 import { myLists, myPeople, type PeopleList, type Person } from "../data/people";
 import { FeedFrame } from "./feed-frame";
+import { Marks } from "./marks";
 import { QuickForm } from "./quick-form";
-
-function Mark({ p, what, on, icon, label }: { p: Person; what: "favorite" | "alerts"; on: boolean; icon: IconName; label: string }) {
-  return (
-    <QuickForm action={markFollow} hidden={{ target: p.user_id, what, on: on ? "0" : "1" }}>
-      <button type="submit" aria-pressed={on} aria-label={`${label}: ${p.name}`} className={buttonClass(on ? "gold" : "secondary", "sm")}><Icon name={icon} size={18} />{label}</button>
-    </QuickForm>
-  );
-}
 
 function PersonRow({ p, list }: { p: Person; list: PeopleList | null }) {
   const onList = list !== null && p.lists.includes(list.id);
@@ -31,8 +22,8 @@ function PersonRow({ p, list }: { p: Person; list: PeopleList | null }) {
       <span className="min-w-0 flex-1 basis-40">{p.handle ? <Link href={`/members/${p.handle}`} className="font-semibold text-ink">{p.name}</Link> : <span className="font-semibold">{p.name}</span>}
         <span className="block text-[14.5px] text-muted">{p.friend ? "Friend" : p.i_follow ? "You follow them" : "Follows you"}</span></span>
       {list ? (
-        <QuickForm action={putOnList} hidden={{ list: list.id, person: p.user_id, on: onList ? "0" : "1" }}><button type="submit" aria-pressed={onList} aria-label={`${onList ? "Take off" : "Add"} ${p.name}`} className={buttonClass(onList ? "secondary" : "primary", "sm")}>{onList ? "On the list" : "Add"}</button></QuickForm>
-      ) : p.i_follow && <div className="flex flex-wrap gap-2"><Mark p={p} what="favorite" on={p.favorite} icon="star" label="Favorite" /><Mark p={p} what="alerts" on={p.bell} icon="bell" label="Tell me" /></div>}
+        <QuickForm action={putOnList} hidden={{ list: list.id, person: p.user_id, on: onList ? "0" : "1" }}><button type="submit" aria-pressed={onList} aria-label={onList ? `On the list: ${p.name}` : `Add ${p.name}`} className={buttonClass(onList ? "secondary" : "primary", "sm")}>{onList ? "On the list" : "Add"}</button></QuickForm>
+      ) : p.i_follow && <Marks who={{ kind: "member", id: p.user_id, name: p.name, favorite: p.favorite, bell: p.bell }} />}
     </li>
   );
 }

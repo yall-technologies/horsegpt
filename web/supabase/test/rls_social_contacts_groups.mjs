@@ -23,6 +23,11 @@ await check("following shares nothing until the member says yes, and only the pa
   same(await contacts(owner, farm), [], "a follow alone");
   await share(a, farm);
   same((await contacts(owner, farm)).map((r) => [r.name, Boolean(r.email)]), [["Sample Follower", true]], "after a yes");
+  const said = async () => { await enter(owner); return (await db.query("select texts, emails from horsegpt.page_contacts($1)", [farm])).rows[0]; };
+  same(await said(), { texts: false, emails: false }, "sharing alone isn't a yes to messages");
+  await asOwner();
+  for (const texts of [true, false]) await db.query("insert into horsegpt_lockbox.crm_contact_consents (member_id, business_id, consent_version, ip_hash, tcpa_ok, canspam_ok, logged_at) values ($1, $2, 't', 'sample', $3, true, clock_timestamp())", [a, farm, texts]);
+  same(await said(), { texts: false, emails: true }, "the newest answer counts");
   await enter(a);
   same((await db.query("select source, role, page_id from horsegpt.who_has_me()")).rows, [{ source: "follow", role: "follower", page_id: farm }], "who has me");
   await asOwner(); await db.query("insert into horsegpt.org_members (profile_id, user_id, role, status) values ($1, $2, 'staff', 'active')", [farm, staff]);

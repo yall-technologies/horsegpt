@@ -3,9 +3,9 @@ import "server-only";
 
 export { ComposePage } from "./components/compose-page";
 export { ContactPagesPage } from "./components/contact-pages-page";
-export { ContactShare } from "./components/contact-share";
 export { ContactsPage } from "./components/contacts-page";
 export { ExplorePage } from "./components/explore-page";
+export { FollowedPage } from "./components/followed-page";
 export { FeedPage } from "./components/feed-page";
 export { GroupPosts, WaitingPosts } from "./components/group-posts";
 export { GroupAbout, GroupNumbersCard, GroupRulesForm, JoinAsk } from "./components/group-rules";

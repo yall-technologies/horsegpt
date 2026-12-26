@@ -12,8 +12,8 @@ const choose = async (uid, ...a) => { await enter(uid); await db.query("select h
 await check("each tab holds its own posts, newest first", async () => {
   const [me, friend, star, stranger] = [await member(), await member(), await member(), await member()];
   await befriend(me, friend); await follow(me, star);
-  await enter(me);
-  await db.query("update horsegpt.follows set favorite = true where target_id = $1", [star]);
+  await choose(me, "favorite", "member", star, true);
+  await enter(friend); same(Number(await val("select count(*) from horsegpt.feed_choices")), 0, "a favorite is nobody else's business");
   const [f, s, x] = [await write(friend, { body: "from a friend" }), await write(star, { body: "a #barrels run", media: [`${star}/p/run.mp4`] }), await write(stranger, { body: "hauling to the futurity", place: "Sample Arena" })];
   same(await ids(me, "following"), [s, f], "following");
   same(await ids(me, "friends"), [f], "friends");
