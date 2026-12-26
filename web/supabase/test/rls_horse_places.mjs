@@ -104,7 +104,7 @@ await check("Public by default: a NEW horse with a place and a NEW member page a
   expect((await placeOf(h.id)).txt === "South barn", "new horse place not readable");
   expect((await n(`select count(*) n from horsegpt.profiles where id = $1`, [pg.id])) === 1, "new page not readable");
   const d = await one(`select string_agg(key || '=' || default_audience, ',' order by key) s from horsegpt.visibility_defaults`);
-  expect(d.s === "new_horse=public,new_page=public,place=public", "defaults are not all Public: " + d.s);
+  expect(d.s === "feed=team,medical=team,new_horse=public,new_page=public,papers=team,papers_badge=public,place=public,regimens=team", "defaults are not Public apart from health and feed: " + d.s);
 });
 
 await check("the starting visibility of new horses and pages comes from the admin default (logged)", async () => {
