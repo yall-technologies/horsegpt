@@ -162,7 +162,7 @@ test("the Owner sees what was different at a time, and puts it all back", async 
     await back.getByLabel("Day and time (Central)").fill(then);
     await back.getByRole("button", { name: "Show", exact: true }).click();
     await expect(back.getByRole("listitem").filter({ hasText: NAME })).toContainText("13");
-    await decide(formWith(back, "Put them all back"), "Put them all back", "Tap again to put them all back", WHY);
+    await decide(formWith(back, "Put them all back", "Tap again to put them all back"), "Put them all back", "Tap again to put them all back", WHY);
     await expect.poll(() => valueOf(KEY)).toBe(before);
   } finally { await setTo(KEY, before); }
 });

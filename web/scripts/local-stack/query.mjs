@@ -63,7 +63,8 @@ export function resetAliases() {
   aliasNo = 0;
 }
 // SQL for one row's JSON object (as a select list) over relation alias `a` of table `table`.
-export function projection(m, schema, table, a, items) {
+// `q` (outermost level only) carries the order and limit of embedded rows: runs.order=at.desc&runs.limit=1.
+export function projection(m, schema, table, a, items, q = null) {
   const parts = [];
   for (const it of items) {
     if (it.embed) {
@@ -77,7 +78,7 @@ export function projection(m, schema, table, a, items) {
       const inner = projection(m, schema, rel.table, b, it.items);
       parts.push(rel.one
         ? `'${it.alias}', (select json_build_object(${inner}) from ${schema}.${ident(rel.table)} ${b} where ${join} limit 1)`
-        : `'${it.alias}', coalesce((select json_agg(json_build_object(${inner})) from ${schema}.${ident(rel.table)} ${b} where ${join}), '[]'::json)`);
+        : `'${it.alias}', coalesce((select json_agg(json_build_object(${inner})) from (select ${b}.* from ${schema}.${ident(rel.table)} ${b} where ${join} ${embedPage(q, it, b)}) ${b}), '[]'::json)`);
       continue;
     }
     if (it.col === "*") {
@@ -134,7 +135,7 @@ export const RESERVED = new Set(["select", "order", "limit", "offset", "columns"
 export function whereSql(q, a, params) {
   const conds = [];
   for (const [k, v] of q) {
-    if (RESERVED.has(k)) continue;
+    if (RESERVED.has(k) || EMBED_PAGE.test(k)) continue;
     if (k === "or" || k === "and") { conds.push(`(${logicSql(k, v, a, params)})`); continue; }
     if (k === "not.or" || k === "not.and") { conds.push(`not (${logicSql(k.slice(4), v, a, params)})`); continue; }
     if (k.includes(".") && !k.includes("->")) throw new ApiError(400, "PGRST100", `filters on embedded rows are not supported here: ${k}`);
@@ -142,8 +143,12 @@ export function whereSql(q, a, params) {
   }
   return conds.length ? `where ${conds.join(" and ")}` : "";
 }
-export function orderSql(q, a) {
-  const o = q.get("order");
+const EMBED_PAGE = /^\w+\.(order|limit)$/;
+function embedPage(q, it, b) {
+  const get = (what) => q?.get(`${it.alias}.${what}`) ?? q?.get(`${it.embed}.${what}`) ?? null;
+  return `${orderSql(q, b, get("order"))} ${get("limit") ? `limit ${Number(get("limit"))}` : ""}`;
+}
+export function orderSql(q, a, o = q.get("order")) {
   if (!o) return "";
   return "order by " + splitTop(o).map((t) => {
     const [col, ...mods] = t.split(".");

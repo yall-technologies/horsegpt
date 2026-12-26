@@ -61,10 +61,10 @@ export async function decide(form: Locator, button: string, again?: string, why 
   await form.getByRole("button", { name: button, exact: true }).click();
   if (again) await form.getByRole("button", { name: again, exact: true }).click();
 }
-/** The form that holds this button. */
-export function formWith(scope: Page | Locator, button: string) {
+/** The form that holds this button. The words on a button that asks twice change after the first press: name both. */
+export function formWith(scope: Page | Locator, ...buttons: string[]) {
   const page = "context" in scope ? scope : scope.page();
-  return scope.locator("form").filter({ has: page.locator("button", { hasText: new RegExp(`^${button}$`) }) });
+  return scope.locator("form").filter({ has: page.locator("button", { hasText: new RegExp(`^(${buttons.join("|")})$`) }) });
 }
 
 /** Runs one of the scheduler's own jobs in the database, as the scheduler does. */

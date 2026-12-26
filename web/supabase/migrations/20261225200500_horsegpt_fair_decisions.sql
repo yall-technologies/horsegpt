@@ -60,7 +60,8 @@ begin
 end $$;
 create trigger report_actions_tell_owner after insert on horsegpt.report_actions for each row execute function horsegpt.hidden_tell_owner();
 
--- A member's own things that staff hid, and whether a second look was asked for. Never says who reported it.
+-- A member's own things that staff hid, and whether a second look was asked for. One that was put back stays listed,
+-- with the answer. Never says who reported it.
 create or replace function horsegpt.my_hidden_items()
 returns table (report_id uuid, target_kind text, label text, reason text, hidden_at timestamptz, can_ask boolean, look_status text, look_answer text)
 language sql stable security definer set search_path = '' as $$
@@ -68,9 +69,9 @@ language sql stable security definer set search_path = '' as $$
          case r.target_kind when 'animal' then (select a.name from horsegpt.animals a where a.id = r.target_id) when 'profile' then (select p.name from horsegpt.profiles p where p.id = r.target_id)
               when 'post' then (select left(p.body, 120) from horsegpt.posts p where p.id = r.target_id) when 'comment' then (select left(c.body, 120) from horsegpt.post_comments c where c.id = r.target_id) end,
          r.reason, r.resolved_at,
-         horsegpt.flag_on('second_looks') and s.id is null and r.resolved_at > now() - make_interval(days => horsegpt.setting_int('second_look_days')), s.status, s.answer
+         r.status = 'hidden' and horsegpt.flag_on('second_looks') and s.id is null and r.resolved_at > now() - make_interval(days => horsegpt.setting_int('second_look_days')), s.status, s.answer
     from horsegpt.reports r left join horsegpt.second_looks s on s.report_id in (select o.id from horsegpt.reports o where o.target_kind = r.target_kind and o.target_id = r.target_id and o.resolved_at = r.resolved_at)
-   where r.target_owner = (select auth.uid()) and r.status = 'hidden' and horsegpt.is_member()
+   where r.target_owner = (select auth.uid()) and (r.status = 'hidden' or s.status = 'put_back') and horsegpt.is_member()
    order by r.target_kind, r.target_id, r.resolved_at desc, s.created_at desc nulls last;
 $$;
 

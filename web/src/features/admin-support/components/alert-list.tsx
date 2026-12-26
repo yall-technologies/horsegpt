@@ -16,7 +16,7 @@ export function AlertList({ rows }: { rows: AlertRow[] }) {
               <Badge tone={a.ack_at ? "neutral" : "warn"}>{a.ack_at ? "Seen" : "Not seen yet"}</Badge>
               <p className="long-text font-semibold">{text}</p>
               <p className="text-[14px] text-muted">{when(a.created_at)}{a.ack_at ? `. Marked seen ${when(a.ack_at)}.` : ""}</p>
-              {href && <Link href={href} className="inline-flex min-h-11 items-center text-[15px] font-semibold" aria-label={`Fix: ${text}`}>Go fix it</Link>}
+              {href && <Link href={href} className="inline-flex min-h-11 items-center text-[15px] font-semibold" aria-label={`Go fix it: ${text}`}>Go fix it</Link>}
               {!a.ack_at && <AlertSeenButton id={a.id} what={text} />}
             </Card>
           </li>

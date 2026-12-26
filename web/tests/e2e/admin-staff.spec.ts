@@ -25,7 +25,7 @@ test("the Owner adds a helper with a refund limit and removes them; a helper can
     await expect(helper.getByRole("button", { name: "Add to staff" })).toHaveCount(0);
 
     await row.getByText("Change or remove Frankie Friend").click();
-    await decide(formWith(row, "Remove from staff"), "Remove from staff", "Tap again to remove");
+    await decide(formWith(row, "Remove from staff", "Tap again to remove"), "Remove from staff", "Tap again to remove");
     await expect(row).toHaveCount(0);
   } finally { await sql("delete from horsegpt.admins where user_id = $1", [friend.id]); }
 });

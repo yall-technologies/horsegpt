@@ -21,6 +21,8 @@ await check("the owner of a hidden post is told, asks once, and another person o
   await as("authenticated", h); const [q] = await rows(`select * from horsegpt.admin_second_looks()`), decide = `select horsegpt.admin_second_look_decide($1, true, 'You are right, sorry about that')`;
   expect(q.hidden_by_me, "should say it was mine"); await mustFail(decide, [q.id], /HG_NOT_ALLOWED/); await as("authenticated", h2); await db.query(decide, [q.id]);
   await asOwner(); expect((await one(`select hidden_at from horsegpt.posts where id = $1`, [p])).hidden_at === null, "still hidden");
+  await as("authenticated", m); const after = await rows(`select * from horsegpt.my_hidden_items()`);
+  expect(after.length === 1 && after[0].look_status === "put_back" && after[0].look_answer === "You are right, sorry about that" && !after[0].can_ask, `the member can't read the answer: ${JSON.stringify(after)}`);
 });
 await check("with second looks off nobody is told and nobody can ask", async () => {
   await flag("second_looks", false); const m = await member(), other = await member(), h = await admin(), p = await post(m, "Another horse"); await hide(h, other, p);

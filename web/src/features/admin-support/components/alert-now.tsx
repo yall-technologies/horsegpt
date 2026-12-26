@@ -25,7 +25,7 @@ export function AlertNow({ res }: { res: Loaded<WatchRow> }) {
                 {!w.enabled ? "Alert is off." : w.amount >= w.threshold ? `At the alert limit of ${w.threshold}.` : `Alerts when it reaches ${w.threshold}.`}
               </p>
               <div className="flex flex-wrap gap-x-4">
-                <Link href={w.href} className={LINK} aria-label={`Fix: ${label}`}>Go fix it</Link>
+                <Link href={w.href} className={LINK} aria-label={`Go fix it: ${label}`}>Go fix it</Link>
                 <Link href={ruleHref({ source: "health", rule_key: `${w.rule_key}.limit` })} className={LINK} aria-label={`Change the limit: ${label}`}>Change the limit</Link>
               </div>
             </Card>
