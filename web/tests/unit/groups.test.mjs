@@ -79,7 +79,7 @@ test("labels and database errors in plain words", () => {
   assert.equal(lookingForLabel(["riding_buddy", "dating"]), "Riding buddies, Dating");
   assert.equal(lookingForLabel(null), "");
   assert.match(friendlyError("HG_ADULTS_ONLY: meeting people is for members 18 or older"), /18 or older/);
-  assert.match(friendlyError("HG_PICKS_FULL: x"), /up to 5/);
+  assert.match(friendlyError("HG_PICKS_FULL: 7 picks an event; take one off first"), /up to 7\./);
   assert.equal(friendlyError("boom"), "That didn't work. Check your signal and try again.");
   assert.equal(friendlyError(undefined, "Not sent."), "Not sent.");
 });
