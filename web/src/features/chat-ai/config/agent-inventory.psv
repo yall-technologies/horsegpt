@@ -194,6 +194,11 @@ health|deleteAlertAction|Not yet: will need Confirm|
 health|saveLaminitisCheckAction|Not yet: will save with Undo|
 health|saveFootLogAction|Not yet: will save with Undo|
 horses/[id]/people/shares/racing|savePartnership|Not yet: will need Confirm|
+horses/[id]/story|saveMilestone|YES: saves with Undo|add_milestone
+horses/[id]/story|saveLife|YES: saves with Undo|write_horse_story (About text only)
+horses/[id]/cards|makeCard|YES: asks to Confirm, has Undo|share_horse_card (no phone numbers)
+horses/[id]/safety|postAlert|YES: asks to Confirm, has Undo|report_horse_missing
+horses/[id]|followHorse|YES: saves with Undo|follow_horse
 horses|addRegistryHorse|YES: saves with Undo|add_horse (AI adds by name)
 incentives/check|saveNomination|Not yet: will save with Undo|
 invite|makeInvite|Never|

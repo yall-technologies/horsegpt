@@ -223,6 +223,7 @@ function answerRpc(req, res, name, body) {
   if (!hasFunction(name)) return send(res, 404, notFoundFn(name));
   const gate = r6Gate(name);
   if (gate) return send(res, gate.code, gate.body);
+  if (name === "news_feed" && rows("news_items").length) return send(res, 200, rows("news_items").map(({ source_id, ...n }) => ({ ...n, source_id, source_name: "Sample News", source_kind: "publication", site_url: null, topics: [] })));
   const pool = rpcAiPool(name, body);
   if (pool !== undefined) return send(res, pool === null ? 204 : 200, pool);
   const port = rpcPort(name, body, ME);
