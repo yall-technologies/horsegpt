@@ -1,8 +1,8 @@
 # Tools: calculators whose numbers Admin can change, and stall cards saved to the account.
-# Not run live. Waits for the owner's go by name. Goes before the code that uses it; the live site doesn't use either file yet.
+# Not run live. Waits for its turn and the owner's go. Goes before the code that uses it; the live site uses neither file yet.
 bundle: 20261226_tools
-branch: claude/project-thread-c0r5zp
-after_live_entry: "20261224223000"
+branch: claude/project-thread-rut6a3
+after_live_entry: "20261225139900"
 apply_in_order:
   - file: migrations/20261226050000_horsegpt_tools_settings.sql
     does: Adds 39 Admin settings for the calculators and one small function that reads a member's own saved units. Changes no saved row.

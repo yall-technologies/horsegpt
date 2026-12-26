@@ -1,7 +1,9 @@
 "use client";
 import Link from "next/link";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { saveRunAction } from "../actions/runs";
+import { saveRunAction } from "../actions/save-run";
+import { LONGEST } from "../domain/form";
+import { keepTyped } from "@core/ui/keep-typed";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
@@ -12,17 +14,19 @@ import { HorseOptions } from "@/components/horses/horse-options";
 
 // Run timer. Times come from clock timestamps (not a ticking counter), so it stays right if the screen
 // locks or the phone switches apps. The state is kept on this device, so a reload doesn't lose a run.
-type State = { pattern: PatternKey; startAt: number | null; marks: number[]; stopMs: number | null };
+type State = { pattern: PatternKey; startAt: number | null; marks: number[]; stopMs: number | null; saved?: boolean };
 const KEY = "hg_run_timer";
+/** Free laps stop here: with the last one that is as many split times as a saved run takes. */
+const MOST_LAPS = 39;
 const fresh = (pattern: PatternKey): State => ({ pattern, startAt: null, marks: [], stopMs: null });
 
 export function RunTimer({ horses, today }: { horses: { id: string; name: string }[]; today: string }) {
   const id = useId();
   const [s, setS] = useState<State>(fresh("barrels"));
   const [now, setNow] = useState(0);
-  const [savedId, setSavedId] = useState<string | null>(null);
   const raf = useRef<number | null>(null);
-  const [result, action, pending] = useToolAction(saveRunAction, (r) => setSavedId(r.id ?? "saved"));
+  // Kept with the run, so a reload after saving can't save it a second time.
+  const [result, action, pending] = useToolAction(saveRunAction, () => setS((p) => (p.stopMs === null ? p : { ...p, saved: true })));
 
   // Restore a run in progress (for example after the screen locked and the page reloaded).
   useOnHydrated(() => {
@@ -46,7 +50,6 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
 
   const tap = useCallback(() => {
     const t = Date.now();
-    setSavedId(null);
     setS((p) => {
       if (p.stopMs !== null) return p; // stopped: Reset first
       if (p.startAt === null) return { ...p, startAt: t, marks: [] };
@@ -54,7 +57,7 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
       const ls = patternOf(p.pattern)?.splits ?? null;
       const marks = [...p.marks, at];
       if (ls && marks.length >= ls.length) return { ...p, marks, stopMs: at };
-      return marks.length >= 39 ? { ...p, marks, stopMs: at } : { ...p, marks };
+      return marks.length >= MOST_LAPS ? { ...p, marks, stopMs: at } : { ...p, marks };
     });
     setNow(t);
   }, []);
@@ -62,14 +65,14 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
     const t = Date.now();
     setS((p) => (p.startAt === null || p.stopMs !== null ? p : { ...p, marks: p.marks.length ? [...p.marks, t - p.startAt] : [], stopMs: t - p.startAt }));
   }, []);
-  const reset = () => { setSavedId(null); setS(fresh(s.pattern)); setNow(0); };
+  const reset = () => { setS(fresh(s.pattern)); setNow(0); };
 
   // Space bar = tap; Escape = stop. Not while typing in a box.
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const el = e.target as HTMLElement | null;
       if (el && (el.closest("input, textarea, select, [contenteditable]") || (el.tagName === "BUTTON" && !el.dataset.tap))) return;
-      if (e.code === "Space") { e.preventDefault(); tap(); }
+      if (e.code === "Space") { e.preventDefault(); if (!e.repeat) tap(); } // holding it down is one tap
       if (e.key === "Escape") stop();
     };
     window.addEventListener("keydown", onKey);
@@ -121,16 +124,16 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
       {done && (
         <section aria-labelledby={`${id}-save`} className="rounded-[16px] border border-line bg-side p-4">
           <h2 id={`${id}-save`} className="mb-3">Save this run</h2>
-          {savedId ? (
+          {s.saved ? (
             <div className="grid gap-3">
-              <FormNote result={result ? { ok: result.ok, message: result.message } : null} />
+              <FormNote result={result?.ok ? { ok: true, message: result.message } : { ok: true, message: "This run is in your log." }} />
               <div className="flex flex-wrap gap-2">
                 <Link href="/tools/runs" className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-teal bg-teal px-5 font-semibold text-white no-underline hover:bg-teal-dark hover:text-white">See your run analysis</Link>
                 <Button onClick={reset} icon="retry">Time another run</Button>
               </div>
             </div>
           ) : (
-            <form action={action} className="grid gap-4">
+            <form action={action} onSubmit={keepTyped(action)} className="grid gap-4">
               <input type="hidden" name="source" value="timer" />
               <input type="hidden" name="ms" value={Math.round(s.stopMs!)} />
               <input type="hidden" name="splits" value={segs.length > 1 ? segs.map(Math.round).join(",") : ""} />
@@ -143,8 +146,8 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
                   </Select>
                 </Field>
                 <Field label="Date" htmlFor={`${id}-d`}><TextInput id={`${id}-d`} name="date" type="date" defaultValue={today} max={today} required /></Field>
-                <Field label="Where (optional)" htmlFor={`${id}-e`} hint="Home arena, a show or jackpot name."><TextInput id={`${id}-e`} name="event" maxLength={120} aria-describedby={`${id}-e-hint`} /></Field>
-                <Field label="Notes (optional)" htmlFor={`${id}-n`}><TextArea id={`${id}-n`} name="notes" maxLength={2000} rows={2} /></Field>
+                <Field label="Where (optional)" htmlFor={`${id}-e`} hint="Home arena, a show or jackpot name."><TextInput id={`${id}-e`} name="event" maxLength={LONGEST.event} aria-describedby={`${id}-e-hint`} /></Field>
+                <Field label="Notes (optional)" htmlFor={`${id}-n`}><TextArea id={`${id}-n`} name="notes" maxLength={LONGEST.notes} rows={2} /></Field>
               </div>
               <Button type="submit" variant="primary" disabled={pending} className="justify-self-start">{pending ? "Saving…" : `Save ${formatMs(s.stopMs!, 2)} s run`}</Button>
               <FormNote result={result ? { ok: result.ok, message: result.message } : null} />

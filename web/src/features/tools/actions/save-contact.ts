@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { removeContact, saveContact } from "../data/contacts";
-import { LONGEST, idIn, str, type ToolResult } from "./shared";
+import { saveContact } from "../data/contacts";
+import { LONGEST, idIn, str, type ToolResult } from "../domain/form";
 
 const PHONE = /^[0-9+() .-]{7,25}$/;
 const FEWEST_DIGITS = 7;
@@ -18,10 +18,4 @@ export async function saveContactAction(_: ToolResult, f: FormData): Promise<Too
   revalidatePath("/tools/emergency");
   revalidatePath("/tools/stall-card", "layout");
   return { ok: true, message: `${id ? "Updated" : "Added"} ${name}.` };
-}
-
-export async function removeContactAction(f: FormData): Promise<void> {
-  const id = idIn(f);
-  if (id) await removeContact(id);
-  revalidatePath("/tools/emergency");
 }

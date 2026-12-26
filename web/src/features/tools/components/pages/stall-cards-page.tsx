@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { BackLink } from "../back-link";
+import { ButtonLink } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
@@ -14,7 +15,8 @@ export async function StallCardsPage() {
   return (
     <>
       <BackLink />
-      <PageHeader title="Stall card" sub={<>A printable card for the stall door: who to call, the vet, feeding, medications and notes, with a QR code. Contacts come from your <Link href="/tools/emergency">emergency contacts</Link>.</>} />
+      <PageHeader title="Stall card" action={horses.rows.length ? <ButtonLink href="/tools/stall-card/print" icon="file">Print many cards</ButtonLink> : undefined}
+        sub={<>A printable card for the stall door: who to call, the vet, feeding, medications and notes, with a QR code. Contacts come from your <Link href="/tools/emergency">emergency contacts</Link>.</>} />
       {horses.failed && !horses.rows.length ? <ErrorState title="Your horses didn't load." body="Reload the page to try again." />
         : !horses.rows.length ? <EmptyState icon="horse" title="No horses yet" body="Add a horse first, then make its stall card here." action={{ label: "Add a horse", href: "/horses" }} />
         : (

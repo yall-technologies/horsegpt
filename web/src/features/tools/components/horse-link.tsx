@@ -42,15 +42,18 @@ export function ToolHorseScope({ horses, units, children }: { horses: ToolHorseO
 /** "Save on [horse]'s record" button. Shows only when a horse is picked and there is an answer. */
 export function SaveToHorse({ kind, result, details }: { kind: "weight" | "body_condition" | "deworm"; result: string; details: string }) {
   const horse = useToolHorse();
-  const [msg, setMsg] = useState<{ ok: boolean; message: string } | null>(null);
+  const [msg, setMsg] = useState<{ ok: boolean; message: string; result: string } | null>(null);
   const [pending, start] = useTransition();
   if (!horse || !result) return null;
   return (
     <div className="grid gap-2">
       <Button type="button" icon="check" disabled={pending} onClick={() => start(async () => {
-        try { setMsg(await saveToolResultAction(horse.id, kind, result, details)); } catch { setMsg({ ok: false, message: "No signal. Nothing was saved: try again." }); }
+        try {
+          const r = await saveToolResultAction(horse.id, kind, result, details);
+          setMsg(r && { ...r, result });
+        } catch { setMsg({ ok: false, message: "No signal. Nothing was saved: try again.", result }); }
       })}>{pending ? "Saving…" : `Save on ${horse.name}'s record`}</Button>
-      {msg && <p role="status" className={msg.ok ? "text-ok" : "text-error"}>{msg.message}</p>}
+      {msg?.result === result && <p role="status" className={msg.ok ? "text-ok" : "text-error"}>{msg.message}</p>}
     </div>
   );
 }

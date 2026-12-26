@@ -23,8 +23,10 @@ const LINE = { shortest: 0.6, bounce: 0.25, longest: 12 };
 export const strideTable = (size: StrideSize, rules: StrideRules = TOOLS_DEFAULTS.strides) =>
   Array.from({ length: TABLE_ROWS }, (_, i) => ({ strides: i + 1, ft: rules.ft[size] * (i + 1) + rules.landTakeoffFt }));
 
-/** Distance to strides: close to the standard rides "right"; off by about half a stride is "between". */
-export function strideCount(distanceFt: number, size: StrideSize = "horse", rules: StrideRules = TOOLS_DEFAULTS.strides): StrideAnswer | null {
+const inFeet = (ft: number) => `${ft.toFixed(1)} ft`;
+
+/** Distance to strides: close to the standard rides "right"; off by about half a stride is "between". `length` writes a gap in the member's units. */
+export function strideCount(distanceFt: number, size: StrideSize = "horse", rules: StrideRules = TOOLS_DEFAULTS.strides, length: (ft: number) => string = inFeet): StrideAnswer | null {
   if (!positive(distanceFt) || distanceFt > FURTHEST_FT) return null;
   const stride = rules.ft[size], room = rules.landTakeoffFt;
   const table = strideTable(size, rules);
@@ -44,12 +46,12 @@ export function strideCount(distanceFt: number, size: StrideSize = "horse", rule
   if (off <= rules.closeFt) return say("right", `Rides as a normal ${n}-stride.`);
   if (off >= stride / 2 - 1) {
     // Short of a one-stride there is no "long zero" to offer.
-    if (diffFt < 0 && n === 1) return say("short", `A very short one-stride (${off.toFixed(1)} ft tight). Move the fence out if you can.`);
+    if (diffFt < 0 && n === 1) return say("short", `A very short one-stride (${length(off)} tight). Move the fence out if you can.`);
     return say("between", `In between: a long ${diffFt > 0 ? n : n - 1}-stride or a short ${diffFt > 0 ? n + 1 : n}-stride. Decide before you start the line.`);
   }
   return diffFt < 0
-    ? say("short", `A short ${n}-stride (${off.toFixed(1)} ft tight). Come in a bit quieter and keep the stride shorter.`)
-    : say("long", `A long ${n}-stride (${off.toFixed(1)} ft extra). Come in with more pace and let the stride open up.`);
+    ? say("short", `A short ${n}-stride (${length(off)} tight). Come in a bit quieter and keep the stride shorter.`)
+    : say("long", `A long ${n}-stride (${length(off)} extra). Come in with more pace and let the stride open up.`);
 }
 export const metersToFeet = (m: number) => m / M_PER_FT;
 

@@ -3,6 +3,7 @@
 // and inside a division the places split that share by the place percents (for example 40/30/20/10).
 // Producer Office owns the rule: the usual splits and the rounding are its own (lib/producer-core), so the AI, this app and the show office agree.
 import { defaultDivisionSplit, defaultPlacePcts, splitCents } from "../../../../lib/producer-core.ts";
+import type { ToolsRules } from "../config/tools-defaults.ts";
 
 export type PayoutInput = {
   entries: number;
@@ -92,4 +93,28 @@ const TENS = 10;
 export function ord(n: number): string {
   const teen = n % 100 >= TEENS.from && n % 100 <= TEENS.to;
   return `${n}${(teen ? null : SUFFIX[n % TENS]) ?? "th"}`;
+}
+
+export type DivisionMoney = { cents: number; pct: number; places: { place: number; pct: number; cents: number }[] };
+/**
+ * A purse the database already worked out, split into divisions and places in whole cents. What rounds off stays
+ * with 1D and with 1st place, so every cent of the purse is paid.
+ */
+export function divisionMoney(purseCents: number, divisionPcts: number[], placePcts: number[]): DivisionMoney[] {
+  return splitCents(purseCents, divisionPcts).map((cents, d) => ({
+    cents, pct: divisionPcts[d] ?? 0,
+    places: splitCents(cents, placePcts).map((c, p) => ({ place: p + 1, pct: placePcts[p] ?? 0, cents: c })),
+  }));
+}
+
+/**
+ * The NBHA standard payout from the Admin settings: each division's share, and the places paid for this many entries.
+ * placePcts is null for 5D, which has no standard places table. Null when NBHA standard has no split for this count.
+ */
+export function nbhaPlan(nbha: ToolsRules["nbha"], divisions: number, entries: number): { divisionPcts: number[]; placePcts: number[] | null } | null {
+  const key = (["3", "4", "5"] as const).find((k) => Number(k) === divisions);
+  if (!key) return null;
+  const bands = key === "5" ? [] : nbha.places[key];
+  const band = bands.find((b) => b.upTo === null || entries <= b.upTo);
+  return { divisionPcts: nbha.shares[key], placePcts: band?.pcts ?? null };
 }

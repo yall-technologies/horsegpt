@@ -25,8 +25,10 @@ const TREND_RUNS = 3;
 const STEADY_S = 0.005;
 export const isRunMs = (ms: number) => Number.isInteger(ms) && ms > 0 && ms <= LONGEST_MS;
 
+type Places = 2 | 3;
+const THOUSANDTH_PLACES: Places = 3;
 /** 15432 -> "15.432". Hundredths when asked: "15.43". Over a minute: "1:02.50". */
-export function formatMs(ms: number, places: 2 | 3 = 3): string {
+export function formatMs(ms: number, places: Places = THOUSANDTH_PLACES): string {
   if (!Number.isFinite(ms) || ms < 0) return "–";
   const totalS = ms / MS_PER_S;
   const min = Math.floor(totalS / S_PER_MIN);

@@ -1,7 +1,8 @@
 import "server-only";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import type { Run } from "../domain/runs";
-import { SIGN_IN, isUuid } from "./shared";
+import { SIGN_IN } from "./shared";
+import { isUuid } from "../domain/form";
 
 // Saved runs: training_logs rows of kind "run". Row security limits all of it to the signed-in member.
 export type RunSource = "timer" | "manual" | "video";
@@ -13,14 +14,25 @@ const toRun = (r: RunRow): SavedRun => ({
   eventName: r.event_name, notes: r.notes, source: r.source, createdAt: r.created_at,
 });
 
+/** The database answers at most this many rows at a time (supabase max_rows). */
+const PAGE = 1000;
+
+/** The newest runs first, up to `most`, read a page at a time. */
 export async function listRuns(most: number): Promise<Loaded<SavedRun>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
-  const { data, error } = await sb.from("training_logs").select(COLUMNS)
-    .eq("rider_id", userId).eq("kind", "run").not("run_time_ms", "is", null)
-    .order("on_date", { ascending: false }).order("created_at", { ascending: false }).limit(most);
-  const out = loaded((data ?? []) as RunRow[], error, "listRuns");
-  return { failed: out.failed, rows: out.rows.map(toRun) };
+  const rows: SavedRun[] = [];
+  for (let from = 0; from < most; from += PAGE) {
+    const to = Math.min(from + PAGE, most) - 1;
+    const { data, error } = await sb.from("training_logs").select(COLUMNS)
+      .eq("rider_id", userId).eq("kind", "run").not("run_time_ms", "is", null)
+      .order("on_date", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, to);
+    const out = loaded((data ?? []) as RunRow[], error, "listRuns");
+    if (out.failed) return { failed: true, rows };
+    rows.push(...out.rows.map(toRun));
+    if (out.rows.length <= to - from) break;
+  }
+  return { failed: false, rows };
 }
 export async function getRun(id: string): Promise<{ run: SavedRun | null; failed: boolean }> {
   if (!isUuid(id)) return { run: null, failed: false };

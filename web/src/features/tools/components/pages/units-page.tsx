@@ -8,6 +8,8 @@ import { formatDistance, formatHeight, formatLength, formatSpeed, formatWeight }
 
 export const unitsMetadata: Metadata = { title: "Units" };
 
+const EXAMPLE = { horseLb: 1100, rideM: 8046.72, fenceM: 30, gallopMps: 12, heightIn: 62 };
+
 export async function UnitsPage() {
   const units = await getUnits();
   return (
@@ -19,11 +21,11 @@ export async function UnitsPage() {
         <Card tone="cream">
           <h2 className="mb-2">How things look now</h2>
           <ul className="grid gap-1 text-[15px]" data-testid="units-preview">
-            <li>A 1,100 lb horse: <span className="num font-semibold">{formatWeight(1100, units)}</span></li>
-            <li>A 5 mile trail ride: <span className="num font-semibold">{formatDistance(8046.72, units)}</span></li>
-            <li>A fence line of 30 metres: <span className="num font-semibold">{formatLength(30, units)}</span></li>
-            <li>A gallop at 12 metres a second: <span className="num font-semibold">{formatSpeed(12, units)}</span></li>
-            <li>A 15.2 hand horse: <span className="num font-semibold">{formatHeight(62, units)}</span></li>
+            <li>A 1,100 lb horse: <span className="num font-semibold">{formatWeight(EXAMPLE.horseLb, units)}</span></li>
+            <li>A 5 mile trail ride: <span className="num font-semibold">{formatDistance(EXAMPLE.rideM, units)}</span></li>
+            <li>A fence line of 30 metres: <span className="num font-semibold">{formatLength(EXAMPLE.fenceM, units)}</span></li>
+            <li>A gallop at 12 metres a second: <span className="num font-semibold">{formatSpeed(EXAMPLE.gallopMps, units)}</span></li>
+            <li>A 15.2 hand horse: <span className="num font-semibold">{formatHeight(EXAMPLE.heightIn, units)}</span></li>
           </ul>
         </Card>
       </div>

@@ -2,60 +2,28 @@
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
-import { arenaLength, arenaLetters, callText, resolvePath, type PracticeTest } from "../domain/dressage";
+import { callText, type PracticeTest } from "../domain/dressage";
+import { DressageArena } from "./dressage-arena";
 
 import { need } from "@core/data/need";
 import { useBrowserValue } from "@core/ui/use-browser-value";
+const PAUSE = { start: 6, min: 2, max: 30 };
+const RATE = 0.95;
+const MS = 1000;
 // One practice test in three ways: Learn (step by step), Read out (the phone calls it), Practise (each movement drawn).
 type Mode = "learn" | "read" | "practise";
-
-function Arena({ test, index, showAll }: { test: PracticeTest; index: number; showAll?: boolean }) {
-  const L = arenaLetters(test.arena);
-  const len = arenaLength(test.arena);
-  const pad = 3;
-  const W = 20 + pad * 2, H = len + pad * 2;
-  const tx = (x: number) => x + pad, ty = (y: number) => len - y + pad; // A at the bottom, C at the top
-  const m = need(test.movements[index], "test.movements[index]");
-  const pts = resolvePath(m, test.arena);
-  const line = (p: { x: number; y: number }[]) => p.map((q) => `${tx(q.x)},${ty(q.y)}`).join(" ");
-  const last = pts[pts.length - 1], prev = pts[pts.length - 2];
-  const ang = prev && last ? Math.atan2(ty(last.y) - ty(prev.y), tx(last.x) - tx(prev.x)) : 0;
-  return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="mx-auto h-auto max-h-[62vh] w-full max-w-[360px]" role="img" data-testid="dressage-arena"
-      aria-label={`${test.arena === "20x40" ? "20 by 40" : "20 by 60"} metre arena. Movement ${m.n}: ${m.at}, ${m.text}`}>
-      <rect x={pad} y={pad} width={20} height={len} fill="#F8F4EA" stroke="#14201F" strokeWidth={0.25} />
-      {Object.entries(L).map(([k, p]) => {
-        const onSide = p.x === 0 || p.x === 20 || p.y === 0 || p.y === len;
-        const lx = p.x === 0 ? tx(p.x) - 1.6 : p.x === 20 ? tx(p.x) + 1.6 : tx(p.x);
-        const ly = p.y === 0 ? ty(p.y) + 2 : p.y === len ? ty(p.y) - 1.2 : ty(p.y) + 0.6;
-        return (
-          <g key={k}>
-            {!onSide && <circle cx={tx(p.x)} cy={ty(p.y)} r={0.35} fill="#45504E" />}
-            <text x={onSide ? lx : tx(p.x) + 1} y={onSide ? ly : ty(p.y) + 0.6} fontSize={1.8} fontWeight={700} textAnchor="middle" fill="#14201F">{k}</text>
-          </g>
-        );
-      })}
-      {showAll && test.movements.slice(0, index).map((pm) => (
-        <polyline key={pm.n} points={line(resolvePath(pm, test.arena))} fill="none" stroke="#C9BFA8" strokeWidth={0.35} strokeLinejoin="round" />
-      ))}
-      <polyline points={line(pts)} fill="none" stroke="#095751" strokeWidth={0.6} strokeLinejoin="round" strokeLinecap="round" />
-      {pts[0] && <circle cx={tx(pts[0].x)} cy={ty(pts[0].y)} r={0.8} fill="#095751" />}
-      {last && prev && (
-        <polygon points="0,-1 2,0 0,1" fill="#095751" transform={`translate(${tx(last.x)} ${ty(last.y)}) rotate(${(ang * 180) / Math.PI})`} />
-      )}
-    </svg>
-  );
-}
 
 export function DressagePlayer({ test }: { test: PracticeTest }) {
   const id = useId();
   const [mode, setMode] = useState<Mode>("learn");
   const [i, setI] = useState(0);
   const [speaking, setSpeaking] = useState(false);
-  const [pause, setPause] = useState(6);
+  const [pause, setPause] = useState(PAUSE.start);
   const canSpeak = useBrowserValue(() => "speechSynthesis" in window, true);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const playing = useRef(false);
+  // Counts what has been said, so a cut-off line that still reports "finished" can't move the test on.
+  const turn = useRef(0);
   const count = test.movements.length;
   const m = need(test.movements[i], "test.movements[i]");
 
@@ -74,13 +42,14 @@ export function DressagePlayer({ test }: { test: PracticeTest }) {
   const say = useCallback((first: number) => {
     if (!("speechSynthesis" in window)) return;
     const speak = (idx: number) => {
+      const mine = ++turn.current;
       window.speechSynthesis.cancel();
       const u = new SpeechSynthesisUtterance(callText(need(test.movements[idx], "test.movements[idx]")));
-      u.rate = 0.95;
+      u.rate = RATE;
       u.onend = () => {
-        if (!playing.current) return;
+        if (!playing.current || mine !== turn.current) return;
         if (idx + 1 >= test.movements.length) { playing.current = false; setSpeaking(false); return; }
-        timer.current = setTimeout(() => { if (playing.current) { setI(idx + 1); speak(idx + 1); } }, pauseRef.current * 1000);
+        timer.current = setTimeout(() => { if (playing.current) { setI(idx + 1); speak(idx + 1); } }, pauseRef.current * MS);
       };
       window.speechSynthesis.speak(u);
     };
@@ -88,6 +57,7 @@ export function DressagePlayer({ test }: { test: PracticeTest }) {
   }, [test.movements]);
 
   const start = () => { playing.current = true; setSpeaking(true); say(i); };
+  const again = () => { if (timer.current) clearTimeout(timer.current); say(i); };
   const go = (to: number) => {
     const n = Math.max(0, Math.min(count - 1, to));
     setI(n);
@@ -127,17 +97,17 @@ export function DressagePlayer({ test }: { test: PracticeTest }) {
             <p className="text-[15px] text-muted">Put your phone where you can hear it (or use one earbud). It reads each movement, waits, then reads the next.</p>
             <div className="grid gap-1">
               <label htmlFor={`${id}-pause`} className="font-semibold">Wait between movements: {pause} seconds</label>
-              <input id={`${id}-pause`} type="range" min={2} max={30} step={1} value={pause} onChange={(e) => setPause(Number(e.target.value))} className="min-h-11 w-full accent-[#095751]" />
+              <input id={`${id}-pause`} type="range" min={PAUSE.min} max={PAUSE.max} step={1} value={pause} onChange={(e) => setPause(Number(e.target.value))} className="min-h-11 w-full accent-[#095751]" />
             </div>
             <div className="flex flex-wrap gap-2">
               {speaking ? <Button variant="primary" icon="stop" onClick={stopSpeech}>Pause</Button>
                 : <Button variant="primary" icon="mic" onClick={start} disabled={!canSpeak}>{i === 0 ? "Start reading" : "Carry on reading"}</Button>}
-              <Button onClick={() => { if (canSpeak) say(i); }} disabled={!canSpeak}>Say this one again</Button>
+              <Button onClick={again} disabled={!canSpeak}>Say this one again</Button>
             </div>
           </div>
         )}
 
-        {mode === "practise" && <Arena test={test} index={i} showAll />}
+        {mode === "practise" && <DressageArena test={test} index={i} showAll />}
 
         <div className="grid gap-2 rounded-[16px] border border-line bg-card p-4" aria-live="polite" data-testid="dressage-current">
           <p className="text-[14px] font-semibold text-muted">Movement {m.n} of {count}</p>
@@ -149,7 +119,7 @@ export function DressagePlayer({ test }: { test: PracticeTest }) {
           <Button onClick={() => go(i - 1)} disabled={i === 0} className="flex-1">Back</Button>
           <Button variant="primary" onClick={() => go(i + 1)} disabled={i === count - 1} className="flex-1">Next movement</Button>
         </div>
-        {mode === "learn" && <div className="md:hidden"><Arena test={test} index={i} /></div>}
+        {mode === "learn" && <div className="md:hidden"><DressageArena test={test} index={i} /></div>}
       </div>
     </div>
   );

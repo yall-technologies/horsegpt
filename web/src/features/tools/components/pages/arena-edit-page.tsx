@@ -13,11 +13,10 @@ export async function ArenaEditPage({ params }: { params: Promise<{ id: string }
   if (state === "missing") return <NotSwitchedOn what="The arena designer" />;
   if (state === "error") return <ErrorState title="This layout didn't load." body="It may be a weak signal. Reload the page to try again." />;
   if (!layout) notFound();
-  const l = { name: layout.name, kind: layout.kind, unit: layout.unit, width: layout.width, length: layout.length, stride: layout.stride, elements: layout.elements };
   return (
     <>
       <h1 className="mb-4 mt-1 long-text">{layout.name}</h1>
-      <ArenaEditor key={layout.id} id={layout.id} initial={l} />
+      <ArenaEditor key={layout.id} saved={layout} />
     </>
   );
 }

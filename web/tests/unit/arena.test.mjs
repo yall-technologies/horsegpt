@@ -1,7 +1,10 @@
 // Arena and course designer: templates, distances and strides.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkBarrels, cleanElements, cloverleaf, convertLayout, jumpCourse, legs, numbers, strideCount } from "../../src/features/tools/domain/arena.ts";
+import { cleanElements, convertLayout, elName, legs, moveInCourse, numbers, strideCount } from "../../src/features/tools/domain/arena.ts";
+import { TEMPLATES, cloverleaf, fromTemplate, jumpCourse } from "../../src/features/tools/domain/arena-templates.ts";
+import { checkBarrels } from "../../src/features/tools/domain/arena-checks.ts";
+import { TOOLS_DEFAULTS } from "../../src/features/tools/config/tools-defaults.ts";
 
 test("standard cloverleaf distances", () => {
   const l = cloverleaf();
@@ -51,4 +54,22 @@ test("cleaning stored elements drops junk and keeps them inside the arena", () =
   const out = cleanElements([{ id: "a", type: "barrel", x: 500, y: -4, rot: 370 }, { type: "dragon", x: 1, y: 1 }, null, { type: "cone", x: "x", y: 2 }], { width: 100, length: 200 });
   assert.equal(out.length, 1);
   assert.deepEqual([out[0].x, out[0].y, out[0].rot], [100, 0, 10]);
+});
+
+test("each association's own minimums are checked", () => {
+  const { wpra, nbha } = TOOLS_DEFAULTS.barrels;
+  const l = cloverleaf({ width: 123, firstToSecond: 90 });
+  assert.ok(checkBarrels(l, wpra).some((x) => /side fence/.test(x)));
+  assert.ok(!checkBarrels(l, nbha).some((x) => /side fence/.test(x)));
+});
+
+test("every template builds, and letters are not part of the course", () => {
+  for (const t of TEMPLATES) assert.ok(fromTemplate(t.value, "ft").width > 0, t.value);
+  const d = fromTemplate("dressage40", "ft");
+  assert.equal(legs(d).length, 0);
+  const mixed = [{ id: "a", type: "barrel" }, { id: "l", type: "letter", label: "A" }, { id: "b", type: "cone" }];
+  assert.equal(elName(mixed, "l"), "Letter A");
+  assert.equal(elName(mixed, "b"), "Cone 2");
+  assert.deepEqual(moveInCourse(mixed, "b", -1).map((e) => e.id), ["b", "l", "a"]);
+  assert.equal(moveInCourse(mixed, "a", -1), mixed);
 });

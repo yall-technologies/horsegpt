@@ -12,6 +12,6 @@ export { barrelPayout, usd, ord } from "./domain/payout";
 export { PRACTICE_TESTS, testBySlug } from "./domain/dressage";
 export { UnitsSwitch } from "./components/units-switch";
 export { useToolAction } from "./components/use-tool-action";
-export { saveRunAction } from "./actions/runs";
+export { saveRunAction } from "./actions/save-run";
 export { DownloadQr, QrSvg } from "./components/qr";
 export { PrintStyles } from "./components/print-styles";

@@ -1,9 +1,15 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import {
-  BodyConditionCalc, DewormerCalc, FeedCalc, FoalingCalc, FootingCalc, HeightCalc, TrailerCalc, WaterCalc, WeightCalc,
-} from "../calculators";
+import { BodyConditionCalc } from "../calculators/body-condition";
+import { DewormerCalc } from "../calculators/dewormer";
+import { FeedCalc } from "../calculators/feed";
+import { FoalingCalc } from "../calculators/foaling";
+import { FootingCalc } from "../calculators/footing";
+import { HeightCalc } from "../calculators/height";
+import { TrailerCalc } from "../calculators/trailer";
+import { WaterCalc } from "../calculators/water";
+import { WeightCalc } from "../calculators/weight";
 import { BackLink } from "../back-link";
 import { Card } from "@core/ui/card";
 import { PageHeader } from "@core/ui/page-header";

@@ -1,11 +1,10 @@
-"use server";
-import { revalidatePath } from "next/cache";
-import { addDays, isYmd, longDate, todayIn } from "@/lib/care-dates";
+import "server-only";
+import { addDays, isYmd, todayIn } from "@/lib/care-dates";
 import { getHorse } from "@/lib/data/care";
 import { getTz } from "@core/config/tz";
-import { addRun, deleteRun, updateRun, type RunInput, type RunSource } from "../data/runs";
-import { formatMs, isRunMs, parseSplits, parseTime, patternLabel } from "../domain/runs";
-import { LONGEST, OFFLINE, idIn, str, type ToolResult } from "./shared";
+import type { RunInput, RunSource } from "../data/runs";
+import { formatMs, isRunMs, parseSplits, parseTime } from "../domain/runs";
+import { LONGEST, idIn, str } from "../domain/form";
 
 const SPLITS_MOST = 40;
 /** Typed split times may miss the total by this much before we ask. */
@@ -37,7 +36,8 @@ function typedTimes(f: FormData): Times | { ok: false; message: string } {
   return { ms, splits };
 }
 
-async function readRun(f: FormData, source: RunSource): Promise<RunInput | { ok: false; message: string }> {
+/** The run a form holds, checked, or the plain words to show. */
+export async function readRun(f: FormData, source: RunSource): Promise<RunInput | { ok: false; message: string }> {
   const today = todayIn(await getTz());
   const date = str(f, "date", LONGEST.short) || today;
   if (!isYmd(date)) return no("Pick the date of the run.");
@@ -50,39 +50,4 @@ async function readRun(f: FormData, source: RunSource): Promise<RunInput | { ok:
     ...t, horseId, date, pattern: str(f, "pattern", LONGEST.name) || null,
     eventName: str(f, "event", LONGEST.event) || null, notes: str(f, "notes", LONGEST.notes) || null,
   };
-}
-
-/** Save a run from the timer or its video (times come as milliseconds) or the form (typed times). */
-export async function saveRunAction(_: ToolResult, f: FormData): Promise<ToolResult> {
-  try {
-    const asked = str(f, "source", LONGEST.short);
-    const source = asked === "timer" || asked === "video" ? asked : "manual";
-    const run = await readRun(f, source);
-    if ("ok" in run) return run;
-    const r = await addRun({ ...run, source });
-    if (!r.ok) return no(r.error);
-    revalidatePath("/tools/runs");
-    const h = run.horseId ? await getHorse(run.horseId) : null;
-    return { ok: true, id: r.id, message: `Saved: ${formatMs(run.ms)} s ${patternLabel(run.pattern).toLowerCase()}${h ? ` on ${h.barnName?.trim() || h.name}` : ""}, ${longDate(run.date)}.` };
-  } catch { return no(OFFLINE); }
-}
-
-/** Fix a saved run: the same form, with typed times. Where it was timed stays as it was. */
-export async function updateRunAction(_: ToolResult, f: FormData): Promise<ToolResult> {
-  try {
-    const id = idIn(f);
-    if (!id) return no("That run isn't on your list.");
-    const run = await readRun(f, "manual");
-    if ("ok" in run) return run;
-    const r = await updateRun(id, run);
-    if (!r.ok) return no(r.error);
-    revalidatePath("/tools/runs", "layout");
-    return { ok: true, id, message: `Changed: ${formatMs(run.ms)} s, ${longDate(run.date)}.` };
-  } catch { return no(OFFLINE); }
-}
-
-export async function deleteRunAction(f: FormData): Promise<void> {
-  const id = idIn(f);
-  if (id) await deleteRun(id);
-  revalidatePath("/tools/runs");
 }

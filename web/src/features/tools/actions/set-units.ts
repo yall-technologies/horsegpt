@@ -5,7 +5,7 @@ import { saveUnits as saveEachUnit } from "@/lib/data/riding";
 import { METRIC_UNITS, US_UNITS } from "@/lib/units";
 import { UNITS_COOKIE, isUnits, unitsLabel } from "@/lib/units-system";
 import { saveUnits } from "../data/units";
-import { LONGEST, str, type ToolResult } from "./shared";
+import { LONGEST, str, type ToolResult } from "../domain/form";
 
 const YEAR = { days: 365, hours: 24, minutes: 60, seconds: 60 };
 

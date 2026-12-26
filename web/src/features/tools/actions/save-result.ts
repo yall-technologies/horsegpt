@@ -4,8 +4,7 @@ import { todayIn } from "@/lib/care-dates";
 import { getHorse } from "@/lib/data/care";
 import { addLookToCare } from "@/lib/data/vision";
 import { getTz } from "@core/config/tz";
-import { uuidOrNull } from "../data/shared";
-import { LONGEST, OFFLINE, type ToolResult } from "./shared";
+import { LONGEST, OFFLINE, type ToolResult, uuidOrNull } from "../domain/form";
 
 // Save a calculator's answer on a horse's record.
 const TOOL_KINDS = { weight: { area: "health", label: "Weight" }, body_condition: { area: "health", label: "Body condition score" }, deworm: { area: "vaccines", label: "Deworming dose" } } as const;

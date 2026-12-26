@@ -2,7 +2,8 @@ import "server-only";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
 import { MOST, cleanElements, type ArenaEl, type Layout, type LengthUnit } from "../domain/arena";
-import { SIGN_IN, isUuid } from "./shared";
+import { SIGN_IN } from "./shared";
+import { isUuid } from "../domain/form";
 
 // Saved arena and course layouts (arena_layouts: a member sees and changes only their own).
 export type SavedLayout = Layout & { id: string; updatedAt: string };
@@ -43,13 +44,22 @@ export async function addLayout(l: Layout): Promise<Saved> {
   if (error || !data) return savedError(error, "addLayout");
   return { ok: true, id: (data as { id: string }).id };
 }
-export async function updateLayout(id: string, l: Layout): Promise<Saved> {
+export type Updated = { ok: true; updatedAt: string } | { ok: false; error: string; changed?: boolean };
+/**
+ * Saves over a layout. seenAt is the row's updated_at as this device last saw it: when the row has moved on since,
+ * nothing is written. Pass null to save over it anyway.
+ */
+export async function updateLayout(id: string, l: Layout, seenAt: string | null): Promise<Updated> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
-  const { data, error } = await sb.from("arena_layouts").update(layoutCols(l)).eq("id", id).eq("user_id", userId).select("id");
+  let write = sb.from("arena_layouts").update(layoutCols(l)).eq("id", id).eq("user_id", userId);
+  if (seenAt) write = write.eq("updated_at", seenAt);
+  const { data, error } = await write.select("updated_at");
   if (error) return savedError(error, "updateLayout");
-  if (!data?.length) return { ok: false, error: "That layout is gone. It may have been deleted on another device." };
-  return { ok: true, id };
+  const row = (data as { updated_at: string }[] | null)?.[0];
+  if (row) return { ok: true, updatedAt: row.updated_at };
+  if (seenAt && (await getLayout(id)).layout) return { ok: false, changed: true, error: "Not saved. This layout was changed on another device or tab after you opened it." };
+  return { ok: false, error: "That layout is gone. It may have been deleted on another device." };
 }
 export async function renameLayout(id: string, name: string): Promise<Saved> {
   const { sb, userId } = await db();

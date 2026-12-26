@@ -29,7 +29,9 @@ export function waterGallons(weightLb: number, load: WaterLoad = "rest", water: 
 
 // Paste tubes say "one tube treats up to N lb" with a ring marked in weight steps. Round UP so the horse is never under-dosed
 // (under-dosing helps worms become resistant). The product label always wins.
-const TUBE = { step: 250, most: 3000, hair: 1e-9 };
+/** The usual marks on a paste tube's plunger, to start the box with. */
+export const TUBE_MARK = { lb: 250, kg: 100 };
+const TUBE = { step: TUBE_MARK.lb, most: 3000, hair: 1e-9 };
 export function dewormerDose(weightLb: number, tubeTreatsLb: number, markStepLb = TUBE.step) {
   if (!isHorseWeight(weightLb) || !positive(tubeTreatsLb) || tubeTreatsLb > TUBE.most) return null;
   const step = positive(markStepLb) ? markStepLb : TUBE.step;

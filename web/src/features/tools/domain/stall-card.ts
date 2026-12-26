@@ -19,6 +19,57 @@ export const CARD_MOST = { contacts: 20, notes: 300, contactsToStart: 3 };
 export const firstChoices = (contactIds: string[], vetId: string | null): StallCardChoices =>
   ({ contactIds: contactIds.slice(0, CARD_MOST.contactsToStart), vetId, notes: "", showFeeding: true, showMedications: true, qr: "text" });
 
+export type CardHorse = Pick<CardData, "callName" | "registeredName" | "breed" | "color" | "sex" | "foalYear">;
+/** Everything a member can pick from for one horse's card. */
+export type CardSource = {
+  horse: CardHorse; contacts: (CardContact & { id: string })[]; vets: (NonNullable<CardData["vet"]> & { id: string })[];
+  feeding: string[]; medications: string[];
+};
+
+/** The choices without contacts or a vet that have since been removed. */
+export function knownChoices(c: StallCardChoices, src: CardSource): StallCardChoices {
+  return {
+    ...c, contactIds: c.contactIds.filter((id) => src.contacts.some((x) => x.id === id)),
+    vetId: src.vets.some((v) => v.id === c.vetId) ? c.vetId : null,
+  };
+}
+/** What a horse's card starts from: the saved card, else the first choices. */
+export function startChoices(saved: StallCardChoices | null, src: CardSource): StallCardChoices {
+  return knownChoices(saved ?? firstChoices(src.contacts.map((c) => c.id), src.vets[0]?.id ?? null), src);
+}
+/** Choices an older version kept only on the phone ({picked, vetId, notes}). Null when there is nothing to take over. */
+export function phoneChoices(raw: string | null, base: StallCardChoices): StallCardChoices | null {
+  let old: unknown;
+  try { old = JSON.parse(raw ?? "null"); } catch { return null; }
+  if (!old || typeof old !== "object") return null;
+  const { picked, vetId, notes } = old as { picked?: unknown; vetId?: unknown; notes?: unknown };
+  return {
+    ...base,
+    contactIds: Array.isArray(picked) ? picked.filter((p): p is string => typeof p === "string") : base.contactIds,
+    vetId: typeof vetId === "string" ? vetId || null : base.vetId,
+    notes: typeof notes === "string" ? notes.slice(0, CARD_MOST.notes) : base.notes,
+  };
+}
+export function sameChoices(a: StallCardChoices, b: StallCardChoices): boolean {
+  const plain = (c: StallCardChoices) => JSON.stringify([[...c.contactIds].sort(), c.vetId, c.notes.trim(), c.showFeeding, c.showMedications, c.qr]);
+  return plain(a) === plain(b);
+}
+/** The card as chosen. */
+export function buildCard(src: CardSource, c: StallCardChoices): CardData {
+  const vet = src.vets.find((v) => v.id === c.vetId);
+  return {
+    ...src.horse,
+    contacts: src.contacts.filter((x) => c.contactIds.includes(x.id)),
+    vet: vet ? { name: vet.name, business: vet.business, phone: vet.phone, afterHours: vet.afterHours } : null,
+    feeding: c.showFeeding ? src.feeding : [], medications: c.showMedications ? src.medications : [], notes: c.notes,
+  };
+}
+/** What the card's QR code holds, or null for no code. `on` is the Admin switch for QR codes on stall cards. */
+export function qrValue(c: StallCardChoices, card: CardData, pageUrl: string, on: boolean): string | null {
+  if (!on || c.qr === "none") return null;
+  return c.qr === "page" ? pageUrl || null : cardText(card);
+}
+
 export function cardText(d: CardData): string {
   const lines: string[] = [];
   lines.push(`HORSE: ${d.callName}${d.registeredName && d.registeredName !== d.callName ? ` (${d.registeredName})` : ""}`);

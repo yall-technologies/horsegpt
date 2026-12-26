@@ -52,6 +52,21 @@ export function numbers(els: ArenaEl[]): string[] {
   return els.map((e) => (e.type === "start" ? "Start" : e.type === "letter" ? (e.label ?? "") : e.label?.trim() || String(++n)));
 }
 
+/** What one item is called: "Barrel 2", "Letter A", "Start/finish line". */
+export function elName(els: ArenaEl[], id: string): string {
+  const i = els.findIndex((e) => e.id === id), e = els[i];
+  if (!e) return "";
+  return e.type === "start" ? EL_NAMES.start : `${EL_NAMES[e.type]} ${numbers(els)[i] ?? ""}`.trim();
+}
+
+/** Moves an item one place earlier or later in the course, stepping over letters. */
+export function moveInCourse(els: ArenaEl[], id: string, dir: -1 | 1): ArenaEl[] {
+  const course = els.filter(inCourse), at = course.findIndex((e) => e.id === id);
+  const a = course[at], b = course[at + dir];
+  if (!a || !b) return els;
+  return els.map((e) => (e.id === a.id ? b : e.id === b.id ? a : e));
+}
+
 /** Each leg of the course in order: distance (in the layout unit) and strides. */
 export function legs(l: Pick<Layout, "elements" | "stride" | "unit">): Leg[] {
   const no = numbers(l.elements);
@@ -87,6 +102,8 @@ export const newId = () => `e${Date.now().toString(BASE)}${(seq++).toString(BASE
 
 /** The table's own limits (arena_layouts). */
 export const MOST = { elements: 200, label: 12, id: 40, name: 80 };
+export const SIDE_LIMITS = { min: 10, max: 2000 };
+export const STRIDE_LIMITS = { min: 1, max: 50 };
 
 /** Is this a usable set of elements from storage? Drops anything malformed. */
 export function cleanElements(raw: unknown, l: Pick<Layout, "width" | "length">): ArenaEl[] {

@@ -5,6 +5,11 @@ import { Button } from "@core/ui/button";
 
 // QR codes made in the browser with qrcode-generator (MIT licence, Kazuhiko Arase). Nothing is sent anywhere.
 // Text is encoded as UTF-8 so accents and symbols survive.
+/** White border around the code, in squares, as the QR standard asks. */
+const QUIET = 4;
+const SIZE = 220;
+/** Pixels per square in the downloaded picture. */
+const CELL = 12;
 const utf8 = (s: string) => Array.from(new TextEncoder().encode(s));
 
 export function qrMatrix(text: string, level: "L" | "M" | "Q" = "M"): boolean[][] | null {
@@ -27,15 +32,15 @@ export function qrMatrix(text: string, level: "L" | "M" | "Q" = "M"): boolean[][
 
 function pathFor(m: boolean[][]) {
   let d = "";
-  m.forEach((row, y) => row.forEach((dark, x) => { if (dark) d += `M${x + 4} ${y + 4}h1v1h-1z`; }));
+  m.forEach((row, y) => row.forEach((dark, x) => { if (dark) d += `M${x + QUIET} ${y + QUIET}h1v1h-1z`; }));
   return d;
 }
 
 /** The code as an SVG (crisp on screen and on paper). */
-export function QrSvg({ text, label, size = 220, level = "M" }: { text: string; label: string; size?: number; level?: "L" | "M" | "Q" }) {
+export function QrSvg({ text, label, size = SIZE, level = "M" }: { text: string; label: string; size?: number; level?: "L" | "M" | "Q" }) {
   const m = useMemo(() => qrMatrix(text, level), [text, level]);
   if (!m) return <p role="alert" className="text-error">That&rsquo;s too much text for one QR code. Make it shorter.</p>;
-  const n = m.length + 8;
+  const n = m.length + 2 * QUIET;
   return (
     <svg role="img" aria-label={label} viewBox={`0 0 ${n} ${n}`} width={size} height={size} shapeRendering="crispEdges" className="bg-white">
       <rect width={n} height={n} fill="#fff" />
@@ -49,13 +54,13 @@ export function DownloadQr({ text, fileName, level = "M" }: { text: string; file
   function download() {
     const m = qrMatrix(text, level);
     if (!m) return;
-    const cell = 12, n = m.length + 8;
+    const n = m.length + 2 * QUIET;
     const canvas = document.createElement("canvas");
-    canvas.width = canvas.height = n * cell;
+    canvas.width = canvas.height = n * CELL;
     const ctx = canvas.getContext("2d")!;
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, canvas.width, canvas.height);
     ctx.fillStyle = "#000";
-    m.forEach((row, y) => row.forEach((dark, x) => { if (dark) ctx.fillRect((x + 4) * cell, (y + 4) * cell, cell, cell); }));
+    m.forEach((row, y) => row.forEach((dark, x) => { if (dark) ctx.fillRect((x + QUIET) * CELL, (y + QUIET) * CELL, CELL, CELL); }));
     const a = document.createElement("a");
     a.href = canvas.toDataURL("image/png");
     a.download = `${fileName.replace(/[^a-z0-9-]+/gi, "-").toLowerCase() || "qr-code"}.png`;
