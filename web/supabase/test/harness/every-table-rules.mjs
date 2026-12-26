@@ -50,6 +50,7 @@ export const OPENED_BY = {
   phone_countries: { enabled: [true] },
   posts: { audience: ["everyone"] },
   profiles: { visibility: ["members"] },
+  safehaven_programs: { active: [true] },
   sport_result_uploads: { status: ["approved", "disputed"] },
   travel_stops: { status: ["listed"] },
   unclaimed_events: { status: ["unclaimed", "claimed"] },

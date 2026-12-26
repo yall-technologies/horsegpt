@@ -72,4 +72,13 @@ export const SWITCHES = {
   scraper_kill: { table: F, kind: B, owner: "admin-studio", whenOff: "Ingestion scrapers can run" },
   maintenance_mode: { table: F, kind: B, owner: "admin-studio", whenOff: "The site stays open" },
   graph_layer_on: { table: F, kind: B, owner: "admin-studio", whenOff: "UUID graph and metafields stay hidden" },
+  app_acrebook: { table: F, kind: B, owner: "acrebook", whenOff: "AcreBook says it is off; saved land stays" },
+  app_hayfield: { table: F, kind: B, owner: "hayfield", whenOff: "HayField says it is off; saved fields stay" },
+  app_homestead: { table: F, kind: B, owner: "homestead", whenOff: "Homestead says it is off; saved households stay" },
+  app_ranchwatch: { table: F, kind: B, owner: "ranchwatch", whenOff: "RanchWatch says it is off; saved devices stay" },
+  app_barnpets: { table: F, kind: B, owner: "barnpets", whenOff: "BarnPets says it is off; saved pets stay" },
+  app_safehaven: { table: F, kind: B, owner: "safehaven", whenOff: "SafeHaven says it is off; saved rescue records stay" },
+  app_open_ag: { table: F, kind: B, owner: "open-ag", whenOff: "Open Ag circles are hidden; saved circles stay" },
+  ranch_gadget_posts: { table: F, kind: B, owner: "ranchwatch", whenOff: "Gadgets are refused; readings typed by hand still work" },
+  ai_land_tools: { table: F, kind: B, owner: "chat-ai", whenOff: "The chat can't read or add to the land and ranch apps" },
 } as const satisfies Record<string, PolicySpec>;

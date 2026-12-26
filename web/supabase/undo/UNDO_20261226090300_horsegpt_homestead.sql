@@ -1,0 +1,24 @@
+-- Undo for migrations/20261226090300_horsegpt_homestead.sql: takes out only what that file added.
+drop trigger if exists homestead_places_guard on horsegpt.homestead_places;
+drop trigger if exists home_calendar_done on horsegpt.calendar_events;
+drop policy if exists homestead_places_home_see on horsegpt.homestead_places;
+delete from horsegpt.calendar_events where source_table in ('homestead_chores', 'homestead_dates');
+drop table if exists horsegpt.homestead_rides, horsegpt.homestead_dates, horsegpt.homestead_allowance, horsegpt.homestead_chores, horsegpt.homestead_meals, horsegpt.homestead_items, horsegpt.homestead_lists, horsegpt.homestead_people cascade;
+alter table horsegpt.homestead_places drop column if exists tz, drop column if exists updated_at;
+drop function if exists horsegpt.home_people_cap();
+drop function if exists horsegpt.home_calendar_done();
+drop function if exists horsegpt.home_date_done(uuid);
+drop function if exists horsegpt.home_date_next(uuid);
+drop function if exists horsegpt.home_due_sync();
+drop function if exists horsegpt.home_my_drives();
+drop function if exists horsegpt.home_chore_ok(uuid, boolean);
+drop function if exists horsegpt.home_chore_next(uuid);
+drop function if exists horsegpt.home_chore_done(uuid);
+drop function if exists horsegpt.home_answers_for(uuid);
+drop function if exists horsegpt.home_mine(uuid);
+drop function if exists horsegpt.home_answer(uuid, boolean);
+drop function if exists horsegpt.home_invite(uuid, text, text, text);
+drop function if exists horsegpt.home_role(uuid);
+delete from core.node_sources where home_table in ('homestead_people', 'homestead_lists', 'homestead_items', 'homestead_meals', 'homestead_chores', 'homestead_allowance', 'homestead_dates', 'homestead_rides');
+delete from horsegpt.setting_definitions where key in ('homestead_rows_per_day', 'homestead_people_max', 'homestead_soon_days', 'homestead_aisles');
+delete from horsegpt.system_settings where key in ('homestead_rows_per_day', 'homestead_people_max', 'homestead_soon_days', 'homestead_aisles');
