@@ -7,6 +7,7 @@ const CREAM = "#F8F4EA";
 const INK = "#14201F";
 const MUTED = "#45504E";
 const LONG_NAME = 26;
+const NAME_SIZE = { short: 96, long: 72 };
 
 /** One run, horse, rider or show as a square picture to share. */
 export function ResultPicture({ facts }: { facts: PictureFacts }) {
@@ -16,7 +17,7 @@ export function ResultPicture({ facts }: { facts: PictureFacts }) {
       <div style={{ display: "flex", width: 160, height: 10, marginTop: 24, background: GOLD }} />
       <div style={{ display: "flex", flexDirection: "column", flexGrow: 1, justifyContent: "center" }}>
         <div style={{ display: "flex", fontSize: 60, color: TEAL }}>{facts.top}</div>
-        <div style={{ display: "flex", marginTop: 12, fontSize: facts.name.length > LONG_NAME ? 72 : 96, lineHeight: 1.1 }}>{facts.name}</div>
+        <div style={{ display: "flex", marginTop: 12, fontSize: NAME_SIZE[facts.name.length > LONG_NAME ? "long" : "short"], lineHeight: 1.1 }}>{facts.name}</div>
         {facts.lines.map((l, i) => <div key={i} style={{ display: "flex", marginTop: 20, fontSize: 40, lineHeight: 1.25, color: i ? MUTED : INK }}>{l}</div>)}
       </div>
       {facts.figures.length > 0 && (

@@ -7,7 +7,7 @@ import { fitPicture, pictureHref } from "../../src/features/results-standings/do
 test("only a published show, horse or rider opens, each on its slim page", () => {
   assert.equal(openResultsPath("/results/horse/barrel/sample%20horse"), "/open/results/horse/barrel/sample%20horse");
   assert.equal(openResultsPath("/results/event/prca/12"), "/open/results/event/prca/12");
-  assert.equal(openResultsPath(pictureHref("/results/horse/barrel/sample%20horse")), "/open/results/picture/horse/barrel/sample%20horse");
+  assert.equal(openResultsPath(pictureHref("/results/horse/barrel/sample%20horse")), "/results/picture/horse/barrel/sample%20horse");
   for (const path of ["/results", "/results/picture/run/abc", "/results/picture/season/barrel/x", "/results/season", "/results/following", "/results/run/abc", "/results/chances", "/results/download/horse/barrel/x", "/results/horse/other/x", "/results/horse/barrel/x/more", "/horses/x"])
     assert.equal(openResultsPath(path), null, path);
 });
