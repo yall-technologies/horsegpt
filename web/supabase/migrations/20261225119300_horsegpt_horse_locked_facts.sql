@@ -2,19 +2,20 @@
 -- Undo: web/supabase/undo/UNDO_20261225119300_horsegpt_horse_locked_facts.sql
 -- A locked fact is put right by a claim with proof ("This is wrong"). When staff decide the claim is right, the horse changes with it.
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_locked_facts', '""'::jsonb, false, true, 'Facts that lock once a horse is tied to its registry record, with commas between. Pick from: Registered name, Foaling date, Breed, Color, Sex, Sire, Dam, Registry record. Empty: nothing locks. A blank can always be filled in.', 'text', null, null, 200, false, 'Horse facts that lock', 'Horses', null)
+  ('horse_locked_facts', '""'::jsonb, false, true, 'Facts that lock once a horse is tied to its registry record, with commas between. Pick from: Registered name, Foaling date, Breed, Color, Sex, Sire, Dam, Registry record. The registry record locks along with any of them. Empty: nothing locks. A blank can always be filled in.', 'text', null, null, 200, false, 'Horse facts that lock', 'Horses', null)
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind, jsonb_build_object('max_length', s.max_length), s.unit, s.label, s.description, 'medium'
   from horsegpt.system_settings s where s.key = 'horse_locked_facts'
 on conflict (key) do nothing;
 
--- The boxes that are locked on one horse. None while it has no registry record.
+-- The boxes that are locked on one horse. None while it has no registry record. The record itself locks with any other fact, because the lock rests on it.
 create or replace function horsegpt.horse_locked(p_animal uuid)
 returns text[] language sql stable security definer set search_path = '' as $$
   select coalesce(array_agg(f.col order by f.col), '{}'::text[])
     from (values ('registered name', 'name'), ('foaling date', 'foal_year'), ('foaling date', 'foaled_on'), ('breed', 'breed'), ('color', 'color'), ('sex', 'sex'), ('sire', 'sire'), ('dam', 'dam'), ('registry record', 'registry_ref')) f(said, col)
-   where f.said in (select lower(btrim(x.w)) from horsegpt.system_settings s, unnest(string_to_array(s.value #>> '{}', ',')) x(w) where s.key = 'horse_locked_facts')
+    cross join (select coalesce(array_agg(lower(btrim(x.w))), '{}') as picked from horsegpt.system_settings s, unnest(string_to_array(s.value #>> '{}', ',')) x(w) where s.key = 'horse_locked_facts') l
+   where (f.said = any (l.picked) or (f.col = 'registry_ref' and l.picked && array['registered name', 'foaling date', 'breed', 'color', 'sex', 'sire', 'dam']))
      and exists (select 1 from horsegpt.animals a where a.id = p_animal and a.registry_ref is not null);
 $$;
 revoke all on function horsegpt.horse_locked(uuid) from public, anon, authenticated;

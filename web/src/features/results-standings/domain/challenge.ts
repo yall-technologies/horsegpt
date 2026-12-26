@@ -13,6 +13,13 @@ export function scoreOf(lines: RecordLine[], from: string, to: string, p: Points
   return { runs: runs.length, checks, wins, points: runs.length * p.points_run + checks * p.points_check + wins * p.points_win };
 }
 
+const DAY_END = 10;
+/** Someone who joined after the challenge was under way could already see who was winning, so the board says when they came in. */
+export function joinedLate(c: { starts_on: string; created_at: string }, joined: string): boolean {
+  const day = joined.slice(0, DAY_END);
+  return day > c.starts_on && day > c.created_at.slice(0, DAY_END);
+}
+
 export type Phase = "soon" | "on" | "over";
 export const phaseOf = (c: { starts_on: string; ends_on: string }, today: string): Phase => (today < c.starts_on ? "soon" : today > c.ends_on ? "over" : "on");
 export const PHASE_LABEL: Record<Phase, string> = { soon: "Starts soon", on: "Running now", over: "Finished" };

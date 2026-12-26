@@ -77,7 +77,7 @@ export const PAGE_HELP: PageHelp[] = [
     tries: ["Add my mare Lucy, 2016 AQHA sorrel", "What's due for my horses?", "Fix Lucy's sire to Sample Rusty Drifter"] },
   { prefix: "/horse", label: "Horses and people", do: ["add_horse"],
     ask: ["Pedigree, offspring, results and owners on file", "Who rode or bred a horse"],
-    next: ["Claim this page (Confirm)", "Follow a person"],
+    next: ["Claim this page (Confirm)", "Follow a horse or person"],
     tries: ["Show this horse's best results", "Who else is by this sire?"] },
   { prefix: "/care", label: "Horse care record", do: [...CARE, "update_horse"],
     ask: ["What's on this horse's record", "What's coming due"],

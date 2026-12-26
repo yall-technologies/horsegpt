@@ -12,7 +12,7 @@ test("tie the registry record, follow a DNA test to its result, and check a name
   const page = await (await browser.newContext(use)).newPage();
   const email = await signUpMember(page, "dna");
   const [{ id: me }] = await sql<{ id: string }>(`select id from auth.users where email = $1`, [email]);
-  const [{ id }] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, sex, color, foal_year, visibility) values ($1, 'Sample Dusty Echo', 'gelding', 'Sorrel', 2016, 'members') returning id`, [me]);
+  const [{ id }] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, sex, color, foal_year, visibility) values ($1, 'Sample Copper Reed', 'gelding', 'Sorrel', 2016, 'members') returning id`, [me]);
 
   await open(page, `/horses/a-${id}/dna`);
   const hint = page.getByTestId("record-hint");
@@ -53,8 +53,8 @@ test("tie the registry record, follow a DNA test to its result, and check a name
   await open(page, `/horses/a-${id}/pedigree`);
   await expect(page.getByTestId("inbreeding")).toContainText("6 of 30 ancestors are on file");
 
-  await open(page, "/horses/names?name=Sample%20Dusty%20Echo");
-  await expect(page.getByTestId("name-answer")).toContainText("Sample Dusty Echo is taken");
+  await open(page, "/horses/names?name=Sample%20Copper%20Reed");
+  await expect(page.getByTestId("name-answer")).toContainText("Sample Copper Reed is taken");
   await checkA11y(page, "horse-names");
   await shot(page, "horse-names");
   await page.getByLabel("Name").fill("Sample Quite Unused Name");
