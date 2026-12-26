@@ -1,0 +1,79 @@
+# The six finished batches in one release: kids and privacy, money, marketplace trust, AI and papers, alerts and sign-in, staff and search.
+# 24 change files, run in this order before the code of this branch. Kinnon picked one release instead of six on 2026-12-25 at 23:54 UTC.
+bundle: 20261225_six_batches
+branch: claude/six-batches
+after_live_entry: "20261223088200"
+apply_in_order:
+  - file: migrations/20261224121000_horsegpt_group_chat_parent_rule.sql
+    does: With only two people in a group or barn team chat, an adult and a teen can write only under the parent rule, and neither reads what the other wrote there until then; a linked parent also sees the group and barn messages their teen gets, the newest of each kind. Changes no member data.
+    undo: undo/UNDO_20261224121000_horsegpt_group_chat_parent_rule.sql
+  - file: migrations/20261224122000_horsegpt_under13_payout.sql
+    does: Every earning names who is paid. For an under-13 that is their approved parent; with none linked the money waits, and it follows the parent link when that changes.
+    undo: undo/UNDO_20261224122000_horsegpt_under13_payout.sql
+  - file: migrations/20261224123000_horsegpt_renewed_child_invite.sql
+    does: Renewing or resending a child's invite keeps it tied to the child, and the older invite is marked replaced (new column replaced_by, kept by the undo). Changes no saved row.
+    undo: undo/UNDO_20261224123000_horsegpt_renewed_child_invite.sql
+  - file: migrations/20261224131000_horsegpt_ledger_reversal.sql
+    does: An admin can undo a settled sale once. The ledger, the inviters' shares, the order and the seller's books all follow. Changes no member data.
+    undo: undo/UNDO_20261224131000_horsegpt_ledger_reversal.sql
+  - file: migrations/20261224132000_horsegpt_exact_commission_splits.sql
+    does: The four levels always add up to the whole pool, and a full refund takes back exactly what was paid. Changes no share already written and no setting.
+    undo: undo/UNDO_20261224132000_horsegpt_exact_commission_splits.sql
+  - file: migrations/20261224133000_horsegpt_buyer_release.sql
+    does: A paid order settles only after the buyer releases it, and a reported problem freezes it until an admin decides. Changes no member data.
+    undo: undo/UNDO_20261224133000_horsegpt_buyer_release.sql
+  - file: migrations/20261224134000_horsegpt_big_ad_seller_check.sql
+    does: An ad over a price set in Admin goes live only if the seller's cell is confirmed, and only a few a day. Changes no member data.
+    undo: undo/UNDO_20261224134000_horsegpt_big_ad_seller_check.sql
+  - file: migrations/20261224135000_horsegpt_auction_bid_guards.sql
+    does: Adds a card hold before a bid (starts off in Admin), flags bidders tied to the seller for staff, and sends new prices to open pages. Changes no sale or bid.
+    undo: undo/UNDO_20261224135000_horsegpt_auction_bid_guards.sql
+  - file: migrations/20261224136000_horsegpt_commission_one_third.sql
+    does: Sets the commission pool to one third of our fee, and takes marketplace commissions from that fee once instead of from the whole price twice. Changes no past sale.
+    undo: undo/UNDO_20261224136000_horsegpt_commission_one_third.sql
+  - file: migrations/20261224141000_horsegpt_ad_photo_match.sql
+    does: Compares ad photos, holds an ad that copies another member's, and gives staff the decision. Changes no ad and no member data.
+    undo: undo/UNDO_20261224141000_horsegpt_ad_photo_match.sql
+  - file: migrations/20261224142000_horsegpt_hauler_check.sql
+    does: A table for what the federal lists say about a member's USDOT number, written only by the server, and three Admin settings.
+    undo: undo/UNDO_20261224142000_horsegpt_hauler_check.sql
+  - file: migrations/20261224143000_horsegpt_ad_chip_match.sql
+    does: Says whether an ad's horse has a microchip on file, and whether a chip number a buyer reads is that horse's. Never gives the number.
+    undo: undo/UNDO_20261224143000_horsegpt_ad_chip_match.sql
+  - file: migrations/20261224144000_horsegpt_ad_owner_proof.sql
+    does: Lets a seller point an ad at the horse page they proved they own, and shows buyers that proof. Changes no ad.
+    undo: undo/UNDO_20261224144000_horsegpt_ad_owner_proof.sql
+  - file: migrations/20261224151000_horsegpt_ai_reader_limits.sql
+    does: Adds two Admin settings and the functions that hold them, and makes the shared try counter count one caller at a time. Changes no member data.
+    undo: undo/UNDO_20261224151000_horsegpt_ai_reader_limits.sql
+  - file: migrations/20261224152000_horsegpt_paper_lines.sql
+    does: Adds two functions and one Admin setting. Changes no saved row.
+    undo: undo/UNDO_20261224152000_horsegpt_paper_lines.sql
+  - file: migrations/20261224153000_horsegpt_ai_memory_setting.sql
+    does: Adds the setting for how much of a member's own notes the AI reads. It starts at 0, so notes stay off until an answer test with a real AI has passed. Changes no saved row.
+    undo: undo/UNDO_20261224153000_horsegpt_ai_memory_setting.sql
+  - file: migrations/20261224161000_horsegpt_text_quiet_hours.sql
+    does: Stops a text to followers from being queued or sent in quiet hours or past the day's limit. Adds three Admin settings. Changes no member data and sends nothing.
+    undo: undo/UNDO_20261224161000_horsegpt_text_quiet_hours.sql
+  - file: migrations/20261224162000_horsegpt_face_id_payout.sql
+    does: Keeps members' Face ID keys and one-time checks, adds the two Admin settings, and holds a payout release until a fresh check
+    undo: undo/UNDO_20261224162000_horsegpt_face_id_payout.sql
+  - file: migrations/20261224163000_horsegpt_phone_alerts.sql
+    does: Keeps which phones have alerts on, queues each new notice for them and wakes the sender. Changes no notice and no member's choices.
+    undo: undo/UNDO_20261224163000_horsegpt_phone_alerts.sql
+  - file: migrations/20261224164000_horsegpt_tell_people_to_answer.sql
+    does: Adds three triggers with their functions and replaces two functions. Changes no saved row.
+    undo: undo/UNDO_20261224164000_horsegpt_tell_people_to_answer.sql
+  - file: migrations/20261224171000_horsegpt_search_engine_switch.sql
+    does: Adds the seo_indexing_enabled switch to Admin, off
+    undo: undo/UNDO_20261224171000_horsegpt_search_engine_switch.sql
+  - file: migrations/20261224172000_horsegpt_partner_stop.sql
+    does: Adds the partner_api_on switch (on), the check time setting, and an admin stop for one key with a reason in the log
+    undo: undo/UNDO_20261224172000_horsegpt_partner_stop.sql
+  - file: migrations/20261224173000_horsegpt_producer_decisions.sql
+    does: Replaces two functions so a decision is logged and the member is told. Changes no saved row.
+    undo: undo/UNDO_20261224173000_horsegpt_producer_decisions.sql
+  - file: migrations/20261224174000_horsegpt_empty_searches.sql
+    does: Adds one table, three functions and one setting. Changes no saved row.
+    undo: undo/UNDO_20261224174000_horsegpt_empty_searches.sql
+undo_in_order: [20261224174000, 20261224173000, 20261224172000, 20261224171000, 20261224164000, 20261224163000, 20261224162000, 20261224161000, 20261224153000, 20261224152000, 20261224151000, 20261224144000, 20261224143000, 20261224142000, 20261224141000, 20261224136000, 20261224135000, 20261224134000, 20261224133000, 20261224132000, 20261224131000, 20261224123000, 20261224122000, 20261224121000]

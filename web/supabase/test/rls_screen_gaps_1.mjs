@@ -246,6 +246,7 @@ await check("people: name lines for non-members; hand-over by email when they jo
   expect((await one(`select party_name, party_user_id from horsegpt.animal_ties where id = $1`, [t])).party_name === "Sample Breeder", "name line");
   await mustFail(`select horsegpt.tie_add_by_name($1, 'breeder', 'Another', null, 50)`, [h], /HG_BAD_SHARE/);
   const nb = await member(email);
+  await db.query(`update auth.users set email_confirmed_at = now() where id = $1`, [nb]); // only a confirmed email is matched
   await as("authenticated", nb);
   expect(await n(`select count(*) n from horsegpt.animals where id = $1`, [h]) === 0, "joined person can't see the private horse yet");
   expect((await one(`select horsegpt.ties_claim_by_email() n`)).n === 1, "one line handed over");

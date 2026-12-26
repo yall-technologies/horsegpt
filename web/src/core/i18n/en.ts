@@ -1,5 +1,6 @@
 // English words for the screens that can be shown in another language. Keys are grouped by screen.
 // {name} marks a value filled in at run time. Add the same key to es.ts (TypeScript checks it).
+import { enAiPapers } from "@core/i18n/en-ai-papers";
 import { enRoadmap } from "@core/i18n/en-roadmap";
 
 export const en = {
@@ -17,6 +18,18 @@ export const en = {
   "shell.showAll": "Show all places",
   "shell.foldAll": "Fold up places",
   "shell.yourChats": "Your chats",
+  "speak.start": "Say it instead",
+  "speak.stop": "Stop listening",
+  "speak.listening": "Listening. Tap the mic to stop.",
+  "speak.blocked": "The mic is blocked. Allow the microphone for HorseGPT in your settings.",
+  "speak.failed": "The mic stopped. Tap it to try again.",
+  "chatSearch.label": "Search your chats",
+  "chatSearch.button": "Search",
+  "chatSearch.busy": "Searching…",
+  "chatSearch.none": "No chats found for “{q}”.",
+  "chatSearch.found": "Found",
+  "chatSearch.short": "Type at least 2 letters.",
+  "chatSearch.failed": "The search didn't work. Try again.",
   "shell.skip": "Skip to content",
 
   // Account menu
@@ -229,7 +242,11 @@ export const en = {
   "registry.saveOff": "The edit registry isn't switched on yet.",
   "registry.saveFail": "The edit id didn't save. Try again.",
   "registry.saved": "Edit id saved.",
+  "ticket.solved": "My problem is solved",
+  "ticket.failed": "That didn't save. Try again.",
+  "ticket.closed": "This message is closed. Write back and it opens again.",
   ...enRoadmap,
+  ...enAiPapers,
 } as const;
 
 export type Key = keyof typeof en;

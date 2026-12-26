@@ -8,6 +8,7 @@ import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
 
 import { need } from "@core/data/need";
+import { withoutLocation } from "@core/photos/strip-location";
 // Scan a Coggins: take a photo or pick a PDF, the AI reads the dates, the member checks them and taps Save.
 // Photos are made smaller on the phone (long side 2000 px, JPEG) so text stays readable and uploads are quick.
 const LONG_SIDE = 2000;
@@ -50,10 +51,11 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
     const type = isPdf ? "application/pdf" : "image/jpeg";
     const name = isPdf ? f.name : f.name.replace(/\.[^.]+$/, "") + ".jpg";
     const path = `${data.user.id}/horse-files/${crypto.randomUUID()}/coggins-${name.replace(/[^\w.-]+/g, "_").slice(-60)}`;
-    const up = await sb.storage.from("records").upload(path, blob, { contentType: type, upsert: false });
+    const clean = await withoutLocation(blob);
+    const up = await sb.storage.from("records").upload(path, clean, { contentType: type, upsert: false });
     if (up.error) { setBusy(null); setNote({ ok: false, text: "It didn't upload. Check your signal and try again." }); return; }
     setBusy("Reading the dates…");
-    const r = await readCogginsAction(horse, { path, name, type, size: blob.size, sha256: await sha256(blob) }).catch(() => null);
+    const r = await readCogginsAction(horse, { path, name, type, size: clean.size, sha256: await sha256(clean) }).catch(() => null);
     setBusy(null);
     if (!r) { setNote({ ok: false, text: "No signal, or the server didn't answer. Try again." }); return; }
     if (!r.ok) { setNote({ ok: false, text: r.message }); return; }

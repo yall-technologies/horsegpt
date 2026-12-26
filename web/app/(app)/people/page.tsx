@@ -3,6 +3,7 @@ import Link from "next/link";
 import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";
 import { initials } from "@/lib/social-core";
 import { Avatar, EmptyState, Icon, PageHeader } from "@core/ui";
+import { noteEmptySearch } from "@core/data/note-empty-search";
 import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Find people" };
@@ -32,6 +33,7 @@ export default async function PeoplePage({ searchParams }: { searchParams: Promi
   const members: FoundMember[] = res?.members.state === "ok" ? res.members.rows.filter((m) => m.handle) : [];
   const pages: FoundPage[] = res?.pages.state === "ok" ? res.pages.rows : [];
   const failed = res && res.members.state === "error" && res.pages.state === "error";
+  if (res?.members.state === "ok" && res.pages.state === "ok" && members.length + pages.length === 0) await noteEmptySearch("people", q);
   const off = res && res.members.state === "missing" && res.pages.state === "missing";
   return (
     <div className="mx-auto grid max-w-[680px] gap-1">
