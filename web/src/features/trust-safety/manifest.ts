@@ -11,7 +11,7 @@ export const manifest = {
   reads: ["mutes"],
   routes: ["/help", "/help/install", "/legal", "/legal/[slug]", "/legal/copyright-notice", "/legal/corrections", "/legal/parent-accounts", "/legal/requests", "/safety", "/safety/who-has-me", "/trust"],
   aiTools: [],
-  switches: [],
+  switches: ["mute_everywhere", "second_look"],
   emits: [],
   consumes: [],
   ownedNodeTypes: ["person"],

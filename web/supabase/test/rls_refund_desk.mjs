@@ -118,6 +118,17 @@ await check("a refund Stripe refused can be tried again", async () => {
   assert((await list(g.giver))[0].can_refund, "can try again");
   assert((await one(start, ["gift", g.id, 2500, WHY])).refund_id !== job.refund_id, "a new refund");
 });
+await check("with the switch off nothing new is refunded, and one already sent can still be checked", async () => {
+  const g = await paidGift(), later = await paidGift(), a = await staff();
+  await as("authenticated", a);
+  const job = await one(start, ["gift", g.id, 2500, WHY]);
+  await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = false where key = 'refund_desk'`);
+  await as("authenticated", a);
+  const [row] = await list(later.giver);
+  assert(row.paid_cents === 2500 && !row.can_refund, "listed without the button");
+  await mustFail(start, ["gift", later.id, 2500, WHY], /HG_REFUNDS_OFF/);
+  assert((await one(`select * from horsegpt.admin_refund_again($1, $2)`, [job.refund_id, WHY])).refund_id === job.refund_id, "checked again");
+});
 await check("a helper can't go over their limit", async () => {
   const g = await paidGift(), a = await staff(2499);
   await as("authenticated", a);

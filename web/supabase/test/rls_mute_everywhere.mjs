@@ -85,6 +85,26 @@ await check("a muted seller's or page's ads leave my list and nobody else's; saf
   assert(!(await listed(me)).includes(id), "gone when I mute the page it was posted from");
 });
 
+const flip = async (on) => { await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = $1 where key = 'mute_everywhere'`, [on]); };
+await check("with the switch off, saved mutes do nothing, no new one can be saved, and turning it on brings them back", async () => {
+  const [seller, me] = [await member(), await member()];
+  const id = await ad(seller);
+  await asOwner();
+  const chat = (await one(`insert into horsegpt.barnline_threads (member_a, member_b) values (least($1::uuid, $2::uuid), greatest($1::uuid, $2::uuid)) returning id`, [seller, me])).id;
+  await mute(me, "chat", chat);
+  await mute(me, "member", seller);
+  await flip(false);
+  assert((await listed(me)).includes(id), "the ad shows while it is off");
+  await as("authenticated", me);
+  await mustFail(`insert into horsegpt.muted_places (target_kind, target_id) values ('group', $1)`, [chat], /row-level security/);
+  await unmute(me, "member", seller);
+  await notify(me, seller, "new_message", "thread", chat);
+  assert((await notices(me, "new_message")) === 1, "told while it is off");
+  await flip(true);
+  await notify(me, seller, "new_message", "thread", chat);
+  assert((await notices(me, "new_message")) === 1, "quiet again");
+});
+
 await check("my mute list names groups and chats; nobody can read or make another member's mutes; odd kinds are refused", async () => {
   const [me, other] = [await member(), await member()];
   const g = await makeGroup(me);

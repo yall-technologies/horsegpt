@@ -6,7 +6,7 @@ import { initials } from "@/lib/social-core";
 import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, Icon, Tabs } from "@core/ui";
 import { buttonClass } from "@core/ui/button";
 import { BlockButton } from "@features/trust-safety";
-import { myMutes } from "@features/trust-safety/server";
+import { mutePlacesOn, myMutes } from "@features/trust-safety/server";
 import { MuteButton } from "@/components/social/toggle-forms";
 import { ConfirmButton } from "@core/ui/confirm-button";
 import { LoadFailed } from "@/components/social/states";
@@ -30,12 +30,12 @@ export default async function GroupPageRoute({ params, searchParams }: { params:
   if (page.state === "error") return <div className="mx-auto max-w-[760px]">{back}<LoadFailed what="this group" href={`/groups/${slug}`} /></div>;
   if (!g) return <div className="mx-auto max-w-[760px]">{back}<NotHere notOn={page.state === "missing"} /></div>;
   const member = g.my_status === "active";
-  const [rules, isMuted] = await Promise.all([groupRules(g.id), myMutes()]);
+  const [rules, isMuted, canMute] = await Promise.all([groupRules(g.id), myMutes(), mutePlacesOn()]);
   const show = sp.show === "members" || sp.show === "waiting" ? sp.show : "posts";
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
-      <Header g={g} rules={rules} muted={isMuted("group", g.id)} />
+      <Header g={g} rules={rules} muted={isMuted("group", g.id)} canMute={canMute} />
       {member ? (
         <>
           <Tabs label="Group sections" current={show} items={[
@@ -54,7 +54,7 @@ export default async function GroupPageRoute({ params, searchParams }: { params:
   );
 }
 
-function Header({ g, rules, muted }: { g: GroupPage; rules: GroupRules; muted: boolean }) {
+function Header({ g, rules, muted, canMute }: { g: GroupPage; rules: GroupRules; muted: boolean; canMute: boolean }) {
   const where = [g.city, g.state].filter(Boolean).join(", ");
   return (
     <header className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
@@ -93,7 +93,7 @@ function Header({ g, rules, muted }: { g: GroupPage; rules: GroupRules; muted: b
         </>
       )}
       <div className="flex flex-wrap items-start gap-2 border-t border-line pt-3" aria-label="Safety">
-        {(g.my_status === "active" || muted) && <MuteButton kind="group" id={g.id} muted={muted} back={`/groups/${g.slug}`} label={muted ? "Unmute group" : "Mute group"} />}
+        {canMute && (g.my_status === "active" || muted) && <MuteButton kind="group" id={g.id} muted={muted} back={`/groups/${g.slug}`} label={muted ? "Unmute group" : "Mute group"} />}
         {g.my_role !== "owner" && <ReportButton kind="group" id={g.id} what="this group" />}
         {g.my_role !== "owner" && <BlockButton userId={g.owner_id} back="/groups" label="Block the group's owner" />}
         {g.my_role === "owner" && (

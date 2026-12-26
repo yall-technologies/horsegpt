@@ -91,6 +91,19 @@ await check("a second look can be asked once, only by the owner, and staff are t
   assert(Number(q.hours) === 48 && q.late === false && q.staff_note === "Looks like spam", JSON.stringify(q));
   assert((await told(admin, "second_look")).length === 1, "staff not told");
 });
+await check("with the switch off the ask goes to Support, and one already asked can still be decided", async () => {
+  const { owner, other, admin } = await people();
+  await hide(admin, other, "post", await post(owner, "Selling hay"));
+  await hide(admin, other, "post", await post(owner, "Selling straw"));
+  const [a, b] = await mine(owner);
+  const ask = `select horsegpt.second_look_ask('post', $1, 'Mine') as sent`;
+  await as("authenticated", owner); await one(ask, [a.target_id]);
+  await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = false where key = 'second_look'`);
+  await as("authenticated", owner);
+  assert((await one(ask, [b.target_id])).sent === false, "the app sends a support ticket on false");
+  await as("authenticated", admin); await db.query(`select horsegpt.admin_second_look_decide($1, 'restore', 'Fine')`, [a.id]);
+  assert((await mine(owner)).find((r) => r.id === a.id).status === "restored", "still decided");
+});
 await check("putting it back shows it again, tells the owner and is logged; keeping it leaves it hidden", async () => {
   const { owner, other, admin } = await people();
   for (const [action, back] of [["restore", true], ["keep", false]]) {

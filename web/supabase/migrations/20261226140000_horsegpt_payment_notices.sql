@@ -64,6 +64,11 @@ grant execute on function horsegpt.svc_notice_failed(jsonb, text) to service_rol
 -- 3c. The server could never write its list of used payment keys, so a repeated tap was not caught by it.
 grant select, insert, update, delete on horsegpt.idempotency_keys to service_role;
 
+-- 3d. The switch for running a failed notice again.
+insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
+  ('notice_resend', true, true, 'Staff can run a failed payment notice again from Admin. Off: the failed notices still show, without the button.')
+on conflict (key) do nothing;
+
 -- 4. Resending from Admin is written in the log with its reason.
 create function horsegpt.admin_log_notice_resend(p_event text, p_result text, p_reason text) returns void
 language plpgsql security definer set search_path = '' as $$

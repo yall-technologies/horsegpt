@@ -11,7 +11,7 @@ export const manifest = {
   reads: ["event_claims", "events", "producer_applications", "accounts", "animals", "invite_chain", "my_blocks", "plans", "profiles", "revoke_invite", "feature_flags", "listing_photo_hashes", "listings", "animal_disputes", "auction_bid_flags", "auction_lots", "auctions"],
   routes: ["/admin", "/admin/ai", "/admin/ai-accounts", "/admin/answer-test", "/admin/answer-test/[id]", "/admin/audit", "/admin/business", "/admin/cash", "/admin/claims", "/admin/data-requests", "/admin/directory", "/admin/directory/[id]", "/admin/invites", "/admin/invites/export", "/admin/knowledge", "/admin/members", "/admin/members/[no]", "/admin/phone-countries", "/admin/plans", "/admin/reports", "/admin/same-names", "/admin/settings", "/admin/sport-results", "/admin/support", "/admin/support-replies", "/admin/support/[id]", "/admin/visibility", "/admin/wiki", "/audit", "/support", "/support/[id]", "/support/data", "/support/data/export", "/support/new"],
   aiTools: [],
-  switches: [],
+  switches: ["refund_desk"],
   emits: [],
   consumes: [],
   ownedNodeTypes: ["person"],

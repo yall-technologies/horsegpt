@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { readLiveFlag } from "@core/policy/live-flag";
 import { EmptyState, PageHeader } from "@core/ui";
 import { requireStudioAdmin } from "../server/require-studio-admin";
 import { listDlq, listFailedNotices } from "../server/read-graph";
@@ -10,11 +11,11 @@ export const dlqMetadata: Metadata = { title: "Failed jobs" };
 
 export async function DlqPage() {
   await requireStudioAdmin();
-  const [rows, notices] = await Promise.all([listDlq(), listFailedNotices()]);
+  const [rows, notices, canResend] = await Promise.all([listDlq(), listFailedNotices(), readLiveFlag("notice_resend")]);
   return (
     <>
       <PageHeader title="Failed jobs" sub="Run a failed job again after you write a reason." />
-      <FailedNotices rows={notices.rows} />
+      <FailedNotices rows={notices.rows} canResend={canResend} />
       {rows.rows.length === 0 && notices.rows.length > 0 ? null : rows.rows.length === 0 ? <EmptyState icon="clock" title="Nothing has failed" body="A job that fails shows here, so you can run it again." />
         : rows.rows.map((r) => (
           <div key={r.dlq_uuid} className="rounded-[12px] border border-line p-4">

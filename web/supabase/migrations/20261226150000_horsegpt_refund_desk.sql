@@ -1,6 +1,10 @@
 -- The refund desk: staff see what a member paid and give it back from Admin, without the database or Stripe's own screen.
 -- Undo: supabase/undo/UNDO_20261226150000_horsegpt_refund_desk.sql
 
+insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
+  ('refund_desk', true, true, 'Staff can give money back from a member''s Admin page. Off: payments still show and no new refund can start. Asking Stripe again about one already sent still works.')
+on conflict (key) do nothing;
+
 -- 1. A refund can belong to a ticket, a lesson or a gift too, not only a plan bill.
 alter table horsegpt.refunds add column paid_kind text check (paid_kind in ('plan', 'ticket', 'lesson', 'gift'));
 alter table horsegpt.refunds add column paid_id uuid;
@@ -34,7 +38,7 @@ begin
   if not horsegpt.is_admin() then raise exception 'Only an admin can do that' using errcode = '42501'; end if;
   return query
     select m.kind, m.id, m.title, m.paid_cents, m.paid_cents - g.back, m.currency, m.paid_at,
-           m.is_paid and m.paid_cents > g.back and coalesce(m.payment_intent, m.charge) is not null, l.id, l.status
+           horsegpt.starter_switch_on('refund_desk') and m.is_paid and m.paid_cents > g.back and coalesce(m.payment_intent, m.charge) is not null, l.id, l.status
       from horsegpt.member_payments(p_user) m
       cross join lateral (select coalesce(sum(r.amount_cents), 0)::integer back from horsegpt.refunds r
          where r.kind = 'refund' and r.status in ('requested', 'pending', 'succeeded')
@@ -54,6 +58,7 @@ language plpgsql security definer set search_path = '' as $$
 declare v_who uuid; m record; v_limit integer; v_id uuid;
 begin
   if not horsegpt.is_admin() then raise exception 'Only an admin can refund' using errcode = '42501'; end if;
+  if not horsegpt.starter_switch_on('refund_desk') then raise exception 'HG_REFUNDS_OFF: refunds are switched off' using errcode = '42501'; end if;
   if p_kind = 'plan' then
     select r.refund_id into v_id from horsegpt.admin_request_refund(p_id, p_amount_cents, p_reason) r;
     update horsegpt.refunds r set paid_kind = 'plan', paid_id = p_id where r.id = v_id;

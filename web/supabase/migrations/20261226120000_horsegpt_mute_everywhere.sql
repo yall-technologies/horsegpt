@@ -1,6 +1,10 @@
 -- Mute reaches further: a group's posts and one private chat can go quiet, and a muted seller's ads leave the marketplace list.
 -- Undo: supabase/undo/UNDO_20261226120000_horsegpt_mute_everywhere.sql
 
+insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
+  ('mute_everywhere', true, false, 'Lets members mute a group or a private chat, and takes a muted seller''s ads off their marketplace list. Off: saved mutes of groups and chats are kept but do nothing.')
+on conflict (key) do nothing;
+
 -- Groups and private chats a member muted. People and pages stay in mutes, whose list of kinds can't grow.
 create table horsegpt.muted_places (
   id uuid primary key default gen_random_uuid(),
@@ -14,7 +18,7 @@ comment on table horsegpt.muted_places is 'Groups and private chats a member mut
 alter table horsegpt.muted_places enable row level security;
 alter table horsegpt.muted_places force row level security;
 create policy muted_places_select on horsegpt.muted_places for select to authenticated using (muter = (select auth.uid()));
-create policy muted_places_insert on horsegpt.muted_places for insert to authenticated with check (muter = (select auth.uid()) and horsegpt.is_member());
+create policy muted_places_insert on horsegpt.muted_places for insert to authenticated with check (muter = (select auth.uid()) and horsegpt.is_member() and horsegpt.starter_switch_on('mute_everywhere'));
 create policy muted_places_delete on horsegpt.muted_places for delete to authenticated using (muter = (select auth.uid()));
 revoke all on horsegpt.muted_places from public, anon, authenticated;
 grant select, delete on horsegpt.muted_places to authenticated;
@@ -37,14 +41,14 @@ $$;
 -- Did I mute this member, or the page they act through?
 create or replace function horsegpt.muted_by_me(p_member uuid, p_profile uuid default null) returns boolean
 language sql stable security definer set search_path to '' as $$
-  select exists (select 1 from horsegpt.mutes m where m.muter = (select auth.uid())
+  select horsegpt.starter_switch_on('mute_everywhere') and exists (select 1 from horsegpt.mutes m where m.muter = (select auth.uid())
     and ((m.target_kind = 'member' and m.target_id = p_member) or (m.target_kind = 'profile' and m.target_id = p_profile)));
 $$;
 
 -- Did this member mute the group or private chat a notice is about? Invites and join requests still arrive.
 create or replace function horsegpt.muted_place(p_user uuid, p_ref_kind text, p_ref_id uuid) returns boolean
 language sql stable security definer set search_path to '' as $$
-  select exists (select 1 from horsegpt.muted_places m where m.muter = p_user
+  select horsegpt.starter_switch_on('mute_everywhere') and exists (select 1 from horsegpt.muted_places m where m.muter = p_user
     and ((p_ref_kind = 'thread' and m.target_kind = 'chat' and m.target_id = p_ref_id)
       or (p_ref_kind = 'group_post' and m.target_kind = 'group'
           and m.target_id = (select p.group_id from horsegpt.group_posts p where p.id = p_ref_id))));

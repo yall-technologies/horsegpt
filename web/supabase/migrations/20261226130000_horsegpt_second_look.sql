@@ -11,6 +11,10 @@ select s.key, 'admin-support', s.category, s.value_kind, jsonb_build_object('min
   from horsegpt.system_settings s where s.key in ('report_answer_hours', 'second_look_hours')
 on conflict (key) do nothing;
 
+insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
+  ('second_look', true, false, 'Members can ask staff to look again at something staff hid. Off: the ask goes to Support as a ticket, and staff can still answer the ones already asked.')
+on conflict (key) do nothing;
+
 create table horsegpt.hidden_items (
   id uuid primary key default gen_random_uuid(),
   report_id uuid not null references horsegpt.reports(id) on delete cascade,
@@ -74,6 +78,7 @@ create function horsegpt.second_look_ask(p_kind text, p_target uuid, p_note text
 declare h horsegpt.hidden_items%rowtype; a record;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if not horsegpt.starter_switch_on('second_look') then return false; end if;
   select * into h from horsegpt.hidden_items x where x.target_kind = p_kind and x.target_id = p_target and x.owner = (select auth.uid()) order by x.hidden_at desc limit 1 for update;
   if not found then return false; end if;
   if h.status <> 'hidden' then raise exception 'HG_ASKED: this can''t be asked again' using errcode = '22023'; end if;

@@ -81,3 +81,4 @@ drop function if exists horsegpt.chat_other(uuid);
 -- Mutes of groups and chats made since go away with the table.
 delete from core.node_sources where home_table = 'muted_places';
 drop table if exists horsegpt.muted_places;
+delete from horsegpt.feature_flags where key = 'mute_everywhere';

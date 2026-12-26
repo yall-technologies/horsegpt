@@ -45,3 +45,4 @@ begin
     jsonb_build_object('status', 'replayed'), coalesce(p_reason, 'replay'));
   return p_id;
 end $function$;
+delete from horsegpt.feature_flags where key = 'notice_resend';
