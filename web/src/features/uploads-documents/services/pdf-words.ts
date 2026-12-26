@@ -8,12 +8,13 @@ import { letters } from "../domain/pdf-words-shared";
 const READ_LIMIT_MS = 8_000;
 
 
-export async function pdfWords(bytes: Uint8Array, opts: { maxPages?: number; maxChars?: number; enough?: number } = {}): Promise<{ text: string; pages: number }> {
-  const { maxPages = 6, maxChars = 60_000, enough = 300 } = opts;
-  const quick = pdfText(bytes, maxChars);
+export async function pdfWords(bytes: Uint8Array, opts: { maxPages?: number; maxChars?: number; enough?: number; limitMs?: number } = {}): Promise<{ text: string; pages: number; pagesRead?: number }> {
+  const { maxPages = 6, maxChars = 60_000, enough = 300, limitMs = READ_LIMIT_MS } = opts;
+  // With no "enough", every page is read.
+  const quick = enough === Infinity ? { text: "", pages: 0 } : pdfText(bytes, maxChars);
   if (letters(quick.text) >= enough) return quick;
   let timer: ReturnType<typeof setTimeout> | undefined;
-  const deadline = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error("pdf read timed out")), READ_LIMIT_MS); });
+  const deadline = new Promise<never>((_, no) => { timer = setTimeout(() => no(new Error("pdf read timed out")), limitMs); });
   deadline.catch(() => {});
   let pdf: Awaited<ReturnType<typeof getDocumentProxy>> | undefined;
   const parts: string[] = [];
@@ -31,5 +32,5 @@ export async function pdfWords(bytes: Uint8Array, opts: { maxPages?: number; max
     void (pdf as unknown as { destroy?: () => Promise<void> } | undefined)?.destroy?.().catch(() => {});
   }
   const text = parts.join("\n").replace(/[ \t]+/g, " ").trim().slice(0, maxChars);
-  return letters(text) > letters(quick.text) ? { text, pages: pdf?.numPages ?? parts.length } : quick;
+  return letters(text) > letters(quick.text) ? { text, pages: pdf?.numPages ?? parts.length, pagesRead: parts.length } : quick;
 }

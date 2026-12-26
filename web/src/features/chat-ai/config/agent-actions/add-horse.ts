@@ -33,7 +33,7 @@ export const addHorseAction = define({
       name: a.name, barn_name: barn, breed: normalizeBreed(a.breed), sex: a.sex ?? null, color: a.color || null,
       foal_year: year, sire: a.sire || null, dam: a.dam || null,
     }).select("id").single();
-    if (error?.message?.includes("HG_RATE_LIMIT")) return { ok: false, error: "You've added 50 horses today. You can add more tomorrow." };
+    if (error?.message?.includes("HG_RATE_LIMIT")) return { ok: false, error: "You've reached today's limit for new horses. You can add more tomorrow." };
     if (error || !data) return { ok: false, error: "The horse didn't save. Try again." };
     const id = (data as { id: string }).id;
     return { ok: true, summary: `Added ${a.name} to your horses`, result: { table: "animals", id }, link: `/care/${id}` };
