@@ -9,7 +9,7 @@ export const manifest = {
   reads: ["system_settings", "registry_links", "result_favorite_counts", "result_favorite_save", "result_follow_drop", "result_follow_save", "result_follow_update", "result_mark_save", "result_vote_counts", "result_vote_save", "svc_result_follow_due", "svc_result_follow_tell", "svc_result_guess", "match_candidates", "match_coverage_register", "townless_name_bucket", "member_match_suggestions", "horse_name_aliases", "match_undo_log", "result_money_fingerprints", "result_conflict_flags", "graph_edges", "things", "match_record_veto", "setting_int", "lane2_claim_invite"],
   routes: ["/statbook", "/results", "/standings"],
   aiTools: [{ name: "graph_read", risk: "read" }, { name: "graph_navigate", risk: "navigate" }, { name: "graph_safe_write", risk: "safe_write" }, { name: "result_form", risk: "read" }, { name: "my_season", risk: "read" }, { name: "chance_of_check", risk: "read" }],
-  switches: ["app_results_standings", "graph_layer_on", "results_follow_alerts", "results_public_pages", "results_member_checks", "results_daily_question", "results_chances"],
+  switches: ["app_results_standings", "graph_layer_on", "results_follow_alerts", "results_public_pages", "results_member_checks", "results_daily_question", "results_chances", "results_leaders"],
   emits: [],
   consumes: [],
   ownedNodeTypes: ["entry_run_result"],

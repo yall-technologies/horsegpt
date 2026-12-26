@@ -1,0 +1,14 @@
+# Bundle: all-time leaders in our barrel racing results (yalls-backend), Dec 26, 2026. Only on the owner's yes by name.
+project: yalls-backend
+files:
+  - file: 20261226_statbook_1_leaders.sql
+    does: adds one key-gated lookup that lists the riders or horses with the most money, runs or class results, from the nightly totals. Changes no saved row
+expect: {functions_added: 1}
+stop_if:
+  - the file raises
+undo: [UNDO_20261226_statbook_1_leaders.sql]
+before:
+  - full backup
+after:
+  - turn on results_leaders in Admin; the page and its tab stay hidden until then
+known_limit: totals move each night and after files 34 to 36; a barn name shared by several horses follows the nightly totals' own rule

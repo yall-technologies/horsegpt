@@ -77,4 +77,5 @@ export const SWITCHES = {
   results_member_checks: { table: F, kind: B, owner: "results-standings", whenOff: "The right and wrong buttons are hidden" },
   results_daily_question: { table: F, kind: B, owner: "results-standings", whenOff: "The question of the day is hidden" },
   results_chances: { table: F, kind: B, owner: "results-standings", whenOff: "The chance of a check is hidden" },
+  results_leaders: { table: F, kind: B, owner: "results-standings", whenOff: "The leaders page and its tab are hidden" },
 } as const satisfies Record<string, PolicySpec>;

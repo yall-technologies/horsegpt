@@ -54,6 +54,7 @@ test("the question of the day is answered once, and only then shows the winning 
 });
 
 test("a shared results link asks for an account, until an admin opens these pages to everyone", async ({ browser }) => {
+  test.slow(); // a switch is read again within 15 seconds
   const page = await (await browser.newContext({ storageState: { cookies: [], origins: [] } })).newPage();
   const open = (on: boolean) => sql(`update horsegpt.feature_flags set enabled = $1 where key = 'results_public_pages'`, [on]);
   await page.goto("/results/event/barrel/962");
@@ -69,4 +70,25 @@ test("a shared results link asks for an account, until an admin opens these page
     await page.goto("/results/season"); // a member's own page stays closed
     await expect(page).toHaveURL(/\/sign-in\?next=/);
   } finally { await open(false); }
+});
+
+test("leaders and its tab stay hidden until an admin turns them on, then a leader opens their page", async ({ page }) => {
+  test.slow(); // a switch is read again within 15 seconds
+  const on = (v: boolean) => sql(`update horsegpt.feature_flags set enabled = $1 where key = 'results_leaders'`, [v]);
+  await signUpMember(page, "extras-leaders");
+  await page.goto("/results/leaders");
+  await expect(page.getByText("This is switched off right now")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Leaders", exact: true })).toHaveCount(0);
+  await on(true);
+  try {
+    await expect(async () => { await page.reload(); await expect(page.getByTestId("leaders").getByRole("listitem")).toHaveCount(12, { timeout: 1500 }); }).toPass({ timeout: 40_000 });
+    await expect(page.getByTestId("leaders").getByRole("listitem").first()).toContainText("$120,000");
+    await expect(page.getByTestId("leaders").getByRole("listitem").last()).toContainText("10"); // three share tenth
+    await page.getByLabel("Who").selectOption("horse");
+    await page.getByLabel("Most").selectOption("runs");
+    await page.getByRole("button", { name: "Show", exact: true }).click();
+    await expect(page.getByTestId("leaders").getByRole("listitem").first()).toContainText("Sample horse 1");
+    await fits(page);
+    await checkA11y(page, "leaders");
+  } finally { await on(false); }
 });

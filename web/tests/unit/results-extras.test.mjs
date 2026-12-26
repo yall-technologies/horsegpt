@@ -68,3 +68,10 @@ test("a streak breaks on a wrong answer or a missed day, not on today still open
   assert.equal(streakOf([g("2026-01-02"), g("2026-01-03", false)], "2026-01-02"), 0);
   assert.equal(streakOf([g("2026-01-01")], "2026-01-03"), 0);
 });
+
+test("leaders: equal amounts share a place, and the Admin list of words that are no name is read plainly", async () => {
+  const { placesOf, readPick, skipWords } = await import("../../src/features/results-standings/domain/leaders.ts");
+  assert.deepEqual(placesOf([9, 7, 7, 3]), [1, 2, 2, 4]);
+  assert.deepEqual(skipWords(" Non Member; horse ;; TBA"), ["non member", "horse", "tba"]);
+  assert.deepEqual(readPick({ who: "horse", by: "toString" }), { kind: "horse", by: "money" });
+});

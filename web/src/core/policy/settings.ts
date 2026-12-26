@@ -230,4 +230,6 @@ export const SETTINGS = {
   results_chance_runs: { table: S, kind: "integer", owner: "results-standings", min: 3, max: 200 },
   results_chance_least: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 100 },
   results_badges: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
+  results_leaders_shown: { table: S, kind: "integer", owner: "results-standings", min: 10, max: 200 },
+  results_leaders_skip: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
 } as const satisfies Record<string, PolicySpec>;
