@@ -6,6 +6,7 @@ const RELATION = new Set([...CLOSE, "sire", "dam", "out"]);
 const PASSED_OVER = new Set(["is", "was", "a", "an", "the", "sired"]);
 const NO_PARENT = /(?<!sir)ed$|(?:id|v|riv)en$|own$/; // "owned by", "ridden by", "driven by", "shown by"
 const TITLE_WORDS = 3; // "by the great champion X"
+const PAIR = 2; // names
 const FURTHER_BACK = /^(?:grand.*|damsire|maternal|paternal|broodmare)$/;
 
 const relates = (words: readonly string[], i: number) => RELATION.has(words[i]!) && !(words[i] === "by" && NO_PARENT.test(words[i - 1] ?? ""));
@@ -24,6 +25,6 @@ export function parentOfParent(words: readonly string[], from: number, at: numbe
 
 /** Does the statement itself speak of a parent's parent ("ECHO's dam is by KITE")? Then the source may say it that way too. */
 export function saysFurtherBack(said: readonly string[], names: readonly (readonly string[])[]): boolean {
-  return said.some((word) => FURTHER_BACK.test(word)) || (names.length < 3 && said.includes("sire") && said.includes("dam"))
+  return said.some((word) => FURTHER_BACK.test(word)) || (names.length <= PAIR && said.includes("sire") && said.includes("dam"))
     || names.some((name) => placesOf(name, said).some((at) => parentOfParent(said, 0, at)));
 }

@@ -9,8 +9,8 @@ const PIECES = /(?<=[.!?;])\s+/;
 const SENTENCES = /(?<=[.!?;])\s+|\\n|\n/;
 const LETTER = /\p{L}/u;
 /** How many minutes each is, so "90 minutes" and "1.5 hours" are the same time. */
-const HOUR = 60, DAY = 1440;
-const MINUTES: Record<string, number> = { minute: 1, min: 1, hour: HOUR, hr: HOUR, day: DAY, week: 7 * DAY, month: 30 * DAY };
+const HOUR = 60, DAY = 1440, DAYS_A_WEEK = 7, DAYS_A_MONTH = 30;
+const MINUTES: Record<string, number> = { minute: 1, min: 1, hour: HOUR, hr: HOUR, day: DAY, week: DAYS_A_WEEK * DAY, month: DAYS_A_MONTH * DAY };
 const SHORT: Record<string, string> = { min: "minute", hr: "hour", milligram: "mg", microgram: "mcg", gram: "g", milliliter: "ml", cc: "ml" };
 
 const listed = (setting: string) => setting.split(",").map((w) => plain(w).join(" ")).filter(Boolean);

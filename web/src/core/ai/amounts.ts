@@ -9,6 +9,7 @@ const TOKENS = /\d+(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\p{L}+/gu;
 const HALVES: Record<string, string> = { "½": "1/2", "¼": "1/4", "¾": "3/4" };
 const FRACTION = /(?:(\d+)[\s-]+)?(?<![\d./])(\d)\/(\d)(?![\d/])/g; // "1/2", "1 1/2", not a date
 const BETWEEN = new Set(["to", "or", "and"]); // "3 to 4 hours"
+const RANGE = 3; // words: "3 to 4"
 
 export function readNumbers(text: string): Read {
   const plainText = text.toLowerCase().replace(/\\[nrt]/g, " ").replace(/\s?[½¼¾]/g, (half) => ` ${HALVES[half.trim()]}`)
@@ -25,7 +26,7 @@ export const singular = (word: string) => word.replace(/s$/, "");
 
 /** The numbers that end right before this place, both ends of a range included. */
 function endingAt(words: Read, at: number): number[] {
-  const [last, before, further] = words.slice(Math.max(0, at - 3), at).reverse(), from = typeof before === "string" && BETWEEN.has(before) ? further : before;
+  const [last, before, further] = words.slice(Math.max(0, at - RANGE), at).reverse(), from = typeof before === "string" && BETWEEN.has(before) ? further : before;
   return typeof last !== "number" ? [] : typeof from === "number" ? [from, last] : [last];
 }
 
