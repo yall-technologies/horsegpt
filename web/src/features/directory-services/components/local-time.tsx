@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { TextField } from "./fields";
 
-const [MINUTES, WIDTH] = [60, 2];
+const MINUTES = 60, WIDTH = 2;
 const pad = (n: number) => String(n).padStart(WIDTH, "0");
 /** "-07:00" for this phone on that day, summer time included. */
 function offsetOn(local: string): string {

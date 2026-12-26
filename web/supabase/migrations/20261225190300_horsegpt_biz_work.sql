@@ -274,7 +274,7 @@ begin
   select k.label || ': ' || p.name into v_title from horsegpt.profiles p where p.id = w.profile_id;
   select v.id into v_pro from horsegpt.providers v where v.created_by = v_me and v.source_profile_id = w.profile_id limit 1;
   insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, title, details, provider_id, next_due_on, created_by)
-  values (p_animal, k.area_code, k.kind, w.visit_on, left(v_title, 200), jsonb_build_object('notes', (select string_agg(e.key || ': ' || e.value, E'\n') from jsonb_each_text(w.answers) e where e.value <> '')), v_pro, w.next_on, v_me);
+  values (p_animal, k.area_code, k.kind, w.visit_on, left(v_title, 200), jsonb_build_object('notes', (select string_agg(e.key || ': ' || e.value, chr(10)) from jsonb_each_text(w.answers) e where e.value <> '')), v_pro, w.next_on, v_me);
   update horsegpt.biz_workbooks set kept_at = now(), animal_id = p_animal where id = w.id;
 end $$;
 

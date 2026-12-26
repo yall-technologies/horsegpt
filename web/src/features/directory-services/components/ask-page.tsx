@@ -15,7 +15,7 @@ import { BizFrame, Quiet, Row } from "./frame";
 import { WhereAmI } from "./where-am-i";
 
 type Q = { page?: string; add?: string; fits?: string; state?: string; day?: string; find?: string };
-const [FIND_MAX, WHAT_MAX, DETAILS_MAX, WHEN_MAX, TOWN_MAX, NAMES_MAX] = [80, 120, 2000, 120, 80, 300];
+const FIND_MAX = 80, WHAT_MAX = 120, DETAILS_MAX = 2000, WHEN_MAX = 120, TOWN_MAX = 80, NAMES_MAX = 300;
 
 /** One request, to the businesses picked or to every pro nearby who does that work. */
 export async function AskPage({ searchParams }: { searchParams: Promise<Q> }) {

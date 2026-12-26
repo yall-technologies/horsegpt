@@ -7,7 +7,7 @@ import type { BizService, Quote } from "../domain/types";
 import { AreaField, TextField } from "./fields";
 
 type Line = { id: number; what: string; qty: string; price: string };
-const [WHAT_MAX, NOTE_MAX, WHEN_MAX, CENTS, LINES_AT_MOST] = [160, 2000, 120, 100, 30];
+const WHAT_MAX = 160, NOTE_MAX = 2000, WHEN_MAX = 120, CENTS = 100, LINES_AT_MOST = 30;
 const dollars = (cents: number | null) => (cents === null ? "" : String(cents / CENTS));
 
 /** Price rows with a running total. One tap adds a service from the page's own price list or a saved answer. */

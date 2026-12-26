@@ -8,7 +8,7 @@ import { myPages } from "../data/pages";
 import { FoundPages } from "./found-pages";
 import { MyPageCard } from "./my-page-card";
 
-const [SHORTEST, LONGEST] = [2, 80];
+const SHORTEST = 2, LONGEST = 80;
 /** Every page I run, ready to hand out, and a box that finds anybody else's. */
 export async function PagesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const q = ((await searchParams).q ?? "").trim().slice(0, LONGEST);

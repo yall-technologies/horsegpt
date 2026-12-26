@@ -14,7 +14,7 @@ import { EditItems } from "./edit-items";
 import { AreaField, PhotoField, PickField, StateField, TextField } from "./fields";
 import { Part } from "./frame";
 
-const [NAME_MAX, TEXT_MAX, SHORT, CENTS] = [120, 1000, 80, 100];
+const NAME_MAX = 120, TEXT_MAX = 1000, SHORT = 80, CENTS = 100;
 const TWO = "grid gap-3 sm:grid-cols-2";
 const dollars = (cents: number | null | undefined) => (cents == null ? "" : String(cents / CENTS));
 const after = (x: unknown) => (x ? "keep" as const : "clear" as const);

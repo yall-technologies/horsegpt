@@ -12,7 +12,7 @@ import { BizForm } from "./biz-form";
 import { TextField } from "./fields";
 import { BizFrame, Part, Quiet, Row } from "./frame";
 
-const [FIND_MAX, NOTE_MAX] = [80, 500];
+const FIND_MAX = 80, NOTE_MAX = 500;
 export async function AroundOnePage({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<{ find?: string }> }) {
   const [{ id }, q] = await Promise.all([params, searchParams]);
   const w = isId(id) ? (await wants(id)).rows[0] : undefined;

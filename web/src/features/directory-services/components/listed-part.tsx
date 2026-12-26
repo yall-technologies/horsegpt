@@ -8,7 +8,7 @@ import { isNear, type ProSearch } from "../domain/search";
 import { placeText } from "../domain/words";
 import { BizBadges } from "./biz-badges";
 
-const [TAGS, SPORTS] = [2, 2];
+const TAGS = 2, SPORTS = 2;
 /** The public listings that fit the same search, next to the businesses that run their own page. */
 export async function ListedPart({ s, biz }: { s: ProSearch; biz: { rows: Listing[]; total: number; failed: boolean } }) {
   const near = isNear(s), cards = await bizCards(biz.rows.map((b) => b.listing_id));

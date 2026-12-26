@@ -4,7 +4,7 @@ import { BizForm } from "./biz-form";
 import { AreaField, PhotoField, PickField, TextField, TickField } from "./fields";
 import { TodayField } from "./today-field";
 
-const [NAME_MAX, ANSWER_MAX] = [80, 1000];
+const NAME_MAX = 80, ANSWER_MAX = 1000;
 /** A visit written up with the boxes this kind of work needs. */
 export function VisitForm({ page, client, kind, v }: { page: string; client: Client; kind: Term; v?: Visit }) {
   return (

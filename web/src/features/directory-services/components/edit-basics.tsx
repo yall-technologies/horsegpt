@@ -11,7 +11,7 @@ import { PickField, Pills, TextField, TickField } from "./fields";
 import { Fold, Part } from "./frame";
 import { HoursForm } from "./hours-form";
 
-const [NOTE_MAX, WORD_MAX] = [200, 60];
+const NOTE_MAX = 200, WORD_MAX = 60;
 const WORD_LISTS: [string, string][] = [["category", "Kind of business"], ["tag", "Something about you"], ["service", "A service"]];
 /** What the business is, whether it takes clients, how to reach it and when it's open. */
 export function EditBasics({ p, kind, listing, terms }: { p: BizPage; kind: string | null; listing: ListablePage | null; terms: BizTerms }) {

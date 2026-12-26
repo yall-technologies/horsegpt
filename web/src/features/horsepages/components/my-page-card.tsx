@@ -7,7 +7,7 @@ import { saveAddress } from "../actions/save-address";
 import { homeOfMine, seenText, shareOf, shortStart, sortText, type MyPage } from "../domain/pages";
 import { ShareCode } from "./share-code";
 
-const [SHORTEST, LONGEST] = [3, 60];
+const SHORTEST = 3, LONGEST = 60;
 /** One page I run: who sees it, its address, and every way to hand it to somebody. */
 export function MyPageCard({ p }: { p: MyPage }) {
   const path = shareOf(p);

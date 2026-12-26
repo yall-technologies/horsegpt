@@ -7,7 +7,7 @@ import { AreaField, PhotoField, TextField, TickField } from "./fields";
 import { Fold } from "./frame";
 import { StarPicker } from "./stars";
 
-const [BODY_MAX, WHAT_MAX] = [2000, 80];
+const BODY_MAX = 2000, WHAT_MAX = 80;
 /** One review a member, which they can change or take down. */
 export function ReviewForm({ page, listing, terms, mine, points }: { page?: string; listing?: string; terms: BizTerms; mine?: Review; points?: Record<string, number> }) {
   return (

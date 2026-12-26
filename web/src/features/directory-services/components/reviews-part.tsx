@@ -6,10 +6,11 @@ import type { BizPage } from "../domain/types";
 import { Part, Quiet } from "./frame";
 import { ReviewForm } from "./review-form";
 import { ReviewRow } from "./review-row";
-import { Stars } from "./stars";
+import { ALL_STARS, Stars } from "./stars";
 import { need } from "@core/data/need";
 
-const [PAGE, TOP] = [20, [5, 4, 3, 2, 1]];
+const PAGE = 20;
+const TOP = [...ALL_STARS].reverse();
 
 /** What members say, people you follow first. Anybody who works there can't review it. */
 export async function ReviewsPart({ p, listing, terms, name, slug, skip = 0 }: { p: BizPage | null; listing?: string; terms: BizTerms; name: string; slug: string | null; skip?: number }) {

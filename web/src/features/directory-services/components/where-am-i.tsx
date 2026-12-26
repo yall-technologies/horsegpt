@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Button } from "@core/ui/button";
 
-const [TIMEOUT_MS, PLACES] = [10_000, 2];
+const TIMEOUT_MS = 10_000, PLACES = 2;
 /** Adds a rough spot (about a mile) to a form, so pros who travel can tell whether it's in reach. It's never shown to them. */
 export function WhereAmI() {
   const [at, setAt] = useState<{ lat: string; lng: string } | null>(null);

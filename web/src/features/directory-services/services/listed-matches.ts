@@ -3,7 +3,7 @@ import { searchBusinesses } from "@/lib/directory";
 import type { Listing } from "@/lib/directory-core";
 import { onlyOwnPages, type ProSearch } from "../domain/search";
 
-const [REACH_KM, SHOWN, KM_A_MILE] = [160, 12, 1.609];
+const REACH_KM = 160, SHOWN = 12, KM_A_MILE = 1.609;
 /** Public listings for the same search. Filters only a business's own page can answer leave them out. */
 export async function listedMatches(s: ProSearch): Promise<{ rows: Listing[]; total: number; failed: boolean }> {
   if (onlyOwnPages(s)) return { rows: [], total: 0, failed: false };

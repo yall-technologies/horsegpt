@@ -4,7 +4,7 @@ import { BizForm } from "./biz-form";
 import { PickField, TextField } from "./fields";
 import { Fold } from "./frame";
 
-const [SAID_MAX, NOTE_MAX] = [300, 500];
+const SAID_MAX = 300, NOTE_MAX = 500;
 /** Anybody can say what's wrong on a page. The business or staff look at it before it changes. */
 export function FixForm({ page, listing }: { page?: string; listing?: string }) {
   return (

@@ -15,7 +15,7 @@ import { AreaField, TextField } from "./fields";
 import { Part, Quiet, Row } from "./frame";
 import { needBusiness, ProFrame } from "./pro-frame";
 
-const [GOAL_MAX, REPLIES_MAX] = [200, 4000];
+const GOAL_MAX = 200, REPLIES_MAX = 4000;
 const JUMP = [["basics", "About"], ["contact", "Contact"], ["hours", "Hours"], ["services", "Prices"], ["photos", "Photos"], ["papers", "Licenses"]] as const;
 /** Everything on my business page, changed in one place. */
 export async function ProPagePage({ params }: { params: Promise<{ id: string }> }) {

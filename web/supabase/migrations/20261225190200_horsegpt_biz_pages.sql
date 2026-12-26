@@ -239,7 +239,7 @@ $$;
 create or replace function horsegpt.biz_seen(p_page uuid, p_what text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  if p_what not in ('view', 'call', 'text', 'email', 'directions', 'website') or horsegpt.runs_business(p_page) or not horsegpt.biz_shown(p_page) then return; end if;
+  if p_what not in ('view', 'call', 'text', 'email', 'directions', 'website', 'save') or horsegpt.runs_business(p_page) or not horsegpt.biz_shown(p_page) then return; end if;
   insert into horsegpt.biz_counts as c (profile_id, what) values (p_page, p_what) on conflict (profile_id, day, what) do update set n = c.n + 1;
 end $$;
 
@@ -280,19 +280,18 @@ end $$;
 
 -- Saves any business page to my own pros, claimed or not, with the phone and email it shows.
 create or replace function horsegpt.directory_save(p_profile uuid)
-returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_id uuid; p horsegpt.profiles%rowtype; d jsonb;
+returns uuid language plpgsql security invoker set search_path = '' as $$
+declare v_me uuid := (select auth.uid()); v_id uuid; p record; d jsonb := horsegpt.biz_page(p_profile);
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
-  select * into p from horsegpt.profiles x where x.id = p_profile and horsegpt.biz_shown(x.id);
+  select x.id, x.name, x.slug, x.service_kind, x.city, x.state into p from horsegpt.profiles x where x.id = p_profile and d is not null;
   if p.id is null then raise exception 'HG_NOT_FOUND: that page is not in the directory' using errcode = '22023'; end if;
   select v.id into v_id from horsegpt.providers v where v.source_profile_id = p.id and v.created_by = v_me and v.barn_id is null;
   if v_id is not null then return v_id; end if;
-  d := horsegpt.biz_page(p.id);
   insert into horsegpt.providers (created_by, kind, name, city, state, phone, email, notes, source_profile_id)
   values (v_me, case when p.service_kind in ('vet', 'farrier', 'dentist', 'chiropractor', 'therapist', 'trainer', 'hauler', 'feed_store', 'breeding_station', 'insurance') then p.service_kind else 'other' end,
           p.name, p.city, p.state, d->>'phone', d->>'email', 'From the HorseGPT directory: /profiles/' || p.slug, p.id) returning id into v_id;
-  insert into horsegpt.biz_counts as c (profile_id, what) values (p.id, 'save') on conflict (profile_id, day, what) do update set n = c.n + 1;
+  perform horsegpt.biz_seen(p.id, 'save');
   return v_id;
 end $$;
 

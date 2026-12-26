@@ -7,7 +7,8 @@ import type { Sent } from "./call";
 const BUCKET = "photos";
 const LINK_SECONDS = 3600;
 const MAX_MB = 5;
-const MAX_BYTES = MAX_MB * 1024 * 1024;
+const KB = 1024;
+const MAX_BYTES = MAX_MB * KB * KB;
 const KINDS: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
 
 /** Links to stored photos that work for an hour, by file path. */

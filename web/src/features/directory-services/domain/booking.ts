@@ -13,7 +13,7 @@ export function ruleLines(r: { yes_at_once: boolean; notice_hours: number; cance
   ].filter(Boolean);
 }
 
-const [DAY_MS, DATE_CHARS] = [86_400_000, 10];
+const DAY_MS = 86_400_000, DATE_CHARS = 10;
 // Feb 30 rolls over to March when it is read, so a real day is one that comes back unchanged.
 const realDay = (v: string): boolean => { const t = Date.parse(v); return !Number.isNaN(t) && new Date(t).toISOString().slice(0, DATE_CHARS) === v; };
 /** A day from the address bar, or nothing when it isn't one. */

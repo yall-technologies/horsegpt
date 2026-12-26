@@ -11,7 +11,7 @@ import { AreaField, PickField } from "./fields";
 import { Fold, Row } from "./frame";
 import { Stars } from "./stars";
 
-const [REPLY_MAX, GOOD] = [1000, 4];
+const REPLY_MAX = 1000, GOOD = 4;
 const postHref = (r: Review, name: string, slug: string) => `/feed/new?${new URLSearchParams({ text: `${r.body ?? `${r.stars} stars`}\n\n${name}: /profiles/${slug}` })}`;
 
 export function ReviewRow({ r, links, runs, name, slug }: { r: Review; links: Record<string, string>; runs: boolean; name: string; slug: string | null }) {

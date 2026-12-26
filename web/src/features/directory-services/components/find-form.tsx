@@ -9,7 +9,7 @@ import { isNear, onlyOwnPages, REACHES, searchQuery, STAR_CHOICES, type ProSearc
 import { PickField, TextField, TickField } from "./fields";
 import { Fold } from "./frame";
 
-const [WORDS_MAX, TOWN_MAX] = [80, 80];
+const WORDS_MAX = 80, TOWN_MAX = 80;
 /** The search: what, where, and the finer filters folded away until they're needed. */
 export function FindForm({ s, terms }: { s: ProSearch; terms: BizTerms }) {
   const near = isNear(s);

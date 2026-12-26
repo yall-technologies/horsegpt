@@ -5,7 +5,7 @@ import { saveHours } from "../actions/save-hours";
 import { BizForm } from "./biz-form";
 import { PickField, TextField } from "./fields";
 
-const [NOTE_MAX, FROM, TO] = [200, "08:00", "17:00"];
+const NOTE_MAX = 200, FROM = "08:00", TO = "17:00";
 /** Each day with its own hours. Ticking the first day fills in the usual hours; the next copies the day above. */
 export function HoursForm({ page, hours, tz, note }: { page: string; hours: OpenTime[]; tz: string; note: string | null }) {
   const [days, setDays] = useState(() => DAY_SHORT.map((_, d) => hours.find((h) => h.dow === d) ?? null));
