@@ -1,0 +1,509 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/project-thread-uve8ji
+roadmap_item: S-3-03-04
+steps:
+  DB-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://docs.google.com/document/d/18Zdft-adrJFtiCfocasFi1zlkPQnRrUXiAsQxlvYnec"}, {"kind": "spec_link", "ref": "https://docs.google.com/document/d/1kVYsZpO1W8jvFL37w3GIVy6XJ1kG1fIMhnYvibz8WHY"}, {"kind": "spec_link", "ref": "https://docs.google.com/document/d/1ZLAIjAFAaI0H-DdVl5gwlNKUXj7pctEN_E3w49jSXVw"}, {"kind": "spec_link", "ref": "https://docs.google.com/document/d/1qp565PgagI6Ucbv4hjnW702HccJuhHuUVaaXv-gUbdo"}]}
+  DB-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/db_apply.py dry-run on a practice copy of main with the code of 7a40fa4e, at about 10:39 UTC on 2026-12-26: all 29 files ran in one transaction and were rolled back, none refused"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225100000_horsegpt_cash_requests.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225101000_horsegpt_cash_sending.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225102000_horsegpt_cash_views.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225110000_horsegpt_clear_barn_name.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225111000_horsegpt_horse_life_story.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225112000_horsegpt_horse_tag_and_alert.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225113000_horsegpt_horse_identity.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225114000_horsegpt_horse_lists.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225115000_horsegpt_horse_pedigree_settings.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225116000_horsegpt_horse_cards_and_contacts.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225117000_horsegpt_horse_dna_and_records.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225118000_horsegpt_horse_ai_tools.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225119000_horsegpt_horse_result_videos.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225119100_horsegpt_horse_quiet_reminders.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225119200_horsegpt_horse_merges.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225119300_horsegpt_horse_locked_facts.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225120000_horsegpt_results_app_rules.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225120100_horsegpt_results_members.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225120200_horsegpt_results_ai_lookups.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225120300_horsegpt_results_leaders.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225120400_horsegpt_results_added_challenges.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225120500_horsegpt_results_videos.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225129900_horsegpt_follow_suggestions.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225130000_horsegpt_social_rules.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225130100_horsegpt_social_tables.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225130200_horsegpt_social_reading.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225130300_horsegpt_social_writing.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225130400_horsegpt_social_contacts_groups.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261225139900_horsegpt_apps_joined.sql"}]}
+  DB-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "At 7a40fa4e all 29 files were applied, undone and applied again on a local Postgres 16, and the second time gave the same database as the first. The undo keeps two locked tables on purpose, because they hold contact details people typed"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}]}
+  DB-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/supabase/bundles/20261225_first_four_apps.yaml"}]}
+  DB-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "uuid graph guard 0 problems and the dead ends count is under its ceiling, so no new table, function or setting is without a reader, caller or editor beyond the ones listed there"}]}
+saas_commit: 7a40fa4e66211c8932964f2266f7cfd3d3f413e4
+saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: awaiting }
+saas_checks:
+  SAAS-001: {"status": "tested", "proof": "this job"}
+  SAAS-002: {"status": "tested", "proof": "this job"}
+  SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314274/job/160579713994"}
+  SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-010: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-011: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-012: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-013: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-014: {"status": "looked", "why": "see the line for SAAS-014 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-015: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-016: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-017: {"status": "looked", "why": "see the line for SAAS-017 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-018: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-019: {"status": "looked", "why": "see the line for SAAS-019 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-020: {"status": "looked", "why": "see the line for SAAS-020 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-021: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-022: {"status": "tested", "proof": "this job", "why": "The job is a word check on 200 questions that never asks the AI. No AI answer was scored for this change."}
+  SAAS-023: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-024: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-025: {"status": "looked", "why": "see the line for SAAS-025 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-026: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-027: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-028: {"status": "looked", "why": "see the line for SAAS-028 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-029: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-030: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-031: {"status": "looked", "why": "see the line for SAAS-031 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-032: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-033: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-034: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-035: {"status": "looked", "why": "see the line for SAAS-035 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-036: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-037: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-038: {"status": "looked", "why": "see the line for SAAS-038 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-039: {"status": "looked", "why": "see the line for SAAS-039 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-040: {"status": "looked", "why": "see the line for SAAS-040 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-041: {"status": "looked", "why": "see the line for SAAS-041 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-042: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-043: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-044: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-045: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-046: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-047: {"status": "looked", "why": "see the line for SAAS-047 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-048: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-049: {"status": "looked", "why": "see the line for SAAS-049 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-050: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-051: {"status": "looked", "why": "see the line for SAAS-051 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-052: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-053: {"status": "looked", "why": "see the line for SAAS-053 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-054: {"status": "looked", "why": "see the line for SAAS-054 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-055: {"status": "looked", "why": "see the line for SAAS-055 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-056: {"status": "looked", "why": "see the line for SAAS-056 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-057: {"status": "looked", "why": "see the line for SAAS-057 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-058: {"status": "looked", "why": "see the line for SAAS-058 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-059: {"status": "looked", "why": "see the line for SAAS-059 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-060: {"status": "looked", "why": "see the line for SAAS-060 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-061: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-062: {"status": "looked", "why": "see the line for SAAS-062 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-063: {"status": "looked", "why": "see the line for SAAS-063 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-064: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-065: {"status": "looked", "why": "see the line for SAAS-065 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-066: {"status": "looked", "why": "see the line for SAAS-066 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937309849/job/160579699790"}
+  SAAS-068: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-069: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-070: {"status": "looked", "why": "see the line for SAAS-070 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-071: {"status": "looked", "why": "see the line for SAAS-071 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-072: {"status": "looked", "why": "see the line for SAAS-072 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-073: {"status": "looked", "why": "see the line for SAAS-073 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-074: {"status": "looked", "why": "see the line for SAAS-074 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-075: {"status": "looked", "why": "see the line for SAAS-075 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-076: {"status": "looked", "why": "see the line for SAAS-076 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-077: {"status": "looked", "why": "see the line for SAAS-077 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-078: {"status": "looked", "why": "see the line for SAAS-078 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-079: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-080: {"status": "looked", "why": "see the line for SAAS-080 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-081: {"status": "looked", "why": "see the line for SAAS-081 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-082: {"status": "looked", "why": "see the line for SAAS-082 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-083: {"status": "looked", "why": "see the line for SAAS-083 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-084: {"status": "looked", "why": "see the line for SAAS-084 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-085: {"status": "looked", "why": "see the line for SAAS-085 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-086: {"status": "looked", "why": "see the line for SAAS-086 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-087: {"status": "looked", "why": "see the line for SAAS-087 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-088: {"status": "tested", "proof": "this job"}
+  SAAS-089: {"status": "looked", "why": "see the line for SAAS-089 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-090: {"status": "looked", "why": "see the line for SAAS-090 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-091: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-092: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-093: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-094: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-095: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-096: {"status": "looked", "why": "see the line for SAAS-096 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-097: {"status": "looked", "why": "see the line for SAAS-097 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314274/job/160579713994"}
+  SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-105: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-106: {"status": "looked", "why": "see the line for SAAS-106 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-107: {"status": "looked", "why": "see the line for SAAS-107 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-108: {"status": "looked", "why": "see the line for SAAS-108 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-109: {"status": "looked", "why": "see the line for SAAS-109 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-110: {"status": "looked", "why": "see the line for SAAS-110 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-111: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-112: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-113: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-114: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-115: {"status": "looked", "why": "see the line for SAAS-115 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-116: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-117: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-118: {"status": "looked", "why": "see the line for SAAS-118 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-119: {"status": "looked", "why": "see the line for SAAS-119 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-120: {"status": "looked", "why": "see the line for SAAS-120 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-121: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-122: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-123: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-124: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-125: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-126: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-127: {"status": "looked", "why": "see the line for SAAS-127 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-128: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-129: {"status": "looked", "why": "see the line for SAAS-129 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-130: {"status": "looked", "why": "see the line for SAAS-130 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-131: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-132: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-133: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-134: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-135: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-136: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-137: {"status": "looked", "why": "see the line for SAAS-137 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-138: {"status": "looked", "why": "see the line for SAAS-138 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-139: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-140: {"status": "looked", "why": "see the line for SAAS-140 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-141: {"status": "looked", "why": "see the line for SAAS-141 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-142: {"status": "looked", "why": "see the line for SAAS-142 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-143: {"status": "looked", "why": "see the line for SAAS-143 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-144: {"status": "looked", "why": "see the line for SAAS-144 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-145: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-146: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-147: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"]}
+  SAAS-148: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-149: {"status": "looked", "why": "see the line for SAAS-149 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-150: {"status": "looked", "why": "see the line for SAAS-150 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-151: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-152: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-153: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-154: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-155: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-156: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-157: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-158: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-159: {"status": "looked", "why": "see the line for SAAS-159 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-160: {"status": "looked", "why": "see the line for SAAS-160 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-161: {"status": "looked", "why": "see the line for SAAS-161 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-162: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-163: {"status": "looked", "why": "see the line for SAAS-163 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-164: {"status": "looked", "why": "see the line for SAAS-164 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-165: {"status": "looked", "why": "see the line for SAAS-165 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-166: {"status": "looked", "why": "see the line for SAAS-166 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-167: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-168: {"status": "looked", "why": "see the line for SAAS-168 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-169: {"status": "looked", "why": "see the line for SAAS-169 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-170: {"status": "looked", "why": "see the line for SAAS-170 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-171: {"status": "looked", "why": "see the line for SAAS-171 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-172: {"status": "looked", "why": "see the line for SAAS-172 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-173: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-174: {"status": "looked", "why": "see the line for SAAS-174 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-175: {"status": "looked", "why": "see the line for SAAS-175 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-176: {"status": "looked", "why": "see the line for SAAS-176 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-177: {"status": "looked", "why": "see the line for SAAS-177 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-178: {"status": "looked", "why": "see the line for SAAS-178 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-179: {"status": "looked", "why": "see the line for SAAS-179 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-180: {"status": "looked", "why": "see the line for SAAS-180 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-181: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-182: {"status": "looked", "why": "see the line for SAAS-182 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-183: {"status": "looked", "why": "see the line for SAAS-183 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-184: {"status": "looked", "why": "see the line for SAAS-184 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-185: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-186: {"status": "looked", "why": "see the line for SAAS-186 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-187: {"status": "looked", "why": "see the line for SAAS-187 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-188: {"status": "looked", "why": "see the line for SAAS-188 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-189: {"status": "looked", "why": "see the line for SAAS-189 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-190: {"status": "looked", "why": "see the line for SAAS-190 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-191: {"status": "looked", "why": "see the line for SAAS-191 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-192: {"status": "looked", "why": "see the line for SAAS-192 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-193: {"status": "looked", "why": "see the line for SAAS-193 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-194: {"status": "looked", "why": "see the line for SAAS-194 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-195: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
+  SAAS-196: {"status": "looked", "why": "see the line for SAAS-196 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-197: {"status": "looked", "why": "see the line for SAAS-197 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-198: {"status": "looked", "why": "see the line for SAAS-198 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-199: {"status": "looked", "why": "see the line for SAAS-199 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-200: {"status": "looked", "why": "see the line for SAAS-200 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-201: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-202: {"status": "looked", "why": "see the line for SAAS-202 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-203: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-204: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-205: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-206: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
+  SAAS-207: {"status": "looked", "why": "see the line for SAAS-207 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-208: {"status": "looked", "why": "see the line for SAAS-208 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-209: {"status": "looked", "why": "see the line for SAAS-209 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-210: {"status": "looked", "why": "see the line for SAAS-210 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-211: {"status": "looked", "why": "see the line for SAAS-211 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-212: {"status": "looked", "why": "see the line for SAAS-212 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-213: {"status": "looked", "why": "see the line for SAAS-213 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-214: {"status": "looked", "why": "see the line for SAAS-214 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-215: {"status": "looked", "why": "see the line for SAAS-215 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  SAAS-216: {"status": "looked", "why": "see the line for SAAS-216 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-01: {"status": "looked", "why": "see the line for STEP-01 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-02: {"status": "looked", "why": "see the line for STEP-02 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-03: {"status": "looked", "why": "see the line for STEP-03 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-04: {"status": "looked", "why": "see the line for STEP-04 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-05: {"status": "looked", "why": "see the line for STEP-05 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-06: {"status": "looked", "why": "see the line for STEP-06 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-07: {"status": "tested", "proof": "this job"}
+  STEP-08: {"status": "looked", "why": "see the line for STEP-08 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-09: {"status": "tested", "proof": "this job"}
+  STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-11: {"status": "tested", "proof": "this job"}
+  STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061", "https://github.com/yall-technologies/horsegpt/actions/runs/51937309849/job/160579699790", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314274/job/160579713994", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314274/job/160579713667", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314235/job/160579713405"]}
+  STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
+screens:
+  phone: https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900
+  laptop: https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061
+  missing:
+    "/": []
+    "/add-results": []
+    "/admin": ["What needs you today, from the live data. Nothing here is estimated.", "No runs yet", "No calls recorded"]
+    "/admin/cash": ["No payment company is connected yet, so no money can be held or sent, even with the switch on. Asking for money and splitting bills work without one.", "Nothing is stuck", "No sales yet"]
+    "/admin/invites": ["Not used yet", "Unknown\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—"]
+    "/admin/members/[no]": ["Nobody invited this member (they joined at setup).", "None yet.", "None."]
+    "/admin/settings": ["A parent pays for a child's plan (pick, not yet approved)."]
+    "/admin/visibility": []
+    "/ai": ["opens another screen: /ai/activity"]
+    "/ai/activity": []
+    "/ai/do/[id]": []
+    "/apps": []
+    "/areas/[slug]": ["Nothing on the calendar for profile in the next 90 days.", "No profile records yet", "No suggestions yet. Yours could be the first."]
+    "/auctions/[id]": ["No reserve"]
+    "/audit": []
+    "/barn": ["No checklists for today. Make one for your morning and evening rounds.", "No feed plans yet. Set up what each horse gets, and the whole barn shows here to tick off.", "Nothing is running low."]
+    "/barn-announcements": ["No announcements yet"]
+    "/barn/billing": ["Card payments run through HorseGPT's own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe", "No board plans yet.", "No invoices yet. Make this month's invoices above."]
+    "/barn/board": ["No checklists for today. Make one for your morning and evening rounds.", "No feed plans yet. Set up what each horse gets, and the whole barn shows here to tick off.", "Nothing is running low.", "opens another screen: /barn"]
+    "/barn/checklists": ["No checklists yet"]
+    "/barn/feed": ["No feedings on the board yet"]
+    "/barn/join/[code]": []
+    "/barn/places": ["No stalls or pastures yet", "Not placed yet", "No turnout groups yet. A group is the horses that go out together, with the days and times."]
+    "/barn/tack": ["Nothing here yet"]
+    "/barn/team": []
+    "/brands": ["Nothing filed yet"]
+    "/breeding/[id]": ["Bred, not checked yet"]
+    "/breeding/color": []
+    "/breeding/row": ["No mares on watch now. Open it to log signs.", "Bred, not checked yet", "opens another screen: /breeding"]
+    "/breeding/stallion/[animalId]": ["No bookings yet", "Nothing logged yet.", "Not yet", "None planned"]
+    "/businesses/[slug]": ["Not claimed yet", "The map couldn’t load. The list still works.", "No members linked yet."]
+    "/businesses/claim/[code]": []
+    "/calendar": []
+    "/card/[token]": []
+    "/care/[horseId]": ["No vitals or weights for Sample yet", "No medicine plans for Sample"]
+    "/chat": []
+    "/chat/[id]": []
+    "/claim/[token]": []
+    "/community/fundraisers/[id]": ["Payments aren’t switched on yet, so giving is paused. Nothing is charged."]
+    "/community/fundraisers/[id]/edit": []
+    "/community/fundraisers/[id]/thanks": []
+    "/community/rescue/[id]": ["No questions yet."]
+    "/community/rescue/[id]/edit": []
+    "/connect/cameras": []
+    "/connect/cameras/[id]": ["The camera picture didn't load. The camera may be off, or the link may have changed. Open the link directly", "picture that didn't load: Camera: Sample stall camera"]
+    "/connect/import": ["No imported rides yet."]
+    "/crm": ["No follows yet"]
+    "/crm/export": ["opens another screen: /feed/contacts"]
+    "/crm/follow": ["Type at least 2 letters", "opens another screen: /people"]
+    "/e/[slug]": ["No entries yet.", "No venue map posted.", "No posts yet.", "opens another screen: /events/sample-barrel-race"]
+    "/event": ["No events yet"]
+    "/event/[id]": ["No results posted yet."]
+    "/event/[id]/manage": []
+    "/events/[slug]": ["No venue map posted.", "No posts yet."]
+    "/fan": ["No events to play yet"]
+    "/feed": []
+    "/feed/[id]": ["No comments yet. Be the first to say something."]
+    "/feed/[id]/history": []
+    "/feed/contacts": []
+    "/feed/explore": []
+    "/feed/history": ["Nothing watched yet"]
+    "/feed/insights": ["No post was seen in these 30 days yet."]
+    "/feed/mine": []
+    "/feed/new": ["You have no list yet. Make one under My people.", "Nobody else can see it."]
+    "/feed/people": ["Nobody here yet"]
+    "/feed/saved": []
+    "/feed/settings": []
+    "/feed/stories/[owner]": []
+    "/feed/topic/[tag]": []
+    "/feed/videos": []
+    "/goals": ["No goals yet", "No one has shared a program yet. Share one of yours with Share publicly on a goal above."]
+    "/groups": []
+    "/groups/[slug]": ["No posts yet"]
+    "/groups/[slug]/chat": ["No messages yet. Say hello to the group."]
+    "/groups/new": []
+    "/h/[slug]": ["No posts yet."]
+    "/haul": ["No open posts yet", "opens another screen: /travel/haul"]
+    "/health/coggins": []
+    "/health/first-aid/card": []
+    "/health/laminitis": ["No signs and few risk factors. Keep watching: signs can show up fast.", "Nothing ticked yet. You can still save a clear check.", "No foot checks saved yet. Check each foot's pulse and heat at the same time every day while the grass is rich or your horse is at risk, and a chart builds here.", "No checks saved yet. Save one above and it shows here, so you can compare over time."]
+    "/herd": ["No stock yet", "opens another screen: /stock"]
+    "/horse/[slug]": ["Nobody has claimed this horse. Everything here is public record. No contact details are shown.", "No offspring on file."]
+    "/horses": []
+    "/horses/[id]": ["No pedigree on file", "No numbers yet. Add the registration, microchip, tattoo or brand.", "No incentive programs saved for Sample yet.", "No foals on record under this name.", "No posts yet."]
+    "/horses/[id]/audience": ["Nobody follows this horse yet."]
+    "/horses/[id]/cards": ["No emergency contacts yet. Add some first."]
+    "/horses/[id]/dna": ["No registry record matches this horse’s whole name, foaling year and sex.", "No DNA tests here yet.", "No unpaid program deadlines in the next 180 days."]
+    "/horses/[id]/edit": []
+    "/horses/[id]/history": ["No changes yet"]
+    "/horses/[id]/passport": ["None filled in."]
+    "/horses/[id]/pedigree": ["No ancestors on file yet. Add the sire and dam below.", "None on file until the dam is filled in."]
+    "/horses/[id]/people": ["No trainer, rider or barn listed yet."]
+    "/horses/[id]/people/[line]": ["No end date"]
+    "/horses/[id]/people/history": []
+    "/horses/[id]/people/new": []
+    "/horses/[id]/people/sell": []
+    "/horses/[id]/people/sell/paper": []
+    "/horses/[id]/people/shares": []
+    "/horses/[id]/people/shares/racing": ["No racing partnership yet", "No published race record found for SEEDED SAMPLE HORSE yet."]
+    "/horses/[id]/poster": ["This horse isn't posted as missing"]
+    "/horses/[id]/record": []
+    "/horses/[id]/safety": ["No emergency contacts yet. Add some first.", "No vet saved yet. Add your vet under the horse's health and schedule.", "No notes yet. When someone scans the tag and writes to you, you get a notice and it shows here."]
+    "/horses/[id]/same": []
+    "/horses/[id]/share": ["Nobody yet. Links you make show here until they are used."]
+    "/horses/compare": []
+    "/horses/following": ["You're not following any horses"]
+    "/horses/manage": []
+    "/horses/missing": ["No horses are missing"]
+    "/horses/names": []
+    "/horses/new": []
+    "/horses/new/many": []
+    "/incentives": []
+    "/incentives/[program]": []
+    "/incentives/check": ["Pick a horse to check"]
+    "/invite": ["No invites yet"]
+    "/invite-only": []
+    "/invites": ["No invites yet", "opens another screen: /invite"]
+    "/jobs/[id]": []
+    "/join/[code]": []
+    "/learn": []
+    "/learn/courses/[slug]": []
+    "/learn/courses/[slug]/[lesson]": []
+    "/learn/earnings": ["Payouts to your wallet are coming soon.", "Nothing priced yet. Open one of your courses or videos and use the Price box.", "No sales yet."]
+    "/learn/glossary": ["A horse that has not won a race yet. Maiden races are for these horses.", "No time (NT)", "A foal that has been weaned from its mother and is not yet a year old.", "the screen goes on below this picture"]
+    "/learn/new": []
+    "/learn/patterns": []
+    "/learn/patterns/[id]": []
+    "/learn/quiz/[id]": []
+    "/learn/videos": ["No videos yet"]
+    "/learn/videos/[id]": []
+    "/learn/voice": ["No voice notes yet"]
+    "/log": []
+    "/market": ["No photo yet"]
+    "/market/[id]": ["No photo yet", "No reviews yet"]
+    "/market/[id]/edit": []
+    "/market/mine": ["No photo yet"]
+    "/market/new": []
+    "/market/saved": ["No saved searches yet", "No saved ads yet"]
+    "/market/sellers/[id]": ["No reviews yet", "No photo yet"]
+    "/meet": []
+    "/members/[handle]": []
+    "/members/[handle]/followers": ["No followers you can see"]
+    "/members/[handle]/following": ["Not following anyone you can see"]
+    "/messages/[id]": []
+    "/messages/new": []
+    "/money": ["Nothing spent yet", "Nothing in the last six months.", "No budget set yet.", "No expenses in these dates", "Add an expense"]
+    "/money/mileage": ["No trips logged this year."]
+    "/money/recurring": ["None yet. Add board, insurance or anything that repeats each month."]
+    "/money/year-end": []
+    "/needs-you": ["Nothing needs you right now"]
+    "/open/results/[what]/[src]/[ref]": []
+    "/p/[slug]": ["No posts yet."]
+    "/papers": ["opens another screen: /uploads"]
+    "/parent/[teen]": ["No messages yet"]
+    "/pay": ["Not open yet", "Nobody is waiting on anybody", "Nothing earned yet. What you earn from invites and from lessons you sell shows here.", "No history yet", "opens another screen: /wallet"]
+    "/people": ["Type at least 2 letters"]
+    "/person/[slug]": ["Nobody has claimed this page. Everything here is public record. No contact details are shown."]
+    "/pets": ["Nothing filed yet"]
+    "/print/barn-feed": ["No feed plans yet. Set them up on the feed board first."]
+    "/print/draw/[classId]": []
+    "/producer/events/[id]": ["Nothing posted yet.", "No schedule yet. Add exhibitions, classes and breaks so riders can plan.", "No sponsors listed yet."]
+    "/producer/events/[id]/checkin": ["Nobody yet."]
+    "/producer/events/[id]/score/[classId]": ["No run yet", "the screen goes on below this picture"]
+    "/profiles/[slug]": ["No horses listed", "No services listed yet. Members see what you offer here, like training, lessons, boarding or hauling.", "No posts yet.", "No trainer, rider or barn listed yet."]
+    "/profiles/[slug]/animals/new": []
+    "/profiles/[slug]/claim": []
+    "/profiles/[slug]/contacts": []
+    "/profiles/[slug]/edit": []
+    "/profiles/[slug]/followers": ["No followers yet", "Nobody you can see follows Sample Rescue yet. Private follows aren't listed."]
+    "/profiles/[slug]/people/[line]": ["No end date"]
+    "/profiles/[slug]/people/history": ["No changes yet"]
+    "/profiles/[slug]/people/new": []
+    "/profiles/new": []
+    "/racing": []
+    "/records/[horseId]": ["No pedigree on file", "No numbers yet. Add the registration, microchip, tattoo or brand.", "No incentive programs saved for Sample yet.", "No foals on record under this name.", "No posts yet.", "opens another screen: /horses/a-818ec139-ba24-413f-9e14-b90653b6e566"]
+    "/reminders": ["Dates that are not booked yet are worked out from the last record: farrier every 6 to 8 weeks (university of minnesota extension), dental once a year (aaep), Co", "Email: not switched on for this site yet. Reminders still show in the app.", "No reminders have fired"]
+    "/rescue": ["opens another screen: /community/rescue"]
+    "/reset-password": []
+    "/results": ["No check"]
+    "/results/added": []
+    "/results/challenges": []
+    "/results/challenges/[id]": []
+    "/results/chances": []
+    "/results/compare": []
+    "/results/disciplines": ["4,680,682 results across 4 disciplines. 1 discipline has no results yet.", "Nothing published here yet", "No results yet"]
+    "/results/event/[src]/[ref]": ["No check"]
+    "/results/events/[what]/[name]": []
+    "/results/following": ["You don't follow any results yet"]
+    "/results/horse/[src]/[ref]": []
+    "/results/leaders": ["This is switched off right now"]
+    "/results/question": []
+    "/results/rider/[src]/[ref]": []
+    "/results/run/[run]": ["No video of this run yet."]
+    "/results/season": ["Show us which runs are yours"]
+    "/ride": ["No rides logged yet"]
+    "/ride/[id]": []
+    "/ride/goals": ["No goals yet. Set one below: something small you can reach this week is a great start."]
+    "/ride/log": []
+    "/ride/plans/new": []
+    "/ride/progress": ["None yet"]
+    "/ride/safety": ["No one to pick yet. Find people with the search above, or follow members you ride with.", "Your last location while the check-in is on, on their own Safety page. It's hidden again as soon as you finish.", "No one has picked you to watch over a ride in the last 2 days."]
+    "/ride/track": []
+    "/safety": []
+    "/safety/who-has-me": ["No farm or business lists you right now."]
+    "/sales": ["No price\tOut", "No price"]
+    "/sales/catalogs": []
+    "/sales/catalogs/[sale]": ["No price"]
+    "/sales/name-check": ["Type a name to check"]
+    "/sales/price": []
+    "/search": []
+    "/setup/chat": ["opens another screen: /setup"]
+    "/sign-in": []
+    "/sires/[key]": ["No member-matched figures for this sire yet"]
+    "/sites/[slug]": []
+    "/stallions": []
+    "/stallions/[name]": []
+    "/standings": []
+    "/statbook": ["No check", "opens another screen: /results"]
+    "/studio": ["Updates every 15 seconds. Last checked 5:11:54 AM. No fresh answer from GitHub yet.", "Not connected, records: 0", "Updates every 15 seconds. Last checked 5:05:35 AM. No fresh answer from GitHub yet."]
+    "/studio/asks": ["No asks yet"]
+    "/studio/builder": ["No builder runs yet."]
+    "/studio/controls": ["the screen goes on below this picture"]
+    "/studio/editor": ["the screen goes on below this picture"]
+    "/studio/evening": []
+    "/studio/open-ag": ["No partner has a key yet.", "No active connection-string circles yet.", "No verified HTTPS web finds recorded yet."]
+    "/studio/roadmap": ["No roadmap change requests yet.", "the screen goes on below this picture"]
+    "/studio/rules": ["No markdown files · block", "On: a paid sale settles only after the buyer releases it. Off: the seller can settle it as soon as it is paid. · boolean · high", "What a rider younger than this earns goes to their linked parent. From this age they are paid themselves. 13 is the lowest. A change counts for money not sent y", "No texts to followers from this hour on, on a 24-hour clock. · integer · high", "The notice at the bottom of the wallet. Draft wording: the attorney has not approved it yet. · text · high", "No claims waiting.", "No failed webhooks.", "the screen goes on below this picture"]
+    "/studio/settings": ["A parent pays for a child's plan (pick, not yet approved).", "the screen goes on below this picture"]
+    "/studio/slo": []
+    "/studio/specialists": []
+    "/studio/starter": []
+    "/studio/switches": ["A parent pays for a child's plan (pick, not yet approved).", "the screen goes on below this picture"]
+    "/studio/tools": ["the screen goes on below this picture"]
+    "/studio/view-as": ["No View-As sessions", "No kill-switch step-ups recorded."]
+    "/support/[id]": []
+    "/tag/[token]": []
+    "/today": ["Nothing due today.", "No details yet", "Nothing due in the next 30 days"]
+    "/today/sheet": ["Nothing due today.", "No details yet", "Nothing due in the next 30 days", "opens another screen: /today"]
+    "/tools": []
+    "/tools/blankets": ["No blankets saved yet."]
+    "/tools/calculators/[slug]": []
+    "/tools/qr": []
+    "/tools/ration": []
+    "/tools/runs": ["No runs yet"]
+    "/tools/timer": ["the screen goes on below this picture"]
+    "/travel/haul": ["No open posts yet"]
+    "/u/[handle]": ["No posts yet."]
+    "/uploads": []
+    "/uploads/[id]": ["Not on your horse list yet?"]
+    "/vet/[horseId]": ["No health visits on Sample yet."]
+    "/vet/vault": ["No details yet", "Nothing due in the next 30 days", "opens another screen: /care"]
+    "/video/identify": []
+    "/video/new/[kind]": []
+    "/video/run-clock": []
+    "/wallet": ["Not open yet", "Nobody is waiting on anybody", "Nothing earned yet. What you earn from invites and from lessons you sell shows here.", "No history yet"]
+    "/wallet/request": []
+    "/wallet/send": ["Sending isn't turned on yet"]
+    "/wallet/split": []
+    "/weather": ["Nothing filed yet"]
