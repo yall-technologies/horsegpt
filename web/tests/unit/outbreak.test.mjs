@@ -59,7 +59,7 @@ test("sourced numbers on the disease pages", () => {
   assert.match(diseaseBySlug("eee").signs.join(" "), /102\.5 to 104\.5/);
   assert.match(diseaseBySlug("west-nile").vaccine.join(" "), /4 to 6 weeks/);
   assert.match(diseaseBySlug("piroplasmosis").signs.join(" "), /10 to 30 days/);
-  assert.match(diseaseBySlug("strangles").gaps, /UNKNOWN/);
+  assert.match(diseaseBySlug("strangles").gaps, /don't have a trusted number/);
 });
 
 test("alert names find their disease page", () => {
@@ -73,8 +73,8 @@ test("alert names find their disease page", () => {
   assert.equal(diseaseForAlert("Something else"), null);
 });
 
-test("no import was built and the words say why", () => {
+test("alerts are added by hand and the words say why", () => {
   assert.equal(FEED_DECISION.built, false);
-  assert.match(FEED_DECISION.words, /No automatic import/);
-  assert.match(TRAVEL_NOTE, /do not list them/);
+  assert.match(FEED_DECISION.words, /by hand/);
+  assert.match(TRAVEL_NOTE, /don't list each state's rules/);
 });

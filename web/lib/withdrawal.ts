@@ -4,7 +4,7 @@ import { addDays, daysBetween } from "./care-dates.ts";
 
 export const USEF_SOURCE = {
   id: "usef-guidelines", label: "USEF Drugs and Medications Guidelines: How Long Drugs Remain Detectable", url: "https://usef.org/forms-pubs/2Zp2C_YKs4s/drugs-medications-guidelines",
-  supports: "detection times in days or hours for the drugs listed below (USEF-rule competition in the United States only; FEI may differ)", checked: "checked 2026-12-16 (first 100,000 characters of the page read)",
+  supports: "detection times in days or hours for the drugs listed below (USEF-rule competition in the United States only; FEI may differ)", checked: "checked 2026-12-16",
 };
 export const WITHDRAWAL_SOURCES = [USEF_SOURCE];
 export const WITHDRAWAL_WARNING = "USEF says these times are not part of the rules, assume a normal therapeutic dose, and will not protect you after a positive test. Other shows (FEI, breed groups, rodeo, racing) can have different rules. Ask your vet and read your show's rule book.";

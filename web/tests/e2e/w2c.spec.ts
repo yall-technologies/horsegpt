@@ -93,9 +93,12 @@ test("medicine: start a plan, tick a dose, undo a skip, remove the plan", async 
 test("laminitis: tick signs and risks, see the result change, always says not a diagnosis", async ({ page }) => {
   await member(page, "lam");
   await page.goto("/health/laminitis");
-  await expect(page.getByRole("heading", { name: "Low risk from what you ticked" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tick what you see to get a result" })).toBeVisible();
+  await expect(page.getByText(/low risk/i), "nothing ticked never gives a risk level").toHaveCount(0);
   await expect(page.getByText(/not a diagnosis/i).first()).toBeVisible();
-  await checkA11y(page, "laminitis-low");
+  await checkA11y(page, "laminitis-nothing-ticked");
+  await page.getByLabel("Pony, miniature, Morgan").check();
+  await expect(page.getByRole("heading", { name: "Low risk from what you ticked" })).toBeVisible();
   await page.getByLabel("Cresty neck or fat pads").check();
   await page.getByLabel("Overweight (body score 7 or more of 9)").check();
   await expect(page.getByRole("heading", { name: "Higher risk: take steps now" })).toBeVisible();
@@ -104,7 +107,7 @@ test("laminitis: tick signs and risks, see the result change, always says not a 
   await expect(page.getByText("Do not give medicine unless your vet tells you to.")).toBeVisible();
   await checkA11y(page, "laminitis-now");
   await page.getByRole("button", { name: "Clear all" }).click();
-  await expect(page.getByRole("heading", { name: "Low risk from what you ticked" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Tick what you see to get a result" })).toBeVisible();
 });
 
 test("first aid: open the guide, read a topic, find sources and the call-now list", async ({ page }) => {

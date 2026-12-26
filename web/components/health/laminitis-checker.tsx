@@ -11,7 +11,8 @@ import { Note } from "@/components/riding/dialog";
 import { DISCLAIMER, OBEL, RISKS, SIGNS, laminitisCheck, type Item, type Level } from "@/lib/laminitis";
 
 import { need } from "@core/data/need";
-const TONE: Record<Level, { box: string; badge: "ok" | "warn" | "danger" | "teal"; word: string }> = {
+const TONE: Record<Level, { box: string; badge: "neutral" | "ok" | "warn" | "danger"; word: string }> = {
+  none: { box: "border-line bg-card", badge: "neutral", word: "No result yet" },
   low: { box: "border-[#B9D8BF] bg-ok-soft", badge: "ok", word: "Low" },
   watch: { box: "border-gold-line bg-gold-soft", badge: "warn", word: "Watch" },
   high: { box: "border-gold-line bg-gold-soft", badge: "warn", word: "Call today" },
@@ -70,13 +71,13 @@ export function LaminitisChecker({ horses, horseId, today }: { horses: { id: str
       <section aria-labelledby="lam-result" className="lg:sticky lg:top-2">
         <div role="status" aria-live="polite" className={`grid gap-3 rounded-[16px] border p-4 md:p-5 ${t.box}`}>
           <div className="flex flex-wrap items-center gap-2">
-            <Icon name={r.level === "low" ? "check" : "alert"} />
+            <Icon name={r.level === "none" ? "help" : r.level === "low" ? "check" : "alert"} />
             <h2 id="lam-result" className="min-w-0 flex-1 text-[20px]">{r.title}</h2>
             <Badge tone={t.badge}>{t.word}</Badge>
           </div>
           <p>{r.why}</p>
           <ul className="grid list-disc gap-1.5 pl-5">{r.do.map((d) => <li key={d}>{d}</li>)}</ul>
-          <p className="num text-[14.5px] text-muted">Checklist score {r.score} ({signs.size} sign{signs.size === 1 ? "" : "s"}, {risks.size} risk factor{risks.size === 1 ? "" : "s"} ticked)</p>
+          {r.level !== "none" && <p className="num text-[14.5px] text-muted">Checklist score {r.score} ({signs.size} sign{signs.size === 1 ? "" : "s"}, {risks.size} risk factor{risks.size === 1 ? "" : "s"} ticked)</p>}
         </div>
         <p className="mt-3 rounded-[12px] border border-line bg-card p-3 font-semibold">{DISCLAIMER}</p>
         {horses.length === 0 ? (
@@ -84,7 +85,7 @@ export function LaminitisChecker({ horses, horseId, today }: { horses: { id: str
         ) : (
           <form onSubmit={onSubmit} className="mt-3 grid gap-3 rounded-[16px] border border-line bg-card p-4" aria-label="Save this check to a horse's record">
             <h3 className="text-[18px]">Save this check to a horse&apos;s record</h3>
-            {signs.size + risks.size === 0 && <p className="text-muted">Nothing ticked yet. You can still save a clear check.</p>}
+            {r.level === "none" && <p className="text-muted">Nothing ticked yet. You can still save that you looked and saw nothing.</p>}
             {[...signs].map((id) => <input key={`s${id}`} type="hidden" name="sign" value={id} />)}
             {[...risks].map((id) => <input key={`r${id}`} type="hidden" name="risk" value={id} />)}
             <input type="hidden" name="obel" value={obel} />
