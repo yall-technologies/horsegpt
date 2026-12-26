@@ -32,7 +32,7 @@ export async function SupportReplies() {
                 <Card className="grid h-full content-start gap-2">
                   <h2 className="text-[17px]">{r.title}</h2>
                   <p className="whitespace-pre-wrap text-[15px] long-text">{r.body}</p>
-                  <div className="mt-1"><CopyButton text={r.body} label={`Copy the "${r.title}" reply`} /></div>
+                  <div className="mt-1"><CopyButton text={r.body} label="Copy this reply" /></div>
                   <details>
                     <summary className="min-h-11 cursor-pointer py-3 font-semibold">Edit or remove</summary>
                     <ReadyReplyForm reply={r} />
