@@ -59,7 +59,7 @@ jobs:
           docker cp /tmp/counts.sql hg-restore-check:/tmp/counts.sql
           # Supabase's own roles and extensions don't exist in a plain Postgres, so restore data without owners or grants.
           docker exec hg-restore-check pg_restore -U postgres -d postgres --no-owner --no-acl /tmp/b.dump > /tmp/restore.log 2>&1 || echo "pg_restore reported errors (expected for Supabase-only roles/extensions); row counts decide"
-          echo "restore messages: $(grep -c 'error' /tmp/restore.log)"; grep -i 'error' /tmp/restore.log | sort | uniq -c | sort -rn | head -20 || true
+          echo "restore messages: $(grep -ci 'error' /tmp/restore.log || true)"  # numbers only here; the lines are kept beside the backup
           docker exec hg-restore-check psql -U postgres -X -A -t -f /tmp/counts.sql > /tmp/restored_counts.txt
           docker rm -f hg-restore-check >/dev/null
           echo "tables on live: $(wc -l < /tmp/live_before.txt)  tables restored: $(wc -l < /tmp/restored_counts.txt)"
@@ -69,9 +69,9 @@ jobs:
             END { for (t in b) { lo = b[t] < a[t] ? b[t] : a[t]; hi = b[t] < a[t] ? a[t] : b[t]
                     if (!(t in a) || !(t in r) || r[t] + 0 < lo + 0 || r[t] + 0 > hi + 0) print t " live " b[t] ".." a[t] " restored " (t in r ? r[t] : "missing") }
                   for (t in r) if (!(t in b)) print t " restored only" }' /tmp/live_before.txt /tmp/live_after.txt /tmp/restored_counts.txt | sort > /tmp/count_diff.txt
-          [ -s /tmp/count_diff.txt ] && { echo "differences:"; head -60 /tmp/count_diff.txt; } || echo "ROW COUNTS MATCH ON EVERY TABLE"
+          [ -s /tmp/count_diff.txt ] && echo "TABLES THAT DIFFER: $(wc -l < /tmp/count_diff.txt), listed beside the backup" || echo "ROW COUNTS MATCH ON EVERY TABLE"
           tr '=' ' ' < /tmp/live_before.txt | awk '$1 ~ /^horsegpt/ {s+=$2} END {print "horsegpt rows on live: " s}'
-          cp /tmp/count_diff.txt "$BACKUP_DIR/horsegpt_app_$STAMP.count_diff.txt"; cp /tmp/live_before.txt "$BACKUP_DIR/horsegpt_app_$STAMP.live_counts.txt"
+          cp /tmp/restore.log "$BACKUP_DIR/horsegpt_app_$STAMP.restore_log.txt"; cp /tmp/count_diff.txt "$BACKUP_DIR/horsegpt_app_$STAMP.count_diff.txt"; cp /tmp/live_before.txt "$BACKUP_DIR/horsegpt_app_$STAMP.live_counts.txt"
           ls -la "$BACKUP_DIR"
           test -s /tmp/live_before.txt || { echo "no live counts: restore check cannot pass"; exit 1; }
           if [ -s /tmp/count_diff.txt ]; then echo "RESTORE CHECK FAILED: row counts differ"; exit 1; fi
