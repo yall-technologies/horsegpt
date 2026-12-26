@@ -13,13 +13,14 @@ const rows = async () => [await count("prompts", "key = 'chat.thinking' and acti
 await check("one instruction and three settings, each on the Admin screen", async () => {
   await asOwner();
   expect((await rows()) === "1,3,3", `found ${await rows()}`);
+  expect((await one("select value from horsegpt.system_settings where key = 'chat_thinking'")).value === false, "it starts switched on");
 });
 await check("running the file again adds nothing and keeps what Admin wrote", async () => {
   await asOwner();
-  await db.query("update horsegpt.system_settings set value = 'false'::jsonb where key = 'chat_thinking'");
+  await db.query("update horsegpt.system_settings set value = 'true'::jsonb where key = 'chat_thinking'");
   await db.query(file(`migrations/${FILE}`));
   expect((await rows()) === "1,3,3", `found ${await rows()}`);
-  expect((await one("select value from horsegpt.system_settings where key = 'chat_thinking'")).value === false, "Admin's choice was lost");
+  expect((await one("select value from horsegpt.system_settings where key = 'chat_thinking'")).value === true, "Admin's choice was lost");
 });
 await check("the undo takes out these rows and no other", async () => {
   await asOwner();

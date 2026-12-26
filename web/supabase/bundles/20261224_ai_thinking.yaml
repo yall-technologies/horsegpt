@@ -5,6 +5,6 @@ branch: claude/project-thread-o4hu85
 after_live_entry: "20261224230400"
 apply_in_order:
   - file: migrations/20261224231000_horsegpt_ai_thinking.sql
-    does: One new AI instruction with seven ways of thinking, an on/off setting and two word lists that say when it is used. Changes no saved row.
+    does: One new AI instruction with seven ways of thinking, an on/off setting (starts off) and two word lists that say when it is used. Changes no saved row.
     undo: undo/UNDO_20261224231000_horsegpt_ai_thinking.sql
 undo_in_order: [20261224231000]
