@@ -12,6 +12,7 @@ import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { FollowButton } from "@/components/profiles/follow-button";
 import { BusinessParts } from "@features/directory-services/server";
+import { FollowedPage, PagePosts } from "@features/social-feed/server";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
 import { Badge, ButtonLink, Card, DynamicFields, EmptyState, Icon } from "@core/ui";
@@ -28,8 +29,8 @@ type Animal = { id: string; hidden_at: string | null; name: string; barn_name: s
 const SHORT: Record<string, string> = { farm: "farm", business: "business", rider: "rider", trainer: "trainer", event: "event", producer: "producer" };
 const stateName = (c: string | null) => US_STATES.find(([k]) => k === c)?.[1] ?? c;
 
-export default async function ProfileView({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ reviews?: string }> }) {
-  const [{ slug }, { reviews }] = await Promise.all([params, searchParams]);
+export default async function ProfileView({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ before?: string; reviews?: string }> }) {
+  const [{ slug }, asked] = await Promise.all([params, searchParams]);
   const me = await getMe();
   const sb = await supabaseServer();
   const { data } = await sb.from("profiles").select("*").eq("slug", slug).maybeSingle();
@@ -99,6 +100,8 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
         </div>
       </header>
 
+      {!mine && follow.following && <FollowedPage page={p.id} name={p.name} />}
+
       {p.hidden_at && mine && (
         <p className="notice">An admin hid this page after a report, so other members can&rsquo;t see it. Questions? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.</p>
       )}
@@ -111,7 +114,7 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
         </ul>
       )}
 
-      {hasHorses ? <BusinessParts pageId={p.id} slug={p.slug} name={p.name} kind={(p as { service_kind?: string | null }).service_kind} state={p.state} skip={reviews} /> : null}
+      {hasHorses ? <BusinessParts pageId={p.id} slug={p.slug} name={p.name} kind={(p as { service_kind?: string | null }).service_kind} state={p.state} skip={asked.reviews} /> : null}
 
       <div className="grid gap-6 md:grid-cols-[1fr_300px] md:items-start">
         <div className="grid min-w-0 gap-8">
@@ -162,6 +165,8 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
               </ul>
             </section>
           )}
+
+          <PagePosts page={p} q={asked} />
 
           <section aria-labelledby="people" className="grid gap-3">
             <h2 id="people">People</h2>

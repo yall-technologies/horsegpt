@@ -22,13 +22,13 @@ export function AreaField(props: Base & Omit<ComponentProps<"textarea">, "id">) 
   const id = useId(), { base, rest } = strip(props);
   return <Field id={id} {...base}><textarea id={id} className="input" rows={3} aria-describedby={props.hint ? `${id}-h` : undefined} {...rest} /></Field>;
 }
-export function PickField({ options, any, ...props }: Base & Omit<ComponentProps<"select">, "id" | "children"> & { options: readonly (readonly [string, string])[]; any?: string }) {
+export function PickField({ options = [], any, children, ...props }: Base & Omit<ComponentProps<"select">, "id"> & { options?: readonly (readonly [string, string])[]; any?: string }) {
   const id = useId(), { base, rest } = strip(props);
   return (
     <Field id={id} {...base}>
       <select id={id} className="input" aria-describedby={props.hint ? `${id}-h` : undefined} {...rest}>
         {any !== undefined && <option value="">{any}</option>}
-        {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+        {options.map(([k, l]) => <option key={k} value={k}>{l}</option>)}{children}
       </select>
     </Field>
   );

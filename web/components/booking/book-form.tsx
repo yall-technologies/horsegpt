@@ -1,4 +1,5 @@
 "use client";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { useActionState, useState } from "react";
 import Link from "next/link";
 import { requestBooking, type BookState } from "@/app/(app)/book/actions";
@@ -57,7 +58,7 @@ export function BookForm({ offerId, days, rules = ASKS, horses = [], moving }: {
       {moving ? <input type="hidden" name="moving" value={moving.id} /> : (
         <>
           {horses.length > 0 && <div className="field"><label htmlFor="b-animal">Which horse</label>
-            <select id="b-animal" name="animal" className="input" defaultValue={s.fields?.animal ?? ""}><option value="">Another horse, or none</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</select></div>}
+            <select id="b-animal" name="animal" className="input" defaultValue={s.fields?.animal ?? ""}><option value="">Another horse, or none</option><HorseOptions horses={horses} /></select></div>}
           <div className="field"><label htmlFor="b-horse">{horses.length ? "Another horse" : "Horse"} <span className="font-normal text-muted">(optional)</span></label>
             <input id="b-horse" name="horse" className="input" maxLength={120} defaultValue={s.fields?.horse} /></div>
           {rules.needsAddress && <div className="field"><label htmlFor="b-address">Address they should come to</label>

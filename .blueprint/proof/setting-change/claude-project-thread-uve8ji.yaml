@@ -1,0 +1,9 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/project-thread-uve8ji
+roadmap_item: S-3-03-04
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "commit", "ref": "web/src/core/policy/settings-my-horses.ts"}, {"kind": "commit", "ref": "web/src/core/policy/settings-social.ts"}, {"kind": "gate_log", "ref": "python3 scripts/policy_check.py: every settings key is listed, 0 problems"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The dead ends check finds 0 settings with no editor. The new rows were not opened by hand in Admin"}]}

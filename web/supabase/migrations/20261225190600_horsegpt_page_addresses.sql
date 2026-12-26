@@ -61,7 +61,7 @@ language sql stable security definer set search_path = '' as $$
       from horsegpt.profiles p where (p.owner_id = (select auth.uid()) or horsegpt.can_act_for(p.owner_id) or horsegpt.is_team_admin(p.id)) and p.hidden_at is null and p.claim_status <> 'unclaimed'
     union all
     select 'horse', a.id, coalesce(nullif(a.barn_name, ''), a.name), 'horse', case when a.barn_name <> a.name then a.name end, a.audience, null, false, 'horsegpt.animals'
-      from horsegpt.animals a where a.owner_id = (select auth.uid()) and a.hidden_at is null)
+      from horsegpt.animals a where a.owner_id = (select auth.uid()) and a.hidden_at is null and a.id <> all (horsegpt.my_merged_copies()))
   select m.kind, m.id, m.name, m.sort_of, m.place, m.seen_by, m.slug,
          (select h.slug from core.slug_history h where h.thing_uuid = t.thing_uuid and h.namespace = m.kind and h.is_current),
          coalesce((select array_agg(h.slug order by h.created_at desc) from core.slug_history h where h.thing_uuid = t.thing_uuid and h.namespace = m.kind and not h.is_current), '{}'), m.fixed

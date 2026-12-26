@@ -1,4 +1,1 @@
-import { ListSkeleton } from "@/components/social/states";
-export default function Loading() {
-  return <ListSkeleton label="Loading the business…" />;
-}
+export { default } from "@/app/(app)/loading";

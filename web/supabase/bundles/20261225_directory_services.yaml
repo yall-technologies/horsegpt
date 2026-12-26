@@ -1,5 +1,5 @@
 # The Directory and Services app: business pages, quotes, jobs, clients, visit workbooks, booking rules, reviews and staff screens.
-# Seven change files, run in this order before the code. No listing, page or booking that exists today is changed by them.
+# Eight change files, run in this order before the code. No listing, page or booking that exists today is changed by them.
 bundle: 20261225_directory_services
 branch: claude/project-thread-whj01x
 apply_in_order:
@@ -24,3 +24,6 @@ apply_in_order:
   - file: migrations/20261225190600_horsegpt_page_addresses.sql
     does: HorsePages. Every page a member runs in one list, a short address they pick for each (old ones keep working), and finding a page by name. Two Admin settings.
     undo: undo/UNDO_20261225190600_horsegpt_page_addresses.sql
+  - file: migrations/20261225190700_horsegpt_directory_horse_merges.sql
+    does: Keeps two copies of a horse apart while one is named in a booking, a visit write-up or a quote request. Replaces one function of the four-app release; the undo puts it back.
+    undo: undo/UNDO_20261225190700_horsegpt_directory_horse_merges.sql

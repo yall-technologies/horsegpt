@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { cronAuthorized } from "@/lib/barn-team";
 import { supabaseService } from "@core/supabase/service";
 import { remindDirectory } from "@features/directory-services/server";
+import { tellFollowers } from "@features/results-standings/server";
 import { loadDaysheetRules } from "../data/load-daysheet-rules";
 
 type Row = { id: string; email: string; kind: string; title: string; occurs_at: string | null };
@@ -17,6 +18,7 @@ export async function remindersCronGet(req: Request) {
   if (!svc) return NextResponse.json({ error: "Server settings are missing" }, { status: 503 });
 
   const directory = await remindDirectory(svc);
+  const results = await tellFollowers();
   const rules = await loadDaysheetRules();
   const { data, error } = await svc.rpc("reminders_email_batch", { p_limit: rules.cronBatch });
   if (error) return NextResponse.json({ error: "Could not read the reminder queue" }, { status: 502 });
@@ -24,7 +26,7 @@ export async function remindersCronGet(req: Request) {
 
   const key = process.env.RESEND_API_KEY;
   const from = process.env.EMAIL_FROM;
-  if (!key || !from) return NextResponse.json({ due: rows.length, sent: 0, failed: 0, directory, skipped: "no email key" });
+  if (!key || !from) return NextResponse.json({ due: rows.length, sent: 0, failed: 0, skipped: "no email key", results, directory });
 
   const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
   const sent: string[] = [];
@@ -46,5 +48,5 @@ export async function remindersCronGet(req: Request) {
   }
   if (sent.length) await svc.rpc("reminders_mark_sent", { p_ids: sent, p_error: null });
   for (const f of failed) await svc.rpc("reminders_mark_sent", { p_ids: [f.id], p_error: f.why });
-  return NextResponse.json({ due: rows.length, sent: sent.length, failed: failed.length, directory });
+  return NextResponse.json({ due: rows.length, sent: sent.length, failed: failed.length, results, directory });
 }

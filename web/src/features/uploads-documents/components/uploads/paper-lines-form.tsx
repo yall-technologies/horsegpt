@@ -6,6 +6,7 @@ import { Button } from "@core/ui/button";
 import { savePaperLinesAction } from "../../actions/save-paper-lines-action";
 import { answersFor, inOrder, savedCount, type PaperFile } from "../../domain/paper-lines";
 import { PaperLineRow } from "./paper-line-row";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 // Every line the app read from the papers, to fix or leave out, then one button that saves the rest to the horse.
 export function PaperLinesForm({ files, horses, horseId }: { files: PaperFile[]; horses: { id: string; name: string }[]; horseId: string | null }) {
@@ -35,7 +36,7 @@ export function PaperLinesForm({ files, horses, horseId }: { files: PaperFile[];
           <label htmlFor="lines-horse">{t("lines.whichHorse")}</label>
           <select id="lines-horse" className="input" value={horse} onChange={(e) => setHorse(e.target.value)}>
             <option value="">{t("lines.pickHorse")}</option>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
           </select>
         </div>
       )}
