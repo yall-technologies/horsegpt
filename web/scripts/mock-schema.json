@@ -2560,6 +2560,7 @@
    "place",
    "details",
    "created_by",
+   "for_owner",
    "created_at",
    "found_at"
   ],
@@ -4354,6 +4355,9 @@
    "id",
    "post_id",
    "body",
+   "circle",
+   "circle_ref",
+   "group_id",
    "replaced_at"
   ],
   "post_reactions": [
@@ -4418,6 +4422,7 @@
    "publish_at",
    "expires_at",
    "state_at",
+   "state_before",
    "pinned_at",
    "edited_at",
    "highlight",
@@ -4961,7 +4966,8 @@
    "src",
    "ref",
    "name",
-   "joined_at"
+   "joined_at",
+   "left_at"
   ],
   "result_challenges": [
    "id",
@@ -15071,6 +15077,18 @@
     "type": "uuid"
    }
   ],
+  "horse_alert_stands": [
+   {
+    "args": [
+     "p_alert"
+    ],
+    "required": [
+     "p_alert"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "horse_alerts_open": [
    {
     "args": [],
@@ -15140,6 +15158,18 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "horse_card_stands": [
+   {
+    "args": [
+     "p_card"
+    ],
+    "required": [
+     "p_card"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "horse_card_stop": [
@@ -15247,6 +15277,22 @@
      "member_no",
      "followed_at"
     ]
+   }
+  ],
+  "horse_held_by": [
+   {
+    "args": [
+     "p_animal",
+     "p_user",
+     "p_least"
+    ],
+    "required": [
+     "p_animal",
+     "p_user",
+     "p_least"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "horse_id_photo_guard": [
@@ -15560,6 +15606,26 @@
      "place",
      "created_at",
      "is_new"
+    ]
+   }
+  ],
+  "horse_tag_mine": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "token",
+     "is_on",
+     "picks_hidden",
+     "note",
+     "contact_ids",
+     "vet_ids"
     ]
    }
   ],
@@ -20244,6 +20310,18 @@
     ]
    }
   ],
+  "page_file_mine": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "page_link": [
    {
     "args": [
@@ -20289,6 +20367,20 @@
      "verified",
      "disambiguation"
     ]
+   }
+  ],
+  "page_voice": [
+   {
+    "args": [
+     "p_page",
+     "p_user"
+    ],
+    "required": [
+     "p_page",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "pair_chat_rule": [
@@ -20718,6 +20810,18 @@
     "type": "void"
    }
   ],
+  "post_ask_group": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "post_author": [
    {
     "args": [
@@ -20756,6 +20860,30 @@
     "type": "text"
    }
   ],
+  "post_edit_open": [
+   {
+    "args": [
+     "p_edit"
+    ],
+    "required": [
+     "p_edit"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "post_file_free": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "post_go_live": [
    {
     "args": [
@@ -20768,6 +20896,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "post_home": [
+   {
+    "args": [
+     "p_post",
+     "p_page"
+    ],
+    "required": [
+     "p_post",
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "post_keep": [
@@ -20796,6 +20938,18 @@
     "type": "boolean"
    }
   ],
+  "post_next": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "post_open": [
    {
     "args": [
@@ -20817,6 +20971,29 @@
     "required": [
      "p_post",
      "p_state"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "post_tell": [
+   {
+    "args": [
+     "p",
+     "p_user",
+     "p_category",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link"
+    ],
+    "required": [
+     "p",
+     "p_user",
+     "p_category",
+     "p_kind",
+     "p_title",
+     "p_body"
     ],
     "returns": "void",
     "type": "void"
@@ -22320,7 +22497,11 @@
      "points_check",
      "points_win",
      "people",
-     "joined"
+     "joined",
+     "held_kind",
+     "held_src",
+     "held_ref",
+     "held_name"
     ]
    }
   ],

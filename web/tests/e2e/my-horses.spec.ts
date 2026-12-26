@@ -20,7 +20,7 @@ test("add a horse, then fill its page", async ({ browser }) => {
   await checkA11y(page, "horse-new");
   await page.getByRole("button", { name: "Add horse" }).click();
   await expect(pageAlert(page)).toContainText("Type the horse's name");
-  await page.getByLabel("Registered or show name").fill("Sample Dusty Echo");
+  await page.getByLabel("Registered or show name").fill("Sample Copper Reed");
   await page.getByLabel("Barn or call name").fill("Dusty");
   await page.getByLabel("Exact foaling date").fill("2019-04-02");
   await page.getByLabel("Year foaled").fill("2018");
@@ -28,7 +28,7 @@ test("add a horse, then fill its page", async ({ browser }) => {
   await page.getByLabel("Where it lives").fill("Sample Barn");
   await page.getByRole("button", { name: "Add horse" }).click();
   await expect(pageAlert(page)).toContainText("Make them match");
-  await expect(page.getByLabel("Registered or show name")).toHaveValue("Sample Dusty Echo");
+  await expect(page.getByLabel("Registered or show name")).toHaveValue("Sample Copper Reed");
   await page.getByLabel("Year foaled").fill("2019");
   await shot(page, "horse-new");
   await page.getByRole("button", { name: "Add horse" }).click();
@@ -42,7 +42,7 @@ test("add a horse, then fill its page", async ({ browser }) => {
 
   // The same horse again is refused.
   await page.goto("/horses/new");
-  await page.getByLabel("Registered or show name").fill("sample dusty echo");
+  await page.getByLabel("Registered or show name").fill("sample copper reed");
   await page.getByRole("button", { name: "Add horse" }).click();
   await expect(pageAlert(page)).toContainText("already have a horse called Dusty");
 

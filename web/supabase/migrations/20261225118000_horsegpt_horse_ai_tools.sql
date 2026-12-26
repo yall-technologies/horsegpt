@@ -1,6 +1,5 @@
 -- The AI's lookups and actions for one horse, as one row Admin can switch off or change (Admin > AI tools).
--- It starts switched off: the Owner turns it on once a real AI has been tested with it.
--- One new row only: no table, rule or existing row changes.
+-- One new row only: no table, rule or existing row changes. It starts off, so the AI is sent what it is sent today, until its real answer test passes.
 -- Undo: web/supabase/undo/UNDO_20261225118000_horsegpt_horse_ai_tools.sql
 insert into horsegpt.ai_tool_registry (tool_key, app_id, risk_tier, enabled, hot_path, description, always_on, ai_tools, words, pages) values
   ('horse_story_and_sharing', 'my-horses', 'high_risk_write', false, false,

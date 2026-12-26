@@ -27,11 +27,14 @@ begin
        where m[1] ~ '[[:alpha:]]' group by 1 order by 2 limit horsegpt.setting_int('topics_per_post', 10)) x), '{}');
   end if;
   if tg_op = 'UPDATE' and new.body is distinct from old.body and old.state = 'live' and new.state = 'live' then
-    insert into horsegpt.post_edits (post_id, body) values (old.id, old.body);
+    insert into horsegpt.post_edits (post_id, body, circle, circle_ref, group_id)
+    values (old.id, old.body, coalesce(old.circle, old.audience), coalesce(old.circle_ref, old.team_profile_id), old.group_id);
     new.edited_at := now();
   end if;
   return new;
 end $$;
+-- A post changes through post_write only, so an edit follows the same rules as a new post.
+revoke update on horsegpt.posts from authenticated;
 create trigger posts_words before insert or update of body on horsegpt.posts for each row execute function horsegpt.posts_words();
 
 create or replace function horsegpt.guard_social_rows()
@@ -61,6 +64,33 @@ begin
   return new;
 end $$;
 
+-- A page's photos live under the page, not under whoever put them up. Path: page/<page id>/<post id>/<file>.
+create or replace function horsegpt.page_file_mine(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select split_part(p_name, '/', 1) = 'page' and exists (select 1 from horsegpt.profiles pr where pr.id::text = split_part(p_name, '/', 2) and horsegpt.speaks_for_page(pr.id));
+$$;
+create policy horsegpt_post_media_page_insert on storage.objects for insert to authenticated with check (bucket_id = 'post-media' and horsegpt.page_file_mine(name));
+create policy horsegpt_post_media_page_select on storage.objects for select to authenticated using (bucket_id = 'post-media' and horsegpt.page_file_mine(name));
+-- The folder a post's files belong in: the page's when a page posts, else the writer's own.
+create or replace function horsegpt.post_home(p_post uuid, p_page uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce('page/' || p_page::text, (select auth.uid())::text);
+$$;
+-- A photo on a post its group looked at first stays the photo they looked at.
+create or replace function horsegpt.post_file_free(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not exists (select 1 from horsegpt.posts p join horsegpt.groups g on g.id = p.group_id where p_name = any (p.media) and p.state in ('live', 'waiting') and g.approve_posts);
+$$;
+create policy horsegpt_post_media_kept on storage.objects as restrictive for delete to authenticated using (bucket_id <> 'post-media' or horsegpt.post_file_free(name));
+
+-- Tells one person about a post. A page's post is from the page, so the notice names no member.
+create or replace function horsegpt.post_tell(p horsegpt.posts, p_user uuid, p_category text, p_kind text, p_title text, p_body text, p_link text default null)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if p.as_profile is not null and (p_user = p.author or exists (select 1 from horsegpt.blocks b where (b.blocker, b.blocked) in ((p_user, p.author), (p.author, p_user)))) then return; end if;
+  perform horsegpt.notify(p_user, p_category, p_kind, p_title, p_body, coalesce(p_link, '/posts/' || p.id), case when p.as_profile is null then p.author end, 'post', p.id);
+end $$;
+
 -- A draft or a post waiting for its day tells nobody. Several reactions to one post are one unread line, not one each.
 create or replace function horsegpt.on_social_insert()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -82,7 +112,7 @@ begin
         '/posts/' || new.post_id, new.user_id, 'post', new.post_id);
     end if;
   elsif tg_table_name = 'post_tags' and new.tag_kind = 'member' then
-    perform horsegpt.notify(new.tag_id, 'mentions', 'mentioned', 'You were tagged in a post', null, '/posts/' || new.post_id, p.author, 'post', new.post_id);
+    perform horsegpt.post_tell(p, new.tag_id, 'mentions', 'mentioned', 'You were tagged in a post', null);
   end if;
   return null;
 end $$;
@@ -96,11 +126,36 @@ begin
   v_aud := coalesce(p.circle, p.audience);
   v_ref := coalesce(p.circle_ref, p.team_profile_id);
   v_plain := p_state = 'live' and p.kind = 'post' and p.as_profile is null and v_aud in ('everyone', 'followers', 'team', 'only_me');
-  update horsegpt.posts x set state = p_state, state_at = now(),
+  update horsegpt.posts x set state = p_state, state_at = now(), state_before = case when p_state not in ('archived', 'deleted') then null when x.state = p_state then x.state_before else x.state end,
          audience = case when v_plain then v_aud else 'only_me' end, team_profile_id = case when v_plain and v_aud = 'team' then v_ref end,
          circle = case when v_plain then null else v_aud end, circle_ref = case when v_plain then null else v_ref end
    where x.id = p_post;
 end $$;
+
+-- Where a kept post may go today: 'live', 'waiting' when its group looks first, or 'draft' when its writer could no longer post it there.
+-- It asks about the writer, not about whoever is signed in, because a post can go up while its writer is away.
+create or replace function horsegpt.post_next(p horsegpt.posts)
+returns text language sql stable security definer set search_path = '' as $$
+  select case
+    when not horsegpt.account_active(p.author) then 'draft'
+    when p.as_profile is not null and not horsegpt.page_voice(p.as_profile, p.author) then 'draft'
+    when coalesce(p.circle, p.audience) = 'team' and not exists (select 1 from horsegpt.profiles pr where pr.id = coalesce(p.circle_ref, p.team_profile_id) and pr.owner_id = p.author)
+      and not exists (select 1 from horsegpt.org_members m where m.profile_id = coalesce(p.circle_ref, p.team_profile_id) and m.user_id = p.author and m.status = 'active') then 'draft'
+    when p.group_id is null then 'live'
+    when not exists (select 1 from horsegpt.group_members m where m.group_id = p.group_id and m.user_id = p.author and m.status = 'active') then 'draft'
+    when horsegpt.pair_chat_rule(array(select m.user_id from horsegpt.group_members m where m.group_id = p.group_id and m.status = 'active')) <> 'ok' then 'draft'
+    when (select g.approve_posts from horsegpt.groups g where g.id = p.group_id)
+      and not exists (select 1 from horsegpt.group_members m where m.group_id = p.group_id and m.user_id = p.author and m.status = 'active' and m.role in ('owner', 'admin')) then 'waiting'
+    else 'live' end;
+$$;
+
+-- Tells a group's owner and admins that a post is waiting for them.
+create or replace function horsegpt.post_ask_group(p_post uuid)
+returns void language sql security definer set search_path = '' as $$
+  select horsegpt.notify(m.user_id, 'invites', 'group_post_waiting', 'A post is waiting in ' || g.name, null, '/groups/' || g.slug || '?show=waiting', p.author, 'group', g.id)
+    from horsegpt.posts p join horsegpt.groups g on g.id = p.group_id join horsegpt.group_members m on m.group_id = g.id
+   where p.id = p_post and m.status = 'active' and m.role in ('owner', 'admin');
+$$;
 
 -- Tells the people a new live post is for: a group, whoever has the bell on, and the writer of the post it shares.
 create or replace function horsegpt.post_announce(p_post uuid, p_tags boolean)
@@ -114,21 +169,21 @@ begin
   if p.group_id is not null then
     select * into g from horsegpt.groups x where x.id = p.group_id;
     for r in select m.user_id from horsegpt.group_members m where m.group_id = p.group_id and m.status = 'active' and m.user_id <> p.author limit horsegpt.setting_int('social_bell_max', 500) loop
-      perform horsegpt.notify(r.user_id, 'comments', 'group_post', 'New post in ' || g.name, null, '/groups/' || g.slug, p.author, 'post', p.id);
+      perform horsegpt.post_tell(p, r.user_id, 'comments', 'group_post', 'New post in ' || g.name, null, '/groups/' || g.slug);
     end loop;
   elsif p.kind = 'post' and v_aud in ('everyone', 'followers') then
     for r in select f.follower from horsegpt.follows f where f.alerts and f.follower <> p.author
               and ((p.as_profile is null and f.target_kind = 'member' and f.target_id = p.author) or (f.target_kind = 'profile' and f.target_id = p.as_profile))
               limit horsegpt.setting_int('social_bell_max', 500) loop
-      perform horsegpt.notify(r.follower, 'follows', 'new_post', v_name || ' posted', left(p.body, 140), '/posts/' || p.id, p.author, 'post', p.id);
+      perform horsegpt.post_tell(p, r.follower, 'follows', 'new_post', v_name || ' posted', left(p.body, 140));
     end loop;
   end if;
   if p.quote_of is not null and v_aud = 'everyone' then
-    perform horsegpt.notify((select q.author from horsegpt.posts q where q.id = p.quote_of), 'mentions', 'reposted', v_name || ' shared your post', left(p.body, 140), '/posts/' || p.id, p.author, 'post', p.id);
+    perform horsegpt.post_tell(p, (select q.author from horsegpt.posts q where q.id = p.quote_of), 'mentions', 'reposted', v_name || ' shared your post', left(p.body, 140));
   end if;
   if p_tags then
     for r in select t.tag_id from horsegpt.post_tags t where t.post_id = p.id and t.tag_kind = 'member' loop
-      perform horsegpt.notify(r.tag_id, 'mentions', 'mentioned', 'You were tagged in a post', null, '/posts/' || p.id, p.author, 'post', p.id);
+      perform horsegpt.post_tell(p, r.tag_id, 'mentions', 'mentioned', 'You were tagged in a post', null);
     end loop;
   end if;
 end $$;
@@ -142,15 +197,17 @@ declare
   v_aud text := coalesce(p ->> 'audience', 'followers'); v_ref uuid := (p ->> 'ref')::uuid; v_page uuid := (p ->> 'page')::uuid; v_group uuid; v_quote uuid := (p ->> 'quote')::uuid;
   v_media text[] := array(select jsonb_array_elements_text(coalesce(p -> 'media', '[]'))); v_alts text[] := array(select left(jsonb_array_elements_text(coalesce(p -> 'alts', '[]')), 300));
   v_poll text[] := array(select left(btrim(x), 80) from jsonb_array_elements_text(coalesce(p -> 'poll', '[]')) x where btrim(x) <> '');
-  v_days int := coalesce((p ->> 'poll_days')::int, 1); v_at timestamptz := (p ->> 'publish_at')::timestamptz; r record;
+  v_days int := coalesce((p ->> 'poll_days')::int, 1); v_at timestamptz := (p ->> 'publish_at')::timestamptz;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select * into old from horsegpt.posts x where x.id = v_id;
   if old.id is not null and old.author <> v_me then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   if old.id is not null and old.state in ('deleted', 'archived') then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
+  -- Who a post speaks for stays as it is once it is up, and only somebody who still speaks for that page changes it.
+  if old.state in ('live', 'waiting') then v_page := old.as_profile; end if;
   if char_length(coalesce(v_body, '')) > horsegpt.setting_int('post_length', 3000) then raise exception 'HG_TOO_LONG' using errcode = '22023'; end if;
   if cardinality(v_media) > horsegpt.setting_int('post_files', 10) then raise exception 'HG_TOO_MANY_FILES' using errcode = '22023'; end if;
-  if exists (select 1 from unnest(v_media) m where m not like v_me::text || '/%' or m like '%..%') then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
+  if exists (select 1 from unnest(v_media) m where m like '%..%' or not starts_with(m, horsegpt.post_home(v_id, v_page) || '/')) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   if v_kind not in ('post', 'story') or v_state not in ('live', 'draft', 'scheduled') or v_aud not in ('everyone', 'followers', 'friends', 'list', 'team', 'group', 'only_me') then
     raise exception 'HG_BAD_KIND' using errcode = '22023';
   end if;
@@ -168,9 +225,9 @@ begin
       raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
     end if;
     if not horsegpt.group_admin(v_group) then
-      if g.block_links and v_body ~* '(https?://|www\.)' then raise exception 'HG_NO_LINKS' using errcode = '22023'; end if;
+      if g.block_links and concat_ws(' ', v_body, p ->> 'place', array_to_string(v_alts, ' '), array_to_string(v_poll, ' ')) ~* '(https?://|www\.)' then raise exception 'HG_NO_LINKS' using errcode = '22023'; end if;
       if g.approve_posts and v_state = 'live' and old.state is distinct from 'live' then v_state := 'waiting'; end if;
-      if g.approve_posts and v_state = 'live' and v_body is distinct from old.body then v_state := 'waiting'; end if;
+      if g.approve_posts and v_state = 'live' and (v_group, v_body, v_media, v_alts, nullif(left(btrim(coalesce(p ->> 'place', '')), 80), '')) is distinct from (old.group_id, old.body, old.media, old.alts, old.place) then v_state := 'waiting'; end if;
       if g.approve_posts and v_state = 'scheduled' then raise exception 'HG_BAD_TIME' using errcode = '22023'; end if;
     end if;
   elsif v_aud not in ('list', 'team') then v_ref := null; end if;
@@ -187,7 +244,7 @@ begin
   else
     -- What a post is and who voted stay as they are once it is up; its words, files, place, audience and comment rules can change.
     update horsegpt.posts x set body = v_body, media = v_media, audience = 'only_me', team_profile_id = null, circle = v_aud, circle_ref = v_ref, group_id = v_group,
-           as_profile = case when old.state in ('live', 'waiting') then old.as_profile else v_page end, publish_at = case when v_state = 'scheduled' then v_at end,
+           as_profile = v_page, publish_at = case when v_state = 'scheduled' then v_at end,
            place = nullif(left(btrim(coalesce(p ->> 'place', '')), 80), ''), alts = v_alts, who_comments = coalesce(p ->> 'who_comments', old.who_comments),
            hide_counts = coalesce((p ->> 'hide_counts')::boolean, old.hide_counts),
            poll_options = case when old.state in ('live', 'waiting') then old.poll_options when cardinality(v_poll) > 1 then v_poll end
@@ -203,11 +260,7 @@ begin
   end if;
   perform horsegpt.post_place(v_id, v_state);
   if v_state = 'live' and old.state is distinct from 'live' then perform horsegpt.post_announce(v_id, old.id is not null); end if;
-  if v_state = 'waiting' and old.state is distinct from 'waiting' then
-    for r in select m.user_id from horsegpt.group_members m where m.group_id = v_group and m.status = 'active' and m.role in ('owner', 'admin') loop
-      perform horsegpt.notify(r.user_id, 'invites', 'group_post_waiting', 'A post is waiting in ' || g.name, null, '/groups/' || g.slug || '?show=waiting', v_me, 'group', v_group);
-    end loop;
-  end if;
+  if v_state = 'waiting' and (old.state is distinct from 'waiting' or old.group_id is distinct from v_group) then perform horsegpt.post_ask_group(v_id); end if;
   return v_state;
 end $$;
 
@@ -222,14 +275,17 @@ begin
   perform horsegpt.post_announce(p_post, true);
 end $$;
 
--- Puts up posts whose time has come and empties the oldest of Recently deleted. Runs when anybody opens a feed, so no timed job is needed.
+-- Puts up posts whose time has come, if their writer could still post them there today, and empties the oldest of Recently deleted. Runs when anybody opens a feed, so no timed job is needed.
 create or replace function horsegpt.posts_publish_due()
 returns integer language plpgsql security definer set search_path = '' as $$
 declare r record; n int := 0;
 begin
   if not horsegpt.is_member() then return 0; end if;
-  for r in select p.id, p.publish_at, horsegpt.account_active(p.author) as on_now from horsegpt.posts p where p.state = 'scheduled' and p.publish_at <= now() order by p.publish_at limit 50 for update skip locked loop
-    if r.on_now then perform horsegpt.post_go_live(r.id, r.publish_at); n := n + 1; else perform horsegpt.post_place(r.id, 'draft'); end if;
+  for r in select p.id, p.author, p.publish_at, horsegpt.post_next(p) as goes from horsegpt.posts p where p.state = 'scheduled' and p.publish_at <= now() order by p.publish_at limit 50 for update skip locked loop
+    if r.goes = 'live' then perform horsegpt.post_go_live(r.id, r.publish_at); n := n + 1; continue; end if;
+    perform horsegpt.post_place(r.id, r.goes);
+    if r.goes = 'waiting' then perform horsegpt.post_ask_group(r.id);
+    else perform horsegpt.notify(r.author, 'invites', 'post_not_up', 'Your scheduled post did not go up. It is in your drafts.', null, '/feed/mine?show=drafts', null, 'post', r.id); end if;
   end loop;
   delete from horsegpt.posts p where p.id in (select d.id from horsegpt.posts d where d.state = 'deleted' and d.state_at < now() - interval '1 day' * horsegpt.setting_int('post_restore_days', 30) limit 50 for update skip locked);
   return n;
@@ -237,7 +293,7 @@ end $$;
 
 create or replace function horsegpt.post_do(p_post uuid, p_what text)
 returns text language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); p horsegpt.posts%rowtype; v_boss boolean; v_pins int;
+declare v_me uuid := (select auth.uid()); p horsegpt.posts%rowtype; v_boss boolean; v_pins int; v_to text;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   select * into p from horsegpt.posts x where x.id = p_post for update;
@@ -246,15 +302,19 @@ begin
       or (p.as_profile is not null and p.state = 'live' and p_what in ('pin', 'unpin') and horsegpt.speaks_for_page(p.as_profile))) then
     raise exception 'HG_NOT_YOURS' using errcode = '42501';
   end if;
+  if p.as_profile is not null and p_what in ('pin', 'unpin') and not horsegpt.speaks_for_page(p.as_profile) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   case p_what
     when 'archive' then if p.state <> 'live' then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if; perform horsegpt.post_place(p.id, 'archived');
     when 'delete' then perform horsegpt.post_place(p.id, 'deleted');
     when 'restore' then
       if p.state not in ('archived', 'deleted') then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
-      -- A post its group never passed goes back to waiting, never straight up.
-      if p.group_id is not null and not v_boss and (select g.approve_posts from horsegpt.groups g where g.id = p.group_id) then perform horsegpt.post_place(p.id, 'waiting');
-      elsif p.publish_at is not null or (p.poll_ends_at < 'epoch'::timestamptz + interval '1 year') then perform horsegpt.post_place(p.id, 'draft');
-      else perform horsegpt.post_place(p.id, 'live'); end if;
+      -- It comes back as what it was, and goes up only where its writer could post it today. One that never went up never goes straight up.
+      v_to := horsegpt.post_next(p);
+      if p.state = 'deleted' and p.state_before = 'archived' then v_to := 'archived';
+      elsif p.state_before in ('draft', 'scheduled') then v_to := 'draft';
+      elsif v_to = 'live' and p.state_before = 'waiting' and p.group_id is not null then v_to := 'waiting';
+      elsif v_to = 'live' and (p.publish_at is not null or p.poll_ends_at < 'epoch'::timestamptz + interval '1 year') then v_to := 'draft'; end if;
+      perform horsegpt.post_place(p.id, v_to);
     when 'approve' then if not v_boss or p.state <> 'waiting' then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if; perform horsegpt.post_go_live(p.id, now());
     when 'refuse' then if not v_boss or p.state <> 'waiting' then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
       update horsegpt.posts x set group_id = null, circle = 'only_me' where x.id = p.id; perform horsegpt.post_place(p.id, 'draft');
@@ -275,7 +335,7 @@ end $$;
 create or replace function horsegpt.story_highlight_set(p_post uuid, p_name text)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  update horsegpt.posts x set highlight = nullif(left(btrim(coalesce(p_name, '')), 40), '') where x.id = p_post and x.author = (select auth.uid()) and x.kind = 'story' and x.state = 'live';
+  update horsegpt.posts x set highlight = nullif(left(btrim(coalesce(p_name, '')), 40), '') where x.id = p_post and x.author = (select auth.uid()) and x.kind = 'story' and x.state = 'live' and (x.as_profile is null or horsegpt.speaks_for_page(x.as_profile));
   if not found then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
 end $$;
 
@@ -451,12 +511,12 @@ begin
   else raise exception 'HG_BAD_KIND' using errcode = '22023'; end if;
 end $$;
 
-revoke all on function horsegpt.share_facts(text, uuid), horsegpt.posts_words(), horsegpt.post_place(uuid, text), horsegpt.post_announce(uuid, boolean), horsegpt.post_write(jsonb), horsegpt.post_go_live(uuid, timestamptz), horsegpt.posts_publish_due(),
+revoke all on function horsegpt.page_file_mine(text), horsegpt.post_file_free(text), horsegpt.post_home(uuid, uuid), horsegpt.post_tell(horsegpt.posts, uuid, text, text, text, text, text), horsegpt.share_facts(text, uuid), horsegpt.posts_words(), horsegpt.post_place(uuid, text), horsegpt.post_next(horsegpt.posts), horsegpt.post_ask_group(uuid), horsegpt.post_announce(uuid, boolean), horsegpt.post_write(jsonb), horsegpt.post_go_live(uuid, timestamptz), horsegpt.posts_publish_due(),
   horsegpt.post_do(uuid, text), horsegpt.story_highlight_set(uuid, text), horsegpt.poll_vote(uuid, integer), horsegpt.post_keep(uuid, text), horsegpt.posts_seen(uuid[], integer, boolean, boolean),
   horsegpt.watch_history_clear(), horsegpt.feed_choice_set(text, text, text, boolean, integer), horsegpt.my_feed_choices(), horsegpt.social_list_save(text, boolean), horsegpt.social_list_drop(uuid),
   horsegpt.social_list_put(uuid, uuid, boolean), horsegpt.my_people(), horsegpt.social_lists_leave(uuid), horsegpt.social_prefs_set(text, text, boolean, boolean), horsegpt.comment_write(uuid, text, uuid, text),
   horsegpt.comment_edit(uuid, text), horsegpt.comment_do(uuid, text) from public, anon, authenticated;
-grant execute on function horsegpt.post_write(jsonb), horsegpt.posts_publish_due(), horsegpt.post_do(uuid, text), horsegpt.story_highlight_set(uuid, text), horsegpt.poll_vote(uuid, integer), horsegpt.post_keep(uuid, text),
+grant execute on function horsegpt.page_file_mine(text), horsegpt.post_file_free(text), horsegpt.post_write(jsonb), horsegpt.posts_publish_due(), horsegpt.post_do(uuid, text), horsegpt.story_highlight_set(uuid, text), horsegpt.poll_vote(uuid, integer), horsegpt.post_keep(uuid, text),
   horsegpt.posts_seen(uuid[], integer, boolean, boolean), horsegpt.watch_history_clear(), horsegpt.feed_choice_set(text, text, text, boolean, integer), horsegpt.my_feed_choices(), horsegpt.social_list_save(text, boolean),
   horsegpt.social_list_drop(uuid), horsegpt.social_list_put(uuid, uuid, boolean), horsegpt.my_people(), horsegpt.social_lists_leave(uuid), horsegpt.social_prefs_set(text, text, boolean, boolean),
   horsegpt.comment_write(uuid, text, uuid, text), horsegpt.comment_edit(uuid, text), horsegpt.comment_do(uuid, text) to authenticated;

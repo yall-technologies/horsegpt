@@ -1,6 +1,7 @@
 // The question of the day: what time won a class at a real show. The day itself decides the show and the choices, so everybody gets the same one.
 import { createHash } from "node:crypto";
 import { whatItTook, type ShowLine } from "./event-depth.ts";
+import { isTotal } from "./lines.ts";
 
 export type Question = { show: string; src: string; ref: string; class_name: string; choices: number[] };
 const CHOICES = 4;
@@ -14,9 +15,11 @@ const DIGITS = 8;
 /** A steady number for a day and a purpose. */
 export const dayNumber = (day: string, what: string) => parseInt(createHash("sha256").update(`${day}|${what}`).digest("hex").slice(0, DIGITS), HEX);
 
-/** Null when the show has no class with a timed winner. The right time can stand anywhere, and it is not always the fastest. */
+const classRound = (l: ShowLine) => [l.class_name, l.go_round && /^\d+$/.test(l.go_round) ? `Go-round ${l.go_round}` : l.go_round].filter(Boolean).join(" · ");
+
+/** One round of one class, never an average. Null when the show has no class with a timed winner. The right time can stand anywhere, and it is not always the fastest. */
 export function questionFrom(day: string, show: { name: string; src: string; ref: string }, lines: ShowLine[]): { question: Question; answer: number } | null {
-  const classes = [...Map.groupBy(lines.filter((l) => l.class_name), (l) => l.class_name!)].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
+  const classes = [...Map.groupBy(lines.filter((l) => l.class_name && !isTotal(l)), classRound)].sort((a, b) => b[1].length - a[1].length || a[0].localeCompare(b[0]));
   const won = classes.map(([name, ls]) => whatItTook([[name, ls]])[0]).find((w) => w !== undefined);
   if (!won) return null;
   const answer = dayNumber(day, "spot") % CHOICES;

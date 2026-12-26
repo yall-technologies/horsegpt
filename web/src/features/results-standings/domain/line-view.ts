@@ -1,5 +1,5 @@
 // The filters and orders of a horse's or rider's list of results. The address carries them, so a view can be shared and Back works.
-import { dayOf, gotPaid, placeNumber, sportOf, yearOf, type RecordLine } from "./lines.ts";
+import { dayOf, gotPaid, isTotal, placeNumber, sportOf, yearOf, type RecordLine } from "./lines.ts";
 
 export const SORTS = { newest: "Newest first", oldest: "Oldest first", money: "Most money first", place: "Best place first", fastest: "Fastest time first" } as const;
 export const SHOWS = { all: "Every result", paid: "Only checks", won: "Only wins" } as const;
@@ -43,8 +43,8 @@ export function viewQuery(v: LineView): string {
 
 const newest = (a: RecordLine, b: RecordLine) => dayOf(b).localeCompare(dayOf(a));
 const last = (v: number | null) => v ?? Infinity;
-/** A clock reading only counts when the line has a place: beside "No time" it doesn't. */
-const countedTime = (l: RecordLine) => ((l.time_sec ?? 0) > 0 && (!l.place || placeNumber(l.place) !== null) ? l.time_sec : null);
+/** A clock reading only counts when the line has a place: beside "No time" it doesn't. An average is not one run's time. */
+const countedTime = (l: RecordLine) => ((l.time_sec ?? 0) > 0 && !isTotal(l) && (!l.place || placeNumber(l.place) !== null) ? l.time_sec : null);
 const upTo = (a: number | null, b: number | null) => (last(a) === last(b) ? 0 : last(a) - last(b));
 const ORDER: Record<Sort, (a: RecordLine, b: RecordLine) => number> = {
   newest, oldest: (a, b) => -newest(a, b),

@@ -11,7 +11,7 @@ test("a stranger scans the tag and the owner gets the note; a missing horse is p
   const owner = await (await browser.newContext(use)).newPage();
   const email = await signUpMember(owner, "tagowner");
   const [{ id: me }] = await sql<{ id: string }>(`select id from auth.users where email = $1`, [email]);
-  const [{ id }] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, barn_name, breed, sex, color, markings, visibility) values ($1, 'Sample Dusty Echo', 'Dusty', 'Quarter Horse', 'mare', 'Bay', 'Star, left hind sock', 'private') returning id`, [me]);
+  const [{ id }] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, barn_name, breed, sex, color, markings, visibility) values ($1, 'Sample Copper Reed', 'Dusty', 'Quarter Horse', 'mare', 'Bay', 'Star, left hind sock', 'private') returning id`, [me]);
   await sql(`insert into horsegpt_lockbox.emergency_contacts (user_id, name, relation, phone) values ($1, 'Sample Friend', 'friend', '8015550100'), ($1, 'Sample Unpicked', null, '8015550199')`, [me]);
 
   await open(owner, `/horses/a-${id}`);
