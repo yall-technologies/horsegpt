@@ -2,6 +2,7 @@ import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import { getSwitches } from "@core/switches/get-switches";
 import { matchHotPath } from "../domain/hot-paths";
+import { STARTS_OFF } from "../config/agent-actions";
 import { switchedOffNames } from "../domain/tool-scope";
 import { toolIsLive, twoStepLoad, type ToolManifestRow } from "../domain/tool-loader";
 import { decideTier, type RiskTier } from "../domain/tool-tiers";
@@ -65,7 +66,7 @@ export async function runCenterRouter(
   const graphOk = bl12Allows("animals", false);
   const registry = (tools ?? []) as ToolManifestRow[];
   const loaded = twoStepLoad(message, registry, appMax, page);
-  const off = switchedOffNames(registry);
+  const off = switchedOffNames(registry, STARTS_OFF);
   const rows = specialistsFor((specs ?? []) as SpecialistRow[], isAdmin || isApiKey);
   const seeded = specialistSeedOk(rows);
   const host = ((requestHost.split(",")[0] ?? "").split(":")[0] ?? "").trim().toLowerCase();

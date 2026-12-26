@@ -14486,6 +14486,28 @@
     "type": "void"
    }
   ],
+  "group_link_stop": [
+   {
+    "args": [
+     "p_group",
+     "p_author",
+     "p_body",
+     "p_place",
+     "p_alts",
+     "p_poll"
+    ],
+    "required": [
+     "p_group",
+     "p_author",
+     "p_body",
+     "p_place",
+     "p_alts",
+     "p_poll"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "group_member_list": [
    {
     "args": [

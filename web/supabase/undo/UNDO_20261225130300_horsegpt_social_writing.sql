@@ -75,6 +75,7 @@ drop function if exists horsegpt.page_file_mine(text);
 drop function if exists horsegpt.share_facts(text, uuid);
 drop function if exists horsegpt.post_place(uuid, text);
 drop function if exists horsegpt.post_next(horsegpt.posts);
+drop function if exists horsegpt.group_link_stop(uuid, uuid, text, text, text[], text[]);
 drop function if exists horsegpt.post_ask_group(uuid);
 drop function if exists horsegpt.comment_do(uuid, text);
 drop function if exists horsegpt.comment_edit(uuid, text);
