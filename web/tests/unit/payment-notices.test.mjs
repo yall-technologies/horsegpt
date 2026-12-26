@@ -31,12 +31,12 @@ test("a gift is read from a paid checkout only", () => {
 test("a call that is safe to repeat is asked again; one that could charge twice is not", async () => {
   let asked = 0;
   const flaky = async () => { asked++; if (asked === 1) throw new Error("timeout"); return new Response("ok"); };
-  assert.equal((await patiently(true, flaky, 0)).status, 200);
+  assert.equal((await patiently(true, flaky, 2, 0)).status, 200);
   assert.equal(asked, 2);
   asked = 0;
-  await assert.rejects(patiently(false, flaky, 0), /timeout/);
+  await assert.rejects(patiently(false, flaky, 2, 0), /timeout/);
   assert.equal(asked, 1);
   let dead = 0;
-  await assert.rejects(patiently(true, async () => { dead++; throw new Error("down"); }, 0), /down/);
+  await assert.rejects(patiently(true, async () => { dead++; throw new Error("down"); }, 2, 0), /down/);
   assert.equal(dead, 2);
 });

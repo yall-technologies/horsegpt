@@ -5,6 +5,14 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
   ('mute_everywhere', true, false, 'Lets members mute a group or a private chat, and takes a muted seller''s ads off their marketplace list. Off: saved mutes of groups and chats are kept but do nothing.')
 on conflict (key) do nothing;
 
+insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
+  ('mute_list_rows', '500'::jsonb, false, false, 'The most muted people, pages, groups and chats the safety page lists for a member, newest first.', 'integer', 50, 2000, null, false, 'Muted list: most rows', 'Reports', 'rows')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'trust-safety', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
+  from horsegpt.system_settings s where s.key in ('mute_list_rows')
+on conflict (key) do nothing;
+
 -- Groups and private chats a member muted. People and pages stay in mutes, whose list of kinds can't grow.
 create table horsegpt.muted_places (
   id uuid primary key default gen_random_uuid(),
@@ -138,5 +146,5 @@ AS $function$
   from (select x.muter, x.target_kind, x.target_id, x.created_at from horsegpt.mutes x
         union all select y.muter, y.target_kind, y.target_id, y.created_at from horsegpt.muted_places y) m
   where m.muter = (select auth.uid()) and horsegpt.is_member()
-  order by m.created_at desc limit 500;
+  order by m.created_at desc limit horsegpt.setting_int('mute_list_rows');
 $function$;

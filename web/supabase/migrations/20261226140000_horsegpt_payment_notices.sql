@@ -25,6 +25,18 @@ end $$;
 revoke all on function horsegpt.svc_gift_paid(uuid, text, integer, text) from public, anon, authenticated;
 grant execute on function horsegpt.svc_gift_paid(uuid, text, integer, text) to service_role;
 
+-- 1b. The numbers of this file.
+insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
+  ('failed_notices_rows', '50'::jsonb, false, false, 'The most failed payment notices the Failed jobs page shows, newest first.', 'integer', 10, 500, null, false, 'Failed payment notices: most rows', 'Payments', 'rows'),
+  ('stripe_answer_seconds', '10'::jsonb, false, false, 'How long the app waits for Stripe to answer before it calls the try failed.', 'integer', 2, 25, null, false, 'Stripe: wait for an answer', 'Payments', 'seconds'),
+  ('stripe_tries', '2'::jsonb, false, false, 'How many times the app asks Stripe in all when no answer comes. It only asks again when that can''t charge or pay twice.', 'integer', 1, 5, null, false, 'Stripe: tries', 'Payments', 'tries'),
+  ('stripe_retry_pause_ms', '400'::jsonb, false, false, 'The pause before asking Stripe again, in thousandths of a second. It grows with each try.', 'integer', 0, 5000, null, false, 'Stripe: pause between tries', 'Payments', 'ms')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'plans-billing', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
+  from horsegpt.system_settings s where s.key in ('failed_notices_rows', 'stripe_answer_seconds', 'stripe_tries', 'stripe_retry_pause_ms')
+on conflict (key) do nothing;
+
 -- 2. Every payment notice that failed, for staff. Plan, ticket and gift notices never showed up anywhere before.
 create function horsegpt.admin_failed_notices() returns table (event_id text, kind text, problem text, tries integer, sent_at timestamptz)
 language plpgsql stable security definer set search_path = '' as $$
@@ -33,7 +45,7 @@ begin
   return query select e.event_id, e.type, e.error, e.attempts, to_timestamp(e.stripe_created)
     from horsegpt_lockbox.stripe_events e
    where e.handled_at is null and e.result = 'error' and not e.livemode
-   order by e.stripe_created desc limit 50;
+   order by e.stripe_created desc limit horsegpt.setting_int('failed_notices_rows');
 end $$;
 revoke all on function horsegpt.admin_failed_notices() from public, anon;
 grant execute on function horsegpt.admin_failed_notices() to authenticated;

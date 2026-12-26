@@ -4,11 +4,13 @@
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('report_answer_hours', '24'::jsonb, false, false, 'How long staff have to decide a report. Later ones are marked late on the reports list.', 'integer', 1, 720, null, false, 'Decide a report within', 'Reports', 'hours'),
-  ('second_look_hours', '48'::jsonb, false, false, 'How long staff have to answer a member who asks for a second look at something staff hid.', 'integer', 1, 720, null, false, 'Answer a second look within', 'Reports', 'hours')
+  ('second_look_hours', '48'::jsonb, false, false, 'How long staff have to answer a member who asks for a second look at something staff hid.', 'integer', 1, 720, null, false, 'Answer a second look within', 'Reports', 'hours'),
+  ('hidden_items_rows', '200'::jsonb, false, false, 'The most hidden things the safety page lists for a member, newest first.', 'integer', 20, 1000, null, false, 'Things we hid: most rows', 'Reports', 'rows'),
+  ('second_looks_rows', '500'::jsonb, false, false, 'The most waiting second looks staff see at once, the soonest due first.', 'integer', 50, 2000, null, false, 'Second looks: most rows', 'Reports', 'rows')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'admin-support', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
-  from horsegpt.system_settings s where s.key in ('report_answer_hours', 'second_look_hours')
+  from horsegpt.system_settings s where s.key in ('report_answer_hours', 'second_look_hours', 'hidden_items_rows', 'second_looks_rows')
 on conflict (key) do nothing;
 
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
@@ -70,7 +72,7 @@ create function horsegpt.my_hidden_items() returns table (id uuid, target_kind t
 language sql stable security definer set search_path = '' as $$
   select h.id, h.target_kind, h.target_id, r.reason, h.status, h.hidden_at, h.ask_note, h.asked_at, h.due_at, h.decided_at
     from horsegpt.hidden_items h join horsegpt.reports r on r.id = h.report_id
-   where h.owner = (select auth.uid()) and horsegpt.is_member() order by h.hidden_at desc limit 200;
+   where h.owner = (select auth.uid()) and horsegpt.is_member() order by h.hidden_at desc limit horsegpt.setting_int('hidden_items_rows');
 $$;
 
 -- The same "Ask us to look again" as before. False means staff hid it before this change, and the app sends a support ticket.
@@ -97,7 +99,7 @@ begin
   return query select h.id, h.report_id, h.target_kind, h.target_id, r.reason,
       (select x.note from horsegpt.report_actions x where x.report_id = r.id order by x.acted_at desc limit 1),
       coalesce((select c.first_name || ' ' || c.last_name from horsegpt.accounts c where c.user_id = h.owner), 'UNKNOWN'), h.ask_note, h.asked_at, h.due_at, h.due_at < now()
-    from horsegpt.hidden_items h join horsegpt.reports r on r.id = h.report_id where h.status = 'asked' order by h.due_at limit 500;
+    from horsegpt.hidden_items h join horsegpt.reports r on r.id = h.report_id where h.status = 'asked' order by h.due_at limit horsegpt.setting_int('second_looks_rows');
 end $$;
 
 -- Puts back exactly what that decision hid: for a whole member, only the rows hidden at the same moment.

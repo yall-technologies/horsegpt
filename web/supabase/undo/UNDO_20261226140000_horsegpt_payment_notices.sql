@@ -46,3 +46,5 @@ begin
   return p_id;
 end $function$;
 delete from horsegpt.feature_flags where key = 'notice_resend';
+delete from horsegpt.setting_definitions where key in ('failed_notices_rows', 'stripe_answer_seconds', 'stripe_tries', 'stripe_retry_pause_ms');
+delete from horsegpt.system_settings where key in ('failed_notices_rows', 'stripe_answer_seconds', 'stripe_tries', 'stripe_retry_pause_ms');

@@ -5,6 +5,15 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
   ('refund_desk', true, true, 'Staff can give money back from a member''s Admin page. Off: payments still show and no new refund can start. Asking Stripe again about one already sent still works.')
 on conflict (key) do nothing;
 
+insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
+  ('member_payments_rows', '200'::jsonb, false, false, 'The most payments shown on a member''s Admin page, newest first.', 'integer', 20, 1000, null, false, 'Member payments: most rows', 'Payments', 'rows'),
+  ('gift_wall_rows', '500'::jsonb, false, false, 'The most gifts a fundraiser''s page lists, newest first. The total always counts every gift.', 'integer', 20, 2000, null, false, 'Fundraiser gifts: most rows', 'Payments', 'rows')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'admin-support', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
+  from horsegpt.system_settings s where s.key in ('member_payments_rows', 'gift_wall_rows')
+on conflict (key) do nothing;
+
 -- 1. A refund can belong to a ticket, a lesson or a gift too, not only a plan bill.
 alter table horsegpt.refunds add column paid_kind text check (paid_kind in ('plan', 'ticket', 'lesson', 'gift'));
 alter table horsegpt.refunds add column paid_id uuid;
@@ -46,7 +55,7 @@ begin
       left join lateral (select r.id, r.status from horsegpt.refunds r
          where r.kind = 'refund' and ((r.paid_kind = m.kind and r.paid_id = m.id) or (m.kind = 'plan' and r.invoice_id = m.id))
          order by (r.status = 'requested') desc, r.created_at desc limit 1) l on true
-     order by m.paid_at desc nulls last limit 200;
+     order by m.paid_at desc nulls last limit horsegpt.setting_int('member_payments_rows');
 end $$;
 revoke all on function horsegpt.admin_member_payments(uuid) from public, anon;
 grant execute on function horsegpt.admin_member_payments(uuid) to authenticated;
@@ -145,7 +154,7 @@ AS $function$
   where d.fundraiser_id = p_fundraiser and d.status = 'paid' and d.refunded_at is null and horsegpt.is_member()
     and (horsegpt.is_team_admin(f.profile_id) or not horsegpt.blocked_either(f.created_by))
   order by d.paid_at desc nulls last
-  limit 500;
+  limit horsegpt.setting_int('gift_wall_rows');
 $function$;
 
 -- 6. Write down Stripe's answer once, close the gift, and tell the member their money is coming back.

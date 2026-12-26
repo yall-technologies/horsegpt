@@ -82,3 +82,5 @@ drop function if exists horsegpt.chat_other(uuid);
 delete from core.node_sources where home_table = 'muted_places';
 drop table if exists horsegpt.muted_places;
 delete from horsegpt.feature_flags where key = 'mute_everywhere';
+delete from horsegpt.setting_definitions where key in ('mute_list_rows');
+delete from horsegpt.system_settings where key in ('mute_list_rows');

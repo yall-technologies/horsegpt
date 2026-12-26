@@ -10,11 +10,13 @@
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('scam_copied_ad_letters', '80'::jsonb, false, false, 'An ad with the same words as another member''s live ad goes to staff only when it is at least this long. Short ads often match by chance.', 'integer', 20, 2000, null, false, 'Copied ad: shortest ad checked', 'Reports', 'letters'),
   ('scam_copied_name_letters', '5'::jsonb, false, false, 'A page with the same name as a verified page goes to staff only when the name is at least this long. Short names often match by chance.', 'integer', 2, 40, null, false, 'Copied name: shortest name checked', 'Reports', 'letters'),
-  ('scam_chat_messages', '50'::jsonb, false, false, 'How many of the newest messages in a chat are read for warning signs when a member opens it.', 'integer', 1, 500, null, false, 'Chat warnings: newest messages checked', 'Reports', 'messages')
+  ('scam_chat_messages', '50'::jsonb, false, false, 'How many of the newest messages in a chat are read for warning signs when a member opens it.', 'integer', 1, 500, null, false, 'Chat warnings: newest messages checked', 'Reports', 'messages'),
+  ('reports_list_rows', '500'::jsonb, false, false, 'The most reports the staff list shows at once. Open ones about a minor or an animal come first.', 'integer', 50, 2000, null, false, 'Reports list: most rows', 'Reports', 'rows'),
+  ('member_reports_rows', '50'::jsonb, false, false, 'The most reports shown on a member''s Admin page, about them and by them.', 'integer', 10, 500, null, false, 'Member page: most reports', 'Reports', 'rows')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'admin-support', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
-  from horsegpt.system_settings s where s.key in ('scam_copied_ad_letters', 'scam_copied_name_letters', 'scam_chat_messages')
+  from horsegpt.system_settings s where s.key in ('scam_copied_ad_letters', 'scam_copied_name_letters', 'scam_chat_messages', 'reports_list_rows', 'member_reports_rows')
 on conflict (key) do nothing;
 
 create table if not exists horsegpt.scam_signs (
@@ -296,7 +298,7 @@ begin
     from (select x.id, coalesce(x.exact_kind, x.target_kind) as target_kind, x.target_id, x.target_owner, x.reporter, x.reason, x.note, x.status, x.created_at, x.resolved_at, x.found_by_check
             from horsegpt.reports x) r
     where r.status = coalesce(p_status, r.status)
-    order by (r.status = 'open' and r.reason in ('minor', 'animal_welfare')) desc, r.created_at desc limit 500;
+    order by (r.status = 'open' and r.reason in ('minor', 'animal_welfare')) desc, r.created_at desc limit horsegpt.setting_int('reports_list_rows');
 end $$;
 CREATE OR REPLACE FUNCTION "horsegpt"."admin_resolve_report"("p_report" "uuid", "p_action" "text", "p_note" "text" DEFAULT NULL::"text") RETURNS integer
     LANGUAGE "plpgsql" SECURITY DEFINER

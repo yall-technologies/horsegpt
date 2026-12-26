@@ -39,3 +39,5 @@ alter table horsegpt.fundraiser_donations drop column refunded_at;
 drop index horsegpt.refunds_paid_idx;
 alter table horsegpt.refunds drop column paid_kind, drop column paid_id;
 delete from horsegpt.feature_flags where key = 'refund_desk';
+delete from horsegpt.setting_definitions where key in ('member_payments_rows', 'gift_wall_rows');
+delete from horsegpt.system_settings where key in ('member_payments_rows', 'gift_wall_rows');
