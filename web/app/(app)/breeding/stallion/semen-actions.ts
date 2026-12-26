@@ -5,7 +5,7 @@ import { getTz } from "@core/config/tz";
 import { isDay } from "@/lib/breeding/dates";
 import { getStallion, horseLabel, isUuid, parseDollars } from "@/lib/data/breeding";
 import { addSemenEntry, deleteSemenEntry, ENTRY_KINDS, type EntryKind } from "@/lib/data/semen-log";
-import type { BreedingResult } from "../actions";
+import type { BreedingResult } from "@/lib/breeding/result";
 
 const str = (f: FormData, k: string, max = 300) => String(f.get(k) ?? "").trim().slice(0, max);
 const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again when you're back online.";

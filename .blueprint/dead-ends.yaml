@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 313
+ceiling: 310
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -12,7 +12,6 @@ known:
   app-no-screen:
     - "app-store"
     - "barn-manager"
-    - "breeding-stallions"
     - "cattle-stock"
     - "directory-services"
     - "horse-health"
@@ -224,9 +223,7 @@ known:
     - "web/lib/barn-shared.ts:leftWords"
     - "web/lib/body-measure.ts:DIVISOR_KG_CM"
     - "web/lib/breeding/color.ts:isBaseColor"
-    - "web/lib/breeding/dates.ts:averageCycle"
     - "web/lib/care-dates.ts:occurrences"
-    - "web/lib/care-report.ts:reportCsv"
     - "web/lib/community.ts:jobKindLabel"
     - "web/lib/community.ts:lookingLabel"
     - "web/lib/data/barn-team.ts:myReminderRules"

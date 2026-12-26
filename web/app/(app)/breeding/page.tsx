@@ -6,9 +6,10 @@ import { breedingRules } from "@/lib/breeding/settings";
 import { averageCycle, dueFrom, nextHeat, type BreedingRules } from "@/lib/breeding/dates";
 import { watchGroup } from "@/lib/breeding/foal-watch";
 import {
-  boardItem, boardOrder, horseLabel, isMareLike, listBreedingRecords, listBreedings, myHorses, myStallions, soonest, methodLabel,
+  boardItem, boardOrder, horseLabel, isMareLike, listBreedingRecords, listBreedings, myHorses, soonest, methodLabel,
   type BoardItem,
 } from "@/lib/data/breeding";
+import { HomeFamily, HomeNeeds, HomeRow, HomeStallions, HomeTools, familyBookings, loadMyStallions } from "@features/breeding-stallions/server";
 import { ButtonLink } from "@core/ui/button";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
@@ -28,7 +29,10 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
   const today = todayIn(tz);
   const thisYear = Number(today.slice(0, 4));
   const season = /^\d{4}$/.test(sp.season ?? "") ? Number(sp.season) : null;
-  const [all, horses, stallions, rules] = await Promise.all([listBreedings(), myHorses(), myStallions(), breedingRules()]);
+  const [found, horses, stallions, rules] = await Promise.all([listBreedings(), myHorses(), loadMyStallions(), breedingRules()]);
+  // A linked child's bookings have their own list; the board is what I keep myself.
+  const { mine: kept, family } = await familyBookings(found.rows);
+  const all = { ...found, rows: kept };
   const mine = new Set([...horses.rows, ...stallions.rows].map((h) => h.id));
   const records = await listBreedingRecords([...mine]);
   const seasons = [...new Set([thisYear + 1, thisYear, ...all.rows.map((b) => b.season_year)])].sort((a, b) => b - a);
@@ -66,14 +70,8 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
         : off ? <EmptyState icon="heart" title="Breeding records aren't switched on yet" body="They're being set up. Your horses and care records are safe." action={{ label: "See my horses", href: "/horses" }} />
         : (
           <>
-            <Link href="/breeding/watch" className="flex min-h-16 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side">
-              <Icon name="eye" className="text-teal" />
-              <span className="min-w-0 flex-1">
-                <span className="block font-semibold">Foal watch</span>
-                <span className="block text-[15px] text-muted num">{onWatch ? `${onWatch} mare${onWatch === 1 ? "" : "s"} on watch now` : "No mares on watch now. Open it to log signs."}</span>
-              </span>
-              <Icon name="chevronRight" className="text-muted" />
-            </Link>
+            <HomeNeeds today={today} />
+            <HomeRow href="/breeding/watch" icon="eye" title="Foal watch" sub={onWatch ? `${onWatch} mare${onWatch === 1 ? "" : "s"} on watch now` : "No mares on watch now. Open it to log signs."} />
 
             {top.length > 0 && (
               <section aria-labelledby="next-h" className="grid gap-3">
@@ -145,43 +143,9 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
           </>
         )}
 
-      <section aria-labelledby="stal-h" className="grid gap-3">
-        <h2 id="stal-h">My stallions</h2>
-        {stallions.state === "error" ? <ErrorState title="Your stallions can't be read right now" body="Try again in a minute." />
-          : !stallions.rows.length ? <p className="text-[15px] text-muted">No stallions in My horses. A horse marked as a stallion shows here with his bookings, collections and shipments.</p>
-          : (
-            <ul className="grid gap-2 md:grid-cols-2">
-              {stallions.rows.map((s) => {
-                const bookings = all.rows.filter((b) => b.stallion_animal_id === s.id && b.season_year >= thisYear).length;
-                return (
-                  <li key={s.id}>
-                    <Link href={`/breeding/stallion/${s.id}`} className="flex min-h-16 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side">
-                      <span className="min-w-0 flex-1">
-                        <span className="block font-semibold long-text">{horseLabel(s)}</span>
-                        <span className="block text-[15px] text-muted num">{bookings} booking{bookings === 1 ? "" : "s"} this season</span>
-                      </span>
-                      <Icon name="chevronRight" className="text-muted" />
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-      </section>
-
-      <section aria-labelledby="tools-h" className="grid gap-3">
-        <h2 id="tools-h">Plan a foal</h2>
-        <div className="grid gap-3 md:grid-cols-2">
-          <Link href="/breeding/plan" className="grid content-start gap-1 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:bg-side md:p-5">
-            <span className="font-semibold">Plan a cross</span>
-            <span className="text-[15px] text-muted">Two pedigrees side by side, shared ancestors and the foal&apos;s inbreeding.</span>
-          </Link>
-          <Link href="/breeding/color" className="grid content-start gap-1 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:bg-side md:p-5">
-            <span className="font-semibold">Foal color calculator</span>
-            <span className="text-[15px] text-muted">Each color&apos;s chance, with the genes behind it.</span>
-          </Link>
-        </div>
-      </section>
+      <HomeStallions />
+      <HomeFamily rows={family} />
+      <HomeTools />
     </div>
   );
 }

@@ -99,7 +99,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
       {sp.requested && <p role="status" className="-mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Booking request sent to the stallion side. Track her breeding here.</p>}
       {recs.state === "error" && <ErrorState title="Checks and records didn't load" body="The breeding is safe. Try again in a minute to see its records." />}
 
-      <BookingStatus b={b} today={today} parent={side === "mare" && children.includes(b.created_by)} />
+      <BookingStatus b={b} today={today} parent={side === "mare" && children.people.includes(b.created_by)} />
 
       {!keeps && <p className="text-muted">You can read this breeding. Whoever keeps the mare or the stallion logs her checks and dates.</p>}
 

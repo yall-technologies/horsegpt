@@ -45,7 +45,7 @@ export function PublicDirectoryFilters({ f, programs }: { f: DirectoryQuery; pro
               </Select>
             </Field>
             <Field label="Breed" htmlFor="st-b"><TextInput id="st-b" name="breed" defaultValue={f.breed} autoComplete="off" placeholder="Whole breed name" /></Field>
-            <Field label="Highest fee (dollars)" htmlFor="st-f"><TextInput id="st-f" name="fee" inputMode="numeric" defaultValue={f.maxFeeCents ? String(f.maxFeeCents / CENTS) : ""} autoComplete="off" /></Field>
+            <Field label="Highest fee (dollars)" htmlFor="st-f" hint="Leaves out stallions with no fee listed."><TextInput id="st-f" aria-describedby="st-f-hint" name="fee" inputMode="numeric" defaultValue={f.maxFeeCents ? String(f.maxFeeCents / CENTS) : ""} autoComplete="off" /></Field>
             <label htmlFor="st-open" className="flex min-h-12 items-center gap-3 font-semibold"><input id="st-open" type="checkbox" name="open" value="1" defaultChecked={f.open} className="h-6 w-6" />Taking bookings</label>
           </div>
         </Disclosure>

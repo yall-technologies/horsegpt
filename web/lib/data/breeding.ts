@@ -28,15 +28,24 @@ export type { Saved, NewBreeding } from "./breeding-writes";
 
 // ---------- Reads ----------
 
+const PAGE = 500;
+const MOST_PAGES = 20;
 /** My breedings (mare side and stallion side), newest season first. */
 export async function listBreedings(opts: { season?: number | null; stallionId?: string | null } = {}): Promise<Loaded<Breeding>> {
   const { sb, userId } = await me();
   if (!userId) return { rows: [], state: "ok" };
-  let q = sb.from("breedings").select("*");
-  if (opts.season) q = q.eq("season_year", opts.season);
-  if (opts.stallionId) q = q.eq("stallion_animal_id", opts.stallionId);
-  const r = await loadRows<Breeding>(q.order("season_year", { ascending: false }).order("created_at", { ascending: false }).limit(400));
-  return { ...r, rows: r.rows.map(clean) };
+  const rows: Breeding[] = [];
+  // The database hands over one page at a time; a busy stallion's report needs them all.
+  for (let from = 0; from < PAGE * MOST_PAGES; from += PAGE) {
+    let q = sb.from("breedings").select("*");
+    if (opts.season) q = q.eq("season_year", opts.season);
+    if (opts.stallionId) q = q.eq("stallion_animal_id", opts.stallionId);
+    const r = await loadRows<Breeding>(q.order("season_year", { ascending: false }).order("created_at", { ascending: false }).order("id").range(from, from + PAGE - 1));
+    if (r.state !== "ok") return { ...r, rows: [] };
+    rows.push(...r.rows.map(clean));
+    if (r.rows.length < PAGE) break;
+  }
+  return { rows, state: "ok" };
 }
 
 const clean = (b: Breeding): Breeding => ({ ...b, bred_dates: Array.isArray(b.bred_dates) ? b.bred_dates.filter(Boolean).sort() : [] });
@@ -66,14 +75,6 @@ export const myHorses = cache(async (): Promise<Loaded<BreedingHorse>> => {
   if (!userId) return { rows: [], state: "ok" };
   return loadRows<BreedingHorse>(sb.from("animals").select("id,name,barn_name,sex,color,breed,foal_year,registry_ref")
     .eq("owner_id", userId).is("hidden_at", null).order("name").limit(500));
-});
-
-/** My own stallions (stallion side: bookings, collections, shipments). */
-export const myStallions = cache(async (): Promise<Loaded<BreedingHorse>> => {
-  const { sb, userId } = await me();
-  if (!userId) return { rows: [], state: "ok" };
-  return loadRows<BreedingHorse>(sb.from("animals").select("id,name,barn_name,sex,color,breed,foal_year,registry_ref")
-    .eq("owner_id", userId).eq("sex", "stallion").is("hidden_at", null).order("name").limit(100));
 });
 
 export const isMareLike = (h: { sex: string | null }) => !h.sex || ["mare", "filly", "unknown"].includes(h.sex);
