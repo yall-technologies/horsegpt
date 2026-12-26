@@ -1,7 +1,8 @@
 import "server-only";
-import { weightTapeLb, weightTapeFromCm, feedPerDay, waterGallons, dewormerDose, heightAll, foalingDates, footingUS, isYmdDate } from "@/lib/tools/calc";
-import { strideCount, STRIDE_FT } from "@/lib/tools/strides";
-import { barrelPayout, usd, ord } from "@/lib/tools/payout";
+import {
+  weightTapeLb, weightTapeFromCm, feedPerDay, waterGallons, dewormerDose, heightAll, foalingDates, footingUS, tonsPerYd3, isYmdDate, strideCount, barrelPayout, usd, ord,
+} from "@features/tools";
+import { loadToolsRules } from "@features/tools/server";
 import { calcLink, CALC_NOTE, CalcIn } from "../domain/calc-schema";
 
 const BARE_4 = 4;
@@ -10,6 +11,7 @@ const BARE_10 = 10;
 const BARE_2_54 = 2.54;
 const BARE_0_45359237 = 0.45359237;
 export async function calculate(i: CalcIn): Promise<Record<string, unknown>> {
+  const rules = await loadToolsRules(); // the same Admin numbers the Tools screens use
   const missing = (what: string) => ({ error: `Need ${what} to work this out. Ask the member for it.` });
         switch (i.calculator) {
           case "barrel_payout": {
@@ -42,15 +44,15 @@ export async function calculate(i: CalcIn): Promise<Record<string, unknown>> {
           }
           case "hay_per_day": {
             if (i.weight_lb == null) return missing("the horse's weight");
-            const f = feedPerDay(i.weight_lb, i.pct_of_body_weight ?? 2);
+            const f = feedPerDay(i.weight_lb, i.pct_of_body_weight, rules.hay);
             if (!f) return { error: "That weight or percent looks off." };
-            return { calculator: "Hay per day", answer: `About ${f.chosen.toFixed(1)} lb a day (normal range ${f.min.toFixed(1)} to ${f.max.toFixed(1)} lb).`, working: [`${i.weight_lb} lb x ${i.pct_of_body_weight ?? 2}% = ${f.chosen.toFixed(1)} lb`, `Split in 2 feedings: ${f.perFeeding2.toFixed(1)} lb each; in 3: ${f.perFeeding3.toFixed(1)} lb`], note: CALC_NOTE, open: calcLink("feed") };
+            return { calculator: "Hay per day", answer: `About ${f.chosen.toFixed(1)} lb a day (normal range ${f.min.toFixed(1)} to ${f.max.toFixed(1)} lb).`, working: [`${i.weight_lb} lb x ${i.pct_of_body_weight ?? rules.hay.usual}% = ${f.chosen.toFixed(1)} lb`, `Split in 2 feedings: ${f.perFeeding2.toFixed(1)} lb each; in 3: ${f.perFeeding3.toFixed(1)} lb`], note: CALC_NOTE, open: calcLink("feed") };
           }
           case "water_per_day": {
             if (i.weight_lb == null) return missing("the horse's weight");
-            const w = waterGallons(i.weight_lb, i.load ?? "rest");
+            const w = waterGallons(i.weight_lb, i.load ?? "rest", rules.water);
             if (!w) return { error: "That weight looks off." };
-            return { calculator: "Water per day", answer: `About ${w.low.toFixed(1)} to ${w.high.toFixed(1)} gallons a day (${i.load ?? "rest"}).`, working: [`Rule of thumb: 0.5 to 1 gallon per 100 lb, more when hot or working`], note: CALC_NOTE, open: calcLink("water") };
+            return { calculator: "Water per day", answer: `About ${w.low.toFixed(1)} to ${w.high.toFixed(1)} gallons a day (${i.load ?? "rest"}).`, working: [`${rules.water[i.load ?? "rest"].low} to ${rules.water[i.load ?? "rest"].high} gallons per 100 lb of horse (National Research Council, 2007)`], note: CALC_NOTE, open: calcLink("water") };
           }
           case "dewormer_dose": {
             if (i.weight_lb == null || i.tube_treats_lb == null) return missing("the horse's weight and how many pounds one tube treats");
@@ -67,23 +69,23 @@ export async function calculate(i: CalcIn): Promise<Record<string, unknown>> {
           }
           case "foaling_date": {
             if (!i.bred_on || !isYmdDate(i.bred_on)) return missing("the breeding date as YYYY-MM-DD");
-            const f = foalingDates(i.bred_on, i.last_bred_on);
+            const f = foalingDates(i.bred_on, i.last_bred_on, rules.foaling);
             if (!f) return { error: "That date does not look right." };
             const today = new Date().toISOString().slice(0, BARE_10);
-            return { calculator: "Foaling date", answer: `Due about ${f.due}. Common window ${f.early} to ${f.late}.`, working: [`Bred ${i.bred_on}; about 340 days on average, 320 to 370 is common`, `${f.daysFrom(today)} days since breeding as of ${today}`], note: "Mares vary a lot. Ask your vet to confirm with a pregnancy check.", open: calcLink("foaling") };
+            return { calculator: "Foaling date", answer: `Due about ${f.due}. Common window ${f.early} to ${f.late}.`, working: [`Bred ${i.bred_on}; about ${rules.foaling.due} days on average, ${rules.foaling.early} to ${rules.foaling.late} is common`, `${f.daysFrom(today)} days since breeding as of ${today}`], note: "Mares vary a lot. Ask your vet to confirm with a pregnancy check.", open: calcLink("foaling") };
           }
           case "strides": {
             if (i.distance_ft == null) return missing("the distance in feet");
             const size = i.size ?? "horse";
-            const s = strideCount(i.distance_ft, size);
+            const s = strideCount(i.distance_ft, size, rules.strides);
             if (!s) return { error: "That distance does not look right (try 1 to 400 feet)." };
-            return { calculator: "Strides", answer: `${i.distance_ft} ft: ${s.words} (about ${s.strides} stride${s.strides === 1 ? "" : "s"}, ideal ${s.idealFt.toFixed(1)} ft).`, working: [`Stride for a ${size.replace("_", " ")}: ${STRIDE_FT[size].stride} ft, plus landing and take-off room`, `Ideal distances: ${s.table.slice(0, BARE_5).map((t) => `${t.strides} = ${t.ft.toFixed(0)} ft`).join(", ")}`], open: { label: "Open stride calculator", href: "/tools/strides" } };
+            return { calculator: "Strides", answer: `${i.distance_ft} ft: ${s.words} (about ${s.strides} stride${s.strides === 1 ? "" : "s"}, ideal ${s.idealFt.toFixed(1)} ft).`, working: [`Stride for a ${size.replace("_", " ")}: ${rules.strides.ft[size]} ft, plus landing and take-off room`, `Ideal distances: ${s.table.slice(0, BARE_5).map((t) => `${t.strides} = ${t.ft.toFixed(0)} ft`).join(", ")}`], open: { label: "Open stride calculator", href: "/tools/strides" } };
           }
           case "arena_footing": {
             if (i.length_ft == null || i.width_ft == null || i.depth_in == null) return missing("arena length and width in feet and depth in inches");
-            const f = footingUS(i.length_ft, i.width_ft, i.depth_in);
+            const f = footingUS(i.length_ft, i.width_ft, i.depth_in, tonsPerYd3(rules.sandLbFt3));
             if (!f) return { error: "Those measurements look off." };
-            return { calculator: "Arena footing", answer: `About ${f.yd3.toFixed(1)} cubic yards, roughly ${f.tons.toFixed(1)} tons.`, working: [`${i.length_ft} x ${i.width_ft} ft x ${i.depth_in} in = ${f.ft3.toFixed(0)} cubic ft = ${f.yd3.toFixed(1)} cubic yd`, `At 1.35 tons per cubic yard (changes with material and wetness)`], open: calcLink("footing") };
+            return { calculator: "Arena footing", answer: `About ${f.yd3.toFixed(1)} cubic yards, roughly ${f.tons.toFixed(1)} tons.`, working: [`${i.length_ft} x ${i.width_ft} ft x ${i.depth_in} in = ${f.ft3.toFixed(0)} cubic ft = ${f.yd3.toFixed(1)} cubic yd`, `At ${tonsPerYd3(rules.sandLbFt3)} tons per cubic yard (changes with material and wetness)`], open: calcLink("footing") };
           }
         }
   return missing("which calculator to use");

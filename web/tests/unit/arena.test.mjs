@@ -1,7 +1,7 @@
 // Arena and course designer: templates, distances and strides.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { checkBarrels, cleanElements, cloverleaf, convertLayout, jumpCourse, legs, numbers, strideCount } from "../../lib/arena.ts";
+import { checkBarrels, cleanElements, cloverleaf, convertLayout, jumpCourse, legs, numbers, strideCount } from "../../src/features/tools/domain/arena.ts";
 
 test("standard cloverleaf distances", () => {
   const l = cloverleaf();

@@ -1,0 +1,20 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { BackLink } from "../back-link";
+import { StrideCalc } from "../stride-calc";
+import { Card } from "@core/ui/card";
+import { PageHeader } from "@core/ui/page-header";
+import { getUnits } from "../../data/units";
+
+export const stridesMetadata: Metadata = { title: "Course walk and strides" };
+
+export async function StridesPage() {
+  const units = await getUnits();
+  return (
+    <>
+      <BackLink />
+      <PageHeader title="Course walk and strides" sub={<>How many canter strides fit between two fences or markers, and whether it rides short or long. <Link href="/tools/settings">Change units</Link>.</>} />
+      <Card className="max-w-3xl" key={units}><StrideCalc units={units} /></Card>
+    </>
+  );
+}

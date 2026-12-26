@@ -5,15 +5,14 @@ import assert from "node:assert/strict";
 import {
   weightTapeLb, weightTapeFromCm, hennekeFor, HENNEKE, feedPerDay, waterGallons, dewormerDose, heightAll, trailerCheck,
   foalingDates, footingUS, footingMetric,
-} from "../../lib/tools/calc.ts";
+} from "../../src/features/tools/domain/calc.ts";
 import {
   formatWeight, formatDistance, formatSpeed, formatHeight, formatLength, parseHands, handsToInches, inchesToHands, unitsOr, lbToKg,
 } from "../../lib/units-system.ts";
-import { strideCount, stepsToFeet } from "../../lib/tools/strides.ts";
-import { formatMs, parseTime, parseSplits, runStats, divisionBands, divisionFor, segmentsFromMarks, slope, groupRuns } from "../../lib/tools/runs.ts";
-import { PRACTICE_TESTS, arenaLetters, resolvePath, callText, testBySlug } from "../../lib/tools/dressage.ts";
-import { PRESETS, cleanItems, distanceM, presetByKey } from "../../lib/tools/arena.ts";
-import { cardText, feedLine, medLine, QR_TEXT_LIMIT } from "../../lib/tools/stall-card.ts";
+import { strideCount, stepsToFeet } from "../../src/features/tools/domain/strides.ts";
+import { formatMs, parseTime, parseSplits, runStats, divisionBands, divisionFor, segmentsFromMarks, slope, groupRuns } from "../../src/features/tools/domain/runs.ts";
+import { PRACTICE_TESTS, arenaLetters, resolvePath, callText, testBySlug } from "../../src/features/tools/domain/dressage.ts";
+import { cardText, feedLine, medLine, QR_TEXT_LIMIT } from "../../src/features/tools/domain/stall-card.ts";
 
 const near = (a, b, tol = 0.01) => assert.ok(Math.abs(a - b) <= tol, `${a} is not within ${tol} of ${b}`);
 
@@ -177,7 +176,7 @@ test("stall card text holds the essentials and stays short", () => {
   assert.ok(cardText({ callName: "X", contacts: [], feeding: ["a".repeat(3000)], medications: [] }).length <= QR_TEXT_LIMIT);
 });
 
-import { barrelPayout, splitByPct, usd } from "../../lib/tools/payout.ts";
+import { barrelPayout, splitByPct, usd } from "../../src/features/tools/domain/payout.ts";
 
 test("payout: splitByPct adds up exactly", () => {
   const parts = splitByPct(10001, [40, 30, 20, 10]);

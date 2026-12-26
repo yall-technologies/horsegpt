@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { saveRunAction } from "@/app/(app)/tools/actions";
-import { useToolAction } from "@/components/tools/use-tool-action";
+import { saveRunAction } from "@features/tools";
+import { useToolAction } from "@features/tools";
 import { Field } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
