@@ -23,8 +23,8 @@ export function CashSummary({ cash, tz }: { cash: CashOpen; tz: string }) {
           </>
         )}
       </div>
-      <div className="grid grid-cols-3 gap-2 sm:flex">
-        <ButtonLink href="/wallet/send" variant={cash.set_up ? "primary" : "secondary"} className="px-3 sm:min-w-32">Send</ButtonLink>
+      <div className="grid auto-cols-fr grid-flow-col gap-2 sm:flex">
+        {cash.money_on && <ButtonLink href="/wallet/send" variant={cash.set_up ? "primary" : "secondary"} className="px-3 sm:min-w-32">Send</ButtonLink>}
         <ButtonLink href="/wallet/request" variant={cash.set_up ? "secondary" : "primary"} className="px-3 sm:min-w-32">Request</ButtonLink>
         <ButtonLink href="/wallet/split" className="px-3 sm:min-w-32">Split</ButtonLink>
       </div>

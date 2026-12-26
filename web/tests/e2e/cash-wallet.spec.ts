@@ -118,6 +118,8 @@ test("sending says plainly that it isn't open, and the old pay screen leads here
   await expect(casey.getByText(/can't be reached here/)).toBeVisible();
   await casey.goto("/pay");
   await expect(casey).toHaveURL(/\/wallet$/);
+  await expect(casey.getByRole("link", { name: "Request", exact: true })).toBeVisible();
+  await expect(casey.getByRole("link", { name: "Send", exact: true })).toHaveCount(0);
 });
 
 test("a private chat has a button that asks that person for money", async ({ browser, baseURL }) => {
