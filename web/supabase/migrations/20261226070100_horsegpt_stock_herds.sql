@@ -115,6 +115,20 @@ create index if not exists stock_moves_barn_idx on horsegpt.stock_moves (barn_id
 create index if not exists stock_moves_by_idx on horsegpt.stock_moves (moved_by);
 comment on table horsegpt.stock_moves is 'Each time a herd moved to another pasture or pen: when, from where, to where and how many.';
 
+create table if not exists horsegpt.stock_sheet_reads (
+  id uuid primary key default gen_random_uuid(),
+  owner_id uuid not null references auth.users (id) on delete cascade,
+  read_at timestamptz not null default now()
+);
+create index if not exists stock_sheet_reads_owner_idx on horsegpt.stock_sheet_reads (owner_id, read_at desc);
+comment on table horsegpt.stock_sheet_reads is 'One line for each tally sheet photo a member had read, to keep to the daily limit.';
+alter table horsegpt.stock_sheet_reads enable row level security;
+alter table horsegpt.stock_sheet_reads force row level security;
+create policy stock_sheet_reads_mine on horsegpt.stock_sheet_reads for select to authenticated using (owner_id = (select auth.uid()));
+revoke all on horsegpt.stock_sheet_reads from public, anon, authenticated;
+grant select on horsegpt.stock_sheet_reads to authenticated;
+grant select, insert, update, delete on horsegpt.stock_sheet_reads to service_role;
+
 alter table horsegpt.stock_words enable row level security;
 alter table horsegpt.stock_words force row level security;
 alter table horsegpt.stock_herds enable row level security;
@@ -289,21 +303,36 @@ begin
   return query select coalesce(cardinality(v_ids), 0), v_n - coalesce(cardinality(v_ids), 0);
 end $$;
 
-revoke all on function horsegpt.stock_animals_guard(), horsegpt.stock_right(uuid, uuid, text), horsegpt.stock_can(uuid, text), horsegpt.stock_save(uuid, jsonb), horsegpt.stock_status_set(uuid[], text, text, date, text),
+-- Counts one photo against today's limit, or refuses.
+create or replace function horsegpt.stock_sheet_read_take()
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid()); v_max integer := horsegpt.setting_int('stock_sheet_reads_per_day');
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('stock_sheet_reads:' || v_me::text, 0));
+  if (select count(*) from horsegpt.stock_sheet_reads r where r.owner_id = v_me and r.read_at > now() - interval '1 day') >= v_max then
+    raise exception 'HG_RATE_LIMIT: % photos a day', v_max using errcode = '54000';
+  end if;
+  insert into horsegpt.stock_sheet_reads (owner_id) values (v_me);
+end $$;
+
+revoke all on function horsegpt.stock_sheet_read_take(), horsegpt.stock_animals_guard(), horsegpt.stock_right(uuid, uuid, text), horsegpt.stock_can(uuid, text), horsegpt.stock_save(uuid, jsonb), horsegpt.stock_status_set(uuid[], text, text, date, text),
   horsegpt.stock_word_add(text, text, text), horsegpt.stock_word_remove(uuid), horsegpt.stock_herd_save(uuid, jsonb), horsegpt.stock_herd_put(uuid, uuid[], boolean),
   horsegpt.stock_herd_move(uuid, text, date), horsegpt.stock_import(jsonb, uuid, uuid, uuid) from public, anon, authenticated;
-grant execute on function horsegpt.stock_right(uuid, uuid, text), horsegpt.stock_can(uuid, text), horsegpt.stock_save(uuid, jsonb), horsegpt.stock_status_set(uuid[], text, text, date, text),
+grant execute on function horsegpt.stock_sheet_read_take(), horsegpt.stock_right(uuid, uuid, text), horsegpt.stock_can(uuid, text), horsegpt.stock_save(uuid, jsonb), horsegpt.stock_status_set(uuid[], text, text, date, text),
   horsegpt.stock_word_add(text, text, text), horsegpt.stock_word_remove(uuid), horsegpt.stock_herd_save(uuid, jsonb), horsegpt.stock_herd_put(uuid, uuid[], boolean),
   horsegpt.stock_herd_move(uuid, text, date), horsegpt.stock_import(jsonb, uuid, uuid, uuid) to authenticated;
 
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)
 values
+  ('stock_sheet_reads', 'id', '{id}', 'document_artifact', 'stock_sheet_read', null, null, 'owner_id', 'owned_by', true, true, 'A tally sheet photo that was read, made a node when first looked up'),
   ('stock_words', 'id', '{id}', 'document_artifact', 'stock_word', null, null, 'owner_id', 'owned_by', true, true, 'A word a member added to a stock list, made a node when first looked up'),
   ('stock_herds', 'id', '{id}', 'herd_or_lot', 'stock_herd', null, null, 'owner_id', 'owned_by', true, true, 'A herd, set or pen of stock, made a node when first looked up'),
   ('stock_herd_animals', 'id', '{id}', 'herd_or_lot', 'stock_herd_animal', null, null, null, 'belongs_to', true, true, 'An animal in a herd, made a node when first looked up'),
   ('stock_moves', 'id', '{id}', 'herd_or_lot', 'stock_move', null, null, 'owner_id', 'owned_by', true, true, 'A herd moving to another place, made a node when first looked up')
 on conflict (home_table) do nothing;
+create trigger stock_sheet_reads_node after delete on horsegpt.stock_sheet_reads for each row execute function core.sync_node_trigger();
 create trigger stock_words_node after delete on horsegpt.stock_words for each row execute function core.sync_node_trigger();
 create trigger stock_herds_node after delete on horsegpt.stock_herds for each row execute function core.sync_node_trigger();
 create trigger stock_herd_animals_node after delete on horsegpt.stock_herd_animals for each row execute function core.sync_node_trigger();

@@ -11,6 +11,7 @@ alter table horsegpt.stock_use_log drop column if exists herd_id, drop column if
 alter table horsegpt.stock_health_notes drop column if exists logged_by, drop column if exists batch_id;
 drop table if exists horsegpt.stock_costs, horsegpt.stock_checks, horsegpt.stock_breeding, horsegpt.stock_weights, horsegpt.stock_care_lists, horsegpt.stock_care cascade;
 drop function if exists horsegpt.stock_care_due(integer);
+drop function if exists horsegpt.stock_delete(uuid);
 drop function if exists horsegpt.stock_line_remove(text, uuid);
 drop function if exists horsegpt.stock_undo(uuid);
 drop function if exists horsegpt.stock_cost_add(uuid[], uuid, jsonb, uuid);

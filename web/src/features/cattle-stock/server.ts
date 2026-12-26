@@ -1,5 +1,20 @@
 // Cattle and stock: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
 import "server-only";
 
-export {};
+export { BoardPage, boardMetadata } from "./components/board-page";
+export { NewAnimalPage, newAnimalMetadata } from "./components/new-animal-page";
+export { WordsPage, wordsMetadata } from "./components/words-page";
+export { AnimalPage, animalMetadata } from "./components/animal-page";
+export { HerdsPage, herdsMetadata } from "./components/herds-page";
+export { HerdPage, herdMetadata } from "./components/herd-page";
+export { LogPage, logMetadata } from "./components/log-page";
+export { OutboxBar } from "./components/outbox-bar";
+export { JobsPage, jobsMetadata } from "./components/jobs-page";
+export { JobPage, jobMetadata } from "./components/job-page";
+export { BirthsPage, birthsMetadata } from "./components/births-page";
+export { ImportPage, importMetadata } from "./components/import-page";
+export { SellPage, sellMetadata } from "./components/sell-page";
+export { PrintStockPage, printStockMetadata } from "./components/print-page";
+export { stockCsvGet } from "./services/stock-csv-get";
+export { allAnimals } from "./data/stock";
+export { stockBarns } from "./data/barns";

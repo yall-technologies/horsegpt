@@ -405,6 +405,18 @@ begin
   return v_n > 0;
 end $$;
 
+-- Takes an animal off for good. Only its owner can, and its reminders go with it.
+create or replace function horsegpt.stock_delete(p_id uuid)
+returns boolean language plpgsql security definer set search_path = '' as $$
+declare v_events uuid[];
+begin
+  select array_agg(distinct c.calendar_event_id) into v_events from horsegpt.stock_care c join horsegpt.stock_animals s on s.id = c.stock_id where s.id = p_id and s.owner_id = (select auth.uid()) and c.closed_at is null and c.calendar_event_id is not null;
+  delete from horsegpt.stock_animals s where s.id = p_id and s.owner_id = (select auth.uid());
+  if not found then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
+  update horsegpt.calendar_events e set status = 'cancelled' where e.id = any (v_events) and e.source_table = 'stock_care' and e.status = 'open' and not exists (select 1 from horsegpt.stock_care c where c.calendar_event_id = e.id);
+  return true;
+end $$;
+
 -- ---------- Due ----------
 -- Care due within the days given, and any reminder ticked off on Today left out.
 create or replace function horsegpt.stock_care_due(p_days integer)
@@ -419,11 +431,11 @@ $$;
 revoke all on function horsegpt.stock_picked(uuid[], uuid, text), horsegpt.stock_use_add(uuid[], uuid, jsonb, uuid), horsegpt.stock_note_add(uuid[], date, text, uuid), horsegpt.stock_reminder_settle(uuid[]),
   horsegpt.stock_care_add(uuid[], uuid, jsonb, uuid), horsegpt.stock_care_list_save(text, jsonb), horsegpt.stock_care_list_remove(uuid), horsegpt.stock_weight_add(jsonb, date, uuid),
   horsegpt.stock_due_date(text, date), horsegpt.stock_breeding_add(uuid, jsonb), horsegpt.stock_check_add(uuid, uuid[], jsonb, date, text, uuid), horsegpt.stock_cost_add(uuid[], uuid, jsonb, uuid),
-  horsegpt.stock_undo(uuid), horsegpt.stock_line_remove(text, uuid), horsegpt.stock_care_due(integer) from public, anon, authenticated;
+  horsegpt.stock_undo(uuid), horsegpt.stock_delete(uuid), horsegpt.stock_line_remove(text, uuid), horsegpt.stock_care_due(integer) from public, anon, authenticated;
 grant execute on function horsegpt.stock_use_add(uuid[], uuid, jsonb, uuid), horsegpt.stock_note_add(uuid[], date, text, uuid),
   horsegpt.stock_care_add(uuid[], uuid, jsonb, uuid), horsegpt.stock_care_list_save(text, jsonb), horsegpt.stock_care_list_remove(uuid), horsegpt.stock_weight_add(jsonb, date, uuid),
   horsegpt.stock_breeding_add(uuid, jsonb), horsegpt.stock_check_add(uuid, uuid[], jsonb, date, text, uuid), horsegpt.stock_cost_add(uuid[], uuid, jsonb, uuid),
-  horsegpt.stock_undo(uuid), horsegpt.stock_line_remove(text, uuid), horsegpt.stock_care_due(integer) to authenticated;
+  horsegpt.stock_undo(uuid), horsegpt.stock_delete(uuid), horsegpt.stock_line_remove(text, uuid), horsegpt.stock_care_due(integer) to authenticated;
 
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)

@@ -31,15 +31,17 @@ export function daysInARow(log: UseEntry[], today: string): number {
 }
 
 /** Warnings for one animal today: over or near its runs-a-day limit, and a rest day after 3 days running. */
-export function restWarnings(log: UseEntry[], maxRuns: number, today: string): UseWarning[] {
+export type RestRules = { restAfter: number; nearShare: number };
+const REST_RULES: RestRules = { restAfter: DAYS_BEFORE_REST, nearShare: 0.75 };
+export function restWarnings(log: UseEntry[], maxRuns: number, today: string, rules: RestRules = REST_RULES): UseWarning[] {
   const max = maxRuns > 0 ? maxRuns : DEFAULT_MAX_RUNS;
   const todayRuns = runsByDay(log).find((d) => d.day === today)?.runs ?? 0;
   const out: UseWarning[] = [];
   if (todayRuns > max) out.push({ level: "over", text: `${todayRuns} runs today, over its limit of ${max}. Give it a rest.` });
   else if (todayRuns === max) out.push({ level: "over", text: `${todayRuns} runs today: that's its limit of ${max}.` });
-  else if (todayRuns >= Math.ceil(max * 0.75)) out.push({ level: "near", text: `${todayRuns} of ${max} runs today.` });
+  else if (todayRuns >= Math.ceil(max * rules.nearShare)) out.push({ level: "near", text: `${todayRuns} of ${max} runs today.` });
   const streak = daysInARow(log, today);
-  if (streak >= DAYS_BEFORE_REST) out.push({ level: "rest", text: `Used ${streak} days in a row. Plan a rest day.` });
+  if (streak >= rules.restAfter) out.push({ level: "rest", text: `Used ${streak} days in a row. Plan a rest day.` });
   return out;
 }
 

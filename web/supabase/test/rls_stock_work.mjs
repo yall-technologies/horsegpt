@@ -48,8 +48,13 @@ await check("a reminder ticked off on Today is off the due list, and taking care
   await db.query(`update horsegpt.calendar_events set status = 'done' where source_table = 'stock_care'`);
   must((await rows(`select * from horsegpt.stock_care_due(14)`)).length === 0, "ticked");
   await db.query(`update horsegpt.calendar_events set status = 'open' where source_table = 'stock_care'`);
+  const edits = await hand(r.at, { edit: true }); await signIn(edits);
+  await mustFail(`select horsegpt.stock_delete($1)`, [r.a], /HG_NOT_FOUND/); await signIn(r.owner);
   must((await one(`select horsegpt.stock_undo($1) n`, [batch])).n === 1, "back");
   must((await one(`select status from horsegpt.calendar_events where source_table = 'stock_care'`)).status === "cancelled", "off");
+  await db.query(...care([r.b], null, { kind: "Shots", given_on: await day(0), next_due_on: await day(3) }));
+  await db.query(`select horsegpt.stock_delete($1)`, [r.b]);
+  must((await count(`calendar_events where status = 'open'`)) === 0, "a deleted animal leaves no reminder");
 });
 await check("health is read only by those the barn lets see health", async () => {
   const r = await ranch(); const [vet, plain] = [await hand(r.at), await hand(r.at, { health: false })];

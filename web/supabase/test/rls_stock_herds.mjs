@@ -118,6 +118,13 @@ await check("an import adds each tag once, skips those already there, and can be
   await signIn(r.owner);
   await mustFail(`select * from horsegpt.stock_import($1, null, null, $2)`, [sheet, ref()], /HG_TOO_MANY: 2/);
 });
+await check("a tally sheet photo counts against the member's own day", async () => {
+  const [a, b] = [await member(), await member()]; await setting("stock_sheet_reads_per_day", 1);
+  await signIn(a); await db.query(`select horsegpt.stock_sheet_read_take()`);
+  await mustFail(`select horsegpt.stock_sheet_read_take()`, [], /HG_RATE_LIMIT: 1 photos/);
+  await mustFail(`delete from horsegpt.stock_sheet_reads`, [], /permission denied/);
+  await signIn(b); await db.query(`select horsegpt.stock_sheet_read_take()`);
+});
 await check("nobody signed out reaches any of it", async () => {
   await db.query("set local role anon");
   for (const t of ["stock_herds", "stock_care", "stock_costs", "stock_jobs", "brand_inspections"]) await mustFail(`select 1 from horsegpt.${t}`, [], /permission denied/);
