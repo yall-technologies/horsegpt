@@ -174,6 +174,8 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
   const reviewing = review && review.state && !review.state.done ? review : null;
   const showAdds = review && !review.state?.saved && review.proposal.steps.length ? review : null;
   const empty = messages.length === 0 && !busy;
+  // A new chat moves to its own page once it is saved, and a menu opened before that would close by itself. After an error it stays.
+  const menuId = conversationId ?? (error ? convId : null);
   const lastAssistant = messages.findLastIndex((m) => m.role === "assistant");
 
   const composer = (
@@ -198,7 +200,7 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
             <Link href="/chat" aria-label={t("shell.newChat")} className="grid h-12 w-12 place-items-center rounded-[10px] text-ink no-underline hover:bg-soft md:hidden">
               <Icon name="newChat" size={24} />
             </Link>
-            {convId && <ChatOptions id={convId} title={title ?? t("shell.newChat")} />}
+            {menuId && <ChatOptions id={menuId} title={title ?? t("shell.newChat")} />}
           </>
         )}
       </TopBar>
