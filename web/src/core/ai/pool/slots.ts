@@ -14,7 +14,10 @@ import { platformKeys, platformPicks, type FallbackRoute } from "./platform-defa
 export type Slot = { label: string; model: ChatModel; billing: BillingSource; account?: string; rests?: () => boolean; failed?: (e: unknown) => void };
 type Row = { account_id: string; account_label: string; kind: ProviderKind; base_url: string; share_of_traffic: number; model_id: string; priority: number; api_key: string };
 
-export class NoModelAvailable extends Error {}
+/** down: no AI account could take the job at all. Not down: one looked at it and couldn't do it. */
+export class NoModelAvailable extends Error {
+  constructor(message: string, readonly down = true) { super(message); }
+}
 
 const FALLBACK_ROUTES: readonly string[] = ["fast", "tools", "deep", "vision"];
 

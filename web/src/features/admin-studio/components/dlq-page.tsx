@@ -1,15 +1,17 @@
 import type { Metadata } from "next";
+import { getTz } from "@core/config/tz";
 import { EmptyState, PageHeader } from "@core/ui";
 import { requireStudioAdmin } from "../server/require-studio-admin";
-import { listDlq } from "../server/read-graph";
+import { listDlq, listJobs } from "../server/read-graph";
 import { replayDlqAction } from "../services/replay-dlq-action";
+import { TimedJobs } from "./timed-jobs";
 import { StudioReasonForm } from "./studio-reason-form";
 
 export const dlqMetadata: Metadata = { title: "Failed jobs" };
 
 export async function DlqPage() {
   await requireStudioAdmin();
-  const rows = await listDlq();
+  const [rows, jobs, tz] = await Promise.all([listDlq(), listJobs(), getTz()]);
   return (
     <>
       <PageHeader title="Failed jobs" sub="Run a failed job again after you write a reason." />
@@ -21,6 +23,7 @@ export async function DlqPage() {
             <StudioReasonForm action={replayDlqAction} hidden={{ id: r.dlq_uuid }} submit="Run again" />
           </div>
         ))}
+      <TimedJobs rows={jobs.rows} failed={jobs.state === "error"} now={jobs.readAt} tz={tz} />
     </>
   );
 }
