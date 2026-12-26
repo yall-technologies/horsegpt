@@ -119,19 +119,19 @@ test("run an event as organizer: create, publish, draw, score, finalize, arena s
   const [{ n }] = await sql<{ n: number }>(`select count(*)::int n from horsegpt.results where class_id = $1`, [cls.id]);
   expect(n).toBe(8);
 
-  // Finalize: divisions, places and payouts. Purse = 8 x $40 + $500 = $820; 1D gets 40% = $328; 1st pays 40% = $131.20.
+  // Finalize: divisions, places and payouts. Purse = 8 x $40 + $500 = $820; 1D gets 35% = $287; 1st pays 40% = $114.80.
   await page.goto(`/producer/events/${eventId}?tab=scoring`);
   await expect(page.getByText("$820")).toBeVisible();
   await page.getByRole("button", { name: "Finalize Open 4D" }).click();
   await expect(page.getByText("Placings and payouts worked out for 8 runs.")).toBeVisible();
-  await expect(page.getByRole("table", { name: "Open 4D: 1D" })).toContainText("$131.20");
+  await expect(page.getByRole("table", { name: "Open 4D: 1D" })).toContainText("$114.80");
   await expect(page.getByRole("table", { name: "Open 4D: 1D" })).toContainText("15.100");
   await expect(page.getByRole("table", { name: "Open 4D: No time" })).toContainText("NT");
   await checkA11y(page, "producer-scoring");
   const [win] = await sql<{ place: number; money_cents: string; status: string; division: string }>(
     `select place, money_cents, status, division from horsegpt.results where class_id = $1 and time_seconds = 15.100`, [cls.id]);
   expect(win).toMatchObject({ place: 1, status: "official", division: "1D" });
-  expect(Number(win.money_cents)).toBe(13120);
+  expect(Number(win.money_cents)).toBe(11480);
 
   // Live arena status.
   await page.locator("#ar-status").selectOption("running_late");
@@ -172,7 +172,7 @@ test("run an event as organizer: create, publish, draw, score, finalize, arena s
   await expect(page.getByRole("heading", { name: "Event report" })).toBeVisible();
   await expect(page.getByRole("table", { name: "By class" })).toContainText("$820");
   await page.goto("/producer");
-  await expect(page.locator(`a[href^="/producer/events/"]`, { hasText: name })).toBeVisible();
+  await expect(page.locator(`a[href="/producer/events/${eventId}"]`, { hasText: name }).last()).toBeVisible();
   await checkA11y(page, "producer-hub");
 });
 
@@ -213,7 +213,7 @@ test("payout calculator works for any member and checks the NBHA rule", async ({
   await page.getByRole("button", { name: "Work it out" }).click();
   await expect(page.getByTestId("purse")).toHaveText("$5,000");
   await expect(page.getByText("Meets the NBHA payout rule.")).toBeVisible();
-  await expect(page.getByRole("table", { name: /1D: \$2,000/ })).toContainText("$800");
+  await expect(page.getByRole("table", { name: /1D: \$1,750/ })).toContainText("$700");
   await checkA11y(page, "payout-result");
   await page.getByLabel("Office charge ($)").fill("20");
   await page.getByLabel("Added money ($)").fill("0");

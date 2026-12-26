@@ -1,5 +1,6 @@
 // Paper and label sizes for the print pages, and how many back numbers go on each sheet.
-const LETTER_FITS: readonly number[] = [1, 2, 4];
+const QUARTERS = 4;
+const LETTER_FITS: readonly number[] = [1, 2, QUARTERS];
 export const PAPER = {
   letter: { name: "Letter paper", page: "letter", margin: "0.4in", per: LETTER_FITS },
   label4x6: { name: "4 by 6 label", page: "4in 6in", margin: "0.15in", per: [1] },

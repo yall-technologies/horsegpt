@@ -9,6 +9,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { announcerList, type AnnounceRow } from "../data/announcer-read";
 import { publicSponsors } from "../data/sponsor-public";
+import { takesRuns } from "../domain/round-kinds";
 import { givesLine } from "../domain/sponsor-rules";
 import { Line, Section, cardClass, linkClass } from "./section";
 
@@ -23,14 +24,15 @@ export async function AnnouncerPage({ params }: { params: Promise<{ id: string; 
   const k = await classById(classId);
   if (!k || k.event_id !== id) notFound();
   const [runs, sponsors, classes, set] = await Promise.all([announcerList(classId), publicSponsors(id), eventClasses(id), liveNumbers(["producer_board_seconds"])]);
+  const others = classes.rows.filter((c) => c.id !== classId && !takesRuns(c.rides_as)); // a side pot has no riders of its own to call
   return (
     <div className="mx-auto grid max-w-[760px] gap-5">
       <LiveRefresh seconds={set.producer_board_seconds} />
       <p><Link href={`/producer/events/${id}`} className="inline-flex min-h-11 items-center underline">Back to {a.event.name}</Link></p>
       <PageHeader title={k.name} sub={Number(k.added_money_cents) > 0 ? <><span className="num">{money(k.added_money_cents)}</span> added</> : undefined} />
-      {classes.rows.length > 1 && (
+      {others.length > 0 && (
         <nav aria-label="Classes" className="flex flex-wrap gap-x-5">
-          {classes.rows.filter((c) => c.id !== classId).map((c) => <Link key={c.id} href={`/producer/events/${id}/announcer/${c.id}`} className={`${linkClass} inline-flex min-h-11 items-center`}>{c.name}</Link>)}
+          {others.map((c) => <Link key={c.id} href={`/producer/events/${id}/announcer/${c.id}`} className={`${linkClass} inline-flex min-h-11 items-center`}>{c.name}</Link>)}
         </nav>
       )}
       <Section id="next" title="Who is next">

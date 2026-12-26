@@ -51,7 +51,7 @@ function BoardBody({ b }: { b: Board }) {
             <ol className="grid">
               {d.leaders.map((l) => (
                 <li key={l.key} className="flex items-baseline gap-3 border-t border-line py-2 text-[19px] md:text-[24px]">
-                  <span className="num w-10 shrink-0 font-bold">{l.place}</span>
+                  <span className="num w-12 shrink-0 whitespace-nowrap font-bold">{l.place}</span>
                   <span className="long-text min-w-0 flex-1">{l.rider} <span className="text-muted">on {l.horse}</span></span>
                   <strong className="num">{l.mark}</strong>
                 </li>

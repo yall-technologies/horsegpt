@@ -10,6 +10,7 @@ import { entryCode } from "@/lib/producer-core";
 import { PageHeader } from "@core/ui/page-header";
 import { ErrorState } from "@core/ui/error-state";
 import { Card } from "@core/ui/card";
+import { OfferCodeCheck } from "./offer-code-check";
 import { DayCheckInBox } from "./day-check-in-box";
 
 const RECENT = 8;
@@ -42,6 +43,7 @@ export async function CheckInPage({ params }: { params: Promise<{ id: string }> 
           </ul>
         )}
       </Card>
+      <OfferCodeCheck eventId={id} />
     </div>
   );
 }

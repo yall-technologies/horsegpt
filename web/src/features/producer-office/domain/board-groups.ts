@@ -31,15 +31,20 @@ export function boardFrom(rows: BoardRow[], opts: { places: number; cutoffs: Cut
     return cuts.filter((c) => ms(c.starts_at_seconds) <= ms(t)).at(-1)?.division ?? "";
   };
   const names = [...new Set(marked.map(divisionOf))].sort();
+  // the same time or score is a tie: both show the better place
+  const placeIn = (list: BoardRow[], r: BoardRow) => {
+    const place = list.findIndex((x) => rank(x, r) === 0) + 1;
+    return list.filter((x) => rank(x, r) === 0).length > 1 ? `T-${place}` : String(place);
+  };
   const divisions = names.map((name) => ({
     name,
-    leaders: marked.filter((r) => divisionOf(r) === name).sort(rank).slice(0, opts.places).map((r, i) => ({
+    leaders: marked.filter((r) => divisionOf(r) === name).sort(rank).map((r, i, list) => ({
       key: `${r.draw_position}-${r.rider_name}-${i}`,
-      place: placed && r.place_label ? r.place_label : String(i + 1),
+      place: placed && r.place_label ? r.place_label : placeIn(list, r),
       rider: r.rider_name ?? "Rider",
       horse: r.horse_name ?? "Horse",
       mark: r.time_seconds != null ? r.time_seconds.toFixed(DECIMALS) : String(scoreOf(r)),
-    })),
+    })).slice(0, opts.places),
   }));
   return { up: at("up_now"), onDeck: at("on_deck"), inTheHole: at("in_the_hole"), divisions, timeToBeat: rows.find((r) => r.time_to_beat != null)?.time_to_beat ?? null };
 }
