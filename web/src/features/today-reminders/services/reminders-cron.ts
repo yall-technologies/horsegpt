@@ -10,7 +10,7 @@ import { sendNotices } from "./send-notices";
 type Row = { id: string; email: string; kind: string; title: string; due_at: string };
 const WHY_NOT = "The email service refused this address";
 
-/** Followed results become notices first, so this round can email them too. If that part breaks, the emails still go out. */
+/** Followed results become notices last: a slow or broken results check can't hold up the emails, and the next round emails what it adds. */
 async function followersTold() {
   try {
     return await tellFollowers();
@@ -22,12 +22,11 @@ async function followersTold() {
 
 /** GET /api/cron/reminders, every 5 minutes (web/vercel.json): emails the reminders and notices that are waiting. */
 export const remindersCronGet = timedJob("emails", async (svc) => {
-  const results = await followersTold();
   const rules = await loadDaysheetRules();
   const { data, error } = await svc.rpc("svc_reminder_emails", { p_limit: rules.cronBatch });
   if (error) throw new Error(`reminder queue not read: ${error.code}`);
   const rows = (data ?? []) as Row[];
-  if (!emailConfigured()) return { due: rows.length, sent: 0, failed: 0, skipped: "no email key", results };
+  if (!emailConfigured()) return { due: rows.length, sent: 0, failed: 0, skipped: "no email key", results: await followersTold() };
 
   const counts = { due: rows.length, sent: 0, failed: 0, later: 0 };
   for (const r of rows) {
@@ -37,5 +36,6 @@ export const remindersCronGet = timedJob("emails", async (svc) => {
     const saved = await svc.rpc("svc_reminder_email_result", { p_id: r.id, p_due_at: r.due_at, p_error: out.ok ? null : WHY_NOT });
     if (saved.error) console.error("reminder email result not saved", saved.error.code);
   }
-  return { ...counts, notices: await sendNotices(svc, rules.cronBatch), results };
+  const notices = await sendNotices(svc, rules.cronBatch);
+  return { ...counts, notices, results: await followersTold() };
 });
