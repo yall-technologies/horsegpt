@@ -29,3 +29,4 @@ export { WatchSheet } from "./components/watch-sheet";
 export { alertsClose } from "./services/alerts-close";
 export { countySpot } from "./services/county-spot";
 export { ListsPage } from "./components/lists-page";
+export { papersFor } from "./data/papers";
