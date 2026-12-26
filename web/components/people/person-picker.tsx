@@ -1,6 +1,6 @@
 "use client";
 import { useEffect, useId, useRef, useState } from "react";
-import { findCoaches, type CoachHit } from "@/app/(app)/coaching/actions";
+import { findCoaches, type CoachHit } from "@features/riding-training";
 
 // Type-to-search member picker. Search by name as you type (two letters or more); tap a person to choose them.
 // The chosen member's public handle goes in a hidden field (default name "person_handle"), never a member number.

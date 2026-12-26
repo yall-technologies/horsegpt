@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   G, STILL_MS, badges, cleanRoute, dayStreak, fallStep, gaitFor, goalProgress, haversine, newFallState, rideStats, thinRoute, weekStreak,
-} from "../../lib/ride-core.ts";
+} from "../../src/features/riding-training/domain/ride-core.ts";
 
 test("haversine: 0.001° of latitude is about 111 m", () => {
   const d = haversine([-111, 40], [-111, 40.001]);

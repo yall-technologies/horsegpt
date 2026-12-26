@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { addGoal, deleteGoal } from "@/lib/data/ride";
-import { GOAL_KINDS, type GoalKind } from "@/lib/ride-core";
+import { addGoal, deleteGoal } from "@features/riding-training/server";
+import { GOAL_KINDS, type GoalKind } from "@features/riding-training";
 import { dayOf } from "../../domain/agent-policy";
 import { str, opt, horseFor, isErr } from "./kit";
 import { define } from "./types";

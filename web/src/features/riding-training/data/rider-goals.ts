@@ -1,0 +1,42 @@
+import "server-only";
+import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
+import type { GoalKind } from "../domain/ride-core";
+import { num } from "./rides";
+
+// My goals (table rider_goals). Progress is worked out from training_logs.
+
+export type Goal = {
+  id: string; animal_id: string | null; kind: GoalKind; title: string; target: number | null; starts_on: string;
+  ends_on: string | null; done_at: string | null; created_at: string;
+};
+export async function listGoals(): Promise<Loaded<Goal>> {
+  const { sb, userId } = await db();
+  if (!userId) return { rows: [], failed: false };
+  const { data, error } = await sb.from("rider_goals").select("id,animal_id,kind,title,target,starts_on,ends_on,done_at,created_at")
+    .eq("user_id", userId).order("done_at", { ascending: true, nullsFirst: true }).order("created_at", { ascending: false }).limit(200);
+  const out = loaded((data ?? []) as Goal[], error, "listGoals");
+  return { rows: out.rows.map((g) => ({ ...g, target: num(g.target) })), failed: out.failed };
+}
+export async function addGoal(g: { animalId: string | null; kind: GoalKind; title: string; target: number | null; startsOn: string; endsOn: string | null }): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return { ok: false, error: "Sign in again to save." };
+  const { data, error } = await sb.from("rider_goals").insert({
+    user_id: userId, animal_id: g.animalId, kind: g.kind, title: g.title, target: g.target, starts_on: g.startsOn, ends_on: g.endsOn,
+  }).select("id").single();
+  if (error || !data) return savedError(error, "addGoal");
+  return { ok: true, id: (data as { id: string }).id };
+}
+export async function setGoalDone(id: string, done: boolean): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return { ok: false, error: "Sign in again." };
+  const { error } = await sb.from("rider_goals").update({ done_at: done ? new Date().toISOString() : null }).eq("id", id).eq("user_id", userId);
+  if (error) return savedError(error, "setGoalDone");
+  return { ok: true, id };
+}
+export async function deleteGoal(id: string): Promise<Saved> {
+  const { sb, userId } = await db();
+  if (!userId) return { ok: false, error: "Sign in again." };
+  const { error } = await sb.from("rider_goals").delete().eq("id", id).eq("user_id", userId);
+  if (error) return savedError(error, "deleteGoal");
+  return { ok: true, id };
+}

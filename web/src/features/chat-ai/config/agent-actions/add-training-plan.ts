@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { callName } from "@/lib/data/care";
-import { addPlan, deletePlan as deleteTrainingPlan } from "@/lib/data/ride";
+import { addPlan, deletePlan as deleteTrainingPlan } from "@features/riding-training/server";
 import { dayOf } from "../../domain/agent-policy";
 import { str, opt, horseFor, isErr } from "./kit";
 import { define } from "./types";

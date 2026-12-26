@@ -1,16 +1,15 @@
 import type { AppManifest } from "@core/manifest";
 import { STORE } from "../catalog";
 
-// Riding and training: scaffold only (status legacy). Its code still lives in the old folders until its rebuild phase moves it
-// here; owns, reads and routes fill in then. Checked by scripts/manifest_check.py in the gate.
+// Riding and training: GPS rides, the training log, goals, plans, rider fitness, safety check-ins and video coaching.
 // Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
 export const manifest = {
   id: "riding-training",
   name: "Riding and training",
-  status: "legacy",
-  owns: [],
-  reads: [],
-  routes: [],
+  status: "rebuilt",
+  owns: ["training_logs", "rider_goals", "training_plans", "video_shares", "video_comments", "coaching_list", "coaching_log", "coaching_comments", "coaching_share_handle", "training_summary", "safety_start", "safety_ping", "safety_alert_now", "safety_done", "safety_watching"],
+  reads: ["calendar_events", "follows", "member_card", "member_search", "my_connections", "settings_get"],
+  routes: ["/ride", "/ride/[id]", "/ride/billing", "/ride/fitness", "/ride/goals", "/ride/log", "/ride/plans", "/ride/plans/[id]", "/ride/plans/new", "/ride/progress", "/ride/routes", "/ride/safety", "/ride/track", "/coaching", "/coaching/[logId]"],
   aiTools: [],
   switches: [],
   emits: [],

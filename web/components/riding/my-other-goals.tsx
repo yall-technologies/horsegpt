@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { listGoals as listRideGoals } from "@/lib/data/ride";
+import { listGoals as listRideGoals } from "@features/riding-training/server";
 
 // 1.40 / 1.52 / 2.47: goals set by asking the AI ("all my horses into the app") were saved as riding-and-training goals
 // (/ride/goals) and never showed on Goals or Today. This lists the open ones wherever goals are shown.

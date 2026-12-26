@@ -11,7 +11,7 @@ import { addCareRecord, callName, getMyBarn, listHorses } from "./care";
 import { db, savedError, type Saved } from "@core/data/db";
 import { addReading, deleteReading } from "./health";
 import { addExpense, deleteExpense } from "./money";
-import { addLog, deleteLog } from "./ride";
+import { addLog, deleteLog } from "@features/riding-training/server";
 import { randomUUID } from "node:crypto";
 
 // Quick log: loads who the member can name (horses, clients), parses the sentence, and saves a confirmed draft through the data functions

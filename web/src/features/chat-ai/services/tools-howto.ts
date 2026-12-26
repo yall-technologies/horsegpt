@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { PRACTICE_TESTS, testBySlug } from "@/lib/tools/dressage";
-import { EXERCISES, GROUP_LABEL } from "@/lib/ride-exercises";
+import { EXERCISES, GROUP_LABEL } from "@features/riding-training";
 import { searchListings } from "@/lib/data/market";
 import { factsLine, KINDS, parseFilters, placeLine, priceLabel } from "@/lib/market/core";
 import { quickLogLink } from "@/lib/quick-log-link";
