@@ -1,4 +1,4 @@
--- Undoes 20261224230500. Put the older web version back first: the new one reads these rows.
+-- Undoes 20261225139980. Put the older web version back first: the new one reads these rows.
 -- Saved facts are never deleted here, so the care facts are retired: nobody sees them and the AI is not given them.
 -- The pages they came from stay in the list of sources, which other facts may use too.
 update horsegpt.known_facts set status = 'retired'
