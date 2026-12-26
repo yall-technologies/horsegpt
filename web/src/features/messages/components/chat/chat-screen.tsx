@@ -10,6 +10,7 @@ import { pageReplies } from "../../services/page-replies";
 import { chatRules } from "../../services/rules";
 import { rows } from "../../services/rows";
 import { ChatList } from "../inbox/chat-list";
+import { MessagePageButton } from "../pages/message-page-button";
 import { ChatHeader } from "./chat-header";
 import { ChatRoom } from "./chat-room";
 
@@ -31,7 +32,8 @@ export async function ChatScreen({ head, me, at, home = "/messages" }: { head: C
       <div className="grid min-w-0">
         <ChatHeader head={head} handle={handle} home={home} cash={cash} />
         {head.kind === "group" ? <div className="justify-self-end pt-1"><ReportButton kind="group" id={head.chat} what="this group" compact /></div> : null}
-        <ChatRoom key={`${head.chat}${jump ?? ""}`} head={head} me={me} rules={rules} people={people} replies={replies} list={messages.list} failed={messages.state === "error"} pulse={pulse} jumped={Boolean(jump)} />
+        <ChatRoom key={`${head.chat}${jump ?? ""}`} head={head} me={me} rules={rules} people={people} replies={replies} list={messages.list} failed={messages.state === "error"} pulse={pulse} jumped={Boolean(jump)}
+          startAgain={head.page_id && head.title === head.page_name ? <MessagePageButton page={head.page_id} /> : null} />
       </div>
     </div>
   );

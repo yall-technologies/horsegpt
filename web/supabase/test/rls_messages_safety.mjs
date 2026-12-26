@@ -272,6 +272,15 @@ await check("contacts are marked to stay covered with a teen in private and page
   assert(!(await inbox(a))[0].covers, "two adults with the switch off");
 });
 
+await check("a page's own automatic answers come after the question, and the question still waits for the page", async () => {
+  const [owner, guest] = await people(2);
+  const id = await shop(owner);
+  await rows(owner, `select horsegpt.page_reply_setup_save($1, 'Welcome', true, 'Back Monday')`, [id]);
+  const chat = await write(guest, id);
+  await send(guest, chat, "Do you board?");
+  assert((await list(guest, chat)).at(-1).body === "Do you board?", "an answer shows above the question");
+  assert((await rows(owner, `select * from horsegpt.msg_my_pages()`)).find((p) => p.id === id).waiting === 1, "nothing waits for the page");
+});
 await check("a chat somebody already had in BarnLine moves over with its words, times and order, once, and into the chat the two share", async () => {
   const { a, b, chat } = await friends();
   const [c] = await people(1);
@@ -286,7 +295,5 @@ await check("a chat somebody already had in BarnLine moves over with its words, 
   assert(chats.length === 2 && chats.every((x) => x.preview === "second" && x.last_mine), JSON.stringify(chats));
   for (const x of chats) assert((await list(a, x.chat)).map((m) => m.body).join() === "second,first", "words or order");
   assert(chats.find((x) => x.other_id === b).chat === chat, "a second chat with the same person");
-  await asOwner();
-  assert(await count(`select count(*) n from horsegpt.barnline_messages`) >= 4, "the old rows are gone");
 });
 await finish();

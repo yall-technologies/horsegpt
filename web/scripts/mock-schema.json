@@ -765,7 +765,8 @@
    "to_user_id",
    "animal_id",
    "body",
-   "created_at"
+   "created_at",
+   "hidden_at"
   ],
   "barn_places": [
    "id",
@@ -6806,6 +6807,22 @@
     "type": "jsonb"
    }
   ],
+  "_msg_covers": [
+   {
+    "args": [
+     "p_kind",
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_kind",
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "_msg_expected": [
    {
     "args": [
@@ -6908,6 +6925,20 @@
      "photo",
      "at"
     ]
+   }
+  ],
+  "_msg_name": [
+   {
+    "args": [
+     "p_chat",
+     "p_user"
+    ],
+    "required": [
+     "p_chat",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "_msg_one": [
@@ -7088,6 +7119,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "_msg_told": [
+   {
+    "args": [
+     "p_id",
+     "p_body"
+    ],
+    "required": [
+     "p_id",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "_msg_touch": [
@@ -15429,6 +15474,14 @@
     "type": "void"
    }
   ],
+  "hide_reported_barn_message": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "horse_add_from_registry": [
    {
     "args": [
@@ -16806,6 +16859,14 @@
    }
   ],
   "keep_inviter_rollup": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "keep_removed_barn_message": [
    {
     "args": [],
     "required": [],
@@ -19744,7 +19805,8 @@
      "pinned",
      "muted",
      "archived",
-     "state"
+     "state",
+     "covers"
     ]
    }
   ],
@@ -20019,7 +20081,8 @@
      "sender_name",
      "mine",
      "body",
-     "created_at"
+     "created_at",
+     "covers"
     ]
    }
   ],
@@ -20042,7 +20105,8 @@
      "sender_name",
      "mine",
      "body",
-     "created_at"
+     "created_at",
+     "covers"
     ]
    }
   ],
@@ -21361,6 +21425,21 @@
     ],
     "required": [
      "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "page_update_report": [
+   {
+    "args": [
+     "p_id",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_id",
+     "p_reason"
     ],
     "returns": "void",
     "type": "void"

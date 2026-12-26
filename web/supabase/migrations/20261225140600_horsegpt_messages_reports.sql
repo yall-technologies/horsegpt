@@ -4,7 +4,7 @@
 
 -- The words of a message for staff, with every earlier version under it.
 create or replace function horsegpt._msg_told(p_id uuid, p_body text) returns text language sql stable security definer set search_path = '' as $$
-  select p_body || coalesce(E'\n\nBefore it was changed:\n' || (select string_agg(b.body, E'\n' order by b.n) from (
+  select p_body || coalesce(chr(10) || chr(10) || 'Before it was changed:' || chr(10) || (select string_agg(b.body, chr(10) order by b.n) from (
     select e.body, row_number() over (order by e.replaced_at) as n from horsegpt_lockbox.msg_edits e where e.message_id = p_id
     union all select w.body, w.n from horsegpt_lockbox.msg_removed r cross join lateral jsonb_array_elements_text(r.earlier) with ordinality as w (body, n) where r.message_id = p_id) b), '');
 $$;
@@ -33,7 +33,7 @@ begin
   return query
     select r.target_kind, coalesce(horsegpt.user_of_link(gm.sender_link), bm.sender_id, horsegpt.user_of_link(rm.sender_link), mp.user_id, ba.sender_id),
            horsegpt.display_name(coalesce(horsegpt.user_of_link(gm.sender_link), bm.sender_id, horsegpt.user_of_link(rm.sender_link), mp.user_id, ba.sender_id)),
-           coalesce(horsegpt._msg_told(r.target_id, coalesce(gm.body, bm.body, rm.body)), mp.about, ba.title || E'\n' || ba.body),
+           coalesce(horsegpt._msg_told(r.target_id, coalesce(gm.body, bm.body, rm.body)), mp.about, ba.title || chr(10) || ba.body),
            coalesce(gm.created_at, bm.created_at, rm.created_at, mp.updated_at, ba.created_at),
            coalesce(gm.hidden_at, bm.hidden_at, rm.removed_at, mp.hidden_at, ba.hidden_at) is not null
     from horsegpt.reports r
@@ -127,8 +127,8 @@ begin
    where x.id = p_id and exists (select 1 from horsegpt.page_updates(x.page_id, x.created_at + interval '1 microsecond') s where s.id = p_id);
   if u.page_id is null then raise exception 'HG_NOT_FOUND: nothing to report' using errcode = '22023'; end if;
   perform horsegpt.report_item('profile', u.page_id, p_reason, null);
-  v_words := concat_ws(E'\n', nullif(left(btrim(coalesce(p_note, '')), 300), ''), 'Update to followers: ' || left(u.body, 600));
-  update horsegpt.reports r set note = left(concat_ws(E'\n', r.note, v_words), 1000)
+  v_words := concat_ws(chr(10), nullif(left(btrim(coalesce(p_note, '')), 300), ''), 'Update to followers: ' || left(u.body, 600));
+  update horsegpt.reports r set note = left(concat_ws(chr(10), r.note, v_words), 1000)
    where r.reporter = (select auth.uid()) and r.target_kind = 'profile' and r.target_id = u.page_id and r.status = 'open';
 end $$;
 

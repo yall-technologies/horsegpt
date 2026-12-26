@@ -242,7 +242,7 @@ $$;
 -- The pages I can answer as.
 create or replace function horsegpt.msg_my_pages() returns table (id uuid, name text, slug text, waiting int) language sql stable security definer set search_path = '' as $$
   select p.id, p.name, p.slug, (select count(*)::int from horsegpt._msg_mine() c where c.page_id = p.id and c.kind = 'page' and c.my_page
-           and exists (select 1 from horsegpt._msg_slice(c.chat, 'page', null, horsegpt._msg_last_read(c.chat, 'page'), 1) s where not s.mine))
+           and exists (select 1 from horsegpt._msg_slice(c.chat, 'page', null, horsegpt._msg_last_read(c.chat, 'page'), 99) s where not s.mine))
     from horsegpt.profiles p where p.owner_id = (select auth.uid()) and horsegpt.is_member() and p.kind::text <> 'rider' order by p.name limit 100;
 $$;
 

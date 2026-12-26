@@ -127,7 +127,9 @@ begin
   elsif v_kind = 'barn' then
     insert into horsegpt.barn_messages (barn_id, sender_id, body) values (p_chat, p_from, v_text) returning id into v_id;
   else
-    insert into horsegpt_lockbox.dm_messages (thread_id, sender_link, body, attachments, card) values (p_chat, v_link, v_text, v_files, v_card) returning id into v_id;
+    -- An automatic answer comes after the message it answers, though both are written in the same moment.
+    insert into horsegpt_lockbox.dm_messages (thread_id, sender_link, body, attachments, card, created_at)
+    values (p_chat, v_link, v_text, v_files, v_card, case when p_automatic then clock_timestamp() else now() end) returning id into v_id;
     update horsegpt_lockbox.dm_threads set last_message_at = now() where id = p_chat;
     if not p_automatic then
       update horsegpt_lockbox.dm_members set last_read_at = now(), state = case when state = 'request' then 'accepted' else state end where thread_id = p_chat and link_id = v_link;

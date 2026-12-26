@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Button, buttonClass } from "@core/ui";
 import type { ChatHead, ChatMessage, ChatPerson, ChatRules, PageReply, Pulse, SendExtra } from "../../domain/types";
@@ -17,10 +17,10 @@ import { ClosedNote } from "./closed-note";
 import { RequestBar } from "./request-bar";
 
 type Props = {
-  head: ChatHead; me: string; rules: ChatRules; people: ChatPerson[]; replies: PageReply[]; list: ChatMessage[]; failed: boolean; pulse: Pulse; jumped: boolean;
+  head: ChatHead; me: string; rules: ChatRules; people: ChatPerson[]; replies: PageReply[]; list: ChatMessage[]; failed: boolean; pulse: Pulse; jumped: boolean; startAgain: ReactNode;
 };
 
-export function ChatRoom({ head, me, rules, people, replies, list: first, failed, pulse: firstPulse, jumped }: Props) {
+export function ChatRoom({ head, me, rules, people, replies, list: first, failed, pulse: firstPulse, jumped, startAgain }: Props) {
   const chat = useChat({ chat: head.chat, list: first, pulse: firstPulse, canSend: head.can_send, shown: rules.shown, refreshSeconds: rules.refreshSeconds, still: jumped });
   const outbox = useOutbox(me, head.chat, chat.refresh);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
@@ -55,7 +55,7 @@ export function ChatRoom({ head, me, rules, people, replies, list: first, failed
         {below ? <Button size="sm" icon="chevronDown" className="absolute -top-14 left-1/2 -translate-x-1/2 shadow-[var(--shadow-pop)]" onClick={toEnd}>New messages</Button> : null}
         {jumped ? <Link href={`/messages/${head.chat}`} className={buttonClass("primary", "md", "w-full")}>Go to the newest messages</Link>
           : head.state === "request" ? <RequestBar chat={head.chat} name={head.title} other={head.other_id} />
-          : closed ? <ClosedNote head={head} code={chat.canSend} />
+          : closed ? <ClosedNote code={chat.canSend} next={startAgain} />
           : <Composer head={head} me={me} rules={rules} people={people} replies={replies} replyTo={replyTo} onNoReply={() => setReplyTo(null)} onSend={send} />}
       </div>
       <MessageMenu m={open} head={head} rules={rules} canWrite={!closed} onClose={() => setPicked(null)} onReply={setReplyTo}
