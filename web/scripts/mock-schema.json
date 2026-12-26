@@ -6755,6 +6755,22 @@
     "type": "void"
    }
   ],
+  "_alert_open": [
+   {
+    "args": [
+     "p_user",
+     "p_event",
+     "p_at"
+    ],
+    "required": [
+     "p_user",
+     "p_event",
+     "p_at"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "_alert_times": [
    {
     "args": [
@@ -6998,6 +7014,30 @@
     ],
     "returns": "value",
     "type": "uuid[]"
+   }
+  ],
+  "_event_still": [
+   {
+    "args": [
+     "p_user",
+     "p_created_by",
+     "p_barn",
+     "p_animal",
+     "p_area",
+     "p_assignees",
+     "p_visibility"
+    ],
+    "required": [
+     "p_user",
+     "p_created_by",
+     "p_barn",
+     "p_animal",
+     "p_area",
+     "p_assignees",
+     "p_visibility"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "_fantasy_total": [
