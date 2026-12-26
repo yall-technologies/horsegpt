@@ -15,7 +15,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { EntityLinkCard } from "@/components/entities/bits";
 import { horseNameBySource } from "@/lib/data/entities";
-import { BadgesRow, FollowButton, HeldNote, LinesFilter, RecordActions, RecordDepth, recordView, runHref, runName, type ViewQuery } from "@features/results-standings/server";
+import { BadgesRow, FollowButton, HeldNote, LinesFilter, RecordActions, RecordDepth, recordView, RunLink, linesWithVideo, runName, type ViewQuery } from "@features/results-standings/server";
 import { ResultsTabs } from "./results-tabs";
 import { MoneyCell } from "./money-cell";
 import { BestFigures, NoBestNote } from "./best-figures";
@@ -100,6 +100,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, query: q, nameH
     bestRules(),
     recordView(lines, q),
   ]);
+  const filmed = await linesWithVideo(list.shown);
   const best = bestResults(lines, rules);
   const both = countOf(lines, nightly?.get(ref));
   const prcaSeasons = prca?.ok ? prca.data.filter((s) => s.official != null) : [];
@@ -212,7 +213,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, query: q, nameH
         <LinesFilter view={list.view} choices={list.choices} base={base} />
         {list.shown.length > 0 && (
           <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
-            {list.shown.map((l, i) => <Line key={i} l={l} kind={kind} />)}
+            {list.shown.map((l, i) => <Line key={i} l={l} kind={kind} video={filmed.has(l)} />)}
           </ol>
         )}
         {!list.lines.length && <p role="status" className="rounded-[16px] border border-line bg-card p-4">No results fit these filters.</p>}
@@ -222,7 +223,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, query: q, nameH
   );
 }
 
-function Line({ l, kind }: { l: ResultLine; kind: Kind }) {
+function Line({ l, kind, video }: { l: ResultLine; kind: Kind; video: boolean }) {
   const ts = timeOrScore(l.time_sec, l.score);
   const other = kind === "horse" ? { name: l.rider, ref: l.rider_ref, k: "rider" as const, word: "Rider" } : { name: l.horse, ref: l.horse_ref, k: "horse" as const, word: "Horse" };
   const otherSrc = l.event_src ?? "barrel";
@@ -245,7 +246,7 @@ function Line({ l, kind }: { l: ResultLine; kind: Kind }) {
             ? <Link href={historyHref(other.k, otherSrc, other.ref)} className="underline">{other.name}</Link> : other.name}</p>
         )}
         <p className="mt-0.5 text-[14px] text-muted">
-          {run && <><Link href={runHref(run)} className="inline-flex min-h-11 items-center underline">About this run</Link> · </>}Source: {l.source_url ? <a href={l.source_url} target="_blank" rel="noopener noreferrer" className="underline">{l.source_label ?? "Published results"}<span className="sr-only"> (opens a new tab)</span></a> : (l.source_label ?? "Published results")}
+          {run && <><RunLink run={run} video={video} /> · </>}Source: {l.source_url ? <a href={l.source_url} target="_blank" rel="noopener noreferrer" className="underline">{l.source_label ?? "Published results"}<span className="sr-only"> (opens a new tab)</span></a> : (l.source_label ?? "Published results")}
         </p>
       </div>
       <div className="col-start-2 mt-1 md:col-start-3 md:row-start-1 md:mt-0 md:text-right"><MoneyCell money={l.money} source={l.source_label} /></div>

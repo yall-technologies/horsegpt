@@ -4824,6 +4824,14 @@
    "revoke_reason",
    "created_at"
   ],
+  "result_videos": [
+   "id",
+   "post_id",
+   "user_id",
+   "run_key",
+   "run_token",
+   "created_at"
+  ],
   "result_votes": [
    "id",
    "user_id",
@@ -20883,6 +20891,49 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "result_video_add": [
+   {
+    "args": [
+     "p_post",
+     "p_run_key",
+     "p_run_token"
+    ],
+    "required": [
+     "p_post",
+     "p_run_key",
+     "p_run_token"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "result_video_drop": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_video_runs": [
+   {
+    "args": [
+     "p_run_keys"
+    ],
+    "required": [
+     "p_run_keys"
+    ],
+    "returns": "rows",
+    "type": "text",
+    "columns": [
+     "run_key"
+    ]
    }
   ],
   "result_visible": [

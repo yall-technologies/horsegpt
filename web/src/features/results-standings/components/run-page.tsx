@@ -18,6 +18,7 @@ import { resultNumbers } from "../data/numbers";
 import { readRunName } from "../domain/run-key";
 import { RunChecks } from "./run-checks";
 import { RunMarkForm } from "./run-mark-form";
+import { RunVideos } from "./run-videos";
 import { SharePage } from "./share-page";
 
 const Frame = ({ children }: { children: React.ReactNode }) => <div className="mx-auto grid max-w-[1000px] gap-5"><BackLink href="/results/find">Find results</BackLink>{children}</div>;
@@ -32,9 +33,9 @@ export async function RunPage({ params }: { params: Promise<{ run: string }> }) 
     return <Frame><EmptyState icon="flag" title="We can't find this run" body="The show may have corrected its results since this link was made." action={name ? { label: "Open the show", href: eventHref(name.src, name.event_ref) } : { label: "Find results", href: "/results/find" }} /></Frame>;
   }
   const me = await getMe();
-  const [marks, votes, picks, horses, open, rules] = me
-    ? await Promise.all([myMarks(), votesOn([got.key]), favoritesAt(`${name.src}:${name.event_ref}`), listHorses(), readLiveFlag("results_member_checks"), resultNumbers(["results_confirms_needed"])])
-    : [null, null, null, null, false, null];
+  const [marks, votes, picks, horses, open, rules, videosOn] = me
+    ? await Promise.all([myMarks(), votesOn([got.key]), favoritesAt(`${name.src}:${name.event_ref}`), listHorses(), readLiveFlag("results_member_checks"), resultNumbers(["results_confirms_needed", "results_videos_shown"]), readLiveFlag("results_videos")])
+    : [null, null, null, null, false, null, false];
   const l = got.line;
   const date = got.show?.start_date ?? null;
   const show = got.show?.name ?? "Show";
@@ -57,6 +58,7 @@ export async function RunPage({ params }: { params: Promise<{ run: string }> }) 
           <div><dt className="text-[14px] text-muted">Source</dt><dd>{l.source_url ? <a href={l.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">{SRC_LABEL[name.src]}<span className="sr-only"> (opens a new tab)</span></a> : SRC_LABEL[name.src]}</dd></div>
         </dl>
       </section>
+      {me && videosOn && rules && <RunVideos token={token} runKey={got.key} most={rules.results_videos_shown} />}
       {me && votes && (
         <RunChecks token={token} votes={votesFor(votes, got.key)} needed={rules?.results_confirms_needed ?? null} open={open}
           target={{ kind: "result", id: got.key, label, imported: true, postedAt: date, current: { placing: l.place, time: l.time_sec ? String(l.time_sec) : null, money: l.money == null ? null : String(l.money), date, horse: l.horse, rider: l.rider } }} />

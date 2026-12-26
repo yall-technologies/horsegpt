@@ -67,6 +67,9 @@ test("a shared results link asks for an account, until an admin opens these page
     await checkA11y(page, "open results page");
     await page.getByTestId("open-rows").getByRole("link", { name: "TESSA QUILLAN" }).first().click();
     await expect(page.getByRole("heading", { level: 1, name: "TESSA QUILLAN" })).toBeVisible();
+    const picture = (at: string) => page.request.get(`/results/picture/${at}`, { maxRedirects: 0 });
+    expect((await picture("event/barrel/962")).headers()["content-type"]).toBe("image/png");
+    expect((await picture("run/abc")).status()).not.toBe(200); // a run's picture stays for members
     await page.goto("/results/season"); // a member's own page stays closed
     await expect(page).toHaveURL(/\/sign-in\?next=/);
   } finally { await open(false); }

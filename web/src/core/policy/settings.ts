@@ -238,4 +238,6 @@ export const SETTINGS = {
   challenges_max: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 200 },
   challenge_people_max: { table: S, kind: "integer", owner: "results-standings", min: 2, max: 200 },
   challenge_days_max: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 1000 },
+  results_videos_member: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 20 },
+  results_videos_shown: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 20 },
 } as const satisfies Record<string, PolicySpec>;

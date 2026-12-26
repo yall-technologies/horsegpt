@@ -13,7 +13,7 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
-import { EventDepth, FollowButton, SharePage, ShowFavorites, runHref, runName } from "@features/results-standings/server";
+import { EventDepth, FollowButton, RunLink, SharePage, ShowFavorites, linesWithVideo, runName } from "@features/results-standings/server";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { MoneyCell } from "@/components/results/money-cell";
 import { SRC_LABEL, count, day, eventHref, historyHref, param, timeOrScore, usd } from "@/components/results/format";
@@ -58,6 +58,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
   const one = [...groups].find(([g]) => g === picked) ?? [...groups][0];
   const long = pl.data.length > LONG_SHOW && groups.size > 1;
   const shown = long && one ? [one] : [...groups];
+  const filmed = await linesWithVideo(shown.flatMap(([, rows]) => rows), { src, ref });
   const det = extra?.details ?? null;
   const horseInfo = new Map((extra?.horses ?? []).map((h) => [h.horse_key, h]));
   const riderInfo = new Map((extra?.riders ?? []).map((r) => [r.rider_key, r]));
@@ -165,7 +166,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
                       {p.rider && <p className="text-[14.5px]">Rider: {p.rider_ref ? <Link href={historyHref("rider", src, p.rider_ref, p.rider)} className="underline">{p.rider}</Link> : p.rider}
                         {p.rider_ref && riderInfo.get(p.rider_ref)?.hometown ? <span className="text-muted"> · {riderInfo.get(p.rider_ref)!.hometown}</span> : null}</p>}
                       {also.has(p) && <p className="text-[14px] text-muted long-text">The same run also counted in {also.get(p)!.join(", ")}</p>}
-                      {run && <p className="text-[14px]"><Link href={runHref(run)} className="inline-flex min-h-11 items-center underline">About this run</Link></p>}
+                      {run && <p className="text-[14px]"><RunLink run={run} video={filmed.has(p)} /></p>}
                       {(ts || p.source_url) && (
                         <p className="text-[14px] text-muted">{ts}{ts && p.source_url ? " · " : ""}
                           {p.source_url && <a href={p.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a>}</p>
