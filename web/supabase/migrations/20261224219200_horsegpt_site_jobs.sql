@@ -1,18 +1,31 @@
 -- The site's own timed jobs run again: reminder emails, notice emails, the weekly look at each rule-book page, and the papers waiting to be read. Additive, except one
--- function that now also skips emails too old to send. Undo: supabase/undo/UNDO_20261224219200_horsegpt_site_jobs.sql
+-- function that now reads which notice emails start on from a setting. Undo: supabase/undo/UNDO_20261224219200_horsegpt_site_jobs.sql
 -- How it runs: the site's scheduler (web/vercel.json) calls the job addresses. Nothing here starts by itself.
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('member_emails', '"on"'::jsonb, false, true, 'on: reminders and notices also go out by email, as each member chose. off: none are sent; everything stays in the app.', 'text', null, null, 3, false, 'Reminder and notice emails', 'Notifications', null),
   ('notice_email_wait_minutes', '5'::jsonb, false, true, 'A notice is emailed only if it is still unread in the app after this long.', 'integer', 0, 1440, null, false, 'Wait before emailing a notice', 'Notifications', 'minutes'),
   ('upload_reader_wait_minutes', '30'::jsonb, false, false, 'When the AI is down, how long a waiting file rests before it is tried again. The try doesn''t count against it.', 'integer', 1, 1440, null, false, 'Wait when the AI is down', 'Uploads', 'minutes'),
-  ('email_give_up_hours', '24'::jsonb, false, true, 'A reminder or notice that couldn''t be emailed for this long is not emailed any more. It stays in the app.', 'integer', 1, 168, null, false, 'Give up on an email after', 'Notifications', 'hours')
+  ('upload_reader_give_up_hours', '72'::jsonb, false, false, 'After a file has waited this long for the AI, each new try counts, and the file is marked as failed after the last one.', 'integer', 1, 720, null, false, 'Start counting tries after', 'Uploads', 'hours'),
+  ('email_give_up_hours', '24'::jsonb, false, true, 'A reminder or notice that couldn''t be emailed for this long is not emailed any more. It stays in the app.', 'integer', 1, 168, null, false, 'Give up on an email after', 'Notifications', 'hours'),
+  ('notice_emails_start_on', '"messages, safety, account"'::jsonb, false, true, 'Kinds of notice emailed to members who haven''t chosen for themselves. Use these words with commas: messages, follows, mentions, comments, reactions, results_alerts, invites, invite_reminders, reminders, safety, account. none: no kind.', 'text', null, null, 200, false, 'Notice emails that start on', 'Notifications', null)
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, case when s.category = 'Uploads' then 'uploads-documents' else 'today-reminders' end, s.category, s.value_kind,
        case when s.value_kind = 'integer' then jsonb_build_object('min', s.min_value, 'max', s.max_value) else jsonb_build_object('max_length', s.max_length) end,
        s.unit, s.label, s.description, 'medium'
-  from horsegpt.system_settings s where s.key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours', 'upload_reader_wait_minutes')
+  from horsegpt.system_settings s where s.key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours', 'upload_reader_wait_minutes', 'upload_reader_give_up_hours', 'notice_emails_start_on')
 on conflict (key) do nothing;
+
+-- What a member is told about, and how. Their own choice wins; before they choose, Admin's list says which kinds are emailed.
+-- The settings page and every sender read this one function.
+create or replace function horsegpt.notification_pref(p_user uuid, p_category text)
+returns table (in_app boolean, email boolean) language sql stable security definer set search_path = '' as $$
+  select coalesce(np.in_app, p_category <> 'invite_reminders'),
+         coalesce(np.email, p_category = any (regexp_split_to_array(lower(coalesce(
+           (select btrim(s.value #>> '{}') from horsegpt.system_settings s where s.key = 'notice_emails_start_on'), 'messages, safety, account')), '\s*,\s*')))
+  from (select 1) one
+  left join horsegpt.notification_prefs np on np.user_id = p_user and np.category = p_category;
+$$;
 
 create or replace function horsegpt.member_emails_on()
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -25,17 +38,28 @@ returns timestamptz language sql stable security definer set search_path = '' as
   select now() - make_interval(hours => coalesce(horsegpt.setting_int('email_give_up_hours'), 24));
 $$;
 
-create or replace function horsegpt.reminders_email_batch(p_limit integer default 100)
-returns table (id uuid, email text, kind text, title text, occurs_at timestamptz)
+-- Reminders and safety alerts waiting to be emailed. due_at tells one alert from the next on the same ride: "not back yet", then "needs help".
+create or replace function horsegpt.svc_reminder_emails(p_limit integer)
+returns table (id uuid, email text, kind text, title text, due_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select n.id, u.email, n.kind, n.title, n.occurs_at
+  select n.id, u.email, n.kind, n.title, n.due_at
   from horsegpt.care_notifications n join auth.users u on u.id = n.user_id
   join horsegpt.accounts a on a.user_id = n.user_id and a.status = 'active'
-  where n.status = 'due' and n.channel = 'email' and n.due_at > horsegpt.email_cutoff() and horsegpt.member_emails_on()
+  where n.status = 'due' and n.channel = 'email' and u.email is not null and n.due_at > horsegpt.email_cutoff() and horsegpt.member_emails_on()
     -- A safety email follows the member's own choice on the notification settings. The alert always shows in the app.
     and (n.kind <> 'safety' or (select p.email from horsegpt.notification_pref(n.user_id, 'safety') p))
   order by n.due_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
 $$;
+
+-- Saves how one email went. A new alert raised while it was being sent has a later due_at, so it stays waiting and goes out next.
+create or replace function horsegpt.svc_reminder_email_result(p_id uuid, p_due_at timestamptz, p_error text)
+returns boolean language plpgsql security definer set search_path = '' as $$
+begin
+  update horsegpt.care_notifications n
+     set status = case when p_error is null then 'sent' else 'failed' end, sent_at = now(), error = left(p_error, 500)
+   where n.id = p_id and n.due_at = p_due_at and n.status = 'due';
+  return found;
+end $$;
 
 -- Notices the member chose to get by email, still unread after the wait. Reading one in the app first means no email.
 create or replace function horsegpt.svc_notice_emails(p_limit integer)
@@ -99,6 +123,12 @@ create or replace function horsegpt.extraction_put_back(p_job uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare v_upload uuid;
 begin
+  -- A paper that has waited this long may be what the AI stumbles on: from here each try counts, and it fails after the last one.
+  if exists (select 1 from horsegpt.extraction_jobs j where j.id = p_job and j.status = 'running'
+             and j.created_at < now() - make_interval(hours => coalesce(horsegpt.setting_int('upload_reader_give_up_hours'), 72))) then
+    perform horsegpt.extraction_fail(p_job, 'The AI could not read it', true);
+    return true;
+  end if;
   update horsegpt.extraction_jobs j
      set status = 'queued', attempts = greatest(j.attempts - 1, 0), started_at = null, error = 'The AI was down',
          run_after = now() + make_interval(mins => coalesce(horsegpt.setting_int('upload_reader_wait_minutes'), 30))
@@ -108,8 +138,8 @@ begin
   return true;
 end $$;
 
-revoke all on function horsegpt.member_emails_on(), horsegpt.email_cutoff(), horsegpt.reminders_email_batch(integer), horsegpt.svc_notice_emails(integer),
+revoke all on function horsegpt.member_emails_on(), horsegpt.email_cutoff(), horsegpt.svc_reminder_emails(integer), horsegpt.svc_reminder_email_result(uuid, timestamptz, text), horsegpt.svc_notice_emails(integer),
   horsegpt.svc_notice_email_result(uuid[], boolean), horsegpt.svc_rule_pages_due(), horsegpt.svc_rule_page_read(text, integer, text, text), horsegpt.extraction_put_back(uuid)
   from public, anon, authenticated;
-grant execute on function horsegpt.reminders_email_batch(integer), horsegpt.svc_notice_emails(integer), horsegpt.svc_notice_email_result(uuid[], boolean),
+grant execute on function horsegpt.svc_reminder_emails(integer), horsegpt.svc_reminder_email_result(uuid, timestamptz, text), horsegpt.svc_notice_emails(integer), horsegpt.svc_notice_email_result(uuid[], boolean),
   horsegpt.svc_rule_pages_due(), horsegpt.svc_rule_page_read(text, integer, text, text), horsegpt.extraction_put_back(uuid) to service_role;

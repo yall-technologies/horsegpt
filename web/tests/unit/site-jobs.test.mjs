@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { noticeEmail, sendWith, worthRetrying } from "../../src/core/email/core.ts";
+import { reminderKey } from "../../src/features/today-reminders/domain/reminder-key.ts";
 import { fingerprint, pageWords } from "../../src/features/ingestion/domain/page-fingerprint.ts";
 
 const SITE = "https://horsegpt.com";
@@ -44,4 +45,33 @@ test("a rule page changes with its words or its rule file, not with hidden code"
   assert.notEqual(page("Rule 1", "2026", "a"), page("Rule 1", "2027", "a"));
   assert.deepEqual(pageWords('<a href="/b.pdf">B</a><a href="/a.pdf">A</a>').files, ["/a.pdf", "/b.pdf"]);
   assert.notEqual(fingerprint("application/pdf", bytes("one")).hash, fingerprint("application/pdf", bytes("two")).hash);
+});
+
+test("what is kept of a rule page can always be saved: no zero byte and no half emoji at the cut", () => {
+  const { excerpt } = fingerprint("text/plain", bytes(`${"a".repeat(498)}\0\u{1F40E}\u{1F40E}`));
+  assert.ok(!excerpt.includes("\0") && excerpt.isWellFormed(), JSON.stringify(excerpt.slice(-4)));
+  assert.ok(fingerprint("text/plain", bytes("ok \u{1F40E}")).excerpt.endsWith("\u{1F40E}"));
+});
+
+test("an email call that hangs is cut off and tried again", async () => {
+  const e = noticeEmail({ to: "pat@example.com", title: "Hi", siteUrl: SITE });
+  let signal;
+  const r = await sendWith(async (_url, init) => { signal = init.signal; throw new DOMException("timed out", "TimeoutError"); }, { apiKey: "k", from: "a@b.co" }, e);
+  assert.ok(signal instanceof AbortSignal && worthRetrying(r));
+});
+
+test("a call for help after the not-back-yet email is a new email to the email service, and a retry is not", async () => {
+  // Like the real service: one key is one email, and the same key with other words is refused.
+  const kept = new Map();
+  const sent = [];
+  const service = async (_url, { headers, body }) => {
+    const key = headers["Idempotency-Key"];
+    if (kept.has(key)) return kept.get(key) === body ? Response.json({ id: key }) : new Response("no", { status: 409 });
+    kept.set(key, body);
+    sent.push(JSON.parse(body).subject);
+    return Response.json({ id: key });
+  };
+  const send = (title, due) => sendWith(service, { apiKey: "k", from: "a@b.co" }, noticeEmail({ to: "pat@example.com", title, siteUrl: SITE }), reminderKey("ride", due));
+  for (const [title, due] of [["Not back yet", "10:00"], ["Not back yet", "10:00"], ["Needs help", "10:07"], ["Needs help", "10:09"]]) assert.ok((await send(title, due)).ok);
+  assert.deepEqual(sent, ["Not back yet", "Needs help", "Needs help"]);
 });

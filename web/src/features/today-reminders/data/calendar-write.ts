@@ -72,12 +72,15 @@ export async function restoreCalendarItem(id: string): Promise<Saved> {
   return { ok: true, id };
 }
 
-/** Stops every reminder this member set for a date, in the app or by email. */
-export async function stopReminders(itemId: string, channel: "app" | "email"): Promise<Saved> {
+/** Stops every reminder this member set for a date, in the app and by email. */
+export async function stopReminders(itemId: string): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
-  const { error } = await sb.rpc("calendar_set_reminders", { p_event: itemId, p_minutes: [], p_channel: channel });
-  return error ? savedError(error, "stopReminders") : { ok: true, id: itemId };
+  for (const channel of ["email", "app"] as const) {
+    const { error } = await sb.rpc("calendar_set_reminders", { p_event: itemId, p_minutes: [], p_channel: channel });
+    if (error) return savedError(error, "stopReminders");
+  }
+  return { ok: true, id: itemId };
 }
 
 export async function addReminders(itemId: string, beforeMinutes: number[], channel: "app" | "email" = "app"): Promise<Saved> {

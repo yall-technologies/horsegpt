@@ -23148,6 +23148,41 @@
     "type": "void"
    }
   ],
+  "svc_reminder_email_result": [
+   {
+    "args": [
+     "p_id",
+     "p_due_at",
+     "p_error"
+    ],
+    "required": [
+     "p_id",
+     "p_due_at",
+     "p_error"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "svc_reminder_emails": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "email",
+     "kind",
+     "title",
+     "due_at"
+    ]
+   }
+  ],
   "svc_research_log": [
    {
     "args": [

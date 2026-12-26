@@ -14,7 +14,7 @@ const waiting = async (uid) => (await db.query("select s.id from horsegpt.svc_no
 await check("no member, admin or visitor can read the queues or save a job's result", async () => {
   const uid = await admin();
   for (const role of ["authenticated", "anon"]) {
-    for (const q of ["select * from horsegpt.svc_notice_emails(1)", "select * from horsegpt.reminders_email_batch(1)", "select * from horsegpt.svc_rule_pages_due()",
+    for (const q of ["select * from horsegpt.svc_notice_emails(1)", "select * from horsegpt.svc_reminder_emails(1)", "select horsegpt.svc_reminder_email_result(gen_random_uuid(), now(), null)", "select * from horsegpt.svc_rule_pages_due()",
       "select horsegpt.svc_rule_page_read('x', 200, 'a', '')", "select horsegpt.extraction_put_back(gen_random_uuid())"]) {
       await as(role, role === "anon" ? null : uid);
       await db.query("savepoint s");
@@ -51,7 +51,7 @@ await check("a safety email follows the member's own choice, and the member can 
   const uid = await member();
   const id = await one(`insert into horsegpt.care_notifications (user_id, kind, channel, ref_id, title, due_at, status)
     values ($1, 'safety', 'email', gen_random_uuid(), 'Not back yet', now(), 'due') returning id`, [uid]);
-  const queued = async () => (await db.query("select id from horsegpt.reminders_email_batch(1000)")).rows.some((r) => r.id === id);
+  const queued = async () => (await db.query("select id from horsegpt.svc_reminder_emails(1000)")).rows.some((r) => r.id === id);
   assert(await queued(), "a watcher with the standard settings gets no email");
   await db.query("insert into horsegpt.notification_prefs (user_id, category, in_app, email) values ($1, 'safety', true, false)", [uid]);
   assert(!(await queued()), "a watcher who turned safety emails off still gets one");
@@ -63,6 +63,54 @@ await check("a safety email follows the member's own choice, and the member can 
   await db.query("select horsegpt.calendar_set_reminders($1, '{}', 'email')", [event]);
   assert((await left()) === 0, "the reminder did not stop");
   await asOwner();
+});
+
+await check("a rider's call for help is emailed after the not-back-yet email, also when pressed during a run or twice", async () => {
+  const [rider, watcher] = [await member(), await member()];
+  const ride = await one(`insert into horsegpt_lockbox.safety_checkins (user_id, watcher_ids, expected_back_at, status)
+    values ($1, array[$2]::uuid[], now() - interval '1 minute', 'active') returning id`, [rider, watcher]);
+  const next = async () => (await db.query("select s.id, s.title, s.due_at::text as due from horsegpt.svc_reminder_emails(1000) s join horsegpt.care_notifications n on n.id = s.id where n.ref_id = $1", [ride])).rows[0];
+  const result = (m) => one("select horsegpt.svc_reminder_email_result($1, $2::timestamptz, null)", [m.id, m.due]);
+  // One test runs in one transaction, where now() stands still: move the last alert back to stand for time passing.
+  const later = () => db.query("update horsegpt.care_notifications set due_at = due_at - interval '1 minute' where ref_id = $1", [ride]);
+  const help = async () => { await as("authenticated", rider); await db.query("select horsegpt.safety_alert_now($1)", [ride]); await asOwner(); };
+  await db.query("select horsegpt_lockbox.safety_tick()");
+  await later();
+  const late = await next();
+  assert(/not back/.test(late.title), late.title);
+  assert(await result(late), "the first email was not marked");
+  assert((await next()) === undefined, "a sent email came back");
+  await help();
+  const first = await next();
+  assert(/needs help/.test(first?.title ?? "") && first.due !== late.due, "the call for help is not waiting as a new email");
+  await later();
+  const sending = await next();
+  await help();
+  assert(!(await result(sending)), "a press during a run was marked sent without being sent");
+  const again = await next();
+  assert(again && again.due !== sending.due, "the second press is lost");
+  assert(await result(again) && (await next()) === undefined, "the second press was not marked");
+});
+
+await check("which notice emails start on is an Admin setting, the member's page shows the same, and their own choice wins", async () => {
+  const [fresh, chose] = [await member(), await member()];
+  const set = (v) => db.query("update horsegpt.system_settings set value = to_jsonb($1::text) where key = 'notice_emails_start_on'", [v]);
+  const shown = async (uid) => {
+    await as("authenticated", uid);
+    const on = (await db.query("select category from horsegpt.my_notification_prefs() where email order by 1")).rows.map((r) => r.category).join();
+    await asOwner();
+    return on;
+  };
+  await db.query("insert into horsegpt.notification_prefs (user_id, category, in_app, email) values ($1, 'messages', true, true)", [chose]);
+  assert((await shown(fresh)) === "account,messages,safety", await shown(fresh));
+  await set("Safety , account");
+  assert((await shown(fresh)) === "account,safety", await shown(fresh));
+  const quiet = await one("select horsegpt.notify($1, 'messages', 'new_message', 'Hello')", [fresh]);
+  const loud = await one("select horsegpt.notify($1, 'messages', 'new_message', 'Hello')", [chose]);
+  const state = (id) => one("select email_state from horsegpt.notifications where id = $1", [id]);
+  assert((await state(quiet)) === "none" && (await state(loud)) === "pending", "the setting or the member's choice was ignored");
+  await set("none");
+  assert((await shown(fresh)) === "" && (await shown(chose)) === "messages", "none left a kind on, or the member's choice was lost");
 });
 
 await check("a rule page: first look is quiet, a change or a missing page tells every admin once", async () => {
@@ -104,6 +152,15 @@ await check("when the AI is down a paper goes back in line with its tries left, 
   const row = (await db.query("select j.status, j.attempts, j.run_after > now() + interval '25 minutes' as rests, u.status as file from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id where u.id = $1", [up])).rows[0];
   assert(row.status === "queued" && row.attempts === 0 && row.rests && row.file === "queued", JSON.stringify(row));
   assert((await claim()) === undefined, "tried again before it rested");
+  // A paper that has waited past the Admin time: each try counts now, and it fails after the last one.
+  await db.query("update horsegpt.extraction_jobs set created_at = now() - interval '73 hours' where id = $1", [job.job_id]);
+  const states = [];
+  for (let i = 0; i < 3; i += 1) {
+    await db.query("update horsegpt.extraction_jobs set status = 'running', attempts = $2 where id = $1", [job.job_id, i + 1]);
+    await db.query("select horsegpt.extraction_put_back($1)", [job.job_id]);
+    states.push(await one("select status from horsegpt.extraction_jobs where id = $1", [job.job_id]));
+  }
+  assert(states.join() === "queued,queued,failed", states.join());
 });
 
 await finish();

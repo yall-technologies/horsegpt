@@ -36,7 +36,7 @@ export function parseSetReminder(input: { event: string; when: string; channel: 
   const event = clip(input.event, ID_MAX);
   if (!isUuid(event)) return { ok: false, message: "Pick a date to be reminded about." };
   const when = clip(input.when, WHEN_MAX);
-  // "none" stops the reminders set for this date that way.
+  // "none" stops every reminder set for this date.
   const minutes = when === "none" ? [] : reminderLeadMinutes(when, rules);
   if (!minutes || (minutes.length === 0 && when !== "none")) return { ok: false, message: "Pick when to remind you." };
   return { ok: true, value: { event, minutes, channel: clip(input.channel, CHANNEL_MAX) === "email" ? "email" : "app" } };
