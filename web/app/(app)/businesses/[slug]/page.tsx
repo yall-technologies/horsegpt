@@ -14,6 +14,7 @@ import { claimBusiness, linkMe, tieHorse, unlinkMe } from "@/lib/data/business-d
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { US_STATES } from "@core/config/states";
 import { Badge, Button, ButtonLink, Card, EntityShell, Icon } from "@core/ui";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export const metadata: Metadata = { title: "Business" };
 
@@ -200,7 +201,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
               <div className="field">
                 <label htmlFor="animal">Your horse</label>
                 <select id="animal" name="animal" className="input min-h-14 md:min-h-12">
-                  {myHorses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                  <HorseOptions horses={myHorses} />
                 </select>
               </div>
               <div className="field">

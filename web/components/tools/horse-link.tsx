@@ -4,6 +4,7 @@ import { saveToolResultAction } from "@/app/(app)/tools/actions";
 import { Field, Select } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { formatWeight, lbToKg, type Units } from "@/lib/units-system";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 // Pick one of your horses above a calculator: it fills in the horse's last weight on file and lets you save the answer on that horse's record.
 export type ToolHorseOption = { id: string; name: string; weightLb: number | null; weightOn: string | null };
@@ -26,7 +27,7 @@ export function ToolHorseScope({ horses, units, children }: { horses: ToolHorseO
         <Field label="For which horse? (optional)" htmlFor="tool-horse" hint={horses.length ? "Pick one to fill in its weight and save the answer on its record." : "Add a horse on the Horses page to fill in its weight and save answers on its record."}>
           <Select id="tool-horse" value={id} onChange={(e) => setId(e.target.value)} disabled={!horses.length} aria-describedby="tool-horse-hint">
             <option value="">No horse: just calculate</option>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
           </Select>
         </Field>
         {horse && (horse.weightLb

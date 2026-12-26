@@ -6,6 +6,7 @@ import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
 import { EXERCISES, EXERCISE_BY_KEY, GROUP_LABEL, WEEKDAYS, type ExerciseGroup } from "@/lib/ride-exercises";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type Item = { day: number; exercise: string; minutes: number };
 const GROUPS = Object.keys(GROUP_LABEL) as ExerciseGroup[];
@@ -45,7 +46,7 @@ export function PlanBuilder({ horses, today }: { horses: { id: string; name: str
         </Field>
         <Field label="Horse" htmlFor={`${id}-horse`}>
           <Select id={`${id}-horse`} name="horse" defaultValue={horses[0]?.id ?? ""}>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
             <option value="">No horse</option>
           </Select>
         </Field>

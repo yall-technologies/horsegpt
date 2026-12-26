@@ -9,6 +9,7 @@ import { FEED_SOURCES, GRADUAL_MAX, GRADUAL_MIN, gradualPlan, feedLineWords } fr
 import { Note } from "./kit";
 
 import { need } from "@core/data/need";
+import { HorseOptions } from "@/components/horses/horse-options";
 const fmt = (ymd: string) => new Date(`${ymd}T12:00:00Z`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" });
 
 /** Switch a horse from one feed to another in steps, and write each step as a dated feed item. */
@@ -34,7 +35,7 @@ export function FeedSwitch({ plans, horses, today }: { plans: FeedPlan[]; horses
         <h2>Switch feeds slowly</h2>
         <p className="text-muted">A quick change of feed can upset a horse&apos;s gut. This plan swaps the old feed for the new one in equal steps every other day, and puts each step on the feed board.</p>
         <form action={run} className="grid gap-4">
-          <Field label="Horse" htmlFor="sw-horse"><Select id="sw-horse" name="horse" value={horse} onChange={(e) => { setHorse(e.target.value); setOldKey(""); }}>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
+          <Field label="Horse" htmlFor="sw-horse"><Select id="sw-horse" name="horse" value={horse} onChange={(e) => { setHorse(e.target.value); setOldKey(""); }}><HorseOptions horses={horses} /></Select></Field>
           <Field label="Feed to switch away from" htmlFor="sw-old">
             <Select id="sw-old" name="old" value={old?.product ?? ""} onChange={(e) => setOldKey(e.target.value)} required>
               {products.length === 0 && <option value="">No feed with an amount on this horse&apos;s plan</option>}

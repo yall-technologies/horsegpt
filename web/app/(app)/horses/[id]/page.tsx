@@ -1,43 +1,53 @@
-import { HorsePrograms, type HorseProgram } from "@/components/horses/horse-programs";
+import type { HorseProgram } from "@/components/horses/horse-programs";
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { REGISTRY_SOURCE } from "@/lib/registry";
-import { getHorse, getHorseAccess, getHorseFiles, getHorseHealth, getHorsePedigree, getHorseResults, getOffspring, type HorseRecord } from "@/lib/data/horses";
+import { getHorse, getHorseAccess, getHorseFiles, getHorseHealth, getHorsePedigree, getHorseResults, type HorseRecord } from "@/lib/data/horses";
 import { fmtDay, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import type { Loaded } from "@core/data/safe";
-import { PedigreeTree, pedigreeLine } from "@/components/horses/pedigree";
+import { pedigreeLine } from "@/components/horses/pedigree";
 import { ParentName, parentHrefs } from "@/components/horses/parent-link";
-import { HorseCard, horseLine, titleCase } from "@/components/horses/horse-card";
+import { titleCase } from "@/components/horses/horse-card";
 import { AddHorseButton } from "@/components/horses/add-horse-button";
 import { HorsePhoto } from "@/components/horses/horse-photo";
 import { HorseFilesUpload } from "@/components/horses/horse-files-upload";
-import { RemoveFileButton } from "@/components/horses/remove-file-button";
 import { PaperFacts } from "@features/uploads-documents/server";
 import { ReportForm } from "@features/trust-safety";
-import { Badge, ButtonLink, EmptyState, EntityShell, Icon, Tabs } from "@core/ui";
+import { horsePage, isBareId } from "@/lib/horse-ref";
+import { FollowHorseButton, JOBS, NO_LIFE, lifeWords, wordFor } from "@features/my-horses";
+import { AlertNotice, PublishedResults, followNow, loadAlert, loadLives, loadPlace, loadTitles, keptHorse, PageGuide, publishedFor, countVisit } from "@features/my-horses/server";
+import { Badge, ButtonLink, EntityShell, Icon, Tabs } from "@core/ui";
 import { AddRecordSheet } from "@/components/care/add-record-sheet";
 import { CARE_KINDS } from "@/lib/care-kinds";
 
+import { InfoTab } from "./_tabs/info";
 import { JournalTab, PeopleTab } from "./_tabs/people-journal";
+import { PhotosTab } from "./_tabs/photos";
+import { RecordsTab } from "./_tabs/records";
+import { StoryTab } from "./_tabs/story";
+import { Videos } from "./_tabs/videos";
 
 export const metadata: Metadata = { title: "Horse" };
 
-const TABS = [["info", "Info"], ["health", "Health"], ["results", "Results"], ["files", "Files"], ["journal", "Journal"], ["people", "People"]] as const;
+const TABS = [["info", "Info"], ["story", "Story"], ["photos", "Photos and videos"], ["health", "Health"], ["results", "Results"], ["files", "Files"], ["journal", "Journal"], ["people", "People"]] as const;
 type Tab = (typeof TABS)[number][0];
 
 export default async function HorsePage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string; msg?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string; msg?: string; show?: string; rows?: string }>;
 }) {
   const { id: rawId } = await params;
-  const { name, tab: rawTab, added, msg } = await searchParams;
+  const { name, tab: rawTab, added, msg, show, rows } = await searchParams;
   const ref = decodeURIComponent(rawId).slice(0, 80);
+  if (isBareId(ref)) redirect(horsePage(ref));
   const tab: Tab = (TABS.find(([k]) => k === rawTab)?.[0] ?? "info");
   const { horse, problem } = await getHorse(ref, name?.trim() || undefined);
-  if (!horse) notFound();
+  if (!horse) {
+    const kept = ref.startsWith("a-") ? await keptHorse(ref.slice(2)) : null;
+    if (kept) redirect(`/horses/a-${kept}`);
+    notFound();
+  }
 
   const me = (await getMe())!;
   const sb = await supabaseServer();
@@ -45,9 +55,12 @@ export default async function HorsePage({ params, searchParams }: {
     ? await sb.from("animals").select("id").eq("owner_id", me.userId).eq("registry_ref", ref).limit(1)
     : await sb.from("animals").select("id").eq("owner_id", me.userId).eq("id", ref.slice(2)).limit(1);
   const isMine = Boolean(mineRows?.length);
-  const access = await getHorseAccess(ref, horse.photoPath);
+  const access = await getHorseAccess(ref);
   const canEdit = access.canEdit;
+  const [lives, place, follow, alert, titles] = await Promise.all([loadLives(access.animalId ? [access.animalId] : []), access.animalId ? loadPlace(access.animalId) : null, access.animalId && !isMine ? followNow(access.animalId, me.userId) : null, access.animalId ? loadAlert(access.animalId) : null, access.animalId ? loadTitles(access.animalId) : []]);
 
+  const life = lives.get(access.animalId ?? "");
+  const lifeLine = life ? lifeWords(life, horse.foaled) : null;
   const saleStatus = programAnimalId(horse.source, ref, mineRows) ? ((await sb.from("animals").select("sale_status").eq("id", programAnimalId(horse.source, ref, mineRows)!).maybeSingle()).data?.sale_status ?? null) : null;
   // 1.32: incentive programs this horse is in (program_enrollments), shown on the horse itself.
   const programAnimal = programAnimalId(horse.source, ref, mineRows);
@@ -63,6 +76,7 @@ export default async function HorsePage({ params, searchParams }: {
       return { id: e.id, name: p?.name ?? e.program_name ?? "Program", year: e.year, paid: e.paid_status }; });
     programNames = Array.from(new Set([...((progs ?? []) as { name: string }[]).map((p) => p.name), ...programRows.map((r) => r.name)]));
   }
+  if (access.animalId && !canEdit) await countVisit(access.animalId);
   const ped = await getHorsePedigree(horse);
   const line = pedigreeLine(ped.byPath);
   const parents = line ? await parentHrefs([line.sire, line.dam, line.damSire], me.userId) : new Map<string, string>();
@@ -74,6 +88,7 @@ export default async function HorsePage({ params, searchParams }: {
       {added && <p role="status" className="notice mb-3">Added to your horses.</p>}
       <EntityShell entityType="animal" entityUuid={programAnimal ?? horse.ref} title={horse.callName || horse.name} role="Horse" claimed={isMine} claimToken={isMine && programAnimal ? ((await sb.rpc("stablebook_owner_claim_token", { p_animal: programAnimal })).data as string | null) : null} />
       {msg === "edited" && <p role="status" className="notice mb-3">Saved. Your changes show below.</p>}
+      {alert && <AlertNotice alert={alert} name={horse.callName || horse.name}><Link href={`/horses/a-${access.animalId}/poster`} className="inline-flex min-h-12 items-center font-semibold">Open the poster</Link></AlertNotice>}
       {saleStatus === "sold" && canEdit && (
         <p className="notice mb-3">{horse.callName || horse.name} is marked sold.{" "}
           <Link href={`/horses/${encodeURIComponent(ref)}/people/new?${new URLSearchParams({ ...(name ? { name } : {}), role: "owner" }).toString()}`} className="font-semibold underline">Invite the buyer</Link>{" "}
@@ -102,11 +117,15 @@ export default async function HorsePage({ params, searchParams }: {
             <Fact label="Registration" value={horse.regNo} num empty={canEdit && access.animalId
               ? <Link href={tabHref("files")} className="font-semibold">Add papers to fill it</Link> : "No number yet"} />
             {horse.markings && <Fact label="Markings" value={horse.markings} />}
+            {Boolean(horse.jobs?.length) && <Fact label="Does" value={horse.jobs!.map((j) => wordFor(JOBS, j)).join(", ")} />}
+            {place && <Fact label="Lives at" value={place.href ? null : place.text} empty={place.href && <Link href={place.href} className="font-semibold">{place.text}</Link>} />}
           </dl>
           <div className="flex flex-wrap items-center gap-2">
             {horse.source === "registry" && !isMine && (
               <AddHorseButton horse={{ ref, name: horse.name, breed: horse.breed, color: horse.color, sex: horse.sex, foaled: horse.foaled }} />
             )}
+            {lifeLine && <Badge>{lifeLine}</Badge>}
+            {titles.map((t) => <Badge key={t.id} tone="ok"><Icon name="trophy" size={14} />{t.title}</Badge>)}
             {isMine && <Badge tone="ok"><Icon name="check" size={14} />In your horses</Badge>}
             {canEdit && access.animalId && (
               <ButtonLink href={`/horses/${encodeURIComponent(ref)}/edit${name ? `?name=${encodeURIComponent(name)}` : ""}`} variant="primary" icon="pencil">Edit horse</ButtonLink>
@@ -122,10 +141,31 @@ export default async function HorsePage({ params, searchParams }: {
             {canEdit && access.animalId && (
               <ButtonLink href={`/health/coggins?horse=${access.animalId}`} variant="secondary" icon="camera">Scan Coggins</ButtonLink>
             )}
+            {follow && access.animalId && <FollowHorseButton animalId={access.animalId} name={horse.callName || horse.name} following={follow.following} />}
+            {access.animalId && <ButtonLink href={`/horses/${encodeURIComponent(ref)}/passport`} variant="secondary" icon="file">Passport</ButtonLink>}
+            {canEdit && access.animalId && (
+              <ButtonLink href={`/horses/${encodeURIComponent(ref)}/safety`} variant="secondary" icon="shield">Safety tag and alerts</ButtonLink>
+            )}
+            {canEdit && access.animalId && (
+              <ButtonLink href={`/horses/${encodeURIComponent(ref)}/history${name ? `?name=${encodeURIComponent(name)}` : ""}`} variant="secondary" icon="clock">Change history</ButtonLink>
+            )}
             <ButtonLink href={`/chat?q=${encodeURIComponent(`Tell me about ${horse.name}`)}`} variant="secondary" >
               Ask about this horse
             </ButtonLink>
           </div>
+          {canEdit && access.animalId && (
+            <PageGuide facts={{ photo: Boolean(access.photoUrl), foaled: Boolean(horse.foaled), sex: Boolean(horse.sex), color: Boolean(horse.color), parents: [horse.sire, horse.dam].filter(Boolean).length, number: Boolean(horse.regNo), about: Boolean(life?.about) }}
+              hrefs={{ edit: `/horses/${encodeURIComponent(ref)}/edit`, photos: tabHref("photos"), pedigree: `/horses/${encodeURIComponent(ref)}/pedigree`, files: tabHref("files"), story: tabHref("story") }} />
+          )}
+          {access.animalId && (
+            <details className="rounded-[14px] border border-line bg-card">
+              <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold">More for this horse</summary>
+              <ul className="grid gap-x-5 px-4 pb-3 sm:grid-cols-2">
+                {[...(isMine ? [["cards", "Share a card by link"], ["audience", "Followers and visits"], ["same", "Same horse added twice"]] : []), ["record", "Full record to print or download"], ["pedigree", "Full pedigree and family"], ["dna", "DNA, records and deadlines"]].map(([k, words]) => (
+                  <li key={k}><Link href={`/horses/${encodeURIComponent(ref)}/${k}${name ? `?name=${encodeURIComponent(name)}` : ""}`} className="inline-flex min-h-12 items-center">{words}</Link></li>))}
+              </ul>
+            </details>
+          )}
         </div>
       </header>
 
@@ -135,7 +175,10 @@ export default async function HorsePage({ params, searchParams }: {
 
       <Tabs label="Horse sections" current={tab} items={TABS.map(([k, l]) => ({ key: k, label: l, href: tabHref(k) }))} />
 
-      {tab === "info" && <InfoTab horse={horse} ped={ped} programs={{ animal: programAnimal, rows: programRows, names: programNames, canAdd: isMine }} />}
+      {tab === "info" && <InfoTab horse={horse} ped={ped} programs={{ animal: programAnimal, rows: programRows, names: programNames, canAdd: isMine }} animalId={access.animalId} canEdit={canEdit} me={me.userId} />}
+      {tab === "story" && <StoryTab animalId={access.animalId} horse={horse} life={life ?? NO_LIFE} canEdit={canEdit} show={show} rows={rows} href={tabHref("story")} />}
+      {tab === "photos" && <PhotosTab animalId={access.animalId} name={horse.callName || horse.name} savedOnHorse={access.photoPath} canEdit={canEdit} isMine={isMine} me={me.userId} />}
+      {tab === "photos" && access.animalId && <Videos animalId={access.animalId} name={horse.callName || horse.name} canEdit={canEdit} rows={rows} href={tabHref("photos")} />}
       {tab === "health" && (
         <>
           {canEdit && access.animalId && (
@@ -149,7 +192,12 @@ export default async function HorsePage({ params, searchParams }: {
           <RecordsTab what="health" horse={horse} isMine={canEdit} load={getHorseHealth(ref)} />
         </>
       )}
-      {tab === "results" && <RecordsTab what="results" horse={horse} isMine={canEdit} load={getHorseResults(ref)} />}
+      {tab === "results" && (
+        <div className="grid gap-6">
+          <RecordsTab what="results" horse={horse} isMine={canEdit} load={getHorseResults(ref)} />
+          <PublishedResults found={await publishedFor(horse.name, isMine)} mine={isMine} />
+        </div>
+      )}
       {tab === "files" && (
         <div className="grid gap-5">
           {canEdit && access.animalId && <HorseFilesUpload animalId={access.animalId} horseName={horse.callName || horse.name} />}
@@ -189,104 +237,5 @@ function Fact({ label, value, num, empty }: { label: string; value: string | nul
       <dt className="text-[14px] text-muted">{label}</dt>
       <dd className={`text-[17px] font-semibold long-text ${num ? "tabular-nums" : ""}`}>{value ? (num ? value : titleCase(value)) : <span className="font-normal text-muted">{empty ?? "Not on file"}</span>}</dd>
     </div>
-  );
-}
-
-async function InfoTab({ horse, ped, programs }: { horse: HorseRecord; ped: Awaited<ReturnType<typeof getHorsePedigree>>; programs: { animal: string | null; rows: HorseProgram[]; names: string[]; canAdd: boolean } }) {
-  const kids = await getOffspring(horse.name);
-  return (
-    <div className="grid gap-8">
-      <section aria-labelledby="ped" className="grid gap-3">
-        <h2 id="ped">Pedigree</h2>
-        {ped.problem ? (
-          <p role="alert" className="error-box">The pedigree didn&rsquo;t load: {ped.problem} Check your signal and reload in a minute.</p>
-        ) : ped.byPath.size === 0 ? (
-          <EmptyState icon="horse" title="No pedigree on file"
-            body={horse.source === "registry" ? "The registry copy has no ancestors listed for this horse." : "Sire and dam appear here once they are filled in. Owners and editors tap Edit horse to add them."} />
-        ) : (
-          <>
-            <PedigreeTree byPath={ped.byPath} />
-            <p className="text-[14px] text-muted">Source: {horse.source === "registry" ? `${REGISTRY_SOURCE}, record ${horse.ref}` : "the member who added this horse"}. Tap a name to look it up.</p>
-          </>
-        )}
-      </section>
-
-      {programs.animal && (
-        <section aria-labelledby="programs" className="grid gap-3">
-          <h2 id="programs">Incentive programs</h2>
-          <HorsePrograms animalId={programs.animal} horse={horse.callName || horse.name} rows={programs.rows} canAdd={programs.canAdd} suggestions={programs.names} />
-        </section>
-      )}
-
-      <section aria-labelledby="sales-tools" className="grid gap-3">
-        <h2 id="sales-tools">Sales and breeding</h2>
-        <ul className="flex flex-wrap gap-x-5 gap-y-2">
-          <li><Link href={`/sales?q=${encodeURIComponent(horse.name)}`} className="inline-flex min-h-12 items-center underline">Sale results</Link></li>
-          <li><Link href={`/sales?sire=${encodeURIComponent(horse.name)}`} className="inline-flex min-h-12 items-center underline">Foals&rsquo; sale prices</Link></li>
-          <li><Link href={`/stallions/${encodeURIComponent(horse.name)}`} className="inline-flex min-h-12 items-center underline">Incentive programs</Link></li>
-          <li><Link href={horse.source === "registry" ? `/sales/price?reg=${encodeURIComponent(horse.ref)}&horse=${encodeURIComponent(horse.name)}${horse.sex ? `&sex=${encodeURIComponent(horse.sex)}` : ""}${horse.foaled ? `&foal=${encodeURIComponent(horse.foaled.slice(0, 4))}` : ""}` : `/sales/price?mine=${encodeURIComponent(horse.ref.slice(2))}`} className="inline-flex min-h-12 items-center underline">Price and prospect score</Link></li>
-        </ul>
-      </section>
-
-      <section aria-labelledby="kids" className="grid gap-3">
-        <h2 id="kids">Offspring</h2>
-        {kids.problem ? (
-          <p role="alert" className="error-box">Offspring didn&rsquo;t load: {kids.problem}</p>
-        ) : kids.rows.length === 0 ? (
-          <p className="text-muted">No foals on record under this name.</p>
-        ) : (
-          <>
-            <ul className="grid gap-2 md:grid-cols-2">
-              {kids.rows.slice(0, 12).map((f) => (
-                <HorseCard key={f.horse_id} href={`/horses/${encodeURIComponent(f.horse_id)}?name=${encodeURIComponent(f.name)}`} name={f.name}
-                  details={horseLine(f.breed, f.foaled)} />
-              ))}
-            </ul>
-            {kids.rows.length > 12 && <Link href={`/horses?foals=${encodeURIComponent(horse.name)}`} className="inline-flex min-h-12 items-center">See all {kids.rows.length} foals</Link>}
-          </>
-        )}
-      </section>
-    </div>
-  );
-}
-
-const RECORD_COPY = {
-  health: { title: "No health records yet", icon: "shield", body: "Shots, Coggins, farrier visits and vet notes for this horse show here." },
-  results: { title: "No results yet", icon: "ribbon", body: "Runs, placings and times for this horse show here." },
-  files: { title: "No files yet", icon: "file", body: "Papers, Coggins, X-rays and photos for this horse show here." },
-} as const;
-
-async function RecordsTab({ what, horse, isMine, load }: {
-  what: keyof typeof RECORD_COPY; horse: HorseRecord; isMine: boolean;
-  load: Promise<Loaded<Record<string, string | boolean | null | undefined>>>;
-}) {
-  const res = await load;
-  const copy = RECORD_COPY[what];
-  if (res.state === "error") return <p role="alert" className="error-box">These records didn&rsquo;t load. Reload the page to try again.</p>;
-  if (res.rows.length === 0) {
-    return (
-      <EmptyState icon={copy.icon} title={copy.title}
-        body={<>{copy.body} {isMine ? (what === "files" ? "Add the first one above." : "Your own records are free on every plan.") : `Only people listed on ${horse.name} can add them.`}</>}>
-        {!isMine && horse.source === "registry" && <p className="text-[14.5px] text-muted">Is this your horse? Add it to your horses first.</p>}
-      </EmptyState>
-    );
-  }
-  return (
-    <ul className="grid gap-2">
-      {res.rows.map((r) => (
-        <li key={String(r.id)} className="rounded-[14px] border border-line bg-card p-3.5">
-          {r.url ? (
-            <a href={String(r.url)} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-12 items-center gap-2 font-semibold underline long-text">
-              <Icon name={r.is_pdf ? "doc" : "image"} size={18} />{String(r.title ?? "File")}
-            </a>
-          ) : <p className="font-semibold long-text">{String(r.title ?? r.event_name ?? "Record")}</p>}
-          {r.note && <p className="text-[15.5px] long-text">{String(r.note)}</p>}
-          <p className="text-[15px] text-muted tabular-nums">{[r.kind, r.class_name, r.placing, r.time_text, fmtDay((r.done_on ?? r.event_date ?? r.added_at) as string | null)].filter(Boolean).join(" · ")}</p>
-          {what === "files" && r.mine === true && (
-            <RemoveFileButton uploadId={String(r.id)} horseRef={horse.ref} title={String(r.title ?? "this file")} horseName={horse.callName || horse.name} />
-          )}
-        </li>
-      ))}
-    </ul>
   );
 }

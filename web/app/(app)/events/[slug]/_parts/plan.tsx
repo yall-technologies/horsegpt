@@ -11,6 +11,7 @@ import { deletePlanAction, planAction, rsvpAction, shiftAction } from "../../act
 import { Photo } from "@core/ui";
 import { Section } from "./section";
 import { horseLabel } from "./enter";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export function PlanSection({ page, tz, horses }: { page: EventPage; tz: string; horses: MyHorse[] }) {
   const e = page.event;
@@ -35,7 +36,7 @@ export function PlanSection({ page, tz, horses }: { page: EventPage; tz: string;
             <Field label="Run day" htmlFor="pl-day"><TextInput id="pl-day" name="day" type="date" defaultValue={e.starts_on} /></Field>
             <Field label="Run time" htmlFor="pl-time" hint="Leave empty to use the entry's draw time."><TextInput id="pl-time" name="time" type="time" /></Field>
             {horses.length > 0 && (
-              <Field label="Horse" htmlFor="pl-horse"><Select id="pl-horse" name="horse" defaultValue=""><option value="">Not set</option>{horses.map((h) => <option key={h.id} value={h.id}>{horseLabel(h)}</option>)}</Select></Field>
+              <Field label="Horse" htmlFor="pl-horse"><Select id="pl-horse" name="horse" defaultValue=""><option value="">Not set</option><HorseOptions horses={horses.map((h) => ({ id: h.id, name: horseLabel(h) }))} /></Select></Field>
             )}
             <Field label="Haul (minutes)" htmlFor="pl-haul"><TextInput id="pl-haul" name="haul" type="number" min={0} max={900} defaultValue={60} /></Field>
             <Field label="Warm up (minutes)" htmlFor="pl-warm"><TextInput id="pl-warm" name="warmup" type="number" min={0} max={240} defaultValue={30} /></Field>

@@ -34,7 +34,7 @@ export const updateHorseAction = define({
     const { data, error } = await sb.from("animals").update(patch).eq("id", h.id).eq("owner_id", userId).select("id");
     if (error || !data?.length) return { ok: false, error: "Only the horse's owner can change its details." };
     const said = Object.entries(patch).map(([k, v]) => `${k.replace("_", " ")} ${v}`).join(", ");
-    return { ok: true, summary: `Updated ${callName(h)}: ${said}`, result: { id: h.id, before: before ?? {} }, link: `/horses/${h.id}` };
+    return { ok: true, summary: `Updated ${callName(h)}: ${said}`, result: { id: h.id, before: before ?? {} }, link: `/horses/a-${h.id}` };
   },
   undo: async (r) => {
     if (typeof r.id !== "string" || !r.before || typeof r.before !== "object") return { ok: false, error: "Nothing to undo." };

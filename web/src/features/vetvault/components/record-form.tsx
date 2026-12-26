@@ -4,6 +4,7 @@ import Link from "next/link";
 import { Card } from "@core/ui";
 import { CARE_KINDS } from "@/lib/care-kinds";
 import { saveRecordAction } from "../actions/save-record";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type HorseOption = { id: string; label: string };
 type Props = { defaultAnimalId?: string; horses?: HorseOption[] };
@@ -41,7 +42,7 @@ export function RecordForm({ defaultAnimalId = "", horses = [] }: Props) {
           Horse
           <select className="input min-h-12" name="animal_id" defaultValue={initialHorse} disabled={!hasHorses} required>
             {hasHorses ? (
-              horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)
+              <HorseOptions horses={horses.map((h) => ({ id: h.id, name: h.label }))} />
             ) : (
               <option value="">No horses in your barn yet</option>
             )}
