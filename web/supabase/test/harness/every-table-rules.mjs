@@ -54,6 +54,8 @@ export const OPENED_BY = {
   travel_stops: { status: ["listed"] },
   unclaimed_events: { status: ["unclaimed", "claimed"] },
   uploads: { visibility: ["members"] },
+  video_patterns: { active: [true] },
+  video_runs: { audience: ["everyone"] },
   waiver_forms: { active: [true] },
   yallsify_sites: { published: [true] },
 };

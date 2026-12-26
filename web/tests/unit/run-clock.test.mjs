@@ -1,7 +1,7 @@
 // Run clock (time a barrel run from the video itself): synthetic runs with a known answer.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cameraMotion, timeRun, dropRepeats, pastLine } from "../../lib/vision/run-clock.ts";
+import { cameraMotion, timeRun, dropRepeats, pastLine } from "../../src/features/video-ai/domain/run-clock.ts";
 
 const W = 320, H = 180;
 
@@ -100,7 +100,7 @@ test("dropRepeats removes the copied frames of a 60 fps screen recording", () =>
 });
 
 test("greyArea averages every source pixel (a proper area shrink, not sampling)", async () => {
-  const { greyArea } = await import("../../lib/vision/run-clock.ts");
+  const { greyArea } = await import("../../src/features/video-ai/domain/run-clock.ts");
   // 8x4 RGBA picture, k = 4 -> 2x1 grey. Left block: a fine checkerboard 0/255 -> about 128 (sampling would give 0 or 255).
   const k = 4, w = 2, h = 1, px = new Uint8ClampedArray(w * k * h * k * 4);
   for (let y = 0; y < 4; y++) for (let x = 0; x < 8; x++) {

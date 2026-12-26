@@ -104,6 +104,8 @@ const spanish = (src) => `SAMPLE DUSTY ECHO es un **caballo Cuarto de Milla** na
 
 // Video and photo AI (lib/vision): one fixed, valid answer per kind, picked by the marker line in the prompt.
 const VISION = {
+  notes: { summary: "Most of the time went in the second turn.", went_well: ["A straight line to the first barrel."], work_on: [{ title: "Second barrel", why: "It took longer than your best run.", drill: "Walk, trot and lope a wide pocket into the second barrel." }], measure_next: ["Mark where you go in and come out of each barrel."] },
+  frame: { answer: "Your eyes are on the barrel. Look up to the next one before you finish the turn.", better_picture: null },
   coggins: { is_coggins: true, horse_name: "TEST HORSE", test_date: "2026-11-02", expires_on: "", result: "Negative", lab: "TEST Lab", accession_no: "TEST-123456", vet_name: "Dr. Test Vet", notes: "" },
   ride: { summary: "A steady, forward ride. Your horse stays relaxed and you keep a soft contact.", went_well: ["Even rhythm on the straight", "Eyes up through the turn"],
     work_on: [{ title: "Sit deeper in the turn", why: "Your weight tips forward as you turn.", try_this: "Ride circles at a walk, keeping your belt buckle up." },

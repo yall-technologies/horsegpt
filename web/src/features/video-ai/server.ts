@@ -1,5 +1,12 @@
-// Video AI: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
+// Video AI (RunClock): server-only door (pages, loaders, the look route).
 import "server-only";
 
-export {};
+export { VideoHomePage, videoHomeMetadata } from "./components/video-home-page";
+export { RunPage, runMetadata } from "./components/run-page";
+export { LookPage, lookMetadata } from "./components/look-page";
+export { NewLookPage, newLookMetadata } from "./components/new-look-page";
+export { IdentifyPage, identifyMetadata } from "./components/identify-page";
+export { RunClockPage, runClockMetadata } from "./components/run-clock-page";
+export { reviewPost } from "./services/review-post";
+export { runQuestionPost } from "./services/run-question-post";
+export { addLookToCare } from "./data/care-looks";

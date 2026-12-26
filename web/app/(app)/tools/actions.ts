@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { getHorse } from "@/lib/data/care";
-import { addLookToCare } from "@/lib/data/vision";
+import { addLookToCare } from "@features/video-ai/server";
 import {
   addRun, deleteDesign, deleteRun, removeContact, renameDesign, saveContact, saveDesign, saveUnits,
 } from "@/lib/data/tools";

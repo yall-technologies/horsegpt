@@ -144,7 +144,7 @@ test("every place that sends a file to storage takes the location out first", ()
   // Ride videos go up with a progress bar, by hand instead of through the storage helper.
   const byHand = ["app", "components", "lib", "src"].flatMap((top) => readdirSync(new URL(top, web), { recursive: true }).map((f) => `${top}/${f}`))
     .filter((f) => /\.tsx?$/.test(f) && /\.send\(|\/storage\/v1\//.test(readFileSync(new URL(f, web), "utf8")) && /XMLHttpRequest/.test(readFileSync(new URL(f, web), "utf8")));
-  assert.deepEqual(byHand.sort(), ["components/coaching/video-upload.ts", "components/video/media.ts"]);
+  assert.deepEqual(byHand.sort(), ["components/coaching/video-upload.ts", "src/features/video-ai/components/media.ts"]);
   for (const f of byHand) assert.match(readFileSync(new URL(f, web), "utf8"), /const clean = await withoutLocation\(file\);[^]*xhr\.send\(clean\)/, f);
   for (const f of missed) assert.match(readFileSync(new URL(f, web), "utf8"), /(?:f|bytes|clean) = (?:await withoutLocation|stripExifGps)\(/, f);
 });
