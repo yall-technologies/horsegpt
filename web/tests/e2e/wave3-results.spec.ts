@@ -44,7 +44,7 @@ test.describe("Wave 3: published results", () => {
     await noHorizontalScroll(page);
     await checkA11y(page, "horse history");
 
-    await page.getByRole("link", { name: "Barrel Race - Open 4D" }).click();
+    await page.getByRole("link", { name: "Barrel Race - Open 4D", exact: true }).click(); // the line in the list; Recent form links there too
     await expect(page.getByRole("heading", { level: 1, name: "SGP Barrel Race" })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Barrel Race - Open 4D/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: /Barrel Race - Senior 3D/ })).toBeVisible();
@@ -78,9 +78,9 @@ test.describe("Wave 3: published results", () => {
     await page.getByRole("link", { name: /R\.J\. Testa/ }).click();
     await expect(page.getByRole("heading", { level: 1, name: "R.J. Testa" })).toBeVisible();
     await expect(page.getByText("Rider · PRCA")).toBeVisible();
-    await expect(page.getByText("85.5 pts")).toBeVisible();
+    await expect(page.getByText("85.5 pts").first()).toBeVisible();
     await expect(page.getByText("$1,200").first()).toBeVisible();
-    await expect(page.getByRole("link", { name: "PRCA rodeo 13855" })).toHaveAttribute("href", "/results/event/prca/13855");
+    await expect(page.getByRole("link", { name: "PRCA rodeo 13855", exact: true })).toHaveAttribute("href", "/results/event/prca/13855");
     await checkA11y(page, "rider");
   });
 

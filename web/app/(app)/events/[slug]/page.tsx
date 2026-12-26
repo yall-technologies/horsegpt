@@ -6,6 +6,7 @@ import { eventPhase } from "@/lib/event-status";
 import { getTz } from "@core/config/tz";
 import { getMe } from "@core/supabase/server";
 import { pickId } from "@features/chat-ai";
+import { PostsAbout } from "@features/social-feed/server";
 import { safeTz } from "@/lib/care-dates";
 import { canScratch, dateRange, KIND_LABEL, money, when } from "@/lib/events-core";
 import { Badge } from "@core/ui/badge";
@@ -27,11 +28,11 @@ import { StallSection } from "./_parts/stalls";
 export const metadata: Metadata = { title: "Event" };
 
 const SECTIONS = [["live", "Live"], ["bill", "Show bill"], ["enter", "Enter"], ["owe", "What you owe"], ["stalls", "Stalls and RV"], ["papers", "Health papers"],
-  ["plan", "Show-day plan"], ["volunteer", "Volunteer"], ["spectators", "Spectators"]] as const;
+  ["plan", "Show-day plan"], ["volunteer", "Volunteer"], ["spectators", "Spectators"], ["posts", "Posts"]] as const;
 
-export default async function EventDetail({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ follow?: string; class?: string; horse?: string; shift?: string }> }) {
+export default async function EventDetail({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ follow?: string; class?: string; horse?: string; shift?: string; before?: string }> }) {
   const { slug } = await params;
-  const { follow = "", class: classParam, horse: horseParam, shift: shiftParam } = await searchParams;
+  const { follow = "", class: classParam, horse: horseParam, shift: shiftParam, before } = await searchParams;
   const { page, failed } = await getEventPage(slug);
   if (failed) return <ErrorState title="This event can't be read right now" body="Nothing is lost. Try again in a minute." />;
   if (!page) notFound();
@@ -155,6 +156,8 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
       <PlanSection page={page} tz={tz} horses={horses.rows} />
       <VolunteerSection page={page} tz={tz} preShift={preShift} />
       <SpectatorSection page={page} mapUrl={mapUrl} />
+
+      <PostsAbout id={e.id} name={e.name} base={`/events/${e.slug}`} q={{ before }} write={e.status === "draft" ? undefined : "event"} />
 
       {page.sponsors.length > 0 && (
         <section aria-labelledby="sp-h" className="grid gap-2">

@@ -7,6 +7,7 @@ import {
 import { Field, Select } from "@/components/care/fields";
 
 import { need } from "@core/data/need";
+import { HorseOptions } from "@/components/horses/horse-options";
 export type ColorHorse = { id: string; label: string; color: string | null; sex: string | null };
 
 const TESTABLE: Locus[] = ["E", "A", "Cr", "D", "G", "Rn", "To", "O", "SW1", "LP", "Ch", "Z", "prl"];
@@ -27,7 +28,7 @@ function ParentBox({ title, value, onChange, horses }: { title: string; value: P
             if (h) { const g = guessColor(h.color); onChange({ color: g.color, patterns: g.patterns, tests: {} }); }
           }}>
             <option value="">Pick a horse (optional)</option>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.label}{h.color ? ` (${h.color.toLowerCase()})` : ""}</option>)}
+            <HorseOptions horses={horses.map((h) => ({ id: h.id, name: `${h.label}${h.color ? ` (${h.color.toLowerCase()})` : ""}` }))} />
           </Select>
         </Field>
       )}

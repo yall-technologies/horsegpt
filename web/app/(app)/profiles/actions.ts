@@ -81,28 +81,6 @@ export async function deleteProfile(form: FormData) {
   redirect("/profiles");
 }
 
-export async function addAnimal(_: PState, form: FormData): Promise<PState> {
-  const s = (k: string) => String(form.get(k) ?? "").trim();
-  const slug = s("slug");
-  const name = s("name");
-  if (!name) return { error: "Type the horse's name.", field: "name" };
-  const year = s("foal_year") ? Number(s("foal_year")) : null;
-  if (year !== null && (!Number.isInteger(year) || year < 1950 || year > new Date().getFullYear()))
-    return { error: "Type a foaling year like 2018.", field: "foal_year" };
-  const sb = await supabaseServer();
-  const { data: farm } = await sb.from("profiles").select("id").eq("slug", slug).maybeSingle();
-  if (!farm) return { error: "That farm page wasn't found." };
-  const { error } = await sb.from("animals").insert({
-    farm_id: farm.id, name, barn_name: s("barn_name") || null, breed: s("breed") || null,
-    sex: s("sex") || null, color: s("color") || null, foal_year: year, sire: s("sire") || null, dam: s("dam") || null,
-    visibility: form.get("visibility") === "private" ? "private" : "members",
-  });
-  if (error?.message.includes("HG_RATE_LIMIT")) return { error: "You've added all the horses you can today. You can add more tomorrow." };
-  if (error) return { error: "The horse didn't save. You can only add horses to your own farm or business." };
-  revalidatePath(`/profiles/${slug}`);
-  redirect(`/profiles/${slug}`);
-}
-
 export async function deleteAnimal(form: FormData) {
   const id = String(form.get("id") ?? "");
   const slug = String(form.get("slug") ?? "");

@@ -8,6 +8,7 @@ import { Field, Select, TextArea } from "@/components/care/fields";
 import { DISCIPLINES, KINDS, RIDE_FOCUS, VIDEO_AUTO_FRAMES, VISION_MAX_IMAGES, clock } from "@/lib/vision/kinds";
 import { evenTimes, extractFrames, requestReview, uploadVideo, videoDuration, videoProblem } from "./media";
 import { useHydrated } from "@core/ui/use-hydrated";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export type HorseOption = { id: string; name: string };
 type Phase = "idle" | "sending" | "looking";
@@ -127,7 +128,7 @@ export function VideoReviewForm({ kind, horses, defaultHorse }: { kind: "ride" |
         <Field label="Horse" htmlFor={`${id}-horse`} hint={horses.length ? undefined : "Add a horse first to save this on its record."}>
           <Select id={`${id}-horse`} value={horse} onChange={(e) => setHorse(e.target.value)} disabled={busy}>
             <option value="">No horse picked</option>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
           </Select>
         </Field>
         {kind === "ride" && (

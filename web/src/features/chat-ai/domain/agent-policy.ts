@@ -14,7 +14,11 @@ export type AgeGroup = "18_plus" | "13_17" | "under_13" | "unknown";
 // What the action does beyond the member's own private records (drives the under-13 rule).
 export type Reach = "private" | "sends" | "public" | "spends" | "deletes";
 
-export type ActionSpec = { key: string; label: string; area: string; risk: Risk; reach: Reach };
+export type ActionSpec = {
+  key: string; label: string; area: string; risk: Risk; reach: Reach;
+  /** It starts off in Admin > AI tools: the AI hears of it only while a switched-on row there holds it. */
+  startsOff?: true;
+};
 
 export const NEVER = [
   "pay, buy, bid, or enter card or bank details",
