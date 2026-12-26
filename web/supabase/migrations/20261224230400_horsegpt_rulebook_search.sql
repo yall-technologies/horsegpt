@@ -3,7 +3,7 @@
 -- and reads only an association's own books when the question names it. Books are added on Admin > Knowledge sources,
 -- in one step, with a reason in the audit log; a book that a newer one replaces is kept and no longer read.
 -- Runs before the app code that uses it. No saved row changes.
--- Undo: supabase/undo/UNDO_20261224219900_horsegpt_rulebook_search.sql
+-- Undo: supabase/undo/UNDO_20261224230400_horsegpt_rulebook_search.sql
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('knowledge_least_percent', '25'::jsonb, false, false, 'A passage is left out when it holds less of the question than this. Rare words count more.', 'integer', 1, 90, null, false, 'Least match for a rulebook passage', 'Rulebooks', 'percent'),
