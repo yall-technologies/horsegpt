@@ -4,7 +4,7 @@ import { buttonClass, Icon } from "@core/ui";
 import { US_STATES } from "@core/config/states";
 import {
   activeFilterCount, CONDITIONS, DEFAULT_MILES, HORSE_KINDS, MAX_HEIGHT_HANDS, MILES_CHOICES, MIN_HEIGHT_HANDS, SECTION_LABEL, SECTIONS, SEXES,
-  SORTS, type Filters,
+  filtersToQuery, SORTS, type Filters,
 } from "@/lib/market/core";
 
 function Tick({ id, name, label, on }: { id: string; name: string; label: string; on: boolean }) {
@@ -40,8 +40,9 @@ export function FilterForm({ f, idp, breeds, disciplines, soldOn, ship = "" }: {
   const number = (name: string, label: string, value: number | null, hint: string) => (
     <Field label={label} htmlFor={id(name)}><TextInput id={id(name)} name={name} inputMode="decimal" defaultValue={value ?? ""} placeholder={hint} /></Field>
   );
+  // A new address means a new form, so the boxes always show the filters that are on, also after a tap on a tab.
   return (
-    <form method="get" action="/market" role="search" aria-label="Filter ads" className="grid gap-3">
+    <form key={filtersToQuery(f)} method="get" action="/market" role="search" aria-label="Filter ads" className="grid gap-3">
       {f.group && <input type="hidden" name="group" value={f.group} />}
       <Field label="Search" htmlFor={id("q")}><TextInput id={id("q")} name="q" defaultValue={f.q} placeholder="Name, sire, saddle maker…" autoComplete="off" /></Field>
       <Field label="Section" htmlFor={id("kind")}>

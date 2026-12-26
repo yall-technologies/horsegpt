@@ -8,6 +8,10 @@ import { checkAd, isKind, isUuid, PHOTO_MAX, priceToCents, readDetails, sectionO
 import { holdAdPhotos } from "../services/hold-ad-photos";
 import { readAdPhotos } from "../services/read-ad-photos";
 
+/** The longest each piece of text from the form may be. The database holds the same limits. */
+const LONGEST = { path: 200, title: 120, registryId: 40, city: 60 };
+const MOST_DISCIPLINES = 8;
+
 type AdState = { errors?: AdErrors; message?: string } | null;
 
 /** Saves a new ad or a change to one, live or as a draft. */
@@ -32,13 +36,13 @@ export async function saveAd(_: AdState, form: FormData): Promise<AdState> {
   }
   // Photos were sent from the browser straight to the member's own folder for this ad.
   const prefix = `${me.userId}/${id}/`;
-  const added: Photo[] = form.getAll("photo_path").map(String).filter((p) => p.startsWith(prefix) && p.length < 200 && !p.includes(".."))
+  const added: Photo[] = form.getAll("photo_path").map(String).filter((p) => p.startsWith(prefix) && p.length < LONGEST.path && !p.includes(".."))
     .map((path) => ({ path, alt: null }));
   if (kept.length + added.length > PHOTO_MAX) return { errors: { photos: `Up to ${PHOTO_MAX} photos per ad.` } };
 
   const input: AdInput = {
     kind, title: s("title"), description: s("description"), price: s("price"), price_mode: s("price_mode"), breed: s("breed"), sex: s("sex"),
-    color: s("color"), foal_year: s("foal_year"), height: s("height"), disciplines: form.getAll("disciplines").map(String).slice(0, 8), sire: s("sire"),
+    color: s("color"), foal_year: s("foal_year"), height: s("height"), disciplines: form.getAll("disciplines").map(String).slice(0, MOST_DISCIPLINES), sire: s("sire"),
     dam: s("dam"), city: s("city"), state: s("state").toUpperCase(), video_url: s("video_url"), photoCount: kept.length + added.length,
   };
   const errors = checkAd(input, publish);
@@ -53,14 +57,14 @@ export async function saveAd(_: AdState, form: FormData): Promise<AdState> {
   const horse = ["horse_sale", "horse_lease", "horse_share", "rehome", "stallion_service"].includes(kind);
   if (publish) await readAdPhotos(id, photos.map((p) => p.path));
   const ad: Parameters<typeof saveListing>[0] = {
-    id, kind, status: publish ? "active" : "draft", title: input.title.slice(0, 120), description: input.description || null,
+    id, kind, status: publish ? "active" : "draft", title: input.title.slice(0, LONGEST.title), description: input.description || null,
     price_cents: input.price_mode === "call" || input.price_mode === "free" ? null : priceToCents(input.price), price_mode: input.price_mode,
-    animal_id: horse && isUuid(animal) ? animal : null, registry_horse_id: horse ? s("registry_horse_id").slice(0, 40) || null : null,
+    animal_id: horse && isUuid(animal) ? animal : null, registry_horse_id: horse ? s("registry_horse_id").slice(0, LONGEST.registryId) || null : null,
     profile_id: isUuid(profile) ? profile : null,
     breed: horse ? input.breed || null : null, sex: horse ? input.sex || null : null, color: horse ? input.color || null : null,
     foal_year: horse && input.foal_year ? Number(input.foal_year) : null, height_hands: horse && input.height ? Number(input.height) : null,
     disciplines: horse ? input.disciplines : [], sire: horse ? input.sire || null : null, dam: horse ? input.dam || null : null,
-    city: input.city.slice(0, 60) || null, state: input.state || null, details, photos, video_url: input.video_url || null,
+    city: input.city.slice(0, LONGEST.city) || null, state: input.state || null, details, photos, video_url: input.video_url || null,
     share_records: horse && form.get("share_records") === "yes",
   };
   const r = await saveListing(ad, isNew);

@@ -19,7 +19,7 @@ function Toggle({ shop, c }: { shop: string; c: ShopCode }) {
     <form action={run} className="grid gap-1">
       {Object.entries(hidden).map(([k, val]) => <input key={k} type="hidden" name={k} value={val} />)}
       <div>{c.off ? <Button type="submit" disabled={pending} aria-label={`Turn on ${c.code}`}>Turn on</Button>
-        : <ConfirmButton label="Turn off" confirmLabel="Yes, turn it off" aria={c.code} disabled={pending} className="btn btn-secondary" />}</div>
+        : <ConfirmButton label="Turn off" confirmLabel="Yes, turn it off" aria={`Turn off ${c.code}`} disabled={pending} className="btn btn-secondary" />}</div>
       <FormNote result={state} />
     </form>
   );

@@ -64,6 +64,8 @@ test("browse and filter horses for sale, save a search", async ({ page, browser 
   await form.getByRole("button", { name: "Show ads" }).click();
   await expect(page).toHaveURL(/state=TX/);
   await expect(page).toHaveURL(/sex=mare/);
+  // The section picked with the tab stays on when the form is sent.
+  await expect(page).toHaveURL(/kind=horse_sale/);
   await expect(page.getByRole("link", { name: `Texas barrel mare ${tag}` })).toBeVisible();
   await expect(page.getByRole("link", { name: `Oklahoma gelding ${tag}` })).toHaveCount(0);
   await expect(page.getByText("$15,000").first()).toBeVisible();
@@ -154,12 +156,17 @@ test("post an ad: sell a horse with a photo, write my ad, tack without a photo, 
   expect(sold.status).toBe("sold");
 });
 
-test("contact a seller: request a trial ride, open the conversation, seller sees the lead, buyer reviews", async ({ page, browser }) => {
+// With offers switched on, trials have their own form (market-offers.spec.ts). Switched off, asking by message is the way.
+const offers = (on: boolean) => sql(`update horsegpt.feature_flags set enabled = $1 where key = 'market_offers'`, [on]);
+test.afterAll(() => offers(true));
+
+test("contact a seller with offers off: request a trial ride, open the conversation, seller sees the lead, buyer reviews", async ({ page, browser }) => {
+  await offers(false);
   const s = await seller(browser);
   const tag = Date.now().toString(36);
   const id = await seedListing(s.id, { kind: "horse_sale", title: `Trial mare ${tag}`, price_cents: 2_200_000, price_mode: "obo", state: "OK", sex: "mare", breed: "Quarter Horse", foal_year: 2016 });
 
-  await signUpMember(page, "asker");
+  const buyer = await userId(await signUpMember(page, "asker"));
   await page.goto(`/market/${id}`);
   await expect(page.getByRole("heading", { level: 1, name: `Trial mare ${tag}` })).toBeVisible();
   await expect(page.getByText("$22,000 or best offer").first()).toBeVisible();
@@ -192,8 +199,13 @@ test("contact a seller: request a trial ride, open the conversation, seller sees
   }
   await s.ctx.close();
 
-  // Buyer: after contacting, can review the seller once.
+  // Buyer: writing to a seller isn't enough to review them. A finished deal is.
   await page.goto(`/market/sellers/${s.id}?l=${id}`);
+  await expect(page.getByRole("heading", { level: 2, name: "Reviews", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Review this seller" })).toHaveCount(0);
+  const [deal] = await sql<{ id: string }>(`select horsegpt.market_deal_open($1, $2, 2200000, 'ad', null, null, null, null) as id`, [id, buyer]);
+  await sql(`update horsegpt.tradingpost_orders set got_money_at = now(), got_item_at = now(), done_at = now() where id = $1`, [deal.id]);
+  await page.reload();
   await expect(page.getByRole("heading", { name: "Review this seller" })).toBeVisible();
   await page.getByText("5 stars").click();
   await page.getByLabel(/What should other buyers know/).fill("Quick replies and an honest ad.");

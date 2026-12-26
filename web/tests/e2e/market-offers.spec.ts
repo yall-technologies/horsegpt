@@ -136,7 +136,10 @@ test("still for sale, a special price, and several ads from a list", async ({ pa
 test("a parent says yes to a child's ad", async ({ page, browser }) => {
   const parent = await userId(await signUpMember(page, "oparent"));
   const child = await other(browser, "ochild");
-  await sql("update horsegpt.accounts set age_group = '13_17', is_18_plus = false where user_id = $1", [child.id]);
+  // Members can't change their own age group, so the test sets it with that guard off, as the other child tests do.
+  await sql(`set session_replication_role = replica;
+    update horsegpt.accounts set age_group = '13_17', is_18_plus = false where user_id = '${child.id}';
+    set session_replication_role = origin;`);
   await sql(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
              select p.link_id, c.link_id, now() from horsegpt_lockbox.links p, horsegpt_lockbox.links c where p.user_id = $1 and c.user_id = $2`, [parent, child.id]);
   const title = `Youth saddle ${Date.now().toString(36)}`;

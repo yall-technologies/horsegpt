@@ -35,6 +35,8 @@ const paperRow = async (id: string) => (await sql<{ status: string; liens: strin
 async function twice(page: Page, first: string, second: string) {
   await page.getByRole("button", { name: first, exact: true }).click();
   await page.getByRole("button", { name: second, exact: true }).click();
+  // The step is saved before the page redraws; the next step starts on the new page.
+  await expect(page.getByRole("button", { name: second, exact: true })).toHaveCount(0);
 }
 async function shot(page: Page, name: string) {
   await checkA11y(page, name);

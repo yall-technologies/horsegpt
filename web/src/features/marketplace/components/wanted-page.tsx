@@ -97,7 +97,7 @@ export async function WantedPage({ params }: { params: WantedParams }) {
       </Section>
 
       <Section id="others" title="What others want">
-        <form method="get" action="/market/wanted" role="search" aria-label="Find wanted ads" className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
+        <form key={[q, kind, state].join("|")} method="get" action="/market/wanted" role="search" aria-label="Find wanted ads" className="grid gap-3 sm:grid-cols-[1fr_1fr_1fr_auto] sm:items-end">
           <Field label="Words" htmlFor="wf-q"><TextInput id="wf-q" name="q" defaultValue={q} autoComplete="off" /></Field>
           <Field label="Section" htmlFor="wf-kind">
             <Select id="wf-kind" name="kind" defaultValue={kind}><option value="">Any section</option>{SECTIONS.map((k) => <option key={k} value={k}>{SECTION_LABEL[k]}</option>)}</Select>
