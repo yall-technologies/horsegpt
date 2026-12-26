@@ -21,5 +21,13 @@
       "insert into horsegpt.ai_reviews (user_id, animal_id, kind, result, model) select :member, (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 'body_condition', '{\"answer\": {\"score\": 5, \"sure\": \"likely\", \"by_area\": [{\"area\": \"Ribs\", \"note\": \"Can''t see ribs, likely can feel them.\"}], \"reasoning\": \"The horse looks moderate: smooth lines, level back, ribs not visible.\", \"next_steps\": [\"Feel the ribs by hand to check\"], \"caveat\": \"A photo can''t feel fat cover.\", \"retake_tips\": []}, \"frames\": []}'::jsonb, 'stand-in' where not exists (select 1 from horsegpt.ai_reviews where user_id = :member and model = 'stand-in' and kind = 'body_condition')"
     ],
     "address": "select '/video/review/' || id from horsegpt.ai_reviews where user_id = :member and model = 'stand-in' and kind = 'body_condition' limit 1"
+  },
+  "/coaching/[logId]": {
+    "make": [
+      "insert into horsegpt.training_logs (rider_id, animal_id, kind, on_date, what, run_time_ms, splits_ms, pattern, source, client_ref) select :member, (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 'run', current_date, 'Run timed from video', 17420, array[4100, 4600, 4900, 3820], 'barrels', 'video', '00000000-0000-4000-8000-0000000000a1' where not exists (select 1 from horsegpt.training_logs where client_ref = '00000000-0000-4000-8000-0000000000a1')",
+      "insert into horsegpt.video_runs (log_id, owner_id, animal_id, audience, run_on, arena, place, ground, pattern, size, tags, fps, start_ms, finish_ms, video_ms, splits_ms) select l.id, l.rider_id, l.animal_id, 'everyone', l.on_date, 'Sample River Arena', 'Sample Town', null, 'barrels', 'standard', '{}', 60, 1000, 18420, 17420, l.splits_ms from horsegpt.training_logs l where l.client_ref = '00000000-0000-4000-8000-0000000000a1' and not exists (select 1 from horsegpt.video_runs r where r.log_id = l.id)",
+      "update horsegpt.training_logs set video_path = rider_id::text || '/video/00000000-0000-4000-8000-0000000000b1.mp4' where client_ref = '00000000-0000-4000-8000-0000000000a1' and video_path is null"
+    ],
+    "address": "select '/coaching/' || id from horsegpt.training_logs where client_ref = '00000000-0000-4000-8000-0000000000a1'"
   }
 }
