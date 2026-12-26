@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { checkPapers, newestPapers, overall, ruleIsStale } from "../../src/features/horse-health/domain/papers.ts";
 
-const N = { health_coggins_months: 12, health_certificate_days: 30, health_passport_months: 6, health_paper_last_days: 14, health_rule_stale_days: 180 };
+const N = { daysheet_coggins_months: 12, health_certificate_days: 30, health_passport_months: 6, health_paper_last_days: 14, health_rule_stale_days: 180 };
 const paper = (kind, date, o = {}) => ({ id: `${kind}${date}`, animalId: "h", kind, date, expiresOn: null, result: "Negative", lab: null, number: null, filePaths: [], ...o });
 const rule = (state, o = {}) => ({ state, name: state, cogginsMonths: null, certificateDays: null, permit: false, note: null, source: null, ...o });
 const states = (lines) => Object.fromEntries(lines.map((l) => [l.key, l.state]));

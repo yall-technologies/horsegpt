@@ -227,7 +227,7 @@ export const SETTINGS = {
   health_due_other_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 365 },
   horse_paper_soon_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 365 },
   health_paper_last_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 365 },
-  health_coggins_months: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 24 },
+  daysheet_coggins_months: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 24 },
   health_certificate_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 365 },
   health_passport_months: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 24 },
   health_rule_stale_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 1000 },

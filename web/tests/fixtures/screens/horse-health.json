@@ -56,5 +56,27 @@
       "select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, false), set_config('request.jwt.claim.sub', (:member)::text, false); select horsegpt.care_record_remove(c.id, 'Entered twice') from horsegpt.care_records c join horsegpt.animals a on a.id = c.animal_id where a.owner_id = :member and c.title = 'Sample cough'"
     ],
     "address": "select '/care/' || id || '/changes' from horsegpt.animals where owner_id = :member order by created_at limit 1"
+  },
+  "/care/[horseId]/report": {
+    "make": [
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'vaccines', 'vaccine', 'Sample flu shot', current_date - 60, '{}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample flu shot')",
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'travel', 'coggins', 'Sample Coggins', current_date - 40, '{\"result\":\"Negative\",\"lab\":\"Sample Lab\"}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample Coggins')"
+    ],
+    "address": "select '/care/' || id || '/report' from horsegpt.animals where owner_id = :member order by created_at limit 1"
+  },
+  "/areas/[slug]": {
+    "address": "select '/areas/vaccines'"
+  },
+  "/tools/calculators/[slug]": {
+    "address": "select '/tools/calculators/weight'"
+  },
+  "/tools/stall-card/[horseId]": {
+    "address": "select '/tools/stall-card/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
+  },
+  "/travel/trips/[id]": {
+    "make": [
+      "insert into horsegpt.trips (created_by, title, leave_on, return_on, from_state, to_states, destination, animal_ids) select :member, 'Sample weekend show', current_date + 5, current_date + 7, 'UT', array['CO'], 'Sample arena', array[(select id from horsegpt.animals where owner_id = :member order by created_at limit 1)] where not exists (select 1 from horsegpt.trips where created_by = :member and title = 'Sample weekend show')"
+    ],
+    "address": "select '/travel/trips/' || id from horsegpt.trips where created_by = :member and title = 'Sample weekend show' limit 1"
   }
 }

@@ -5,7 +5,7 @@ import type { TravelRule } from "./lists";
 // Will this horse's papers pass where it is going, on the day it goes? Pure, unit-tested in tests/unit/horse-health-papers.test.mjs.
 export type HealthPaper = { id: string; animalId: string; kind: "coggins" | "health_certificate" | "passport"; date: string; expiresOn: string | null; result: string | null; lab: string | null; number: string | null; filePaths: string[] };
 export type PapersOnFile = Partial<Record<HealthPaper["kind"], HealthPaper>>;
-export type PaperNumbers = { health_coggins_months: number; health_certificate_days: number; health_passport_months: number; health_paper_last_days: number; health_rule_stale_days: number };
+export type PaperNumbers = { daysheet_coggins_months: number; health_certificate_days: number; health_passport_months: number; health_paper_last_days: number; health_rule_stale_days: number };
 export type Trip = { on: string; from: string | null; to: string[] };
 export type PaperState = "ok" | "soon" | "expired" | "missing" | "positive" | "check";
 export type PaperLine = { key: string; label: string; state: PaperState; words: string };
@@ -21,7 +21,7 @@ export function newestPapers(papers: HealthPaper[]): Map<string, PapersOnFile> {
 
 /** The last day a Coggins counts: the lab's own date, Admin's months, or a stricter state's months, whichever comes first. */
 export const cogginsUntil = (p: HealthPaper, n: PaperNumbers, stateMonths?: number | null) =>
-  earliest(p.expiresOn, addMonths(p.date, n.health_coggins_months), stateMonths ? addMonths(p.date, stateMonths) : null) ?? p.date;
+  earliest(p.expiresOn, addMonths(p.date, n.daysheet_coggins_months), stateMonths ? addMonths(p.date, stateMonths) : null) ?? p.date;
 
 function dated(until: string, on: string, lastDays: number, good: string): Pick<PaperLine, "state" | "words"> {
   const left = daysBetween(on, until);
