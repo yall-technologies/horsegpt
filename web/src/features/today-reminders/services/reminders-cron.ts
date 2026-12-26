@@ -1,48 +1,29 @@
 import "server-only";
-import { NextResponse } from "next/server";
-import { cronAuthorized } from "@/lib/barn-team";
-import { supabaseService } from "@core/supabase/service";
+import { worthRetrying } from "@core/email/core";
+import { emailConfigured, sendNoticeEmail } from "@core/email/send";
+import { timedJob } from "@core/jobs/timed-job";
 import { loadDaysheetRules } from "../data/load-daysheet-rules";
+import { reminderKey } from "../domain/reminder-key";
+import { sendNotices } from "./send-notices";
 
-type Row = { id: string; email: string; kind: string; title: string; occurs_at: string | null };
-const TITLE_MAX = 200;
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+type Row = { id: string; email: string; kind: string; title: string; due_at: string };
+const WHY_NOT = "The email service refused this address";
 
-export async function remindersCronGet(req: Request) {
-  if (!cronAuthorized(req.headers.get("authorization"), process.env.CRON_SECRET)) {
-    return NextResponse.json({ error: "Not allowed" }, { status: 401 });
-  }
-  const svc = supabaseService();
-  if (!svc) return NextResponse.json({ error: "Server settings are missing" }, { status: 503 });
-
+/** GET /api/cron/reminders, every 5 minutes (web/vercel.json): emails the reminders and notices that are waiting. */
+export const remindersCronGet = timedJob("emails", async (svc) => {
   const rules = await loadDaysheetRules();
-  const { data, error } = await svc.rpc("reminders_email_batch", { p_limit: rules.cronBatch });
-  if (error) return NextResponse.json({ error: "Could not read the reminder queue" }, { status: 502 });
+  const { data, error } = await svc.rpc("svc_reminder_emails", { p_limit: rules.cronBatch });
+  if (error) throw new Error(`reminder queue not read: ${error.code}`);
   const rows = (data ?? []) as Row[];
+  if (!emailConfigured()) return { due: rows.length, sent: 0, failed: 0, skipped: "no email key" };
 
-  const key = process.env.RESEND_API_KEY;
-  const from = process.env.EMAIL_FROM;
-  if (!key || !from) return NextResponse.json({ due: rows.length, sent: 0, failed: 0, skipped: "no email key" });
-
-  const site = (process.env.NEXT_PUBLIC_SITE_URL ?? "").replace(/\/+$/, "");
-  const sent: string[] = [];
-  const failed: { id: string; why: string }[] = [];
+  const counts = { due: rows.length, sent: 0, failed: 0, later: 0 };
   for (const r of rows) {
-    try {
-      const res = await fetch("https://api.resend.com/emails", {
-        method: "POST",
-        headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json", "Idempotency-Key": `reminder-${r.id}` },
-        body: JSON.stringify({
-          from, to: [r.email], reply_to: process.env.EMAIL_REPLY_TO || undefined,
-          subject: `Reminder: ${r.title}`.slice(0, TITLE_MAX),
-          text: `${r.title}\n\n${site ? `Mark it done or snooze it: ${site}/reminders\n` : ""}You are getting this because you set an email reminder in HorseGPT.`,
-          html: `<p><strong>${esc(r.title)}</strong></p>${site ? `<p><a href="${esc(site)}/reminders">Mark it done or snooze it in HorseGPT</a></p>` : ""}<p style="color:#666">You are getting this because you set an email reminder in HorseGPT.</p>`,
-        }),
-      });
-      if (res.ok) sent.push(r.id); else failed.push({ id: r.id, why: `Email service answered ${res.status}` });
-    } catch { failed.push({ id: r.id, why: "Email service did not answer" }); }
+    const out = await sendNoticeEmail({ to: r.email, title: `Reminder: ${r.title}`, path: "/reminders", asked: r.kind === "care_due" }, reminderKey(r.id, r.due_at));
+    if (worthRetrying(out)) { counts.later += 1; continue; }
+    counts[out.ok ? "sent" : "failed"] += 1;
+    const saved = await svc.rpc("svc_reminder_email_result", { p_id: r.id, p_due_at: r.due_at, p_error: out.ok ? null : WHY_NOT });
+    if (saved.error) console.error("reminder email result not saved", saved.error.code);
   }
-  if (sent.length) await svc.rpc("reminders_mark_sent", { p_ids: sent, p_error: null });
-  for (const f of failed) await svc.rpc("reminders_mark_sent", { p_ids: [f.id], p_error: f.why });
-  return NextResponse.json({ due: rows.length, sent: sent.length, failed: failed.length });
-}
+  return { ...counts, notices: await sendNotices(svc, rules.cronBatch) };
+});

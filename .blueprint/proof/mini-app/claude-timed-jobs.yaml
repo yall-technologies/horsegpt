@@ -1,0 +1,19 @@
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: claude/timed-jobs
+roadmap_item: S-1-01-09
+steps:
+  MA-1: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Session start: git log, the open pull requests, the live roadmap and the live list were read"}]}
+  MA-2: {"status": "done", "evidence": [{"kind": "catalog_row", "ref": "S-1-01-09, a scheduler that calls every scheduled app job with its secret"}]}
+  MA-3: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "Compared with how Google Calendar lets a person turn off the email for one date, and how GitHub lets a person pick which notices come by email"}]}
+  MA-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "7f135d367fdd9301c1193f5e209f2a0683e7553f"}]}
+  MA-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No app code moves; the mini-app boundary check in https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}]}
+  MA-6: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "Eight numbers and switches are rows in Admin settings: reminder and notice emails on, the kinds that start on, a 5 minute wait, giving up after 24 hours, a 30 minute rest when the AI is down, 72 hours before tries count, 15 minutes late, and telling again after 24 hours. No prompt is added"}]}
+  MA-7: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/deadends/check.py: the count is at its ceiling in .blueprint/dead-ends.yaml, which only goes down"}]}
+  MA-8: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "every one of the 46 changed screens, at phone and laptop size on sample data. The phone and laptop jobs opened the screens on this commit: https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664 and https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"}]}
+  MA-9: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "python3 scripts/preflight.py: 9 passed, 0 failed"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"}, {"kind": "ci_run", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}]}
+  MA-10: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261224219200_horsegpt_site_jobs.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261224223000_horsegpt_stopped_jobs.sql"}]}
+  MA-11: {"status": "na", "why": "this PR is a track PR, not the join-up PR"}
+  MA-12: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DVJLeSH3ok5yvyQoMTVKZJg", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "verdict": "VERIFIED for commit 7f135d367fdd9301c1193f5e209f2a0683e7553f", "signs": ["web/tests/unit/api-guard.test.mjs", "web/tests/unit/today-reminders.test.mjs", "web/supabase/migrations/20261224219200_horsegpt_site_jobs.sql"]}]}

@@ -1,0 +1,10 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/timed-jobs
+roadmap_item: S-1-01-09
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "gate_log", "ref": "member_emails starts on, notice_emails_start_on at messages, safety, account, notice_email_wait_minutes at 5, email_give_up_hours at 24, upload_reader_wait_minutes at 30, upload_reader_give_up_hours at 72, job_late_minutes at 15 and job_tell_again_hours at 24. Each has its row and its definition in the change files"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The database tests change the settings, and the emails, the waiting papers and the watch follow them. The settings screen in Admin lists every row of the settings table. These rows were not opened there by hand"}]}
+  ST-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DVJLeSH3ok5yvyQoMTVKZJg", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "verdict": "VERIFIED for commit 7f135d367fdd9301c1193f5e209f2a0683e7553f", "signs": ["web/tests/unit/api-guard.test.mjs", "web/tests/unit/today-reminders.test.mjs", "web/supabase/migrations/20261224219200_horsegpt_site_jobs.sql"]}]}
