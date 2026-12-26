@@ -179,7 +179,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
-  const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
+  const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang, routed?.off)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
   const built: ToolSet = apiOwner ? {} : {

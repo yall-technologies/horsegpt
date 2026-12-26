@@ -43,4 +43,37 @@ await check("a member gets their own rows, a horse's owner gets what others wrot
   for (const k of ["money_requests", "horse_tags", "horse_milestones", "horse_dna_tests", "result_votes"]) assert(none[k].length === 0, `a stranger's download has ${k}`);
 });
 
+await check("after a sale the new owner's download has the horse, not what the last owner wrote on it or was sent about it", async () => {
+  await asOwner();
+  const [seller, buyer] = [await member(), await member()];
+  await as("authenticated", seller);
+  const horse = (await one(`insert into horsegpt.animals (name) values ('Sample Dusty Echo') returning id`)).id;
+  const { token } = await one(`select horsegpt.horse_tag_save($1, true, 'Gate code is on the barn door', '{}', '{}') token`, [horse]);
+  await db.query(`select horsegpt.horse_card_make($1, 'For my buyer list', '{}', '{}', 'Asking price inside', current_date + 5)`, [horse]);
+  await db.query(`select horsegpt.horse_alert_post($1, 'missing', current_date, 'My back pasture', null)`, [horse]);
+  await asOwner();
+  await db.query(`select horsegpt.horse_tag_tell($1, 'Found by the creek', '555 0100', 'Creek road', 'sample-visitor')`, [token]);
+  const before = await mine(seller);
+  for (const k of ["horse_tags", "horse_tag_notes", "horse_cards", "horse_alerts"]) assert(before[k].length === 1, `the owner's own download is missing ${k}`);
+  assert(before.horse_tags[0].note === "Gate code is on the barn door", "the owner's own tag note is missing");
+  await asOwner();
+  await db.query("set local session_replication_role = replica");
+  await db.query(`update horsegpt.animals set owner_id = $2 where id = $1`, [horse, buyer]);
+  await db.query(`update horsegpt.animal_ties set status = 'ended' where animal_id = $1`, [horse]);
+  await db.query("set local session_replication_role = origin");
+  const after = await mine(buyer);
+  assert(after.horses.length === 1 && after.horse_tags.length === 1 && after.horse_tags[0].token === token, "the new owner's horse or its tag is missing");
+  for (const k of ["note", "contact_ids", "vet_ids", "saved_by"]) assert(!(k in after.horse_tags[0]), `the new owner gets the last owner's ${k}`);
+  for (const k of ["horse_tag_notes", "horse_cards", "horse_alerts"]) assert(after[k].length === 0, `the new owner gets the last owner's ${k}`);
+  const old = await mine(seller);
+  assert(old.horse_cards.length === 1 && old.horse_alerts.length === 1, "the last owner lost what they wrote");
+  assert(old.horse_tag_notes.length === 0 && old.horse_tags.length === 0, "the last owner still gets the horse's tag");
+  await as("authenticated", buyer);
+  await db.query(`select horsegpt.horse_tag_save($1, true, 'Call me first', '{}', '{}')`, [horse]);
+  await asOwner();
+  await db.query(`select horsegpt.horse_tag_tell($1, 'Seen on the road', null, null, 'other-visitor')`, [token]);
+  const now = await mine(buyer);
+  assert(now.horse_tags[0].note === "Call me first" && now.horse_tag_notes.length === 1 && now.horse_tag_notes[0].body === "Seen on the road", "the new owner's own tag or note is missing");
+});
+
 await finish();

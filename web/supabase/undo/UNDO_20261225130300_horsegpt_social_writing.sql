@@ -1,5 +1,9 @@
 -- Undo of 20261225130300_horsegpt_social_writing.sql. Put the older web version back first. Undo 20261225130400 first. What members wrote stays.
 drop trigger if exists posts_words on horsegpt.posts;
+grant update (audience, body, media, team_profile_id) on horsegpt.posts to authenticated;
+drop policy if exists horsegpt_post_media_page_insert on storage.objects;
+drop policy if exists horsegpt_post_media_page_select on storage.objects;
+drop policy if exists horsegpt_post_media_kept on storage.objects;
 CREATE OR REPLACE FUNCTION horsegpt.on_social_insert()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -64,8 +68,14 @@ drop function if exists horsegpt.post_do(uuid, text);
 drop function if exists horsegpt.posts_publish_due();
 drop function if exists horsegpt.post_go_live(uuid, timestamp with time zone);
 drop function if exists horsegpt.post_announce(uuid, boolean);
+drop function if exists horsegpt.post_tell(horsegpt.posts, uuid, text, text, text, text, text);
+drop function if exists horsegpt.post_home(uuid, uuid);
+drop function if exists horsegpt.post_file_free(text);
+drop function if exists horsegpt.page_file_mine(text);
 drop function if exists horsegpt.share_facts(text, uuid);
 drop function if exists horsegpt.post_place(uuid, text);
+drop function if exists horsegpt.post_next(horsegpt.posts);
+drop function if exists horsegpt.post_ask_group(uuid);
 drop function if exists horsegpt.comment_do(uuid, text);
 drop function if exists horsegpt.comment_edit(uuid, text);
 drop function if exists horsegpt.social_list_drop(uuid);

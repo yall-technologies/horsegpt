@@ -28,11 +28,14 @@ create table if not exists horsegpt.horse_views (
 );
 
 create table if not exists horsegpt_lockbox.horse_person_contacts (
-  tie_id uuid primary key, -- the person's line on the horse. No link that deletes: a phone number is never lost with a line.
+  id uuid primary key default gen_random_uuid(),
+  tie_id uuid not null, -- the person's line on the horse. No link that deletes: a phone number is never lost with a line.
+  for_owner uuid references auth.users (id) on delete set null, -- who had the horse when it was saved. A new owner starts with their own.
   phone text check (char_length(phone) <= 40),
   email text check (char_length(email) <= 200),
   saved_by uuid references auth.users (id) on delete set null,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique (tie_id, for_owner)
 );
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
@@ -52,6 +55,12 @@ select s.key, 'my-horses', s.category, s.value_kind,
  where s.key in ('horse_cards_on', 'horse_cards_max', 'horse_card_days_first', 'horse_card_days_max', 'horse_card_lines', 'horse_views_days', 'horse_news_days')
 on conflict (key) do nothing;
 
+-- A card stands while its maker still manages the horse, themselves or through a page they own.
+create or replace function horsegpt.horse_card_stands(p_card uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.horse_cards c where c.id = p_card and horsegpt.horse_held_by(c.animal_id, c.created_by, 3));
+$$;
+
 create or replace function horsegpt.horse_card_make(p_animal uuid, p_label text, p_parts text[], p_contacts uuid[], p_note text, p_ends_on date)
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_token text; v_contacts uuid[]; v_days int := horsegpt.setting_int('horse_card_days_max', 365); v_most int := horsegpt.setting_int('horse_cards_max', 20);
@@ -60,7 +69,7 @@ begin
   if not horsegpt.horse_switch('horse_cards_on') then raise exception 'HG_OFF: cards are switched off' using errcode = '22023'; end if;
   if p_ends_on is null or p_ends_on < current_date or p_ends_on > current_date + v_days then raise exception 'HG_DAY: %', v_days using errcode = '22023'; end if;
   perform pg_advisory_xact_lock(hashtextextended('horse_cards:' || p_animal::text, 0));
-  if (select count(*) from horsegpt.horse_cards c where c.animal_id = p_animal and c.stopped_at is null and c.ends_on >= current_date) >= v_most then
+  if (select count(*) from horsegpt.horse_cards c where c.animal_id = p_animal and c.stopped_at is null and c.ends_on >= current_date and horsegpt.horse_card_stands(c.id)) >= v_most then
     raise exception 'HG_LIMIT: %', v_most using errcode = '54000';
   end if;
   select coalesce(array_agg(c.id), '{}') into v_contacts from horsegpt_lockbox.emergency_contacts c where c.user_id = v_me and c.id = any (coalesce(p_contacts, '{}'));
@@ -86,9 +95,7 @@ declare v_card horsegpt.horse_cards; v_out jsonb; v_lines int := horsegpt.settin
 begin
   if not horsegpt.horse_switch('horse_cards_on') then return null; end if;
   select c.* into v_card from horsegpt.horse_cards c join horsegpt.animals a on a.id = c.animal_id
-   where c.token = p_token and c.stopped_at is null and c.ends_on >= current_date and a.hidden_at is null
-     and (a.owner_id = c.created_by or exists (select 1 from horsegpt.animal_ties t where t.animal_id = a.id and t.party_user_id = c.created_by
-           and t.permission = 'manage' and t.status = 'active' and (t.end_date is null or t.end_date >= current_date)));
+   where c.token = p_token and c.stopped_at is null and c.ends_on >= current_date and a.hidden_at is null and horsegpt.horse_card_stands(c.id);
   if v_card.id is null then return null; end if;
   if p_count then update horsegpt.horse_cards set opens = opens + 1 where id = v_card.id; end if;
   select jsonb_build_object(
@@ -135,11 +142,14 @@ begin
   delete from horsegpt.follows f where f.target_kind = 'animal' and f.target_id = p_animal and f.follower = p_user;
 end $$;
 
--- How to reach someone listed on the horse who has no account. Only the horse's owners and editors read or change it.
+-- How to reach someone listed on the horse who has no account. Only the horse's owners and editors read or change it,
+-- and only what was saved while this owner had the horse, or by the reader. What an earlier owner saved is kept, not shown.
 create or replace function horsegpt.horse_person_contacts(p_animal uuid)
 returns table (tie_id uuid, name text, role text, phone text, email text) language sql stable security definer set search_path = '' as $$
   select t.id, t.party_name, t.role, c.phone, c.email
-    from horsegpt.animal_ties t left join horsegpt_lockbox.horse_person_contacts c on c.tie_id = t.id
+    from horsegpt.animal_ties t join horsegpt.animals a on a.id = t.animal_id
+    left join lateral (select x.phone, x.email from horsegpt_lockbox.horse_person_contacts x where x.tie_id = t.id and (x.for_owner = a.owner_id or x.saved_by = (select auth.uid()))
+                        order by x.for_owner is not distinct from a.owner_id desc, x.updated_at desc limit 1) c on true
    where horsegpt.can_edit_animal(p_animal) and t.animal_id = p_animal and t.party_user_id is null and t.party_profile_id is null and t.party_name is not null
      and t.status in ('pending', 'active') order by t.party_name;
 $$;
@@ -149,9 +159,10 @@ begin
   if not exists (select 1 from horsegpt.animal_ties t where t.id = p_tie and t.party_user_id is null and t.party_profile_id is null and horsegpt.can_edit_animal(t.animal_id)) then
     raise exception 'Only owners and editors can change this' using errcode = '42501';
   end if;
-  insert into horsegpt_lockbox.horse_person_contacts as c (tie_id, phone, email, saved_by)
-  values (p_tie, nullif(btrim(coalesce(p_phone, '')), ''), nullif(btrim(coalesce(p_email, '')), ''), (select auth.uid()))
-  on conflict (tie_id) do update set phone = excluded.phone, email = excluded.email, saved_by = excluded.saved_by, updated_at = now();
+  insert into horsegpt_lockbox.horse_person_contacts as c (tie_id, for_owner, phone, email, saved_by)
+  select t.id, a.owner_id, nullif(btrim(coalesce(p_phone, '')), ''), nullif(btrim(coalesce(p_email, '')), ''), (select auth.uid())
+    from horsegpt.animal_ties t join horsegpt.animals a on a.id = t.animal_id where t.id = p_tie
+  on conflict (tie_id, for_owner) do update set phone = excluded.phone, email = excluded.email, saved_by = excluded.saved_by, updated_at = now();
 end $$;
 
 alter table horsegpt.horse_cards enable row level security;
@@ -160,15 +171,15 @@ alter table horsegpt.horse_views enable row level security;
 alter table horsegpt.horse_views force row level security;
 alter table horsegpt_lockbox.horse_person_contacts enable row level security;
 alter table horsegpt_lockbox.horse_person_contacts force row level security;
-create policy horse_cards_select on horsegpt.horse_cards for select to authenticated using (horsegpt.can_manage_animal(animal_id));
+create policy horse_cards_select on horsegpt.horse_cards for select to authenticated using (horsegpt.can_manage_animal(animal_id) and horsegpt.horse_card_stands(id));
 create policy horse_views_select on horsegpt.horse_views for select to authenticated using (horsegpt.can_edit_animal(animal_id));
 revoke all on horsegpt.horse_cards, horsegpt.horse_views, horsegpt_lockbox.horse_person_contacts from public, anon, authenticated;
 grant select on horsegpt.horse_cards, horsegpt.horse_views to authenticated;
 grant select, insert, update, delete on horsegpt.horse_cards, horsegpt.horse_views to service_role;
 
-revoke all on function horsegpt.horse_card_make(uuid, text, text[], uuid[], text, date), horsegpt.horse_card_stop(uuid), horsegpt.horse_card_open(text, boolean), horsegpt.horse_viewed(uuid),
+revoke all on function horsegpt.horse_card_stands(uuid), horsegpt.horse_card_make(uuid, text, text[], uuid[], text, date), horsegpt.horse_card_stop(uuid), horsegpt.horse_card_open(text, boolean), horsegpt.horse_viewed(uuid),
   horsegpt.horse_followers(uuid), horsegpt.horse_follower_remove(uuid, uuid), horsegpt.horse_person_contacts(uuid), horsegpt.horse_person_contact_save(uuid, text, text) from public, anon, authenticated;
-grant execute on function horsegpt.horse_card_make(uuid, text, text[], uuid[], text, date), horsegpt.horse_card_stop(uuid), horsegpt.horse_viewed(uuid),
+grant execute on function horsegpt.horse_card_stands(uuid), horsegpt.horse_card_make(uuid, text, text[], uuid[], text, date), horsegpt.horse_card_stop(uuid), horsegpt.horse_viewed(uuid),
   horsegpt.horse_followers(uuid), horsegpt.horse_follower_remove(uuid, uuid), horsegpt.horse_person_contacts(uuid), horsegpt.horse_person_contact_save(uuid, text, text) to authenticated;
 -- The server opens the page: it makes the photo link.
 grant execute on function horsegpt.horse_card_open(text, boolean) to service_role;
