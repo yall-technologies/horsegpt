@@ -15,7 +15,7 @@ const hm = (t: string | null) => { if (!t) return ""; const [h = 0, m] = t.split
 const daysWords = (d: number[]) => d.length === 7 ? "Every day" : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? "Weekdays" : [...d].sort().map((x) => DAY_NAMES[x]).join(", ");
 
 /** Stalls and pastures, who is where, moves with history, and turnout groups. */
-export function PlacesBoard({ places, assignments, turnout, horses, today, flags, dow, slots = {}, add }: { slots?: Record<string, ReactNode>; add?: ReactNode; places: PlaceGeo[]; assignments: Assignment[]; turnout: Turnout[]; horses: Horse[]; today: string; flags: Record<string, string[]>; dow: number }) {
+export function PlacesBoard({ places, assignments, turnout, horses, elsewhere = [], today, flags, dow, slots = {}, add }: { /** Horses at the person's other barns, which can be moved here. */ elsewhere?: Horse[]; slots?: Record<string, ReactNode>; add?: ReactNode; places: PlaceGeo[]; assignments: Assignment[]; turnout: Turnout[]; horses: Horse[]; today: string; flags: Record<string, string[]>; dow: number }) {
   const [note, setNote] = useState<ActionResult | null>(null);
   const [editPlace, setEditPlace] = useState<PlaceGeo | "new" | null>(null);
   const [editTurnout, setEditTurnout] = useState<Turnout | "new" | null>(null);
@@ -106,6 +106,18 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
           </ul>
           {nowhere.length > 0 && places.length > 0 && <p className="mt-2 text-[15px] text-muted">{nowhere.length} {nowhere.length === 1 ? "horse isn't" : "horses aren't"} in a place yet.</p>}
         </section>
+      )}
+
+      {elsewhere.length > 0 && places.length > 0 && (
+        <details className="rounded-[16px] border border-line bg-card px-4 py-2">
+          <summary className="min-h-12 cursor-pointer content-center font-semibold">Bring a horse from your other barns</summary>
+          <ul className="divide-y divide-line">
+            {elsewhere.map((h) => (
+              <li key={h.id} className="flex items-center gap-3 py-2"><span className="long-text min-w-0 flex-1">{h.name}</span>
+                <Button size="sm" onClick={() => setMoving(h)} aria-label={`Move ${h.name} here`}>Move here</Button></li>
+            ))}
+          </ul>
+        </details>
       )}
 
       <section aria-labelledby="h-turnout">

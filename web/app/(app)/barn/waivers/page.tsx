@@ -1,4 +1,6 @@
 import type { Metadata } from "next";
+import { workPick } from "@/lib/data/work-barn";
+import { BarnChoice } from "@features/barn-manager/server";
 import { getTz } from "@core/config/tz";
 import Link from "next/link";
 import { BarnTabs } from "@/components/barn/barn-tabs";
@@ -16,12 +18,14 @@ const when = (s: string, tz: string) => new Date(s).toLocaleString("en-US", { da
 export default async function BarnWaivers() {
   const tz = await getTz();
   const mine = await myBarns();
-  const barn = mine.rows.find((b) => b.my_role === "owner" || b.my_role === "admin") ?? null;
+  const barns = mine.rows.filter((b) => b.my_role === "owner" || b.my_role === "admin");
+  const barn = await workPick(barns);
   const [forms, sigs] = barn ? await Promise.all([pageForms(barn.barn_id), pageSignatures(barn.barn_id)]) : [null, null];
   return (
     <>
       <PageHeader title="Waivers and contracts" sub="Write a waiver or agreement once, send the link, and riders or owners sign it on their phone. Each signature keeps the exact text signed." />
       <BarnTabs current="waivers" />
+      <BarnChoice barns={barns} current={barn} />
       {!barn && <EmptyState title="No barn you run" body="Waivers are made by a barn's owner or its admins." action={{ label: "Barn care", href: "/barn" }} />}
       {barn && (
         <div className="grid gap-6">

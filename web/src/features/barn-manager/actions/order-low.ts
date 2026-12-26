@@ -1,5 +1,6 @@
 "use server";
 import { atReorder } from "@/lib/barn-shared";
+import { barnScope } from "@/lib/data/barn-scope";
 import { listInventory } from "@/lib/data/inventory";
 import { shoppingList } from "@/lib/inventory-math";
 import { barnView } from "../data/barn";
@@ -13,7 +14,7 @@ const CENTS = 100;
 export async function orderLow(): Promise<Told> {
   const { barn } = await barnView(Promise.resolve({}));
   if (!barn) return { ok: false, message: "Pick a barn first." };
-  const [items, more] = await Promise.all([listInventory(), stockMore(barn.barn_id)]);
+  const [items, more] = await Promise.all([listInventory(await barnScope(barn.barn_id)), stockMore(barn.barn_id)]);
   const low = shoppingList(items.rows.map((i) => ({ id: i.id, name: i.name, unit: i.unit, onHand: i.onHand, perDay: i.perDay, reorderDays: i.reorderDays, packSize: i.pack, price: i.price, vendor: i.vendor })));
   const buy = [
     ...low.filter((l) => l.buy > 0).map((l) => ({ item_id: l.id, name: l.name, unit: l.unit, amount: l.buy, cost_cents: l.cost === null ? null : Math.round((l.cost * CENTS) / l.buy) })),

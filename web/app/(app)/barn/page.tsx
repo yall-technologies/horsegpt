@@ -8,9 +8,11 @@ import { Bar } from "@/components/riding/dialog";
 import { Badge, ButtonLink, Icon, PageHeader } from "@core/ui";
 import { dayTitle, todayIn } from "@/lib/care-dates";
 import { feedBoard, lowStock } from "@/lib/data/barn";
+import { barnScope } from "@/lib/data/barn-scope";
 import { roundOverview } from "@/lib/data/barn-deep";
 import { MissedAlert, WeeklyCard } from "@/components/barn/rounds-summary";
 import { workBarn } from "@/lib/data/work-barn";
+import { BarnChoice } from "@features/barn-manager/server";
 import { OfflineNotes } from "@features/barnboss/server";
 import { getTz } from "@core/config/tz";
 
@@ -21,7 +23,8 @@ const card = "grid content-start gap-2 rounded-[16px] border border-line bg-card
 export default async function BarnPage() {
   const tz = await getTz();
   const today = todayIn(tz);
-  const [barn, ov, board, low] = await Promise.all([workBarn(), roundOverview(today), feedBoard(today), lowStock()]);
+  const scope = await barnScope();
+  const [barn, ov, board, low] = await Promise.all([workBarn(), roundOverview(today, scope), feedBoard(today, scope), lowStock(scope)]);
   const prog = { state: ov.state, rows: ov.today };
   const fed = board.rows.filter((r) => r.ticked).length;
   return (
@@ -29,6 +32,7 @@ export default async function BarnPage() {
       <TzCookie current={tz} />
       <PageHeader title={barn ? `${barn.name}: barn care` : "Barn care"} sub={`${dayTitle(today)}. Rounds, feeding, stalls, stock and tack.`} />
       <BarnTabs current="home" />
+      <BarnChoice />
       <div className="mb-4 max-w-2xl"><QuickLogBox /></div>
       <div className="mb-4 grid gap-4"><MissedAlert missed={ov.missed} /></div>
       <div className="grid gap-4 lg:grid-cols-2">
@@ -80,7 +84,7 @@ export default async function BarnPage() {
       </div>
       {ov.lists.length > 0 && <div className="mt-4 max-w-3xl"><WeeklyCard weekly={ov.weekly} /></div>}
       <div className="mt-4 max-w-3xl"><OfflineNotes /></div>
-      <div className="mt-4 max-w-3xl"><BlanketPanel /></div>
+      <div className="mt-4 max-w-3xl"><BlanketPanel scope={scope} /></div>
     </>
   );
 }

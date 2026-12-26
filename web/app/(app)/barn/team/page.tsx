@@ -12,6 +12,7 @@ import { ROLE_TABLE, hm as hoursWords } from "@/lib/barn-hours";
 import { weekHours } from "@/lib/barn-hours";
 import { choreSeries, clockOpen, listHandoffs, listShifts, nameMap, timeEntries } from "@/lib/data/barn-deep";
 import { feedBoard, listAssignments, listPlaces } from "@/lib/data/barn";
+import { visitScope } from "@/lib/data/barn-scope";
 import { callName, listHorses } from "@/lib/data/care";
 import { currentStays } from "@/lib/barn-map";
 import { feedLineWords } from "@/lib/feed-deep";
@@ -233,14 +234,16 @@ async function HoursTab({ barn, powers, week, tz, meId, today }: { today: string
 
 async function VisitTab({ barn, today }: { barn: string; today: string }) {
   const [horses, board, places, stays] = await Promise.all([listHorses(), feedBoard(today), listPlaces(barn), listAssignments(barn)]);
+  const scope = await visitScope(barn);
+  const here = horses.rows.filter((h) => !scope || scope.here(h.id));
   const cur = currentStays(stays.rows, today);
   const placeName = new Map(places.rows.map((p) => [p.id, p.name]));
-  if (horses.rows.length === 0) return <EmptyState icon="horse" title="No horses to show yet" body="The barn owner chooses which horses you can see." />;
+  if (here.length === 0) return <EmptyState icon="horse" title="No horses to show yet" body="The barn owner chooses which horses you can see." />;
   return (
     <div className="grid gap-3">
       <p className="text-muted">The horses you look after at this barn: where each one is and what it eats.</p>
       <ul className="grid gap-3 md:grid-cols-2" aria-label="Visit sheet">
-        {horses.rows.map((h) => {
+        {here.map((h) => {
           const feed = board.rows.filter((r) => r.animalId === h.id);
           return (
             <li key={h.id} className="grid gap-1 rounded-[16px] border border-line bg-card p-4" aria-label={callName(h)}>

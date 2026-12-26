@@ -2,6 +2,7 @@ import "server-only";
 import { readDetails, writeDetails, vehicleDueDates, isVehicle, type GearDetails } from "@/lib/tack-extra";
 import { zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
+import type { BarnScope } from "@/lib/barn-scope";
 import { workBarn } from "./work-barn";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
@@ -18,15 +19,16 @@ import type { Gear } from "./gear-shared";
 
 import { need } from "../../src/core/data/need.ts";
 import { stripLocation } from "@core/photos/strip-location";
-type Row = { id: string; name: string; kind: string; serial: string | null; animal_id: string | null; notes: string | null; photo_paths: string[] | null; details: unknown };
-const COLS = "id,name,kind,serial,animal_id,notes,photo_paths,details";
+type Row = { id: string; name: string; kind: string; serial: string | null; animal_id: string | null; notes: string | null; photo_paths: string[] | null; details: unknown; barn_id: string | null };
+const COLS = "id,name,kind,serial,animal_id,notes,photo_paths,details,barn_id";
 const toGear = (r: Row): Gear => ({ id: r.id, name: r.name, kind: r.kind, serial: r.serial, animalId: r.animal_id, notes: r.notes, photos: r.photo_paths ?? [], details: readDetails(r.details), raw: r.details });
 
-export async function listGear(): Promise<Loaded<Gear>> {
+/** Everything the member can see; with a scope, only what belongs to that barn. */
+export async function listGear(scope: BarnScope | null = null): Promise<Loaded<Gear>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
   const r = await loadRows<Row>(sb.from("equipment").select(COLS).order("name").limit(1000));
-  return { rows: r.rows.map(toGear), state: r.state };
+  return { rows: r.rows.filter((g) => !scope || scope.ours(g.barn_id)).map(toGear), state: r.state };
 }
 
 /** Signed links for each photo (an hour). */

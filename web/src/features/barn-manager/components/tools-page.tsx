@@ -15,7 +15,7 @@ export async function ToolsPage({ searchParams }: { searchParams: Asked }) {
   return (
     <BarnFrame view={view} screen="tools">
       <div className="grid gap-6">
-        {view.can.team && <TodayLine today={view.today} />}
+        {view.barn && view.can.team && <TodayLine barn={view.barn.barn_id} today={view.today} />}
         {[...new Set(list.map((s) => s.group))].map((group) => (
           <Part key={group} title={group}>
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

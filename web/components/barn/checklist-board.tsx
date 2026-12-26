@@ -26,7 +26,7 @@ function useLeaveGuard(busy: boolean) {
   }, [busy]);
 }
 
-export function ChecklistBoard({ lists, ticks, horses, today, barn, slots = {}, kinds = [] }: { slots?: Record<string, ReactNode>; kinds?: readonly { value: string; label: string; lists: string[] }[]; lists: RoundList[]; ticks: RoundTick[]; horses: Horse[]; today: string; barn: string | null }) {
+export function ChecklistBoard({ lists, ticks, horses, horsesOf = {}, today, barn, slots = {}, kinds = [] }: { /** For each list, the horses it is ticked for, when that isn't all of them. */ horsesOf?: Record<string, string[]>; slots?: Record<string, ReactNode>; kinds?: readonly { value: string; label: string; lists: string[] }[]; lists: RoundList[]; ticks: RoundTick[]; horses: Horse[]; today: string; barn: string | null }) {
   const todays = ticks.filter((t) => t.onDate === today);
   const plain = todays.filter((t) => !/_h[0-9a-f]{12}$/.test(t.itemKey)).map((t) => `${t.checklistId}:${t.itemKey}`);
   const [shown, change] = useOptimistic(new Set(plain), (cur: Set<string>, c: Change) => {
@@ -44,7 +44,6 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn, slots = {}, 
   const [editing, setEditing] = useState<RoundList | "new" | null>(null);
   const [different, setDifferent] = useState<Record<string, boolean>>({});
   const [text, setText] = useState<Record<string, string>>({});
-  const ids = horses.map((h) => h.id);
 
   const toggle = (l: RoundList, key: string, on: boolean) => start(async () => {
     change({ key: `${l.id}:${key}`, on });
@@ -67,6 +66,9 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn, slots = {}, 
   const later = mine.filter((l) => !runsOn(l, today));
 
   const card = (l: RoundList, off = false) => {
+    const only = horsesOf[l.id];
+    const herd = only ? horses.filter((h) => only.includes(h.id)) : horses;
+    const ids = herd.map((h) => h.id);
     const day = todays.filter((t) => t.checklistId === l.id);
     const st = l.items.map((i) => (i.perHorse && ids.length ? itemState(i, day, ids) : { done: shown.has(`${l.id}:${i.key}`), ticked: 0, of: 1, problems: [], notes: [] }));
     const done = st.filter((s) => s.done).length, total = l.items.length, all = total > 0 && done === total;
@@ -88,7 +90,7 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn, slots = {}, 
           {l.items.map((i, n) => {
             const s = need(st[n], "st[n]");
             if (i.perHorse && ids.length) {
-              return <PerHorse key={i.key} list={l} item={i} state={s} horses={horses} dayTicks={day} barn={barn} onNote={setNote} />;
+              return <PerHorse key={i.key} list={l} item={i} state={s} horses={herd} dayTicks={day} barn={barn} onNote={setNote} />;
             }
             const waits = Boolean(l.inOrder) && !s.done && st.slice(0, n).some((x) => !x.done);
             return (

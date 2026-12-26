@@ -7,6 +7,7 @@ import { currentStays } from "@/lib/barn-map";
 import { dayTitle, todayIn } from "@/lib/care-dates";
 import { clockWords, FEED_DUE, feedLineWords } from "@/lib/feed-deep";
 import { feedBoard, listAssignments, listPlaces } from "@/lib/data/barn";
+import { barnScope } from "@/lib/data/barn-scope";
 import { feedInfo } from "@/lib/data/barn-deep";
 import { workBarn } from "@/lib/data/work-barn";
 import { getMe } from "@core/supabase/server";
@@ -24,7 +25,7 @@ export default async function PrintFeed({ searchParams }: { searchParams: Promis
   const tz = await getTz();
   const today = todayIn(tz);
   const barn = await workBarn();
-  const board = await feedBoard(today);
+  const board = await feedBoard(today, await barnScope());
   const info = await feedInfo(today, board.rows);
   const photos = await fileLinks(cards ? board.rows.flatMap((r) => r.items.map((i) => i.photo)) : []);
   const [places, stays, at] = barn ? await Promise.all([listPlaces(barn.id), listAssignments(barn.id), placeSites(barn.id)]) : [{ rows: [] }, { rows: [] }, { sites: [], siteOf: new Map<string, string | null>() }];

@@ -1,5 +1,7 @@
 import "server-only";
 import { cache } from "react";
+import { cookies } from "next/headers";
+import { PICKED_BARN } from "./work-barn";
 import { isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { getTz } from "@core/config/tz";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
@@ -57,13 +59,14 @@ export async function getHorse(id: string): Promise<Horse | null> {
   return rows.find((h) => h.id === id) ?? null;
 }
 
-/** The member's barn (their first farm page), for "Today at ...". */
+/** The member's own barn, for "Today at ...": the one they picked last if they have more than one, else their first farm page. */
 export const getMyBarn = cache(async (): Promise<{ id: string; name: string } | null> => {
   const { sb, userId } = await db();
   if (!userId) return null;
-  const { data, error } = await sb.from("profiles").select("id,name").eq("owner_id", userId).eq("kind", "farm").order("created_at").limit(1);
+  const { data, error } = await sb.from("profiles").select("id,name").eq("owner_id", userId).eq("kind", "farm").order("created_at");
   if (error || !data?.length) return null;
-  return data[0] as { id: string; name: string };
+  const picked = (await cookies()).get(PICKED_BARN)?.value;
+  return (data.find((b) => b.id === picked) ?? data[0]) as { id: string; name: string };
 });
 
 // ---------------------------------------------------------------- app kinds <-> care_record_kinds

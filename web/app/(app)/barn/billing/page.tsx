@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { workPick } from "@/lib/data/work-barn";
+import { BarnChoice } from "@features/barn-manager/server";
 import { BarnTabs } from "@/components/barn/barn-tabs";
 import { EndPlan, InvoiceActions, PlanForm, RunBillingForm } from "@/components/billing/owner-forms";
 import { TzCookie } from "@/components/care/tz-cookie";
@@ -25,7 +27,7 @@ export default async function BarnBilling() {
   const today = todayIn(tz);
   const mine = await myBarns();
   const barns = mine.rows.filter((b) => b.can_see_money);
-  const barn = barns[0];
+  const barn = await workPick(barns);
   const months = [0, 1, 2].map((n) => { const d = new Date(`${today.slice(0, 7)}-01T12:00:00Z`); d.setUTCMonth(d.getUTCMonth() - n); const v = `${d.toISOString().slice(0, 7)}-01`; return { value: v, label: monthTitle(v) }; });
   const [inv, plans, unbilled, team, horses] = barn
     ? await Promise.all([listBarnInvoices(barn.barn_id), listBoardPlans(barn.barn_id), listUnbilledExpenses(barn.barn_id), barnTeam(barn.barn_id), barnHorses(barn.barn_id)])
@@ -40,6 +42,7 @@ export default async function BarnBilling() {
       <TzCookie current={tz} />
       <PageHeader title="Barn billing" sub="Make the monthly invoices from board plans and billable expenses, send them, and get paid online or by cash or check." />
       <BarnTabs current="billing" />
+      <BarnChoice barns={barns} current={barn} />
       <Card tone="cream" className="mb-6">
         <p className="font-semibold">Online payments are in test mode.</p>
         <p className="text-[15px]">Card payments run through HorseGPT&apos;s own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe Connect, which isn&apos;t built. Until then, use &quot;Mark paid (cash or check)&quot; for money you actually receive.</p>

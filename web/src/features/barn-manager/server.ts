@@ -2,6 +2,7 @@
 import "server-only";
 
 export { AreaPage } from "./components/area-page";
+export { BarnChoice } from "./components/barn-choice";
 export { BookingsPage } from "./components/bookings-page";
 export { ChargesPage } from "./components/charges-page";
 export { EmergencyPage } from "./components/emergency-page";

@@ -5,6 +5,8 @@ import type { FeedItem, FeedPlan } from "@/lib/barn-shared";
 import { type RoundItem, type RoundList, type RoundTick, problemTitle, plainNote } from "@/lib/rounds";
 import { type FlagRecord, type Rect, type PlaceGeo, type Group, type Stay, withRestTarget } from "@/lib/barn-map";
 import { getTz } from "@core/config/tz";
+import { livesHere, type BarnScope } from "@/lib/barn-scope";
+import { barnHomes } from "./barn-scope";
 import { addCareRecord, listCareRecords, listHorses, type Horse } from "./care";
 import { db, savedError, type Saved } from "@core/data/db";
 import { barnTeam, friendly, myBarns } from "./barn-team";
@@ -88,10 +90,11 @@ export async function stopFeedItem(id: string): Promise<Saved> {
 }
 
 /** Today's feed plans: only the items that count today (not stopped, not starting later), and how many dated steps are still to come. */
-export async function feedPlansToday(today: string): Promise<Loaded<FeedPlan & { upcoming: number }>> {
+export async function feedPlansToday(today: string, scope: BarnScope | null = null): Promise<Loaded<FeedPlan & { upcoming: number }>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
   const p = await loadRows<{ id: string; animal_id: string; feeding_time: string; notes: string | null }>(sb.from("feed_plans").select("id,animal_id,feeding_time,notes").limit(1000));
+  if (scope) p.rows = p.rows.filter((x) => scope.here(x.animal_id));
   if (p.state !== "ok" || !p.rows.length) return { rows: [], state: p.state };
   const i = await loadRows<ItemRow & { notes: string | null }>(sb.from("feed_items").select("id,plan_id,kind,product,amount,unit,soaked,starts_on,stops_on,notes,created_at").in("plan_id", p.rows.map((x) => x.id)).order("created_at").limit(5000));
   const live = (x: ItemRow) => (!x.starts_on || x.starts_on <= today) && (!x.stops_on || x.stops_on >= today);
@@ -237,15 +240,18 @@ export async function feedInfo(today: string, board: { planId: string; time: str
 import { listProgress, missedRounds, runsOn, weeklyCompletion, type Missed } from "@/lib/rounds";
 import type { Progress } from "@/lib/barn-shared";
 export type RoundOverview = {
-  state: "ok" | "missing" | "error"; lists: RoundList[]; ticks: RoundTick[]; horseIds: string[];
+  state: "ok" | "missing" | "error"; lists: RoundList[]; ticks: RoundTick[]; horseIds: string[]; /** The horses each checklist is ticked for: the ones at its own barn. */ horsesOf: Record<string, string[]>;
   today: Progress[]; missed: Missed[]; weekly: ReturnType<typeof weeklyCompletion>; nowHm: string; barnId: string | null;
 };
-export async function roundOverview(today: string): Promise<RoundOverview> {
+/** Every checklist with its ticks; with a scope, only that barn's lists. A list always counts only the horses at its own barn. */
+export async function roundOverview(today: string, scope: BarnScope | null = null): Promise<RoundOverview> {
   const tz = await getTz();
-  const [lists, ticks, horses] = await Promise.all([roundLists(), roundTicks(addDays(today, -14), today), listHorses()]);
+  const [lists, ticks, horses, homes] = await Promise.all([roundLists(), roundTicks(addDays(today, -14), today), listHorses(), barnHomes()]);
+  if (scope) lists.rows = lists.rows.filter((l) => scope.ours(l.barnId));
   const horseIds = horses.rows.map((h) => h.id);
+  const forList = (l: Pick<RoundList, "barnId">) => (homes ? horseIds.filter((h) => livesHere(homes, l.barnId, h)) : horseIds);
   const nowHm = new Date().toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
-  const todays = lists.rows.filter((l) => runsOn(l, today)).map((l) => { const p = listProgress(l, ticks.rows, today, horseIds); return { id: l.id, name: l.name, timeOfDay: l.timeOfDay, done: p.done, total: p.total, different: p.different }; });
-  return { state: lists.state === "ok" && ticks.state === "error" ? "error" : lists.state, lists: lists.rows, ticks: ticks.rows, horseIds, today: todays,
-    missed: missedRounds(lists.rows, ticks.rows, today, nowHm, horseIds), weekly: weeklyCompletion(lists.rows, ticks.rows, today, horseIds), nowHm, barnId: lists.rows.find((l) => l.barnId)?.barnId ?? null };
+  const todays = lists.rows.filter((l) => runsOn(l, today)).map((l) => { const p = listProgress(l, ticks.rows, today, forList(l)); return { id: l.id, name: l.name, timeOfDay: l.timeOfDay, done: p.done, total: p.total, different: p.different }; });
+  return { state: lists.state === "ok" && ticks.state === "error" ? "error" : lists.state, lists: lists.rows, ticks: ticks.rows, horseIds, horsesOf: Object.fromEntries(lists.rows.map((l) => [l.id, forList(l)])), today: todays,
+    missed: missedRounds(lists.rows, ticks.rows, today, nowHm, forList), weekly: weeklyCompletion(lists.rows, ticks.rows, today, forList), nowHm, barnId: lists.rows.find((l) => l.barnId)?.barnId ?? null };
 }

@@ -4,8 +4,8 @@ import { count } from "../domain/say";
 
 const LINK = "inline-flex min-h-11 items-center rounded-full border border-line bg-card px-4 font-semibold text-ink no-underline hover:bg-soft hover:text-ink";
 /** What is still open at the barn today, each part a link to where it gets done. */
-export async function TodayLine({ today }: { today: string }) {
-  const { lists, feedingsLeft, low } = await barnToday(today);
+export async function TodayLine({ barn, today }: { barn: string; today: string }) {
+  const { lists, feedingsLeft, low } = await barnToday(barn, today);
   const open = lists.filter((l) => l.done < l.total).length;
   const parts = [
     { href: "/barn/checklists", text: open ? `${count(open, "checklist")} to finish` : "", id: "lists" },

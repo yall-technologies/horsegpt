@@ -3,6 +3,8 @@ import { addCount, costPerMonth, daysLeft, effectiveUse, expiryState, packNotes,
 import { todayIn, zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import type { Stock } from "@/lib/barn-shared";
+import { livesHere, type BarnScope } from "@/lib/barn-scope";
+import { barnHomes } from "./barn-scope";
 import { workBarn } from "./work-barn";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
@@ -19,29 +21,35 @@ export type Item = {
   price: number | null; lot: string | null; exp: string | null; pack: number | null; vendor: string | null; counts: Count[];
   lastCountedAt: string | null; monthCost: number | null; expiry: ExpiryState; countUse: number | null; reorderAt: number | null;
 };
-type Row = { id: string; name: string; kind: string; unit: string | null; on_hand: number | string; use_per_day: number | string | null; reorder_days: number; last_counted_at: string | null; notes: string | null; reorder_at: number | string | null };
-const COLS = "id,name,kind,unit,on_hand,use_per_day,reorder_days,last_counted_at,notes,reorder_at";
+type Row = { id: string; name: string; kind: string; unit: string | null; on_hand: number | string; use_per_day: number | string | null; reorder_days: number; last_counted_at: string | null; notes: string | null; reorder_at: number | string | null; barn_id: string | null };
+const COLS = "id,name,kind,unit,on_hand,use_per_day,reorder_days,last_counted_at,notes,reorder_at,barn_id";
 const n = (v: unknown) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
-async function feedPlans(): Promise<{ items: { product: string; amount: number | null; unit: string | null }[] }[]> {
+type PlanUse = { animalId: string | null; items: { product: string; amount: number | null; unit: string | null }[] };
+/** What each feed plan uses. Whose plan it is only matters to a person with two or more barns, so only then is it asked. */
+async function feedPlans(whose: boolean): Promise<PlanUse[]> {
   const { sb, userId } = await db();
   if (!userId) return [];
   const r = await loadRows<{ plan_id: string; product: string; amount: number | string | null; unit: string | null }>(
     sb.from("feed_items").select("plan_id,product,amount,unit").limit(5000));
   const by = new Map<string, { product: string; amount: number | null; unit: string | null }[]>();
   for (const i of r.rows) by.set(i.plan_id, [...(by.get(i.plan_id) ?? []), { product: i.product, amount: n(i.amount), unit: i.unit }]);
-  return [...by.values()].map((items) => ({ items }));
+  const plans = whose ? await loadRows<{ id: string; animal_id: string }>(sb.from("feed_plans").select("id,animal_id").limit(5000)) : { rows: [] };
+  const animalOf = new Map(plans.rows.map((p) => [p.id, p.animal_id]));
+  return [...by].map(([plan, items]) => ({ animalId: animalOf.get(plan) ?? null, items }));
 }
 
-export async function listInventory(): Promise<Loaded<Item>> {
+/** Everything in stock; with a scope, only what belongs to that barn. How fast it goes counts only the horses at the item's own barn. */
+export async function listInventory(scope: BarnScope | null = null): Promise<Loaded<Item>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
-  const [r, plans, tz] = await Promise.all([loadRows<Row>(sb.from("inventory_items").select(COLS).order("name").limit(1000)), feedPlans(), getTz()]);
+  const homes = await barnHomes();
+  const [r, plans, tz] = await Promise.all([loadRows<Row>(sb.from("inventory_items").select(COLS).order("name").limit(1000)), feedPlans(homes !== null), getTz()]);
   const today = todayIn(tz);
-  return { state: r.state, rows: r.rows.map((x) => {
+  return { state: r.state, rows: r.rows.filter((x) => !scope || scope.ours(x.barn_id)).map((x) => {
     const { text, extras } = unpackNotes(x.notes);
     const onHand = Number(x.on_hand);
-    const feed = useFromFeedPlans({ name: x.name, unit: x.unit }, plans);
+    const feed = useFromFeedPlans({ name: x.name, unit: x.unit }, homes ? plans.filter((p) => !p.animalId || livesHere(homes, x.barn_id, p.animalId)) : plans);
     const manual = n(x.use_per_day);
     const perDay = effectiveUse(manual, feed.lines ? feed.perDay : null, !!extras.feed);
     return { id: x.id, name: x.name, kind: x.kind, unit: x.unit, onHand, reorderDays: x.reorder_days, notes: text, manualUse: manual, feedUse: feed.lines ? feed.perDay : null,
@@ -52,8 +60,8 @@ export async function listInventory(): Promise<Loaded<Item>> {
 }
 
 /** The older shape the barn page and Today card read (days left now counts the feed plans too). */
-export async function listStockCompat(): Promise<Loaded<Stock>> {
-  const r = await listInventory();
+export async function listStockCompat(scope: BarnScope | null = null): Promise<Loaded<Stock>> {
+  const r = await listInventory(scope);
   return { state: r.state, rows: r.rows.map((i) => ({ id: i.id, name: i.name, kind: i.kind, unit: i.unit, onHand: i.onHand, usePerDay: i.perDay, reorderDays: i.reorderDays, daysLeft: i.daysLeft, notes: i.notes, reorderAt: i.reorderAt })) };
 }
 

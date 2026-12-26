@@ -80,6 +80,9 @@ export function itemState(item: RoundItem, ticks: RoundTick[], horseIds: string[
   const bad = mine.filter((t) => t.different && splitKey(t.itemKey).horse);
   return { done: !!whole || ticked === horseIds.length, ticked: whole ? horseIds.length : ticked, of: horseIds.length, problems: bad.map((t) => splitKey(t.itemKey).horse as string), notes: bad.map((t) => t.note).filter(Boolean) as string[] };
 }
+/** The horses to tick on a list: the same for every list, or worked out for each one. */
+export type HorsesFor = string[] | ((l: RoundList) => string[]);
+const horsesFor = (h: HorsesFor, l: RoundList) => (typeof h === "function" ? h(l) : h);
 export function listProgress(l: RoundList, ticks: RoundTick[], date: string, horseIds: string[]) {
   const day = ticks.filter((t) => t.checklistId === l.id && t.onDate === date);
   const states = l.items.map((i) => itemState(i, day, horseIds));
@@ -89,26 +92,26 @@ export function listProgress(l: RoundList, ticks: RoundTick[], date: string, hor
 export type Missed = { id: string; name: string; due: string; left: number; total: number };
 const minutes = (hm: string) => { const [h = 0, m] = hm.split(":").map(Number); return h * 60 + (m || 0); };
 /** Rounds scheduled today that are past their time and not finished. */
-export function missedRounds(lists: RoundList[], ticks: RoundTick[], today: string, nowHm: string, horseIds: string[]): Missed[] {
+export function missedRounds(lists: RoundList[], ticks: RoundTick[], today: string, nowHm: string, horses: HorsesFor): Missed[] {
   const out: Missed[] = [];
   for (const l of lists) {
     if (!runsOn(l, today) || l.items.length === 0) continue;
     const due = dueOf(l);
     if (!due || minutes(nowHm) <= minutes(due)) continue;
-    const p = listProgress(l, ticks, today, horseIds);
+    const p = listProgress(l, ticks, today, horsesFor(horses, l));
     if (p.done < p.total) out.push({ id: l.id, name: l.name, due, left: p.total - p.done, total: p.total });
   }
   return out.sort((a, b) => a.due.localeCompare(b.due));
 }
 
 /** Share of scheduled round items done over the 7 full days before today. Days with no round scheduled are skipped. */
-export function weeklyCompletion(lists: RoundList[], ticks: RoundTick[], today: string, horseIds: string[]) {
+export function weeklyCompletion(lists: RoundList[], ticks: RoundTick[], today: string, horses: HorsesFor) {
   const days: { date: string; pct: number | null; done: number; total: number }[] = [];
   let done = 0, total = 0;
   for (let n = 7; n >= 1; n--) {
     const date = addDays(today, -n);
     let d = 0, t = 0;
-    for (const l of lists) if (runsOn(l, date)) { const p = listProgress(l, ticks, date, horseIds); d += p.done; t += p.total; }
+    for (const l of lists) if (runsOn(l, date)) { const p = listProgress(l, ticks, date, horsesFor(horses, l)); d += p.done; t += p.total; }
     days.push({ date, pct: t ? Math.round((d / t) * 100) : null, done: d, total: t });
     done += d; total += t;
   }
