@@ -26,14 +26,14 @@ begin
     cross join lateral horsegpt._occurrences(e.starts_at, null, e.tz, e.repeat_freq, e.repeat_interval, e.repeat_byday, e.repeat_count, e.repeat_until,
            now() - interval '1 day', now() + interval '50 hours' + make_interval(mins => r.minutes_before)) o
     where not exists (select 1 from horsegpt.calendar_occurrences co where co.event_id = e.id and co.occurs_at = o.occurs_at and (co.status <> 'open' or co.moved_to is not null))
-      and horsegpt._event_can(r.user_id, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility, false)
+      and horsegpt._event_still(r.user_id, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility)
     union all
     select r.id, r.user_id, r.channel, e.id, e.animal_id, e.title, co.moved_to, e.all_day, horsegpt._ring_at(co.moved_to, e.all_day, e.tz, r.minutes_before)
     from horsegpt.calendar_occurrences co
     join horsegpt.calendar_events e on e.id = co.event_id and e.status = 'open'
     join horsegpt.event_reminders r on r.event_id = e.id
     where co.status = 'open' and co.moved_to > now() - interval '1 day' and co.moved_to < now() + interval '50 hours' + make_interval(mins => r.minutes_before)
-      and horsegpt._event_can(r.user_id, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility, false)
+      and horsegpt._event_still(r.user_id, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility)
   ), on_time as (
     select rid, user_id, channel, eid, animal_id, title, at, ring from live where ring >= now() - interval '1 hour' and ring < now() + interval '26 hours'
   ), late as (
@@ -49,7 +49,8 @@ begin
   )
   insert into horsegpt.care_notifications (user_id, kind, channel, reminder_id, event_id, occurs_at, title, due_at)
   select w.user_id, 'care_due', w.channel, w.rid, w.eid, w.at,
-         left(coalesce((select coalesce(a.barn_name, a.name) || ': ' from horsegpt.animals a where a.id = w.animal_id), '') || w.title, 300), w.ring
+         left(coalesce((select coalesce(a.barn_name, a.name) || ': ' from horsegpt.animals a
+                         where a.id = w.animal_id and (a.visibility = 'members' or horsegpt._horse_can(w.user_id, a.id, null, false))), '') || w.title, 300), w.ring
   from every_one w
   on conflict (reminder_id, occurs_at) where reminder_id is not null
   do update set status = 'pending', due_at = excluded.due_at, title = excluded.title, marked_due_at = null, rings = 1
@@ -74,6 +75,20 @@ begin
   end if;
 end $$;
 
+-- Is this alert still wanted: the item and that date are open, the date is still on the plan or was moved there, and the person may still be told about it.
+create or replace function horsegpt._alert_open(p_user uuid, p_event uuid, p_at timestamptz)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (
+    select 1 from horsegpt.calendar_events e
+     where e.id = p_event and e.status = 'open'
+       and horsegpt._event_still(p_user, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility)
+       and (exists (select 1 from horsegpt.calendar_occurrences co where co.event_id = e.id and co.moved_to = p_at and co.status = 'open')
+            or (exists (select 1 from horsegpt._occurrences(e.starts_at, null, e.tz, e.repeat_freq, e.repeat_interval, e.repeat_byday, e.repeat_count, e.repeat_until,
+                                                            p_at, p_at + interval '1 second') x where x.occurs_at = p_at)
+                and not exists (select 1 from horsegpt.calendar_occurrences co
+                                 where co.event_id = e.id and co.occurs_at = p_at and (co.status <> 'open' or co.moved_to <> p_at)))));
+$$;
+
 -- Rings what is due. Quiet hours hold an alert until they end, unless the thing itself happens before then. Safety alerts never wait.
 create or replace function horsegpt._alerts_ring()
 returns integer language plpgsql security definer set search_path = '' as $$
@@ -89,13 +104,14 @@ begin
     v_n := v_n + 1;
     if n.kind = 'care_due' and n.channel = 'app' then perform horsegpt._alert_bell(n.user_id, n.event_id, n.title, n.occurs_at); end if;
   end loop;
-  -- Keep reminding me until it is done. Dismissing the alert stops it too.
+  -- Keep reminding me until it is done, skipped, moved or removed, or I can no longer see it. Dismissing the alert stops it too.
   for n in
     update horsegpt.care_notifications c set status = 'due', due_at = now(), marked_due_at = now(), rings = c.rings + 1
       from horsegpt.event_reminders r
      where r.id = c.reminder_id and r.until_done and c.status in ('due', 'sent') and c.occurs_at <= now()
        and c.rings < horsegpt.setting_int('daysheet_repeat_alert_times', 3)
        and coalesce(c.marked_due_at, c.sent_at, c.due_at) <= now() - v_again and horsegpt._quiet_until(c.user_id, now()) is null
+       and horsegpt._alert_open(c.user_id, c.event_id, c.occurs_at)
     returning c.id, c.user_id, c.kind, c.channel, c.event_id, c.occurs_at, c.title
   loop
     v_n := v_n + 1;
@@ -111,7 +127,7 @@ returns table (n integer, first_title text, first_at timestamptz, first_all_day 
     select e.* from horsegpt.calendar_events e
     where e.status = 'open' and e.starts_at < p_to and (p_daily or e.repeat_freq not in ('hourly', 'daily'))
       and (e.created_by = p_user or p_user = any (e.assignees) or e.animal_id in (select a.id from horsegpt.animals a where a.owner_id = p_user))
-      and horsegpt._event_can(p_user, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility, false)
+      and horsegpt._event_still(p_user, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility)
   ), dates as (
     select m.id, m.title, m.all_day, coalesce(co.moved_to, o.occurs_at) as at
     from mine m cross join lateral horsegpt._occurrences(m.starts_at, null, m.tz, m.repeat_freq, m.repeat_interval, m.repeat_byday, m.repeat_count, m.repeat_until, p_from, p_to) o
@@ -163,12 +179,13 @@ declare v_new int; v_cancel int; v_due int; v_inv int; v_safe int; v_morning int
 begin
   v_new := horsegpt._alerts_queue();
 
-  -- An alert whose date is done, skipped, removed or no longer on the plan never rings.
+  -- An alert whose date is done, skipped, removed or no longer on the plan never rings, nor one for a person who can no longer see the item.
   update horsegpt.care_notifications n set status = 'cancelled'
    where n.status in ('pending', 'due') and n.event_id is not null
      and (exists (select 1 from horsegpt.calendar_occurrences co
                   where co.event_id = n.event_id and co.occurs_at = n.occurs_at and (co.status <> 'open' or (co.moved_to is not null and co.moved_to <> n.occurs_at)))
-          or exists (select 1 from horsegpt.calendar_events e where e.id = n.event_id and e.status <> 'open')
+          or exists (select 1 from horsegpt.calendar_events e where e.id = n.event_id and (e.status <> 'open'
+                        or not horsegpt._event_still(n.user_id, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility)))
           or (n.status = 'pending' and exists (select 1 from horsegpt.calendar_events e where e.id = n.event_id
                 and not exists (select 1 from horsegpt._occurrences(e.starts_at, null, e.tz, e.repeat_freq, e.repeat_interval, e.repeat_byday, e.repeat_count, e.repeat_until,
                                                                     n.occurs_at, n.occurs_at + interval '1 second') x where x.occurs_at = n.occurs_at)
@@ -299,7 +316,7 @@ end $$;
 create trigger event_reminders_picked_wins before insert on horsegpt.event_reminders for each row
   when (not new.usual) execute function horsegpt._picked_alert_wins();
 
-revoke all on function horsegpt._record_date_alert(), horsegpt._picked_alert_wins(), horsegpt._ring_at(timestamptz, boolean, text, integer), horsegpt._alerts_queue(), horsegpt._alert_bell(uuid, uuid, text, timestamptz), horsegpt._alerts_ring(),
+revoke all on function horsegpt._record_date_alert(), horsegpt._picked_alert_wins(), horsegpt._ring_at(timestamptz, boolean, text, integer), horsegpt._alerts_queue(), horsegpt._alert_open(uuid, uuid, timestamptz), horsegpt._alert_bell(uuid, uuid, text, timestamptz), horsegpt._alerts_ring(),
   horsegpt._day_count(uuid, timestamptz, timestamptz, boolean), horsegpt._morning_summaries(), horsegpt.reminder_snooze(uuid, timestamptz),
   horsegpt.calendar_alerts_set(uuid, integer[], text[], boolean, uuid[]) from public, anon, authenticated;
 grant execute on function horsegpt.reminder_snooze(uuid, timestamptz), horsegpt.calendar_alerts_set(uuid, integer[], text[], boolean, uuid[]) to authenticated;

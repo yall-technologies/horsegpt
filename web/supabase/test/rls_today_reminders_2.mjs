@@ -98,6 +98,79 @@ await check("keep reminding until it is done: rings again after the wait, stops 
   ok((await bell(w.O.id)).some((x) => x.title.startsWith("Not marked done yet: ")), "says why");
 });
 
+/** An emailed "keep reminding me" alert that went out three hours ago, and what one more run of the timer does with it. */
+const emailed = async (ev) => { await asOwner(); await db.query("update horsegpt.care_notifications set status = 'sent', sent_at = now() - interval '3 hours', marked_due_at = now() - interval '3 hours' where event_id = $1 and channel = 'email' and status = 'due'", [ev]); };
+const emails = async (ev) => (await alerts(ev)).filter((x) => x.channel === "email").map((x) => [x.status, x.rings]);
+
+await check("an emailed alert goes out again only while its date is open: not after Done, Skip, a move or taking the date off", async () => {
+  const w = await world();
+  const ends = {
+    open: null,
+    done: (ev) => db.query("select horsegpt.calendar_complete($1)", [ev]),
+    skip: (ev) => db.query("select horsegpt.calendar_complete($1, p_action => 'skip')", [ev]),
+    move: (ev) => db.query("select horsegpt.calendar_complete($1, p_action => 'move', p_move_to => now() + interval '9 days')", [ev]),
+    removed: (ev) => db.query("update horsegpt.calendar_events set status = 'cancelled' where id = $1", [ev]),
+    redated: (ev) => db.query("update horsegpt.calendar_events set starts_at = now() + interval '9 days' where id = $1", [ev]),
+  };
+  for (const [how, end] of Object.entries(ends)) {
+    const ev = await item(w, "now() - interval '1 minute'", 0, { untilDone: true, channels: ["email"] });
+    await tick();
+    await emailed(ev);
+    await as("authenticated", w.O.id);
+    if (end) await end(ev);
+    await tick();
+    eq(await emails(ev), end ? [["sent", 1]] : [["due", 2]], how);
+  }
+});
+
+await check("clearing missed days stops their emailed alerts, and Undo of Done starts them again", async () => {
+  const w = await world();
+  const ev = await item(w, "now() - interval '1 minute'", 0, { untilDone: true, channels: ["email"], repeat_freq: "daily" });
+  await tick();
+  await emailed(ev);
+  await as("authenticated", w.O.id);
+  await db.query("select horsegpt.calendar_catch_up($1, now())", [ev]);
+  await tick();
+  eq((await emails(ev))[0], ["sent", 1], "cleared");
+  await as("authenticated", w.O.id);
+  await db.query("select horsegpt.calendar_complete($1, p_action => 'reopen')", [ev]);
+  await tick();
+  eq((await emails(ev))[0], ["due", 2], "open again");
+});
+
+await check("a helper who has left the barn gets no more alerts: not the next email, not one that was waiting, and no morning summary", async () => {
+  const w = await world();
+  await as("authenticated", w.O.id);
+  const give = async (start) => {
+    const ev = (await one(`insert into horsegpt.calendar_events (barn_id, animal_id, area_code, title, starts_at, assignees) values ($1, $2, 'barn', 'Check legs', ${start}, array[$3::uuid]) returning id`, [w.barn, w.dash, w.S.id])).id;
+    await db.query("select horsegpt.calendar_alerts_set($1, '{0}', '{email}', true, $2)", [ev, [w.S.id]]);
+    return ev;
+  };
+  const [rung, waiting] = [await give("now() - interval '1 minute'"), await give("now() + interval '5 hours'")];
+  await tick();
+  await emailed(rung);
+  await db.query("update horsegpt.barn_members set removed_at = now() where barn_id = $1 and user_id = $2", [w.barn, w.S.id]);
+  await db.query("insert into horsegpt.member_alert_times (user_id, quiet_on, quiet_from, quiet_to, morning_on, morning_at, tz) values ($1, false, '21:00', '06:00', true, (now() at time zone 'UTC' - interval '1 minute')::time, 'UTC')", [w.S.id]);
+  await tick();
+  const of = async (ev, who) => (await alerts(ev)).filter((x) => x.user_id === who.id).map((x) => x.status);
+  eq([await of(rung, w.S), await of(waiting, w.S)], [["sent"], ["cancelled"]], "the helper");
+  eq([await of(rung, w.O), await of(waiting, w.O)], [["due"], ["pending"]], "the owner's go on");
+  eq((await bell(w.S.id, "morning_summary")).length, 0, "morning summary");
+  await tick();
+  eq(await of(waiting, w.S), ["cancelled"], "it doesn't come back");
+});
+
+await check("an alert names the horse only to someone who may see it", async () => {
+  const w = await world();
+  await as("authenticated", w.O.id);
+  const ev = (await one("insert into horsegpt.calendar_events (barn_id, animal_id, area_code, title, starts_at, assignees) values ($1, $2, 'barn', 'Check legs', now() + interval '1 hour', array[$3::uuid]) returning id", [w.barn, w.dash, w.S.id])).id;
+  await db.query("select horsegpt.calendar_alerts_set($1, '{60}', '{app}', false, $2)", [ev, [w.S.id]]);
+  await asOwner();
+  await db.query("update horsegpt.barn_members set all_horses = false, horse_ids = '{}' where barn_id = $1 and user_id = $2", [w.barn, w.S.id]);
+  await tick();
+  eq([(await bell(w.O.id))[0].title, (await bell(w.S.id))[0].title], ["Dash: Check legs", "Check legs"], "bell");
+});
+
 await check("quiet hours hold an alert, but not one for something that happens before they end, and never a safety alert", async () => {
   const w = await world();
   await quiet(w.O.id, "-1 hour", "+3 hours");

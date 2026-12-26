@@ -2,7 +2,7 @@
 # Not run live. Waits for the owner's go by name. Goes after the site jobs bundle, because reminder emails go out through those jobs.
 # Goes before the code that uses it. The functions the live site calls today keep their arguments and answers.
 bundle: 20261225_today_reminders
-branch: claude/project-thread-fz3b27
+branch: claude/project-thread-1wpyby
 after_live_entry: "20261225139920"
 apply_in_order:
   - file: migrations/20261225150000_horsegpt_alert_times.sql

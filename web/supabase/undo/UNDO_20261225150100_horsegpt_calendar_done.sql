@@ -124,6 +124,7 @@ drop function if exists horsegpt.calendar_save(uuid, timestamptz, text, jsonb);
 drop function if exists horsegpt.calendar_catch_up(uuid, timestamptz);
 drop function if exists horsegpt._alerts_stop(uuid, timestamptz, timestamptz);
 drop function if exists horsegpt._event_copy(uuid, timestamptz, uuid[]);
+drop function if exists horsegpt._event_still(uuid, uuid, uuid, uuid, text, uuid[], text);
 drop function if exists horsegpt._planned_date(uuid, timestamptz);
 drop function if exists horsegpt._event_horses(uuid);
 drop function if exists horsegpt._usual_next(text, date);

@@ -174,10 +174,93 @@ await check("some horses done on one day of a repeating item: the rest stay due 
   eq((await openOn(r.rest_event_id, 3)).length, 0, "Undo takes it back");
 });
 
+const leaves = async (w, who) => { await asOwner(); await db.query("update horsegpt.barn_members set removed_at = now() where barn_id = $1 and user_id = $2", [w.barn, who.id]); };
+
+await check("Done still books the next date when a helper on it has left the barn: they are left off, with their alert, and the others stay", async () => {
+  const w = await world();
+  await as("authenticated", w.O.id);
+  const ev = await addItem("barn_id, animal_id, area_code, kind, title, starts_at, assignees", "$1, $2, 'farrier', 'trim', 'Trim', now(), array[$3, $4]::uuid[]", [w.barn, w.dash, w.N.id, w.S.id]);
+  await db.query("select horsegpt.calendar_alerts_set($1, '{60}', '{app}', false, $2)", [ev, [w.N.id, w.S.id]]);
+  await leaves(w, w.N);
+  await as("authenticated", w.O.id);
+  const r = await complete(ev);
+  ok(r.next_event_id, "a next date");
+  await asOwner();
+  eq((await one("select assignees from horsegpt.calendar_events where id = $1", [r.next_event_id])).assignees, [w.S.id], "who does the next one");
+  const who = (await rows("select user_id from horsegpt.event_reminders where event_id = $1", [r.next_event_id])).map((x) => x.user_id).sort();
+  eq(who, [w.O.id, w.S.id].sort(), "whose alerts go along");
+});
+
+await check("some horses done with a helper who has left, and one day changed: both copies work", async () => {
+  const w = await world();
+  await as("authenticated", w.O.id);
+  const b = await secondHorse("SAMPLE TWO");
+  const ev = await addItem("barn_id, animal_id, area_code, title, starts_at, repeat_freq, assignees", "$1, $2, 'barn', 'Item', date_trunc('hour', now()), 'daily', array[$3::uuid]", [w.barn, w.dash, w.N.id]);
+  await alsoOn(ev, [w.dash, b]);
+  const [, day] = await openOn(ev, 3);
+  await leaves(w, w.N);
+  await as("authenticated", w.O.id);
+  const r = (await one("select horsegpt.calendar_complete($1, p_details => jsonb_build_object('horses', $2::jsonb)) j", [ev, JSON.stringify([w.dash])])).j;
+  eq((await one("select assignees from horsegpt.calendar_events where id = $1", [r.rest_event_id])).assignees, [], "the horse still due");
+  const id = await save(ev, day.occurs_at, "one", { starts_at: day.occurs_at.toISOString(), barn_id: w.barn, horses: [w.dash, b] });
+  ok(id !== ev, "one day changed");
+});
+
+await check("being given the job logs a horse only when someone else made the date and may still change that horse", async () => {
+  const w = await world();
+  // N works in the barn and can edit its horses, but not their health. Giving yourself the job doesn't open health.
+  await as("authenticated", w.N.id);
+  const own = await addItem("barn_id, animal_id, area_code, kind, title, starts_at, assignees", "$1, $2, 'barn', 'vaccine', 'Shots', now(), array[$3::uuid]", [w.barn, w.dash, w.N.id]);
+  eq((await complete(own)).record_ids, [], "a job I gave myself");
+  await as("authenticated", w.O.id);
+  const given = await addItem("barn_id, animal_id, area_code, kind, title, starts_at, assignees", "$1, $2, 'barn', 'vaccine', 'Shots', now(), array[$3::uuid]", [w.barn, w.dash, w.N.id]);
+  await as("authenticated", w.N.id);
+  eq((await complete(given)).record_ids.length, 1, "a job the owner gave me");
+  // M made this one, and has left since: that yes is gone.
+  await as("authenticated", w.M.id);
+  const old = await addItem("barn_id, animal_id, area_code, kind, title, starts_at, assignees", "$1, $2, 'barn', 'vaccine', 'Shots', now(), array[$3::uuid]", [w.barn, w.dash, w.N.id]);
+  await leaves(w, w.M);
+  await as("authenticated", w.N.id);
+  eq((await complete(old)).record_ids, [], "a job from someone who has left");
+});
+
+await check("a helper who has left the barn can't mark the job done or clear its missed days", async () => {
+  const w = await world();
+  await as("authenticated", w.O.id);
+  const ev = await addItem("barn_id, animal_id, area_code, kind, title, starts_at, repeat_freq, assignees", "$1, $2, 'farrier', 'trim', 'Trim', now() - interval '3 days', 'daily', array[$3::uuid]", [w.barn, w.dash, w.N.id]);
+  await leaves(w, w.N);
+  await as("authenticated", w.N.id);
+  await mustFail("select horsegpt.calendar_complete($1)", [ev], /HG_NOT_ALLOWED/);
+  await mustFail("select horsegpt.calendar_catch_up($1, now())", [ev], /HG_NOT_ALLOWED/);
+  eq((await one("select horsegpt.calendar_item($1) j", [ev])).j.can_do, false, "no Done button");
+});
+
+await check("a horse I can't see is not named, stays due when I tap Done, and stays on the date when I change it", async () => {
+  const w = await world();
+  await as("authenticated", w.O.id);
+  const hidden = await secondHorse("SAMPLE HIDDEN");
+  const ev = await addItem("barn_id, animal_id, area_code, kind, title, starts_at, tz", "$1, $2, 'farrier', 'trim', 'Trim', date_trunc('hour', now()), 'UTC'", [w.barn, w.dash]);
+  await alsoOn(ev, [w.dash, hidden]);
+  const names = async () => (await one("select horsegpt.calendar_item($1) j", [ev])).j.horses.map((h) => h.id);
+  eq(await names(), [w.dash, hidden], "the owner sees both");
+  await as("authenticated", w.S.id);
+  eq(await names(), [w.dash], "the barn's staff");
+  const at = (await one("select starts_at from horsegpt.calendar_events where id = $1", [ev])).starts_at.toISOString();
+  await save(ev, at, "all", { title: "Trim, bring the file", area_code: "farrier", starts_at: at, barn_id: w.barn, horses: [w.dash] });
+  await asOwner();
+  eq(await cnt("select count(*) n from horsegpt.calendar_event_animals where event_id = $1", [ev]), 2, "both still on it");
+  await as("authenticated", w.S.id);
+  const r = await complete(ev);
+  eq(r.record_ids.length, 1, "one record");
+  await asOwner();
+  eq((await one("select animal_id from horsegpt.calendar_events where id = $1", [r.rest_event_id])).animal_id, hidden, "the other stays due");
+});
+
 await check("signed-out visitors and members can't call the inside pieces", async () => {
   await asOwner();
   for (const role of ["anon", "authenticated"]) {
-    for (const q of ["horsegpt._event_copy(gen_random_uuid(), now(), '{}')", "horsegpt._alerts_stop(gen_random_uuid(), now(), null)", "horsegpt._event_horses(gen_random_uuid())"]) {
+    for (const q of ["horsegpt._event_copy(gen_random_uuid(), now(), '{}')", "horsegpt._alerts_stop(gen_random_uuid(), now(), null)", "horsegpt._event_horses(gen_random_uuid())",
+      "horsegpt._event_still(gen_random_uuid(), null, null, null, null, '{}', 'shared')", "horsegpt._alert_open(gen_random_uuid(), gen_random_uuid(), now())"]) {
       await as(role, role === "anon" ? null : "00000000-0000-4000-8000-000000000001");
       await mustFail(`select ${q}`, [], /permission denied/);
     }

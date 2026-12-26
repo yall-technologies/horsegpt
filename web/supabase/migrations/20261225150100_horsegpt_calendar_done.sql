@@ -48,7 +48,15 @@ returns timestamptz language sql stable security definer set search_path = '' as
   from horsegpt.calendar_events e where e.id = p_event;
 $$;
 
--- A copy of an item on another date, with its horses and everyone's alerts.
+-- May this person still be told about an item? Being given the job counts only while they are still on its barn or horse.
+create or replace function horsegpt._event_still(p_user uuid, p_created_by uuid, p_barn uuid, p_animal uuid, p_area text, p_assignees uuid[], p_visibility text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt._event_can(p_user, p_created_by, p_barn, p_animal, p_area, '{}', p_visibility, false)
+      or (p_user = any (p_assignees) and p_visibility = 'shared' and p_barn is not null and horsegpt._barn_access(p_user, p_barn, 'any'));
+$$;
+
+-- A copy of an item on another date, with its horses and everyone's alerts. People who can no longer be given the job are left off, and so are the
+-- alerts of people who can no longer see it.
 create or replace function horsegpt._event_copy(p_event uuid, p_starts timestamptz, p_horses uuid[])
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_id uuid;
@@ -56,11 +64,15 @@ begin
   insert into horsegpt.calendar_events (created_by, barn_id, animal_id, area_code, kind, title, notes, starts_at, ends_at, all_day, tz, repeat_after_done_days,
     record_kind, assignees, visibility, provider_id, place_id, equipment_id, source_table, source_id)
   select e.created_by, e.barn_id, p_horses[1], e.area_code, e.kind, e.title, e.notes, p_starts, p_starts + (e.ends_at - e.starts_at), e.all_day, e.tz, e.repeat_after_done_days,
-    e.record_kind, e.assignees, e.visibility, e.provider_id, e.place_id, e.equipment_id, 'calendar_events', e.id
+    e.record_kind, array(select x.id from unnest(e.assignees) with ordinality x(id, n)
+                         where x.id = e.created_by or horsegpt._event_still(x.id, e.created_by, e.barn_id, p_horses[1], e.area_code, e.assignees, e.visibility) order by x.n),
+    e.visibility, e.provider_id, e.place_id, e.equipment_id, 'calendar_events', e.id
   from horsegpt.calendar_events e where e.id = p_event returning id into v_id;
   insert into horsegpt.calendar_event_animals (event_id, animal_id) select v_id, h from unnest(p_horses) h on conflict do nothing;
   insert into horsegpt.event_reminders (event_id, user_id, minutes_before, channel, until_done)
-  select v_id, r.user_id, r.minutes_before, r.channel, r.until_done from horsegpt.event_reminders r where r.event_id = p_event on conflict do nothing;
+  select v_id, r.user_id, r.minutes_before, r.channel, r.until_done from horsegpt.event_reminders r join horsegpt.calendar_events n on n.id = v_id
+   where r.event_id = p_event and horsegpt._event_still(r.user_id, n.created_by, n.barn_id, n.animal_id, n.area_code, n.assignees, n.visibility)
+  on conflict do nothing;
   return v_id;
 end $$;
 
@@ -72,7 +84,7 @@ create or replace function horsegpt.calendar_complete(p_event uuid, p_occurs_at 
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); e horsegpt.calendar_events%rowtype; o horsegpt.calendar_occurrences%rowtype; v_at timestamptz; v_status text;
         v_note text := nullif(left(btrim(coalesce(p_note, '')), 1000), ''); d jsonb := coalesce(p_details, '{}'::jsonb);
-        v_kind text; v_area text; v_day date; v_next_on date; v_next uuid; v_rest uuid; v_all uuid[]; v_done uuid[]; v_recs uuid[] := '{}'; v_rec uuid; h uuid;
+        v_kind text; v_area text; v_day date; v_next_on date; v_next uuid; v_rest uuid; v_all uuid[]; v_done uuid[]; v_can uuid[]; v_recs uuid[] := '{}'; v_rec uuid; h uuid;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if p_action not in ('done', 'skip', 'move', 'reopen') then
@@ -85,7 +97,7 @@ begin
   if not found or not horsegpt._event_can(v_me, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility, false) then
     raise exception 'HG_NOT_FOUND: no such calendar item' using errcode = '42501';
   end if;
-  if not (v_me = any (e.assignees)
+  if not ((v_me = any (e.assignees) and horsegpt._event_still(v_me, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility))
           or horsegpt._event_can(v_me, e.created_by, e.barn_id, e.animal_id, e.area_code, '{}', e.visibility, true)) then
     raise exception 'HG_NOT_ALLOWED: you can see this item but not change it' using errcode = '42501';
   end if;
@@ -138,15 +150,20 @@ begin
     v_day := least(coalesce(nullif(d ->> 'done_on', '')::date, (now() at time zone e.tz)::date), (now() at time zone e.tz)::date + 1);
     v_kind := horsegpt._record_kind_for(coalesce(e.record_kind, nullif(d ->> 'record_kind', '')), e.kind);
     select k.area_code into v_area from horsegpt.care_record_kinds k where k.kind = v_kind;
+    if v_kind is not null then
+      -- Whoever may add care for a horse may log it. A person given the job may too, when someone else made the date and that someone may still change the horse.
+      -- A horse this person can't log stays due.
+      v_can := array(select x from unnest(v_done) x where horsegpt._horse_can(v_me, x, v_area, true)
+                     or (v_me = any (e.assignees) and v_me <> e.created_by and horsegpt._horse_can(e.created_by, x, v_area, true)));
+      if cardinality(v_can) > 0 then v_done := v_can; end if;
+    end if;
     if e.repeat_freq = 'none' then
       v_next_on := case when d ? 'next_on' then nullif(d ->> 'next_on', '')::date
                         when e.repeat_after_done_days is not null then v_day + e.repeat_after_done_days
                         when v_kind is not null and cardinality(v_done) > 0 then horsegpt._usual_next(v_kind, v_day) end;
     end if;
     if v_kind is not null then
-      foreach h in array v_done loop
-        -- A person given the job may log it. Anyone else needs the right to add care for that horse.
-        continue when not (v_me = any (e.assignees) or horsegpt._horse_can(v_me, h, v_area, true));
+      foreach h in array v_can loop
         insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, title, details, provider_id, next_due_on, calendar_event_id, created_by)
         values (h, v_area, v_kind, v_day, left(coalesce(nullif(btrim(regexp_replace(e.title, '\s+due$', '', 'i')), ''), e.title), 200),
                 (d - array['done_on', 'next_on', 'horses', 'record_kind']) || jsonb_build_object('from_calendar', true, 'scheduled_for', v_at)
@@ -237,7 +254,7 @@ returns integer language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); e horsegpt.calendar_events%rowtype; v_n int; v_to timestamptz := least(p_before, now() + interval '1 day');
 begin
   select * into e from horsegpt.calendar_events where id = p_event for update;
-  if not found or v_me is null or not (v_me = any (e.assignees)
+  if not found or v_me is null or not ((v_me = any (e.assignees) and horsegpt._event_still(v_me, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility))
       or horsegpt._event_can(v_me, e.created_by, e.barn_id, e.animal_id, e.area_code, '{}', e.visibility, true)) then
     raise exception 'HG_NOT_ALLOWED: you can''t change this item' using errcode = '42501';
   end if;
@@ -285,6 +302,8 @@ begin
   n.assignees := array(select x::uuid from jsonb_array_elements_text(coalesce(p_new -> 'assignees', '[]'::jsonb)) x);
   v_horses := array(select x::uuid from jsonb_array_elements_text(coalesce(p_new -> 'horses', '[]'::jsonb)) x);
   v_old := horsegpt._event_horses(e.id);
+  -- A horse this person can't see isn't on their form, so it stays on the item.
+  v_horses := v_horses || array(select x from unnest(v_old) x where x <> all (v_horses) and not (horsegpt.can_see_horse(x) or horsegpt.can_view_animal(x)));
   n.animal_id := v_horses[1];
   -- The first horse decides who sees the item, so it stays first while it is still on it.
   if e.animal_id = any (v_horses) then n.animal_id := e.animal_id; end if;
@@ -331,9 +350,13 @@ begin
   where id = v_id;
   delete from horsegpt.calendar_event_animals where event_id = v_id and animal_id <> all (v_horses);
   insert into horsegpt.calendar_event_animals (event_id, animal_id) select v_id, x from unnest(v_horses) x on conflict do nothing;
+  if v_id <> e.id then
+    insert into horsegpt.event_reminders (event_id, user_id, minutes_before, channel, until_done)
+    select v_id, r.user_id, r.minutes_before, r.channel, r.until_done from horsegpt.event_reminders r where r.event_id = e.id on conflict do nothing;
+  end if;
   -- People taken off the item get no more alerts for it. Alerts waiting to ring are worked out again from the new date.
   delete from horsegpt.event_reminders r where r.event_id = v_id
-    and not horsegpt._event_can(r.user_id, e.created_by, n.barn_id, n.animal_id, n.area_code, n.assignees, n.visibility, false);
+    and not horsegpt._event_still(r.user_id, e.created_by, n.barn_id, n.animal_id, n.area_code, n.assignees, n.visibility);
   update horsegpt.care_notifications set status = 'cancelled' where event_id = e.id and status in ('pending', 'due') and (v_id = e.id or occurs_at >= v_at);
   return v_id;
 end $$;
@@ -370,9 +393,10 @@ begin
     'repeat_freq', e.repeat_freq, 'repeat_interval', e.repeat_interval, 'repeat_byday', e.repeat_byday, 'repeat_count', e.repeat_count, 'repeat_until', e.repeat_until,
     'repeat_after_done_days', e.repeat_after_done_days, 'visibility', e.visibility, 'barn_id', e.barn_id, 'barn', (select p.name from horsegpt.profiles p where p.id = e.barn_id),
     'mine', e.created_by = v_me, 'added_by', horsegpt.display_name(e.created_by), 'source_table', e.source_table, 'source_id', e.source_id,
-    'can_change', v_change, 'can_do', v_change or v_me = any (e.assignees),
+    'can_change', v_change, 'can_do', v_change or (v_me = any (e.assignees) and horsegpt._event_still(v_me, e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility)),
     'horses', (select coalesce(jsonb_agg(jsonb_build_object('id', a.id, 'name', coalesce(nullif(btrim(a.barn_name), ''), a.name)) order by h.n), '[]'::jsonb)
-               from unnest(horsegpt._event_horses(e.id)) with ordinality h(id, n) join horsegpt.animals a on a.id = h.id),
+               from unnest(horsegpt._event_horses(e.id)) with ordinality h(id, n) join horsegpt.animals a on a.id = h.id
+               where horsegpt.can_see_horse(a.id) or horsegpt.can_view_animal(a.id)),
     'people', (select coalesce(jsonb_agg(jsonb_build_object('id', x.id, 'name', coalesce(horsegpt.display_name(x.id), 'A member')) order by x.n), '[]'::jsonb) from unnest(e.assignees) with ordinality x(id, n)),
     'usual_next', case when e.repeat_freq = 'none' then horsegpt._usual_next(horsegpt._record_kind_for(e.record_kind, e.kind), (now() at time zone e.tz)::date) end,
     'next', (select coalesce(jsonb_agg(x.at order by x.at), '[]'::jsonb) from (
@@ -397,6 +421,6 @@ begin
 end $$;
 
 revoke all on function horsegpt._record_kind_for(text, text), horsegpt._usual_next(text, date), horsegpt._event_horses(uuid), horsegpt._planned_date(uuid, timestamptz),
-  horsegpt._event_copy(uuid, timestamptz, uuid[]), horsegpt._alerts_stop(uuid, timestamptz, timestamptz), horsegpt.calendar_catch_up(uuid, timestamptz),
+  horsegpt._event_still(uuid, uuid, uuid, uuid, text, uuid[], text), horsegpt._event_copy(uuid, timestamptz, uuid[]), horsegpt._alerts_stop(uuid, timestamptz, timestamptz), horsegpt.calendar_catch_up(uuid, timestamptz),
   horsegpt.calendar_save(uuid, timestamptz, text, jsonb), horsegpt.calendar_item(uuid, timestamptz) from public, anon, authenticated;
 grant execute on function horsegpt.calendar_catch_up(uuid, timestamptz), horsegpt.calendar_save(uuid, timestamptz, text, jsonb), horsegpt.calendar_item(uuid, timestamptz) to authenticated;
