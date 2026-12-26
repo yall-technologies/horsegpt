@@ -104,6 +104,7 @@ await check("quiet hours hold an alert, but not one for something that happens b
   const later = await item(w, "now() + interval '8 hours'", 480);
   const soon = await item(w, "now() + interval '1 hour'", 60);
   await tick();
+  await db.query("update horsegpt_lockbox.email_start set asked_at = now() - interval '1 day', started_at = now() - interval '1 day'");
   eq((await alerts(later)).map((x) => x.status), ["pending"], "held");
   eq((await alerts(soon)).map((x) => x.status), ["due"], "too soon to hold");
   await db.query("insert into horsegpt.notifications (user_id, category, kind, title, show_in_app, email_state, created_at) values ($1, 'messages', 'sample', 'Hi', true, 'pending', now() - interval '1 hour'), ($1, 'safety', 'sample', 'Not back', true, 'pending', now() - interval '1 hour')", [w.O.id]);
@@ -142,12 +143,17 @@ await check("the morning summary comes once, counts today and overdue, and stays
   eq((await bell(w.C.id, "morning_summary")).length + (await bell(w.S.id, "morning_summary")).length, 0, "nobody else");
 });
 
-await check("the next date a care record books gets the usual alert", async () => {
+await check("the next date a care record books gets the usual alert, unless the member picked one or it comes back with its own", async () => {
   const w = await world();
   await as("authenticated", w.O.id);
-  const { j } = await one("select horsegpt.care_record_add(p_animal => $1, p_area => 'farrier', p_kind => 'farrier', p_occurred_on => current_date, p_next_due_on => current_date + 40, p_tz => 'UTC') j", [w.dash]);
+  const add = async (picked) => (await one("select horsegpt.care_record_add(p_animal => $1, p_area => 'farrier', p_kind => 'farrier', p_occurred_on => current_date, p_next_due_on => current_date + 40, p_remind_minutes => $2, p_tz => 'UTC') j", [w.dash, picked])).j.event_id;
+  const [plain, picked] = [await add([]), await add([1440])];
   await asOwner();
-  eq(await rows("select r.minutes_before m, r.channel c from horsegpt.event_reminders r join horsegpt.calendar_events e on e.id = r.event_id where e.source_id = $1", [j.record_id]), [{ m: 0, c: "app" }], "alert");
+  const back = (await one("insert into horsegpt.calendar_events (created_by, animal_id, area_code, kind, title, starts_at, source_table, source_id, created_at) values ($1, $2, 'farrier', 'due', 'Came back', now(), 'care_records', gen_random_uuid(), now() - interval '1 day') returning id", [w.O.id, w.dash])).id;
+  // The usual alert is set as the change is saved; this is that moment.
+  await db.query("set constraints all immediate");
+  const set = (ev) => rows("select minutes_before m, channel c from horsegpt.event_reminders where event_id = $1", [ev]);
+  eq([await set(plain), await set(picked), await set(back)], [[{ m: 0, c: "app" }], [{ m: 1440, c: "app" }], []], "alerts");
 });
 
 await check("members read and set only their own quiet hours", async () => {

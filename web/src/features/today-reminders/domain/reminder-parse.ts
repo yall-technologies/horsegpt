@@ -83,22 +83,3 @@ export function parseSnooze(input: {
     },
   };
 }
-
-export function parseOwnReminder(input: {
-  title: string; date: string; time: string; about: string; notes: string; when: string; channel: string; today: string;
-}, rules: DaysheetRules = DAYSHEET_DEFAULTS): ParseOk<{ title: string; date: string; time: string; horseId: string | null; notes: string | null; minutes: number[]; channel: "app" | "email" }> | ParseFail {
-  const title = clip(input.title, TITLE_MAX);
-  if (!title) return { ok: false, message: "Type what to remind you about." };
-  const date = clip(input.date, DATE_MAX);
-  if (!isYmd(date) || date < input.today) return { ok: false, message: "Pick today or a day coming up." };
-  const time = clip(input.time, TIME_MAX);
-  if (time && !TIME.test(time)) return { ok: false, message: "That time doesn't look right." };
-  const about = clip(input.about, ID_MAX);
-  const horseId = about && about !== "me" ? about : null;
-  if (horseId && !isUuid(horseId)) return { ok: false, message: "Pick who the reminder is for." };
-  const minutes = reminderLeadMinutes(clip(input.when, WHEN_MAX), rules) ?? [];
-  return {
-    ok: true,
-    value: { title, date, time, horseId, notes: clip(input.notes, NOTES_MAX) || null, minutes: time ? minutes : minutes.filter((m) => m >= rules.reminderDayMinutes), channel: clip(input.channel, CHANNEL_MAX) === "email" ? "email" : "app" },
-  };
-}

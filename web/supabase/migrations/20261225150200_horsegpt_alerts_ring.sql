@@ -277,16 +277,20 @@ begin
   return null;
 end $$;
 
--- The next date a care record books (or the day a paper runs out) gets the usual alert, so it never goes by in silence.
+-- The next date a care record books (or the day a paper runs out) gets the usual alert, so it never goes by in silence. Looked at when everything is
+-- saved: a member who picked an alert keeps only that one, and a date that comes back with a record that was taken off keeps the alerts it had.
 create or replace function horsegpt._record_date_alert()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
-  insert into horsegpt.event_reminders (event_id, user_id, minutes_before, channel)
-  values (new.id, new.created_by, horsegpt.setting_int('daysheet_default_alert_day_min', 0), 'app') on conflict do nothing;
+  if exists (select 1 from horsegpt.calendar_events e where e.id = new.id)
+     and not exists (select 1 from horsegpt.event_reminders r where r.event_id = new.id and r.user_id = new.created_by) then
+    insert into horsegpt.event_reminders (event_id, user_id, minutes_before, channel)
+    values (new.id, new.created_by, horsegpt.setting_int('daysheet_default_alert_day_min', 0), 'app') on conflict do nothing;
+  end if;
   return null;
 end $$;
-create trigger calendar_events_record_alert after insert on horsegpt.calendar_events for each row
-  when (new.source_table = 'care_records' and new.kind in ('due', 'expires')) execute function horsegpt._record_date_alert();
+create constraint trigger calendar_events_record_alert after insert on horsegpt.calendar_events deferrable initially deferred for each row
+  when (new.source_table = 'care_records' and new.kind in ('due', 'expires') and new.created_at >= now()) execute function horsegpt._record_date_alert();
 
 revoke all on function horsegpt._record_date_alert(), horsegpt._ring_at(timestamptz, boolean, text, integer), horsegpt._alerts_queue(), horsegpt._alert_bell(uuid, uuid, text, timestamptz), horsegpt._alerts_ring(),
   horsegpt._day_count(uuid, timestamptz, timestamptz, boolean), horsegpt._morning_summaries(), horsegpt.reminder_snooze(uuid, timestamptz),

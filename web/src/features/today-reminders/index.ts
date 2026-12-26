@@ -10,7 +10,7 @@ export {
   type Source, type Category, type IntervalRule, type Bucket, type LastRecord, type DueItem, type CalendarLike,
 } from "./domain/due-rules";
 export {
-  parseDismiss, parseSetReminder, parseMarkDone, parseSnooze, parseOwnReminder, isUuid, clip,
+  parseDismiss, parseSetReminder, parseMarkDone, parseSnooze, isUuid, clip,
 } from "./domain/reminder-parse";
 export { splitTodayItems, type TodayLike } from "./domain/today-split";
 export {
