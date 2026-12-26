@@ -41,7 +41,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   {"id": "breeding-stallions", "kind": "member", "phase": "5 Business and sport", "built": false, "status": "not refactored", "why": "Breeding, mares, foaling, stallions, incentives and futurity deadlines.", "notes": []},
   {"id": "money", "kind": "member", "phase": "5 Business and sport", "built": false, "status": "not refactored", "why": "Expenses, invoices, bills, tax help for horse owners and barns.", "notes": []},
   {"id": "producer-office", "kind": "member", "phase": "5 Business and sport", "built": false, "status": "not refactored", "why": "Producers run events and send results in; feeds Results.", "notes": []},
-  {"id": "riding-training", "kind": "member", "phase": "5 Business and sport", "built": false, "status": "not refactored", "why": "Ride log, goals, coaching, lesson horses, rider safety sharing.", "notes": []},
+  {"id": "riding-training", "kind": "member", "phase": "5 Business and sport", "built": true, "status": "not refactored", "why": "Ride log, goals, coaching, lesson horses, rider safety sharing.", "notes": []},
   {"id": "showoffice", "kind": "member", "phase": "5 Business and sport", "built": true, "status": "not refactored", "why": "Lane 2 office.", "notes": []},
   {"id": "runclock", "kind": "member", "phase": "5 Business and sport", "built": true, "status": "not refactored", "why": "Lane 2 timer.", "notes": []},
   {"id": "ridelog", "kind": "member", "phase": "5 Business and sport", "built": true, "status": "not refactored", "why": "Lane 2 drills.", "notes": []},

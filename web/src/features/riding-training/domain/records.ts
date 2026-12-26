@@ -9,7 +9,7 @@ export type RideRow = {
   avg_speed_mps: number | null; climb_m: number | null; run_time_ms: number | null;
 };
 export type RecordKey = "longest" | "fastest" | "climb" | "run" | "week";
-export type RideRecord = { key: RecordKey; title: string; words: string; logId: string; on: string; weekOf?: string };
+export type RideRecord = { key: RecordKey; title: string; words: string; logId: string; on: string; monday?: string };
 
 /** A session on a horse: not a rest day and not the rider's own workout. */
 export const isRide = (l: { kind: string }) => counts({ ...l, on_date: "", minutes: null, distance_m: null, run_time_ms: null }) && l.kind !== "fitness";
@@ -46,7 +46,7 @@ export function records(logs: RideRow[], units: Units, maxMph: number): RideReco
     const week = big;
     add("week", "Biggest week", top(week, (r) => r.minutes ?? 0), () => `${minutesWords(mins(week))} in ${week.length} ${week.length === 1 ? "ride" : "rides"}`);
     const last = out.at(-1);
-    if (last?.key === "week") last.weekOf = mondayOf(last.on);
+    if (last?.key === "week") last.monday = mondayOf(last.on);
   }
   return out;
 }

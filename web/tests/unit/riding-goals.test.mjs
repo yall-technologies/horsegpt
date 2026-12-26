@@ -4,7 +4,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 
 const D = "../../src/features/riding-training/domain";
-const { restStreak, bestRestStreak, restLine, dayStreak } = await import(`${D}/streaks.ts`);
+const { restStreak, bestRestStreak, restLine } = await import(`${D}/streaks.ts`);
 const { suggestType, whereFor, appName } = await import(`${D}/goal-type.ts`);
 const { sameGoal, titleKey } = await import(`${D}/same-goal.ts`);
 const { groupGoals } = await import(`${D}/all-goals.ts`);
@@ -19,7 +19,7 @@ const on = (...days) => days.map((d) => L(`2026-12-${String(d).padStart(2, "0")}
 
 test("streak with no rest days is the plain day streak", () => {
   const logs = on(14, 15, 16, 12);
-  for (const today of ["2026-12-16", "2026-12-17", "2026-12-18"]) assert.equal(restStreak(logs, today, 0), dayStreak(logs, today));
+  for (const [today, n] of [["2026-12-16", 3], ["2026-12-17", 3], ["2026-12-18", 0]]) assert.equal(restStreak(logs, today, 0), n);
 });
 
 test("streak survives rest days up to the number allowed in any 7", () => {
@@ -101,7 +101,7 @@ test("personal records point at their ride, and GPS mistakes don't count", () =>
   assert.equal(r.climb.words, "328 ft");
   assert.equal(r.run.logId, "b");
   assert.equal(r.week.logId, "b");
-  assert.equal(r.week.weekOf, "2026-12-07");
+  assert.equal(r.week.monday, "2026-12-07");
   assert.equal(records([L("2026-12-01", { id: "m" })], "us", 45)[0].words, "30 min", "no distance: longest by time");
   assert.deepEqual(records([], "us", 45), []);
   assert.equal(climbWords(10, "metric"), "10 m");

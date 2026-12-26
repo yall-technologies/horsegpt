@@ -25,7 +25,6 @@ export function speedWords(mps: number | null | undefined, u: Units = "us"): str
   const v = Number(mps ?? 0);
   return u === "metric" ? `${(v * MPS_TO_KMH).toFixed(1)} km/h` : `${(v * MPS_TO_MPH).toFixed(1)} mph`;
 }
-export const distUnit = (u: Units) => (u === "metric" ? "km" : "miles");
 /** A distance typed by the member (miles or km) in metres. */
 export const toMetres = (n: number, u: Units) => (u === "metric" ? n * M_PER_KM : n * M_PER_MILE);
 export const fromMetres = (m: number, u: Units) => (u === "metric" ? m / M_PER_KM : m / M_PER_MILE);

@@ -68,7 +68,7 @@ test("two horses in one go: each is saved as its own ride, and one led along get
   await expect(page.getByRole("button", { name: "Cedar came along" })).toBeVisible();
   await checkA11y(page, "switch-horse");
   await page.getByRole("button", { name: "Ride on", exact: true }).click();
-  await expect(page.getByRole("region", { name: "Horse" })).toContainText("Birch, Cedar");
+  await expect(page.getByRole("region", { name: "Horse", exact: true })).toContainText("Birch, Cedar");
   await rideOn(page, 6, 6);
   await shot(page, info, "track-two-horses");
   await page.getByRole("button", { name: "Finish" }).click();

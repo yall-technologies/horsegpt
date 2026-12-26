@@ -2,8 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  G, STILL_MS, cleanRoute, dayStreak, fallStep, gaitFor, goalProgress, haversine, newFallState, rideStats, thinRoute, weekStreak,
+  G, STILL_MS, cleanRoute, fallStep, gaitFor, goalProgress, haversine, newFallState, rideStats, thinRoute, weekStreak,
 } from "../../src/features/riding-training/domain/ride-core.ts";
+import { restStreak } from "../../src/features/riding-training/domain/streaks.ts";
 
 test("haversine: 0.001° of latitude is about 111 m", () => {
   const d = haversine([-111, 40], [-111, 40.001]);
@@ -43,9 +44,9 @@ test("cleanRoute and thinRoute keep it valid and small", () => {
 test("streaks", () => {
   const L = (d, kind = "ride") => ({ on_date: d, kind, minutes: 30, distance_m: null, run_time_ms: null });
   const logs = [L("2026-12-16"), L("2026-12-15"), L("2026-12-14"), L("2026-12-12"), L("2026-12-11", "rest")];
-  assert.equal(dayStreak(logs, "2026-12-16"), 3);
-  assert.equal(dayStreak(logs, "2026-12-17"), 3); // today not ridden yet
-  assert.equal(dayStreak(logs, "2026-12-18"), 0);
+  assert.equal(restStreak(logs, "2026-12-16", 0), 3);
+  assert.equal(restStreak(logs, "2026-12-17", 0), 3); // today not ridden yet
+  assert.equal(restStreak(logs, "2026-12-18", 0), 0);
   assert.equal(weekStreak(logs, "2026-12-16"), 2); // Dec 14 week and Dec 7 week
 });
 

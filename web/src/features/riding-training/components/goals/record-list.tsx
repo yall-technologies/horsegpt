@@ -11,7 +11,7 @@ export function RecordList({ records, label }: { records: RideRecord[]; label: s
           <Link href={`/ride/${r.logId}`} className="grid h-full content-start gap-0.5 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:bg-side hover:text-ink">
             <span className="text-[14px] font-semibold text-muted">{r.title}</span>
             <span className="num text-[22px] font-bold long-text">{r.words}</span>
-            <span className="text-[14px] text-muted">{r.key === "week" ? `Week of ${longDate(r.weekOf ?? r.on)}` : longDate(r.on)}</span>
+            <span className="text-[14px] text-muted">{r.key === "week" ? `Week of ${longDate(r.monday ?? r.on)}` : longDate(r.on)}</span>
           </Link>
         </li>
       ))}

@@ -12,7 +12,7 @@ const KEY_CHARS = 60;
 const MIN_RADIUS_M = 10;
 const MAX_RADIUS_M = 2000;
 
-export async function savePlaceAction(_: FormResult, f: FormData): Promise<FormResult> {
+export async function saveRidePlaceAction(_: FormResult, f: FormData): Promise<FormResult> {
   try {
     const rules = await loadRideRules();
     if (!rules.on.markers) return { ok: false, message: "This is switched off right now." };
