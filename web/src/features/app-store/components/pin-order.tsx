@@ -7,7 +7,7 @@ import { AppIcon } from "./app-icon";
 import { PinButton } from "./pin-button";
 import { useApps } from "./apps-context";
 
-const STEP = "grid h-12 w-12 place-items-center rounded-[12px] text-ink hover:bg-soft disabled:cursor-not-allowed disabled:opacity-40";
+const STEP = "grid h-12 w-10 place-items-center rounded-[12px] text-ink hover:bg-soft disabled:cursor-not-allowed disabled:opacity-40";
 const ARROW = 22;
 
 /** Put the pinned apps in order, take one off, or bring back a hidden app. */
@@ -23,7 +23,7 @@ export function PinOrder() {
       {pins.length === 0 ? <p className="text-muted">Nothing pinned. Tap the star beside an app to pin it.</p> : (
         <ol className="grid gap-2">
           {pins.map((a, at) => (
-            <li key={a.key} className="flex items-center gap-2 rounded-[14px] border border-line bg-card p-2">
+            <li key={a.key} className="flex items-center gap-1.5 rounded-[14px] border border-line bg-card p-2">
               <AppIcon icon={a.icon} tone={a.tone} />
               <span className="long-text min-w-0 flex-1 font-semibold">{a.name}</span>
               <button type="button" className={STEP} disabled={at === 0} aria-label={`Move ${a.name} up`} onClick={() => shiftPin(a.key, -1)}><Icon name="chevronDown" size={ARROW} className="rotate-180" /></button>

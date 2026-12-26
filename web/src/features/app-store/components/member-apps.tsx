@@ -11,7 +11,7 @@ export async function MemberApps({ userId }: { userId: string }) {
   return (
     <section className="grid gap-2" aria-labelledby="member-apps-h">
       <h2 id="member-apps-h">Apps they use</h2>
-      <ul className="grid gap-2 sm:grid-cols-2">
+      <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
         {rows.map((a) => (
           <li key={a.app_key}>
             <Link href={movedTo(a.home_path) ?? a.home_path} className="flex min-h-14 items-center gap-3 rounded-[16px] border border-line bg-card p-3 text-ink no-underline hover:bg-soft hover:text-ink">

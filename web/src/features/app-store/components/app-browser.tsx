@@ -20,12 +20,12 @@ export function AppBrowser({ onOpen, showRecent }: { onOpen?: () => void; showRe
       <div className="flex h-12 items-center gap-2.5 rounded-full border border-control-line bg-card pl-4 pr-1 focus-within:border-teal">
         <Icon name="search" size={ICON} className="shrink-0 text-muted" />
         <input type="search" data-dock-focus value={words} onChange={(e) => setWords(e.target.value)} placeholder="Find an app" aria-label="Find an app"
-          className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink placeholder:text-muted focus:outline-none" />
+          className="h-full min-w-0 flex-1 bg-transparent text-[16px] text-ink placeholder:text-muted focus:outline-none [&::-webkit-search-cancel-button]:hidden" />
         {looking && <button type="button" onClick={() => setWords("")} aria-label="Clear" className="grid h-11 w-11 place-items-center rounded-full text-muted hover:bg-soft"><Icon name="close" size={ICON} /></button>}
       </div>
       {note && <p role="alert" className="notice">{note}</p>}
       {looking ? (
-        found.length ? <ul className="grid gap-2 sm:grid-cols-2">{found.map((a) => <AppLine key={a.key} app={a} onOpen={onOpen} />)}</ul>
+        found.length ? <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">{found.map((a) => <AppLine key={a.key} app={a} onOpen={onOpen} />)}</ul>
           : <p role="status" className="py-6 text-center text-muted">No app matches that. Try another word.</p>
       ) : (
         <>
@@ -34,7 +34,7 @@ export function AppBrowser({ onOpen, showRecent }: { onOpen?: () => void; showRe
           {grouped(shown).map((g) => (
             <section key={g.category} aria-label={g.category}>
               <h2 className="mb-2 text-[15px] font-semibold text-muted">{g.category}</h2>
-              <ul className="grid gap-2 sm:grid-cols-2">{g.apps.map((a) => <AppLine key={a.key} app={a} onOpen={onOpen} />)}</ul>
+              <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">{g.apps.map((a) => <AppLine key={a.key} app={a} onOpen={onOpen} />)}</ul>
             </section>
           ))}
         </>

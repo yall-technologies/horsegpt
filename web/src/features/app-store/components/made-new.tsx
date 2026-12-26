@@ -27,7 +27,7 @@ export function MadeNew({ aiOn }: { aiOn: boolean }) {
       {aiOn && <MadeDraftForm onDraft={(head, blocks) => setStart({ head, parts: partsFrom(blocks) })} />}
       <section aria-labelledby="starters-h" className="grid gap-3">
         <h2 id="starters-h">Start from one of these</h2>
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {STARTERS.map((s) => (
             <li key={s.id}>
               <button type="button" className={CARD} onClick={() => setStart({ head: s.head, parts: partsFrom(s.blocks) })}>

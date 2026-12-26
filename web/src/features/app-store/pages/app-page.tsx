@@ -43,7 +43,7 @@ export async function AppPage({ appKey, screens }: { appKey: string; screens: Sc
       {on && screens.length > 1 && (
         <section aria-labelledby="screens-h" className="grid gap-2">
           <h2 id="screens-h">Screens in this app</h2>
-          <ul className="grid gap-2 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
             {screens.filter((s) => !pathIsOff(s.href, state.off)).map((s) => <li key={s.href}><Link href={s.href} className="flex min-h-12 items-center rounded-[14px] border border-line bg-card px-4 font-semibold text-ink no-underline hover:bg-soft hover:text-ink">{s.label}</Link></li>)}
           </ul>
         </section>

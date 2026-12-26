@@ -9,7 +9,7 @@ import { loadStore } from "../services/load-store";
 import { listMadeApps } from "../services/list-made-apps";
 import { myMadeData } from "../services/my-made-data";
 
-const LIST = "grid gap-2 sm:grid-cols-2";
+const LIST = "grid grid-cols-1 gap-2 sm:grid-cols-2";
 
 /** Apps members made: the ones they shared, this member's own, and everything this member saved in them. */
 export async function MadeAppsPage({ words }: { words: string }) {
