@@ -3,19 +3,21 @@ import type { Metadata } from "next";
 import { listPrefs } from "@/lib/data/social";
 import { EmptyState, Icon, PageHeader } from "@core/ui";
 import { PushToggle } from "@features/app-shell";
+import { phoneAlertsOn } from "@features/app-shell/server";
 import { PrefsForm } from "@/components/social/prefs-form";
 import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Notification settings" };
 
-// SOC-22: what you're told about, in the app, by email and on your phone, by category.
+// SOC-22: what you're told about, in the app, by email and, once Admin turns phone alerts on, on your phone, by category.
 export default async function NotificationSettingsPage() {
-  const prefs = await listPrefs();
+  const phones = await phoneAlertsOn();
+  const prefs = await listPrefs(phones);
   return (
     <div className="mx-auto grid max-w-[760px] gap-1">
       <Link href="/notifications" className="mb-1 inline-flex min-h-12 items-center gap-1 justify-self-start font-semibold"><Icon name="chevronLeft" size={18} />Notifications</Link>
-      <PageHeader title="Notification settings" sub="Pick what HorseGPT tells you about, in the app, by email and on your phone. Safety notices always show in the app." />
-      <div className="mb-3"><PushToggle /></div>
+      <PageHeader title="Notification settings" sub={`Pick what HorseGPT tells you about, ${phones ? "in the app, by email and on your phone" : "in the app and by email"}. Safety notices always show in the app.`} />
+      {phones && <div className="mb-3"><PushToggle /></div>}
       {prefs.state === "missing" ? (
         <EmptyState icon="bell" title="Notification settings aren't switched on yet" body="For now you get the standard set: everything in the app, and email for messages, safety and your account." />
       ) : prefs.state === "error" ? (

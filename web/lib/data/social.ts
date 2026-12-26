@@ -183,8 +183,9 @@ export async function getNote(kind: "member" | "profile" | "animal", id: string)
   return loadRows<{ note: string; updated_at: string }>(sb.rpc("note_list", { p_kind: kind, p_id: id }));
 }
 export type Pref = { category: string; in_app: boolean; email: boolean; push?: boolean };
-export async function listPrefs(): Promise<Loaded<Pref>> {
+export async function listPrefs(withPhones: boolean): Promise<Loaded<Pref>> {
   const sb = await supabaseServer();
+  if (!withPhones) return loadRows<Pref>(sb.rpc("my_notification_prefs"));
   const [prefs, phones] = await Promise.all([
     loadRows<Pref>(sb.rpc("my_notification_prefs")),
     loadRows<{ category: string; push: boolean }>(sb.from("notification_prefs").select("category, push")),

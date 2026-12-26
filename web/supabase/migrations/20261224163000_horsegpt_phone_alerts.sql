@@ -54,7 +54,7 @@ comment on column horsegpt.notification_prefs.push is 'Also alert this member''s
 grant select (push), insert (push), update (push) on horsegpt.notification_prefs to authenticated;
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('phone_alerts', '"on"'::jsonb, false, true, 'on: notices also go to the phones members turned alerts on for. off: nothing is sent to phones.', 'text', null, null, 3, false, 'Phone alerts', 'Notifications', null),
+  ('phone_alerts', '"off"'::jsonb, false, true, 'on: members can turn alerts on for a phone, and notices go there too. off: nothing is sent and no screen offers it. Turn it on only once the timer that sends them is running.', 'text', null, null, 3, false, 'Phone alerts', 'Notifications', null),
   ('phone_alert_give_up_minutes', '60'::jsonb, false, true, 'An alert that couldn''t be sent for this long is dropped. It stays in the app.', 'integer', 1, 1440, null, false, 'Give up on a phone alert after', 'Notifications', 'minutes'),
   ('phone_alert_devices_max', '20'::jsonb, false, true, 'The most phones and computers one member can get alerts on.', 'integer', 1, 100, null, false, 'Phones per member', 'Notifications', 'phones')
 on conflict (key) do nothing;
@@ -67,7 +67,7 @@ on conflict (key) do nothing;
 
 create or replace function horsegpt.phone_alerts_on()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select coalesce((select value #>> '{}' from horsegpt.system_settings where key = 'phone_alerts'), 'on') <> 'off';
+  select coalesce((select value #>> '{}' from horsegpt.system_settings where key = 'phone_alerts'), 'off') = 'on';
 $$;
 
 -- Turns alerts on for this phone. A phone that changes hands moves to whoever is signed in on it now.
