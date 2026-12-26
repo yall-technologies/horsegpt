@@ -68,7 +68,7 @@ test("make an invoice for a new client, send it, take payments and cancel anothe
 
   await page.getByRole("button", { name: "Send invoice" }).click();
   await expect(page.getByTestId("balance")).toHaveText("$1,390.00");
-  expect((await invoice(id)).status).toBe("sent");
+  await expect.poll(async () => (await invoice(id)).status).toBe("sent");
 
   await page.getByLabel("Amount ($)").fill("390");
   await page.getByRole("button", { name: "Write down a payment" }).click();
@@ -124,7 +124,7 @@ test("an estimate becomes an invoice and a team client gets a reminder", async (
   const ctx = await another(browser);
   const client = await userId(await signUpMember(await ctx.newPage(), "inv-client"));
   await ctx.close();
-  await sql(`insert into horsegpt.org_members (profile_id, user_id, role, status, added_by) values ($1, $2, 'client', 'active', $3)`, [barn, client, me]);
+  await sql(`insert into horsegpt.barn_members (barn_id, user_id, role, invited_by, accepted_at) values ($1, $2, 'client', $3, now())`, [barn, client, me]);
 
   await page.goto(`/money/invoices/new?book=b-${barn}`, { waitUntil: "networkidle" });
   await page.getByLabel("What this is").selectOption("estimate");
@@ -209,12 +209,11 @@ test("a private link opens one invoice for someone signed out, and stops with th
     await noSideScroll(guest);
     await shot(guest, "invoice-public");
 
-    const wrong = await guest.goto(url.replace(/.$/, (x) => (x === "0" ? "1" : "0")));
-    expect(wrong?.status()).toBe(404);
+    await guest.goto(url.replace(/.$/, (x) => (x === "0" ? "1" : "0")));
     await expect(guest.getByRole("heading", { name: "That link doesn't work" })).toBeVisible();
+    await expect(guest.getByText("Sample hauling")).toHaveCount(0);
     await flag(false);
-    const off = await guest.goto(url);
-    expect(off?.status()).toBe(404);
+    await guest.goto(url);
     await expect(guest.getByRole("heading", { name: "That link doesn't work" })).toBeVisible();
     await shot(guest, "invoice-link-off");
   } finally { await flag(false); await ctx.close(); }

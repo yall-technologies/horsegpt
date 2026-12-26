@@ -96,7 +96,7 @@ test("crew: add a person, add hours, write down pay, take it back, 1099 note, pu
 
 test("crew: bring in clocked hours for a person on the barn team", async ({ page }) => {
   const me = await newMember(page, "clock");
-  const [barn] = await sql<{ id: string }>(`insert into horsegpt.profiles (owner_id, kind, name, slug) values ($1, 'farm', 'Sample Clock Barn', 'sample-clock-' || substr($1::text, 1, 8)) returning id`, [me]);
+  const [barn] = await sql<{ id: string }>(`insert into horsegpt.profiles (owner_id, kind, name, slug) values ($1, 'farm', 'Sample Clock Barn', 'sample-clock-' || gen_random_uuid()::text) returning id`, [me]);
   await sql(`insert into horsegpt.time_entries (barn_id, user_id, clock_in, clock_out, note) values ($1, $2, now() - interval '1 day', now() - interval '1 day' + interval '3 hours', 'Fed and turned out')`, [barn.id, me]);
   await page.goto(`/money/crew?book=b-${barn.id}`);
   await page.getByRole("button", { name: "Add a person" }).click();
@@ -156,7 +156,7 @@ test("insurance: add a policy, call the claim line, work a claim, change and rem
   await checkA11y(page, "money-insurance");
   await shot(page, "money-insurance");
 
-  await page.getByRole("button", { name: /^Change: Sample Mutual/ }).click();
+  await page.getByRole("button", { name: /^Change ?: Sample Mutual/ }).click();
   const change = sheet(page, "Change this policy");
   await change.getByLabel("Deductible ($)").fill("250");
   await change.getByRole("button", { name: "Save changes" }).click();

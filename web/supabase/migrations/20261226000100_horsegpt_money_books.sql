@@ -264,18 +264,6 @@ language sql stable security definer set search_path = '' as $$
   order by b.n, b.name;
 $$;
 
--- Names of the horses in one set of books, for a person who may see the books but not every horse.
-create or replace function horsegpt.money_horse_names(p_owner uuid, p_barn uuid)
-returns table (animal_id uuid, name text) language sql stable security definer set search_path = '' as $$
-  select a.id, coalesce(nullif(btrim(a.barn_name), ''), a.name) from horsegpt.animals a
-   where horsegpt.money_can(p_owner, p_barn) and a.id in (
-     select coalesce(s.animal_id, e.animal_id) from horsegpt.expenses e left join horsegpt.expense_splits s on s.expense_id = e.id
-      where (p_barn is null and e.barn_id is null and e.created_by = p_owner) or (p_barn is not null and e.barn_id = p_barn)
-     union select b.horse_uuid from horsegpt.barnledger_entries b
-      where (p_barn is null and b.barn_uuid is null and b.owner_id = p_owner) or (p_barn is not null and b.barn_uuid = p_barn)
-     union select l.animal_id from horsegpt.invoice_lines l join horsegpt.client_invoices i on i.id = l.invoice_id where p_barn is not null and i.barn_id = p_barn);
-$$;
-
 alter table horsegpt.money_viewers enable row level security;
 alter table horsegpt.money_viewers force row level security;
 alter table horsegpt.money_locks enable row level security;
@@ -289,9 +277,9 @@ grant select on horsegpt.money_locks to authenticated;
 grant select, insert, update, delete on horsegpt.money_viewers, horsegpt.money_locks to service_role;
 
 revoke all on function horsegpt.money_can(uuid, uuid, boolean), horsegpt.money_horse_ok(uuid, uuid), horsegpt.money_category_room(), horsegpt.money_locked(uuid, uuid, date), horsegpt.money_lock_guard(), horsegpt.money_split_lock_guard(), horsegpt.money_horse_guard(), horsegpt.money_close(uuid, date),
-  horsegpt.money_viewer_code(uuid, text, text), horsegpt.money_viewer_accept(text), horsegpt.money_viewer_end(uuid), horsegpt.money_my_books(), horsegpt.money_horse_names(uuid, uuid) from public, anon, authenticated;
+  horsegpt.money_viewer_code(uuid, text, text), horsegpt.money_viewer_accept(text), horsegpt.money_viewer_end(uuid), horsegpt.money_my_books() from public, anon, authenticated;
 grant execute on function horsegpt.money_can(uuid, uuid, boolean), horsegpt.money_horse_ok(uuid, uuid), horsegpt.money_category_room(), horsegpt.money_close(uuid, date), horsegpt.money_viewer_code(uuid, text, text), horsegpt.money_viewer_accept(text),
-  horsegpt.money_viewer_end(uuid), horsegpt.money_my_books(), horsegpt.money_horse_names(uuid, uuid) to authenticated;
+  horsegpt.money_viewer_end(uuid), horsegpt.money_my_books() to authenticated;
 
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)

@@ -1,5 +1,5 @@
--- Money and My Horses together: when an owner puts two copies of a horse together, the bills, budgets, savings goals, co-owners' parts and
--- things owned that name the copy go with the horse, and come back if it is taken apart. A budget the kept horse already has stays where it is.
+-- Money and My Horses together: when an owner puts two copies of a horse together, the money in, bills, budgets, savings goals,
+-- co-owners' parts, policies and things owned that name the copy go with the horse, and come back if it is taken apart. A budget the kept horse already has stays where it is.
 -- The rest of both functions is unchanged. Additive. Undo: supabase/undo/UNDO_20261226000600_horsegpt_money_merges.sql
 create or replace function horsegpt.horse_merge_lines(p_animal uuid)
 returns table (place int, home text, line uuid) language sql stable security definer set search_path = '' as $$
@@ -44,6 +44,9 @@ returns table (place int, home text, line uuid) language sql stable security def
   union all select 38, 'money_goals', x.id from horsegpt.money_goals x where x.animal_id = p_animal
   union all select 39, 'money_shares', x.id from horsegpt.money_shares x where x.animal_id = p_animal
   union all select 40, 'money_assets', x.id from horsegpt.money_assets x where x.animal_id = p_animal
+  union all select 41, 'barnledger_entries', x.id from horsegpt.barnledger_entries x where x.horse_uuid = p_animal
+  union all select 42, 'barnledger_mileage', x.id from horsegpt.barnledger_mileage x where x.horse_uuid = p_animal
+  union all select 43, 'stablecover_policies', x.id from horsegpt.stablecover_policies x where x.horse_uuid = p_animal
   order by 1;
 $$;
 
@@ -93,6 +96,9 @@ begin
     when 'money_goals' then update horsegpt.money_goals x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
     when 'money_shares' then update horsegpt.money_shares x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
     when 'money_assets' then update horsegpt.money_assets x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
+    when 'barnledger_entries' then update horsegpt.barnledger_entries x set horse_uuid = p_to where x.id = p_row and x.horse_uuid = p_from returning x.horse_uuid into v_now;
+    when 'barnledger_mileage' then update horsegpt.barnledger_mileage x set horse_uuid = p_to where x.id = p_row and x.horse_uuid = p_from returning x.horse_uuid into v_now;
+    when 'stablecover_policies' then update horsegpt.stablecover_policies x set horse_uuid = p_to where x.id = p_row and x.horse_uuid = p_from returning x.horse_uuid into v_now;
     else return false;
   end case;
   return coalesce(v_now = p_to, false);

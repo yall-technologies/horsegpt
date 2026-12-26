@@ -16,7 +16,6 @@ drop policy if exists barnledger_categories_change on horsegpt.barnledger_catego
 revoke insert, update, delete on horsegpt.barnledger_entries from authenticated;
 revoke insert, update on horsegpt.barnledger_categories from authenticated;
 revoke select, insert, update, delete on horsegpt.barnledger_categories from service_role;
-drop function if exists horsegpt.money_horse_names(uuid, uuid);
 drop function if exists horsegpt.money_my_books();
 drop function if exists horsegpt.money_viewer_end(uuid);
 drop function if exists horsegpt.money_viewer_accept(text);

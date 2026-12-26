@@ -125,9 +125,27 @@ begin
   return v_id;
 end $$;
 
+-- Names of the horses in one set of books, for a person who may see the books but not every horse. Bills, budgets, goals and policies only for people who may change them.
+create or replace function horsegpt.money_horse_names(p_owner uuid, p_barn uuid)
+returns table (animal_id uuid, name text) language sql stable security definer set search_path = '' as $$
+  select a.id, coalesce(nullif(btrim(a.barn_name), ''), a.name) from horsegpt.animals a
+   where horsegpt.money_can(p_owner, p_barn) and a.id in (
+     select coalesce(s.animal_id, e.animal_id) from horsegpt.expenses e left join horsegpt.expense_splits s on s.expense_id = e.id
+      where (p_barn is null and e.barn_id is null and e.created_by = p_owner) or (p_barn is not null and e.barn_id = p_barn)
+     union select b.horse_uuid from horsegpt.barnledger_entries b
+      where (p_barn is null and b.barn_uuid is null and b.owner_id = p_owner) or (p_barn is not null and b.barn_uuid = p_barn)
+     union select l.animal_id from horsegpt.invoice_lines l join horsegpt.client_invoices i on i.id = l.invoice_id where p_barn is not null and i.barn_id = p_barn
+     union select x.animal_id from (
+       select h.animal_id, b.created_by, b.barn_id from horsegpt.money_bill_horses h join horsegpt.money_bills b on b.id = h.bill_id
+       union all select g.animal_id, g.created_by, g.barn_id from horsegpt.money_budgets g
+       union all select g.animal_id, g.created_by, g.barn_id from horsegpt.money_goals g
+       union all select p.horse_uuid, p.owner_id, p.barn_id from horsegpt.stablecover_policies p) x
+      where horsegpt.money_can(p_owner, p_barn, true) and ((p_barn is null and x.barn_id is null and x.created_by = p_owner) or (p_barn is not null and x.barn_id = p_barn)));
+$$;
+
 revoke all on function horsegpt.money_all_lines(uuid, uuid, date, date), horsegpt.money_totals(uuid, uuid, date, date), horsegpt.money_lines(uuid, uuid, date, date, text, uuid, uuid, text, integer, integer),
-  horsegpt.money_found(), horsegpt.money_found_add(text, uuid, uuid) from public, anon, authenticated;
-grant execute on function horsegpt.money_totals(uuid, uuid, date, date), horsegpt.money_lines(uuid, uuid, date, date, text, uuid, uuid, text, integer, integer), horsegpt.money_found(), horsegpt.money_found_add(text, uuid, uuid) to authenticated;
+  horsegpt.money_found(), horsegpt.money_found_add(text, uuid, uuid), horsegpt.money_horse_names(uuid, uuid) from public, anon, authenticated;
+grant execute on function horsegpt.money_totals(uuid, uuid, date, date), horsegpt.money_lines(uuid, uuid, date, date, text, uuid, uuid, text, integer, integer), horsegpt.money_found(), horsegpt.money_found_add(text, uuid, uuid), horsegpt.money_horse_names(uuid, uuid) to authenticated;
 
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)

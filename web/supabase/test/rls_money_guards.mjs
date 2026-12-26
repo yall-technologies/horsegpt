@@ -81,6 +81,9 @@ await check("two copies of a horse put together: the money on the copy goes alon
   await db.query(`insert into horsegpt.money_budgets (animal_id, period, amount_cents) values ($1, 'year', 7000)`, [copy]);
   await db.query(`insert into horsegpt.money_goals (animal_id, name, target_cents) values ($1, 'New saddle', 90000)`, [copy]);
   await db.query(`insert into horsegpt.money_assets (animal_id, side, kind, name, value_cents) values ($1, 'own', 'horse', 'Dusty', 500000)`, [copy]);
+  await db.query(`insert into horsegpt.barnledger_entries (owner_id, horse_uuid, category_key, amount_cents, occurred_on) values ($1, $2, 'lesson', 4000, '2026-01-12')`, [w.O.id, copy]);
+  await db.query(`select horsegpt.money_policy_save(null, $1)`, [{ kind: "medical", company: "Sample Mutual", animal_id: copy }]);
+  eq((await rows(`select name from horsegpt.money_horse_names($1, null) order by 1`, [w.O.id])).map((x) => x.name), ["Dusty", "Dusty again"], "a horse named only on a bill or budget still shows its name");
   const e = await cost({ on: "2026-01-10" });
   await db.query(`insert into horsegpt.expense_splits (expense_id, animal_id, amount_cents) values ($1, $2, 100)`, [e, copy]);
   await asOwner();
@@ -90,15 +93,16 @@ await check("two copies of a horse put together: the money on the copy goes alon
   const on = async (id) => { await asOwner(); const r = await one(`select (select count(*) from horsegpt.money_bill_horses where bill_id = $2 and animal_id = $1)::int bill,
     (select count(*) from horsegpt.money_budgets where animal_id = $1)::int budgets, (select count(*) from horsegpt.money_goals where animal_id = $1)::int goals,
     (select count(*) from horsegpt.money_assets where animal_id = $1)::int assets, (select count(*) from horsegpt.money_shares where animal_id = $1)::int shares,
-    (select count(*) from horsegpt.expense_splits where animal_id = $1)::int splits`, [id, bill]); await as("authenticated", w.O.id); return Object.values(r).join(); };
+    (select count(*) from horsegpt.expense_splits where animal_id = $1)::int splits,
+    (select count(*) from horsegpt.barnledger_entries where horse_uuid = $1)::int money_in, (select count(*) from horsegpt.stablecover_policies where horse_uuid = $1)::int policies`, [id, bill]); await as("authenticated", w.O.id); return Object.values(r).join(); };
   const m = (await one(`select horsegpt.horse_merge($1, $2) r`, [kept, copy])).r;
-  eq(await on(kept), "1,2,1,1,1,1", "all on the kept horse");
-  eq(await on(copy), "0,1,0,0,0,0", "only the second monthly budget stays");
+  eq(await on(kept), "1,2,1,1,1,1,1,1", "all on the kept horse");
+  eq(await on(copy), "0,1,0,0,0,0,0,0", "only the second monthly budget stays");
   eq(m.left, 1, "and it is counted as left");
   await mustFail(`update horsegpt.expense_splits set amount_cents = 1 where expense_id = $1`, [e], /HG_BOOKS_CLOSED/);
   await db.query(`select horsegpt.horse_unmerge($1)`, [m.id]);
-  eq(await on(copy), "1,2,1,1,1,1", "all back on the copy");
-  eq(await on(kept), "0,1,0,0,0,0", "the kept horse has its own budget only");
+  eq(await on(copy), "1,2,1,1,1,1,1,1", "all back on the copy");
+  eq(await on(kept), "0,1,0,0,0,0,0,0", "the kept horse has its own budget only");
 });
 
 await finish();
