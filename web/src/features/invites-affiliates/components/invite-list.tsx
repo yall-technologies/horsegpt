@@ -12,7 +12,7 @@ function InviteItem({ i }: { i: InviteRow }) {
   return (
     <li className="grid gap-2 rounded-[14px] border border-line bg-card p-3.5 sm:flex sm:items-center sm:justify-between">
       <div className="min-w-0">
-        <h3 className="long-text text-[16.5px]">{i.email && isE164(i.email) ? formatPhone(i.email) : i.email ?? "UNKNOWN"}</h3>
+        <h3 className="long-text text-[16.5px]">{i.email && isE164(i.email) ? formatPhone(i.email) : i.email ?? "Invite with no name on it"}</h3>
         {i.label && <p className="text-[15px] text-muted long-text">{i.label}</p>}
         <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[14.5px] text-muted tabular-nums">
           <Badge tone={st.tone}>{st.label}</Badge>

@@ -146,3 +146,6 @@ export function appealText(kind: "post" | "comment", id: string, reasonLabel: st
     note.trim() ? `What I'd like you to know: ${note.trim()}` : "",
   ].filter(Boolean).join("\n");
 }
+
+/** What a follow button says when a follow is refused. */
+export type FollowSaid = { error?: string };

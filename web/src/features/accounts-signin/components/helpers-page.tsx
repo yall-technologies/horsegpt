@@ -58,7 +58,7 @@ function Person({ h }: { h: Helper }) {
         {h.pages.length > 0 && <ul className="flex flex-wrap gap-x-4">{h.pages.map((p) => <li key={p.slug}><Link href={`/profiles/${p.slug}/edit`} className="inline-flex min-h-12 items-center"><span>Edit</span>&nbsp;<span>{p.name}</span></Link></li>)}</ul>}
       </div>
       <CareForm action={removeHelper} fields={{ person: h.person, helps_me: h.helps_me ? "yes" : "no" }}>
-        <ConfirmButton label={words.label} confirmLabel={words.confirm} className={buttonClass("secondary", "md")} aria={h.name} />
+        <ConfirmButton label={words.label} confirmLabel={words.confirm} className={buttonClass("secondary", "md")} aria={`${words.label} ${h.name}`} />
       </CareForm>
     </li>
   );

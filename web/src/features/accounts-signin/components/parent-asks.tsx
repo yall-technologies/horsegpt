@@ -26,7 +26,7 @@ export function ParentAsks({ links }: { links: ParentLink[] }) {
         ) : (
           <CareForm action={endParentLink} fields={{ id: l.id, side: "parent" }}>
             <p className="text-muted">You said yes. We check every parent before anything opens, and we&rsquo;ll tell you both.</p>
-            <ConfirmButton label="Take back my yes" confirmLabel="Tap again to take it back" className={buttonClass("secondary", "md")} aria={l.name} />
+            <ConfirmButton label="Take back my yes" confirmLabel="Tap again to take it back" className={buttonClass("secondary", "md")} aria={`Take back my yes ${l.name}`} />
           </CareForm>
         )}
       </Card></li>)}</ul>

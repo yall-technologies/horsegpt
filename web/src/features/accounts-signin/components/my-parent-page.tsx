@@ -54,11 +54,11 @@ export async function MyParentPage() {
 function Parent({ p }: { p: ParentLink }) {
   return (
     <li className="flex min-h-14 flex-wrap items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3">
-      <span className="min-w-0 flex-1 font-semibold">{p.name}</span>
+      <span className="min-w-[8rem] flex-1 font-semibold">{p.name}</span>
       <Badge tone={p.state === "linked" ? "ok" : "gold"}>{STATE[p.state]}</Badge>
       {p.state === "linked" ? <Link href="/support/new?topic=safety" className="inline-flex min-h-12 items-center">Something wrong? Tell our team</Link> : (
         <CareForm action={endParentLink} fields={{ id: p.id, side: "teen" }}>
-          <ConfirmButton label="Take back" confirmLabel="Tap again to take it back" className={buttonClass("secondary", "md")} aria={p.name} />
+          <ConfirmButton label="Take back" confirmLabel="Tap again to take it back" className={buttonClass("secondary", "md")} aria={`Take back ${p.name}`} />
         </CareForm>)}
     </li>
   );

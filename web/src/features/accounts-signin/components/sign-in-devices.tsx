@@ -18,11 +18,11 @@ export async function SignInDevices() {
         <ul className="grid gap-2">
           {rows.map((r) => (
             <li key={r.id} className="flex min-h-14 flex-wrap items-center gap-3 rounded-[14px] border border-line px-4 py-3">
-              <span className="min-w-0 flex-1"><span className="block font-semibold">{deviceName(r.device)}</span>
+              <span className="min-w-0 flex-1"><span className="flex flex-wrap gap-x-1.5 font-semibold">{deviceName(r.device).split(", ").map((part) => <span key={part}>{part}</span>)}</span>
                 <span className="block text-[14.5px] text-muted"><span>Last used</span> <span className="tabular-nums">{day(r.last_used_at)}</span></span></span>
               {r.this_one ? <Badge tone="ok">This device</Badge> : (
                 <CareForm action={endSignIn} fields={{ id: r.id }}>
-                  <ConfirmButton label="Sign out" confirmLabel="Tap again to sign it out" className={buttonClass("secondary", "md")} />
+                  <ConfirmButton label="Sign out" confirmLabel="Tap again to sign it out" className={buttonClass("secondary", "md")} aria={`Sign out ${deviceName(r.device)}`} />
                 </CareForm>)}
             </li>
           ))}

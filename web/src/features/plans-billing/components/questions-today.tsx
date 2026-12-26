@@ -12,7 +12,7 @@ export function QuestionsToday({ mine, earned, noLimit }: { mine: MyPlan | null;
     <Card aria-labelledby="today-h" className="grid gap-3">
       <h2 id="today-h" className="text-[19px]">Your AI questions today</h2>
       <p><span className="text-[24px] font-bold tabular-nums">{shown}</span> <span>of</span> <span className="font-semibold tabular-nums">{cap}</span> <span>used</span></p>
-      <progress value={shown} max={cap} aria-label="Questions used today" className="h-3 w-full accent-teal" />
+      <progress value={shown} max={cap} aria-label="Questions used today" className="h-3 w-full appearance-none overflow-hidden rounded-full bg-soft [&::-moz-progress-bar]:bg-teal [&::-webkit-progress-bar]:bg-soft [&::-webkit-progress-value]:bg-teal" />
       {earned?.on_now && (
         <div className="grid gap-1.5 border-t border-line pt-3">
           <h3 className="text-[17px]">Earn extra questions</h3>

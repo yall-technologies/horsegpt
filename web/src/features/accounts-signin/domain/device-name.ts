@@ -6,6 +6,7 @@ const BROWSERS: [RegExp, string][] = [[/Edg/, "Edge"], [/SamsungBrowser/, "Samsu
 const first = (list: [RegExp, string][], text: string) => list.find(([re]) => re.test(text))?.[1];
 
 export function deviceName(agent: string): string {
+  if (!agent || agent.startsWith("node")) return "Older sign-in (device not saved)";
   const parts = [first(DEVICES, agent), first(BROWSERS, agent)].filter(Boolean);
   return parts.length ? parts.join(", ") : "A device we don't recognize";
 }
