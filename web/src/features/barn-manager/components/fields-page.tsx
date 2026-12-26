@@ -12,6 +12,7 @@ import { Part, Quiet, Row, Rows } from "./panel";
 
 type Job = { id: string; place_id: string; job_key: string; on_date: string; at_time: string | null; hours: number | null; user_id: string | null; equipment_id: string | null; note: string | null; cutting: number | null; bales: number | null; done_at: string | null };
 const COLUMNS = "id,place_id,job_key,on_date,at_time,hours,user_id,equipment_id,note,cutting,bales,done_at";
+const YEAR_DAYS = 365;
 const YEAR = "2026".length;
 
 function JobRow({ job: j, barn, options, today, edit }: { job: Job; barn: string; options: Options; today: string; edit: boolean }) {
@@ -36,7 +37,7 @@ function yearly(jobs: readonly Job[], today: string) {
 }
 
 async function Body({ barn, today, edit }: { barn: string; today: string; edit: boolean }) {
-  const [jobs, options] = await Promise.all([barnRows<Job>("field_jobs", COLUMNS, barn, { order: "on_date", from: { on_date: addDays(today, -365) } }), optionsFor(barn, ["places", "fieldJobs", "people", "tools", "stock"])]);
+  const [jobs, options] = await Promise.all([barnRows<Job>("field_jobs", COLUMNS, barn, { order: "on_date", from: { on_date: addDays(today, -YEAR_DAYS) } }), optionsFor(barn, ["places", "fieldJobs", "people", "tools", "stock"])]);
   if (jobs.state === "error") return <ErrorState title="The field work didn't load." body="Reload the page to try again." />;
   const open = jobs.rows.filter((j) => !j.done_at), done = jobs.rows.filter((j) => j.done_at).reverse(), bales = yearly(jobs.rows, today);
   if (!options.places.length) return <EmptyState icon="map" title="Add a field first" body="Field work belongs to a hay field or a pasture." action={{ label: "Add a field", href: "/barn/places" }} />;

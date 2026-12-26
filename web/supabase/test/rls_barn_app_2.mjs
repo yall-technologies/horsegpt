@@ -120,8 +120,8 @@ await check("a photo chore needs the photo, a kid chore gives its points once, a
   const id = await chore(w.O, w, { assignees: [w.C.id] }, { for_kids: true, points: 7, needs_photo: true });
   await as("authenticated", w.C.id);
   await mustFail("select horsegpt.chore_report($1, $2)", [id, AT], /HG_PHOTO/);
-  await mustFail("select horsegpt.chore_report($1, $2, 'done', null, 'user/somebody/else.jpg')", [id, AT], /HG_PHOTO/);
-  for (let i = 0; i < 2; i++) await call(w.C, "select horsegpt.chore_report($1, $2, 'done', 3, $3)", [id, AT, `user/${w.C.id}/a.jpg`]);
+  await mustFail("select horsegpt.chore_report($1, $2, 'done', null, 'barn/00000000-0000-0000-0000-000000000000/a.jpg')", [id, AT], /HG_PHOTO/);
+  for (let i = 0; i < 2; i++) await call(w.C, "select horsegpt.chore_report($1, $2, 'done', 3, $3)", [id, AT, `barn/${w.barn}/a.jpg`]);
   eq((await call(w.O, "select points::int p, done::int d from horsegpt.barn_kid_scores($1)", [w.barn]))[0], { p: 7, d: 1 }, "points");
   await as("authenticated", w.X.id);
   await mustFail("select horsegpt.chore_report($1, $2)", [id, AT], /HG_NOT_FOUND/);

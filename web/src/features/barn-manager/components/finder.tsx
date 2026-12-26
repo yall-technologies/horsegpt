@@ -2,7 +2,9 @@
 import { useId, useState, useTransition, type ReactNode } from "react";
 import { Field, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui";
-import { findFarms, findMembers, type Found } from "../actions/look-up";
+import { findFarms } from "../actions/find-farms";
+import { findMembers } from "../actions/find-members";
+import type { Found } from "../domain/found";
 import { Row, Rows } from "./panel";
 
 const LOOK = { farms: findFarms, members: findMembers } as const;

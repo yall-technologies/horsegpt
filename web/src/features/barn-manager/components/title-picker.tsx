@@ -1,7 +1,8 @@
 "use client";
 import { useId, useState } from "react";
 import { Field, Select } from "@/components/care/fields";
-import { addMember, setTitle } from "../actions/set-title";
+import { addMember } from "../actions/add-member";
+import { setTitle } from "../actions/set-title";
 import type { Option } from "../domain/spec";
 import { Finder } from "./finder";
 import { RunButton } from "./tap-button";

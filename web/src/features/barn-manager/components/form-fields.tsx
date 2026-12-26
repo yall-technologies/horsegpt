@@ -7,6 +7,7 @@ import type { FieldSpec, Option, Options, Values } from "../domain/spec";
 import { FilesField } from "./files-field";
 import { SpotField } from "./spot-field";
 
+const HM = "07:30".length;
 const LONG_ROWS = 3;
 const CENTS = 100;
 const TICK = "inline-flex min-h-12 cursor-pointer items-center gap-2.5 rounded-[12px] border-[1.5px] border-line px-3.5 has-[:checked]:border-teal has-[:checked]:bg-teal-soft";
@@ -43,7 +44,7 @@ function Check({ field, value }: Props) {
 
 const TYPES = { date: "date", time: "time", when: "datetime-local" } as const;
 const isTyped = (k: string): k is keyof typeof TYPES => Object.hasOwn(TYPES, k);
-const shown = (field: FieldSpec, value: unknown) => (field.kind === "money" && value !== null && value !== undefined ? String(Number(value) / CENTS) : field.kind === "time" ? text(value).slice(0, 5) : text(value));
+const shown = (field: FieldSpec, value: unknown) => (field.kind === "money" && value !== null && value !== undefined ? String(Number(value) / CENTS) : field.kind === "time" ? text(value).slice(0, HM) : text(value));
 
 function Box({ field, value, options, id }: Props & { id: string }) {
   const same = { id, name: field.key, required: field.required, "aria-describedby": field.hint ? `${id}-hint` : undefined };

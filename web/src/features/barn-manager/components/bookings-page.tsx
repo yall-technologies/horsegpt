@@ -19,7 +19,7 @@ async function Body({ view, barn, week }: { view: BarnView; barn: string; week: 
   const { tz, today } = view;
   const [options, list, { barn_booking_minutes }] = await Promise.all([optionsFor(barn, ["bookable"]), ask<Booking>("barn_bookings_on", { p_barn: barn, p_from: zonedToUtc(week, "00:00", tz), p_to: zonedToUtc(addDays(week, WEEK), "00:00", tz) }), liveNumbers(["barn_booking_minutes"])]);
   if (!options.bookable.length) return <EmptyState icon="calendar" title="Nothing here can be booked yet" body={view.can.edit ? "Open your arena or wash rack under Stalls and pastures and tick that people can book it." : "The barn hasn't opened anything for booking yet."} action={view.can.edit ? { label: "Stalls and pastures", href: "/barn/places" } : undefined} />;
-  const first = Math.ceil(Date.now() / HOUR) * HOUR;
+  const first = Math.ceil(new Date().getTime() / HOUR) * HOUR;
   const days = Array.from({ length: WEEK }, (_, i) => addDays(week, i)).filter((d) => list.rows.some((b) => ymdIn(b.starts_at, tz) === d));
   const where = (id: string) => options.bookable.find((o) => o.value === id)?.label ?? "An area";
   return (

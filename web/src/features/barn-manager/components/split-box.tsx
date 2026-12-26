@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import { Field, TextInput } from "@/components/care/fields";
-import { splitDo, splitLook, type SplitCounts } from "../actions/split-look";
+import { splitDo } from "../actions/split-do";
+import { splitLook } from "../actions/split-look";
 import type { Option } from "../domain/spec";
+import type { SplitCounts } from "../domain/split";
 import { Part } from "./panel";
 import { RunButton } from "./tap-button";
 

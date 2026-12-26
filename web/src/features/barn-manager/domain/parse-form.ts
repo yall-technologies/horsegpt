@@ -1,6 +1,7 @@
 import { zonedToUtc } from "@/lib/care-dates";
 import type { FieldSpec, FormSpec, Values } from "./spec";
 
+const HM_LETTERS = "07:30".length;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const YMD = /^\d{4}-\d{2}-\d{2}$/;
 const HM = /^\d{2}:\d{2}$/;
@@ -43,7 +44,7 @@ function readField(f: FormData, field: FieldSpec, tz: string): Read {
   switch (field.kind) {
     case "number": case "whole": case "money": return readNumber(s, field);
     case "date": return YMD.test(s) ? good(s) : bad(`${field.label}: pick a day.`);
-    case "time": return HM.test(s.slice(0, 5)) ? good(s.slice(0, 5)) : bad(`${field.label}: pick a time.`);
+    case "time": return HM.test(s.slice(0, HM_LETTERS)) ? good(s.slice(0, HM_LETTERS)) : bad(`${field.label}: pick a time.`);
     case "when": { const m = WHEN.exec(s); return m ? good(zonedToUtc(m[1] ?? "", m[2] ?? "", tz)) : bad(`${field.label}: pick a day and a time.`); }
     case "file": return PATH.test(s) ? good(s) : bad(`${field.label}: add the file again.`);
     case "pin": return PIN.test(s) ? good(s) : bad("A PIN is 4 to 8 numbers.");

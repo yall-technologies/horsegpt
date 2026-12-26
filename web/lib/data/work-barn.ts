@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { cookies } from "next/headers";
 import { teamPowers } from "@/lib/barn-team";
-import { myBarns, type MyBarn } from "./barn-team";
+import { myBarns, type MyBarn } from "./my-barns";
 
 /** The cookie the barn picker writes, so every barn screen opens on the barn picked last. */
 export const PICKED_BARN = "barn";
