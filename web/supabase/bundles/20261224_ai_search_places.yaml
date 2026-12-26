@@ -13,4 +13,7 @@ apply_in_order:
   - file: migrations/20261224219800_horsegpt_ai_answer_checks.sql
     does: The checks on AI answers become Admin settings and instructions, at the values they had in the code. The AI price list gets the prices that were only in the code. No other saved row changes.
     undo: undo/UNDO_20261224219800_horsegpt_ai_answer_checks.sql
-undo_in_order: [20261224219800, 20261224219700, 20261224219600]
+  - file: migrations/20261224219900_horsegpt_rulebook_search.sql
+    does: The rulebook lookup ranks passages by how much of the question they hold and reads only the named association's books. Admin can add a book in one step. Five new Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261224219900_horsegpt_rulebook_search.sql
+undo_in_order: [20261224219900, 20261224219800, 20261224219700, 20261224219600]

@@ -63,6 +63,11 @@ export const SETTINGS = {
   // Waits stay under the hosting time limit, so the upper bound is 25 s, not 60.
   web_search_page_wait_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 25 },
   web_search_shared_words: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 5 },
+  knowledge_least_percent: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 90 },
+  knowledge_same_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 4000 },
+  knowledge_part_letters: { table: S, kind: "integer", owner: "admin-support", min: 400, max: 6000 },
+  knowledge_book_megabytes: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 60 },
+  knowledge_book_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 5, max: 50 },
   web_search_wait_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 25 },
   web_fresh_news_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
   web_fresh_standings_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
