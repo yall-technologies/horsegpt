@@ -5,6 +5,7 @@ export type WorkflowJob = { name?: string; status?: string; conclusion?: string 
 const OURS = /^mac-studio/;
 const NAMES: [RegExp, string][] = [
   [/Drive sync/, "Second copy of the backup, to Drive"], [/backup$/, "Database backup"],
+  [/^pull$/, "Results sites that refuse cloud computers"],
   [/^guard and plan/, "Database change, plan"], [/^dry run, apply/, "Database change, trial then live"],
 ];
 

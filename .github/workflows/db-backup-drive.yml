@@ -1,31 +1,34 @@
 name: db-backup-drive
-# S-0-02-02: copy the locked nightly backup to Google Drive, then open and restore that copy in a separate database.
-# db-backup.yml locks it and leaves it on the Mac.
-# It uses the Mac Studio's own signed-in Google Drive, so the only secret is BACKUP_ENCRYPTION_KEY (environment db-live).
-# Without that key a copy can't be opened, and GitHub never shows it again: it also has to be in 1Password, for the day
-# this repository or this Mac is gone. Until the owner has put it there, these copies don't protect against losing the Mac.
+# S-0-02-02: one more copy of the locked nightly backup, in Google Drive, outside the company that runs the database. Then
+# that copy is opened and restored in a separate database. db-backup.yml has already saved and opened the main copy.
+# This is the one backup job that needs the Mac Studio: it uses the Google Drive signed in there, so no Google key is
+# saved. With the Mac off it waits and the clock tells the owner; the backups themselves go on without it.
 # Pull requests run unit tests only. A missing key, folder or backup fails closed.
 on:
   pull_request:
     paths:
       - "scripts/backup_*.py"
+      - "scripts/cloud_store*.py"
+      - "scripts/pull_state.py"
       - ".github/workflows/db-backup-drive.yml"
+  # Its time is in .github/clock/times.py; the clock workflow starts it, after the nightly backup.
   workflow_dispatch:
-  workflow_call:
     inputs:
       stamp:
         type: string
         description: The backup to copy; the newest one when it is empty
 permissions:
   contents: read
+env:
+  CLOUD_STORE_URL: https://wrzrymnfrtfskgvzbkwh.supabase.co/functions/v1/cloud-store
 jobs:
   unit:
     name: backup drive unit tests
     if: github.event_name == 'pull_request'
-    runs-on: [self-hosted, linux, horsegpt]
+    runs-on: ubuntu-latest
     services:
       postgres:
-        image: public.ecr.aws/docker/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101
+        image: mirror.gcr.io/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101
         env: { POSTGRES_PASSWORD: postgres }
         ports: ["5432:5432"]
         options: --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
@@ -39,18 +42,22 @@ jobs:
         env:
           BACKUP_TEST_ADMIN_URL: postgresql://postgres@127.0.0.1:5432/postgres
           PGPASSWORD: postgres
-          BACKUP_PG_DOCKER_IMAGE: public.ecr.aws/docker/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101
+          BACKUP_PG_DOCKER_IMAGE: mirror.gcr.io/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101
         run: |
           docker pull "$BACKUP_PG_DOCKER_IMAGE"
           python3 scripts/backup_drive_test.py
           python3 scripts/backup_restore_test.py
           python3 scripts/backup_mount_test.py
+          python3 scripts/cloud_store_test.py
 
   offsite:
     name: Drive sync and separate-copy restore
     if: github.event_name != 'pull_request'
     runs-on: [self-hosted, linux, horsegpt]
     environment: db-live
+    permissions:
+      contents: read
+      id-token: write  # to read the locked backup from the private bucket
     timeout-minutes: 90
     env:
       PGIMG: public.ecr.aws/docker/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101
@@ -64,9 +71,9 @@ jobs:
           python3 -c 'import cryptography' || python3 -m pip install -q cryptography
           folder=$(python3 scripts/backup_mount.py find "$INSIDE")
           echo "::add-mask::$folder"  # it names the Google account, and anyone can read this log
-          share=$(ls -d /Users/*/horsegpt-backups/nightly)
-          stamp="${WANTED:-$(ls "$share" | sed -n 's/^horsegpt_app_\(.*\)\.dump\.enc$/\1/p' | sort | tail -1)}"
-          python3 scripts/backup_mount.py save "$share" "$folder" "$stamp"
+          stamp=$(python3 scripts/backup_cloud.py fetch nightly "$RUNNER_TEMP/locked" "$WANTED")
+          python3 scripts/backup_mount.py save "$RUNNER_TEMP/locked" "$folder" "$stamp"
+          rm -rf "$RUNNER_TEMP/locked"
           { echo "HORSEGPT_BACKUP_DRIVE_LOCAL_DIR=$folder"; echo "BACKUP_STAMP=$stamp"; } >> "$GITHUB_ENV"
       - name: Wait until Drive has sent it
         run: python3 scripts/backup_mount.py wait "$HORSEGPT_BACKUP_DRIVE_LOCAL_DIR" "$BACKUP_STAMP"

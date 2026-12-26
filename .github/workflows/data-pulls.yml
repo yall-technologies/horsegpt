@@ -2,7 +2,8 @@ name: data-pulls
 # Hourly: pull every results source that is due (pipeline.sources.next_pull_at <= now() in yalls-backend) and load it
 # add-only, with rows before and after, quality checks, alerts and the next pull time. Schedules, on/off switches and
 # limits are rows in that database (pipeline.sources, pipeline.settings), not here. Each site's written steps are in
-# scripts/loads/<site>/runbook.yaml. Runs on the Mac Studio runners: the horse sites refuse cloud computers.
+# scripts/loads/<site>/runbook.yaml. Runs on GitHub's computers. A site that refuses those (pipeline.sources.runs_on is
+# 'own') is read by data-pulls-own.yml, so a computer of ours that is off never holds up the rest.
 on:
   # Its time is in .github/clock/times.py; the clock workflow starts it.
   workflow_dispatch:
@@ -15,8 +16,13 @@ jobs:
   pull:
     # The database login only ever goes to main's code: a run started from any other branch stops here.
     if: github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, linux, horsegpt]
+    runs-on: ubuntu-latest
     environment: data-pulls
+    permissions:
+      contents: read
+      id-token: write  # to keep a part-done pull in the private bucket
+    env:
+      CLOUD_STORE_URL: https://wrzrymnfrtfskgvzbkwh.supabase.co/functions/v1/cloud-store
     timeout-minutes: 55
     steps:
       - uses: actions/checkout@v4
@@ -25,12 +31,10 @@ jobs:
           python3 -c 'import requests, yaml'
           command -v pdftotext || { sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils; }
           python3 scripts/loads/pipeline/runbook.py --check
-      - name: Keep part-done pulls where all four runners can see them
+      - name: Go on with part-done pulls
         run: |
-          shared=$(findmnt -t virtiofs -n -o TARGET | head -1)  # the Mac's own folder, the same one on every runner
-          test -n "$shared" || { echo "The Mac's shared folder is not mounted on this runner"; exit 1; }
-          mkdir -p "$shared/horsegpt-pulls" && chmod 700 "$shared/horsegpt-pulls"
-          echo "PULL_STATE_DIR=$shared/horsegpt-pulls" >> "$GITHUB_ENV"
+          python3 scripts/pull_state.py take "$RUNNER_TEMP/pulls"
+          echo "PULL_STATE_DIR=$RUNNER_TEMP/pulls" >> "$GITHUB_ENV"
       - name: Run due sources
         env:
           BACKEND_DB_URL: ${{ secrets.BACKEND_DB_URL }}
@@ -38,3 +42,6 @@ jobs:
         run: |
           test -n "$BACKEND_DB_URL" || { echo "Secret BACKEND_DB_URL is not set in environment data-pulls"; exit 1; }
           python3 scripts/loads/pipeline/run_due.py
+      - name: Keep part-done pulls for the next run
+        if: ${{ !cancelled() && env.PULL_STATE_DIR }}  # never when they could not be read: that would clear them
+        run: python3 scripts/pull_state.py keep "$PULL_STATE_DIR"

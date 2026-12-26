@@ -1,25 +1,31 @@
 name: db-backup
-# Full backup of the live HorseGPT APP database (structure, data, every schema), taken on the Mac Studio test
-# machine and kept there in ~/horsegpt-backups. Read only on live. The backup is then restored into a throwaway
-# local database and every table's row count is compared with live, so we know it restores.
+# Full backup of the live HorseGPT APP database (structure, data, every schema), taken on a fresh GitHub computer that is
+# wiped afterwards. Read only on live. The backup is restored into a throwaway database there and every table's row count
+# is compared with live, so we know it restores. Then it is locked and saved in a private bucket (scripts/backup_cloud.py),
+# and at night a second fresh computer brings that copy back, unlocks it and restores it. No step needs a computer of ours.
 # No pull_request trigger: the write-capable secret is never exposed to PR runs. The secret should live only in
 # environment db-live (restricted to main); until moved there it is a repo secret and only manual/called runs read it.
-# Member data never leaves Kinnon's machines: nothing is uploaded as a GitHub artifact.
+# Nothing is uploaded as a GitHub artifact, and nothing leaves this computer unlocked but the notes of a failed run,
+# which go to the same private bucket.
 on:
   # Its time is in .github/clock/times.py; the clock workflow starts it.
   workflow_dispatch:
   workflow_call:   # db-apply.yml takes this backup right before any change to live
 permissions:
   contents: read
+  id-token: write  # the pass GitHub signs for this job; the private bucket asks for it in place of a saved key
+env:
+  CLOUD_STORE_URL: https://wrzrymnfrtfskgvzbkwh.supabase.co/functions/v1/cloud-store
+  FOLDER: ${{ github.workflow == 'db-backup' && 'nightly' || 'before-changes' }}  # a busy day never pushes out the nights
 jobs:
   backup:
-    runs-on: [self-hosted, linux, horsegpt]
+    runs-on: ubuntu-latest
     environment: db-live   # the write secret lives here (main only), not as a repo secret
     timeout-minutes: 90
     outputs:
-      stamp: ${{ steps.share.outputs.stamp }}
+      stamp: ${{ steps.save.outputs.stamp }}
     env:
-      PGIMG: public.ecr.aws/docker/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101  # pinned: it is handed the secret
+      PGIMG: mirror.gcr.io/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101  # pinned: it is handed the secret
     steps:
       - name: Count every table on live (before the backup)
         env:
@@ -28,7 +34,6 @@ jobs:
           test -n "$SUPABASE_DB_URL" || { echo "Secret SUPABASE_DB_URL is not set"; exit 1; }
           stamp=$(date -u +%Y%m%dT%H%M%SZ)
           dir="$HOME/horsegpt-backups"; mkdir -p "$dir"; chmod 700 "$dir"
-          if [ "${HOME#*/_temp/}" != "$HOME" ]; then dir="$(getent passwd "$(id -un)" | cut -d: -f6)/horsegpt-backups"; mkdir -p "$dir"; chmod 700 "$dir"; fi
           echo "BACKUP_DIR=$dir" >> "$GITHUB_ENV"; echo "STAMP=$stamp" >> "$GITHUB_ENV"
           errors="$dir/horsegpt_app_$stamp.errors.txt"; echo "ERRORS=$errors" >> "$GITHUB_ENV"  # what a step below complains about is kept here, not printed
           cat > /tmp/counts.sql <<'SQL'
@@ -37,21 +42,21 @@ jobs:
           where c.relkind in ('r','p') and n.nspname in ('horsegpt','horsegpt_lockbox','yalls_id','mail','fleet_ops','auth','storage','supabase_migrations','public')
           order by 1;
           SQL
-          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_before.txt 2>> "$errors" || { echo "COUNTING FAILED (exit $?): the reason is in the errors file beside the backups"; exit 1; }
+          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_before.txt 2>> "$errors" || { echo "COUNTING FAILED (exit $?): the reason is in this backup's notes in the private bucket"; exit 1; }
           wc -l < /tmp/live_before.txt
       - name: Take the backup (read only)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
           docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v "$BACKUP_DIR":/out "$PGIMG" \
-            sh -c 'pg_dump "$PGURL" -Fc -Z 6 -f /out/horsegpt_app_'"$STAMP"'.dump' 2>> "$ERRORS" || { echo "THE BACKUP FAILED (exit $?): the reason is in the errors file beside the backups"; exit 1; }
+            sh -c 'pg_dump "$PGURL" -Fc -Z 6 -f /out/horsegpt_app_'"$STAMP"'.dump' 2>> "$ERRORS" || { echo "THE BACKUP FAILED (exit $?): the reason is in this backup's notes in the private bucket"; exit 1; }
           ls -la "$BACKUP_DIR"/horsegpt_app_"$STAMP".dump
           (cd "$BACKUP_DIR" && sha256sum horsegpt_app_"$STAMP".dump > horsegpt_app_"$STAMP".dump.sha256 && cat horsegpt_app_"$STAMP".dump.sha256)
       - name: Count every table on live again (after the backup)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_after.txt 2>> "$ERRORS" || { echo "COUNTING FAILED (exit $?): the reason is in the errors file beside the backups"; exit 1; }
+          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_after.txt 2>> "$ERRORS" || { echo "COUNTING FAILED (exit $?): the reason is in this backup's notes in the private bucket"; exit 1; }
       - name: Restore into a throwaway database and compare
         run: |
           docker rm -f hg-restore-check >/dev/null 2>&1 || true
@@ -71,36 +76,58 @@ jobs:
             END { for (t in b) { lo = b[t] < a[t] ? b[t] : a[t]; hi = b[t] < a[t] ? a[t] : b[t]
                     if (!(t in a) || !(t in r) || r[t] + 0 < lo + 0 || r[t] + 0 > hi + 0) print t " live " b[t] ".." a[t] " restored " (t in r ? r[t] : "missing") }
                   for (t in r) if (!(t in b)) print t " restored only" }' /tmp/live_before.txt /tmp/live_after.txt /tmp/restored_counts.txt | sort > /tmp/count_diff.txt
-          [ -s /tmp/count_diff.txt ] && echo "TABLES THAT DIFFER: $(wc -l < /tmp/count_diff.txt), listed beside the backup" || echo "ROW COUNTS MATCH ON EVERY TABLE"
+          [ -s /tmp/count_diff.txt ] && echo "TABLES THAT DIFFER: $(wc -l < /tmp/count_diff.txt), listed in this backup's notes in the private bucket" || echo "ROW COUNTS MATCH ON EVERY TABLE"
           tr '=' ' ' < /tmp/live_before.txt | awk '$1 ~ /^horsegpt/ {s+=$2} END {print "horsegpt rows on live: " s}'
           cp /tmp/restore.log "$BACKUP_DIR/horsegpt_app_$STAMP.restore_log.txt"; cp /tmp/count_diff.txt "$BACKUP_DIR/horsegpt_app_$STAMP.count_diff.txt"; cp /tmp/live_before.txt "$BACKUP_DIR/horsegpt_app_$STAMP.live_counts.txt"
           ls -la "$BACKUP_DIR"
           test -s /tmp/live_before.txt || { echo "no live counts: restore check cannot pass"; exit 1; }
           if [ -s /tmp/count_diff.txt ]; then echo "RESTORE CHECK FAILED: row counts differ"; exit 1; fi
-      # The Drive copy. Each of the four test machines keeps its own backups; the Mac's folder is the one place all four can
-      # see. The backup is locked before it goes there. Only in the nightly run: db-apply needs just the backup above.
-      - name: Get the scripts for the Drive copy
-        if: github.workflow == 'db-backup'
+      # Every backup is saved, the one before a database change too: this computer is gone in a minute.
+      - name: Get the scripts that lock and save it
+        if: always()
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Lock the backup and put it where the Drive copy finds it (the backup itself is good when only this fails)
-        id: share
-        if: github.workflow == 'db-backup'
+      - name: Lock the backup and save it in the private bucket
+        id: save
         env:
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
-          BACKUP_RETENTION_KEEP: 3  # locked copies on the Mac, besides each machine's own
         run: |
-          test -n "$BACKUP_ENCRYPTION_KEY" || { echo "BACKUP_ENCRYPTION_KEY is not set, so there is no Drive copy tonight"; exit 1; }
-          homes=(/Users/*/horsegpt-backups)
-          [ "${#homes[@]}" -eq 1 ] && [ -d "${homes[0]}" ] || { echo "expected one backup folder on the Mac, found: ${homes[*]}"; exit 1; }
+          test -n "$BACKUP_ENCRYPTION_KEY" || { echo "BACKUP_ENCRYPTION_KEY is not set, so the backup can't be locked or saved"; exit 1; }
           python3 -c 'import cryptography' || python3 -m pip install -q cryptography
-          BACKUP_DUMP="$BACKUP_DIR/horsegpt_app_$STAMP.dump" HORSEGPT_BACKUP_DRIVE_LOCAL_DIR="${homes[0]}/nightly" python3 scripts/backup_drive.py
-          rm -f "$BACKUP_DIR/horsegpt_app_$STAMP".dump.enc* "$BACKUP_DIR/horsegpt_app_$STAMP".manifest.json*
+          BACKUP_DUMP="$BACKUP_DIR/horsegpt_app_$STAMP.dump" HORSEGPT_BACKUP_DRIVE_LOCAL_DIR="$RUNNER_TEMP/locked" python3 scripts/backup_drive.py
+          python3 scripts/backup_cloud.py save "$FOLDER" "$RUNNER_TEMP/locked" "$STAMP"
           echo "stamp=$STAMP" >> "$GITHUB_OUTPUT"
+      - name: Keep the notes of a run that failed
+        if: failure()
+        run: python3 scripts/backup_cloud.py notes "$FOLDER" "$BACKUP_DIR" "$STAMP"
 
-  drive:
+  open:
+    name: open the saved copy on another computer
     if: github.workflow == 'db-backup'
     needs: backup
-    uses: ./.github/workflows/db-backup-drive.yml
-    with:
-      stamp: ${{ needs.backup.outputs.stamp }}
-    secrets: inherit
+    runs-on: ubuntu-latest
+    environment: db-live
+    timeout-minutes: 60
+    env:
+      PGIMG: mirror.gcr.io/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Bring it back, unlock it and restore it into a throwaway database
+        env:
+          STAMP: ${{ needs.backup.outputs.stamp }}
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          python3 -c 'import cryptography' || python3 -m pip install -q cryptography
+          python3 scripts/backup_cloud.py fetch "$FOLDER" "$RUNNER_TEMP/copy" "$STAMP"
+          docker run -d --name hg-open -e POSTGRES_PASSWORD=check -p 55432:5432 "$PGIMG" >/dev/null
+          for i in $(seq 1 30); do docker exec hg-open pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
+          docker exec hg-open psql -U postgres -c 'create database horsegpt_restore_copy'
+          export HORSEGPT_BACKUP_DRIVE_LOCAL_DIR="$RUNNER_TEMP/copy" BACKUP_STAMP="$STAMP" BACKUP_WORK_DIR="$RUNNER_TEMP/work"
+          export RESTORE_DATABASE_URL="postgresql://postgres:check@127.0.0.1:55432/horsegpt_restore_copy"
+          export BACKUP_PG_DOCKER_IMAGE="$PGIMG" PGPASSWORD=check
+          python3 scripts/backup_restore.py
+      - name: Take out old copies, now that the new one has been opened
+        env:
+          KEEP: ${{ vars.BACKUP_RETENTION_KEEP || 14 }}
+        run: |
+          python3 scripts/backup_cloud.py trim nightly "$KEEP"
+          python3 scripts/backup_cloud.py trim before-changes "$KEEP"

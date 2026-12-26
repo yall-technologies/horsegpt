@@ -3,7 +3,7 @@ import { askGitHub } from "./ask-github";
 import { macJobs, runnerNote, type WorkflowJob } from "./runner-jobs";
 import type { RunnerJob } from "./commandCenterSnapshot";
 
-const MAC_WORKFLOWS = ["db-backup.yml", "db-apply.yml"] as const;
+const MAC_WORKFLOWS = ["db-backup-drive.yml", "data-pulls-own.yml"] as const; // the only jobs that still need it
 
 /** What the Mac Studio last did for us, from GitHub's record of its jobs. */
 export async function readRunner(): Promise<{ jobs: RunnerJob[]; known: boolean; note: string | null }> {
