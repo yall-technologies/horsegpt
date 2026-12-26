@@ -59,6 +59,20 @@ await check("a scheduled group post waits when the group looks at posts first by
   await doTo(boss, id, "approve"); same(await sees(b, id), true, "once approved");
 });
 
+await check("a group post with a link stays down once the group blocks links", async () => {
+  const [boss, a, b] = await people(); const club = await group(boss, { people: [a, b] });
+  const post = { audience: "group", ref: club, body: "see https://example.com/barn", state: "scheduled", publish_at: later() }, now = { ...post, state: "live", publish_at: null };
+  const id = await write(a, post), own = await write(boss, post), plain = await write(a, { ...post, body: "no link here" });
+  const old = await write(a, now), words = await write(a, { ...now, body: "still no link" });
+  for (const x of [old, words]) await doTo(a, x, "archive");
+  await rules(boss, club, { links: true });
+  for (const x of [id, own, plain]) await due(x, b);
+  same([await sees(b, id), await state(id), await told(a, "post_not_up")], [false, "draft/group", 1], "a member's scheduled link");
+  same([await sees(b, own), await sees(b, plain)], [true, true], "the owner's link, and a post without one");
+  for (const x of [old, words]) await doTo(a, x, "restore");
+  same([await sees(b, old), await state(old), await sees(b, words)], [false, "draft/group", true], "put back from the archive");
+});
+
 await check("a page's scheduled post goes up only while its writer speaks for the page", async () => {
   const [owner, a, b] = await people(); const farm = await page(owner, "farm", "members"); await hire(farm, a);
   const post = { page: farm, state: "scheduled", publish_at: later() };
