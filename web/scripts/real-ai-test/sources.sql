@@ -31,6 +31,6 @@ insert into src values
 insert into horsegpt.web_sources(url_canonical, domain, title) select distinct on (u) u, split_part(u,'/',3), t from src on conflict do nothing;
 update horsegpt.known_facts k set source_id = (select w.id from src join horsegpt.web_sources w on w.url_canonical = src.u
   where k.subject_ref like src.s and k.field like src.f and k.value like src.v
-  order by (src.f = '%'), (src.v like '%\%'), length(src.v) desc limit 1) where k.subject_ref <> 'Guns R For Thunder';
+  order by (src.f = '%'), (src.v like '%\%'), length(src.v) desc limit 1) where k.subject_ref <> 'Guns R For Thunder' and k.source_id is null;
 update horsegpt.known_facts set app_path = '/horse/36e7ab14887a' where subject_ref = 'Guns R For Thunder';
 do $$ begin if exists (select 1 from horsegpt.known_facts where created_via = 'admin' and source_id is null and app_path is null) then raise exception 'a test fact has no source'; end if; end $$;
