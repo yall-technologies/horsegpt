@@ -129,7 +129,8 @@ test("rename, copy and delete from the list", async ({ page }) => {
   expect(await rows(email)).toHaveLength(2);
   await page.getByRole("button", { name: "Tap again to delete Show course copy" }).click();
   await expect(page.getByRole("link", { name: "Show course copy" })).toHaveCount(0);
-  await expect.poll(async () => (await rows(email)).length).toBe(1);
+  // It leaves the list only once it is really deleted, so there is nothing to wait for.
+  expect(await rows(email)).toHaveLength(1);
 });
 
 test("at the layout limit the templates are off and the page says why", async ({ page }) => {

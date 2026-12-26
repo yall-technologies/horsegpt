@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useActionState, useOptimistic, useState, useTransition } from "react";
+import { useActionState, useState, useTransition } from "react";
 import { copyLayoutAction } from "../../actions/copy-layout";
 import { createLayoutAction } from "../../actions/create-layout";
 import { deleteLayoutAction } from "../../actions/delete-layout";
@@ -10,6 +10,7 @@ import { TextInput } from "@/components/care/fields";
 import { Button, EmptyState } from "@core/ui";
 import type { SavedLayout } from "../../data/arena-layouts";
 import { MOST, inCourse } from "../../domain/arena";
+import { OFFLINE } from "../../domain/form";
 import { TEMPLATES } from "../../domain/arena-templates";
 import { ArenaSvg } from "./arena-svg";
 import { Note } from "@/components/riding/dialog";
@@ -32,21 +33,23 @@ export function NewLayout({ full }: { full: boolean }) {
   );
 }
 
-type Change = { t: "del"; id: string } | { t: "rename"; id: string; name: string };
-
 export function LayoutList({ layouts, full }: { layouts: SavedLayout[]; full: boolean }) {
-  const [shown, change] = useOptimistic(layouts, (cur: SavedLayout[], c: Change) =>
-    c.t === "del" ? cur.filter((l) => l.id !== c.id) : cur.map((l) => (l.id === c.id ? { ...l, name: c.name } : l)));
   const [busy, start] = useTransition();
   const [note, setNote] = useState<ActionResult | null>(null);
   const [renaming, setRenaming] = useState<string | null>(null);
   const [armed, setArmed] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  // The list changes only once the server has the change, so a page closed too soon never shows something that wasn't saved.
+  const send = (work: () => Promise<ActionResult>) => start(async () => {
+    try { setNote(await work()); } catch { setNote({ ok: false, message: OFFLINE }); }
+    setDeleting(null);
+  });
   return (
     <>
       <Note r={note} className="mb-3" />
-      {!shown.length && <EmptyState icon="ruler" title="No layouts yet" body="Pick a template above. Drag barrels, jumps, poles and cones; the distances and strides update as you go." />}
+      {!layouts.length && <EmptyState icon="ruler" title="No layouts yet" body="Pick a template above. Drag barrels, jumps, poles and cones; the distances and strides update as you go." />}
       <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {shown.map((l) => {
+        {layouts.map((l) => {
           const items = l.elements.filter(inCourse).length;
           return (
             <li key={l.id} className="grid content-start gap-2 rounded-[16px] border border-line bg-card p-3">
@@ -59,7 +62,7 @@ export function LayoutList({ layouts, full }: { layouts: SavedLayout[]; full: bo
                   const name = String(new FormData(e.currentTarget).get("name") ?? "").trim();
                   setRenaming(null);
                   if (!name || name === l.name) return;
-                  start(async () => { change({ t: "rename", id: l.id, name }); setNote(await renameLayoutAction(l.id, name)); });
+                  send(() => renameLayoutAction(l.id, name));
                 }}>
                   <label className="sr-only" htmlFor={`rn-${l.id}`}>New name</label>
                   <TextInput id={`rn-${l.id}`} name="name" defaultValue={l.name} maxLength={MOST.name} autoFocus className="min-w-0 flex-1" />
@@ -70,12 +73,12 @@ export function LayoutList({ layouts, full }: { layouts: SavedLayout[]; full: bo
               )}
               <p className="text-[14.5px] text-muted"><span>{`${l.width} × ${l.length} ${l.unit}`}</span> · {items} <span>{items === 1 ? "item" : "items"}</span></p>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="ghost" icon="pencil" aria-label={`Rename ${l.name}`} onClick={() => setRenaming(l.id)}>Rename</Button>
+                <Button size="sm" variant="ghost" icon="pencil" aria-label={`Rename ${l.name}`} disabled={busy} onClick={() => setRenaming(l.id)}>Rename</Button>
                 <Button size="sm" variant="ghost" icon="plus" aria-label={`Copy ${l.name}`} disabled={busy || full}
-                  onClick={() => start(async () => { setNote(await copyLayoutAction(l.id)); })}>Copy</Button>
-                <Button size="sm" variant="ghost" icon="trash" aria-label={armed === l.id ? `Tap again to delete ${l.name}` : `Delete ${l.name}`}
-                  onClick={() => { if (armed !== l.id) return setArmed(l.id); setArmed(null); start(async () => { change({ t: "del", id: l.id }); setNote(await deleteLayoutAction(l.id)); }); }}>
-                  {armed === l.id ? "Tap again to delete" : "Delete"}
+                  onClick={() => send(() => copyLayoutAction(l.id))}>Copy</Button>
+                <Button size="sm" variant="ghost" icon="trash" disabled={busy} aria-label={armed === l.id ? `Tap again to delete ${l.name}` : `Delete ${l.name}`}
+                  onClick={() => { if (armed !== l.id) return setArmed(l.id); setArmed(null); setDeleting(l.id); send(() => deleteLayoutAction(l.id)); }}>
+                  {busy && deleting === l.id ? "Deleting…" : armed === l.id ? "Tap again to delete" : "Delete"}
                 </Button>
               </div>
             </li>
