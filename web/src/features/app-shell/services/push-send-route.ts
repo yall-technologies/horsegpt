@@ -10,7 +10,7 @@ const STOP_AFTER_MS = 40_000;
 const UNAUTHORIZED = 401;
 const NOT_READY = 503;
 
-/** GET /api/push/send, every minute (web/vercel.json): sends the alerts waiting for members' phones. */
+/** GET /api/push/send, called on a timer: sends the alerts waiting for members' phones. */
 export async function pushSendGet(req: Request) {
   if (!cronAuthorized(req.headers.get("authorization"), process.env.CRON_SECRET)) {
     return Response.json({ error: "Not allowed." }, { status: UNAUTHORIZED });

@@ -3526,6 +3526,7 @@
    "expires_at",
    "created_at",
    "updated_at",
+   "big_live_at",
    "owner_page_slug"
   ],
   "management_areas": [

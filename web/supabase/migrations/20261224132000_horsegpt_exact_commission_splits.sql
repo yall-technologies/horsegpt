@@ -88,8 +88,7 @@ begin
     values (p_tx, v_inviter, v_tier, (array[4000, 3000, 2000, 1000])[v_tier], v_bps, v_share, horsegpt.lane4_hold_until(), 'held');
     insert into horsegpt.affiliate_gate2 (owner_id, hold_until, stage)
     values (v_inviter, horsegpt.lane4_hold_until(), 'held')
-    on conflict (owner_id) do update set stage = case
-      when horsegpt.affiliate_gate2.stage = 'released' then 'released' else 'held' end;
+    on conflict (owner_id) do update set stage = 'held' where horsegpt.affiliate_gate2.stage <> 'released';
     v_cursor := v_inviter;
     v_tier := v_tier + 1;
     v_rows := v_rows + 1;

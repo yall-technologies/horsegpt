@@ -26,7 +26,7 @@ apply_in_order:
     does: An ad over a price set in Admin goes live only if the seller's cell is confirmed, and only a few a day. Changes no member data.
     undo: undo/UNDO_20261224134000_horsegpt_big_ad_seller_check.sql
   - file: migrations/20261224135000_horsegpt_auction_bid_guards.sql
-    does: Asks for a card hold before a bid, flags bidders tied to the seller for staff, and sends new prices to open pages. Changes no sale or bid.
+    does: Adds a card hold before a bid (starts off in Admin), flags bidders tied to the seller for staff, and sends new prices to open pages. Changes no sale or bid.
     undo: undo/UNDO_20261224135000_horsegpt_auction_bid_guards.sql
   - file: migrations/20261224136000_horsegpt_commission_one_third.sql
     does: Sets the commission pool to one third of our fee, and takes marketplace commissions from that fee once instead of from the whole price twice. Changes no past sale.
