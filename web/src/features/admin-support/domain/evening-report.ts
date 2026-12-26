@@ -17,6 +17,13 @@ const OVER = "health_ai"; // this one counts how many times over the limit, whic
 
 export const watchWords = (key: string, fallback = "Something to check") => WATCH[key] ?? fallback;
 export const watchAmount = (key: string, amount: number) => (key === OVER ? (amount > 0 ? "Yes" : "No") : amount.toLocaleString("en-US"));
+/** Where a count stands against its alert limit. A yes or no line has no number to compare. */
+export function limitWords(w: { rule_key: string; amount: number; threshold: number; enabled: boolean }): string {
+  if (!w.enabled) return "Alert is off.";
+  if (w.rule_key === OVER) return w.amount >= w.threshold ? "An alert is sent." : "Alerts when this turns to Yes.";
+  if (w.amount > w.threshold) return `Over the alert limit of ${w.threshold}.`;
+  return w.amount === w.threshold ? `At the alert limit of ${w.threshold}.` : `Alerts when it reaches ${w.threshold}.`;
+}
 
 export type AlertWords = { text: string; href: string | null };
 /** A stored alert in plain words. Watch alerts are keyed "name:day" and end in ": count"; others keep their own message. */

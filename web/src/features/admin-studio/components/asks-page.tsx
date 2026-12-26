@@ -26,7 +26,7 @@ export async function AsksPage() {
       </StudioReasonForm>
       {asks.state === "error" ? <ErrorState title={t("asks.loadFail")} body={t("asks.loadFailBody")} />
         : asks.state === "missing" ? <EmptyState icon="clock" title={t("asks.off")} body={t("asks.offBody")} />
-        : asks.rows.length === 0 ? <EmptyState icon="clock" title={t("asks.empty")} body={t("asks.emptyBody")} />
+        : asks.rows.length === 0 ? <div className="mt-6"><EmptyState icon="clock" title={t("asks.empty")} body={t("asks.emptyBody")} /></div>
         : (
           <ul className="mt-5 grid gap-4">
             {asks.rows.map((a) => (

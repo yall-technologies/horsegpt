@@ -3,7 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { actionWords, changeLines, dayAfter, dayStart, exportCells, isDay, targetWords } from "../../src/features/admin-support/domain/history-words.ts";
-import { alertWords, changeWords, reportLines, watchAmount } from "../../src/features/admin-support/domain/evening-report.ts";
+import { alertWords, changeWords, limitWords, reportLines, watchAmount } from "../../src/features/admin-support/domain/evening-report.ts";
 import { csvLine } from "../../lib/expense-csv.ts";
 
 const ID = "11111111-2222-3333-4444-555555555555";
@@ -74,4 +74,13 @@ test("the report compares with the one before", () => {
   assert.deepEqual(parts.day.map((l) => [l.label, l.value, l.change]), [["New members", "2", "Same as Dec 25"], ["AI cost so far this month", "$12.50", "Up $2.50 from Dec 25"]]);
   assert.deepEqual(parts.waiting.map((l) => [l.label, l.value, l.change]), [["Reports waiting for a look", "4", null]]);
   assert.deepEqual(reportLines(null, null, ""), { day: [], waiting: [] });
+});
+
+test("a count says where it stands against its alert limit, and a yes or no line has no number", () => {
+  const w = (amount, more = {}) => limitWords({ rule_key: "dlq_open", amount, threshold: 1, enabled: true, ...more });
+  assert.equal(w(0), "Alerts when it reaches 1.");
+  assert.equal(w(1), "At the alert limit of 1.");
+  assert.equal(w(2), "Over the alert limit of 1.");
+  assert.equal(w(2, { enabled: false }), "Alert is off.");
+  assert.doesNotMatch(w(0, { rule_key: "health_ai" }), /\d/);
 });

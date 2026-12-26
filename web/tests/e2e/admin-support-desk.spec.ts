@@ -73,7 +73,8 @@ test("a ticket is sorted by a rule, answered with a ready-made reply, closed and
     await expect(member.getByText(REPLY_WORDS)).toBeVisible();
     await expect(member.getByText(NOTE)).toHaveCount(0);
     await staff.getByRole("button", { name: "Close ticket" }).click();
-    await expect(staff.getByRole("button", { name: "Reopen" })).toBeVisible();
+    // Reopen already shows once staff have answered, so the closed ticket is known by its Close button being gone.
+    await expect(staff.getByRole("button", { name: "Close ticket" })).toHaveCount(0);
     await member.reload();
     await member.getByText("Good", { exact: true }).click();
     await checkA11y(member, "rating the help");
