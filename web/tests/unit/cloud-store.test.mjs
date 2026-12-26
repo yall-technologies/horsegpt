@@ -23,11 +23,13 @@ async function pass(claims, { head = { alg: "RS256", kid: "k1" }, key = pair.pri
   return `${text}.${Buffer.from(signed).toString("base64url")}`;
 }
 
+const saved = (name) => (([, y, m, d] = /_(\d{4})(\d\d)(\d\d)T/.exec(name) ?? [0, 2026, 12, 26]) => `${y}-${m}-${d}T06:10:00.000Z`)();
+const held = (names, at) => names.map((name) => ({ name, size: 1, saved: at ?? saved(name) }));
 function shelf(files = {}) {
   const did = [];
   return {
     did,
-    list: async (folder) => (files[folder] ?? []).map((name) => ({ name, size: 1 })),
+    list: async (folder) => held(files[folder] ?? []),
     uploadLink: async (path, replace) => { did.push(["up", path, replace]); return `/up/${path}`; },
     downloadLink: async (path) => `/down/${path}`,
     remove: async (paths) => { did.push(["remove", ...paths]); },
@@ -105,8 +107,35 @@ test("a backup is never taken out by name, and trimming keeps at least seven", a
 test("half-saved backups don't count, and go only once they are older than the kept ones", () => {
   const half = whole(3).slice(0, 2);
   const late = whole(9).slice(0, 1);
-  assert.deepEqual(tooOld([...whole(1), ...half, ...whole(4), ...whole(5), ...late], 2, FOLDERS.nightly.last), [...whole(1), ...half]);
-  assert.deepEqual(tooOld([...whole(1), ...half, ...late], 2, FOLDERS.nightly.last), []);
+  assert.deepEqual(tooOld(held([...whole(1), ...half, ...whole(4), ...whole(5), ...late]), 2, FOLDERS.nightly.last), [...whole(1), ...half]);
+  assert.deepEqual(tooOld(held([...whole(1), ...half, ...late]), 2, FOLDERS.nightly.last), []);
+});
+
+test("a made-up date in a name, or a busy day, never pushes out real backups", () => {
+  const { last } = FOLDERS.nightly;
+  const nights = Array.from({ length: 14 }, (_, n) => n + 1);
+  const real = held(nights.flatMap(whole));
+  const fakes = [21, 22, 23, 24, 25, 26, 27].flatMap((day) => held(whole(day).map((n) => n.replace("202612", "209912")), "2026-12-14T09:00:00.000Z"));
+  assert.deepEqual(tooOld([...real, ...fakes], 14, last), []);
+  assert.deepEqual(tooOld([...real, ...fakes], 7, last), [1, 2, 3, 4, 5, 6, 7].flatMap(whole));
+  const midnight = held(whole(1)).map((f, n) => (n === 0 ? f : { ...f, saved: "2026-12-02T00:01:00.000Z" }));
+  assert.deepEqual(tooOld([...midnight, ...held(whole(3))], 2, last), []); // one backup, never half of it
+});
+
+test("notes of a failed run are only taken locked", async () => {
+  const good = await pass(backupJob());
+  const note = (end) => ask({ op: "put", folder: "nightly", names: [`horsegpt_app_${stamp(1)}.${end}`] }, good);
+  for (const kind of ["errors", "restore_log", "count_diff"]) {
+    assert.equal((await note(`${kind}.txt`)).status, 400);
+    assert.equal((await note(`${kind}.txt.enc`)).status, 200);
+  }
+});
+
+test("the storage's own time is read for each file", async (t) => {
+  const real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  globalThis.fetch = async () => Response.json([{ name: "a", created_at: "2026-12-26T06:10:00Z", metadata: { size: 5 } }]);
+  assert.deepEqual(await realStorage("https://x.test", "k", "b").list("nightly"), [{ name: "a", size: 5, saved: "2026-12-26T06:10:00Z" }]);
 });
 
 test("the results pull may replace and clear its own file, and nothing else", async () => {
@@ -142,10 +171,10 @@ test("a file that is already there is a no; only a storage that is down is worth
 test("a results repair keeps its copy in a folder no other job can use", async () => {
   const repair = await pass({ ...backupJob(), environment: "data-pulls", job_workflow_ref: workflow("backend-apply.yml") });
   const copy = (day) => [".dump.part000", ".dump.sha256"].map((end) => `yalls_backend_${stamp(day)}${end}`);
-  const held = shelf({ "results-before": [1, 2, 3, 4].flatMap(copy) });
+  const full = shelf({ "results-before": [1, 2, 3, 4].flatMap(copy) });
   assert.equal((await ask({ op: "put", folder: "results-before", names: copy(5) }, repair)).status, 200);
-  assert.deepEqual((await ask({ op: "trim", folder: "results-before", keep: 3 }, repair, held)).body, { removed: copy(1) });
-  assert.equal((await ask({ op: "trim", folder: "results-before", keep: 2 }, repair, held)).status, 400);
+  assert.deepEqual((await ask({ op: "trim", folder: "results-before", keep: 3 }, repair, full)).body, { removed: copy(1) });
+  assert.equal((await ask({ op: "trim", folder: "results-before", keep: 2 }, repair, full)).status, 400);
   for (const folder of ["nightly", "before-changes", "pulls"]) assert.equal((await ask({ op: "list", folder }, repair)).status, 403);
   assert.equal((await ask({ op: "list", folder: "results-before" }, await pass(backupJob()))).status, 403);
 });

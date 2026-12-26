@@ -15,17 +15,19 @@ export type StudioTelemetrySnapshot = {
   website: { build: CiState; onNewest: boolean | null };
   runner: { lastJob: RunnerJob | null; known: boolean };
   database: { ok: boolean; openDlq: number | null };
+  backup: RunnerJob | null;
   finance: { stripeConfigured: boolean; ledgerEntries: number | null };
   ai: { monthSpentUsd: number | null; monthCapUsd: number | null; failedPct: number | null };
 };
 
 /** The same reading as the Live Numbers page. */
-async function readCodeAndSite(): Promise<Pick<StudioTelemetrySnapshot, "github" | "website" | "runner">> {
-  const { repo, runner } = await readLiveSystems();
+async function readCodeAndSite(): Promise<Pick<StudioTelemetrySnapshot, "github" | "website" | "runner" | "backup">> {
+  const { repo, runner, backup } = await readLiveSystems();
   return {
     github: { ok: repo.status === "live", readAtIso: repo.readAtIso, openPrCount: repo.openPrCount, checks: repo.openPrs.map((p) => p.ciStatus) },
     website: { build: repo.siteBuild, onNewest: repo.siteCommitSha && repo.latestCommitSha ? repo.siteCommitSha === repo.latestCommitSha : null },
     runner: { lastJob: runner.jobs[0] ?? null, known: runner.known },
+    backup,
   };
 }
 

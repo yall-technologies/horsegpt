@@ -53,10 +53,11 @@ export type CommandCenterDatabaseSnapshot = {
   migrationCount: number | null;
   changes: DatabaseChanges;
   latencyMs: number | null;
+  backup: RunnerJob | null;
   note: string | null;
 };
 
-/** One job the Mac Studio ran, as GitHub recorded it. */
+/** One job, on the Mac Studio or on GitHub's own computers, as GitHub recorded it. */
 export type RunnerJob = { name: string; result: CiState; atIso: string };
 
 export type CommandCenterRunnerSnapshot = {
@@ -191,6 +192,7 @@ function defaultDatabaseSnapshot(note: string): CommandCenterDatabaseSnapshot {
     migrationCount: null,
     changes: CHANGES_NOT_KNOWN,
     latencyMs: null,
+    backup: null,
     note,
   };
 }

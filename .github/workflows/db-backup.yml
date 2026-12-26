@@ -5,8 +5,8 @@ name: db-backup
 # and at night a second fresh computer brings that copy back, unlocks it and restores it. No step needs a computer of ours.
 # No pull_request trigger: the write-capable secret is never exposed to PR runs. The secret should live only in
 # environment db-live (restricted to main); until moved there it is a repo secret and only manual/called runs read it.
-# Nothing is uploaded as a GitHub artifact, and nothing leaves this computer unlocked but the notes of a failed run,
-# which go to the same private bucket.
+# Nothing is uploaded as a GitHub artifact, and nothing leaves this computer unlocked: the notes of a failed run go to the
+# same private bucket, locked with the same key.
 on:
   # Its time is in .github/clock/times.py; the clock workflow starts it.
   workflow_dispatch:
@@ -98,7 +98,11 @@ jobs:
           echo "stamp=$STAMP" >> "$GITHUB_OUTPUT"
       - name: Keep the notes of a run that failed
         if: failure()
-        run: python3 scripts/backup_cloud.py notes "$FOLDER" "$BACKUP_DIR" "$STAMP"
+        env:
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          python3 -c 'import cryptography' || python3 -m pip install -q cryptography
+          python3 scripts/backup_cloud.py notes "$FOLDER" "$BACKUP_DIR" "$STAMP"
 
   open:
     name: open the saved copy on another computer

@@ -25,7 +25,7 @@ jobs:
       CLOUD_STORE_URL: https://wrzrymnfrtfskgvzbkwh.supabase.co/functions/v1/cloud-store
     timeout-minutes: 55
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # pinned: this job holds the login
       - name: Check the tools and every site's runbook
         run: |
           python3 -c 'import requests, yaml'

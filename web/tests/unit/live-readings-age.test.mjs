@@ -13,6 +13,7 @@ const silent = {
   website: { build: "unknown", onNewest: null },
   runner: { lastJob: null, known: false },
   database: { ok: true, openDlq: null },
+  backup: null,
   finance: { stripeConfigured: true, ledgerEntries: null },
   ai: { monthSpentUsd: null, monthCapUsd: null, failedPct: null },
 };
@@ -45,7 +46,7 @@ test("a real zero still reads as zero", () => {
   }));
   assert.equal(boxes["Code changes"], "None waiting");
   assert.equal(boxes["Mac Studio"], "No job on record");
-  assert.equal(boxes.Database, "Working, failed jobs: 0");
+  assert.equal(boxes.Database, "Working, failed jobs: 0. Last backup not known");
   assert.equal(boxes.Payments, "Connected, records: 0");
   assert.equal(boxes["AI cost this month"], "$0.00 of $500.00. AI calls that failed in the last day: 0%");
 });

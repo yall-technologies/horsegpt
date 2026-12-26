@@ -19,6 +19,16 @@ export function macJobs(jobs: WorkflowJob[]): RunnerJob[] {
   }).sort((a, b) => b.atIso.localeCompare(a.atIso));
 }
 
+/** The nightly backup as a whole, whatever computer ran it: one failed part is a failed backup. */
+export function backupJob(jobs: WorkflowJob[]): RunnerJob | null {
+  const ran = jobs.filter((j) => j.conclusion !== "skipped");
+  const atIso = ran.map((j) => j.completed_at ?? j.started_at ?? "").sort().at(-1);
+  if (!atIso) return null;
+  const said = ran.map((j) => normalizeCiStatus(j.status === "completed" ? j.conclusion : j.status));
+  const result = (["failing", "pending", "unknown"] as const).find((s) => said.includes(s)) ?? "passing";
+  return { name: "Nightly backup", result, atIso };
+}
+
 /** What the box can't tell. With a list missing, the job shown as last may not be the last. */
 export function runnerNote(loaded: number, asked: number): string {
   if (loaded === 0) return "GitHub didn't answer about its jobs, so they aren't known.";

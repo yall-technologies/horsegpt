@@ -7,7 +7,7 @@ const SAID_NO = { from: 400, to: 500, tooBusy: 429 } as const;
 /** The storage understood and refused, such as a file that is already there. Asking again gives the same answer. */
 export class StorageSaidNo extends Error {}
 
-export type File = { name: string; size: number };
+export type File = { name: string; size: number; saved: string }; // saved: the storage's own time
 export type Storage = {
   list(folder: string): Promise<File[]>;
   uploadLink(path: string, replace: boolean): Promise<string>;
@@ -33,8 +33,8 @@ export function storage(url: string, key: string, bucket: string): Storage {
       for (;;) {
         const page = await call("POST", `/object/list/${bucket}`, {
           prefix: folder, limit: PAGE, offset: files.length, sortBy: { column: "name", order: "asc" },
-        }) as { name: string; metadata: { size?: number } | null }[];
-        files.push(...page.map((f) => ({ name: f.name, size: f.metadata?.size ?? 0 })));
+        }) as { name: string; created_at: string; metadata: { size?: number } | null }[];
+        files.push(...page.map((f) => ({ name: f.name, size: f.metadata?.size ?? 0, saved: f.created_at })));
         if (page.length < PAGE) return files;
       }
     },

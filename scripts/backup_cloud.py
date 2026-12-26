@@ -2,19 +2,22 @@
 
 save:  one locked backup from a folder here. The manifest's check file goes last: a backup that has it is whole.
 fetch: brings one back (the newest whole one when no stamp is given) and prints its stamp. backup_restore.py opens it.
-notes: what a step complained about. The job's computer is gone afterwards and its log is public, so it is kept there.
-trim:  takes out old backups. The function never leaves fewer than its own least number.
+notes: what a step complained about, locked like the backup: a restore's complaint can quote a member's row. The job's
+       computer is gone afterwards and its log is public, so it is kept there. Without the key nothing is sent.
+trim:  keeps the backups of the newest days. The function never leaves fewer days than its own least number.
 
 Usage: python3 scripts/backup_cloud.py save <cloud folder> <folder> <stamp>
        python3 scripts/backup_cloud.py fetch <cloud folder> <folder> [stamp]
        python3 scripts/backup_cloud.py notes <cloud folder> <folder> <stamp>
-       python3 scripts/backup_cloud.py trim <cloud folder> <number to keep>"""
+       python3 scripts/backup_cloud.py trim <cloud folder> <days to keep>"""
 
 from __future__ import annotations
 
 import sys
+import tempfile
 from pathlib import Path
 
+from backup_crypto import CryptoError, encrypt_file, key_from_env
 from backup_mount import SUFFIXES, MountError, files_of, whole
 from cloud_store import CloudError, CloudStore
 
@@ -44,8 +47,12 @@ def fetch(store: CloudStore, folder: Path, stamp: str = "") -> str:
 
 def notes(store: CloudStore, folder: Path, stamp: str) -> int:
     found = [p for p in (folder / f"{PREFIX}{stamp}{end}" for end in NOTES) if p.is_file() and p.stat().st_size]
-    for path in found:
-        store.put(path)
+    if not found:
+        return 0
+    key = key_from_env()
+    with tempfile.TemporaryDirectory() as tmp:
+        for path in found:
+            store.put(encrypt_file(path, Path(tmp) / f"{path.name}.enc", key))
     return len(found)
 
 
@@ -63,7 +70,7 @@ def main(args: list[str]) -> int:
                 print(f"old files taken out: {len(CloudStore(where).trim(int(keep)))}")
             case _:
                 raise CloudError("see the usage at the top of this file")
-    except (CloudError, MountError, ValueError, OSError) as err:
+    except (CloudError, CryptoError, MountError, ValueError, OSError) as err:
         print(err, file=sys.stderr)
         return 1
     return 0

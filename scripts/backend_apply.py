@@ -29,6 +29,8 @@ FILE = re.compile(r"^\d{8}_[a-z0-9_]+\.sql$")
 SAID = re.compile(r"ERROR:\s+(\w{5}): (.*)")
 CLOCK = "%H:%M"
 OPEN = "begin;\nset local lock_timeout = '30s';\nset local statement_timeout = '60min';\n"
+# read as before, but nobody else writes results meanwhile
+HOLD = "lock table barrel_db.results in share row exclusive mode;\n"
 TOTALS = "select count(*) as results, coalesce(sum(payout), 0) as money from barrel_db.results"
 NOT_RUN = "select count(*) = 0 from supabase_migrations.schema_migrations where name in (:names)"
 SHOW = ("select 'before: ' || b.results || ' results, ' || b.money || ' paid; after: ' || a.results || ' results, ' "
@@ -104,7 +106,7 @@ def must_say_yes(when: str, question: str) -> str:
 def whole_run(files: list[Path], bundle: dict, *, keep: bool) -> str:
     now = datetime.datetime.now(datetime.UTC)
     names = ", ".join(quote(f.stem) for f in files)
-    parts = [OPEN, must_say_yes("not run before", filled(NOT_RUN, names=names))]
+    parts = [OPEN, HOLD, must_say_yes("not run before", filled(NOT_RUN, names=names))]
     parts += [must_say_yes("ready_if", q) for q in bundle["ready_if"]]
     parts.append(f"create temporary table totals_before on commit drop as {TOTALS};\n")
     parts += [f"\\echo running {f.name}\n" + one_piece(f.name, unwrap(f)) for f in files]
@@ -121,14 +123,16 @@ def whole_run(files: list[Path], bundle: dict, *, keep: bool) -> str:
 
 
 def run(url: str, sql: str) -> list[str]:
-    """The run's log is public. So it shows only our own lines, and of an error only its code, or the words when a file
-    or a question raised it: Postgres's own words can hold a person's name."""
+    """The run's log is public. So it shows only our own lines, and of an error only its code, or the words when they
+    stand in the files or questions just like that: words filled in on the way can hold a person's name."""
     try:
         said = psql(url, "\\set VERBOSITY verbose\n" + sql)
     except Refused as err:
         code, words = found.groups() if (found := SAID.search(str(err))) else ("unknown", "")
         plain = f"the database stopped it, error {code}; nothing was kept"
-        raise Refused(words if code == "P0001" else plain) from None
+        known = quote(words)[1:-1]
+        ours = code == "P0001" and bool(words) and (known in sql or known.replace("%", "%%") in sql)
+        raise Refused(words if ours else plain) from None
     return [line for line in said.splitlines() if line.startswith(("running ", "before: "))]
 
 

@@ -25,6 +25,10 @@ class CloudError(Exception):
     """The bucket or GitHub's pass can't be used, or a file isn't whole."""
 
 
+class AlreadyThere(CloudError):
+    """The storage holds a file of this name. Backups are never written over."""
+
+
 def _send(url: str, method: str = "GET", data: bytes | None = None, headers: dict[str, str] | None = None) -> bytes:
     """One request. Tries again when the other side is down, never when it says no. Errors never print the address: a
     link to a file is a key to it."""
@@ -41,7 +45,9 @@ def _send(url: str, method: str = "GET", data: bytes | None = None, headers: dic
             if answer.status < HTTPStatus.MULTIPLE_CHOICES:
                 return body
             if answer.status < HTTPStatus.INTERNAL_SERVER_ERROR:
-                raise CloudError(f"{method}: {said} {body[:300].decode(errors='replace')}")
+                words = body[:300].decode(errors="replace")
+                there = answer.status == HTTPStatus.CONFLICT or "Duplicate" in words
+                raise (AlreadyThere if there else CloudError)(f"{method}: {said} {words}")
         except (OSError, http.client.HTTPException) as err:
             said = type(err).__name__
         finally:
@@ -86,8 +92,15 @@ class CloudStore:
         links = self._ask("put", names=names)["links"]
         with path.open("rb") as handle:
             for name in names:
-                _send(self.files_at + links[name], "PUT", handle.read(PART_BYTES),
-                      {"Content-Type": "application/octet-stream"})
+                part = handle.read(PART_BYTES)
+                try:
+                    _send(self.files_at + links[name], "PUT", part, {"Content-Type": "application/octet-stream"})
+                except AlreadyThere:  # free when the link was made: our first try got in and its answer was lost
+                    if self._read(name) != part:
+                        raise
+
+    def _read(self, name: str) -> bytes:
+        return _send(self.files_at + self._ask("get", names=[name])["links"][name])
 
     def get(self, name: str, folder: Path) -> Path:
         parts = self.parts().get(name)

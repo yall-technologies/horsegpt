@@ -29,6 +29,8 @@ totals: same
 ready_if: ["select count(*) = 2 from barrel_db.results"]
 done_if: ["select bool_and(who = '100% fixed') from barrel_db.results"]
 """
+LOCKED = """"select count(*) = 1 from pg_locks where relation = 'barrel_db.results'::regclass
+  and mode = 'ShareRowExclusiveLock' and granted" """
 FIX = "-- fixes\nbegin;\nupdate barrel_db.results set who = '100% fixed';\ncommit;\n"
 SETUP = """drop schema if exists barrel_db cascade; drop schema if exists supabase_migrations cascade;
 create schema barrel_db; create table barrel_db.results (id int primary key, who text, payout numeric);
@@ -111,6 +113,10 @@ class Real(Case):
         with self.assertRaisesRegex(Refused, "not run before"):
             self.go("apply")
 
+    def test_nobody_else_writes_results_while_a_repair_runs(self) -> None:
+        self.write(BUNDLE.replace("ready_if: [", f"ready_if: [{LOCKED}, "))
+        self.assertIn("before: 2 results", self.go("try"))
+
     def test_a_no_keeps_nothing(self) -> None:
         for bundle, fix, why in ((BUNDLE.replace("= 2", "= 3"), FIX, "ready_if"),
                                  (BUNDLE, FIX.replace("100% fixed", "wrong"), "done_if"),
@@ -126,6 +132,14 @@ class Real(Case):
             with self.assertRaises(Refused) as said:
                 self.go("try")
             self.assertRegex(str(said.exception), r"^the database stopped it, error \w{5}; nothing was kept$")
+        for kept, said in ((FIX.replace("update", "do $$ begin raise exception 'too many rows'; end $$;\nupdate"),
+                            "too many rows"),
+                           (FIX.replace("update", "do $$ begin raise exception 'odd: %', (select who from "
+                                        "barrel_db.results where id = 1); end $$;\nupdate"),
+                            "the database stopped it")):
+            self.write(fix=kept)
+            with self.assertRaisesRegex(Refused, f"^{said}"):
+                self.go("try")
         self.write(fix=FIX.replace("update", "select who from barrel_db.results;\nupdate"))
         self.assertNotIn("Secret", self.go("try"))
 

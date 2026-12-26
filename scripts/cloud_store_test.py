@@ -14,7 +14,7 @@ from unittest import mock
 import backup_cloud
 import cloud_store
 import pull_state
-from backup_crypto import decrypt_file, key_from_env
+from backup_crypto import CryptoError, decrypt_file, key_from_env
 from backup_drive import sync_backup
 from backup_mount import MountError, files_of
 
@@ -24,9 +24,14 @@ OLD, NEW = "20261224T060000Z", "20261225T060000Z"
 class Pretend(BaseHTTPRequestHandler):
     files: dict[str, bytes] = {}
     fail_next: list[int] = []
+    lose_next: list[bytes | None] = []  # the file gets in, its answer is lost; bytes: something else got in
 
     def log_message(self, *_: object) -> None:
         """Quiet."""
+
+    def close_connection_now(self) -> None:
+        self.close_connection = True
+        self.connection.close()
 
     def reply(self, status: int, body: bytes) -> None:
         self.send_response(status)
@@ -44,8 +49,11 @@ class Pretend(BaseHTTPRequestHandler):
             return self.reply(self.fail_next.pop(), b"busy")
         name = self.path.removeprefix("/storage/v1/")
         if name in self.files:
-            return self.reply(409, b"it is there already")
+            return self.reply(400, b'{"statusCode": "409", "error": "Duplicate"}')
         self.files[name] = body
+        if self.lose_next:
+            self.files[name] = self.lose_next.pop() or body
+            return self.close_connection_now()
         return self.reply(200, b"{}")
 
     def do_POST(self) -> None:
@@ -60,6 +68,8 @@ class Pretend(BaseHTTPRequestHandler):
             for name in ask["names"]:
                 del self.files[where + name]
             return self.reply(200, b'{"removed": []}')
+        if ask["op"] == "put" and any(where + n in self.files for n in ask["names"]):
+            return self.reply(409, b'{"error": "storage POST: 400 Duplicate"}')
         return self.reply(200, json.dumps({"links": {n: f"/{where}{n}" for n in ask["names"]}}).encode())
 
 
@@ -75,6 +85,7 @@ class CloudCase(unittest.TestCase):
         at = f"http://127.0.0.1:{server.server_port}"
         for patch in (
             mock.patch.object(Pretend, "files", {}), mock.patch.object(Pretend, "fail_next", []),
+            mock.patch.object(Pretend, "lose_next", []),
             mock.patch.object(cloud_store, "PART_BYTES", 10), mock.patch.object(cloud_store, "PAUSE_SEC", 0),
             mock.patch.dict(os.environ, {"ACTIONS_ID_TOKEN_REQUEST_URL": f"{at}/pass?v=1",
                                          "ACTIONS_ID_TOKEN_REQUEST_TOKEN": "t"}),
@@ -110,9 +121,22 @@ class StoreTest(CloudCase):
         self.assertEqual(Pretend.files["nightly/a"], b"12345")
         with self.assertRaisesRegex(cloud_store.CloudError, "409"):
             self.store.put(path)
+        Pretend.files.clear()
         Pretend.fail_next[:] = [500] * 9
         with self.assertRaisesRegex(cloud_store.CloudError, "500 after"):
             self.store.put(path)
+
+    def test_a_lost_answer_does_not_fail_a_file_that_got_in(self) -> None:
+        path = self.folder / "a"
+        path.write_bytes(b"0123456789abcde")
+        Pretend.lose_next[:] = [None, None]
+        self.store.put(path)
+        self.assertEqual(self.store.get("a", self.folder / "..").read_bytes(), path.read_bytes())
+        (self.folder / ".." / "a").unlink()
+        path.rename(self.folder / "b")
+        Pretend.lose_next[:] = [b"somebody else's"]
+        with self.assertRaises(cloud_store.AlreadyThere):
+            self.store.put(self.folder / "b")
 
     def test_no_pass_no_address_and_a_missing_file_are_said_plainly(self) -> None:
         with self.assertRaisesRegex(cloud_store.CloudError, "not in the cloud"):
@@ -143,11 +167,23 @@ class BackupTest(CloudCase):
         self.assertEqual(Pretend.files, {})
         self.assertRaises(cloud_store.CloudError, backup_cloud.fetch, self.store, self.folder)
 
-    def test_notes_that_are_empty_or_missing_are_left_out(self) -> None:
-        (self.folder / f"horsegpt_app_{NEW}.errors.txt").write_text("why")
+    def test_notes_go_up_locked_and_empty_ones_are_left_out(self) -> None:
+        (self.folder / f"horsegpt_app_{NEW}.errors.txt").write_text("a member's row")
         (self.folder / f"horsegpt_app_{NEW}.count_diff.txt").write_text("")
-        self.assertEqual(backup_cloud.notes(self.store, self.folder, NEW), 1)
-        self.assertEqual(list(Pretend.files), [f"nightly/horsegpt_app_{NEW}.errors.txt"])
+        with mock.patch.dict(os.environ, {"BACKUP_ENCRYPTION_KEY": "", "CLOUD_STORE_URL": self.store.url}):
+            self.assertRaises(CryptoError, backup_cloud.notes, self.store, self.folder, NEW)
+            self.assertEqual(backup_cloud.main(["notes", "nightly", str(self.folder), NEW]), 1)
+        self.assertEqual(Pretend.files, {})
+        with mock.patch.dict(os.environ, {"BACKUP_ENCRYPTION_KEY": "made up for this test"}):
+            self.assertEqual(backup_cloud.notes(self.store, self.folder, NEW), 1)
+            self.assertEqual(backup_cloud.notes(self.store, self.folder, OLD), 0)
+            name = f"horsegpt_app_{NEW}.errors.txt.enc"
+            self.assertNotIn(b"member", b"".join(Pretend.files.values()))
+            back = self.folder / "back"
+            back.mkdir()
+            opened = decrypt_file(self.store.get(name, back), back / "opened", key_from_env())
+        self.assertEqual(opened.read_text(), "a member's row")
+        self.assertEqual(set(self.store.parts()), {name})
 
     def test_a_locked_backup_opens_after_the_trip(self) -> None:
         dump = self.folder / f"horsegpt_app_{NEW}.dump"

@@ -26,7 +26,7 @@ permissions:
   actions: read
   pull-requests: read
 concurrency:
-  group: data-pulls  # never beside the hourly results pull, which writes the same tables
+  group: backend-apply  # its own: in the hourly pull's group a new pull would push out a repair that waits its turn
   cancel-in-progress: false
 env:
   DB_OWNER: yall-technologies
