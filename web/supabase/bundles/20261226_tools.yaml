@@ -10,4 +10,7 @@ apply_in_order:
   - file: migrations/20261226050100_horsegpt_stall_cards.sql
     does: Adds a table of what each member puts on a horse's stall card. Changes no saved row.
     undo: undo/UNDO_20261226050100_horsegpt_stall_cards.sql
-undo_in_order: [20261226050100, 20261226050000]
+  - file: migrations/20261226050200_horsegpt_stall_cards_merge.sql
+    does: Lets a horse's stall card go with it when an owner puts two copies of the horse together. Changes no saved row.
+    undo: undo/UNDO_20261226050200_horsegpt_stall_cards_merge.sql
+undo_in_order: [20261226050200, 20261226050100, 20261226050000]
