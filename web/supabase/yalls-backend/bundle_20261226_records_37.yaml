@@ -1,0 +1,35 @@
+# Bundle: the last swapped names and numbered horses (yalls-backend), Dec 26, 2026. Runs after records_36, one transaction. Only on the owner's yes.
+project: yalls-backend
+files:
+  - file: 20261226_records_37_swapped_and_numbered.sql
+    does: >-
+      puts back the words that stand in the wrong column on 562 more lines, found on the live look after records_36. Keeps every old value in records.second_fixes (source
+      swapped_and_numbered) and every row that goes in records.columns_kept, which now says which file kept it. The steps are records_36's own, now in
+      records.mend_lines and records.unmend_lines, which no outside role may run
+expect:  # counted on the live rows, read only, Dec 26 07:05 UTC
+  lines: 562
+  horse_and_rider_swapped_first_goes: 27  # ebr-1498, "Jr. 1st Go" 12 and "Youth 1st Go" 15; 26 of the 27 riders already have a page under the name they get
+  horse_and_rider_swapped_abcra: 89  # OPEN BARREL HORSE, 2023 (30), 2023_5 (30) and 2024 (29)
+  cut_off_sum_or_title_as_name: 63  # LADIES BARREL 2023 (50), ROOKIE BARREL 2023 (13)
+  place_before_the_horse: 383  # ebr-20 337, ebr-691 30, ebr-697 16; 367 of them get a place, the other 16 hold the same place already
+  names_that_go: 547  # 95 riders, 452 horses
+moves:
+  payout_sum: nothing
+  result_count: nothing
+stop_if:
+  - select count(*) from records.second_fixes where source = 'swapped_and_numbered' is not 562
+  - select count(*) from records.columns_kept where source = 'swapped_and_numbered' and tbl in ('riders', 'horses') is not 547
+  - the payout sum of barrel_db.results moved
+  - the count of barrel_db.results changed
+undo: [UNDO_20261226_records_37_swapped_and_numbered.sql]  # before the undo of records_36
+before:
+  - full backup
+  - not between 07:20 and 10:05 UTC, when the night's jobs run
+  - count again if the night's jobs ran since the count above
+proof:
+  local_test: python3 scripts/loads/names/numbered_horses_test.py
+known_limits:
+  - the ladies list of 2023 loses the cut-off sums ("$ 25" of "$ 25,000 and something"); the true sums were never loaded, so those lines show no money, as before
+  - ABCRA's 2023_5 list is a copy of its 2023 one; this file does not take it out
+  - one numbered horse at ebr-10835 stays, because its number is not its place
+  - about 9,700 eBarrelRacing lines printed "LAST, FIRST" stay, because joining them to "First Last" pages is not proven for each person
