@@ -48,14 +48,17 @@ async function makeWorld(p: Page): Promise<World> {
   return { tag, memberId, horse: `AI TEST ${tag.toUpperCase()}`, eventSlug, classId };
 }
 
+// A horse's own AI tools start switched off in Admin > AI tools, so this run turns them on and puts them back.
+const horseTools = (on: boolean) => sql("update horsegpt.ai_tool_registry set enabled = $1 where tool_key = 'horse_story_and_sharing'", [on]);
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async ({ browser }: { browser: Browser }, info) => {
   test.setTimeout(90_000);
   const ctx = await browser.newContext({ ...info.project.use, baseURL: process.env.BASE_URL ?? "http://localhost:3000" });
   page = await ctx.newPage();
   w = await makeWorld(page);
+  await horseTools(true);
 });
-test.afterAll(async () => { await page?.context().close(); });
+test.afterAll(async () => { await horseTools(false); await page?.context().close(); });
 
 type Logged = { id: string; status: string; summary: string; result: { table?: string; id?: string; ids?: string[] } | null; error: string | null };
 async function lastLog(action: string, since?: string): Promise<Logged | undefined> {
