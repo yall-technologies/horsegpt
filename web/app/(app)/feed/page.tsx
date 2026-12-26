@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { Metadata } from "next";
 import { FEED_PAGE, listFeed } from "@/lib/data/social";
 import { ButtonLink, EmptyState, PageHeader, Tabs } from "@core/ui";
+import { FirstFeed } from "@/components/social/first-feed";
 import { PostCard } from "@/components/social/post-card";
 import { LoadFailed } from "@/components/social/states";
 
@@ -35,11 +36,14 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
         before ? (
           <EmptyState icon="newsfeed" title="No older posts" body="You've seen everything." action={{ label: "Back to the newest", href: base }} />
         ) : scope === "following" ? (
-          <EmptyState icon="newsfeed" title="Nothing here yet"
-            body="Follow riders, farms, horses and events to see their posts here. Or share your first ride or result."
-            action={{ label: "Find people and farms to follow", href: "/profiles" }}>
-            <Link href="/feed/new" className="inline-flex min-h-12 items-center font-semibold">Write your first post</Link>
-          </EmptyState>
+          <>
+            <EmptyState icon="newsfeed" title="Make this feed yours"
+              body="Follow riders, farms, horses and events to see their posts here. Or share your first ride or result."
+              action={{ label: "Find people and farms to follow", href: "/profiles" }}>
+              <Link href="/feed/new" className="inline-flex min-h-12 items-center font-semibold">Write your first post</Link>
+            </EmptyState>
+            <FirstFeed now={now} />
+          </>
         ) : (
           <EmptyState icon="newsfeed" title="No posts yet" body="When members share a post with everyone on HorseGPT, it shows here." action={{ label: "Write a post", href: "/feed/new" }} />
         )
