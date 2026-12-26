@@ -127,7 +127,7 @@ test("a booking from asked to foal: season, request, answer, contract, semen, fo
   await stud.page.goto(`/breeding/${id}`);
   await openPart(stud.page, "Contract and stud fee");
   await stud.page.getByLabel("Amount paid").fill("1500");
-  await press(stud.page, "Record payment", /\$1,500/);
+  await press(stud.page, "Record payment", /\$1,500 of \$1,500 paid/);
   await stud.page.goto(`/breeding/${id}/papers`);
   await stud.page.locator("#cert-name").fill("Sample Stallion Owner");
   await stud.page.getByLabel(/typing my name is my signature/).first().check();
