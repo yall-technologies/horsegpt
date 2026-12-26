@@ -10,3 +10,4 @@ export function inBook(path: string, book: { key: string }): string {
   const [before = path, hash] = path.split("#");
   return `${before}${before.includes("?") ? "&" : "?"}book=${encodeURIComponent(book.key)}${hash ? `#${hash}` : ""}`;
 }
+export type HorseChoice = { id: string; name: string };

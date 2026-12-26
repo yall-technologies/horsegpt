@@ -3,9 +3,9 @@ import { cache } from "react";
 import { db } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
 import { callName, listHorses } from "@/lib/data/care";
-import type { Book } from "../domain/book";
+import type { Book, HorseChoice } from "../domain/book";
 
-export type HorseChoice = { id: string; name: string };
+
 type BarnRow = { animals: { id: string; name: string; barn_name: string | null } | null };
 
 /** Horses the member can put on a line: their own list, plus the ones kept at the barn whose books are open. */
