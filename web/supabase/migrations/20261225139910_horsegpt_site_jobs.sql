@@ -44,6 +44,9 @@ create table if not exists horsegpt_lockbox.email_start (
 comment on table horsegpt_lockbox.email_start is 'When reminder and notice emails began. Older ones stay in the app and are never emailed. No member data.';
 alter table horsegpt_lockbox.email_start enable row level security;
 alter table horsegpt_lockbox.email_start force row level security;
+-- Nobody signed in is granted this table. If that ever changes, only an admin sees the row.
+create policy email_start_admin on horsegpt_lockbox.email_start for select to authenticated
+  using ((select auth.uid()) is not null and (select horsegpt.is_admin()));
 revoke all on horsegpt_lockbox.email_start from public, anon, authenticated;
 insert into horsegpt_lockbox.email_start default values on conflict (only_one) do nothing;
 

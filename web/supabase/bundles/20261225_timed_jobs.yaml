@@ -1,0 +1,16 @@
+# The site's timed jobs: reminder and notice emails, the weekly look at rule-book pages, the reading of waiting papers,
+# and a warning when a timed job leaves work undone. One list, because the pipeline runs every waiting change file at once.
+# Not run live. Waits for the owner's go by name. Goes after the first four apps, and before the code that shows the warnings.
+# Nothing runs until web/vercel.json lists the addresses (a change of its own) and CRON_SECRET is set in Vercel.
+# From then on real reminder and notice emails go out, for what comes after that first round only.
+bundle: 20261225_timed_jobs
+branch: claude/project-thread-a8e5v6
+after_live_entry: "20261225139900"
+apply_in_order:
+  - file: migrations/20261225139910_horsegpt_site_jobs.sql
+    does: Adds ten functions, six Admin settings, one empty column and one table with a single row that keeps when emails began, so nothing older is ever emailed. The list of notice emails that start on moves into a setting, same three kinds. Emails that are too old, and safety emails the member turned off, are not sent. Changes no saved row.
+    undo: undo/UNDO_20261225139910_horsegpt_site_jobs.sql
+  - file: migrations/20261225139920_horsegpt_stopped_jobs.sql
+    does: Watches 12 timed jobs by the work they leave undone and tells each admin, at most once a day for each job. The hourly chat clean-up also runs the check.
+    undo: undo/UNDO_20261225139920_horsegpt_stopped_jobs.sql
+undo_in_order: [20261225139920, 20261225139910]
