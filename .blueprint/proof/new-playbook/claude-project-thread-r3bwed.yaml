@@ -1,0 +1,12 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: claude/project-thread-r3bwed
+roadmap_item: S-4-02-04
+steps:
+  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "No process changes here. The playbook covers the proof folder, and this pull request adds its proof files there"}]}
+  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes; the template check in process proof covers it"}]}
+  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "0227348e9b5ad10eaade40e2cc1aef52e23e1c27"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DWLX3JGr4D9DbxqvFFsUbkz", "by": "session_01VXTDa1Ti2ksKR22ikjcdn4", "verdict": "VERIFIED for commit 0227348e9b5ad10eaade40e2cc1aef52e23e1c27", "signs": ["web/tests/unit/laminitis.test.mjs", "web/tests/unit/first-aid.test.mjs", "web/tests/unit/outbreak.test.mjs", "web/tests/e2e/w2c.spec.ts"]}]}
+  NP-5: {"status": "awaiting", "why": "The owner's yes is recorded with the verdict"}
