@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 
 const file = (name) => readFileSync(new URL(`../../supabase/migrations/${name}.sql`, import.meta.url), "utf8");
-const sql = file("20261225139960_horsegpt_ai_answer_checks") + file("20261225139980_horsegpt_care_facts") + file("20261225139995_horsegpt_question_words");
+const sql = file("20261226091200_horsegpt_ai_answer_checks") + file("20261226091400_horsegpt_care_facts") + file("20261226091600_horsegpt_question_words");
 const unquote = (s) => s.replaceAll("''", "'");
 export const settings = Object.fromEntries([...sql.matchAll(/^\s+\('(\w+)', '((?:[^']|'')*)'::jsonb/gm)].map((m) => [m[1], JSON.parse(unquote(m[2]))]));
 export const prompts = Object.fromEntries([...sql.matchAll(/^(?:\s+\(|select )'(chat\.\w+)', (?:1, )?\$p\$([\s\S]*?)\$p\$/gm)].map((m) => [m[1], m[2]]));

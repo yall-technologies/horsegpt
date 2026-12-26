@@ -18,7 +18,7 @@ test("nothing on a horse comes off with one tap", () => {
 
 test("a setting's limits in code are the limits in its database row", () => {
   const code = ["settings", "settings-my-horses", "settings-social"].map((f) => read(`src/core/policy/${f}.ts`)).join("\n").replaceAll("_000", "000");
-  const files = readdirSync(new URL("supabase/migrations/", web)).filter((f) => f >= "20261225100000" && f < "20261225139999");
+  const files = readdirSync(new URL("supabase/migrations/", web)).filter((f) => f >= "20261225100000" && f < "20261227000000");
   let looked = 0;
   for (const f of files) {
     for (const [, key, min, max] of read(`supabase/migrations/${f}`).matchAll(/^\s*\('([a-z_]+)', '[^']*'::jsonb, (?:true|false), (?:true|false), '(?:[^']|'')*', 'integer', (\d+), (\d+),/gm)) {

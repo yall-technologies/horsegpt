@@ -36,7 +36,7 @@ export const SETTINGS = {
   chat_max_steps: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 30 },
   chat_lookup_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 10, max: 80 },
   chat_first_word_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 5, max: 60 },
-  // The checks on an answer (change file 20261225139960), read by core/ai/live-check-rules.ts.
+  // The checks on an answer (change file 20261226091200), read by core/ai/live-check-rules.ts.
   chat_answer_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 30, max: 110 },
   chat_small_talk_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_small_talk_letters: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 200 },
