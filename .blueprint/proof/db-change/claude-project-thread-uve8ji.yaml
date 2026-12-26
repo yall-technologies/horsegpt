@@ -20,7 +20,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160655747330"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160655747568"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160655747330"}
-  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51943288729/job/160598525297"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51966478802/job/160671285594"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160655747568"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160655747330"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
@@ -115,7 +115,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51943288729/job/160598525297"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51966478802/job/160671285594"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160655747330"}
@@ -244,7 +244,7 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160655747330", "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160655747568", "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160657303348", "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160657303382", "https://github.com/yall-technologies/horsegpt/actions/runs/51961619340/job/160655944924", "https://github.com/yall-technologies/horsegpt/actions/runs/51943288729/job/160598525297", "https://github.com/yall-technologies/horsegpt/actions/runs/51961555283/job/160655747940", "https://github.com/yall-technologies/horsegpt/actions/runs/51961555318/job/160655747501"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160655747330", "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160655747568", "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160657303348", "https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160657303382", "https://github.com/yall-technologies/horsegpt/actions/runs/51961619340/job/160655944924", "https://github.com/yall-technologies/horsegpt/actions/runs/51966478802/job/160671285594", "https://github.com/yall-technologies/horsegpt/actions/runs/51961555283/job/160655747940", "https://github.com/yall-technologies/horsegpt/actions/runs/51961555318/job/160655747501"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
 screens:
   phone: https://github.com/yall-technologies/horsegpt/actions/runs/51961555265/job/160657303348
@@ -254,7 +254,7 @@ screens:
     "/add-results": []
     "/admin": ["What needs you today, from the live data. Nothing here is estimated.", "No runs yet", "No calls recorded"]
     "/admin/cash": ["No payment company is connected yet, so no money can be held or sent, even with the switch on. Asking for money and splitting bills work without one.", "Nothing is stuck", "No sales yet"]
-    "/admin/invites": ["Not used yet", "Unknown\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "kid-dd03de97@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "kid-ff0a1988@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "noage-28f23932@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "noage-424fc9c5@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "the screen goes on below this picture"]
+    "/admin/invites": ["Not used yet", "Unknown\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "kid-034d3c71@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "kid-adacb6a9@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "noage-3f563a0d@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "noage-438195cb@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "the screen goes on below this picture"]
     "/admin/members/[no]": ["Nobody invited this member (they joined at setup).", "None yet.", "None."]
     "/admin/settings": ["A parent pays for a child's plan (pick, not yet approved).", "the screen goes on below this picture"]
     "/admin/visibility": []
