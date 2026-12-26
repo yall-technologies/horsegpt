@@ -2,6 +2,7 @@
 drop policy if exists post_comments_open on horsegpt.post_comments;
 drop policy if exists post_comments_allowed on horsegpt.post_comments;
 drop index if exists horsegpt.posts_media_idx;
+drop index if exists horsegpt.posts_share_event_idx;
 drop index if exists horsegpt.post_comments_photo_idx;
 CREATE OR REPLACE FUNCTION horsegpt.post_author(p_post uuid)
  RETURNS uuid

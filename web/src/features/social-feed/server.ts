@@ -16,6 +16,7 @@ export { PagePosts } from "./components/page-posts";
 export { PeoplePage } from "./components/people-page";
 export { PostHistoryPage } from "./components/post-history-page";
 export { PostPage } from "./components/post-page";
+export { PostsAbout } from "./components/posts-about";
 export { SavedPage } from "./components/saved-page";
 export { SettingsPage } from "./components/settings-page";
 export { ShelfPage } from "./components/shelf-page";

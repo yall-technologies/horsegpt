@@ -79,6 +79,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
       or exists (select 1 from horsegpt.post_comments c where c.photo = p_name and horsegpt.can_see_post(c.post_id) and horsegpt.comment_open(c));
 $$;
 create index if not exists posts_media_idx on horsegpt.posts using gin (media);
+create index if not exists posts_share_event_idx on horsegpt.posts (share_ref) where share_kind = 'event';
 create index if not exists post_comments_photo_idx on horsegpt.post_comments (photo) where photo is not null;
 
 -- One poll: its choices with totals, which one is mine, and when it closes. Totals show once I voted, it closed, or it is my poll.
@@ -180,6 +181,7 @@ returns table (id uuid, why text) language sql stable security definer set searc
            or exists (select 1 from horsegpt.follows f where f.follower = me.uid and f.target_kind = 'profile' and f.target_id = p.as_profile)
            or exists (select 1 from horsegpt.post_tags t join horsegpt.follows f on f.follower = me.uid and f.target_kind = t.tag_kind and f.target_id = t.tag_id
                       where t.post_id = p.id and t.tag_kind in ('profile', 'animal', 'event'))
+           or (p.share_kind = 'event' and p.group_id is null and exists (select 1 from horsegpt.follows f where f.follower = me.uid and f.target_kind = 'event' and f.target_id = p.share_ref))
            or exists (select 1 from horsegpt.feed_choices x where x.user_id = me.uid and x.choice = 'follow_topic' and x.target = any (p.topics))
            or (p.aud = 'team' and horsegpt.is_team_member(coalesce(p.team_profile_id, p.circle_ref)))
            or (p.group_id is not null and horsegpt.in_group(p.group_id))
@@ -199,11 +201,14 @@ returns table (id uuid, why text) language sql stable security definer set searc
   opened as (
     select p.id, p.pinned_at, case p_tab when 'saved' then sv.saved_at when 'archive' then p.state_at when 'deleted' then p.state_at when 'scheduled' then p.publish_at else p.created_at end as at, null::text as why
       from horsegpt.posts p cross join me left join horsegpt.post_saves sv on p_tab = 'saved' and sv.post_id = p.id and sv.user_id = me.uid
-     where p_tab in ('author', 'page', 'group', 'waiting', 'saved', 'drafts', 'scheduled', 'archive', 'deleted', 'memories', 'pinned', 'mystories')
+     where p_tab in ('author', 'page', 'about', 'group', 'waiting', 'saved', 'drafts', 'scheduled', 'archive', 'deleted', 'memories', 'pinned', 'mystories')
        and case p_tab
          when 'author' then p.author = p_ref and p.kind = 'post' and p.state = 'live' and p.group_id is null and (p.as_profile is null) and (p.hidden_at is null or p.author = me.uid)
          when 'page' then p.kind = 'post' and p.state = 'live' and p.hidden_at is null and (p.as_profile = p_ref
-                      or p.group_id is null and exists (select 1 from horsegpt.post_tags t where t.post_id = p.id and t.tag_kind = 'profile' and t.tag_id = p_ref))
+                      or p.group_id is null and p.id = any (array(select t.post_id from horsegpt.post_tags t where t.tag_kind = 'profile' and t.tag_id = p_ref)))
+         when 'about' then p.kind = 'post' and p.state = 'live' and p.hidden_at is null and p.group_id is null
+                      and p.id = any (array(select t.post_id from horsegpt.post_tags t where t.tag_kind in ('animal', 'event', 'profile') and t.tag_id = p_ref
+                                        union all select o.id from horsegpt.posts o where o.share_kind = 'event' and o.share_ref = p_ref))
          when 'group' then p.group_id = p_ref and p.state = 'live' and (p.hidden_at is null or p.author = me.uid)
          when 'waiting' then p.group_id = p_ref and p.state = 'waiting' and (horsegpt.group_admin(p_ref) or p.author = me.uid)
          when 'saved' then sv.id is not null and p.state = 'live' and (p_key is null or sv.folder = p_key)

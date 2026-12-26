@@ -18,6 +18,7 @@ import { HorseFilesUpload } from "@/components/horses/horse-files-upload";
 import { RemoveFileButton } from "@/components/horses/remove-file-button";
 import { PaperFacts } from "@features/uploads-documents/server";
 import { ReportForm } from "@features/trust-safety";
+import { PostsAbout } from "@features/social-feed/server";
 import { Badge, ButtonLink, EmptyState, EntityShell, Icon, Tabs } from "@core/ui";
 import { AddRecordSheet } from "@/components/care/add-record-sheet";
 import { CARE_KINDS } from "@/lib/care-kinds";
@@ -30,10 +31,10 @@ const TABS = [["info", "Info"], ["health", "Health"], ["results", "Results"], ["
 type Tab = (typeof TABS)[number][0];
 
 export default async function HorsePage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string; msg?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string; msg?: string; before?: string }>;
 }) {
   const { id: rawId } = await params;
-  const { name, tab: rawTab, added, msg } = await searchParams;
+  const { name, tab: rawTab, added, msg, before } = await searchParams;
   const ref = decodeURIComponent(rawId).slice(0, 80);
   const tab: Tab = (TABS.find(([k]) => k === rawTab)?.[0] ?? "info");
   const { horse, problem } = await getHorse(ref, name?.trim() || undefined);
@@ -160,6 +161,7 @@ export default async function HorsePage({ params, searchParams }: {
       {tab === "journal" && <JournalTab animalId={access.animalId} canEdit={canEdit} name={horse.callName || horse.name} />}
       {tab === "people" && <PeopleTab horse={horse} msg={msg} nameParam={name} />}
 
+      {tab === "info" && programAnimal && <div className="mt-6"><PostsAbout id={programAnimal} name={horse.callName || horse.name} base={base} q={{ before }} write={isMine ? "horse" : undefined} /></div>}
       {horse.source === "member" && !isMine && (
         <div className="mt-8 max-w-md"><ReportForm kind="animal" id={ref.slice(2)} what={horse.name} /></div>
       )}

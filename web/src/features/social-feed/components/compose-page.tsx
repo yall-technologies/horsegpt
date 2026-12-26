@@ -1,7 +1,7 @@
 import { getMe } from "@core/supabase/server";
 import { liveNumbers } from "@core/policy/live";
 import { EmptyState } from "@core/ui/empty-state";
-import { getPost, getResultCard, tagOptions } from "@/lib/data/social";
+import { getEventCard, getPost, getResultCard, tagOptions } from "@/lib/data/social";
 import { getGroupById } from "@/lib/data/groups";
 import type { FeedPost } from "@/lib/social-card";
 import { isUuid } from "@/lib/social-core";
@@ -28,10 +28,11 @@ type Query = Record<string, string | undefined>;
 export async function ComposePage({ q, run }: { q: Query; run: ComposeRun | null }) {
   const me = await getMe();
   const one = async (id: string | undefined) => (isUuid(id) ? (await getPost(id)).rows[0] ?? null : null);
-  const [tags, result, editing, quoted, group, lists, pages, prefs, on, n] = await Promise.all([
-    tagOptions(me?.userId ?? ""), isUuid(q.result) ? getResultCard(q.result) : null, one(q.edit), one(q.quote), isUuid(q.group) ? getGroupById(q.group) : null, myLists(), myPages(), mySocialPrefs(), feedSwitches(),
+  const [tags, show, result, editing, quoted, group, lists, pages, prefs, on, n] = await Promise.all([
+    tagOptions(me?.userId ?? ""), isUuid(q.event) ? getEventCard(q.event) : null, isUuid(q.result) ? getResultCard(q.result) : null, one(q.edit), one(q.quote), isUuid(q.group) ? getGroupById(q.group) : null, myLists(), myPages(), mySocialPrefs(), feedSwitches(),
     liveNumbers(["post_length", "post_files", "poll_choices_max", "poll_days_max"]),
   ]);
+  if (show && !tags.events.some((e) => e.id === show.id)) tags.events.unshift({ id: show.id, name: show.name });
   if (q.run && !run) return <FeedFrame><EmptyState icon="video" title="We can't find that run" body="Its results may have been corrected since. Open the show again and pick the run." action={{ label: "Find results", href: "/results/find" }} /></FeedFrame>;
   if ((q.edit && !editing?.mine) || (q.quote && !quoted?.can_share) || (q.group && !group)) return <FeedFrame><EmptyState icon="eyeOff" title="That isn't here any more" body="It was deleted, or it isn't yours to change." action={{ label: "Write a new post", href: "/feed/new" }} /></FeedFrame>;
   const story = editing ? editing.kind === "story" : q.as === "story";

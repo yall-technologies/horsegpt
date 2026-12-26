@@ -152,4 +152,22 @@ await check("a hashtag trends once enough different people used it, and private 
   await mustFail("select * from horsegpt.topics_trending()", [], /permission denied/);
 });
 
+await check("a horse's or show's page lists the posts that tag it, only to people who may see them", async () => {
+  const [me, reader, stranger] = [await member(), await member(), await member()];
+  await befriend(me, reader); await enter(me);
+  const horse = await val("insert into horsegpt.animals (owner_id, name) values ($1, 'Sample Tagged') returning id", [me]);
+  const [open, close, plain] = [await write(me, { body: "for all" }), await write(me, { body: "for friends", audience: "friends" }), await write(me, { body: "no tag" })];
+  await enter(me);
+  for (const id of [open, close]) await db.query("insert into horsegpt.post_tags (post_id, tag_kind, tag_id) values ($1, 'animal', $2)", [id, horse]);
+  await db.query("insert into horsegpt.post_tags (post_id, tag_kind, tag_id) values ($1, 'member', $2)", [plain, me]);
+  same([await ids(reader, "about", { ref: horse }), await ids(stranger, "about", { ref: horse }), await ids(reader, "about", { ref: me })], [[close, open], [open], []], "about");
+  await asOwner();
+  const show = await val("select gen_random_uuid()");
+  await db.query("update horsegpt.posts set share_kind = 'event', share_ref = $2, share_snapshot = '{}' where id = $1", [plain, show]);
+  await follow(stranger, show, "event");
+  same([await ids(stranger, "about", { ref: show }), await ids(stranger, "following")], [[plain], [plain]], "a show's card");
+  await enter(me); await db.query("select horsegpt.post_do($1, 'archive')", [open]);
+  same(await ids(stranger, "about", { ref: horse }), [], "put away");
+});
+
 await finish();
