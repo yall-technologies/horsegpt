@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 323
+ceiling: 321
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -15,7 +15,6 @@ known:
     - "breeding-stallions"
     - "cattle-stock"
     - "directory-services"
-    - "horse-health"
     - "learn"
     - "my-horses"
     - "producer-office"
@@ -210,7 +209,6 @@ known:
     - "web/app/(app)/barn/actions.ts:savePlaceAction"
     - "web/app/(app)/barn/actions.ts:saveStockAction"
     - "web/app/(app)/barn/actions.ts:saveTackAction"
-    - "web/app/(app)/health/actions.ts:startPlanAction"
     - "web/app/(app)/sales/actions.ts:deleteNoteAction"
     - "web/components/barn/kit.tsx:useDo"
     - "web/components/entities/bits.tsx:UnclaimedBadge"

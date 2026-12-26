@@ -1,10 +1,10 @@
 import { isAreaSlug } from "../../../../lib/areas.ts";
 import { isCareField } from "../../../../lib/care-fields.ts";
 import { CARE_KINDS, isCareTab, type CareKind } from "../../../../lib/care-kinds.ts";
-import { MED_TEMPLATES, SOURCES as LABEL_SOURCES, type MedTemplate } from "../../../../lib/med-templates.ts";
-import { VACCINES, type Vaccine } from "../../../../lib/vaccines.ts";
+import { MED_TEMPLATES, sourcesFor, type MedTemplate } from "../../../../lib/med-templates.ts";
+import { CORE, RISK_BASED, type Vaccine } from "../../../../lib/vaccines.ts";
 import { VITALS, VITAL_KEYS, type VitalKey } from "../../../../lib/vitals.ts";
-import { WITHDRAWALS, USEF_SOURCE, type Withdrawal } from "../../../../lib/withdrawal.ts";
+import { WITHDRAWALS, WITHDRAWAL_SOURCES, type Withdrawal } from "../../../../lib/withdrawal.ts";
 
 // One line of Admin's health lists, and the lists as the screens use them. Pure, unit-tested in tests/unit/horse-health-lists.test.mjs.
 export const LIST_KEYS = ["kind", "vaccine", "withdrawal", "medicine", "drug_group", "vital", "travel_rule", "body_spot"] as const;
@@ -71,8 +71,8 @@ const distinctSources = (rows: ListRow[], list: ListKey) => [...new Map(kept(row
 
 /** What a phone with no signal, or a database without the lists yet, goes by. */
 export const STARTING_LISTS: HealthLists = {
-  kinds: CARE_KINDS, vaccines: VACCINES, withdrawals: WITHDRAWALS, medicines: MED_TEMPLATES, drugGroups: [], vitals: VITALS, travelRules: [], bodySpots: [],
-  sources: { vaccine: [], withdrawal: [{ label: USEF_SOURCE.label, url: USEF_SOURCE.url, checkedOn: null }] },
+  kinds: CARE_KINDS, vaccines: [...CORE, ...RISK_BASED], withdrawals: WITHDRAWALS, medicines: MED_TEMPLATES, drugGroups: [], vitals: VITALS, travelRules: [], bodySpots: [],
+  sources: { vaccine: [], withdrawal: WITHDRAWAL_SOURCES.map((s) => ({ label: s.label, url: s.url, checkedOn: null })) },
 };
 
 export function toLists(rows: ListRow[]): HealthLists {
@@ -86,4 +86,4 @@ export function toLists(rows: ListRow[]): HealthLists {
   };
 }
 export const labelSourcesOf = (t: MedTemplate): ListSource[] =>
-  t.source ? [t.source] : LABEL_SOURCES.filter((s) => t.sources.includes(s.id)).map((s) => ({ label: s.label, url: s.url, checkedOn: null }));
+  t.source ? [t.source] : sourcesFor(t).map((s) => ({ label: s.label, url: s.url, checkedOn: null }));

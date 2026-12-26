@@ -1201,6 +1201,20 @@
    "error",
    "created_at"
   ],
+  "care_record_history": [
+   "id",
+   "record_id",
+   "animal_id",
+   "area_code",
+   "action",
+   "reason",
+   "before",
+   "linked",
+   "written_by",
+   "changed_by",
+   "changed_at",
+   "put_back_at"
+  ],
   "care_record_kinds": [
    "kind",
    "area_code",
@@ -1227,7 +1241,8 @@
    "created_at",
    "updated_at",
    "barn_id",
-   "audience"
+   "audience",
+   "only_me"
   ],
   "cash_transfers": [
    "id",
@@ -2441,6 +2456,71 @@
    "status",
    "created_at"
   ],
+  "health_asks": [
+   "id",
+   "animal_id",
+   "asker_id",
+   "why",
+   "status",
+   "days",
+   "decided_by",
+   "decided_at",
+   "created_at"
+  ],
+  "health_lists": [
+   "id",
+   "list",
+   "key",
+   "label",
+   "data",
+   "source_label",
+   "source_url",
+   "checked_on",
+   "active",
+   "sort",
+   "updated_by",
+   "updated_at"
+  ],
+  "health_share_notes": [
+   "id",
+   "share_id",
+   "writer_name",
+   "clinic",
+   "body",
+   "saved_record_id",
+   "created_at"
+  ],
+  "health_share_views": [
+   "id",
+   "share_id",
+   "what",
+   "seen_at"
+  ],
+  "health_shares": [
+   "id",
+   "maker_id",
+   "animal_id",
+   "path",
+   "label",
+   "files",
+   "notes_open",
+   "expires_at",
+   "revoked_at",
+   "created_at"
+  ],
+  "health_watches": [
+   "id",
+   "animal_id",
+   "alert_id",
+   "reason",
+   "starts_on",
+   "ends_on",
+   "checks_a_day",
+   "calendar_event_id",
+   "ended_at",
+   "created_by",
+   "created_at"
+  ],
   "help_articles": [
    "id",
    "slug",
@@ -3592,7 +3672,10 @@
    "created_by",
    "created_at",
    "updated_at",
-   "audience"
+   "audience",
+   "course_id",
+   "stage",
+   "supply_doses"
   ],
   "meet_choices": [
    "chooser",
@@ -3808,7 +3891,9 @@
    "source_name",
    "source_url",
    "added_by",
-   "created_at"
+   "created_at",
+   "lat",
+   "lng"
   ],
   "owner_of_record": [
    "id",
@@ -10344,6 +10429,30 @@
     "type": "jsonb"
    }
   ],
+  "care_record_fix": [
+   {
+    "args": [
+     "p_id",
+     "p",
+     "p_version",
+     "p_tz"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "care_record_hide_first": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "care_record_patch": [
    {
     "args": [
@@ -10357,6 +10466,31 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "care_record_put_back": [
+   {
+    "args": [
+     "p_history"
+    ],
+    "required": [
+     "p_history"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "care_record_remove": [
+   {
+    "args": [
+     "p_id",
+     "p_reason"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "care_report": [
@@ -13945,6 +14079,236 @@
     "type": "boolean"
    }
   ],
+  "health_ask": [
+   {
+    "args": [
+     "p_animal",
+     "p_why"
+    ],
+    "required": [
+     "p_animal",
+     "p_why"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "health_ask_answer": [
+   {
+    "args": [
+     "p_id",
+     "p_yes",
+     "p_days"
+    ],
+    "required": [
+     "p_id",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "health_closed": [
+   {
+    "args": [
+     "p_animal",
+     "p_group"
+    ],
+    "required": [
+     "p_animal",
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "health_group": [
+   {
+    "args": [
+     "p_area",
+     "p_kind"
+    ],
+    "required": [
+     "p_area",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "health_list_kind": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "health_open_records": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "group_key",
+     "kind",
+     "kind_name",
+     "title",
+     "occurred_on",
+     "next_due_on",
+     "expires_on",
+     "result"
+    ]
+   }
+  ],
+  "health_papers_badge": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "health_report_to_share": [
+   {
+    "args": [
+     "p_animal",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "occurred_on",
+     "area_name",
+     "kind_name",
+     "title",
+     "details",
+     "provider_name",
+     "next_due_on",
+     "expires_on",
+     "file_paths"
+    ]
+   }
+  ],
+  "health_share_add": [
+   {
+    "args": [
+     "p_animal",
+     "p_path",
+     "p_expires",
+     "p_label",
+     "p_files",
+     "p_notes"
+    ],
+    "required": [
+     "p_animal",
+     "p_path",
+     "p_expires"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "health_share_end": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "health_share_note": [
+   {
+    "args": [
+     "p_path",
+     "p_name",
+     "p_clinic",
+     "p_body"
+    ],
+    "required": [
+     "p_path",
+     "p_name",
+     "p_clinic",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "health_share_note_keep": [
+   {
+    "args": [
+     "p_note",
+     "p_tz"
+    ],
+    "required": [
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "health_share_open": [
+   {
+    "args": [
+     "p_path",
+     "p_file"
+    ],
+    "required": [
+     "p_path"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "health_watch_end": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "health_watch_start": [
+   {
+    "args": [
+     "p_animal",
+     "p_first",
+     "p_tz",
+     "p_alert",
+     "p_reason"
+    ],
+    "required": [
+     "p_animal",
+     "p_first",
+     "p_tz"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "help_search": [
    {
     "args": [
@@ -14839,6 +15203,22 @@
    }
   ],
   "keep_inviter_rollup": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "keep_record_change": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "keep_record_removed": [
    {
     "args": [],
     "required": [],
