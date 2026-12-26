@@ -1,4 +1,4 @@
-import type { Option } from "./spec";
+import type { Option } from "./spec.ts";
 
 // Admin keeps each pick list as one line of text: "key: Name; key: Name". Read once, the same way everywhere.
 export type ListRow = { key: string; label: string; extra: string };

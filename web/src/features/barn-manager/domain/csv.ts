@@ -1,4 +1,4 @@
-import { csvCell } from "@/lib/barn-hours";
+import { csvCell } from "../../../../lib/barn-hours.ts";
 
 export type Report = { columns: readonly string[]; rows: readonly (readonly (string | number)[])[]; total?: string };
 /** A report as a spreadsheet file. No cell can run as a formula. */

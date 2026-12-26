@@ -1,5 +1,5 @@
-import { zonedToUtc } from "@/lib/care-dates";
-import type { FieldSpec, FormSpec, Values } from "./spec";
+import { zonedToUtc } from "../../../../lib/care-dates.ts";
+import type { FieldSpec, FormSpec, Values } from "./spec.ts";
 
 const HM_LETTERS = "07:30".length;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;

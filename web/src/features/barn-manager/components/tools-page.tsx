@@ -5,6 +5,7 @@ import { barnView, type Asked } from "../data/barn";
 import { BARN_SCREENS } from "../domain/screens";
 import { BarnFrame } from "./barn-frame";
 import { Part } from "./panel";
+import { TodayLine } from "./today-line";
 
 /** Every barn screen this person can open, in groups. A part that is switched off, or isn't theirs, isn't listed. */
 export async function ToolsPage({ searchParams }: { searchParams: Asked }) {
@@ -14,6 +15,7 @@ export async function ToolsPage({ searchParams }: { searchParams: Asked }) {
   return (
     <BarnFrame view={view} screen="tools">
       <div className="grid gap-6">
+        {view.can.team && <TodayLine today={view.today} />}
         {[...new Set(list.map((s) => s.group))].map((group) => (
           <Part key={group} title={group}>
             <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">

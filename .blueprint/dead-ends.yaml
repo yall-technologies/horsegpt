@@ -11,7 +11,6 @@ known:
   api-no-caller: []
   app-no-screen:
     - "app-store"
-    - "barn-manager"
     - "breeding-stallions"
     - "cattle-stock"
     - "directory-services"
@@ -289,7 +288,6 @@ known:
     - "web/src/core/plans/replaces.ts:monthlyDifferenceCents"
     - "web/src/core/policy/audit-reason.ts:reasonMeetsMin"
     - "web/src/core/policy/invariants.ts:INVARIANTS"
-    - "web/src/core/supabase/api-guard.ts:requireApiMember"
     - "web/src/features/accounts-signin/config/redirect-allowlist.ts:redirectAllowed"
     - "web/src/features/accounts-signin/config/setup-choices.ts:YOUTH_ASSOCIATIONS"
     - "web/src/features/accounts-signin/domain/phone.ts:samePhone"

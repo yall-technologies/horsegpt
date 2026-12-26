@@ -1,4 +1,4 @@
-import { addDays } from "@/lib/care-dates";
+import { addDays } from "../../../../lib/care-dates.ts";
 
 /** Days in a row with a chore done, ending today or yesterday. */
 export function streak(days: readonly string[], today: string): number {

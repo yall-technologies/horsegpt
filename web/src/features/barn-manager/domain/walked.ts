@@ -1,4 +1,4 @@
-import type { Point } from "../data/places";
+import type { Point } from "../data/places.ts";
 
 const FEET_PER_DEGREE = 364_567;
 const SQUARE_FEET_PER_ACRE = 43_560;

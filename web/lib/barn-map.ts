@@ -59,7 +59,7 @@ export const sameTime = (a: Group, b: Group) => {
   if (ao == null || ai == null || bo == null || bi == null) return false;
   return ao < bi && bo < ai;
 };
-const shareDay = (a: Group, b: Group) => a.days.some((d) => b.days.includes(d));
+export const shareDay = (a: Group, b: Group) => a.days.some((d) => b.days.includes(d));
 
 export type Conflict = { groupId: string; level: "warn" | "check"; text: string };
 export function turnoutConflicts(groups: Group[], places: { id: string; name: string; capacity: number | null }[], horses: HorseLite[], flags: Map<string, string[]>): Conflict[] {

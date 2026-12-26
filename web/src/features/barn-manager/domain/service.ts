@@ -1,5 +1,5 @@
-import { addDays } from "@/lib/care-dates";
-import { amount } from "./say";
+import { addDays } from "../../../../lib/care-dates.ts";
+import { amount } from "./say.ts";
 
 export type Serviced = { meter: number | null; meter_unit: string; service_every: number | null; service_days: number | null; serviced_at: number | null; serviced_on: string | null };
 export type Due = { state: "none" | "fine" | "soon" | "due"; words: string };

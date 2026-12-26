@@ -1,5 +1,5 @@
-import { addDays, isYmd } from "@/lib/care-dates";
-import { REPORTS } from "./reports";
+import { addDays, isYmd } from "../../../../lib/care-dates.ts";
+import { REPORTS } from "./reports.ts";
 
 const FIRST = REPORTS[0]!;
 const BACK = 30;

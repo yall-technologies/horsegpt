@@ -1,4 +1,4 @@
-import type { Need } from "./screens";
+import type { Need } from "./screens.ts";
 
 export type ReportKey = "chores" | "care" | "stock" | "repairs" | "fields" | "horses" | "codes";
 /** Every report this barn can read or download, and who may. */

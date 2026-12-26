@@ -1,5 +1,5 @@
-import { addDays, dayShort, timeIn, ymdIn } from "@/lib/care-dates";
-import { clockWords } from "@/lib/feed-deep";
+import { addDays, dayShort, timeIn, ymdIn } from "../../../../lib/care-dates.ts";
+import { clockWords } from "../../../../lib/feed-deep.ts";
 
 const CENTS = 100;
 const HM = "07:30".length;
