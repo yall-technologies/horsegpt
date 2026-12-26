@@ -2,12 +2,20 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DISCLAIMER, LAMINITIS_SOURCES, LAMINITIS_NUMBER_SOURCES, RISKS, SIGNS, laminitisCheck, OBEL, obelFor, footFlags, footScore, grazingRisk, monthsSince, testReminder,
-  TEST_REMINDER_MONTHS, toSavedCheck, compareChecks, ENDO_GUIDE } from "../../lib/laminitis.ts";
+  TEST_REMINDER_MONTHS, toSavedCheck, compareChecks, ENDO_GUIDE, LEVEL_WORDS } from "../../lib/laminitis.ts";
 
-test("nothing ticked is low risk", () => {
+test("nothing ticked gives no risk level at all, and never reads as good news", () => {
   const r = laminitisCheck([], []);
-  assert.equal(r.level, "low");
+  assert.equal(r.level, "none");
   assert.equal(r.score, 0);
+  assert.doesNotMatch(`${r.title} ${r.why} ${LEVEL_WORDS[r.level]}`, /risk|low|no signs/i);
+  assert.ok(r.do.some((d) => /call your vet now/i.test(d)));
+});
+
+test("an old saved check that said low with nothing ticked is read as nothing ticked", () => {
+  assert.equal(toSavedCheck({ tool: "laminitis_check", level: "low", score: 0, signs: [], risks: [] }).level, "none");
+  assert.equal(toSavedCheck({ tool: "laminitis_check", level: "low", score: 1, signs: [], risks: ["breed"] }).level, "low");
+  assert.equal(toSavedCheck({ tool: "laminitis_check", level: "none", score: 0, signs: [], risks: [] }).level, "none");
 });
 
 test("any strong sign of foot pain means call the vet now", () => {
@@ -46,6 +54,7 @@ test("every item has points, ids are unique, and the words never claim a diagnos
 
 test("unknown ids are ignored", () => {
   assert.equal(laminitisCheck(["nope"], ["nope"]).score, 0);
+  assert.equal(laminitisCheck(["nope"], ["nope"]).level, "none");
 });
 
 test("Obel grades 1 to 4 each have words and a vet action", () => {
@@ -129,5 +138,5 @@ test("an Obel grade raises the result: 1 or 2 is call today, 3 or 4 is call now"
   assert.equal(laminitisCheck([], [], 2).level, "high");
   assert.equal(laminitisCheck([], [], 3).level, "now");
   assert.equal(laminitisCheck([], [], 4).level, "now");
-  assert.equal(laminitisCheck([], [], 0).level, "low");
+  assert.equal(laminitisCheck([], [], 0).level, "none");
 });

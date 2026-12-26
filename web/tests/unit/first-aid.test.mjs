@@ -16,8 +16,8 @@ test("every wanted guide exists with all five parts", () => {
   assert.equal(new Set(FIRST_AID.map((t) => t.slug)).size, FIRST_AID.length);
 });
 
-test("guides that were not backed by a page we opened say so", () => {
-  for (const slug of ["cast", "burns", "allergic-reaction", "trailer-accident"]) assert.match(topicBySlug(slug).sourceNote, /UNKNOWN/, slug);
+test("guides that no vet school page backs say so in plain words", () => {
+  for (const slug of ["cast", "burns", "allergic-reaction", "trailer-accident"]) assert.match(topicBySlug(slug).sourceNote, /^General advice: .*not from a vet school/, slug);
 });
 
 test("numbers in the guides match the sourced lines", () => {
