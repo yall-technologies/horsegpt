@@ -15,6 +15,8 @@ export async function LinkedInvoicePage({ params }: { params: Promise<{ code: st
   if (!i) notFound();
   const estimate = i.kind === "estimate";
   const state = i.status === "void" ? "Cancelled" : estimate ? "Estimate, nothing is owed" : i.status === "paid" ? "Paid" : "Waiting to be paid";
+  const total = i.lines.reduce((n, l) => n + l.amount_cents, 0);
+  const paid = estimate || i.status === "void" ? 0 : Math.max(0, total - i.balance_cents);
   return (
     <PublicPage className="mx-auto grid max-w-[640px] gap-5 px-5 py-8">
       <Logo />
@@ -29,9 +31,15 @@ export async function LinkedInvoicePage({ params }: { params: Promise<{ code: st
         {i.paid_on && <><dt className="text-muted">Paid on</dt><dd>{longDate(i.paid_on)}</dd></>}
       </dl>
       <InvoiceLines lines={i.lines.map((l, n) => ({ id: String(n), description: l.description, qty: Number(l.qty), unitCents: l.unit_cents, cents: l.amount_cents }))} />
+      {paid > 0 && (
+        <dl className="grid gap-1 border-t border-line pt-3">
+          <div className="flex justify-between gap-3"><dt>Total</dt><dd className="num">{dollars(total)}</dd></div>
+          <div className="flex justify-between gap-3"><dt>Paid so far</dt><dd className="num">{dollars(paid)}</dd></div>
+        </dl>
+      )}
       <p className="flex justify-between gap-3 border-t border-line pt-3 text-[20px] font-semibold">
         <span>{estimate ? "Total" : "Still owed"}</span>
-        <span className="num">{dollars(estimate ? i.lines.reduce((n, l) => n + l.amount_cents, 0) : i.status === "void" ? 0 : Math.max(0, i.balance_cents))}</span>
+        <span className="num">{dollars(estimate ? total : i.status === "void" ? 0 : Math.max(0, i.balance_cents))}</span>
       </p>
       {i.notes && <p className="long-text whitespace-pre-wrap">{i.notes}</p>}
       <div className="print:hidden"><PrintButton /></div>

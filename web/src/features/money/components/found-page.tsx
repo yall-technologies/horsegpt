@@ -22,7 +22,7 @@ export async function MoneyFoundPage({ searchParams }: { searchParams: Promise<{
   const options = categories?.rows.filter((c) => c.kind === "expense" && c.active) ?? [];
 
   return (
-    <MoneyFrame title="Found costs" sub="Things you paid for elsewhere in the app that aren't in your books yet." section="home" path="/money/found" book={book} books={books}>
+    <MoneyFrame title="Found costs" sub="Things you paid for elsewhere in the app that aren't in your books yet." section="more" path="/money/found" book={book} books={books}>
       {!found ? <EmptyState title="Found costs are for your own books" body="Pick My own books to see them." action={{ label: "Open my own books", href: "/money/found" }} />
         : found.state !== "ok" ? <ErrorState title="Found costs didn't load." body="Reload the page to try again." />
         : found.rows.length === 0 ? <EmptyState icon="check" title="Nothing waiting" body="Invoices, entry fees and other things you pay for in the app show here." action={{ label: "Back to Money", href: "/money" }} />
@@ -34,7 +34,7 @@ export async function MoneyFoundPage({ searchParams }: { searchParams: Promise<{
                 <li key={`${c.table}-${c.id}`}>
                   <Card className="grid gap-3">
                     <div className="flex flex-wrap items-baseline gap-x-4">
-                      <span className="long-text min-w-0 flex-1 font-semibold">{c.what}{c.who ? `: ${c.who}` : ""}</span>
+                      <span className="long-text min-w-0 basis-full font-semibold sm:flex-1">{c.what}{c.who ? `: ${c.who}` : ""}</span>
                       <span className="text-muted">{longDate(c.day)}</span>
                       <span className="num text-[18px] font-semibold">{dollars(c.cents)}</span>
                     </div>

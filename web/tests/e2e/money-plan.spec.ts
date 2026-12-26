@@ -62,9 +62,13 @@ test("a bill to pay: add, change, mark paid, open it again, skip and remove", as
   await expect.poll(async () => (await bills(me)).map((b) => b.status)).toEqual(["open"]);
   expect((await sql<{ n: number }>("select count(*)::int n from horsegpt.expenses where created_by = $1", [me]))[0]!.n).toBe(0);
 
+  // wait for the screen itself, not only the saved row: the repeat it made is taken away again
+  const again = page.getByRole("button", { name: /^Open it again/, includeHidden: true });
+  await expect(again).toHaveCount(0);
   await expect(row).toHaveCount(1);
   await twice(page, /^Skip this one/, /^Tap again to skip/);
   await expect.poll(async () => (await bills(me)).map((b) => b.status)).toEqual(["skipped", "open"]);
+  await expect(again).toHaveCount(1);
   await expect(row).toHaveCount(1);
   await row.getByRole("button", { name: /^Remove/ }).click();
   await row.getByRole("button", { name: /^Tap again to remove/ }).click();

@@ -103,8 +103,8 @@ export async function MoneyHomePage({ searchParams }: { searchParams: Promise<Se
               <ul className="grid gap-2">
                 {bills.rows.map((b) => (
                   <li key={b.id} className="flex flex-wrap gap-x-4 rounded-[14px] border border-line bg-card px-4 py-3">
-                    <span className="long-text min-w-0 flex-1 font-semibold">{b.payee}</span>
-                    <span className="text-muted">{b.dueOn < today ? "Overdue since" : "Due"} {longDate(b.dueOn)}</span>
+                    <span className="long-text min-w-0 basis-full font-semibold sm:flex-1">{b.payee}</span>
+                    <span className="flex-1 text-muted sm:flex-none">{b.dueOn < today ? "Overdue since" : "Due"} {longDate(b.dueOn)}</span>
                     <span className="num font-semibold">{dollars(b.cents)}</span>
                   </li>
                 ))}

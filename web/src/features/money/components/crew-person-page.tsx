@@ -82,7 +82,7 @@ export async function CrewPersonPage({ params, searchParams }: { params: Promise
             {work.map((w) => (
               <li key={w.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] border border-line bg-card px-4 py-3">
                 <span className="num text-muted">{longDate(w.day)}</span>
-                <span className="long-text min-w-0 flex-1"><span className="num">{w.qty}</span> × <span className="num">{dollars(w.rateCents)}</span>{w.what && <span className="block text-[14.5px] text-muted" data-no-translate>{w.what}</span>}</span>
+                <span className="long-text min-w-0 basis-full sm:flex-1"><span className="num">{w.qty}</span> × <span className="num">{dollars(w.rateCents)}</span>{w.what && <span className="block text-[14.5px] text-muted" data-no-translate>{w.what}</span>}</span>
                 <Badge tone={w.paid ? "ok" : "warn"}>{w.paid ? "Paid" : "Not paid yet"}</Badge>
                 <span className="num text-[18px] font-semibold">{dollars(w.cents)}</span>
                 {!w.paid && <ActButton action={workRemoveAction} fields={{ id: w.id }} label="Remove" sure="Tap again to remove" about={`${longDate(w.day)} ${dollars(w.cents)}`} />}
@@ -99,7 +99,7 @@ export async function CrewPersonPage({ params, searchParams }: { params: Promise
             {runs.map((r) => (
               <li key={r.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[14px] border border-line bg-card px-4 py-3">
                 <span className="num text-muted">{longDate(r.paidOn)}</span>
-                <span className="min-w-0 flex-1">{r.how ? PAID_HOW[r.how as PaidHow] : ""}</span>
+                <span className="min-w-0 basis-full sm:flex-1">{r.how ? PAID_HOW[r.how as PaidHow] : ""}</span>
                 <span className="num text-[18px] font-semibold">{dollars(r.cents)}</span>
                 <ActButton action={crewUnpayAction} fields={{ run: r.id }} label="Take back" sure="Tap again to take back" about={`${longDate(r.paidOn)} ${dollars(r.cents)}`} />
               </li>

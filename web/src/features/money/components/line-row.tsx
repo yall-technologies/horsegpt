@@ -10,7 +10,7 @@ const FROM: Record<string, string> = { money_bills: "From a bill", tradingpost_o
 /** One line of money in or out, the same on the overview and the full list. */
 export function LineRow({ line: l, book, names, receipt, fromCare }: { line: Line; book: Book; names: Map<string, string>; receipt?: string; fromCare?: boolean }) {
   const who = l.parts.length > 1 ? l.parts.map((p) => `${names.get(p.animalId) ?? "Horse"} ${dollars(p.cents)}`).join(", ") : l.parts[0] ? names.get(l.parts[0].animalId) ?? "A horse" : "Barn-wide";
-  const title = `${l.category}${l.who ? `: ${l.who}` : ""}`;
+  const title = `${l.category}${l.who && l.who !== l.category ? `: ${l.who}` : ""}`;
   const about = `${l.category} ${dollars(l.cents)} on ${longDate(l.day)}`;
   const source = l.table === "invoice_payments" ? "From an invoice" : l.source ? FROM[l.source] : undefined;
   return (

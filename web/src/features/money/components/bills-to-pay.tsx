@@ -58,7 +58,7 @@ export async function BillsToPay({ book, today }: { book: Book; today: string })
           <ul className="grid gap-3 pb-4">
             {done.rows.map((b) => (
               <li key={b.id} data-testid="finished" className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line pt-3">
-                <span className="long-text min-w-0 flex-1 font-semibold">{b.payee}</span>
+                <span className="long-text min-w-0 basis-full font-semibold sm:flex-1">{b.payee}</span>
                 <span className="flex flex-wrap gap-x-2 text-[15px] text-muted">
                   {b.status === "paid" ? <><span>Paid</span><span>{b.paidOn ? longDate(b.paidOn) : ""}</span></> : <><span>Skipped, was due</span><span>{longDate(b.dueOn)}</span></>}
                 </span>

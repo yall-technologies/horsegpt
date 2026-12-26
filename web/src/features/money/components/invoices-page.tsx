@@ -55,7 +55,7 @@ export async function InvoicesPage({ searchParams }: { searchParams: Promise<{ b
                         <span className="block text-[14.5px] text-muted">{i.status === "draft" || i.status === "void" || i.kind === "estimate" ? i.number : `${i.number ?? ""} · ${dueWords(i, today, longDate)}`}</span></span>
                       <Badge tone={mark.tone}>{mark.label}</Badge>
                       {isOpen(i.status) && i.paidCents > 0 && i.kind === "invoice" && <Badge tone="warn">Part paid</Badge>}
-                      <span className="num text-[20px] font-semibold">{dollars(isOpen(i.status) && i.kind === "invoice" ? balanceCents(i) : i.totalCents)}</span>
+                      <span className="num ml-auto text-[20px] font-semibold">{dollars(isOpen(i.status) && i.kind === "invoice" ? balanceCents(i) : i.totalCents)}</span>
                     </Link>
                   </li>
                 );

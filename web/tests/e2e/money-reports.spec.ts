@@ -28,6 +28,8 @@ test("reports and the year for taxes add up the books", async ({ page }) => {
   const [{ year }] = await sql<{ year: string }>("select to_char(current_date - 1, 'YYYY') as year");
 
   await page.goto("/money/reports?range=90", { waitUntil: "networkidle" });
+  // the open section's tab is in sight, also on a phone where the row is wider than the screen
+  await expect(page.getByRole("navigation", { name: "Money" }).getByRole("link", { name: "Reports" })).toBeInViewport({ ratio: 0.9 });
   await expect(page.getByTestId("total-in")).toHaveText("$500.00");
   await expect(page.getByTestId("total-out")).toHaveText("$120.50");
   await expect(page.getByTestId("total-left")).toHaveText("$379.50");

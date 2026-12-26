@@ -205,6 +205,13 @@ test("a private link opens one invoice for someone signed out, and stops with th
     await expect(guest.getByText("Sample hauling")).toBeVisible();
     await expect(guest.getByText("Sample Link Client")).toBeVisible();
     await expect(guest.locator('meta[name="referrer"]')).toHaveAttribute("content", "no-referrer");
+    await expect(guest.getByText("Paid so far")).toHaveCount(0);
+    // part of it came in: the link shows what the invoice came to, what was paid and what is left
+    await sql("insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_on, paid_how) values ($1, 2500, current_date, 'check')", [i.id]);
+    await guest.reload();
+    await expect(guest.getByText("Paid so far").locator("..")).toContainText("$25.00");
+    await expect(guest.getByText("Total", { exact: true }).locator("..")).toContainText("$125.00");
+    await expect(guest.getByText("Still owed").locator("..")).toContainText("$100.00");
     await checkA11y(guest, "invoice-public");
     await noSideScroll(guest);
     await shot(guest, "invoice-public");
