@@ -96,6 +96,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
       { href: "/admin/rules", label: "Rules", keywords: "block warn guardrails" },
       { href: "/admin/dlq", label: "Failed Jobs", keywords: "outbox webhooks retries" },
       { href: "/admin/settings", label: "Settings", keywords: "limits quotas thresholds" },
+      { href: "/admin/health-lists", label: "Health Lists", keywords: "vaccines medicine vitals state rules" },
       { href: "/admin/audit", label: "Audit Log", keywords: "history trail actions" },
     ],
   },

@@ -28,7 +28,7 @@ export function ShotForm({ horses, today, vaccines, cogginsMonths }: { horses: {
       {kind === "vaccine" && <VaccineTicks vaccines={vaccines} />}
       {kind === "fecal_count" && <Field label="Eggs per gram (EPG)" htmlFor={`${id}-epg`} hint="From the lab report. Use 0 if no eggs were found."><TextInput id={`${id}-epg`} name="epg" inputMode="numeric" required autoComplete="off" aria-describedby={`${id}-epg-hint`} /></Field>}
       {kind === "coggins" && (
-        <Field label="What the lab said" htmlFor={`${id}-result`}><Select id={`${id}-result`} name="result" defaultValue={COGGINS_RESULTS[0]}>{COGGINS_RESULTS.map((r) => <option key={r}>{r}</option>)}</Select></Field>
+        <Field label="What the lab said" htmlFor={`${id}-result`}><Select id={`${id}-result`} name="result" required defaultValue=""><option value="" disabled>Pick what the paper says</option>{COGGINS_RESULTS.map((r) => <option key={r}>{r}</option>)}</Select></Field>
       )}
       {(kind === "vaccine" || kind === "deworm") && (
         <Field label={kind === "vaccine" ? "Product name (optional)" : "Dewormer used"} htmlFor={`${id}-product`} hint={kind === "deworm" ? "For example Quest Plus, Zimecterin Gold" : "For example Fluvac Innovator"}>

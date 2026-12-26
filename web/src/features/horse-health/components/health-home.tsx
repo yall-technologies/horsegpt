@@ -28,7 +28,7 @@ export async function HealthHome() {
   const items = dueForHealth(due.items, due.today, numbers), failed = horses.failed || due.failed || medicine.failed || medicine.state === "error" || asks.failed || notes.state === "error" || alerts.failed;
   return (
     <>
-      <PageHeader title="Horse Health" sub="What needs you, what's due, and every record. These tools help you notice problems early. They never replace your vet."
+      <PageHeader title="Health tools" sub="What needs you, what's due, and every record. These tools help you notice problems early. They never replace your vet."
         action={mine.length ? <div className="flex flex-wrap gap-2"><ButtonLink href="/care" variant="primary" icon="plus">Add a record</ButtonLink><WatchSheet /></div> : undefined} />
       <div className="grid gap-9">
         {failed && <ErrorState title="Some of this didn't load." body="Check your signal and reload the page before you go by it." />}

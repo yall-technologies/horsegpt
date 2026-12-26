@@ -1,0 +1,60 @@
+{
+  "/health": {
+    "make": [
+      "select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, false), set_config('request.jwt.claim.sub', (:member)::text, false); select horsegpt.medication_plan_create(a.id, 'Sample paste', now() - interval '25 hours', 6, 12, 1, 'g', 'oral') from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.medication_plans p where p.animal_id = a.id and p.drug = 'Sample paste')",
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'travel', 'coggins', 'Sample Coggins', current_date - 40, '{\"result\":\"Negative\",\"lab\":\"Sample Lab\"}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample Coggins')",
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'vaccines', 'vaccine', 'Sample flu shot', current_date - 60, '{}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample flu shot')",
+      "insert into horsegpt.health_asks (animal_id, asker_id, why) select a.id, u.id, 'buying' from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a, auth.users u where u.email = 'e2e.parent@example.test' and not exists (select 1 from horsegpt.health_asks q where q.animal_id = a.id and q.asker_id = u.id)",
+      "insert into horsegpt.outbreak_alerts (disease, state, reported_on, title, source_name, source_url) select 'EHV-1', coalesce((select residence_state from horsegpt.accounts where user_id = :member), 'UT'), current_date - 3, 'Sample report: one horse, one barn', 'Sample state office', 'https://example.test/report' where not exists (select 1 from horsegpt.outbreak_alerts where title like 'Sample report: one%')",
+      "select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, false), set_config('request.jwt.claim.sub', (:member)::text, false); select horsegpt.health_watch_start(a.id, now(), 'America/Chicago', null, 'Shared a trailer') from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.health_watches w where w.animal_id = a.id and w.ended_at is null)"
+    ],
+    "address": "select '/health'"
+  },
+  "/health/medicine": {
+    "make": [
+      "select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, false), set_config('request.jwt.claim.sub', (:member)::text, false); select horsegpt.medication_plan_create(a.id, 'Sample paste', now() - interval '25 hours', 6, 12, 1, 'g', 'oral') from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.medication_plans p where p.animal_id = a.id and p.drug = 'Sample paste')"
+    ],
+    "address": "select '/health/medicine'"
+  },
+  "/health/shots": {
+    "make": [
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'vaccines', 'vaccine', 'Sample flu shot', current_date - 60, '{}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample flu shot')",
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'travel', 'coggins', 'Sample Coggins', current_date - 40, '{\"result\":\"Negative\",\"lab\":\"Sample Lab\"}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample Coggins')"
+    ],
+    "address": "select '/health/shots'"
+  },
+  "/health/asks": {
+    "make": [
+      "insert into horsegpt.health_asks (animal_id, asker_id, why) select a.id, u.id, 'buying' from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a, auth.users u where u.email = 'e2e.parent@example.test' and not exists (select 1 from horsegpt.health_asks q where q.animal_id = a.id and q.asker_id = u.id)",
+      "insert into horsegpt.health_asks (animal_id, asker_id, why, status, days) select a.id, :member, 'vet', 'yes', 90 from horsegpt.animals a join auth.users u on u.id = a.owner_id where u.email = 'e2e.parent@example.test' and not exists (select 1 from horsegpt.health_asks q where q.animal_id = a.id and q.asker_id = :member) order by a.created_at limit 1"
+    ],
+    "address": "select '/health/asks'"
+  },
+  "/health/papers": {
+    "make": [
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'travel', 'coggins', 'Sample Coggins', current_date - 40, '{\"result\":\"Negative\",\"lab\":\"Sample Lab\"}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample Coggins')",
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'travel', 'health_certificate', 'Sample certificate', current_date - 5, '{}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample certificate')"
+    ],
+    "address": "select '/health/papers?from=UT&to=CO&on=' || current_date + 3"
+  },
+  "/health/papers/[horseId]": {
+    "make": [
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'travel', 'coggins', 'Sample Coggins', current_date - 40, '{\"result\":\"Negative\",\"lab\":\"Sample Lab\"}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample Coggins')"
+    ],
+    "address": "select '/health/papers/' || id || '' from horsegpt.animals where owner_id = :member order by created_at limit 1"
+  },
+  "/care/[horseId]/injuries": {
+    "make": [
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'health', 'injury', 'Sample scrape', current_date - 9, '{\"spots\":[\"knee\"],\"findings\":\"Clean and dry\"}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample scrape')",
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'health', 'injury', 'Sample abscess', current_date - 30, '{\"spots\":[\"front_hoof\"],\"findings\":\"Drained and wrapped\"}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample abscess')"
+    ],
+    "address": "select '/care/' || id || '/injuries' from horsegpt.animals where owner_id = :member order by created_at limit 1"
+  },
+  "/care/[horseId]/changes": {
+    "make": [
+      "insert into horsegpt.care_records (animal_id, area_code, kind, title, occurred_on, details, created_by) select a.id, 'health', 'illness', 'Sample cough', current_date - 20, '{}'::jsonb, :member from (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) a where not exists (select 1 from horsegpt.care_records c where c.animal_id = a.id and c.title = 'Sample cough')",
+      "select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, false), set_config('request.jwt.claim.sub', (:member)::text, false); select horsegpt.care_record_remove(c.id, 'Entered twice') from horsegpt.care_records c join horsegpt.animals a on a.id = c.animal_id where a.owner_id = :member and c.title = 'Sample cough'"
+    ],
+    "address": "select '/care/' || id || '/changes' from horsegpt.animals where owner_id = :member order by created_at limit 1"
+  }
+}

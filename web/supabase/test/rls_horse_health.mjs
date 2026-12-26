@@ -233,6 +233,15 @@ await check("watching a horse puts Admin's number of checks on the calendar, onc
   eq((await one("select status from horsegpt.calendar_events where id = $1", [e.id])).status, "cancelled", "checks stop");
 });
 
+await check("a watch whose days are up makes room for the next one by itself", async () => {
+  const w = await world();
+  await enter(w.O);
+  const old = (await one("select horsegpt.health_watch_start($1, now(), 'UTC') i", [w.dash])).i;
+  await asOwner(); await db.query("update horsegpt.health_watches set starts_on = current_date - 20, ends_on = current_date - 7 where id = $1", [old]);
+  await enter(w.O); await db.query("select horsegpt.health_watch_start($1, now(), 'UTC')", [w.dash]);
+  eq(await cnt("select count(*) n from horsegpt.health_watches where animal_id = $1 and ended_at is null", [w.dash]), 1, "one open watch");
+});
+
 await check("lists: members read, only admins change, and a new kind can be saved on a horse", async () => {
   const w = await world(), row = ["kind", "sample_scan", "Sample scan", { area: "health", kind: "sample_scan", tab: "vet", fields: ["findings"] }];
   await enter(w.O);

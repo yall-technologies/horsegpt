@@ -7,7 +7,7 @@ import { HOME_LINKS } from "../domain/home-links";
 export function HomeLinks({ hide }: { hide: string[] }) {
   return (
     <section aria-labelledby="h-tools" className="grid gap-3">
-      <h2 id="h-tools">Health tools</h2>
+      <h2 id="h-tools">Every tool</h2>
       <ul className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {HOME_LINKS.filter((t) => !hide.includes(t.href)).map((t) => (
           <li key={t.href}>

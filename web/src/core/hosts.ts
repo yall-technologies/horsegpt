@@ -39,9 +39,12 @@ export const CONSOLIDATED_STUDIO_PATHS = new Set(["audit", "ingestion", "knowled
 // Product-admin paths served directly by web/app/(app)/admin/* on admin.horsegpt.com (no /studio rewrite).
 // Live Numbers has no studio twin: its page and its data route are only in the app tree.
 const LIVE_NUMBERS = "command-center";
+// Health lists: one page in the app tree, no studio twin.
+const HEALTH_LISTS = "health-lists";
 const NATIVE_ADMIN_APP_PATHS = new Set<string>([
   ...PRODUCT_ADMIN_PATHS.filter((segment) => !CONSOLIDATED_STUDIO_PATHS.has(segment)),
   LIVE_NUMBERS,
+  HEALTH_LISTS,
 ]);
 
 const PRODUCT_ADMIN_SET = new Set<string>(PRODUCT_ADMIN_PATHS);

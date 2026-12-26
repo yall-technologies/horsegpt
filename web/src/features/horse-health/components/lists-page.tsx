@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { Sheet } from "@/components/care/sheet";
 import { Badge } from "@core/ui/badge";
 import { ErrorState } from "@core/ui/error-state";
@@ -14,9 +13,8 @@ export async function ListsPage({ list }: { list?: string }) {
   const at: ListKey = LIST_KEYS.find((k) => k === list) ?? "kind", info = LIST_INFO[at], read = await healthListRows(), rows = read.rows.filter((r) => r.list === at);
   return (
     <>
-      <p className="mb-1"><Link href="/health">Back to Health</Link></p>
       <PageHeader title="Health lists" sub="What every health screen goes by. A change shows on the next page anybody opens. Turn a line off instead of losing it." />
-      <Tabs label="Health lists" current={at} items={LIST_KEYS.map((k) => ({ key: k, label: LIST_INFO[k].title, href: `/health/lists?list=${k}` }))} />
+      <Tabs label="Health lists" current={at} items={LIST_KEYS.map((k) => ({ key: k, label: LIST_INFO[k].title, href: `/admin/health-lists?list=${k}` }))} />
       {read.state !== "ok" ? <ErrorState title="The lists didn't load." body="Check your signal and reload the page." /> : (
         <section aria-labelledby="h-list" className="grid max-w-4xl gap-4">
           <div className="flex flex-wrap items-center gap-3">
