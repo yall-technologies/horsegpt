@@ -25,7 +25,7 @@ export async function ToolsPage() {
               <StudioReasonForm action={saveToolAction} hidden={{ key: t.tool_key }} submit="Save">
                 <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="always" defaultChecked={t.always_on} />Use it for every question</label>
                 <label className="grid gap-1">Lookups and actions it holds<textarea className="input" name="ai_tools" defaultValue={t.ai_tools.join(", ")} /></label>
-                <label className="grid gap-1">Words that load it<textarea className="input" name="words" defaultValue={t.words.join(", ")} /></label>
+                <label className="grid gap-1">Words that load it (&ldquo;my horse&rdquo; also loads it when they name one of their own horses)<textarea className="input" name="words" defaultValue={t.words.join(", ")} /></label>
                 <label className="grid gap-1">Pages that load it<input className="input min-h-12" name="pages" defaultValue={t.pages.join(", ")} /></label>
               </StudioReasonForm>
             </details>

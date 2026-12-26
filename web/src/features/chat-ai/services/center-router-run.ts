@@ -1,8 +1,10 @@
 import "server-only";
+import { listHorses } from "@/lib/data/care";
 import { supabaseService } from "@core/supabase/service";
 import { getSwitches } from "@core/switches/get-switches";
 import { matchHotPath } from "../domain/hot-paths";
 import { toolIsLive, twoStepLoad, type ToolManifestRow } from "../domain/tool-loader";
+import { ownHorseNamed } from "../domain/own-horse-named";
 import { decideTier, type RiskTier } from "../domain/tool-tiers";
 import { runSpecialists, specialistSeedOk, specialistsFor, visibleSpecialists, type SpecialistRow } from "../domain/specialists";
 import {
@@ -48,11 +50,12 @@ export async function runCenterRouter(
 ): Promise<CenterHit> {
   void userId;
   const started = Date.now();
-  const [switches, { data: tools, error: toolsError }, { data: specs }, { data: runtime }] = await Promise.all([
+  const [switches, { data: tools, error: toolsError }, { data: specs }, { data: runtime }, own] = await Promise.all([
     getSwitches(),
     sb.from("ai_tool_registry").select("tool_key, app_id, enabled, risk_tier, always_on, ai_tools, words, pages"),
     (supabaseService() ?? sb).from("ai_specialists").select("slug, label, system_prompt, model_route, allowed_tool_keys, max_hops, enabled, owner_only, host"),
     sb.from("ai_runtime_settings").select("key, value_int"),
+    isApiKey ? [] : listHorses().then(({ rows }) => rows, () => []), // when they can't be read, the words still pick
   ]);
   if (toolsError) console.error("ai tools read", toolsError.message);
   const runtimeRows = (runtime ?? []) as RuntimeRow[];
@@ -62,7 +65,7 @@ export async function runCenterRouter(
   const aiOn = stopAiDegrades(switches.stopAi).ai;
   const graphOk = bl12Allows("animals", false);
   const registry = (tools ?? []) as ToolManifestRow[];
-  const loaded = twoStepLoad(message, registry, appMax, page);
+  const loaded = twoStepLoad(message, registry, appMax, page, ownHorseNamed(message, own.flatMap((h) => [h.name, h.barnName])));
   const rows = specialistsFor((specs ?? []) as SpecialistRow[], isAdmin || isApiKey);
   const seeded = specialistSeedOk(rows);
   const host = ((requestHost.split(",")[0] ?? "").split(":")[0] ?? "").trim().toLowerCase();
