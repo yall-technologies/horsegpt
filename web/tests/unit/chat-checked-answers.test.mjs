@@ -132,7 +132,7 @@ test("the review has to copy its source: the worklist is never shown, and a stat
   assert.equal((await asked(`${list}===\nOK\n\nHere's the corrected answer:\n\nIt is by Sample High Grove, foaled 2016.`)).screen, "It is by Sample High Grove, foaled 2016.");
   assert.equal((await asked(`${list}===\nIt is by Sample High Grove, foaled 2016.`)).screen, "It is by Sample High Grove, foaled 2016.");
   assert.deepEqual(reviewReply(`${list}dam: X | NOT FOUND`, GOOD, RULES), { better: null, lines: [] });
-  assert.deepEqual(reviewReply(`${list}dam: X | NOT FOUND\n===\n${GOOD}`, GOOD, RULES), { better: GOOD, lines: [{ said: "sire: Sample High Grove", words: "is the sire" }, { said: "dam: X", words: null }] });
+  assert.deepEqual(reviewReply(`${list}dam: X | NOT FOUND\n===\n${GOOD}`, GOOD, RULES), { better: GOOD, lines: [{ said: "sire: Sample High Grove", words: "is the sire", notFound: false }, { said: "dam: X", words: null, notFound: true }] });
 });
 
 test("thanks and hello need no source; a question does", () => {
@@ -201,4 +201,24 @@ test("a page of advice above a button is looked up too; a button alone is not", 
   const real = (text) => text.includes("[104]"), advice = "Put two fingers under the front of the saddle. ".repeat(6), found = "Sweat marks show how it sits [104].";
   assert.equal((await run([button(advice), pass(step(found)), OK()], true, real, async () => JSON.stringify({ text: "Sweat marks show how it sits", source: 104 }))).screen, found);
   assert.equal((await run([button("Here is the saddle photo check.")], true, real)).rounds.length, 1);
+});
+
+test("an AI that leaves the words out has not said there are none", async () => {
+  const care = "Walk the horse for 10 to 15 minutes [104].", first = () => pass(step("", "web_search"), step(care));
+  const page = { ...RULES, sources: false };
+  assert.equal((await run([first(), pass(step("Walk 10 to 15 minutes | 104\n===\nOK"))], true, undefined, undefined, page)).screen, care);
+});
+
+test("NOT FOUND on the main line is written out, even where the AI says OK and words it another way", async () => {
+  const said = "You have to ride the same horse in every round.", honest = "I could not find a rule on changing horses.";
+  const r = await run([pass(step("", "web_search"), step(said)), pass(step("Sample Rodeo Group makes riders keep one horse | 104 | NOT FOUND\n===\nOK")), pass(step(honest))]);
+  assert.equal(r.screen, honest);
+});
+
+test("a corrected pedigree without a worklist is used when fewer of its parents are unproven; copied notes never are", async () => {
+  const page = "Sample Bar: sire Sample Sugar, dam Sample Flit. " + "word ".repeat(40) + " Sample Leo won.", wrong = "Sample Bar is by Sample Leo [104].", right = "Sample Bar is by Sample Sugar [104].";
+  const looked = () => pass([{ type: "start-step" }, { type: "tool-call", toolName: "web_search" }, { type: "tool-result", toolName: "web_search", output: page }, { type: "finish-step", finishReason: "tool-calls" }], step(wrong));
+  const real = (text) => text.includes("[104]");
+  assert.equal((await run([looked(), pass(step(right))], true, real)).screen, right);
+  assert.equal((await run([looked(), pass(step("Member notes: this member keeps a horse and is on the free plan."))], true, real)).screen, wrong);
 });
