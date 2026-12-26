@@ -13,7 +13,7 @@ begin
     raise exception 'HG_NOT_FOUND: no such chore' using errcode = '42501';
   end if;
   select * into d from horsegpt.chore_details x where x.event_id = p_event;
-  if v_photo is not null and v_photo not like 'user/' || v_me::text || '/%' then raise exception 'HG_PHOTO: add the photo again' using errcode = '22023'; end if;
+  if v_photo is not null and v_photo not like 'barn/' || e.barn_id::text || '/%' then raise exception 'HG_PHOTO: add the photo again' using errcode = '22023'; end if;
   if p_state = 'done' and d.needs_photo and v_photo is null then raise exception 'HG_PHOTO: this chore needs a photo when it is done' using errcode = '22023'; end if;
   if p_state = 'done' then perform horsegpt.calendar_complete(p_event, p_occurs_at, 'done', null, p_note); end if;
   insert into horsegpt.chore_reports (barn_id, event_id, occurs_at, user_id, state, count_done, photo_path, note, points, created_by)

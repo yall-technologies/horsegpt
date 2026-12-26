@@ -110,5 +110,6 @@ export function gradualPlan(o: {
 
 // ---- printable chart -----------------------------------------------------------------------
 export type ChartLine = { time: string; items: string; soaked: boolean };
-export const feedLineWords = (i: { amount: number | null; unit: string | null; product: string; soaked: boolean }) =>
-  `${i.amount != null ? `${qty(i.amount)}${i.unit ? ` ${i.unit}` : ""} ` : ""}${i.product}${i.soaked ? " (soaked)" : ""}`;
+/** One feed line in words: "2 to 3 flakes Coastal hay (soaked)", with the mixing step in front when it has one. */
+export const feedLineWords = (i: { amount: number | null; to?: number | null; unit: string | null; product: string; soaked: boolean; step?: number | null }) =>
+  `${i.step ? `${i.step}. ` : ""}${i.amount != null ? `${qty(i.amount)}${i.to ? ` to ${qty(i.to)}` : ""}${i.unit ? ` ${i.unit}` : ""} ` : ""}${i.product}${i.soaked ? " (soaked)" : ""}`;

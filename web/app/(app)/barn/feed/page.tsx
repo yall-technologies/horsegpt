@@ -13,9 +13,10 @@ import { dayTitle, todayIn } from "@/lib/care-dates";
 import { feedLineWords } from "@/lib/feed-deep";
 import { feedBoard } from "@/lib/data/barn";
 import { feedInfo, feedPlansToday } from "@/lib/data/barn-deep";
-import { callName, getMyBarn, listHorses } from "@/lib/data/care";
+import { callName, listHorses } from "@/lib/data/care";
 import { listAssignments, listPlaces } from "@/lib/data/barn";
 import { currentStays } from "@/lib/barn-map";
+import { workBarn } from "@/lib/data/work-barn";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Feed board" };
@@ -25,7 +26,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   const mode = view === "plans" || view === "tv" || view === "switch" ? view : "board";
   const tz = await getTz();
   const today = todayIn(tz);
-  const [board, plans, horses, barn] = await Promise.all([feedBoard(today), feedPlansToday(today), mode === "plans" || mode === "switch" ? listHorses() : Promise.resolve({ rows: [], failed: false }), getMyBarn()]);
+  const [board, plans, horses, barn] = await Promise.all([feedBoard(today), feedPlansToday(today), mode === "plans" || mode === "switch" ? listHorses() : Promise.resolve({ rows: [], failed: false }), workBarn()]);
   const missing = board.state === "missing" || plans.state === "missing";
   const info = await feedInfo(today, board.rows);
 

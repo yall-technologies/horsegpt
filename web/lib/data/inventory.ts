@@ -3,7 +3,7 @@ import { addCount, costPerMonth, daysLeft, effectiveUse, expiryState, packNotes,
 import { todayIn, zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import type { Stock } from "@/lib/barn-shared";
-import { getMyBarn } from "./care";
+import { workBarn } from "./work-barn";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
 
@@ -89,7 +89,7 @@ export async function saveItem(id: string | null, v: ItemIn): Promise<Saved> {
     await syncExpiry(id, v.name, v.kind, v.exp);
     return { ok: true, id };
   }
-  const barn = (await getMyBarn())?.id ?? null;
+  const barn = (await workBarn())?.id ?? null;
   const { data, error } = await sb.from("inventory_items").insert({ ...body, barn_id: barn }).select("id").single();
   if (error || !data) return savedError(error, "saveItem");
   const newId = (data as { id: string }).id;
@@ -108,7 +108,7 @@ async function syncExpiry(itemId: string, name: string, kind: string, exp: strin
   const startsAt = zonedToUtc(exp, null, tz);
   const title = `${name} expires`.slice(0, 200);
   if (ids.length) { await sb.from("calendar_events").update({ starts_at: startsAt, title, tz }).eq("id", ids[0]); return; }
-  const barn = (await getMyBarn())?.id ?? null;
+  const barn = (await workBarn())?.id ?? null;
   const ins = await sb.from("calendar_events").insert({ barn_id: barn, animal_id: null, area_code: "health", kind: "expires", title, starts_at: startsAt, all_day: true, tz,
     source_table: "inventory_items", source_id: itemId, visibility: "shared" }).select("id").single();
   if (!ins.error) await sb.rpc("calendar_set_reminders", { p_event: (ins.data as { id: string }).id, p_minutes: [43200, 10080], p_channel: "app" });

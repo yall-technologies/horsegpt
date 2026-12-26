@@ -8,7 +8,7 @@ import { dayTitle, todayIn } from "@/lib/care-dates";
 import { clockWords, FEED_DUE, feedLineWords } from "@/lib/feed-deep";
 import { feedBoard, listAssignments, listPlaces } from "@/lib/data/barn";
 import { feedInfo } from "@/lib/data/barn-deep";
-import { getMyBarn } from "@/lib/data/care";
+import { workBarn } from "@/lib/data/work-barn";
 import { getMe } from "@core/supabase/server";
 import { getTz } from "@core/config/tz";
 
@@ -21,7 +21,7 @@ export default async function PrintFeed({ searchParams }: { searchParams: Promis
   const cards = view === "cards";
   const tz = await getTz();
   const today = todayIn(tz);
-  const barn = await getMyBarn();
+  const barn = await workBarn();
   const board = await feedBoard(today);
   const info = await feedInfo(today, board.rows);
   const [places, stays] = barn ? await Promise.all([listPlaces(barn.id), listAssignments(barn.id)]) : [{ rows: [] }, { rows: [] }];

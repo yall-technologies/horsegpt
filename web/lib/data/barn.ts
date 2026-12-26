@@ -1,7 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { itemKeys, isLow, type Assignment, type BoardRow, type CheckItem, type Checklist, type FeedItem, type FeedPlan, type Place, type Progress, type Stock, type Tack, type Turnout } from "@/lib/barn-shared";
-import { getMyBarn } from "./care";
+import { workBarn } from "./work-barn";
 import { db, savedError, type Saved } from "@core/data/db";
 import { listStockCompat } from "./inventory";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
@@ -23,7 +23,7 @@ const isUuid = (s: string | null | undefined) => !!s && /^[0-9a-f-]{36}$/i.test(
 const str = (v: unknown) => (typeof v === "string" ? v : v == null ? null : String(v));
 const num = (v: unknown) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
-export const barnOf = cache(async () => (await getMyBarn())?.id ?? null);
+export const barnOf = cache(async () => (await workBarn())?.id ?? null);
 
 async function write(call: PromiseLike<{ data?: unknown; error: { code?: string; message?: string } | null }>, where: string): Promise<Saved> {
   const { sb, userId } = await db();

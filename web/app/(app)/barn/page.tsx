@@ -10,7 +10,7 @@ import { dayTitle, todayIn } from "@/lib/care-dates";
 import { feedBoard, lowStock } from "@/lib/data/barn";
 import { roundOverview } from "@/lib/data/barn-deep";
 import { MissedAlert, WeeklyCard } from "@/components/barn/rounds-summary";
-import { getMyBarn } from "@/lib/data/care";
+import { workBarn } from "@/lib/data/work-barn";
 import { OfflineNotes } from "@features/barnboss/server";
 import { getTz } from "@core/config/tz";
 
@@ -21,7 +21,7 @@ const card = "grid content-start gap-2 rounded-[16px] border border-line bg-card
 export default async function BarnPage() {
   const tz = await getTz();
   const today = todayIn(tz);
-  const [barn, ov, board, low] = await Promise.all([getMyBarn(), roundOverview(today), feedBoard(today), lowStock()]);
+  const [barn, ov, board, low] = await Promise.all([workBarn(), roundOverview(today), feedBoard(today), lowStock()]);
   const prog = { state: ov.state, rows: ov.today };
   const fed = board.rows.filter((r) => r.ticked).length;
   return (

@@ -10,7 +10,8 @@ import { flagsByHorse } from "@/lib/barn-map";
 import { todayIn, weekday } from "@/lib/care-dates";
 import { listAssignments, listTurnout } from "@/lib/data/barn";
 import { placesGeo, turnoutFlags } from "@/lib/data/barn-deep";
-import { callName, getMyBarn, listHorses } from "@/lib/data/care";
+import { callName, listHorses } from "@/lib/data/care";
+import { workBarn } from "@/lib/data/work-barn";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Stalls and pastures" };
@@ -18,7 +19,7 @@ export const metadata: Metadata = { title: "Stalls and pastures" };
 export default async function PlacesPage() {
   const tz = await getTz();
   const today = todayIn(tz);
-  const barn = await getMyBarn();
+  const barn = await workBarn();
   const head = <><TzCookie current={tz} /><PageHeader title="Stalls and pastures" sub="Where each horse lives, who goes out together, and where each horse has been." /><BarnTabs current="places" /></>;
   if (!barn) {
     return <>{head}<EmptyState icon="farm" title="Make a farm page first" body="Stalls, pastures and turnout groups belong to your barn. Make a farm page, then come back to set them up." action={{ label: "Go to profiles", href: "/profiles" }} /></>;

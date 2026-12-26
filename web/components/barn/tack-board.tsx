@@ -6,6 +6,7 @@ import { Photo, Badge, Button, EmptyState } from "@core/ui";
 import { longDate } from "@/lib/care-dates";
 import { GEAR_KINDS, GEAR_LABEL, type Gear } from "@/lib/data/gear-shared";
 import { CONDITIONS, conditionWords, daysSince, insuranceTotal, isVehicle, lentLate, repairCost } from "@/lib/tack-extra";
+import { shrinkPhoto } from "@core/photos/shrink";
 import { FormDialog, Note } from "./kit";
 
 type Horse = { id: string; name: string };
@@ -208,19 +209,6 @@ function GearFields({ g, horses, onNote }: { g: Gear | null; horses: Horse[]; on
   );
 }
 
-// Photos are shrunk on the phone first (about 1600 pixels wide) so they upload fast on a weak signal.
-async function shrink(file: File): Promise<File> {
-  try {
-    const bmp = await createImageBitmap(file);
-    const scale = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * scale); c.height = Math.round(bmp.height * scale);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob: Blob | null = await new Promise((res) => c.toBlob(res, "image/jpeg", 0.8));
-    return blob ? new File([blob], "photo.jpg", { type: "image/jpeg" }) : file;
-  } catch { return file; }
-}
-
 function Photos({ g, onNote }: { g: Gear; onNote: (r: Result) => void }) {
   const ref = useRef<HTMLInputElement>(null);
   const [pending, start] = useTransition();
@@ -234,7 +222,7 @@ function Photos({ g, onNote }: { g: Gear; onNote: (r: Result) => void }) {
         e.target.value = "";
         if (!f) return;
         start(async () => {
-          try { const fd = new FormData(); fd.set("id", g.id); fd.set("photo", await shrink(f)); say(await photoAction(null, fd)); } catch { say({ ok: false, message: "No signal. The photo didn't upload: try again." }); }
+          try { const fd = new FormData(); fd.set("id", g.id); fd.set("photo", await shrinkPhoto(f)); say(await photoAction(null, fd)); } catch { say({ ok: false, message: "No signal. The photo didn't upload: try again." }); }
         });
       }} />
       <div className="flex flex-wrap gap-2">

@@ -2,7 +2,7 @@ import "server-only";
 import { readDetails, writeDetails, vehicleDueDates, isVehicle, type GearDetails } from "@/lib/tack-extra";
 import { zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { getMyBarn } from "./care";
+import { workBarn } from "./work-barn";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
 
@@ -55,7 +55,7 @@ export async function saveGear(id: string | null, v: GearIn): Promise<Saved> {
     if (error) return savedError(error, "saveGear");
     if (!data?.length) return { ok: false, error: "That item isn't on your list any more." };
   } else {
-    const barn = (await getMyBarn())?.id ?? null;
+    const barn = (await workBarn())?.id ?? null;
     const { data, error } = await sb.from("equipment").insert({ barn_id: barn, name: v.name, kind: v.kind, serial: v.serial, animal_id: v.animalId, details: writeDetails({}, v.details, v.kind), notes: v.notes }).select("id").single();
     if (error || !data) return savedError(error, "saveGear");
     savedId = (data as { id: string }).id;
@@ -140,7 +140,7 @@ async function syncVehicleDates(equipmentId: string, name: string, kind: string,
       await sb.from("calendar_events").update({ starts_at: startsAt, title: `${name}: ${w.title}`.slice(0, 200), tz }).eq("id", need(mine[0], "mine[0]").id);
       if (mine.length > 1) await sb.from("calendar_events").delete().in("id", mine.slice(1).map((r) => r.id));
     } else {
-      const barn = (await getMyBarn())?.id ?? null;
+      const barn = (await workBarn())?.id ?? null;
       const ins = await sb.from("calendar_events").insert({ barn_id: barn, animal_id: null, area_code: "barn", kind: k, title: `${name}: ${w.title}`.slice(0, 200), starts_at: startsAt, all_day: true, tz,
         equipment_id: equipmentId, source_table: "equipment", source_id: equipmentId, visibility: "shared" }).select("id").single();
       if (ins.error) { console.error("[gear] sync insert:", ins.error.message); continue; }

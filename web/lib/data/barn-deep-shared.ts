@@ -1,6 +1,7 @@
 import "server-only";
 import { db, savedError, type Saved } from "@core/data/db";
-import { barnTeam, myBarns } from "./barn-team";
+import { barnTeam } from "./barn-team";
+import { workBarn } from "./work-barn";
 
 export const SIGN_IN = { ok: false as const, error: "Sign in again to save." };
 export const num = (v: unknown) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
@@ -23,6 +24,5 @@ export async function nameMap(barn: string | null): Promise<Map<string, string>>
   return m;
 }
 export async function myBarnId(): Promise<string | null> {
-  const b = await myBarns();
-  return b.rows[0]?.barn_id ?? null;
+  return (await workBarn())?.id ?? null;
 }

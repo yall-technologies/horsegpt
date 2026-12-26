@@ -1,0 +1,32 @@
+import "server-only";
+import { friendly } from "@/lib/data/barn-team";
+import { db } from "@core/data/db";
+import { isMissing, loadRows, type Loaded } from "@core/data/safe";
+
+export type Sent<T = unknown> = { ok: true; data: T } | { ok: false; error: string };
+const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
+const NOT_YET = "This isn't switched on yet. Nothing was changed.";
+const REFUSED = "That didn't save. You may need edit access at this barn.";
+
+type PgAnswer = PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
+
+/** Runs one change; a refusal comes back in plain words. */
+export async function send<T = unknown>(where: string, call: (sb: Awaited<ReturnType<typeof db>>["sb"]) => PgAnswer): Promise<Sent<T>> {
+  try {
+    const { sb, userId } = await db();
+    if (!userId) return { ok: false, error: "Sign in again to save." };
+    const { data, error } = await call(sb);
+    if (!error) return { ok: true, data: data as T };
+    console.error(`[barn] ${where}:`, error.code, error.message);
+    return { ok: false, error: isMissing(error) ? NOT_YET : friendly(error.message, REFUSED) };
+  } catch (e) {
+    console.error(`[barn] ${where}:`, e);
+    return { ok: false, error: OFFLINE };
+  }
+}
+
+/** A list from a database function. */
+export async function ask<T>(fn: string, args: Record<string, unknown>): Promise<Loaded<T>> {
+  const { sb, userId } = await db();
+  return userId ? loadRows<T>(sb.rpc(fn, args)) : { rows: [], state: "ok" };
+}
