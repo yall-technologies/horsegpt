@@ -138,7 +138,7 @@ $$;
 -- The tag as its form shows it. A new owner sees the code that is on the halter and whether it opens, not what the last owner wrote or picked.
 create or replace function horsegpt.horse_tag_mine(p_animal uuid)
 returns table (token text, is_on boolean, picks_hidden boolean, note text, contact_ids uuid[], vet_ids uuid[]) language sql stable security definer set search_path = '' as $$
-  select t.token, t.is_on, t.picks_hidden, case when k.ok then t.note end, case when k.ok then t.contact_ids else '{}' end, case when k.ok then t.vet_ids else '{}' end
+  select t.token, t.is_on, k.ok and t.picks_hidden, case when k.ok then t.note end, case when k.ok then t.contact_ids else '{}' end, case when k.ok then t.vet_ids else '{}' end
     from horsegpt.horse_tags t cross join lateral (select horsegpt.horse_held_by(t.animal_id, t.saved_by, 3) as ok) k
    where t.animal_id = p_animal and horsegpt.can_manage_animal(p_animal);
 $$;

@@ -251,6 +251,15 @@ await check("an owner's alert switches their tag back on as they left it, and th
   assert((await told(other.parent)).length === 1, "not told when a second owner's alert put the teen's numbers on show");
 });
 
+await check("a new owner's alert doesn't tell the last owner's parent, because the last owner's numbers don't show", async () => {
+  const { teen, parent } = await teenAndParent(); const next = await member(); const id = await horse(teen);
+  await as(teen); const { token } = await save(id, { on: false, contacts: [await contact()] });
+  await asOwner(); await db.query(`update horsegpt.animals set owner_id = $2 where id = $1`, [id, next]);
+  await as(next); await alertFor(id);
+  const t = await openTag(token); assert(t.alert && t.contacts.length === 0 && t.note === null, `the tag shows ${JSON.stringify(t)}`);
+  assert((await told(parent)).length === 0, "the parent was told about numbers nobody sees");
+});
+
 await check("someone who can't change the tag switches it on without the owner's picks, and an owner's save brings them back", async () => {
   const { teen, parent } = await teenAndParent(); const id = await horse(teen); const editor = await helper(id, "edit");
   await as(teen); const c = await contact(); const { token } = await save(id, { on: false, contacts: [c] });
@@ -260,7 +269,8 @@ await check("someone who can't change the tag switches it on without the owner's
   assert(t.contacts.length === 0 && t.vets.length === 0 && t.note === null, `the tag shows ${JSON.stringify(t)}`);
   assert((await told(parent)).length === 0, "the parent was told about numbers nobody sees");
   await as(editor); await alertFor(id); assert((await openTag(token)).contacts.length === 0, "a second post showed them");
-  await as(teen); assert((await one(`select contact_ids from horsegpt.horse_tags where animal_id = $1`, [id])).contact_ids.length === 1, "the owner's picks were lost");
+  await as(teen); const kept = await one(`select * from horsegpt.horse_tag_mine($1)`, [id]);
+  assert(kept.contact_ids.length === 1 && kept.note === "No penicillin" && kept.picks_hidden, "the owner's picks were lost, or the form doesn't say they are hidden");
   await save(id, { contacts: [c] }); t = await openTag(token);
   assert(t.contacts.length === 1 && t.note === "No penicillin", "the owner's save didn't bring them back");
   assert((await told(parent)).length === 1, "the parent wasn't told once they showed");
