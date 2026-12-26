@@ -17,6 +17,7 @@ const WORDS: [RegExp, string][] = [
   [/HG_VOID/, "That one is already voided."],
   [/payout_checks_no_idx/, "That check number is already used at this event."],
   [/HG_REASON/, "Say why you're changing it. It goes in the change log."],
+  [/HG_TOLD/, "The riders already know about this draw."],
   [/HG_TAKEN/, "That sponsor spot is already taken."],
   [/HG_ANSWERED/, "That one already has an answer."],
   [/HG_ADULTS/, "A grown-up has to ask for a sponsor spot."],

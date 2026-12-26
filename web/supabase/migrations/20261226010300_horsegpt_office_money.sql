@@ -56,11 +56,11 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 declare d record; v_id uuid;
 begin
   if not horsegpt.can_run_event(p_event) then raise exception 'HG_NOT_ALLOWED: show office only' using errcode = '42501'; end if;
+  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('payouts:' || p_event::text, 0)); -- one payment at a time, so a double tap finds the first
   if p_client is not null then
     select x.id into v_id from horsegpt.payout_checks x where x.client_uuid = p_client and x.event_id = p_event;
     if v_id is not null then return v_id; end if;
   end if;
-  perform pg_catalog.pg_advisory_xact_lock(pg_catalog.hashtextextended('payouts:' || p_event::text, 0));
   select * into d from horsegpt.payouts_due(p_event) x where x.payee_key = p_payee;
   if not found or d.payee_name is null then raise exception 'HG_NO_NAME: type who gets this money first' using errcode = '22023'; end if;
   if p_cents is null or p_cents <= 0 or p_cents > d.due_cents then raise exception 'HG_TOO_MUCH: % cents are left to pay', d.due_cents using errcode = '22023'; end if;

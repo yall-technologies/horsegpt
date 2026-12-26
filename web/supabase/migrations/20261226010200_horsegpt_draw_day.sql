@@ -45,9 +45,10 @@ alter table horsegpt.class_draws force row level security;
 alter table horsegpt.run_scores enable row level security;
 alter table horsegpt.run_scores force row level security;
 create policy class_draws_read on horsegpt.class_draws for select to authenticated
-  using ((select auth.uid()) is not null and exists (select 1 from horsegpt.classes c where c.id = class_id and (horsegpt.can_staff_event(c.event_id) or (horsegpt.can_view_event(c.event_id) and c.status in ('drawn', 'running', 'results_in', 'final')))));
+  using ((select auth.uid()) is not null and exists (select 1 from horsegpt.classes c where c.id = class_id and horsegpt.can_staff_event(c.event_id))); -- the notes name riders, so the office only
 create policy run_scores_read on horsegpt.run_scores for select to authenticated
-  using ((select auth.uid()) is not null and exists (select 1 from horsegpt.results r where r.entry_id = run_scores.entry_id and r.status in ('unofficial', 'official', 'corrected')));
+  using ((select auth.uid()) is not null and (exists (select 1 from horsegpt.results r where r.entry_id = run_scores.entry_id and r.status in ('unofficial', 'official', 'corrected'))
+    or exists (select 1 from horsegpt.entries n where n.id = run_scores.entry_id and horsegpt.can_run_event(n.event_id)))); -- the office sees scores before every judge is in
 revoke all on horsegpt.class_draws, horsegpt.run_scores from public, anon, authenticated;
 grant select on horsegpt.class_draws, horsegpt.run_scores to authenticated;
 grant select, insert, update, delete on horsegpt.class_draws, horsegpt.run_scores to service_role;
@@ -112,7 +113,7 @@ begin
         cross join lateral (select max(m.n) most, count(*) filter (where m.n = (select max(z.n) from (select count(*) n from unnest(v_keys) y group by y) z)) ties from (select count(*) n from unnest(v_keys) y group by y) m) h
        order by (s.seen is not null), case when s.seen is not null then s.seen else 0 end,
                 (s.mine = h.most and h.most > 1 and (h.most - 1) * v_gap + h.ties >= v_left) desc,
-                (v_pal is not null and s.pal = v_pal) desc,
+                (coalesce(s.pal = v_pal, false)) desc,
                 case s.pref when 'early' then 0 when 'middle' then case when (v_total - v_left) * 3 between v_total and v_total * 2 then 0 else 2 end when 'late' then case when (v_total - v_left) * 3 >= v_total * 2 then 0 else 3 end else 1 end,
                 s.i
        limit 1;
@@ -180,6 +181,10 @@ begin
   select k.*, e.name event_name, e.slug into c from horsegpt.classes k join horsegpt.events e on e.id = k.event_id where k.id = p_class;
   if not found or not horsegpt.can_run_event(c.event_id) then raise exception 'HG_NOT_ALLOWED: show office only' using errcode = '42501'; end if;
   if not horsegpt.flag_on('producer_draw_notices') then raise exception 'HG_OFF' using errcode = '22023'; end if;
+  perform 1 from horsegpt.classes k where k.id = p_class for update;
+  if exists (select 1 from horsegpt.event_updates u where u.class_id = p_class and u.kind = 'message' and u.message like 'The draw is up for %' and u.created_at >= (select max(d.made_at) from horsegpt.class_draws d where d.class_id = p_class)) then
+    raise exception 'HG_TOLD: the riders already know about this draw' using errcode = '22023';
+  end if;
   for r in
     select u.user_id, string_agg('#' || n.draw_position || coalesce(' ' || n.horse_name, ''), ', ' order by n.draw_position) spots
       from horsegpt.entries n cross join lateral (select n.entrant_id user_id union select p.owner_id from horsegpt.profiles p where p.id = n.rider_profile_id) u
@@ -227,7 +232,7 @@ end $$;
 -- Save a run. The same steps as before, for the class the entry is in, with its round, and a heads-up to the rider who is close.
 create or replace function horsegpt.office_save_run(p_entry uuid, p_time_seconds numeric, p_time_text text default null, p_no_time_code text default null, p_score numeric default null, p_points numeric default null, p_client_uuid uuid default null, p_device text default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare en horsegpt.entries%rowtype; ev horsegpt.events%rowtype; c horsegpt.classes%rowtype; v_id uuid; v_scorer boolean; v_prev horsegpt.results%rowtype; r record;
+declare en horsegpt.entries%rowtype; ev horsegpt.events%rowtype; c horsegpt.classes%rowtype; v_id uuid; v_scorer boolean; v_prev horsegpt.results%rowtype; v_next record;
 begin
   select * into en from horsegpt.entries where id = p_entry;
   if not found then raise exception 'HG_ENTRY_GONE: this entry was removed; refresh the draw' using errcode = 'P0002'; end if;
@@ -265,13 +270,13 @@ begin
   update horsegpt.classes set status = 'running' where id = en.class_id and status in ('open', 'closed', 'drawn');
   update horsegpt.events set status = 'live' where id = en.event_id and status = 'published';
   if horsegpt.flag_on('producer_on_deck_notices') then
-    for r in select w.* from (
+    for v_next in select w.* from (
         select n.id, n.entrant_id, n.rider_profile_id, n.horse_name, row_number() over (order by n.draw_position) k from horsegpt.entries n
          where n.class_id = en.class_id and n.draw_position is not null and n.status not in ('scratched', 'cancelled')
            and not exists (select 1 from horsegpt.results x where x.entry_id = n.id and x.class_id = en.class_id and x.status in ('unofficial', 'official', 'corrected'))) w
        where w.k = horsegpt.setting_int('producer_on_deck') and not exists (select 1 from horsegpt.notifications z where z.kind = 'on_deck' and z.ref_id = w.id) loop
-      perform horsegpt.notify(u.uid, 'events', 'on_deck', 'Get ready: you are number ' || r.k || ' in line', coalesce(r.horse_name || ' · ', '') || c.name, '/events/' || ev.slug, null, 'entry', r.id)
-         from (select r.entrant_id uid union select p.owner_id from horsegpt.profiles p where p.id = r.rider_profile_id) u where u.uid is not null and not horsegpt.can_run_event_as(en.event_id, u.uid);
+      perform horsegpt.notify(u.uid, 'events', 'on_deck', 'Get ready: you are number ' || v_next.k || ' in line', coalesce(v_next.horse_name || ' · ', '') || c.name, '/events/' || ev.slug, null, 'entry', v_next.id)
+         from (select v_next.entrant_id uid union select p.owner_id from horsegpt.profiles p where p.id = v_next.rider_profile_id) u where u.uid is not null and not horsegpt.can_run_event_as(en.event_id, u.uid);
     end loop;
   end if;
   return v_id;
@@ -304,7 +309,7 @@ begin
   select c.event_id into v_event from horsegpt.classes c where c.id = p_class;
   if v_event is null or not horsegpt.can_staff_event(v_event) then raise exception 'HG_NOT_ALLOWED: event staff only' using errcode = '42501'; end if;
   return query
-    select n.id, n.draw_position, n.back_number, coalesce(n.rider_name, p.name), case when not p.is_minor then nullif(concat_ws(', ', p.city, p.state), '') end, coalesce(n.horse_name, a.name), a.sire, a.dam, b.t, b.at, coalesce(b.starts, 0), l.line, n.drag_before, n.notes
+    select n.id, n.draw_position, n.back_number, coalesce(n.rider_name, p.name), case when not p.is_minor and horsegpt.can_view_profile(p.id) then nullif(concat_ws(', ', case when p.owner_id is null or horsegpt.field_visible(p.owner_id, 'city') then p.city end, case when p.owner_id is null or horsegpt.field_visible(p.owner_id, 'residence_state') then p.state end), '') end, coalesce(n.horse_name, a.name), a.sire, a.dam, b.t, b.at, coalesce(b.starts, 0), l.line, n.drag_before, n.notes
       from horsegpt.entries n
       left join horsegpt.profiles p on p.id = n.rider_profile_id
       left join horsegpt.animals a on a.id = n.animal_id and horsegpt.can_view_animal(n.animal_id)

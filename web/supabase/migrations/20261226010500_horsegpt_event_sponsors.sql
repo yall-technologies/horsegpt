@@ -96,9 +96,10 @@ alter table horsegpt.sponsor_counts enable row level security;
 alter table horsegpt.sponsor_counts force row level security;
 alter table horsegpt.event_thanks enable row level security;
 alter table horsegpt.event_thanks force row level security;
-create policy sponsor_slots_read on horsegpt.sponsor_slots for select to authenticated using ((select auth.uid()) is not null and horsegpt.can_view_event(event_id));
+-- children under 13 never see sponsors: horsegpt.sponsors_allowed()
+create policy sponsor_slots_read on horsegpt.sponsor_slots for select to authenticated using ((select horsegpt.sponsors_allowed()) and horsegpt.can_view_event(event_id));
 create policy sponsor_asks_read on horsegpt.sponsor_asks for select to authenticated using (user_id = (select auth.uid()) or exists (select 1 from horsegpt.sponsor_slots s where s.id = slot_id and horsegpt.can_run_event(s.event_id)));
-create policy sponsor_offers_read on horsegpt.sponsor_offers for select to authenticated using ((select auth.uid()) is not null and horsegpt.can_view_event(event_id));
+create policy sponsor_offers_read on horsegpt.sponsor_offers for select to authenticated using ((select horsegpt.sponsors_allowed()) and horsegpt.can_view_event(event_id));
 create policy sponsor_offer_claims_read on horsegpt.sponsor_offer_claims for select to authenticated using (user_id = (select auth.uid()));
 create policy sponsor_counts_read on horsegpt.sponsor_counts for select to authenticated using (user_id = (select auth.uid()));
 create policy event_thanks_read on horsegpt.event_thanks for select to authenticated using (user_id = (select auth.uid()) or horsegpt.can_run_event(event_id));
@@ -134,7 +135,7 @@ returns table (slot_id uuid, event_id uuid, event_name text, slug text, starts_o
 language sql stable security definer set search_path = '' as $$
   select s.id, e.id, e.name, e.slug, e.starts_on, e.city, e.state, s.kind, s.title, s.details, s.price_cents, (select a.status from horsegpt.sponsor_asks a where a.slot_id = s.id and a.user_id = (select auth.uid()))
     from horsegpt.sponsor_slots s join horsegpt.events e on e.id = s.event_id
-   where horsegpt.flag_on('producer_sponsor_board') and s.status = 'open' and e.status in ('published', 'live') and coalesce(e.ends_on, e.starts_on) >= current_date and horsegpt.can_view_event(e.id) and (p_state is null or e.state = p_state)
+   where horsegpt.flag_on('producer_sponsor_board') and horsegpt.sponsors_allowed() and s.status = 'open' and e.status in ('published', 'live') and coalesce(e.ends_on, e.starts_on) >= current_date and horsegpt.can_view_event(e.id) and (p_state is null or e.state = p_state)
    order by e.starts_on, e.name, s.price_cents desc limit 300;
 $$;
 create or replace function horsegpt.sponsor_ask(p_slot uuid, p_business text, p_website text, p_note text)
@@ -204,7 +205,7 @@ language sql stable security definer set search_path = '' as $$
     cross join lateral (select count(*)::int n from horsegpt.sponsor_offer_claims c where c.offer_id = o.id and c.status <> 'hidden') k
     cross join (select exists (select 1 from horsegpt.entries n where n.event_id = p_event and n.entrant_id = (select auth.uid()) and n.status not in ('scratched', 'cancelled')) here) w
     left join horsegpt.sponsor_offer_claims m on m.offer_id = o.id and m.user_id = (select auth.uid())
-   where o.event_id = p_event and horsegpt.flag_on('producer_sponsor_offers') and horsegpt.can_view_event(p_event) and coalesce(m.status, '') <> 'hidden'
+   where o.event_id = p_event and horsegpt.flag_on('producer_sponsor_offers') and horsegpt.sponsors_allowed() and horsegpt.can_view_event(p_event) and coalesce(m.status, '') <> 'hidden'
      and (m.code is not null or (o.active and (o.ends_on is null or o.ends_on >= current_date) and (o.max_claims is null or k.n < o.max_claims))) order by o.created_at;
 $$;
 create or replace function horsegpt.sponsor_offer_claim(p_offer uuid, p_hide boolean default false)
@@ -212,10 +213,10 @@ returns text language plpgsql security definer set search_path = '' as $$
 declare o horsegpt.sponsor_offers%rowtype; v_code text;
 begin
   select * into o from horsegpt.sponsor_offers where id = p_offer for update;
-  if not found or not horsegpt.can_view_event(o.event_id) or not horsegpt.flag_on('producer_sponsor_offers') then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
+  if not found or not horsegpt.can_view_event(o.event_id) or not horsegpt.sponsors_allowed() or not horsegpt.flag_on('producer_sponsor_offers') then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   select c.code into v_code from horsegpt.sponsor_offer_claims c where c.offer_id = p_offer and c.user_id = (select auth.uid()) and c.status <> 'hidden';
   if p_hide then
-    insert into horsegpt.sponsor_offer_claims (offer_id, code, status) values (p_offer, upper(left(replace(gen_random_uuid()::text, '-', ''), 6)), 'hidden') on conflict (offer_id, user_id) do update set status = 'hidden';
+    insert into horsegpt.sponsor_offer_claims (offer_id, code, status) values (p_offer, upper(left(replace(gen_random_uuid()::text, '-', ''), 6)), 'hidden') on conflict (offer_id, user_id) do update set status = 'hidden' where sponsor_offer_claims.status <> 'used'; -- a used code stays used
     return null;
   end if;
   if v_code is not null then return v_code; end if;
@@ -237,7 +238,7 @@ end $$;
 create or replace function horsegpt.sponsor_seen(p_sponsors uuid[], p_kind text)
 returns void language sql security definer set search_path = '' as $$
   insert into horsegpt.sponsor_counts (sponsor_id, user_id, kind)
-  select s.id, (select auth.uid()), p_kind from horsegpt.event_sponsors s where s.id = any (p_sponsors[1:50]) and horsegpt.is_member() and horsegpt.can_view_event(s.event_id) and not horsegpt.can_staff_event(s.event_id) and p_kind in ('seen', 'opened')
+  select s.id, (select auth.uid()), p_kind from horsegpt.event_sponsors s where s.id = any (p_sponsors[1:50]) and horsegpt.sponsors_allowed() and horsegpt.can_view_event(s.event_id) and not horsegpt.can_staff_event(s.event_id) and p_kind in ('seen', 'opened')
   on conflict do nothing;
 $$;
 create or replace function horsegpt.sponsor_report(p_event uuid)

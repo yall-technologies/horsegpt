@@ -72,7 +72,7 @@ create policy event_templates_read on horsegpt.event_templates for select to aut
 create policy event_series_read on horsegpt.event_series for select to authenticated using (owner_id = (select auth.uid()) or (is_public and (select horsegpt.is_member()) and not horsegpt.blocked_by_me(owner_id)) or (select horsegpt.is_admin()));
 create policy event_series_shows_read on horsegpt.event_series_shows for select to authenticated using ((select auth.uid()) is not null and exists (select 1 from horsegpt.event_series s where s.id = series_id));
 create policy event_awards_read on horsegpt.event_awards for select to authenticated
-  using ((select auth.uid()) is not null and ((event_id is not null and horsegpt.can_view_event(event_id)) or (series_id is not null and exists (select 1 from horsegpt.event_series s where s.id = series_id))) and not horsegpt.is_suppressed('rider_name', winner_name));
+  using ((select auth.uid()) is not null and ((event_id is not null and horsegpt.can_view_event(event_id)) or (series_id is not null and exists (select 1 from horsegpt.event_series s where s.id = series_id))) and (result_id is null or horsegpt.result_visible(result_id)) and not horsegpt.is_suppressed('rider_name', winner_name));
 revoke all on horsegpt.event_templates, horsegpt.event_series, horsegpt.event_series_shows, horsegpt.event_awards from public, anon, authenticated;
 grant select on horsegpt.event_templates, horsegpt.event_series, horsegpt.event_series_shows, horsegpt.event_awards to authenticated;
 grant select, insert, update, delete on horsegpt.event_templates, horsegpt.event_series, horsegpt.event_series_shows, horsegpt.event_awards to service_role;

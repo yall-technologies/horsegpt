@@ -22,7 +22,7 @@ export async function NoticesTab({ eventId }: { eventId: string }) {
   return (
     <div className="grid gap-8">
       {a.canRun && (
-        <Section id="send-notice" title="Send a notice" sub="It shows in the app. It does not go by text or email.">
+        <Section id="send-notice" title="Send a notice" sub="It shows in the app, and by email for people who turned event emails on. It never goes by text.">
           <div className={cardClass}>
             <p className="text-[15.5px]">What goes to a child also goes to their linked parent.</p>
             <p className="text-[15.5px]"><span>Notices you can send in a day:</span> {numbers.producer_blasts_per_day}</p>

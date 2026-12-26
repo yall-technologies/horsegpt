@@ -36,6 +36,8 @@ begin
     select u.uid, horsegpt.is_minor_account(u.uid) minor from (
       select distinct n.entrant_id uid from horsegpt.entries n where p_audience <> 'staff' and n.event_id = p_event and (p_class is null or n.class_id = p_class) and n.status not in ('scratched', 'cancelled')
          and (p_audience <> 'not_checked_in' or n.checked_in_at is null) and (p_audience <> 'owing' or (select o.total_cents > o.paid_cents from horsegpt.event_owed_by(p_event, n.entrant_id) o))
+      union select p.owner_id from horsegpt.entries n join horsegpt.profiles p on p.id = n.rider_profile_id where p_audience in ('entered', 'not_checked_in') and n.event_id = p_event and (p_class is null or n.class_id = p_class) and n.status not in ('scratched', 'cancelled')
+         and (p_audience <> 'not_checked_in' or n.checked_in_at is null) -- the rider too, when somebody else sent the entry
       union select s.user_id from horsegpt.event_staff s where p_audience = 'staff' and s.event_id = p_event) u
      where u.uid is not null and u.uid <> (select auth.uid())
   loop
@@ -44,7 +46,7 @@ begin
       perform horsegpt.notify(lp.user_id, 'events', 'event_notice_parent', 'Sent to ' || horsegpt.display_name(r.uid) || ' by the office: ' || e.name, v_body, '/events/' || e.slug, null, 'event', p_event)
          from horsegpt_lockbox.guardian_links g join horsegpt_lockbox.links lp on lp.link_id = g.guardian_link join horsegpt_lockbox.links lm on lm.link_id = g.minor_link
         where lm.user_id = r.uid and g.approved_at is not null and g.ended_at is null and horsegpt.account_active(lp.user_id);
-      v_copies := v_copies + 1;
+      if found then v_copies := v_copies + 1; end if;
     end if;
   end loop;
   update horsegpt.event_blasts b set sent_to = v_n, parent_copies = v_copies where b.id = v_id;
