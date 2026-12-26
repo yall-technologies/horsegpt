@@ -1,5 +1,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { animalForRef } from "@/lib/data/animal-for-ref";
 import { supabaseServer } from "@core/supabase/server";
 import type { Access, Role } from "@/lib/people";
 import { isMissing } from "@core/data/safe";
@@ -74,14 +75,7 @@ export function joinRole(role: Role): string {
 export const TEAM_ACCESS_ROLE: Record<Access, string> = { "Full owner": "admin", "Can edit": "admin", "Can add records": "staff", "Can view": "viewer" };
 
 // A horse page address ("a-<uuid>" or a registry id) -> the horse id. Only horses with a HorseGPT page have people.
-export async function animalId(ref: string): Promise<string | null> {
-  const m = /^a-([0-9a-f-]{36})$/i.exec(ref);
-  if (m && UUID.test((m[1] ?? ""))) return (m[1] ?? "");
-  if (UUID.test(ref)) return ref;
-  const sb = await supabaseServer();
-  const { data } = await sb.from("horse_links").select("animal_id").eq("registry_horse_id", ref.slice(0, 80)).maybeSingle();
-  return (data as { animal_id?: string } | null)?.animal_id ?? null;
-}
+export const animalId = async (ref: string): Promise<string | null> => (await animalForRef(ref)).id;
 // "t:<profile id>:<user id>" (a team line) -> its parts.
 export function teamLine(line: string): { profile: string; user: string } | null {
   const m = /^t:([0-9a-f-]{36}):([0-9a-f-]{36})$/i.exec(line);

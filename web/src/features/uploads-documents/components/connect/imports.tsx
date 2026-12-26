@@ -10,6 +10,7 @@ import { METERS_PER_MILE, parseGpx, type ParsedRide } from "@/lib/travel/gpx";
 import { TEMPLATES, templateCsv, type ImportKind } from "@/lib/travel/imports";
 import { RouteSketch } from "./route-sketch";
 import { FILE, LIST } from "../../config/limits";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 /** Short rides (about 10 miles or less) show two decimals. */
 const TWO_DECIMALS_UNDER_M = 16_000;
@@ -137,7 +138,7 @@ export function GpxImport({ horses, today }: { horses: { id: string; name: strin
             <div className="field">
               <label htmlFor={`${id}-horse`}>Which horse? (optional)</label>
               <select id={`${id}-horse`} value={horse} onChange={(e) => setHorse(e.target.value)} className="input min-h-14 md:min-h-12">
-                <option value="">No horse</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                <option value="">No horse</option><HorseOptions horses={horses} />
               </select>
             </div>
           )}

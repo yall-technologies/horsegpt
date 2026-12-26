@@ -3,60 +3,42 @@ import { forgetCached } from "@core/data/user-cache";
 import { supabaseServer } from "@core/supabase/server";
 import { memberHandles } from "./handles";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
-import { mediaKind, mediaName, parseAudience, type Audience, type MediaKind, type Reaction } from "@/lib/social-core";
+import { mediaKind, mediaName, type Reaction } from "@/lib/social-core";
 import { stripLocation } from "@core/photos/strip-location";
+import { extrasOf, type EventCard, type FeedPost, type MediaItem, type PostRow, type ResultCard, type Tag } from "@/lib/social-card";
 
 // Feed, posts, comments, reactions, notifications, follows, mutes and private notes on the live social backend
 // (migration 20261216140000_horsegpt_profiles_social.sql + 20261217010000_horsegpt_wave5_social.sql).
 // Every read returns Loaded<T> ({ rows, state }): "missing" when the function/table isn't there (screens show
 // "not switched on yet"), "error" when the call failed.
 //
-// Reads: social_posts(scope, before, limit, post, author), social_comments(post, limit), social_notifications(limit),
+// Reads: social_feed(tab, key, ref, before, skip, limit), social_posts(scope, before, limit, post, author), social_notifications(limit),
 //   social_relation(user), social_follow_list(user, which, limit), social_my_mutes(), my_notification_prefs(),
 //   note_list(kind, id), who_has_me().
-// Writes go straight to the tables under row security: posts (body, media text[] of storage paths, audience
-//   everyone|followers|team, team_profile_id, share_kind/share_ref/share_snapshot), post_tags (animal|profile|member),
-//   post_comments, post_reactions (like|love|congrats), follows, mutes, notification_prefs; and functions
+// Posts and comments are written in @features/social-feed. Other writes go straight to the tables under row security:
+//   post_reactions (like|love|congrats), follows, mutes, notification_prefs; and functions
 //   notifications_mark_read(ids), note_set(kind, id, note), contact_optout_set(on), report_item, support_ticket_create.
-// Photos and videos: private bucket "post-media", path "<user id>/<post folder>/<n>-<file name>"
-//   (the database only lets you post files from your own folder; readers need to be able to see the post).
+// Photos and videos: private bucket "post-media", path "<user id>/<post>/<file>", or "page/<page id>/<post>/<file>" for a page's post
+//   (the database only lets you post files from your own folder, or the folder of a page you speak for; readers need to be able to see the post).
 
 export const SOCIAL_BUCKET = "post-media";
 export const FEED_PAGE = 20;
 
-export type MediaItem = { path: string; kind: MediaKind; name: string; type?: string; url?: string | null };
-export type Tag = { kind: "animal" | "profile" | "member"; id: string; name: string; slug?: string | null; handle?: string | null };
-export type ResultCard = { id: string; horse_name: string | null; event_name: string; class_name: string | null; place: number | null; time_text: string | null; event_date: string | null };
-export type EventCard = { id: string; name: string; slug: string | null; starts_on: string | null };
-
-export type FeedPost = {
-  id: string; author_id: string; author_name: string; author_handle: string | null; mine: boolean;
-  body: string; media: MediaItem[]; audience: Audience; team_name: string | null; created_at: string;
-  tags: Tag[]; result: ResultCard | null; event: EventCard | null;
-  comment_count: number; reactions: Partial<Record<Reaction, number>>; my_reaction: Reaction | null;
-  reason: string | null; // why it's in the feed: "You follow Cedar Draw Performance Horses"
-  hidden: boolean; hidden_reason: string | null; // hidden by an admin; reason only for the author
-};
-export type Comment = { id: string; author_id: string; author_name: string; author_handle: string | null; body: string; created_at: string; mine: boolean; hidden: boolean; hidden_reason: string | null };
+export type { EventCard, FeedPost, MediaItem, ResultCard, Tag } from "@/lib/social-card";
 export type Notification = { id: string; category: string; kind: string; title: string; body: string | null; link: string | null; actor_name: string | null; created_at: string; read_at: string | null };
 export type TagOption = { id: string; name: string };
 
-type PostRow = {
-  id: string; author: string; author_name: string; mine: boolean; body: string | null;
-  media: string[] | null; audience: Audience; team_profile_id: string | null; team_name: string | null; share_kind: string | null;
-  share_ref: string | null; share_snapshot: Record<string, unknown> | null; created_at: string; comments: number;
-  reactions: Record<string, number> | null; my_reaction: Reaction | null; tags: Tag[] | null; reason: string | null;
-  hidden: boolean; hidden_reason: string | null;
-};
 const num = (v: number | string | null | undefined) => (v == null ? null : Number(v));
 
 export function toPost(r: PostRow): FeedPost {
   const snap = r.share_snapshot ?? {};
+  const files = (paths: string[] | null) => (paths ?? []).map((path) => ({ path, kind: mediaKind(path), name: mediaName(path) }));
+  const q = r.quote ?? null;
   const str = (k: string) => (typeof snap[k] === "string" ? (snap[k] as string) : null);
   return {
     id: r.id, author_id: r.author, author_name: r.author_name, author_handle: null, mine: r.mine,
-    body: r.body ?? "", audience: r.audience, team_name: r.team_name, created_at: r.created_at,
-    media: (r.media ?? []).map((path) => ({ path, kind: mediaKind(path), name: mediaName(path) })),
+    body: r.body ?? "", audience: r.audience, team_id: r.team_profile_id, team_name: r.team_name, created_at: r.created_at,
+    media: files(r.media), ...extrasOf(r), quote: !q ? null : "gone" in q ? { gone: true } : { ...q, body: q.body ?? "", media: files(q.media) },
     tags: (r.tags ?? []).map(({ member_no: _n, ...t }: Tag & { member_no?: unknown }) => ({ ...t, handle: null })),
     result: r.share_kind === "result" && r.share_ref ? {
       id: r.share_ref, horse_name: str("horse_name"), event_name: str("event_name") ?? "Result", class_name: str("class_name"),
@@ -76,10 +58,12 @@ async function withHandles(posts: FeedPost[]): Promise<FeedPost[]> {
 }
 
 async function withLinks(posts: FeedPost[]): Promise<FeedPost[]> {
-  const paths = posts.flatMap((p) => p.media.map((m) => m.path)).filter(Boolean);
+  const quoted = (p: FeedPost) => (p.quote && "id" in p.quote ? p.quote.media : []);
+  const paths = posts.flatMap((p) => [...p.media, ...quoted(p)].map((m) => m.path)).filter(Boolean);
   if (!paths.length) return posts;
   const links = await signedLinks(paths);
-  return posts.map((p) => ({ ...p, media: p.media.map((m) => ({ ...m, url: links[m.path] ?? null })) }));
+  const link = (list: MediaItem[]) => list.map((m) => ({ ...m, url: links[m.path] ?? null }));
+  return posts.map((p) => ({ ...p, media: link(p.media), quote: p.quote && "id" in p.quote ? { ...p.quote, media: link(p.quote.media) } : p.quote }));
 }
 
 export async function signedLinks(paths: string[]): Promise<Record<string, string>> {
@@ -92,22 +76,24 @@ export async function signedLinks(paths: string[]): Promise<Record<string, strin
   }
 }
 
-async function posts(args: { p_scope: string; p_before?: string | null; p_limit?: number; p_post?: string; p_author?: string }): Promise<Loaded<FeedPost>> {
-  const sb = await supabaseServer();
-  const r = await loadRows<PostRow>(sb.rpc("social_posts", { p_scope: args.p_scope, p_before: args.p_before ?? null, p_limit: args.p_limit ?? FEED_PAGE, p_post: args.p_post, p_author: args.p_author }));
-  return { ...r, rows: await withLinks(await withHandles(r.rows.map(toPost))) };
-}
-export const listFeed = (scope: "following" | "everyone", before?: string | null) => posts({ p_scope: scope, p_before: before ?? null });
-export const getPost = (id: string) => posts({ p_scope: "post", p_post: id, p_limit: 1 });
-export const listMemberPosts = (userId: string, before?: string | null) => posts({ p_scope: "author", p_author: userId, p_before: before ?? null });
+/** Turns the database's post cards into what a screen shows: names' links and files' addresses added. */
+export const toCards = async (r: Loaded<PostRow>): Promise<Loaded<FeedPost>> => ({ ...r, rows: await withLinks(await withHandles(r.rows.map(toPost))) });
 
-type CommentRow = Omit<Comment, "author_id" | "author_handle"> & { author: string };
-export async function listComments(postId: string, limit = 20): Promise<Loaded<Comment>> {
+export type FeedAsk = { tab: string; key?: string | null; ref?: string | null; before?: string | null; skip?: number; limit?: number };
+/** Any list of posts, one page at a time (horsegpt.social_feed). */
+export async function listPosts(a: FeedAsk): Promise<Loaded<FeedPost>> {
   const sb = await supabaseServer();
-  const r = await loadRows<CommentRow>(sb.rpc("social_comments", { p_post: postId, p_limit: limit }));
-  const h = await memberHandles(r.rows.map((c) => c.author));
-  return { ...r, rows: r.rows.map(({ author, ...c }) => ({ ...c, author_id: author, author_handle: h.get(author) ?? null })) };
+  return toCards(await loadRows<PostRow>(sb.rpc("social_feed", { p_tab: a.tab, p_key: a.key ?? null, p_ref: a.ref ?? null, p_before: a.before ?? null, p_skip: a.skip ?? 0, p_limit: a.limit ?? FEED_PAGE })));
 }
+export const listFeed = (scope: "following" | "everyone", before?: string | null) => listPosts({ tab: scope, before });
+export const getPost = (id: string) => listPosts({ tab: "post", ref: id, limit: 1 });
+export type PostLine = { id: string; author_name: string; body: string | null; audience: string };
+/** One post as a plain line, for what a repost starts from: no photos signed, no polls or counts. */
+export async function getPostLine(id: string): Promise<PostLine | null> {
+  const sb = await supabaseServer();
+  return (await loadRows<PostLine>(sb.rpc("social_posts", { p_scope: "post", p_post: id, p_limit: 1 }))).rows[0] ?? null;
+}
+export const listMemberPosts = (userId: string, before?: string | null) => listPosts({ tab: "author", ref: userId, before });
 
 export async function listNotifications(limit = 60): Promise<Loaded<Notification>> {
   const sb = await supabaseServer();
@@ -195,7 +181,7 @@ export async function listPrefs(withPhones: boolean): Promise<Loaded<Pref>> {
   const chosen = new Map(phones.rows.map((p) => [p.category, p.push]));
   return { ...prefs, rows: prefs.rows.map((p) => ({ ...p, push: chosen.get(p.category) ?? true })) };
 }
-export type Holder = { source: "team" | "barn"; page_id: string; page_name: string; page_slug: string | null; role: string; since: string; opted_out: boolean };
+export type Holder = { source: "team" | "barn" | "follow"; page_id: string; page_name: string; page_slug: string | null; role: string; since: string; opted_out: boolean };
 export async function whoHasMe(): Promise<Loaded<Holder> & { optedOut: boolean }> {
   const sb = await supabaseServer();
   const [r, o] = await Promise.all([
@@ -215,7 +201,7 @@ export function fail(error: { code?: string; message?: string }, limitMsg?: stri
   if (limitMsg && /_LIMIT/.test(error.message ?? "")) return { ok: false, error: limitMsg };
   return { ok: false, error: FAILED };
 }
-async function run<T>(fn: (sb: Awaited<ReturnType<typeof supabaseServer>>) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>, limitMsg?: string): Promise<Done<T>> {
+export async function run<T>(fn: (sb: Awaited<ReturnType<typeof supabaseServer>>) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>, limitMsg?: string): Promise<Done<T>> {
   try {
     const sb = await supabaseServer();
     const { data, error } = await fn(sb);
@@ -231,40 +217,13 @@ export async function storePostMedia(userId: string, postId: string, n: number, 
   const name = file.name.replace(/[^\w.-]+/g, "_").slice(-80) || "file";
   const path = `${userId}/${postId}/${n}-${name}`;
   const { error } = await sb.storage.from(SOCIAL_BUCKET).upload(path, stripLocation(new Uint8Array(await file.arrayBuffer())).bytes, { contentType: file.type || "application/octet-stream", upsert: false });
-  if (error) {
+  if (error && !/exists|duplicate/i.test(error.message)) { // a second try finds the file already there
     const missing = /bucket not found/i.test(error.message);
     const badType = /mime|type/i.test(error.message);
     return { ok: false, missing, error: missing ? "Photo and video storage isn't switched on yet, so nothing was posted." : badType ? `${file.name} can't be posted. Use a JPG, PNG or WebP photo, or an MP4 or MOV video.` : `${file.name} didn't upload. Check your signal and try again.` };
   }
   return { ok: true, data: { path, kind: file.type.startsWith("video/") ? "video" : "photo", name: file.name, type: file.type } };
 }
-
-// New post. audience is "everyone" | "followers" | "team:<page id>". A result (or else an event) is shared as a card;
-// a horse and a page are tagged. Returns the new post's id.
-export async function createPost(p: { id: string; body: string; media: MediaItem[]; audience: string; horse: string | null; profile: string | null; event: string | null; result: string | null }): Promise<Done<string>> {
-  const aud = parseAudience(p.audience);
-  if (!aud) return { ok: false, error: "Pick who can see this post." };
-  const result = p.result ? await getResultCard(p.result) : null;
-  const event = !result && p.event ? await getEventCard(p.event) : null;
-  const share: { kind: string | null; ref: string | null; snap: Record<string, unknown> | null } = result
-    ? { kind: "result", ref: result.id, snap: { horse_name: result.horse_name, event_name: result.event_name, class_name: result.class_name, place: result.place, time_text: result.time_text, event_date: result.event_date } }
-    : event ? { kind: "event", ref: event.id, snap: { name: event.name, slug: event.slug, starts_on: event.starts_on } } : { kind: null, ref: null, snap: null };
-  const made = await run<{ id: string }>((sb) => sb.from("posts").insert({
-    body: p.body || null, media: p.media.map((m) => m.path), audience: aud.audience, team_profile_id: aud.team,
-    share_kind: share.kind, share_ref: share.ref, share_snapshot: share.snap,
-  }).select("id").single(), "You've posted a lot today. You can post again tomorrow.");
-  if (!made.ok) return made;
-  const id = made.data.id;
-  const tags = [p.horse ? { post_id: id, tag_kind: "animal", tag_id: p.horse } : null, p.profile ? { post_id: id, tag_kind: "profile", tag_id: p.profile } : null].filter((t) => t !== null);
-  if (tags.length) {
-    try { const sb = await supabaseServer(); await sb.from("post_tags").insert(tags); } catch { /* the post is up; a tag that can't be added is left off */ }
-  }
-  return { ok: true, data: id };
-}
-export const deletePost = (id: string) => run((sb) => sb.from("posts").delete().eq("id", id));
-export const addComment = (postId: string, body: string) =>
-  run((sb) => sb.from("post_comments").insert({ post_id: postId, body }), "You've commented a lot today. Try again tomorrow.");
-export const deleteComment = (id: string) => run((sb) => sb.from("post_comments").delete().eq("id", id));
 
 // Set (or with null, take away) my reaction to a post.
 export async function reactToPost(postId: string, reaction: Reaction | null): Promise<Done> {

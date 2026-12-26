@@ -1,6 +1,9 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { getFoals, getPedigree, searchHorses, RegistryUnavailable, type Ancestor, type Foal, type HorseHit } from "@/lib/registry";
+import { animalForRef } from "@/lib/data/animal-for-ref";
+import { loadNumbers } from "@/lib/data/horse-numbers";
+import { coverPaths, photoLinks } from "@/lib/data/horse-photos";
 import { loadRows, type Loaded } from "@core/data/safe";
 import { stampCached } from "@core/data/stamp";
 import { fileKindLabel } from "@core/records/horse-file-kinds";
@@ -15,7 +18,7 @@ export type HorseRecord = {
   callName: string | null;     // barn / call name
   breed: string | null; sex: string | null; color: string | null; foaled: string | null; regNo: string | null;
   sire: string | null; dam: string | null;
-  markings?: string | null; foalYear?: number | null; photoPath?: string | null;
+  markings?: string | null; foalYear?: number | null; foaledOn?: string | null; jobs?: string[]; photoPath?: string | null;
 };
 
 export type PedigreeResult = { byPath: Map<string, Ancestor>; problem: string | null };
@@ -23,18 +26,21 @@ export type PedigreeResult = { byPath: Map<string, Ancestor>; problem: string | 
 export type HealthItem = { id: string; kind: string; title: string; done_on: string | null; due_on: string | null; note?: string | null };
 export type ResultItem = { id: string; event_name: string; event_date: string | null; class_name: string | null; placing: string | null; time_text: string | null };
 export type FileItem = { id: string; title: string; kind: string | null; added_at: string; url?: string | null; is_pdf?: boolean; mine?: boolean };
-export type MyHorse = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null; sale_status?: string | null };
+export type MyHorse = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null; sale_status?: string | null; photo_path?: string | null; lives_at_text?: string | null; lives_at_profile_id?: string | null };
 
 const isMemberRef = (ref: string) => /^a-[0-9a-f-]{36}$/.test(ref);
 
 export async function getHorse(ref: string, nameHint?: string): Promise<{ horse: HorseRecord | null; problem: string | null }> {
   const sb = await supabaseServer();
   if (isMemberRef(ref)) {
-    const { data } = await sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,sire,dam,registry_ref,markings,photo_path").eq("id", ref.slice(2)).maybeSingle();
+    const [{ data }, numbers] = await Promise.all([
+      sb.from("animals").select("id,name,barn_name,breed,sex,color,foal_year,foaled_on,jobs,sire,dam,registry_ref,markings,photo_path").eq("id", ref.slice(2)).maybeSingle(),
+      loadNumbers(ref.slice(2)),
+    ]);
     if (!data) return { horse: null, problem: null };
     return { horse: { ref, source: "member", name: data.name, callName: data.barn_name, breed: data.breed, sex: data.sex, color: data.color,
-      foaled: data.foal_year ? String(data.foal_year) : null, regNo: null, sire: data.sire, dam: data.dam,
-      markings: data.markings, foalYear: data.foal_year, photoPath: data.photo_path }, problem: null };
+      foaled: data.foaled_on ?? (data.foal_year ? String(data.foal_year) : null), regNo: numbers.rows.find((n) => n.kind === "registration")?.value ?? null, sire: data.sire, dam: data.dam,
+      markings: data.markings, foalYear: data.foal_year, foaledOn: data.foaled_on, jobs: data.jobs ?? [], photoPath: data.photo_path }, problem: null };
   }
   // Registry horse: the registry has no "get by id", so find it by name and match the id.
   let hit: HorseHit | undefined;
@@ -83,11 +89,8 @@ export async function getOffspring(name: string): Promise<{ rows: Foal[]; proble
 // has records only once a member's horse is tied to it (animals.registry_ref); a member horse is "a-<uuid>".
 // Row security decides who sees what: a member's own records are never behind a paid plan.
 async function animalIdFor(ref: string): Promise<string | null | "error"> {
-  if (isMemberRef(ref)) return ref.slice(2);
-  const sb = await supabaseServer();
-  const { data, error } = await sb.from("animals").select("id").eq("registry_ref", ref).is("hidden_at", null).limit(1);
-  if (error) return "error";
-  return (data?.[0]?.id as string | undefined) ?? null;
+  const found = await animalForRef(ref);
+  return found.state === "error" ? "error" : found.id;
 }
 const none = <T,>(id: string | null | "error"): Loaded<T> => ({ rows: [], state: id === "error" ? "error" : "ok" });
 
@@ -134,26 +137,17 @@ export async function getHorseFiles(ref: string): Promise<Loaded<FileItem>> {
 
 // The member's own animals row for this page (their copy of a registry horse, or the member horse itself),
 // whether they may edit it (owner or Can edit), and a signed link to its photo.
-export async function getHorseAccess(ref: string, photoPath?: string | null): Promise<{ animalId: string | null; canEdit: boolean; photoUrl: string | null }> {
+export type HorseAccess = { animalId: string | null; canEdit: boolean; photoPath: string | null; photoUrl: string | null };
+export async function getHorseAccess(ref: string): Promise<HorseAccess> {
+  const { id: animalId } = await animalForRef(ref);
+  if (!animalId) return { animalId, canEdit: false, photoPath: null, photoUrl: null };
   const sb = await supabaseServer();
-  let animalId: string | null = null;
-  let path = photoPath ?? null;
-  if (isMemberRef(ref)) animalId = ref.slice(2);
-  else {
-    const me = (await sb.auth.getUser()).data.user?.id;
-    const { data } = await sb.from("animals").select("id,photo_path,owner_id").eq("registry_ref", ref).is("hidden_at", null).limit(20);
-    const rows = (data ?? []) as { id: string; photo_path: string | null; owner_id: string }[];
-    const pick = rows.find((r) => r.owner_id === me) ?? rows[0];
-    animalId = pick?.id ?? null;
-    path = pick?.photo_path ?? null;
-  }
-  let canEdit = false;
-  if (animalId) {
-    const { data } = await sb.rpc("can_edit_animal", { p_animal: animalId });
-    canEdit = data === true;
-  }
-  const photoUrl = path ? (await sb.storage.from("photos").createSignedUrl(path, 3600)).data?.signedUrl ?? null : null;
-  return { animalId, canEdit, photoUrl };
+  const [edit, row, covers] = await Promise.all([
+    sb.rpc("can_edit_animal", { p_animal: animalId }), sb.from("animals").select("photo_path").eq("id", animalId).maybeSingle(), coverPaths([animalId]),
+  ]);
+  const photoPath = (row.data?.photo_path as string | null | undefined) ?? null;
+  const main = covers.get(animalId) ?? photoPath;
+  return { animalId, canEdit: edit.data === true, photoPath, photoUrl: main ? (await photoLinks([main])).get(main) ?? null : null };
 }
 
 // horsegpt.my_horses(): horses the member owns or is tied to (co-owner, rider, trainer...).

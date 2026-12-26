@@ -10,3 +10,4 @@ export { RunClockPage, runClockMetadata } from "./components/run-clock-page";
 export { reviewPost } from "./services/review-post";
 export { runQuestionPost } from "./services/run-question-post";
 export { addLookToCare } from "./data/care-looks";
+export { createVideoLog } from "./data/video-logs";
