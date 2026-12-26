@@ -2,10 +2,10 @@
 import { useMemo, useState } from "react";
 import { VitalsChart } from "./vitals-chart";
 import { Button } from "@core/ui/button";
-import { baselineOf, CHART_RANGES, readingsToCsv, series, vitalSpec, weightChange, withinDays, VITALS, VITAL_KEYS, type AgeGroup, type Reading } from "@/lib/vitals";
+import { baselineOf, CHART_RANGES, readingsToCsv, series, vitalSpec, weightChange, withinDays, VITALS, VITAL_KEYS, type AgeGroup, type Reading, type VitalRanges } from "@/lib/vitals";
 
 // Charts for each vital over 30, 90 or 365 days, and a button that downloads every reading as a spreadsheet file.
-export function VitalsCharts({ readings, today, age, name }: { readings: Reading[]; today: string; age: AgeGroup; name: string }) {
+export function VitalsCharts({ readings, today, age, name, ranges }: { readings: Reading[]; today: string; age: AgeGroup; name: string; ranges?: VitalRanges }) {
   const [days, setDays] = useState<number>(90);
   const charts = useMemo(() => VITAL_KEYS.map((k) => {
     const all = series(readings, k);
@@ -36,8 +36,8 @@ export function VitalsCharts({ readings, today, age, name }: { readings: Reading
             <h3 className="mb-1 text-[18px]">{VITALS[k].label}<span className="ml-2 text-[14.5px] font-normal text-muted">{VITALS[k].unit}</span></h3>
             {k === "weight" && weightChange(pts) && <p className="mb-1 text-muted">{weightChange(pts)!.words}</p>}
             {pts.length === 0 ? <p className="text-muted">No {VITALS[k].label.toLowerCase()} readings in the last {days} days. Try a longer range.</p>
-              : <VitalsChart points={pts} vkey={k} title={VITALS[k].label} age={age} own={own} />}
-            {vitalSpec(k, age).low != null && <p className="mt-1 text-[14.5px] text-muted">Shaded: usual for a {age === "adult" ? "resting adult" : age}.</p>}
+              : <VitalsChart points={pts} vkey={k} title={VITALS[k].label} age={age} own={own} ranges={ranges} />}
+            {vitalSpec(k, age, ranges).low != null && <p className="mt-1 text-[14.5px] text-muted">Shaded: usual for a {age === "adult" ? "resting adult" : age}.</p>}
           </div>
         ))}
       </div>

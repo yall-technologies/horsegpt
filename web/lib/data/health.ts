@@ -171,25 +171,25 @@ export async function alertsNear(state: string, days = 90): Promise<Loaded<Alert
   return { state: r.state, rows: r.rows.map((a) => ({ id: a.id, disease: a.disease, state: a.state, county: a.county, reportedOn: a.reported_on, title: a.title, sourceName: a.source_name, sourceUrl: a.source_url })) };
 }
 
-type AlertRowFull = AlertRow & { created_at: string | null };
+type AlertRowFull = AlertRow & { created_at: string | null; lat: number | null; lng: number | null };
 /** Alerts for several states at once (a state and the ones next to it), newest first. addedOn is the day an admin copied it in ("last checked"). */
 export async function alertsForStates(states: string[], days = 90): Promise<Loaded<AlertView>> {
   const { sb, userId } = await db();
   if (!userId || states.length === 0) return { rows: [], state: "ok" };
   const since = new Date(Date.now() - Math.max(1, Math.min(days, 730)) * 86_400_000).toISOString().slice(0, 10);
-  const r = await loadRows<AlertRowFull>(sb.from("outbreak_alerts").select("id,disease,state,county,reported_on,title,source_name,source_url,created_at")
+  const r = await loadRows<AlertRowFull>(sb.from("outbreak_alerts").select("id,disease,state,county,reported_on,title,source_name,source_url,created_at,lat,lng")
     .in("state", states.map((x) => x.toUpperCase())).gte("reported_on", since).order("reported_on", { ascending: false }).limit(300));
   const tz = await getTz();
   return { state: r.state, rows: r.rows.map((a) => ({ id: a.id, disease: a.disease, state: a.state, county: a.county, reportedOn: a.reported_on, title: a.title,
-    sourceName: a.source_name, sourceUrl: a.source_url, addedOn: a.created_at ? ymdIn(a.created_at, tz) : null })) };
+    sourceName: a.source_name, sourceUrl: a.source_url, addedOn: a.created_at ? ymdIn(a.created_at, tz) : null, lat: a.lat, lng: a.lng })) };
 }
 
-export type NewAlert = { disease: string; state: string; county: string | null; reportedOn: string; title: string; sourceName: string; sourceUrl: string };
+export type NewAlert = { disease: string; state: string; county: string | null; reportedOn: string; title: string; sourceName: string; sourceUrl: string; lat?: number | null; lng?: number | null };
 export async function addAlert(a: NewAlert): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
   const { data, error } = await sb.from("outbreak_alerts").insert({
-    disease: a.disease, state: a.state, county: a.county, reported_on: a.reportedOn, title: a.title, source_name: a.sourceName, source_url: a.sourceUrl,
+    disease: a.disease, state: a.state, county: a.county, reported_on: a.reportedOn, title: a.title, source_name: a.sourceName, source_url: a.sourceUrl, lat: a.lat ?? null, lng: a.lng ?? null,
   }).select("id").single();
   if (error || !data) {
     if (error?.code === "23505") return { ok: false, error: "That link is already on the list." };

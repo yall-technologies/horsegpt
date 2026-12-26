@@ -20,7 +20,7 @@ import { PaperFacts } from "@features/uploads-documents/server";
 import { ReportForm } from "@features/trust-safety";
 import { Badge, ButtonLink, EmptyState, EntityShell, Icon, Tabs } from "@core/ui";
 import { AddRecordSheet } from "@/components/care/add-record-sheet";
-import { healthLists } from "@features/horse-health/server";
+import { OpenHealth, PapersBadge, healthLists } from "@features/horse-health/server";
 
 import { JournalTab, PeopleTab } from "./_tabs/people-journal";
 
@@ -109,6 +109,7 @@ export default async function HorsePage({ params, searchParams }: {
               <AddHorseButton horse={{ ref, name: horse.name, breed: horse.breed, color: horse.color, sex: horse.sex, foaled: horse.foaled }} />
             )}
             {isMine && <Badge tone="ok"><Icon name="check" size={14} />In your horses</Badge>}
+            {access.animalId && <PapersBadge animalId={access.animalId} />}
             {canEdit && access.animalId && (
               <ButtonLink href={`/horses/${encodeURIComponent(ref)}/edit${name ? `?name=${encodeURIComponent(name)}` : ""}`} variant="primary" icon="pencil">Edit horse</ButtonLink>
             )}
@@ -144,9 +145,10 @@ export default async function HorsePage({ params, searchParams }: {
             <div className="mb-3">
               <AddRecordSheet label="Add a health record" buttonClassName="max-md:w-full" title={`Add a health record for ${horse.callName || horse.name}`} variant="primary"
                 form={{ horses: [{ id: access.animalId, name: horse.callName || horse.name }], kinds: lists.kinds.filter((k) => k.tab && k.tab !== "feed" && k.tab !== "files"),
-                  area: "health", defaultHorse: access.animalId, defaultKind: "vet_visit", spots: lists.bodySpots, today: todayIn(await getTz()) }} />
+                  area: "health", defaultHorse: access.animalId, defaultKind: "vet_visit", spots: lists.bodySpots, ranges: lists.vitals, today: todayIn(await getTz()) }} />
             </div>
           )}
+          {!canEdit && access.animalId && <OpenHealth animalId={access.animalId} name={horse.callName || horse.name} />}
           <RecordsTab what="health" horse={horse} isMine={canEdit} load={getHorseHealth(ref)} />
         </>
       )}

@@ -279,6 +279,8 @@ declare v_me uuid := (select auth.uid()); v_days integer := horsegpt.setting_int
 begin
   if not horsegpt.is_member() or not horsegpt.flag_on('health_watch') then raise exception 'HG_CLOSED: watching is switched off' using errcode = '42501'; end if;
   if not horsegpt.can_edit_horse(p_animal, 'health') then raise exception 'HG_NOT_YOURS: not your horse' using errcode = '42501'; end if;
+  -- A watch whose days are up makes room for the next one by itself.
+  update horsegpt.health_watches set ended_at = now() where animal_id = p_animal and ended_at is null and ends_on < v_day;
   insert into horsegpt.health_watches (animal_id, alert_id, reason, starts_on, ends_on, checks_a_day, created_by)
   values (p_animal, p_alert, nullif(btrim(p_reason), ''), v_day, v_day + v_days - 1, v_checks, v_me)
   on conflict (animal_id) where ended_at is null do nothing returning id into v_id;

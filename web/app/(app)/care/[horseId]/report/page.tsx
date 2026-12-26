@@ -10,7 +10,7 @@ import { longDate, todayIn } from "@/lib/care-dates";
 import { AT_A_GLANCE, PRESETS, SECTIONS, baseline, monthsAgo } from "@/lib/care-report-plus";
 import { callName, getHorse } from "@/lib/data/care";
 import { loadReport, parseQuery, queryString } from "@/lib/data/care-report";
-import { LinksCard } from "@features/horse-health/server";
+import { LinksCard, healthLists } from "@features/horse-health/server";
 import { detailWords } from "@/lib/care-report";
 import { VITALS, series, type VitalKey } from "@/lib/vitals";
 import { getTz } from "@core/config/tz";
@@ -30,7 +30,8 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
   const facts = [horse.name !== name ? horse.name : null, horse.breed, horse.sex, horse.color, horse.foalYear ? `foaled ${horse.foalYear}` : null, horse.registryRef ? `registry ${horse.registryRef}` : null].filter(Boolean).join(" · ");
   const preset = PRESETS.find((p) => p.key === q.preset)!;
   const qs = queryString(q);
-  const usual = q.sections.includes("vitals") ? baseline(rep.input.readings, q.from ?? monthsAgo(today, 12)) : [];
+  const { vitals: ranges } = await healthLists();
+  const usual = q.sections.includes("vitals") ? baseline(rep.input.readings, q.from ?? monthsAgo(today, 12), ranges) : [];
   const allergies = rep.allergies;
   const title = q.preset === "vet" ? "vet-visit summary" : q.preset === "sale" ? "sale packet" : q.preset === "emergency" ? "emergency card" : "care report";
   return (
@@ -84,7 +85,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
               <section key={t.key} aria-labelledby={`sec-${t.key}`} className="grid gap-2">
                 <div className="flex flex-wrap items-baseline gap-3"><h2 id={`sec-${t.key}`} className="flex-1 text-[20px]">{t.label}</h2>
                   <a className="no-print inline-flex min-h-12 items-center font-semibold" href={`/care/${horse.id}/report/csv?${queryString(q, { section: t.key })}`} download>Download this section (CSV)</a></div>
-                {t.key === "vitals" && (["temp", "pulse", "resp", "weight"] as VitalKey[]).map((k) => { const pts = series(rep.input.readings, k); return pts.length > 1 ? <VitalsChart key={k} points={pts} vkey={k} title={VITALS[k].label} /> : null; })}
+                {t.key === "vitals" && (["temp", "pulse", "resp", "weight"] as VitalKey[]).map((k) => { const pts = series(rep.input.readings, k); return pts.length > 1 ? <VitalsChart key={k} points={pts} vkey={k} title={VITALS[k].label} ranges={ranges} /> : null; })}
                 {t.rows.length === 0 ? <p className="text-muted">Nothing on file{q.from || q.to ? " in these dates" : ""}.</p> : (
                   <table className="w-full border-collapse text-[15px]">
                     <thead><tr className="border-b border-ink text-left">{t.columns.map((c) => <th key={c} scope="col" className="py-1.5 pr-3">{c}</th>)}</tr></thead>

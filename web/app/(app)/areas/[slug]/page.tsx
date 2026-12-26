@@ -106,7 +106,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
           <div className="mb-2.5 flex flex-wrap items-center gap-3">
             <h2 id="h-rec" className="flex-1">Records</h2>
             <Sheet label="Add a record" title={`Add a record: ${a.short}`} startOpen={Boolean(sp.add)}>
-              <AddRecordForm horses={horseOpts} kinds={kinds} area={slug} today={today} defaultKind={sp.add} spots={lists.bodySpots} />
+              <AddRecordForm horses={horseOpts} kinds={kinds} area={slug} today={today} defaultKind={sp.add} spots={lists.bodySpots} ranges={lists.vitals} />
             </Sheet>
           </div>
           {records.length === 0 ? (

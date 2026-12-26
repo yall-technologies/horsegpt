@@ -3,6 +3,7 @@ import { decodeToken } from "@/lib/quick-log-undo";
 import { zonedToUtc, todayIn } from "@/lib/care-dates";
 import { parseQuickLog, type CareDraft, type Draft, type FeedDraft, type QClient, type QContext, type QHorse, type QuickResult } from "@/lib/quick-log";
 import type { AreaSlug } from "@/lib/areas";
+import { healthLists } from "@features/horse-health/server";
 import { getTz } from "@core/config/tz";
 import { addFeedItem, deleteRow, ensurePlan } from "./barn";
 import { barnTeam } from "./barn-team";
@@ -21,14 +22,14 @@ export type QuickCtx = QContext & { tz: string; barnId: string | null };
 
 export async function quickContext(): Promise<QuickCtx> {
   const tz = await getTz();
-  const [horses, barn] = await Promise.all([listHorses(), getMyBarn()]);
+  const [horses, barn, { vitals: ranges }] = await Promise.all([listHorses(), getMyBarn(), healthLists()]);
   const clients: QClient[] = [];
   if (barn) {
     const team = await barnTeam(barn.id);
     for (const m of team.rows) if (m.role === "client" && m.user_id) clients.push({ id: m.user_id, name: m.display_name });
   }
   const hs: QHorse[] = horses.rows.map((h) => ({ id: h.id, name: h.name, callName: callName(h) }));
-  return { horses: hs, clients, today: todayIn(tz), tz, barnId: barn?.id ?? null };
+  return { horses: hs, clients, today: todayIn(tz), tz, ranges, barnId: barn?.id ?? null };
 }
 
 /** Parse for the screen. On a horse's own page a sentence with no name means that horse. */
@@ -80,7 +81,7 @@ export async function saveDraft(d: Draft, ctx: QuickCtx, origin: { shareUrl: (t:
     case "share": {
       if (!origin) return { ok: false, error: "I couldn't make the link here." };
       const { makeReportLink } = await import("./report-link");
-      const r = await makeReportLink(d.horseId, { preset: d.preset }, { hours: d.days * HOURS_IN_DAY });
+      const r = await makeReportLink(d.horseId, { preset: d.preset }, { hours: d.days * HOURS_IN_DAY, ranges: ctx.ranges });
       if (!r.ok) return { ok: false, error: r.error };
       return { ok: true, message: `Link ready for ${d.horseName}. It works for ${d.days} day${d.days === 1 ? "" : "s"}.`, undo: token("share", [r.path]), shareUrl: origin.shareUrl(r.token), link: { href: `/care/${d.horseId}/report`, label: "See the report" } };
     }

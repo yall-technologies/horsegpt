@@ -15,7 +15,7 @@ async function smaller(f: File): Promise<Blob> {
     return await new Promise<Blob>((done, fail) => canvas.toBlob((b) => (b ? done(b) : fail(new Error("jpeg"))), "image/jpeg", JPEG_QUALITY));
   } catch { return f; }
 }
-async function fingerprint(b: Blob) {
+async function sha256(b: Blob) {
   const bytes = new Uint8Array(await crypto.subtle.digest("SHA-256", await b.arrayBuffer()));
   return [...bytes].map((x) => x.toString(HEX).padStart(BYTE_HEX, "0")).join("");
 }
@@ -28,13 +28,14 @@ export async function sendPhotos(picked: File[]): Promise<SendResult> {
   for (const f of picked) {
     const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
     if (!isPdf && !f.type.startsWith("image/")) return { ok: false, error: `${f.name} isn't a photo or a PDF.` };
-    const blob = isPdf ? f : await withoutLocation(await smaller(f));
-    const type = isPdf ? "application/pdf" : blob.type || "image/jpeg";
-    const name = isPdf || blob === f ? f.name : `${f.name.replace(/\.[^.]+$/, "")}.jpg`;
+    const small = isPdf ? f : await smaller(f);
+    let clean = small;
+    const type = isPdf ? "application/pdf" : small.type || "image/jpeg";
+    const name = isPdf || small === f ? f.name : `${f.name.replace(/\.[^.]+$/, "")}.jpg`;
     const path = `${data.user.id}/horse-files/${crypto.randomUUID()}/${name.replace(/[^\w.-]+/g, "_").slice(-NAME_MAX)}`;
-    const up = await sb.storage.from("records").upload(path, blob, { contentType: type, upsert: false });
+    const up = await sb.storage.from("records").upload(path, clean = await withoutLocation(small), { contentType: type, upsert: false });
     if (up.error) return { ok: false, error: "It didn't upload. Check your signal and try again." };
-    files.push({ path, name, type, size: blob.size, sha256: await fingerprint(blob) });
+    files.push({ path, name, type, size: clean.size, sha256: await sha256(clean) });
   }
   return { ok: true, files };
 }

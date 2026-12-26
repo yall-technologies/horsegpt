@@ -8,7 +8,7 @@ import { loadRows, type Loaded } from "@core/data/safe";
 export async function listShotRecords(): Promise<Loaded<ShotRecord>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
-  const r = await loadRows<{ animal_id: string; kind: string; occurred_on: string; title: string | null; details: Record<string, unknown> | null }>(
-    sb.from("care_records").select("animal_id,kind,occurred_on,title,details").in("kind", ["vaccine", "deworm", "fecal_count", "coggins"]).order("occurred_on", { ascending: false }).limit(3000));
-  return { state: r.state, rows: r.rows.map((x) => ({ horseId: x.animal_id, kind: x.kind, on: x.occurred_on, title: x.title, details: x.details })) };
+  const r = await loadRows<{ animal_id: string; kind: string; occurred_on: string; title: string | null; details: Record<string, unknown> | null; expires_on: string | null }>(
+    sb.from("care_records").select("animal_id,kind,occurred_on,title,details,expires_on").in("kind", ["vaccine", "deworm", "fecal_count", "coggins"]).order("occurred_on", { ascending: false }).limit(3000));
+  return { state: r.state, rows: r.rows.map((x) => ({ horseId: x.animal_id, kind: x.kind, on: x.occurred_on, title: x.title, details: x.details, expiresOn: x.expires_on })) };
 }

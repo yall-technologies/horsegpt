@@ -60,7 +60,7 @@ export async function CareView({ horse, tab, basePath, add, year, all, filter = 
         </div>
         <div id="add" className="w-full md:w-auto">
           <AddRecordSheet label="Add a record" buttonClassName="max-md:w-full" title={`Add a record for ${name}`} variant="secondary" startOpen={Boolean(add)}
-            form={{ horses: horseOpt, kinds: kinds.length ? kinds : kindsForTab("vet", lists.kinds), spots: lists.bodySpots, area: meta.area, defaultHorse: horse.id, defaultKind: add, today }} />
+            form={{ horses: horseOpt, kinds: kinds.length ? kinds : kindsForTab("vet", lists.kinds), spots: lists.bodySpots, ranges: lists.vitals, area: meta.area, defaultHorse: horse.id, defaultKind: add, today }} />
         </div>
       </div>
 

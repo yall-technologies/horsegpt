@@ -1,4 +1,4 @@
-import { chartGeometry, vitalSpec, VITALS, type AgeGroup, type Point, type VitalKey } from "@/lib/vitals";
+import { chartGeometry, vitalSpec, VITALS, type AgeGroup, type Point, type VitalKey, type VitalRanges } from "@/lib/vitals";
 import { longDate } from "@/lib/care-dates";
 
 import { need } from "@core/data/need";
@@ -6,11 +6,11 @@ import { need } from "@core/data/need";
 // with the words "Usual range" on it, so it never relies on color alone. A dashed band is this horse's own usual range
 // (shown once there are 5 readings). The numbers are also in a list under the drawing for screen readers.
 // The drawing is 340 wide so text stays 16 px on a phone.
-export function VitalsChart({ points, vkey, title, className, age = "adult", own }: {
-  points: Point[]; vkey: VitalKey; title: string; className?: string; age?: AgeGroup; own?: { lo: number; hi: number } | null;
+export function VitalsChart({ points, vkey, title, className, age = "adult", own, ranges }: {
+  points: Point[]; vkey: VitalKey; title: string; className?: string; age?: AgeGroup; own?: { lo: number; hi: number } | null; ranges?: VitalRanges;
 }) {
-  const s = vitalSpec(vkey, age);
-  const g = chartGeometry(points, vkey, 340, 240, age);
+  const s = vitalSpec(vkey, age, ranges);
+  const g = chartGeometry(points, vkey, 340, 240, age, ranges);
   const path = g.points.map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(" ");
   const first = need(points[0], "points[0]"), last = need(points[points.length - 1], "points[points.length - 1]");
   const summary = `${title}: ${points.length} reading${points.length === 1 ? "" : "s"}, latest ${last.value} ${s.unit} on ${longDate(last.date)}${

@@ -242,8 +242,8 @@ export type Geometry = {
 };
 
 /** Where to draw each point in an SVG of this size. The y axis always includes the normal range, so the band is visible. */
-export function chartGeometry(points: Point[], key: VitalKey, width = 640, height = 220, age: AgeGroup = "adult"): Geometry {
-  const s = vitalSpec(key, age);
+export function chartGeometry(points: Point[], key: VitalKey, width = 640, height = 220, age: AgeGroup = "adult", ranges?: VitalRanges): Geometry {
+  const s = vitalSpec(key, age, ranges);
   const pad = { l: 46, r: 12, t: 14, b: 34 };
   const vals = points.map((p) => p.value);
   let lo = Math.min(...vals, ...(s.low != null ? [s.low] : []));

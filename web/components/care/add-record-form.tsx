@@ -4,7 +4,8 @@ import { addRecordAction, type FormResult } from "@/app/(app)/care/actions";
 import { Button } from "@core/ui/button";
 import type { AreaSlug } from "@/lib/areas";
 import type { CareKind } from "@/lib/care-kinds";
-import { VITALS, outOfRange, type VitalKey } from "@/lib/vitals-form";
+import { VITALS, outOfRange, usualWords, type VitalKey } from "@/lib/vitals-form";
+import type { VitalRanges } from "@/lib/vitals-spec";
 import { NotesBox, OnlyMeBox, RecordBoxes, type BodySpot } from "@features/horse-health";
 import { Field, FormNote, Select, TextInput } from "./fields";
 
@@ -14,8 +15,8 @@ const NEXT_UNITS: Record<string, string> = { d: "days", w: "weeks", m: "months" 
 const NEXT_CHOICES = ["4w", "5w", "6w", "8w", "3m", "6m", "12m"];
 
 // Log something that already happened, straight from a form (no chat needed).
-export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, today, spots, onDone }: {
-  horses: HorseOption[]; kinds: CareKind[]; area: AreaSlug; defaultHorse?: string | null; defaultKind?: string | null; today: string; spots?: BodySpot[]; onDone?: (message: string) => void;
+export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, today, spots, ranges, onDone }: {
+  horses: HorseOption[]; kinds: CareKind[]; area: AreaSlug; defaultHorse?: string | null; defaultKind?: string | null; today: string; spots?: BodySpot[]; ranges?: VitalRanges; onDone?: (message: string) => void;
 }) {
   const [result, action, pending] = useActionState<FormResult, FormData>(async (prev, fd) => {
     let r: FormResult;
@@ -29,7 +30,7 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
   const id = useId();
   const [vit, setVit] = useState<Partial<Record<VitalKey, string>>>({});
   const isVitals = kind?.key === "vitals";
-  const off = isVitals ? outOfRange(vit) : [];
+  const off = isVitals ? outOfRange(vit, ranges) : [];
   const suggested = kind?.nextDays ? `${kind.nextDays}d` : kind?.nextWeeks ? `${kind.nextWeeks}w` : kind?.nextMonths ? `${kind.nextMonths}m` : "";
   const nextWords = (v: string) => `In ${parseInt(v)} ${NEXT_UNITS[v.slice(-1)] ?? "months"}`;
   const choices = NEXT_CHOICES.includes(suggested) || !suggested ? NEXT_CHOICES : [suggested, ...NEXT_CHOICES];
@@ -53,7 +54,7 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
           <TextInput id={`${id}-date`} name="date" type="date" required defaultValue={today} max={today} />
         </Field>
         {isVitals && VITALS.map((v) => (
-          <Field key={v.key} label={v.label} hint={v.hint} htmlFor={`${id}-v-${v.key}`}>
+          <Field key={v.key} label={v.label} hint={usualWords(v.key, ranges)} htmlFor={`${id}-v-${v.key}`}>
             <TextInput id={`${id}-v-${v.key}`} name={`v_${v.key}`} inputMode="decimal" maxLength={7} autoComplete="off" aria-describedby={`${id}-v-${v.key}-hint`}
               value={vit[v.key] ?? ""} onChange={(e) => setVit((p) => ({ ...p, [v.key]: e.target.value }))} />
           </Field>

@@ -2,7 +2,7 @@
 // the sale packet and the monthly treatment overview. Pure: the same tables feed the screen, print, CSV and the share link.
 import { csvLine, dollars, raw, money } from "./expense-csv.ts";
 import { detailWords, type ReportLine } from "./care-report.ts";
-import { VITALS, checkVital, type Reading, type VitalKey } from "./vitals.ts";
+import { VITALS, checkVital, type Reading, type VitalKey, type VitalRanges } from "./vitals.ts";
 
 export const SECTIONS = [
   { key: "health", label: "Health and vet visits" },
@@ -94,7 +94,7 @@ export function tablesCsv(ts: Table[]): string {
 const median = (n: number[]) => { const s = n.slice().sort((a, b) => a - b); const m = s.length >> 1; return s.length ? (s.length % 2 ? s[m] : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2) : null; };
 export type Baseline = { key: VitalKey; label: string; unit: string; usual: number; count: number; words: string };
 /** The horse's own usual vitals: the middle value of readings in the window, with how many readings it comes from. Needs 3 or more. */
-export function baseline(readings: Reading[], since: string): Baseline[] {
+export function baseline(readings: Reading[], since: string, ranges?: VitalRanges): Baseline[] {
   const out: Baseline[] = [];
   const pick: [VitalKey, (r: Reading) => number | undefined][] = [["temp", (r) => r.temp], ["pulse", (r) => r.pulse], ["resp", (r) => r.resp], ["weight", (r) => r.weight]];
   for (const [key, f] of pick) {
@@ -102,7 +102,7 @@ export function baseline(readings: Reading[], since: string): Baseline[] {
     const m = v.length >= 3 ? median(v) : null;
     if (m == null) continue;
     const s = VITALS[key];
-    const c = checkVital(key, m);
+    const c = checkVital(key, m, "adult", ranges);
     out.push({ key, label: s.label, unit: s.unit, usual: Math.round(m * 10) / 10, count: v.length, words: key === "weight" ? `${v.length} readings` : `${v.length} readings. ${c.status === "normal" ? "In the usual range for a resting adult horse." : "Outside the usual range for a resting adult horse."}` });
   }
   return out;

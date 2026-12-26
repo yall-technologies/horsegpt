@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
+import { VITALS, type VitalRanges } from "@/lib/vitals-spec";
 import { Button } from "@core/ui/button";
 
 export type CardHorse = { id: string; name: string; ageWords: string; usual: { label: string; range: string; basis: string }[] };
@@ -8,7 +9,7 @@ const KEY = "hg-emergency-card";
 
 // A one-page card to print and hang by the stall. The vet and hospital are typed here and stay on this device.
 // "Normal numbers" come from the horse's own saved readings once there are 5; otherwise the textbook range for its age.
-export function EmergencyCard({ horses, barn }: { horses: CardHorse[]; barn: string }) {
+export function EmergencyCard({ horses, barn, ranges = VITALS }: { horses: CardHorse[]; barn: string; ranges?: VitalRanges }) {
   const [vet, setVet] = useState(""), [vetPhone, setVetPhone] = useState(""), [after, setAfter] = useState("");
   const [hosp, setHosp] = useState(""), [hospPhone, setHospPhone] = useState(""), [address, setAddress] = useState(barn), [contact, setContact] = useState("");
   const [horseId, setHorseId] = useState(horses[0]?.id ?? "");
@@ -56,7 +57,7 @@ export function EmergencyCard({ horses, barn }: { horses: CardHorse[]; barn: str
         ) : <p className="text-muted">Add a horse to fill this in.</p>}
         <h3 className="mb-1 mt-4 text-[19px]">Call the vet now if</h3>
         <ul className="grid list-disc gap-1 pl-5">
-          <li>Temperature 103 °F or more, resting pulse over 60, or breathing over 30</li>
+          <li>Temperature {ranges.temp.urgentHigh} °F or more, resting pulse over {ranges.pulse.urgentHigh}, or breathing over {ranges.resp.urgentHigh}</li>
           <li>Colic signs for more than 15 to 30 minutes</li>
           <li>Heavy bleeding, any puncture, or any eye injury</li>
           <li>Will not put weight on a leg, or is down and cannot get up</li>

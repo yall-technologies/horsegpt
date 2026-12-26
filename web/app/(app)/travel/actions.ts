@@ -12,6 +12,8 @@ import { getMe } from "@core/supabase/server";
 import { isStopType } from "@/lib/travel/stop-types";
 import { isState, stateName } from "@/lib/travel/states";
 import { keyOf, standardChecklist, type CheckItem } from "@/lib/travel/trip";
+import { cogginsExpiry } from "@/lib/vaccines";
+import { healthNumbers } from "@features/horse-health/server";
 import { getTz } from "@core/config/tz";
 
 // Every write from the travel screens. Each returns plain words the form shows (and reads out).
@@ -230,12 +232,12 @@ export async function addPaperAction(_: FormResult, f: FormData): Promise<FormRe
   if (!horse) return { ok: false, message: "That horse isn't on your list any more." };
   if (kind !== "coggins" && kind !== "health_certificate") return { ok: false, message: "Pick Coggins or health certificate." };
   if (!isYmd(date) || date > todayIn(tz)) return { ok: false, message: "Pick the date the test or certificate was done (today or before)." };
-  const label = kind === "coggins" ? "Coggins test" : "Health certificate (CVI)";
+  const label = kind === "coggins" ? "Coggins test" : "Health certificate (CVI)", n = await healthNumbers();
   const { sb, userId } = await db();
   if (!userId) return { ok: false, message: "Sign in again to save." };
   const { error } = await sb.from("care_records").insert({
     created_by: userId, animal_id: horseId, area_code: "travel", kind, occurred_on: date, title: label,
-    expires_on: kind === "coggins" ? addDays(date, 365) : addDays(date, 30), details: { from: "trip" },
+    expires_on: kind === "coggins" ? cogginsExpiry(date, n.health_coggins_months) : addDays(date, n.health_certificate_days), details: { from: "trip" },
   });
   if (error) {
     console.error("[travel] addPaper:", error.message);

@@ -36,5 +36,5 @@ test("care_records reads batch by horse instead of one query per horse", () => {
   assert.match(card, /listReadingsForHorses/);
   assert.doesNotMatch(card, /listReadings\(h\.id\)/);
   const care = readFileSync(join(ROOT, "lib/data/care.ts"), "utf8");
-  assert.match(care, /from\("care_records"\)\.select\("id,animal_id,area_code,kind,title,occurred_on,details,created_at,expenses\(amount_cents\)"\)/);
+  assert.match(care, /from\("care_records"\)\.select\("id,animal_id,area_code,kind,title,occurred_on,details,created_at,version,created_by,next_due_on,expires_on,file_paths,only_me,expenses\(amount_cents\)"\)/);
 });

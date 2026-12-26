@@ -1,7 +1,7 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
-import { AddRecordSheet } from "@/components/care/add-record-sheet";
 import { longDate, todayIn } from "@/lib/care-dates";
-import { kindLabel, kindsForTab } from "@/lib/care-kinds";
+import { kindLabel } from "@/lib/care-kinds";
 import { callName, listCareRecords, type Horse } from "@/lib/data/care";
 import { getTz } from "@core/config/tz";
 import { cx } from "@core/ui/cx";
@@ -19,7 +19,7 @@ import { RecordList } from "./record-list";
 const MOST = 1000, PAIR = 2;
 
 /** Where on the horse things have happened, the photos over time, and the records behind them. */
-export async function InjuriesPage({ horse, spot }: { horse: Horse; spot: string }) {
+export async function InjuriesPage({ horse, spot, add }: { horse: Horse; spot: string; add?: ReactNode }) {
   const name = callName(horse);
   const [read, lists, viewer, tz] = await Promise.all([listCareRecords({ horseId: horse.id, limit: MOST }), healthLists(), viewerOf(horse.id), getTz()]);
   const today = todayIn(tz), counts = spotCounts(read.rows), at = lists.bodySpots.find((s) => s.key === spot);
@@ -28,8 +28,7 @@ export async function InjuriesPage({ horse, spot }: { horse: Horse; spot: string
   const photos = records.flatMap((r) => (files.get(r.id) ?? []).filter((p) => !p.pdf).map((p) => ({ key: p.path, url: p.url, label: `${longDate(r.date)}: ${r.title || kindLabel(r.kind, lists.kinds)}` })));
   const link = (key: string) => `/care/${horse.id}/injuries${key ? `?spot=${key}` : ""}`;
   return (
-    <HorsePageFrame animalId={horse.id} name={name} title="Injuries and photos" sub={`Every spot on ${name} a record names, and photos side by side over time.`}
-      action={viewer.canEdit ? <AddRecordSheet label="Add an injury" title={`Add an injury for ${name}`} form={{ horses: [{ id: horse.id, name }], kinds: kindsForTab("vet", lists.kinds), area: "health", defaultHorse: horse.id, defaultKind: "injury", today, spots: lists.bodySpots }} /> : undefined}>
+    <HorsePageFrame animalId={horse.id} name={name} title="Injuries and photos" sub={`Every spot on ${name} a record names, and photos side by side over time.`} action={add}>
       {read.failed ? <ErrorState title="The records didn't load." body="It may be a weak signal. Reload the page to try again." /> : (
         <div className="grid gap-8 lg:grid-cols-[minmax(0,420px)_minmax(0,1fr)]">
           <section aria-labelledby="h-map" className="grid content-start gap-3">

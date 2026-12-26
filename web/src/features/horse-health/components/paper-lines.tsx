@@ -1,0 +1,26 @@
+import { Badge } from "@core/ui/badge";
+import { Icon, type IconName } from "@core/ui/icons";
+import type { PaperLine, PaperState } from "../domain/papers";
+
+const SAY: Record<PaperState, { word: string; tone: "ok" | "warn" | "danger" | "neutral"; icon: IconName }> = {
+  ok: { word: "Good", tone: "ok", icon: "check" }, soon: { word: "Runs out soon", tone: "warn", icon: "clock" }, check: { word: "Ask first", tone: "warn", icon: "help" },
+  expired: { word: "Ran out", tone: "danger", icon: "alert" }, missing: { word: "Missing", tone: "danger", icon: "alert" }, positive: { word: "Positive test", tone: "danger", icon: "alert" },
+};
+export function PaperBadge({ state }: { state: PaperState }) {
+  const { word, tone, icon } = SAY[state];
+  return <Badge tone={tone}><Icon name={icon} size={16} />{word}</Badge>;
+}
+
+/** Each paper a horse needs, whether it holds, and until when. */
+export function PaperLines({ lines }: { lines: PaperLine[] }) {
+  return (
+    <ul className="grid gap-3">
+      {lines.map((l) => (
+        <li key={l.key} className="grid gap-1">
+          <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{l.label}</span><PaperBadge state={l.state} /></p>
+          <p className="long-text">{l.words}</p>
+        </li>
+      ))}
+    </ul>
+  );
+}
