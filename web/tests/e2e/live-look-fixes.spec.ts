@@ -115,3 +115,12 @@ test("the laptop menu shows the places, not only past chats", async ({ page }) =
   });
   expect(seen).toBeGreaterThanOrEqual(5);
 });
+
+test("plans says plainly that invite earnings aren't open, and names no other company", async ({ page }) => {
+  await signUpMember(page, "look-plans");
+  await page.goto("/plans");
+  const earn = page.getByRole("region", { name: "Earn from invites" });
+  await expect(earn.getByText("Earnings aren’t open yet.")).toBeVisible();
+  await expect(earn.getByRole("link", { name: "the invite program" })).toHaveAttribute("href", "/legal/invite-program");
+  await expect(page.locator("body")).not.toContainText(/yalls/i);
+});
