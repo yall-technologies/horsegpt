@@ -13,7 +13,7 @@ import { certificateBlockers, isLiveContract, registrationGaps } from "../domain
 import { loadCertificate } from "../services/load-certificate";
 import { loadContracts } from "../services/load-contracts";
 import { regNumbers } from "../services/reg-numbers";
-import { amMinor } from "../services/am-minor";
+import { signBlock } from "../services/sign-block";
 import { mySide } from "../services/my-side";
 import { BackToBooking } from "./papers-back";
 import { CertificatePart } from "./papers-certificate";
@@ -28,7 +28,7 @@ export async function PapersScreen({ id }: { id: string }) {
   if (!side) {
     return <EmptyState className="mx-auto mt-4 max-w-[900px]" icon="file" title="No breeding here" body="It may have been removed, or it belongs to someone else." action={{ label: "Back to breeding", href: "/breeding" }} />;
   }
-  const [r, cert, contracts, tz, numbers, minor] = await Promise.all([getBreeding(id), loadCertificate(id), loadContracts(id), getTz(), regNumbers([id]), amMinor()]);
+  const [r, cert, contracts, tz, numbers, block] = await Promise.all([getBreeding(id), loadCertificate(id), loadContracts(id), getTz(), regNumbers([id]), signBlock(id)]);
   const b = r.row;
   // What was signed is what shows; the breeding fills in anything the signed copy left blank.
   const signed = cert?.facts ?? (b ? null : contracts.rows.find(isLiveContract)?.terms ?? null);
@@ -58,7 +58,7 @@ export async function PapersScreen({ id }: { id: string }) {
             <div data-print>
               <Card className="grid gap-5">
                 <FoalFacts {...facts} />
-                <CertificatePart id={id} side={side} cert={cert} blockers={blockers} tz={tz} minor={minor} />
+                <CertificatePart id={id} side={side} cert={cert} blockers={blockers} tz={tz} block={block} />
               </Card>
             </div>
             <div><PrintButton /></div>

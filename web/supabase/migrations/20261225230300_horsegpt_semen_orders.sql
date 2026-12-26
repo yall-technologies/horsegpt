@@ -63,6 +63,7 @@ begin
   select * into b from horsegpt.breedings x where x.id = o.breeding_id;
   v_side := horsegpt.breeding_party(b.id);
   if o.id is null or v_side is null then raise exception 'HG_NOT_FOUND: that order is not yours' using errcode = '42501'; end if;
+  if p_to is null then raise exception 'HG_BAD_ANSWER: pick what happened' using errcode = '22023'; end if;
   if (p_to in ('accepted', 'declined', 'shipped', 'container_back') and v_side <> 'stallion') or (p_to = 'cancelled' and v_side <> 'mare' and o.asked_by is distinct from v_me) then
     raise exception 'HG_NOT_ALLOWED: the other side does that' using errcode = '42501';
   end if;

@@ -13,6 +13,8 @@ drop function if exists horsegpt.breeding_contract_sign(uuid, text);
 drop function if exists horsegpt.breeding_contract_send(uuid, text, text, boolean);
 drop function if exists horsegpt.breeding_contract_words(uuid);
 drop function if exists horsegpt.breeding_facts(uuid);
+drop function if exists horsegpt.breeding_sign_check(uuid, boolean);
+drop function if exists horsegpt.breeding_sign_block(uuid, boolean);
 drop function if exists horsegpt.breeding_words_mark(jsonb, text);
 delete from core.graph_pathways where source_table in ('breeding_contract_templates', 'breeding_contracts', 'breeding_contract_signatures', 'breeding_certificates');
 delete from core.node_sources where home_table in ('breeding_contract_templates', 'breeding_contracts', 'breeding_contract_signatures', 'breeding_certificates');

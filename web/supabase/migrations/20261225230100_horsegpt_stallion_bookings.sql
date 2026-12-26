@@ -73,15 +73,24 @@ returns text language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Whether I may write a note to the other side. No when one of us is under 18 and the youth message rule says no.
--- Real registration numbers, never the record id a registry lookup keeps. Read inside other functions, or by a booking's own two sides.
+-- Real registration numbers, never the record id a registry lookup keeps. Read inside other functions, or by a breeding's sides: each side its own horse's, and the other's once a booking was asked for and accepted.
 create or replace function horsegpt.reg_number(p_animal uuid)
 returns text language sql stable security definer set search_path = '' as $$
   select i.value from horsegpt_lockbox.animal_identifiers i where i.animal_id = p_animal and i.kind = 'registration' order by i.created_at limit 1;
 $$;
 create or replace function horsegpt.breeding_reg_numbers(p_breedings uuid[])
 returns table (id uuid, mare text, stallion text) language sql stable security definer set search_path = '' as $$
-  select b.id, coalesce(horsegpt.reg_number(b.mare_animal_id), b.mare_reg_number), horsegpt.reg_number(b.stallion_animal_id)
-    from horsegpt.breedings b where b.id = any (p_breedings) and horsegpt.breeding_party(b.id) is not null;
+  select b.id,
+         coalesce(case when k.booked or horsegpt.can_edit_animal(b.mare_animal_id) or horsegpt.horse_owner_or_parent(b.mare_animal_id) then horsegpt.reg_number(b.mare_animal_id) end, b.mare_reg_number),
+         case when k.booked or horsegpt.stallion_side(b.stallion_animal_id) or horsegpt.horse_owner_or_parent(b.stallion_animal_id) then horsegpt.reg_number(b.stallion_animal_id) end
+    from horsegpt.breedings b cross join lateral (select b.asked_at is not null and b.booking_state is not distinct from 'accepted' as booked) k
+   where b.id = any (p_breedings) and horsegpt.breeding_party(b.id) is not null;
+$$;
+-- A horse I may name in a breeding: one I work for, or one I can see whose owner and I haven't blocked each other.
+create or replace function horsegpt.breeding_horse_ok(p_animal uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.stallion_side(p_animal) or (horsegpt.can_view_animal(p_animal)
+     and not horsegpt.blocked_either((select a.owner_id from horsegpt.animals a where a.id = p_animal)));
 $$;
 -- Horses I may already see that carry one of these numbers, so a report read in can point at the mare.
 create or replace function horsegpt.horses_by_reg_number(p_numbers text[])
@@ -118,6 +127,12 @@ begin
   if tg_op = 'UPDATE' and old.booking_state in ('declined', 'withdrawn') and new.status is distinct from old.status then
     raise exception 'HG_NOT_ALLOWED: that request is closed; send a new one' using errcode = '42501';
   end if;
+  -- No record of a horse the writer can't see, and an existing breeding only moves to a mare the writer edits.
+  if (new.mare_animal_id is not null and ((tg_op = 'INSERT' and not horsegpt.breeding_horse_ok(new.mare_animal_id))
+        or (tg_op = 'UPDATE' and new.mare_animal_id is distinct from old.mare_animal_id and not horsegpt.can_edit_animal(new.mare_animal_id))))
+     or (new.stallion_animal_id is not null and (tg_op = 'INSERT' or new.stallion_animal_id is distinct from old.stallion_animal_id) and not horsegpt.breeding_horse_ok(new.stallion_animal_id)) then
+    raise exception 'HG_NOT_FOUND: that horse isn''t one you can add; type the name instead' using errcode = '42501';
+  end if;
   if new.breeding_right_id is not null and (tg_op = 'INSERT' or new.breeding_right_id is distinct from old.breeding_right_id)
      and not (horsegpt.stallion_side(new.stallion_animal_id) and exists (select 1 from horsegpt.breeding_rights r where r.id = new.breeding_right_id and r.stallion_animal_id = new.stallion_animal_id)) then
     raise exception 'HG_NOT_FOUND: that breeding right is not this stallion''s' using errcode = '42501';
@@ -126,11 +141,12 @@ begin
 end $$;
 create trigger breedings_answer_guard before insert or update on horsegpt.breedings for each row execute function horsegpt.guard_breeding_answer();
 
--- Mares booked to him from one season to another. A breeding somebody else typed on their own mare's page is not a booking, so it can't fill his season.
+-- Mares booked to him from one season to another. A breeding somebody else typed on their own mare's page is not a booking, so it can't fill his season. A rebreed in the same season keeps the first one's place.
 create or replace function horsegpt.stallion_booked(p_stallion uuid, p_from int, p_to int)
 returns int language sql stable security definer set search_path = '' as $$
   select count(*)::int from horsegpt.breedings b
    where b.stallion_animal_id = p_stallion and b.season_year between p_from and p_to and b.status <> 'cancelled'
+     and not exists (select 1 from horsegpt.breedings r where r.rebreed_of = b.id and r.season_year = b.season_year and r.status <> 'cancelled' and coalesce(r.booking_state, 'accepted') = 'accepted')
      and (b.booking_state = 'accepted' or (b.booking_state is null and (
           b.created_by = (select a.owner_id from horsegpt.animals a where a.id = p_stallion)
           or exists (select 1 from horsegpt.animal_ties t left join horsegpt.profiles p on p.id = t.party_profile_id
@@ -212,12 +228,13 @@ begin
   if b.id is null or b.stallion_animal_id is null or not horsegpt.stallion_side(b.stallion_animal_id) then raise exception 'HG_NOT_FOUND: that request is not yours to answer' using errcode = '42501'; end if;
   perform 1 from horsegpt.stallion_details d where d.animal_id = b.stallion_animal_id for update;
   select * into b from horsegpt.breedings x where x.id = p_breeding for update;
-  if p_answer not in ('accepted', 'declined', 'waitlisted') then raise exception 'HG_BAD_ANSWER: pick an answer' using errcode = '22023'; end if;
+  if p_answer is null or p_answer not in ('accepted', 'declined', 'waitlisted') then raise exception 'HG_BAD_ANSWER: pick an answer' using errcode = '22023'; end if;
   if b.booking_state is null or b.booking_state in ('declined', 'withdrawn') or b.booking_state = p_answer then raise exception 'HG_DONE: that request was already answered' using errcode = '22023'; end if;
   if b.booking_state = 'accepted' and b.status <> 'booked' then raise exception 'HG_DONE: she is already past booking' using errcode = '22023'; end if;
   if v_note is not null and horsegpt.youth_message_rule(v_me, b.created_by) <> 'ok' then raise exception 'HG_YOUTH: leave the note empty; write to a parent' using errcode = '22023'; end if;
   if p_answer = 'accepted' then
-    v_left := horsegpt.stallion_places_left(b.stallion_animal_id, b.season_year);
+    v_left := horsegpt.stallion_places_left(b.stallion_animal_id, b.season_year)
+      + (select count(*)::int from horsegpt.breedings f where f.id = b.rebreed_of and f.season_year = b.season_year and f.status <> 'cancelled' and f.booking_state = 'accepted');
     if v_left = 0 then raise exception 'HG_FULL: the season is full; raise the places or keep her on the waiting list' using errcode = '22023'; end if;
   end if;
   update horsegpt.breedings set booking_state = p_answer, booking_answer = left(v_note, 600), answered_at = now(), answered_by = v_me,
@@ -240,11 +257,13 @@ begin
   perform horsegpt.stallion_side_tell(b.stallion_animal_id, 'breeding_withdrawn', coalesce(b.mare_name, 'A mare') || ': the booking was taken back', null, '/breeding/bookings', p_breeding);
 end $$;
 
--- Live foal guarantee: the same mare again, no new fee. With the guarantee on that season it is booked at once, else the stallion's side answers.
+-- The same mare again, no new fee. The stallion's side books it. The mare's side gets it at once only with a live foal guarantee that season, a breeding date,
+-- the fee marked paid, an open season and a place left; anything else waits for the stallion's side. A breeding nobody asked for stays the typed note it was.
 create or replace function horsegpt.breeding_rebreed(p_breeding uuid, p_year int)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); b horsegpt.breedings; v_side text := horsegpt.breeding_party(p_breeding); v_sure boolean; v_state text; v_id uuid;
+declare v_me uuid := (select auth.uid()); b horsegpt.breedings; v_side text := horsegpt.breeding_party(p_breeding); v_sure boolean; v_state text; v_id uuid; v_left int; v_open boolean;
 begin
+  perform 1 from horsegpt.stallion_details d join horsegpt.breedings x on x.stallion_animal_id = d.animal_id where x.id = p_breeding for update of d;
   select * into b from horsegpt.breedings x where x.id = p_breeding for update;
   if v_side is null or b.stallion_animal_id is null then raise exception 'HG_NOT_FOUND: that breeding is not yours' using errcode = '42501'; end if;
   if v_side = 'mare' and (b.booking_state is distinct from 'accepted' or horsegpt.blocked_either((select a.owner_id from horsegpt.animals a where a.id = b.stallion_animal_id))) then
@@ -256,14 +275,20 @@ begin
   if b.status not in ('open', 'lost') then raise exception 'HG_NOT_LOST: a rebreed is for a mare that came up open or lost her foal' using errcode = '22023'; end if;
   if p_year is null or p_year < b.season_year or p_year > b.season_year + 2 then raise exception 'HG_BAD_YEAR: pick this season or the next two' using errcode = '22023'; end if;
   if exists (select 1 from horsegpt.breedings x where x.rebreed_of = p_breeding and x.status <> 'cancelled') then raise exception 'HG_TWICE: her rebreed is already booked' using errcode = '22023'; end if;
-  v_sure := v_side = 'stallion' or exists (select 1 from horsegpt.stallion_seasons s where s.animal_id = b.stallion_animal_id and s.season_year = b.season_year and s.live_foal and b.booking_state = 'accepted');
-  v_state := case when v_sure then 'accepted' else 'waiting' end;
+  -- In the same season she keeps the place she had.
+  v_left := horsegpt.stallion_places_left(b.stallion_animal_id, p_year) + case when p_year = b.season_year and b.booking_state = 'accepted' then 1 else 0 end;
+  v_open := coalesce((select s.is_open from horsegpt.stallion_seasons s where s.animal_id = b.stallion_animal_id and s.season_year = p_year), true);
+  if v_side = 'stallion' and v_left = 0 then raise exception 'HG_FULL: the season is full; raise the places first' using errcode = '22023'; end if;
+  v_sure := v_side = 'stallion' or (v_open and coalesce(v_left, 1) > 0 and cardinality(b.bred_dates) > 0 and b.fee_cents is not null and coalesce(b.fee_paid_cents, 0) >= b.fee_cents
+    and exists (select 1 from horsegpt.stallion_seasons s where s.animal_id = b.stallion_animal_id and s.season_year = b.season_year and s.live_foal));
+  v_state := case when b.asked_at is null then null when v_sure then 'accepted' when v_left = 0 then 'waitlisted' else 'waiting' end;
   insert into horsegpt.breedings (season_year, mare_animal_id, mare_registry_id, mare_reg_number, mare_name, stallion_animal_id, stallion_name, method, status, created_by, asked_at, booking_state, answered_at, answered_by, rebreed_of, fee_cents)
-  values (p_year, b.mare_animal_id, b.mare_registry_id, b.mare_reg_number, b.mare_name, b.stallion_animal_id, b.stallion_name, b.method, 'booked', b.created_by, now(), v_state, case when v_sure then now() end, case when v_side = 'stallion' then v_me end, b.id, 0)
+  values (p_year, b.mare_animal_id, b.mare_registry_id, b.mare_reg_number, b.mare_name, b.stallion_animal_id, b.stallion_name, b.method, 'booked', case when b.asked_at is null then v_me else b.created_by end, case when b.asked_at is not null then now() end, v_state,
+          case when v_state = 'accepted' then now() end, case when v_state = 'accepted' and v_side = 'stallion' then v_me end, b.id, 0)
   returning id into v_id;
   if v_side = 'mare' then
     perform horsegpt.stallion_side_tell(b.stallion_animal_id, 'breeding_request', case when v_sure then 'Rebreed booked: ' else 'Rebreed asked for: ' end || coalesce(b.mare_name, 'a mare'), null, '/breeding/bookings', v_id);
-  else
+  elsif b.asked_at is not null then
     perform horsegpt.notify(b.created_by, 'messages', 'breeding_answer', 'Rebreed booked for ' || coalesce(b.mare_name, 'your mare'), null, '/breeding/' || v_id::text, v_me, 'breeding', v_id);
   end if;
   return v_id;
@@ -335,9 +360,9 @@ grant insert (about, mare_needs, shipping_note, collection_days, order_cutoff_ho
   update (about, mare_needs, shipping_note, collection_days, order_cutoff_hour, instant_booking, needs_contract, offspring_tag_rule) on horsegpt.stallion_details to authenticated;
 grant insert (mare_reg_number, breeding_right_id), update (mare_reg_number, breeding_right_id) on horsegpt.breedings to authenticated;
 
-revoke all on function horsegpt.reg_number(uuid), horsegpt.horses_by_reg_number(text[]), horsegpt.breeding_reg_numbers(uuid[]), horsegpt.stallion_side(uuid), horsegpt.breeding_party(uuid), horsegpt.breeding_note_ok(uuid), horsegpt.my_linked_children(), horsegpt.my_children_horses(), horsegpt.guard_breeding_answer(), horsegpt.stallion_booked(uuid, int, int), horsegpt.stallion_places_left(uuid, int), horsegpt.stallion_side_tell(uuid, text, text, text, text, uuid),
+revoke all on function horsegpt.reg_number(uuid), horsegpt.horses_by_reg_number(text[]), horsegpt.breeding_reg_numbers(uuid[]), horsegpt.breeding_horse_ok(uuid), horsegpt.stallion_side(uuid), horsegpt.breeding_party(uuid), horsegpt.breeding_note_ok(uuid), horsegpt.my_linked_children(), horsegpt.my_children_horses(), horsegpt.guard_breeding_answer(), horsegpt.stallion_booked(uuid, int, int), horsegpt.stallion_places_left(uuid, int), horsegpt.stallion_side_tell(uuid, text, text, text, text, uuid),
   horsegpt.breeding_booking_answer(uuid, text, text), horsegpt.breeding_booking_withdraw(uuid), horsegpt.breeding_rebreed(uuid, int), horsegpt.breeding_bookings(uuid), horsegpt.my_stallions() from public, anon, authenticated;
-grant execute on function horsegpt.horses_by_reg_number(text[]), horsegpt.breeding_reg_numbers(uuid[]), horsegpt.stallion_side(uuid), horsegpt.breeding_party(uuid), horsegpt.breeding_note_ok(uuid), horsegpt.my_linked_children(), horsegpt.my_children_horses(), horsegpt.stallion_places_left(uuid, int), horsegpt.breeding_booking_answer(uuid, text, text), horsegpt.breeding_booking_withdraw(uuid),
+grant execute on function horsegpt.horses_by_reg_number(text[]), horsegpt.breeding_reg_numbers(uuid[]), horsegpt.breeding_horse_ok(uuid), horsegpt.stallion_side(uuid), horsegpt.breeding_party(uuid), horsegpt.breeding_note_ok(uuid), horsegpt.my_linked_children(), horsegpt.my_children_horses(), horsegpt.stallion_places_left(uuid, int), horsegpt.breeding_booking_answer(uuid, text, text), horsegpt.breeding_booking_withdraw(uuid),
   horsegpt.breeding_rebreed(uuid, int), horsegpt.breeding_bookings(uuid), horsegpt.my_stallions() to authenticated;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values

@@ -13,7 +13,7 @@ import { CONTRACT_DAYS_START, isLate, isLiveContract } from "../domain/contract-
 import { appSettings } from "@/lib/breeding/settings";
 import { loadContracts } from "../services/load-contracts";
 import { mySide } from "../services/my-side";
-import { amMinor } from "../services/am-minor";
+import { signBlock } from "../services/sign-block";
 import { noteOk } from "../services/note-ok";
 import { BackToBooking } from "./papers-back";
 import { ContractClose } from "./papers-contract-close";
@@ -28,7 +28,7 @@ export async function ContractScreen({ id }: { id: string }) {
   if (!side) {
     return <EmptyState className="mx-auto mt-4 max-w-[900px]" icon="file" title="No booking here" body="It may have been removed, or it belongs to someone else." action={{ label: "Back to breeding", href: "/breeding" }} />;
   }
-  const [contracts, r, settings, tz, note, minor] = await Promise.all([loadContracts(id), getBreeding(id), appSettings(), getTz(), noteOk(id), amMinor()]);
+  const [contracts, r, settings, tz, note, block] = await Promise.all([loadContracts(id), getBreeding(id), appSettings(), getTz(), noteOk(id), signBlock(id, true)]);
   const current = contracts.rows.find(isLiveContract) ?? contracts.rows[0] ?? null;
   const older = contracts.rows.filter((c) => c !== current);
   const live = current && isLiveContract(current) ? current : null;
@@ -50,10 +50,10 @@ export async function ContractScreen({ id }: { id: string }) {
           ) : side === "mare" ? (
             <EmptyState icon="file" title="No contract yet" body="The stallion's side hasn't sent one. You'll be told when it's ready to sign." action={{ label: "Back to breeding", href: "/breeding" }} />
           ) : null}
-          {minor && (side === "mare" ? live?.state === "sent" : !live) && <ParentSigns />}
-          {!minor && side === "mare" && live?.state === "sent" && <ContractSign contractId={live.id} noteOk={note} />}
+          {block && (side === "mare" ? live?.state === "sent" : !live) && <ParentSigns why={block} />}
+          {!block && side === "mare" && live?.state === "sent" && <ContractSign contractId={live.id} noteOk={note} />}
           {side === "stallion" && live?.state === "sent" && <ContractClose contractId={live.id} side="stallion" noteOk={note} />}
-          {!minor && side === "stallion" && !live && <ContractSend id={id} b={r.row} />}
+          {!block && side === "stallion" && !live && <ContractSend id={id} b={r.row} />}
           {older.length > 0 && (
             <Disclosure summary={`Older versions (${older.length})`}>
               <ul className="grid gap-6">

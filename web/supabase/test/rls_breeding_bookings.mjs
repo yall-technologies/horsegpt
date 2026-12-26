@@ -98,21 +98,80 @@ await check("a manager and the farm he stands at answer for him; the seasons are
   await enter(manager); same(await said(COUNT, [id, right]), "worked", "the manager does");
 });
 
-await check("a rebreed: with a live foal guarantee it books itself, once; a note typed by hand never opens one", async () => {
-  const { mareOwner, him, mare, id, stud } = await booked({ season: "live_foal = true" });
-  const REBREED = "select horsegpt.breeding_rebreed($1, $2)";
+const REBREED = "select horsegpt.breeding_rebreed($1, $2)";
+/** Bred, with the fee marked paid by his side unless paid is false, then lost. */
+async function lost(x, { paid = true, bred = true } = {}) {
+  await enter(x.stud); if (paid) await db.query("update horsegpt.breedings set fee_paid_cents = fee_cents where id = $1", [x.id]);
+  await enter(x.mareOwner); if (bred) await db.query("update horsegpt.breedings set bred_dates = array[current_date - 60], status = 'bred' where id = $1", [x.id]);
+  await db.query("update horsegpt.breedings set status = 'lost' where id = $1", [x.id]);
+}
+const again = async (x, year) => { await enter(x.mareOwner); return booking(await val(REBREED, [x.id, year])); };
+
+await check("a rebreed: bred, paid and guaranteed books itself, once; a note typed by hand never opens one", async () => {
+  const x = await booked({ season: "live_foal = true" }); const { mareOwner, him, mare, id, stud } = x;
   await enter(mareOwner);
   same(await said(REBREED, [id, YEAR + 1]), "HG_NOT_LOST", "nothing lost yet");
-  await db.query("update horsegpt.breedings set status = 'lost' where id = $1", [id]);
-  const again = await val(REBREED, [id, YEAR + 1]);
-  const row = await booking(again);
+  await lost(x);
+  const row = await again(x, YEAR + 1);
   same([row.booking_state, Number(row.fee_cents), row.rebreed_of], ["accepted", 0, id], "rebreed");
   await enter(mareOwner);
   same(await said(REBREED, [id, YEAR + 1]), "HG_TWICE", "a second one");
   const typed = await val("insert into horsegpt.breedings (season_year, mare_animal_id, stallion_animal_id, status) values ($1, $2, $3, 'lost') returning id", [YEAR, mare, him]);
   same(await said(REBREED, [typed, YEAR]), "HG_NOT_BOOKED", "never booked");
   await enter(stud);
-  same((await rows("select rebreed from horsegpt.breeding_bookings($1) where id = $2", [him, again]))[0]?.rebreed, true, "shown as a rebreed");
+  same((await rows("select rebreed from horsegpt.breeding_bookings($1) where id = $2", [him, row.id]))[0]?.rebreed, true, "shown as a rebreed");
+});
+
+await check("a rebreed never bred, not paid, with no guarantee, or into a closed or full season waits for his side", async () => {
+  const sure = { season: "live_foal = true" };
+  for (const [what, options, how] of [["never bred", sure, { bred: false }], ["not paid", sure, { paid: false }], ["no guarantee", {}, {}]]) {
+    const x = await booked(options); await lost(x, how);
+    same([(await again(x, YEAR + 1)).booking_state, await val("select horsegpt.stallion_booked($1, $2, $2)", [x.him, YEAR + 1])], ["waiting", 0], what);
+  }
+  const closed = await booked(sure); await lost(closed); await enter(closed.stud);
+  await db.query("insert into horsegpt.stallion_seasons (animal_id, season_year, is_open) values ($1, $2, false)", [closed.him, YEAR + 1]);
+  same((await again(closed, YEAR + 1)).booking_state, "waiting", "closed");
+  const full = await booked(sure); await lost(full); await enter(full.stud);
+  await db.query("insert into horsegpt.stallion_seasons (animal_id, season_year, places) values ($1, $2, 0)", [full.him, YEAR + 1]);
+  same(await said(REBREED, [full.id, YEAR + 1]), "HG_FULL", "his side past the last place");
+  same((await again(full, YEAR + 1)).booking_state, "waitlisted", "full");
+});
+
+await check("a rebreed in the same season keeps her one place, asked for or booked at once", async () => {
+  const COUNT = "select horsegpt.stallion_booked($1, $2, $2)";
+  const paid = await booked({ places: 1, season: "live_foal = true" }); await lost(paid);
+  same([(await again(paid, YEAR)).booking_state, await val(COUNT, [paid.him, YEAR])], ["accepted", 1], "at once");
+  const unpaid = await booked({ places: 1, season: "live_foal = true" }); await lost(unpaid, { paid: false });
+  const row = await again(unpaid, YEAR);
+  same([row.booking_state, await answer(unpaid.stud, row.id, "accepted")], ["waiting", "accepted"], "his side answers");
+  await asOwner(); same(await val(COUNT, [unpaid.him, YEAR]), 1, "still one place");
+});
+
+await check("naming somebody else's horse: a private or blocked one is refused, and a seen one gives no number, on paper or off", async () => {
+  const [stud, victim, blocker] = [await person(), await person(), await person()]; const him = await stallion(stud);
+  const [secret, open, closed] = [await horse(victim, "Sample Hidden", "mare", "private"), await horse(victim, "Sample Seen", "mare"), await horse(blocker, "Sample Shut", "mare")];
+  await db.query("insert into horsegpt.blocks (blocked) values ($1)", [stud]);
+  await asOwner();
+  for (const a of [secret, open, him]) await db.query("insert into horsegpt_lockbox.animal_identifiers (animal_id, kind, value) values ($1, 'registration', 'S-7654321')", [a]);
+  const TYPE = "insert into horsegpt.breedings (season_year, mare_animal_id, mare_name, stallion_animal_id, status, foaled_on) values ($1, $2, 'Typed Name', $3, 'foaled', current_date) returning id";
+  await enter(stud);
+  same([await said(TYPE, [YEAR, secret, him]), await said(TYPE, [YEAR, closed, him])], ["HG_NOT_FOUND", "HG_NOT_FOUND"], "private, and blocked");
+  const id = await val(TYPE, [YEAR, open, him]);
+  same(await rows("select mare, stallion from horsegpt.breeding_reg_numbers(array[$1]::uuid[])", [id]), [{ mare: null, stallion: "S-7654321" }], "his own only");
+  await db.query("select horsegpt.breeding_certificate_sign($1, 'Sample Signer')", [id]);
+  same(await val("select facts ->> 'mare_registry' from horsegpt.breeding_certificates where breeding_id = $1", [id]), null, "not on a certificate");
+  same(await said("update horsegpt.breedings set mare_animal_id = $2 where id = $1", [id, secret]), "refused", "swapped later");
+  const typed = await val("insert into horsegpt.breedings (season_year, mare_name, stallion_animal_id, status) values ($1, 'Typed Name', $2, 'lost') returning id", [YEAR, him]);
+  same(await said("update horsegpt.breedings set mare_animal_id = $2 where id = $1", [typed, open]), "refused", "linked later to a mare that isn't mine");
+  await db.query("update horsegpt.breedings set status = 'lost', foaled_on = null where id = $1", [id]);
+  const second = await val(REBREED, [id, YEAR + 1]);
+  same([(await booking(second)).booking_state, (await booking(second)).asked_at], [null, null], "his rebreed of a typed note is a typed note");
+  await enter(stud); same(await val("select mare from horsegpt.breeding_reg_numbers(array[$1]::uuid[])", [second]), null, "and gives no number either");
+});
+
+await check("an empty answer is refused and changes nothing", async () => {
+  const { stud, id } = await booked(); await enter(stud);
+  same([await said(ANSWER, [id, null, null]), (await booking(id)).booking_state], ["HG_BAD_ANSWER", "accepted"], "empty");
 });
 
 await check("a linked parent follows and takes back a child's booking; notes between an adult and a teen are refused", async () => {
@@ -178,6 +237,28 @@ await check("a teen never signs a contract; the linked parent does, on either si
   await enter(girl); same(await said(SIGN, [contract]), "HG_PARENT", "teen signs");
   await enter(parent); same(await said(SIGN, [contract]), "HG_NOT_FOUND", "another child's parent");
   await enter(mom); same(await said(SIGN, [contract]), "worked", "her parent signs");
+});
+
+await check("for an owner under 18 only the linked parent signs, never a manager: contract, paper note and certificate", async () => {
+  const [child, manager, her] = [await teen(), await person(), await person()]; const parent = await parentOf(child);
+  const him = await stallion(child); await tie(him, manager, "stallion_manager");
+  const id = await ask(her, him, await horse(her, "Sample Ash", "mare")); await answer(manager, id, "accepted");
+  const PAPER = "select horsegpt.breeding_contract_paper($1, 'Sample Signer')"; const CERTIFY = "select horsegpt.breeding_certificate_sign($1, 'Sample Signer')";
+  const WHY = "select horsegpt.breeding_sign_block($1, true)";
+  await db.query("update horsegpt.breedings set fee_paid_cents = fee_cents where id = $1", [id]);
+  await enter(her); await db.query("update horsegpt.breedings set status = 'foaled', foaled_on = current_date where id = $1", [id]);
+  await enter(manager); same([await val(WHY, [id]), await said(SEND, [id]), await said(PAPER, [id]), await said(CERTIFY, [id])], ["owner", "HG_PARENT", "HG_PARENT", "HG_PARENT"], "manager");
+  await enter(child); same([await val(WHY, [id]), await said(PAPER, [id]), await said(CERTIFY, [id])], ["me", "HG_PARENT", "HG_PARENT"], "the teen");
+  await enter(parent); same([await val(WHY, [id]), await said(PAPER, [id]), await said(CERTIFY, [id])], [null, "worked", "worked"], "the parent");
+  same(await val("select for_minor from horsegpt.breeding_contract_signatures"), true, "marked as signed for a minor");
+});
+
+await check("no contract wording reaches a teen with no linked parent", async () => {
+  const [stud, girl] = [await person(), await teen()];
+  const id = await ask(girl, await stallion(stud), await horse(girl, "Sample Elm", "mare")); await answer(stud, id, "accepted");
+  same([await val("select horsegpt.breeding_sign_block($1, true)", [id]), await said(SEND, [id])], ["no_parent", "HG_YOUTH"], "before a parent is linked");
+  await enter(girl); same((await rows("select 1 from horsegpt.breeding_contracts")).length, 0, "nothing to read");
+  await parentOf(girl); await enter(stud); same(await said(SEND, [id]), "worked", "after");
 });
 
 await check("a certificate waits for the foal and the fee, and only the stallion's side signs it", async () => {

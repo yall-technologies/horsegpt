@@ -52,16 +52,37 @@ create or replace function horsegpt.breeding_words_mark(p_terms jsonb, p_body te
 returns text language sql immutable set search_path = '' as $$
   select encode(extensions.digest(coalesce(p_terms::text, '') || chr(10) || coalesce(p_body, ''), 'sha256'), 'hex');
 $$;
--- The facts both papers start from, as they stand now.
+-- Why I can't sign for the stallion's side, or null when I can: 'me' (I'm under 18), 'owner' (his owner is under 18 and I'm not their linked parent),
+-- or, for a contract's words, 'no_parent' (the person who asked is under 18 with no linked parent to read and sign them).
+create or replace function horsegpt.breeding_sign_block(p_breeding uuid, p_words boolean default false)
+returns text language sql stable security definer set search_path = '' as $$
+  select case when horsegpt.is_minor_account((select auth.uid())) then 'me'
+              when k.side = 'stallion' and horsegpt.is_minor_account(s.owner_id) and not horsegpt.is_linked_parent((select auth.uid()), s.owner_id) then 'owner'
+              when p_words and k.side = 'stallion' and horsegpt.is_minor_account(b.created_by) and not horsegpt.is_linked_parent(null, b.created_by) then 'no_parent' end
+    from horsegpt.breedings b left join horsegpt.animals s on s.id = b.stallion_animal_id cross join lateral (select horsegpt.breeding_party(b.id) as side) k
+   where b.id = p_breeding and k.side is not null;
+$$;
+create or replace function horsegpt.breeding_sign_check(p_breeding uuid, p_words boolean default false)
+returns void language plpgsql stable security definer set search_path = '' as $$
+declare v_why text := horsegpt.breeding_sign_block(p_breeding, p_words);
+begin
+  if v_why = 'me' then raise exception 'HG_PARENT: a linked parent has to sign this' using errcode = '42501'; end if;
+  if v_why = 'owner' then raise exception 'HG_PARENT: his owner is under 18, so only their linked parent signs' using errcode = '42501'; end if;
+  if v_why = 'no_parent' then raise exception 'HG_YOUTH: they are under 18; their parent has to be linked before you send a contract' using errcode = '42501'; end if;
+end $$;
+-- The facts both papers start from, as they stand now. A horse's own record is read only when the reader may; otherwise the name that was typed.
 create or replace function horsegpt.breeding_facts(p_breeding uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('season_year', b.season_year, 'method', b.method, 'bred_dates', b.bred_dates,
-      'mare', coalesce(m.name, b.mare_name), 'mare_registry', coalesce(horsegpt.reg_number(m.id), b.mare_reg_number), 'recipient', b.recipient_name,
-      'stallion', coalesce(s.name, b.stallion_name), 'stallion_registry', horsegpt.reg_number(s.id),
+      'mare', coalesce(m.name, b.mare_name), 'mare_registry', n.mare, 'recipient', b.recipient_name,
+      'stallion', coalesce(s.name, b.stallion_name), 'stallion_registry', n.stallion,
       'fee_cents', coalesce(b.fee_cents, y.fee_cents), 'booking_fee_cents', y.booking_fee_cents, 'chute_fee_cents', y.chute_fee_cents, 'live_foal', coalesce(y.live_foal, false),
       'foaled_on', b.foaled_on, 'foal', f.name, 'foal_sex', b.foal_sex, 'foal_color', b.foal_color)
     from horsegpt.breedings b
-    left join horsegpt.animals m on m.id = b.mare_animal_id left join horsegpt.animals s on s.id = b.stallion_animal_id left join horsegpt.animals f on f.id = b.foal_animal_id
+    left join horsegpt.breeding_reg_numbers(array[p_breeding]) n on n.id = b.id
+    left join horsegpt.animals m on m.id = b.mare_animal_id and ((b.asked_at is not null and b.booking_state = 'accepted') or horsegpt.breeding_horse_ok(m.id) or horsegpt.horse_owner_or_parent(m.id))
+    left join horsegpt.animals s on s.id = b.stallion_animal_id and ((b.asked_at is not null and b.booking_state = 'accepted') or horsegpt.breeding_horse_ok(s.id) or horsegpt.horse_owner_or_parent(s.id))
+    left join horsegpt.animals f on f.id = b.foal_animal_id
     left join horsegpt.stallion_seasons y on y.animal_id = b.stallion_animal_id and y.season_year = b.season_year
    where b.id = p_breeding;
 $$;
@@ -82,7 +103,7 @@ begin
   select * into b from horsegpt.breedings x where x.id = p_breeding for update;
   if b.id is null or b.stallion_animal_id is null or horsegpt.breeding_party(p_breeding) is distinct from 'stallion' then raise exception 'HG_NOT_FOUND: that booking is not yours' using errcode = '42501'; end if;
   if not horsegpt.horse_switch('breeding_contracts_on') then raise exception 'HG_OFF: contracts are switched off' using errcode = '22023'; end if;
-  if horsegpt.is_minor_account(v_me) then raise exception 'HG_PARENT: a linked parent has to sign this' using errcode = '42501'; end if;
+  perform horsegpt.breeding_sign_check(p_breeding, true);
   if b.created_by = v_me then raise exception 'HG_OWN: this booking is your own, so there is no second side to sign it' using errcode = '22023'; end if;
   if coalesce(b.booking_state, '') <> 'accepted' or b.status = 'cancelled' then raise exception 'HG_NOT_BOOKED: accept the booking first' using errcode = '22023'; end if;
   if exists (select 1 from horsegpt.breeding_contracts c where c.breeding_id = p_breeding and c.state in ('sent', 'signed')) then raise exception 'HG_TWICE: this booking already has a contract' using errcode = '22023'; end if;
@@ -143,12 +164,13 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_id uuid; v_facts jsonb; v_words text := 'Signed on paper. The stallion''s side keeps the signed copy.';
 begin
   if horsegpt.breeding_party(p_breeding) is distinct from 'stallion' then raise exception 'HG_NOT_FOUND: that booking is not yours' using errcode = '42501'; end if;
-  if horsegpt.is_minor_account(v_me) then raise exception 'HG_PARENT: a linked parent has to do this' using errcode = '42501'; end if;
+  perform horsegpt.breeding_sign_check(p_breeding);
   perform 1 from horsegpt.breedings x where x.id = p_breeding for update;
   if exists (select 1 from horsegpt.breeding_contracts c where c.breeding_id = p_breeding and c.state in ('sent', 'signed')) then raise exception 'HG_TWICE: this booking already has a contract' using errcode = '22023'; end if;
   v_facts := horsegpt.breeding_facts(p_breeding) - 'foal' - 'foaled_on' - 'foal_sex' - 'foal_color';
   insert into horsegpt.breeding_contracts (breeding_id, terms, body, state, on_paper, sent_by, done_at) values (p_breeding, v_facts, v_words, 'signed', true, v_me, now()) returning id into v_id;
-  insert into horsegpt.breeding_contract_signatures (contract_id, side, typed_name, signer, words_mark) values (v_id, 'stallion', btrim(p_name), v_me, horsegpt.breeding_words_mark(v_facts, v_words));
+  insert into horsegpt.breeding_contract_signatures (contract_id, side, typed_name, signer, for_minor, words_mark)
+  values (v_id, 'stallion', btrim(p_name), v_me, horsegpt.is_minor_account((select a.owner_id from horsegpt.breedings b join horsegpt.animals a on a.id = b.stallion_animal_id where b.id = p_breeding)), horsegpt.breeding_words_mark(v_facts, v_words));
   return v_id;
 end $$;
 
@@ -165,7 +187,7 @@ declare v_me uuid := (select auth.uid()); b horsegpt.breedings; v_id uuid;
 begin
   select * into b from horsegpt.breedings x where x.id = p_breeding for update;
   if b.id is null or horsegpt.breeding_party(p_breeding) is distinct from 'stallion' then raise exception 'HG_NOT_FOUND: that breeding is not yours' using errcode = '42501'; end if;
-  if horsegpt.is_minor_account(v_me) then raise exception 'HG_PARENT: a linked parent has to sign this' using errcode = '42501'; end if;
+  perform horsegpt.breeding_sign_check(p_breeding);
   if b.status <> 'foaled' or b.foaled_on is null then raise exception 'HG_NOT_FOALED: a certificate comes after the foal is born' using errcode = '22023'; end if;
   if coalesce(b.fee_paid_cents, 0) < coalesce(b.fee_cents, 0) then raise exception 'HG_NOT_PAID: the stud fee isn''t marked paid yet' using errcode = '22023'; end if;
   if exists (select 1 from horsegpt.breeding_certificates c where c.breeding_id = p_breeding) then raise exception 'HG_TWICE: it already has a certificate' using errcode = '22023'; end if;
@@ -204,9 +226,9 @@ revoke all on horsegpt.breeding_contract_templates, horsegpt.breeding_contracts,
 grant select on horsegpt.breeding_contract_templates, horsegpt.breeding_contracts, horsegpt.breeding_contract_signatures, horsegpt.breeding_certificates to authenticated;
 grant select, insert, update, delete on horsegpt.breeding_contract_templates, horsegpt.breeding_contracts, horsegpt.breeding_contract_signatures, horsegpt.breeding_certificates to service_role;
 
-revoke all on function horsegpt.guard_breeding_delete(), horsegpt.breeding_words_mark(jsonb, text), horsegpt.breeding_facts(uuid), horsegpt.breeding_contract_words(uuid), horsegpt.breeding_contract_send(uuid, text, text, boolean), horsegpt.breeding_contract_sign(uuid, text), horsegpt.breeding_contract_close(uuid, text),
+revoke all on function horsegpt.guard_breeding_delete(), horsegpt.breeding_sign_block(uuid, boolean), horsegpt.breeding_sign_check(uuid, boolean), horsegpt.breeding_words_mark(jsonb, text), horsegpt.breeding_facts(uuid), horsegpt.breeding_contract_words(uuid), horsegpt.breeding_contract_send(uuid, text, text, boolean), horsegpt.breeding_contract_sign(uuid, text), horsegpt.breeding_contract_close(uuid, text),
   horsegpt.breeding_contract_paper(uuid, text), horsegpt.breeding_contract_done(uuid), horsegpt.breeding_certificate_sign(uuid, text) from public, anon, authenticated;
-grant execute on function horsegpt.breeding_contract_words(uuid), horsegpt.breeding_contract_send(uuid, text, text, boolean), horsegpt.breeding_contract_sign(uuid, text), horsegpt.breeding_contract_close(uuid, text),
+grant execute on function horsegpt.breeding_sign_block(uuid, boolean), horsegpt.breeding_contract_words(uuid), horsegpt.breeding_contract_send(uuid, text, text, boolean), horsegpt.breeding_contract_sign(uuid, text), horsegpt.breeding_contract_close(uuid, text),
   horsegpt.breeding_contract_paper(uuid, text), horsegpt.breeding_certificate_sign(uuid, text) to authenticated;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values

@@ -49,6 +49,31 @@ await check("an alarm tells everyone once, the first to answer has it, and the e
   await enter(b); same(await said(RAISE, [id, null]), "HG_OFF", "switched off");
 });
 
+await check("naming somebody's mare in a breeding gives no watch, no names and no way to alarm her owner", async () => {
+  const [stud, victim, helper] = [await person(), await person(), await person()]; const him = await stallion(stud); const mare = await horse(victim, "Sample Willow Fern", "mare");
+  await befriend(stud, helper); await enter(stud);
+  const TYPE = "insert into horsegpt.breedings (season_year, mare_animal_id, mare_name, stallion_animal_id, status) values ($1, $2, 'Typed', $3, 'in_foal') returning id";
+  const id = await val(TYPE, [YEAR, mare, him]);
+  same([await val("select horsegpt.foal_watch_level($1)", [id]), (await rows("select 1 from horsegpt.my_foal_watches($1)", [id])).length, await said(RAISE, [id, "Any words"]), await said(ADD, [id, helper]), await said("select horsegpt.foal_device($1, true)", [id])],
+    [0, 0, "HG_NOT_FOUND", "HG_NOT_FOUND", "HG_NOT_FOUND"], "who typed it");
+  await enter(victim); same(await val("select horsegpt.foal_watch_level($1)", [id]), 2, "her owner runs it");
+  const own = await (async () => { await enter(stud); return val(TYPE, [YEAR, null, him]); })();
+  await enter(stud); same([await val("select horsegpt.foal_watch_level($1)", [own]), await said(ADD, [own, helper])], [2, "worked"], "a mare that is only a typed name is his to watch");
+  same((await told(victim, "foal_alarm")).length, 0, "she heard nothing");
+});
+
+await check("a block ends the watch both ways, and a blocked teammate never reaches the one who blocked them", async () => {
+  const { mareOwner, id } = await watched(); const [a, b] = [await person(), await person()];
+  for (const x of [a, b]) { await befriend(mareOwner, x); await enter(mareOwner); await db.query(ADD, [id, x]); }
+  await enter(b); await db.query("insert into horsegpt.blocks (blocked) values ($1)", [a]);
+  await enter(a); await db.query(RAISE, [id, "Words from a"]);
+  same([(await told(b, "foal_alarm")).length, (await told(mareOwner, "foal_alarm")).length], [0, 1], "b blocked a, her owner did not");
+  await enter(b); same([await rows("select alarm_id is not null as ringing, alarm_note, alarm_by from horsegpt.my_foal_watches()"), (await rows("select 1 from horsegpt.foal_alarms")).length], [[{ ringing: true, alarm_note: null, alarm_by: null }], 0], "b sees it ring, not a's words");
+  await enter(mareOwner); await db.query("insert into horsegpt.blocks (blocked) values ($1)", [a]);
+  same(await rows("select jsonb_array_length(team) as team from horsegpt.my_foal_watches()"), [{ team: 1 }], "a leaves the list");
+  await enter(a); same([await val("select horsegpt.foal_watch_level($1)", [id]), await said(RAISE, [id, "Again"]), (await rows("select 1 from horsegpt.foal_watch_people")).length], [0, "HG_NOT_FOUND", 0], "a lost the watch");
+});
+
 await check("a teen on the team hears the alarm, never an adult's words unless the youth rule allows them", async () => {
   const { mareOwner, id } = await watched(); const [girl, friend] = [await teen(), await person()];
   await befriend(mareOwner, girl); await befriend(mareOwner, friend);
@@ -75,6 +100,16 @@ await check("a foaling device: its code works for the server only, a new code en
   await enter(mareOwner); same(await val("select device_quiet from horsegpt.my_foal_watches($1)", [id]), false, "heard just now");
   await db.query("select horsegpt.foal_device($1, false, false)", [id]);
   same(await call(token, true), false, "turned off");
+});
+
+await check("after somebody ends an alarm a device stays quiet for a few minutes, and a person can still ring", async () => {
+  const { mareOwner, id } = await watched(); await enter(mareOwner);
+  const token = await val("select token from horsegpt.foal_device($1, true)", [id]);
+  await call(token, true); await enter(mareOwner); await db.query("select horsegpt.foal_alarm_end((select alarm_id from horsegpt.my_foal_watches($1)), 'false_alarm')", [id]);
+  same([await call(token, true), (await told(mareOwner, "foal_alarm")).length], [true, 1], "it keeps calling");
+  await enter(mareOwner); const mine = await val(RAISE, [id, null]); await db.query("select horsegpt.foal_alarm_end($1, 'still_watching')", [mine]);
+  await asOwner(); await db.query("update horsegpt.foal_alarms set ended_at = now() - interval '6 minutes' where breeding_id = $1", [id]);
+  same([await call(token, true), (await told(mareOwner, "foal_alarm")).length], [true, 2], "after the quiet time it rings");
 });
 
 await check("offspring: tied foals show, a named one is a suggestion for his side only, and hidden ones leave the page", async () => {

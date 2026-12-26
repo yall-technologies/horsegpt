@@ -29,7 +29,7 @@ export async function BookingStatus({ b, today, side, parent = false }: { b: Bre
   return (
     <>
       {b.asked_at && <Booking b={b} today={today} parent={parent} />}
-      {again && <RebreedForm b={b} today={today} />}
+      {again && <RebreedForm b={b} today={today} side={side} />}
     </>
   );
 }
@@ -68,13 +68,14 @@ async function Booking({ b, today, parent }: { b: Breeding; today: string; paren
 }
 
 const SEASONS_ON_FROM_FIRST = 2;
-function RebreedForm({ b, today }: { b: Breeding; today: string }) {
+function RebreedForm({ b, today, side }: { b: Breeding; today: string; side: "mare" | "stallion" | null }) {
   const first = Math.max(b.season_year, yearOf(today));
   const years = [first, first + 1].filter((y) => y <= b.season_year + SEASONS_ON_FROM_FIRST);
   if (!years.length) return null;
   return (
     <Section id="again-h" title="Breed her again" sub="Same mare, same stallion, no new stud fee.">
-      <Card>
+      <Card className="grid gap-3">
+        {side !== "stallion" && <p>With a live foal guarantee, her breeding date saved and the fee marked paid, she is booked at once if a place is left. Otherwise the stallion&apos;s side answers first.</p>}
         <ActionForm action={rebreed} submit="Breed her again" hidden={{ booking: b.id }}>
           <Field label="Season" htmlFor="again-year"><Select id="again-year" name="year" defaultValue={String(years[0])}>{years.map((y) => <option key={y} value={y}>{y}</option>)}</Select></Field>
         </ActionForm>

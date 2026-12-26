@@ -19,6 +19,7 @@ export const BREEDING_SETTINGS = {
   foal_alarms_on: { table: S, kind: "boolean", owner: "breeding-stallions" },
   foal_sensors_on: { table: S, kind: "boolean", owner: "breeding-stallions" },
   foal_sensor_calls_per_hour: { table: S, kind: "integer", owner: "breeding-stallions", min: 10, max: 3600 },
+  foal_alarm_rest_minutes: { table: S, kind: "integer", owner: "breeding-stallions", min: 0, max: 60 },
   foal_team_max: { table: S, kind: "integer", owner: "breeding-stallions", min: 1, max: 200 },
   booking_reply_hours: { table: S, kind: "integer", owner: "breeding-stallions", min: 1, max: 336 },
   booking_instant_on: { table: S, kind: "boolean", owner: "breeding-stallions" },

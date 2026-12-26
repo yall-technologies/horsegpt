@@ -9998,6 +9998,20 @@
     "type": "boolean"
    }
   ],
+  "blocks_between": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "bloodline_watchers": [
    {
     "args": [
@@ -10397,6 +10411,18 @@
     "type": "jsonb"
    }
   ],
+  "breeding_horse_ok": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "breeding_note_ok": [
    {
     "args": [
@@ -10472,6 +10498,32 @@
      "station",
      "details"
     ]
+   }
+  ],
+  "breeding_sign_block": [
+   {
+    "args": [
+     "p_breeding",
+     "p_words"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "breeding_sign_check": [
+   {
+    "args": [
+     "p_breeding",
+     "p_words"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "breeding_words_mark": [
@@ -14070,6 +14122,23 @@
     "type": "void"
    }
   ],
+  "foal_watch_all": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "who",
+     "level",
+     "told"
+    ]
+   }
+  ],
   "foal_watch_level": [
    {
     "args": [
@@ -14119,10 +14188,12 @@
   "foal_watch_who": [
    {
     "args": [
-     "p_breeding"
+     "p_breeding",
+     "p_actor"
     ],
     "required": [
-     "p_breeding"
+     "p_breeding",
+     "p_actor"
     ],
     "returns": "rows",
     "type": "uuid"
