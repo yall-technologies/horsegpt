@@ -1,0 +1,10 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/fix-last-three-limits
+roadmap_item: S-8-02-02
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "gate_log", "ref": "uploads_per_day starts at 200, chat_project_people_max at 25 and fantasy_picks_max at 5. Each has its row and its definition in the change file"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The database test changes all three numbers up and down, and the functions follow them. The settings screen in Admin lists every row of the settings table. These rows were not opened there by hand"}]}
+  ST-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DQyXFQHKB2MBYmi3oRUf9q8", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit 61f75380bf19c033656c659f9933b83f62ab673c", "signs": ["web/tests/unit/groups.test.mjs"]}]}
