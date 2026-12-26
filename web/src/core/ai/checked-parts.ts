@@ -111,16 +111,23 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const unproven = [...doubted.filter((said) => stillSays(so.text, said, question)), ...years];
   let settled = true;
   if (unproven.length) {
-    const still = (text: string) => years.some((year) => text.includes(year)) || unproven.some((said) => stillSays(text, said, question));
-    const cut = withoutSaying(so.text, unproven, question);
-    const cutWorks = cut !== so.text && !still(cut) && cut.length >= so.text.length * rules.rewriteShare;
-    let how = "kept";
-    if ((unproven.length > 1 || !cutWorks) && c.hasTime(rules.readMs)) {
+    const doubts = (text: string) => years.filter((year) => text.includes(year)).length + doubted.filter((said) => stillSays(text, said, question)).length;
+    /** The text without the lines in doubt, or null when that would take too much of it. */
+    const trimmed = (text: string) => {
+      const cut = withoutSaying(text, unproven, question);
+      return cut !== text && !doubts(cut) && cut.length >= text.length * rules.rewriteShare ? cut : null;
+    };
+    let how = "kept", cut = trimmed(so.text);
+    if ((unproven.length > 1 || cut === null) && c.hasTime(rules.readMs)) {
       const without = await quietly(writeWithout(rules, talk, unproven));
       const again = without === null ? null : reviewReply(without, so.text, { ...rules, rewriteShare: 0 }).better; // short is fine: most of the answer could not be shown
-      if (again && !still(again) && !onlyPromises(again, rules.promiseChars)) { so.text = again; how = "rewritten"; }
+      if (again && !onlyPromises(again, rules.promiseChars)) {
+        if (!doubts(again)) { so.text = again; how = "rewritten"; }
+        // It took some of it out, and reads better than the first answer with holes in it: only the rest is cut.
+        else if (doubts(again) < unproven.length) cut = trimmed(again) ?? cut;
+      }
     }
-    if (how === "kept" && cutWorks) { so.text = cut; how = "taken-out"; }
+    if (how === "kept" && cut !== null) { so.text = cut; how = "taken-out"; }
     settled = how !== "kept";
     so.trace.push(`unproven:${unproven.length}`, `doubts:${how}`);
   }
