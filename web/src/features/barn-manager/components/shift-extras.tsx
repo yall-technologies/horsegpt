@@ -18,9 +18,9 @@ function SwapRow({ s, names, me, manage, today, tz }: { s: Swap; names: Map<stri
   return (
     <Row title={`${names.get(s.from_user) ?? "A teammate"}: ${at}`} more={dots(s.state === "taken" ? `${names.get(s.to_user ?? "") ?? "A teammate"} can take it` : "Needs somebody", s.note)}
       side={<>
-        {s.state === "open" && s.from_user !== me && <TapButton act="swapTake" args={args} label="I can take it" variant="primary" aria={`Take the shift on ${at}`} />}
-        {s.from_user === me && <TapButton act="swapDrop" args={args} label="I'll keep it" aria={`Keep your shift on ${at}`} />}
-        {manage && s.state === "taken" && <><TapButton act="swapYes" args={args} label="Say yes" variant="primary" aria={`Say yes to the swap on ${at}`} /><TapButton act="swapNo" args={args} label="Say no" aria={`Say no to the swap on ${at}`} /></>}
+        {s.state === "open" && s.from_user !== me && <TapButton act="swapTake" args={args} label="I can take it" variant="primary" about={at} />}
+        {s.from_user === me && <TapButton act="swapDrop" args={args} label="I'll keep it" about={at} />}
+        {manage && s.state === "taken" && <><TapButton act="swapYes" args={args} label="Say yes" variant="primary" about={at} /><TapButton act="swapNo" args={args} label="Say no" about={at} /></>}
       </>} />
   );
 }
@@ -32,12 +32,12 @@ export async function ShiftExtras({ barn, week, me, edit, manage, today, tz }: P
   const open = ahead.filter((s) => !s.userIds.length), mine = ahead.filter((s) => me && s.userIds.includes(me));
   return (
     <div className="grid gap-6">
-      {open.length > 0 && <Part title="Open shifts" about="Nobody has these yet."><Rows label="Open shifts">{open.map((s) => <Row key={s.eventId} title={when(s, today)} more={s.title} side={<RunButton go={claimAction.bind(null, s.eventId, true)} label="Take it" variant="primary" aria={`Take the shift on ${when(s, today)}`} />} />)}</Rows></Part>}
+      {open.length > 0 && <Part title="Open shifts" about="Nobody has these yet."><Rows label="Open shifts">{open.map((s) => <Row key={s.eventId} title={when(s, today)} more={s.title} side={<RunButton go={claimAction.bind(null, s.eventId, true)} label="Take it" variant="primary" about={when(s, today)} />} />)}</Rows></Part>}
       {swaps.length > 0 && <Part title="Swaps"><Rows label="Swaps">{swaps.map((s) => <SwapRow key={s.id} s={s} names={names} me={me} manage={manage} today={today} tz={tz} />)}</Rows></Part>}
-      {mine.length > 0 && <Part title="Your shifts" about="Can't make one? Ask the team. It stays yours until a manager says yes."><Rows label="Your shifts">{mine.map((s) => <Row key={`${s.eventId}${s.date}`} title={when(s, today)} more={s.title} side={!swaps.some((x) => x.event_id === s.eventId) && <FormButton form="swapAsk" barn={barn} carry={{ event: s.eventId, occurs_at: zonedToUtc(s.date, s.start, tz) }} label="Ask for a swap" aria={`Ask for a swap: ${when(s, today)}`} />} />)}</Rows></Part>}
+      {mine.length > 0 && <Part title="Your shifts" about="Can't make one? Ask the team. It stays yours until a manager says yes."><Rows label="Your shifts">{mine.map((s) => <Row key={`${s.eventId}${s.date}`} title={when(s, today)} more={s.title} side={!swaps.some((x) => x.event_id === s.eventId) && <FormButton form="swapAsk" barn={barn} carry={{ event: s.eventId, occurs_at: zonedToUtc(s.date, s.start, tz) }} label="Ask for a swap" about={when(s, today)} />} />)}</Rows></Part>}
       {edit && (
         <Part title="Saved shifts" about="Save the shifts that come back, then fill a week in one tap." action={<FormButton form="shiftTemplate" barn={barn} label="Save a shift" icon="plus" />}>
-          {templates.length > 0 && <Rows label="Saved shifts">{templates.map((t) => <Row key={t.id} title={t.name} more={dots(`${clock(t.starts)} to ${clock(t.ends)}`, t.days.map((d) => DAY_NAMES[d]).join(" "), count(t.people, "person", "people"))} side={<><RunButton go={fillWeek.bind(null, barn, t.id, week)} label="Fill this week" aria={`Fill this week with ${t.name}`} /><FormButton form="shiftTemplate" barn={barn} values={t} label="Change" variant="ghost" aria={`Change ${t.name}`} /></>} />)}</Rows>}
+          {templates.length > 0 && <Rows label="Saved shifts">{templates.map((t) => <Row key={t.id} title={t.name} more={dots(`${clock(t.starts)} to ${clock(t.ends)}`, t.days.map((d) => DAY_NAMES[d]).join(" "), count(t.people, "person", "people"))} side={<><RunButton go={fillWeek.bind(null, barn, t.id, week)} label="Fill this week" about={t.name} /><FormButton form="shiftTemplate" barn={barn} values={t} label="Change" variant="ghost" about={t.name} /></>} />)}</Rows>}
         </Part>
       )}
     </div>

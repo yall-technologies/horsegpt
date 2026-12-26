@@ -25,9 +25,9 @@ export async function choreSlots(barn: string, tz: string, edit: boolean): Promi
         {said && <p className="long-text text-[15px]">{said}</p>}
         {shots.length > 0 && <div className="flex gap-2 overflow-x-auto">{shots.map((s) => <Photo key={s} src={s} alt={`Photo of ${c.title}`} className="h-24 w-24 rounded-[12px] border border-line object-cover" />)}</div>}
         <div className="flex flex-wrap gap-2">
-          {asks && c.state !== "done" && <FormButton form="choreReport" barn={barn} carry={{ ...args, state: "done" }} label="Done" variant="primary" icon="check" aria={`Mark done: ${c.title}`} />}
-          {c.state === "todo" && <TapButton act="choreStart" args={args} label="Start" variant="ghost" aria={`Start ${c.title}`} />}
-          {edit && <FormButton form="choreMore" barn={barn} options={options} carry={{ event_id: c.eventId }} values={c.more ?? undefined} label="Place, count and photo" variant="ghost" aria={`Place, count and photo for ${c.title}`} />}
+          {asks && c.state !== "done" && <FormButton form="choreReport" barn={barn} carry={{ ...args, state: "done" }} label="Done" variant="primary" icon="check" about={c.title} />}
+          {c.state === "todo" && <TapButton act="choreStart" args={args} label="Start" variant="ghost" about={c.title} />}
+          {edit && <FormButton form="choreMore" barn={barn} options={options} carry={{ event_id: c.eventId }} values={c.more ?? undefined} label="Place, count and photo" variant="ghost" about={c.title} />}
         </div>
       </div>
     );

@@ -18,7 +18,7 @@ export function CodePeek({ pin, name }: { pin: string; name: string }) {
   if (code) return <p role="status" className="num rounded-[12px] border border-line bg-side px-4 py-2 text-[22px] font-bold" data-no-translate>{code}</p>;
   return (
     <>
-      <Button size="sm" icon="eye" disabled={busy} aria-label={`Show the code for ${name}`} onClick={() => start(async () => { const r = await showCode(pin); setCode(r.code ?? ""); setWrong(r.error ?? ""); })}>Show code</Button>
+      <Button size="sm" icon="eye" disabled={busy} aria-label={`Show code: ${name}`} onClick={() => start(async () => { const r = await showCode(pin); setCode(r.code ?? ""); setWrong(r.error ?? ""); })}>Show code</Button>
       {wrong && <p role="alert" className="basis-full text-error">{wrong}</p>}
     </>
   );

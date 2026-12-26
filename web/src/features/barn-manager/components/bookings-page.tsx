@@ -32,7 +32,7 @@ async function Body({ view, barn, week }: { view: BarnView; barn: string; week: 
       {days.length ? days.map((d) => (
         <Part key={d} title={dayWords(d, today)}>
           <Rows label={dayWords(d, today)}>
-            {list.rows.filter((b) => ymdIn(b.starts_at, tz) === d).map((b) => <Row key={b.id} title={`${where(b.place_id)}, ${timeIn(b.starts_at, tz)} to ${timeIn(b.ends_at, tz)}`} more={dots(b.mine ? "You" : b.who, b.note)} side={(b.mine || view.can.edit) && <DropRowButton kind="booking" id={b.id} label="Cancel" ask="Tap again to cancel" variant="ghost" aria={`Cancel ${where(b.place_id)} at ${timeIn(b.starts_at, tz)}`} />} />)}
+            {list.rows.filter((b) => ymdIn(b.starts_at, tz) === d).map((b) => <Row key={b.id} title={`${where(b.place_id)}, ${timeIn(b.starts_at, tz)} to ${timeIn(b.ends_at, tz)}`} more={dots(b.mine ? "You" : b.who, b.note)} side={(b.mine || view.can.edit) && <DropRowButton kind="booking" id={b.id} label="Cancel" ask="Tap again to cancel" variant="ghost" about={`${where(b.place_id)} at ${timeIn(b.starts_at, tz)}`} />} />)}
           </Rows>
         </Part>
       )) : <EmptyState icon="calendar" title="Nothing booked this week" body="Everybody at the barn sees who has the arena and when." />}

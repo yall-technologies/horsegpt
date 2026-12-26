@@ -25,7 +25,7 @@ export async function teamSlots({ barn, owner, manage, me }: Who): Promise<Recor
       <div key={t.user_id} className="grid gap-3">
         {said && <p className="long-text">{said}</p>}
         {mayChange && <TitlePicker key={card?.title_key} barn={barn} user={t.user_id} name={t.display_name} now={card?.title_key ?? ""} titles={titles} />}
-        {manage && <div><FormButton form="memberCard" barn={barn} options={options} carry={{ user_id: t.user_id }} values={card} skip={["title_key"]} name={`${t.display_name}: locations and notes`} label="Locations and notes" variant="ghost" aria={`Locations and notes for ${t.display_name}`} /></div>}
+        {manage && <div><FormButton form="memberCard" barn={barn} options={options} carry={{ user_id: t.user_id }} values={card} skip={["title_key"]} name={`${t.display_name}: locations and notes`} label="Locations and notes" variant="ghost" about={t.display_name} /></div>}
       </div>
     )];
   }));

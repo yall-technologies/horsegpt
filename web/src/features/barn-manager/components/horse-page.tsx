@@ -50,7 +50,7 @@ async function Body({ barn, horse, view }: { barn: string; horse: string; view: 
           <Rows label="Jobs on this horse">
             {all.rows.map((j) => (
               <Row key={j.id} title={labelOf(options.duties, j.duty_key)} more={dots(who(j.user_id), daysOf(j.days), clock(j.at_time), j.minutes && count(j.minutes, "minute"), j.note)}
-                side={edit && <FormButton form="horseJob" barn={barn} options={options} values={j} label="Change" variant="ghost" aria={`Change ${labelOf(options.duties, j.duty_key)}`} />} />
+                side={edit && <FormButton form="horseJob" barn={barn} options={options} values={j} label="Change" variant="ghost" about={labelOf(options.duties, j.duty_key)} />} />
             ))}
           </Rows>
         )}

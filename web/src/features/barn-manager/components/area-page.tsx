@@ -61,7 +61,7 @@ async function Body({ barn, area: a, today, edit, me }: { barn: string; area: Ar
         {broken.length ? <Rows label="Broken here">{broken.map((r) => <Row key={r.id} title={<Link href="/barn/repairs">{r.title}</Link>} />)}</Rows> : <Quiet>Nothing is broken here.</Quiet>}
       </Part>
       <Part title="Photos, blueprints and papers" action={edit && <FormButton form="paper" barn={barn} options={options} values={carry} label="Add one" icon="plus" />}>
-        {papers.length ? <Rows label="Papers">{papers.map((f) => <Row key={f.id} title={links[f.path] ? <a href={links[f.path]} target="_blank" rel="noreferrer">{f.title}</a> : f.title} side={edit && <FormButton form="paper" barn={barn} options={options} values={f} label="Change" variant="ghost" aria={`Change ${f.title}`} />} />)}</Rows> : <Quiet>Nothing here yet.</Quiet>}
+        {papers.length ? <Rows label="Papers">{papers.map((f) => <Row key={f.id} title={links[f.path] ? <a href={links[f.path]} target="_blank" rel="noreferrer">{f.title}</a> : f.title} side={edit && <FormButton form="paper" barn={barn} options={options} values={f} label="Change" variant="ghost" about={f.title} />} />)}</Rows> : <Quiet>Nothing here yet.</Quiet>}
       </Part>
       <AreaCameras barn={barn} area={a.id} me={me} />
       <Part title="Who has lived here"><History barn={barn} area={a.id} today={today} /></Part>

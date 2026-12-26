@@ -25,8 +25,8 @@ async function Links({ barn, owner }: { barn: string; owner: boolean }) {
           {linked.map((l) => (
             <Row key={l.link_id} label={l.name} title={l.name} more={l.state === "linked" ? dots(l.areas?.map((a) => a.name).join(", ")) || "No areas yet" : undefined} side={<Badge tone={l.state === "linked" ? "ok" : "warn"}>{l.state === "linked" ? "Linked" : l.state === "asked" ? "Waiting for a yes" : "Said no"}</Badge>}>
               <div className="flex flex-wrap gap-2">
-                {l.can_answer && <><TapButton act="linkYes" args={{ link: l.link_id }} label="Say yes" variant="primary" aria={`Say yes to ${l.name}`} /><TapButton act="linkNo" args={{ link: l.link_id }} label="Say no" aria={`Say no to ${l.name}`} /></>}
-                {owner && !l.can_answer && <DropRowButton kind="link" id={l.link_id} label="Unlink" ask="Tap again to unlink" variant="ghost" aria={`Unlink ${l.name}`} />}
+                {l.can_answer && <><TapButton act="linkYes" args={{ link: l.link_id }} label="Say yes" variant="primary" about={l.name} /><TapButton act="linkNo" args={{ link: l.link_id }} label="Say no" about={l.name} /></>}
+                {owner && !l.can_answer && <DropRowButton kind="link" id={l.link_id} label="Unlink" ask="Tap again to unlink" variant="ghost" about={l.name} />}
               </div>
             </Row>
           ))}
@@ -48,7 +48,7 @@ async function Body({ view, barn }: { view: BarnView; barn: string }) {
             {list.map((s) => (
               <Row key={s.id} label={s.name} title={<span className="flex items-center gap-2"><Icon name="pin" size={18} />{s.name}</span>}
                 more={<>{dots(labelOf(options.siteKinds, s.kind_key), s.address ?? s.town, count(spots.filter((a) => a.site_id === s.id).length, "area"), s.notes)}{s.lat !== null && s.lng !== null && <> · <a href={osmLink(Number(s.lat), Number(s.lng))} target="_blank" rel="noreferrer">Open the map</a></>}</>}
-                side={view.can.edit && <FormButton form="site" barn={barn} options={options} values={s} label="Change" variant="ghost" aria={`Change ${s.name}`} />} />
+                side={view.can.edit && <FormButton form="site" barn={barn} options={options} values={s} label="Change" variant="ghost" about={s.name} />} />
             ))}
           </Rows>
         ) : <Quiet>Everything is at the barn itself. Add a location when you have horses, hay or tools somewhere else too.</Quiet>}

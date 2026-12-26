@@ -29,8 +29,8 @@ function MachineRow({ m, barn, options, photos, today, warn, edit }: { m: Machin
       side={<>{m.state !== "here" && <Badge tone="warn">{labelOf(STATES, m.state)}</Badge>}{due.state !== "none" && <Badge tone={TONE[due.state]}>{WORDS[due.state]}</Badge>}</>}>
       {m.photo_paths.some((p) => photos[p]) && <div className="flex gap-2 overflow-x-auto">{m.photo_paths.map((p) => <Photo key={p} src={photos[p]} alt={`Photo of ${m.name}`} className="h-28 w-28 rounded-[12px] border border-line object-cover" />)}</div>}
       <div className="flex flex-wrap gap-2 print:hidden">
-        {edit && <FormButton form="tool" barn={barn} options={options} values={{ ...m, kind_key: kind }} label="Change or log service" aria={`Change ${m.name} or log its service`} />}
-        <FormButton form="repair" barn={barn} options={options} values={{ equipment_id: m.id }} label="It's broken" variant="ghost" aria={`${m.name} is broken`} />
+        {edit && <FormButton form="tool" barn={barn} options={options} values={{ ...m, kind_key: kind }} label="Change or log service" about={m.name} />}
+        <FormButton form="repair" barn={barn} options={options} values={{ equipment_id: m.id }} label="It's broken" variant="ghost" about={m.name} />
       </div>
     </Row>
   );

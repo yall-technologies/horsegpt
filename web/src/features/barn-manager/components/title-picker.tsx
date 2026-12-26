@@ -30,7 +30,7 @@ export function AddMember({ barn, titles, here }: { barn: string; titles: readon
   return (
     <div className="grid gap-4">
       <TitleSelect id={id} value={key} titles={titles} pick={setKey} label="Job title" />
-      <Finder what="members" label="Their name" hide={here} side={(m) => <RunButton label="Add to the team" icon="plus" aria={`Add ${m.name} to the team`} go={() => addMember(barn, m.id, key)} />} />
+      <Finder what="members" label="Their name" hide={here} side={(m) => <RunButton label="Add to the team" icon="plus" about={m.name} go={() => addMember(barn, m.id, key)} />} />
     </div>
   );
 }

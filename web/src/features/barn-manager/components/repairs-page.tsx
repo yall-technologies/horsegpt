@@ -27,8 +27,8 @@ function RepairRow({ repair: r, barn, options, photos, today, edit }: { repair: 
       {r.photo_paths.some((x) => photos[x]) && <div className="flex gap-2 overflow-x-auto">{r.photo_paths.map((x) => <Photo key={x} src={photos[x]} alt={`Photo of ${r.title}`} className="h-28 w-28 rounded-[12px] border border-line object-cover" />)}</div>}
       {r.state !== "done" && (
         <div className="flex flex-wrap gap-2">
-          <FormButton form="repairDone" barn={barn} carry={{ repair: r.id }} values={{ on: today, cents: r.cost_cents }} label="It's fixed" variant="primary" icon="check" aria={`Fixed: ${r.title}`} />
-          <FormButton form="repair" barn={barn} options={options} values={{ ...r, priority: String(r.priority) }} label="Change" variant="ghost" aria={`Change ${r.title}`} canDrop={edit} />
+          <FormButton form="repairDone" barn={barn} carry={{ repair: r.id }} values={{ on: today, cents: r.cost_cents }} label="It's fixed" variant="primary" icon="check" about={r.title} />
+          <FormButton form="repair" barn={barn} options={options} values={{ ...r, priority: String(r.priority) }} label="Change" variant="ghost" about={r.title} canDrop={edit} />
         </div>
       )}
     </Row>

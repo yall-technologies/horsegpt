@@ -20,7 +20,7 @@ export async function roundSlots(): Promise<{ slots: Record<string, ReactNode>; 
     return [l.id, (
       <div key={l.id} className="flex flex-wrap items-center gap-2">
         {said && <p className="long-text min-w-0 flex-1 text-[15px]">{said}</p>}
-        {can.edit && <FormButton form="checklistMore" barn={barn.barn_id} options={options} values={l} label="When and where" variant="ghost" aria={`When and where: ${l.name}`} />}
+        {can.edit && <FormButton form="checklistMore" barn={barn.barn_id} options={options} values={l} label="When and where" variant="ghost" about={l.name} />}
       </div>
     )];
   }));

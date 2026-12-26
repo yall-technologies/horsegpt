@@ -104,4 +104,16 @@ await check("every change to stock is written down with who and why", async () =
   await mustFail("select horsegpt.stock_change($1, 500, 'used')", [hay], /HG_NOT_ENOUGH/);
   await mustFail("insert into horsegpt.stock_moves (barn_id, item_id, change, left_after) values ($1, $2, 1, 1)", [w.barn, hay], /permission denied/);
 });
+await check("a chore report is read by who did it, their linked parent and the team, and by nobody else", async () => {
+  const w = await ranch();
+  const id = await chore(w.O, w, { assignees: [w.C.id] });
+  await call(w.C, "select horsegpt.chore_report($1, $2)", [id, "2026-12-26T14:00:00Z"]);
+  await db.query("reset role");
+  await db.query(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
+                  select gp.link_id, gt.link_id, now() from horsegpt_lockbox.links gp, horsegpt_lockbox.links gt where gp.user_id = $1 and gt.user_id = $2`, [w.AD.id, w.C.id]);
+  for (const [who, sees, label] of [[w.C, 1, "who did it"], [w.S, 1, "the team"], [w.AD, 1, "the linked parent"], [w.X, 0, "a stranger"]]) {
+    await as("authenticated", who.id);
+    eq(await cnt("select count(*) n from horsegpt.chore_reports where event_id = $1", [id]), sees, label);
+  }
+});
 await finish();

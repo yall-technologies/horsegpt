@@ -48,8 +48,8 @@ export async function stockSlots(): Promise<Record<string, ReactNode>> {
     <div key={s.id} className="grid gap-1.5">
       <More s={s} photo={photos[s.photo_path ?? ""]} site={options.sites.find((x) => x.value === s.site_id)?.label} moves={moves.filter((m) => m.item_id === s.id)} same={total(s)} />
       <div className="flex flex-wrap gap-2">
-        {can.edit && <FormButton form="stockMove" barn={id} options={options} carry={{ item: s.id }} label="Used or moved" aria={`Used or moved: ${s.name}`} />}
-        {can.edit && <FormButton form="stockMore" barn={id} options={options} values={s} label="Place and more" variant="ghost" aria={`Place and more for ${s.name}`} />}
+        {can.edit && <FormButton form="stockMove" barn={id} options={options} carry={{ item: s.id }} label="Used or moved" about={s.name} />}
+        {can.edit && <FormButton form="stockMore" barn={id} options={options} values={s} label="Place and more" variant="ghost" about={s.name} />}
       </div>
     </div>
   )]));

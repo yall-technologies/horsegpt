@@ -48,7 +48,7 @@ async function Board({ barn, today, edit }: { barn: string; today: string; edit:
           <Rows label="Horses to keep apart">
             {day.pairs.map((p) => (
               <Row key={p.id} title={<span className="flex flex-wrap items-center gap-2">{name.get(p.animal_a) ?? "A horse"}<Icon name="close" size={16} />{name.get(p.animal_b) ?? "A horse"}</span>} more={p.reason}
-                side={edit && <FormButton form="keepApart" barn={barn} options={options} values={p} label="Change" variant="ghost" aria={`Change ${name.get(p.animal_a)} and ${name.get(p.animal_b)}`} />} />
+                side={edit && <FormButton form="keepApart" barn={barn} options={options} values={p} label="Change" variant="ghost" about={`${name.get(p.animal_a)} and ${name.get(p.animal_b)}`} />} />
             ))}
           </Rows>
         )}

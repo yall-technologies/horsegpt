@@ -14,7 +14,7 @@ export type FormProps = {
   /** Ids saved with the form that nobody types: which horse, which repair. */
   carry?: Record<string, string>; name?: string; skip?: readonly string[]; canDrop?: boolean;
 };
-type Look = { variant?: ButtonVariant; size?: ButtonSize; icon?: IconName; className?: string; aria?: string };
+type Look = { variant?: ButtonVariant; size?: ButtonSize; icon?: IconName; className?: string; /** Which row it is for. A screen reader hears it after the words on the button. */ about?: string };
 type Told = { ok: boolean; message: string };
 
 function DropButton({ form, id, onDone }: { form: FormKey; id: string; onDone: (r: Told) => void }) {
@@ -51,13 +51,13 @@ function FormBody({ form, barn, options = {}, values = {}, carry = {}, skip = []
 }
 
 /** A button that opens one form in a sheet and says what happened after. */
-export function FormButton({ label, name, variant, size = "sm", icon, className, aria, ...form }: FormProps & Look) {
+export function FormButton({ label, name, variant, size = "sm", icon, className, about, ...form }: FormProps & Look) {
   const [open, setOpen] = useState(false);
   const [told, setTold] = useState<Told | null>(null);
   const spec: FormSpec = FORMS[form.form];
   return (
     <>
-      <Button variant={variant} size={size} icon={icon} className={className} aria-label={aria} onClick={() => { setTold(null); setOpen(true); }}>{label}</Button>
+      <Button variant={variant} size={size} icon={icon} className={className} aria-label={about && `${label}: ${about}`} onClick={() => { setTold(null); setOpen(true); }}>{label}</Button>
       {told && <Note r={told} className="basis-full" />}
       <Dialog open={open} onClose={() => setOpen(false)} title={name ?? (form.values?.id && spec.change ? spec.change : spec.title)}>
         <FormBody {...form} onDone={(r) => { setTold(r); if (r.ok) setOpen(false); }} />

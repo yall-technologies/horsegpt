@@ -165,6 +165,18 @@ begin
 end $$;
 
 -- Shift swaps: the worker asks, a teammate takes it, the owner or a manager says yes. Only a yes changes the calendar.
+-- Anybody on the team can take a chore, or a shift nobody has, without edit access. Giving a shift back goes through a swap.
+create or replace function horsegpt.barn_take(p_event uuid, p_take boolean default true) returns uuid
+language plpgsql security definer set search_path to '' as $$
+declare v_me uuid := (select auth.uid()); e horsegpt.calendar_events%rowtype;
+begin
+  select * into e from horsegpt.calendar_events c where c.id = p_event for update;
+  if e.id is null or e.barn_id is null or e.kind not in ('chore', 'shift') or not horsegpt.barn_can(e.barn_id, 'team') then raise exception 'HG_NOT_FOUND: no such chore' using errcode = '42501'; end if;
+  if e.kind = 'shift' and p_take and exists (select 1 from unnest(e.assignees) x where x <> v_me) then raise exception 'HG_TAKEN: somebody already took it' using errcode = '22023'; end if;
+  if e.kind = 'shift' and not p_take and not horsegpt.barn_can(e.barn_id, 'edit') then raise exception 'HG_NOT_ALLOWED: ask for a swap instead' using errcode = '42501'; end if;
+  update horsegpt.calendar_events set assignees = case when p_take then array_append(array_remove(assignees, v_me), v_me) else array_remove(assignees, v_me) end where id = p_event;
+  return p_event;
+end $$;
 create or replace function horsegpt.shift_swap_ask(p_event uuid, p_occurs_at timestamptz, p_note text default null) returns uuid
 language plpgsql security definer set search_path to '' as $$
 declare v_me uuid := (select auth.uid()); e horsegpt.calendar_events%rowtype; v_id uuid;
@@ -286,11 +298,11 @@ end $$;
 revoke all on function horsegpt.barn_switch(text), horsegpt.barn_pin_mark(uuid, text), horsegpt.barn_screen_mark(text) from public, anon, authenticated;
 revoke all on function horsegpt.barn_member_add(uuid, uuid, text, text, boolean, boolean, boolean, text[]), horsegpt.barn_code_set(uuid, text), horsegpt.barn_code_show(uuid),
   horsegpt.feet_between(numeric, numeric, numeric, numeric), horsegpt.barn_clock_in(uuid, text, numeric, numeric, text), horsegpt.barn_pin_save(uuid, text), horsegpt.barn_pin_have(uuid),
-  horsegpt.barn_kiosk_clock(uuid, text), horsegpt.shift_swap_ask(uuid, timestamptz, text), horsegpt.shift_swap_answer(uuid, text), horsegpt.barn_screen_start(),
+  horsegpt.barn_kiosk_clock(uuid, text), horsegpt.barn_take(uuid, boolean), horsegpt.shift_swap_ask(uuid, timestamptz, text), horsegpt.shift_swap_answer(uuid, text), horsegpt.barn_screen_start(),
   horsegpt.barn_screen_pair(uuid, text, text), horsegpt.barn_screen_read(text, date), horsegpt.barn_kid_scores(uuid) from public, anon;
 grant execute on function horsegpt.barn_member_add(uuid, uuid, text, text, boolean, boolean, boolean, text[]), horsegpt.barn_code_set(uuid, text), horsegpt.barn_code_show(uuid),
   horsegpt.feet_between(numeric, numeric, numeric, numeric), horsegpt.barn_clock_in(uuid, text, numeric, numeric, text), horsegpt.barn_pin_save(uuid, text), horsegpt.barn_pin_have(uuid),
-  horsegpt.barn_kiosk_clock(uuid, text), horsegpt.shift_swap_ask(uuid, timestamptz, text), horsegpt.shift_swap_answer(uuid, text),
+  horsegpt.barn_kiosk_clock(uuid, text), horsegpt.barn_take(uuid, boolean), horsegpt.shift_swap_ask(uuid, timestamptz, text), horsegpt.shift_swap_answer(uuid, text),
   horsegpt.barn_screen_pair(uuid, text, text), horsegpt.barn_kid_scores(uuid) to authenticated, service_role;
 -- The TV has nobody signed in, so the web server calls these two for it. No signed-out visitor can.
 revoke all on function horsegpt.barn_screen_start(), horsegpt.barn_screen_read(text, date) from authenticated;

@@ -22,8 +22,8 @@ function JobRow({ job: j, barn, options, today, edit }: { job: Job; barn: string
     <Row label={`${job}, ${field}`} title={`${job}: ${field}`} more={dots(`${dayWords(j.on_date, today)}${j.at_time ? ` at ${clock(j.at_time)}` : ""}`, j.hours && count(Number(j.hours), "hour"), j.cutting && `cutting ${j.cutting}`, name("people", j.user_id), name("tools", j.equipment_id), j.note)}
       side={j.done_at ? <Badge tone="ok">{j.bales ? `${amount(Number(j.bales))} bales` : "Done"}</Badge> : edit && (
         <>
-          <FormButton form="fieldDone" barn={barn} options={options} carry={{ job: j.id }} label="Done" variant="primary" icon="check" aria={`Done: ${job}, ${field}`} />
-          <FormButton form="fieldJob" barn={barn} options={options} values={j} label="Change" variant="ghost" aria={`Change ${job}, ${field}`} />
+          <FormButton form="fieldDone" barn={barn} options={options} carry={{ job: j.id }} label="Done" variant="primary" icon="check" about={`${job}, ${field}`} />
+          <FormButton form="fieldJob" barn={barn} options={options} values={j} label="Change" variant="ghost" about={`${job}, ${field}`} />
         </>
       )} />
   );

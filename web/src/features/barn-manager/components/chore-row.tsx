@@ -22,12 +22,12 @@ export function ChoreRow({ chore: c, barn, when, names, places, photos, edit, ca
       {c.reports.filter((r) => r.note).map((r) => <p key={r.user_id} className="long-text text-[15px]">{names.get(r.user_id) ?? "A teammate"}: {r.note}</p>)}
       {shots.length > 0 && <div className="flex gap-2 overflow-x-auto">{shots.map((s) => <Photo key={s} src={s} alt={`Photo of ${c.title}`} className="h-24 w-24 rounded-[12px] border border-line object-cover" />)}</div>}
       <div className="flex flex-wrap gap-2">
-        {canDo && c.state === "todo" && <TapButton act="choreStart" args={args} label="Start" aria={`Start ${c.title}`} />}
+        {canDo && c.state === "todo" && <TapButton act="choreStart" args={args} label="Start" about={c.title} />}
         {canDo && c.state !== "done" && (asks
-          ? <FormButton form="choreReport" barn={barn} carry={{ ...args, state: "done" }} label="Done" variant="primary" icon="check" aria={`Done: ${c.title}`} />
-          : <TapButton act="choreDone" args={args} label="Done" variant="primary" icon="check" aria={`Done: ${c.title}`} />)}
-        {canDo && c.state !== "todo" && <TapButton act="choreReopen" args={args} label="Not done after all" variant="ghost" aria={`Not done after all: ${c.title}`} />}
-        {edit && <FormButton form="choreMore" barn={barn} options={options} carry={{ event_id: c.eventId }} values={c.more ?? undefined} label="Details" variant="ghost" aria={`Details of ${c.title}`} />}
+          ? <FormButton form="choreReport" barn={barn} carry={{ ...args, state: "done" }} label="Done" variant="primary" icon="check" about={c.title} />
+          : <TapButton act="choreDone" args={args} label="Done" variant="primary" icon="check" about={c.title} />)}
+        {canDo && c.state !== "todo" && <TapButton act="choreReopen" args={args} label="Not done after all" variant="ghost" about={c.title} />}
+        {edit && <FormButton form="choreMore" barn={barn} options={options} carry={{ event_id: c.eventId }} values={c.more ?? undefined} label="Details" variant="ghost" about={c.title} />}
       </div>
     </Row>
   );

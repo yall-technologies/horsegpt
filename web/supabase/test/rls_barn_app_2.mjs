@@ -78,6 +78,20 @@ await check("the shared tablet clocks a worker in and out by PIN and pauses afte
   await as("authenticated", w.S.id);
   await mustFail("select horsegpt.barn_kiosk_clock($1, '2468')", [w.barn], /HG_NOT_ALLOWED/);
 });
+await check("anybody on the team takes a chore or an empty shift; nobody takes a shift somebody has, and a client takes nothing", async () => {
+  const w = await ranch();
+  await as("authenticated", w.O.id);
+  await db.query("select horsegpt.barn_member_update((select id from horsegpt.barn_members where barn_id = $1 and user_id = $2), p_can_edit => false)", [w.barn, w.S.id]);
+  const shift = await chore(w.O, w, { kind: "shift", title: "Shift", area_code: "staff", assignees: [] }), job = await chore(w.O, w);
+  await as("authenticated", w.C.id);
+  await mustFail("select horsegpt.barn_take($1)", [job], /HG_NOT_FOUND/);
+  await call(w.S, "select horsegpt.barn_take($1), horsegpt.barn_take($2)", [shift, job]);
+  await call(w.S, "select horsegpt.barn_take($1, false)", [job]);
+  await mustFail("select horsegpt.barn_take($1, false)", [shift], /swap instead/);
+  await as("authenticated", w.N.id);
+  await mustFail("select horsegpt.barn_take($1)", [shift], /HG_TAKEN/);
+  eq((await one("select array_agg(assignees::text order by kind) a from horsegpt.calendar_events where id = any ($1)", [[shift, job]])).a, ["{}", `{${w.S.id}}`], "who has them");
+});
 await check("a swap changes the shift only after a teammate takes it and a manager says yes", async () => {
   const w = await ranch();
   const id = await chore(w.O, w, { kind: "shift", title: "Shift", area_code: "staff", ends_at: "2026-12-26T18:00:00Z", assignees: [w.S.id] });

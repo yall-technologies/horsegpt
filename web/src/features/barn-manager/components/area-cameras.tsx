@@ -15,7 +15,7 @@ export async function AreaCameras({ barn, area, me }: { barn: string; area: stri
       {shown.length ? (
         <Rows label="Cameras">
           {shown.map((c) => <Row key={c.id} title={<Link href={`/connect/cameras/${c.id}`}>{c.name}</Link>} more={c.place_id ? "Looks at this area" : "Not on an area yet"}
-            side={c.created_by === me && <RunButton go={putCamera.bind(null, c.id, c.place_id ? null : area)} label={c.place_id ? "Take it off" : "Put it here"} variant="ghost" aria={`${c.place_id ? "Take off" : "Put here"}: ${c.name}`} />} />)}
+            side={c.created_by === me && <RunButton go={putCamera.bind(null, c.id, c.place_id ? null : area)} label={c.place_id ? "Take it off" : "Put it here"} variant="ghost" about={c.name} />} />)}
         </Rows>
       ) : <Quiet>No camera looks at this area.</Quiet>}
     </Part>

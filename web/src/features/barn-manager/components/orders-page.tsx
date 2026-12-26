@@ -26,13 +26,13 @@ function OrderCard({ order: o, barn, options, edit }: { order: Order & { lines: 
       {o.lines.length ? (
         <Rows label={`What is on the order: ${name}`}>
           {o.lines.map((l) => <Row key={l.id} title={l.name} more={dots(`${amount(Number(l.amount))} ${l.unit ?? ""}`, l.cost_cents !== null && `${dollars(Number(l.cost_cents))} each`, l.got !== null && `${amount(Number(l.got))} came`, !l.item_id && "not in your stock yet")}
-            side={edit && open && <FormButton form="orderLine" barn={barn} options={options} values={l} label="Change" variant="ghost" aria={`Change ${l.name}`} />} />)}
+            side={edit && open && <FormButton form="orderLine" barn={barn} options={options} values={l} label="Change" variant="ghost" about={l.name} />} />)}
         </Rows>
       ) : <Quiet>Nothing on it yet.</Quiet>}
       {edit && open && (
         <div className="flex flex-wrap gap-2">
           <FormButton form="orderLine" barn={barn} options={options} carry={{ order_id: o.id }} label="Add something" icon="plus" />
-          <FormButton form="order" barn={barn} values={o} label={o.state === "list" ? "Mark it ordered or change it" : "Change"} variant="ghost" aria={`Change the order: ${name}`} />
+          <FormButton form="order" barn={barn} values={o} label={o.state === "list" ? "Mark it ordered or change it" : "Change"} variant="ghost" about={name} />
           {o.lines.length > 0 && <TapButton act="orderReceive" args={{ order: o.id }} label="It came" ask="Tap again to add it to stock" variant="primary" icon="check" />}
         </div>
       )}

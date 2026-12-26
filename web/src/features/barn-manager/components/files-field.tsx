@@ -42,7 +42,7 @@ export function FilesField({ name, label, hint, barn, many, had }: { name: strin
           {files.map((f, i) => (
             <li key={f.path} className="flex min-h-12 items-center gap-2 rounded-[10px] border border-line pl-3">
               <Icon name="check" size={18} className="shrink-0 text-ok" /><span className="min-w-0 flex-1 truncate">{f.name}</span>
-              <Button size="sm" variant="ghost" aria-label={`Take off file ${i + 1}`} onClick={() => setFiles(files.filter((x) => x.path !== f.path))}>Take off</Button>
+              <Button size="sm" variant="ghost" aria-label={`Take off: ${f.name}`} onClick={() => setFiles(files.filter((x) => x.path !== f.path))}>Take off</Button>
             </li>
           ))}
         </ul>

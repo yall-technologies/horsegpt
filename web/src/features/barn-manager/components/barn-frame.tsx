@@ -34,7 +34,8 @@ export async function BarnFrame({ view, screen, title, sub, action, children }: 
       <PageHeader title={title ?? info?.label ?? ""} sub={sub ?? info?.about} action={stop ? undefined : action} />
       <BarnTabs current={screen} />
       <BarnPicker barns={view.barns.map((b) => ({ id: b.barn_id, name: b.name }))} current={view.barn?.barn_id ?? ""} />
-      {stop ?? children}
+      {/* Room at the end, so the round Ask AI button never sits on the last button. */}
+      <div className="md:pb-14">{stop ?? children}</div>
     </>
   );
 }

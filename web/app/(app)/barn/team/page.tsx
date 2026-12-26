@@ -47,6 +47,7 @@ export default async function BarnPage({ searchParams }: { searchParams: Promise
   const powers = barn ? teamPowers(barn) : { owner: false, manage: false, team: false, edit: false };
   const team = barn && powers.team ? await barnTeam(barn.barn_id) : { rows: [], state: "ok" as const };
   const people: Person[] = team.rows.map((t) => ({ userId: t.user_id, name: t.display_name }));
+  const hands = people.filter((p) => team.rows.some((t) => t.user_id === p.userId && t.role !== "client"));
 
   return (
     <>
@@ -76,7 +77,7 @@ export default async function BarnPage({ searchParams }: { searchParams: Promise
             ) : tab === "team" ? (
               <TeamTab barn={barn} powers={powers} team={team} meId={meId} />
             ) : tab === "shifts" ? (
-              <ShiftsTab tz={tz} barn={barn.barn_id} powers={powers} people={people} meId={meId} week={week} today={today} />
+              <ShiftsTab tz={tz} barn={barn.barn_id} powers={powers} people={hands} meId={meId} week={week} today={today} />
             ) : tab === "hours" ? (
               <HoursTab today={today} barn={barn.barn_id} powers={powers} week={week} tz={tz} meId={meId} />
             ) : tab === "visit" ? (
@@ -184,7 +185,7 @@ async function Mine({ meId, people, tz, today, barn }: { meId: string | null; pe
 async function ShiftsTab({ barn, powers, people, meId, week, today, tz }: { tz: string; barn: string; powers: ReturnType<typeof teamPowers>; people: Person[]; meId: string | null; week: string; today: string }) {
   const shifts = await listShifts(barn, week);
   return (
-    <div className="grid gap-3">
+    <div className="grid gap-6 md:pb-14">
       {shifts.state === "error" && <ErrorState title="The shifts didn't load." body="Reload the page to try again." />}
       <ShiftWeek barn={barn} weekStart={week} shifts={shifts.rows} people={people} canEdit={powers.edit} me={meId} today={today} />
       <ShiftExtras barn={barn} week={week} me={meId} edit={powers.edit} manage={powers.manage} today={today} tz={tz} />

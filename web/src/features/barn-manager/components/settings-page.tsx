@@ -38,7 +38,7 @@ async function Screens({ view, barn }: { view: BarnView; barn: string }) {
   const list = (await barnRows<Tv>("barn_screens", "id,name,paired_at,seen_at", barn)).rows;
   return (
     <Part title="Barn TVs" about="Open horsegpt.com/tv on the TV's web browser. Type the letters it shows here. Nobody signs in on the TV." action={<FormButton form="screen" barn={barn} carry={{ barn }} label="Connect a TV" icon="plus" />}>
-      {list.length ? <Rows label="Barn TVs">{list.map((t) => <Row key={t.id} title={t.name ?? "Barn TV"} more={dots(t.seen_at ? `Last on ${whenWords(t.seen_at, view.tz, view.today)}` : "Not seen yet")} side={<DropRowButton kind="screen" id={t.id} label="Disconnect" ask="Tap again to disconnect" variant="ghost" aria={`Disconnect ${t.name ?? "Barn TV"}`} />} />)}</Rows> : <Quiet>No TV is connected.</Quiet>}
+      {list.length ? <Rows label="Barn TVs">{list.map((t) => <Row key={t.id} title={t.name ?? "Barn TV"} more={dots(t.seen_at ? `Last on ${whenWords(t.seen_at, view.tz, view.today)}` : "Not seen yet")} side={<DropRowButton kind="screen" id={t.id} label="Disconnect" ask="Tap again to disconnect" variant="ghost" about={t.name ?? "Barn TV"} />} />)}</Rows> : <Quiet>No TV is connected.</Quiet>}
     </Part>
   );
 }

@@ -13,8 +13,12 @@ language sql stable security definer set search_path to '' as $$
   select horsegpt.is_member() and exists (select 1 from horsegpt.calendar_events e, unnest(e.assignees) who
     where e.id = p_event and (who = (select auth.uid()) or horsegpt.is_linked_parent((select auth.uid()), who)));
 $$;
-revoke all on function horsegpt.barn_horse_mine(uuid, uuid), horsegpt.barn_event_mine(uuid) from public, anon;
-grant execute on function horsegpt.barn_horse_mine(uuid, uuid), horsegpt.barn_event_mine(uuid) to authenticated, service_role;
+create or replace function horsegpt.barn_person_mine(p_user uuid) returns boolean
+language sql stable security definer set search_path to '' as $$
+  select horsegpt.is_member() and (p_user = (select auth.uid()) or horsegpt.is_linked_parent((select auth.uid()), p_user));
+$$;
+revoke all on function horsegpt.barn_horse_mine(uuid, uuid), horsegpt.barn_event_mine(uuid), horsegpt.barn_person_mine(uuid) from public, anon;
+grant execute on function horsegpt.barn_horse_mine(uuid, uuid), horsegpt.barn_event_mine(uuid), horsegpt.barn_person_mine(uuid) to authenticated, service_role;
 
 create table if not exists horsegpt.barn_sites (
   id uuid primary key default gen_random_uuid(),
@@ -644,7 +648,7 @@ create policy chore_details_add on horsegpt.chore_details for insert to authenti
 create policy chore_details_change on horsegpt.chore_details for update to authenticated using (horsegpt.barn_can(barn_id, 'edit')) with check (horsegpt.barn_can(barn_id, 'edit'));
 create policy chore_details_remove on horsegpt.chore_details for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit'));
 grant select, insert, update, delete on horsegpt.chore_details to authenticated;
-create policy chore_reports_see on horsegpt.chore_reports for select to authenticated using (user_id = (select auth.uid()) or horsegpt.barn_can(barn_id, 'team') or horsegpt.is_linked_parent((select auth.uid()), user_id));
+create policy chore_reports_see on horsegpt.chore_reports for select to authenticated using (horsegpt.barn_can(barn_id, 'team') or horsegpt.barn_person_mine(user_id));
 grant select on horsegpt.chore_reports to authenticated;
 create policy shift_templates_see on horsegpt.shift_templates for select to authenticated using (horsegpt.barn_can(barn_id, 'team'));
 create policy shift_templates_add on horsegpt.shift_templates for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'edit'));

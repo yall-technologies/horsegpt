@@ -6,21 +6,22 @@ import { doThing } from "../actions/do-thing";
 import { dropRow } from "../actions/drop-row";
 import type { DoingKey, DropKey } from "../domain/doings";
 
-export type TapLook = { label: string; aria?: string; variant?: ButtonVariant; size?: ButtonSize; icon?: IconName; className?: string; ask?: string };
+export type TapLook = { label: string; /** Which row it is for. A screen reader hears it after the words on the button. */ about?: string; variant?: ButtonVariant; size?: ButtonSize; icon?: IconName; className?: string; ask?: string };
 type Told = { ok: boolean; message: string };
 
 /** One tap runs `go` and says what happened. With `ask`, it wants a second tap first. */
-export function RunButton({ go, label, aria, ask, size = "sm", ...look }: TapLook & { go: () => Promise<Told> }) {
+export function RunButton({ go, label, about, ask, size = "sm", ...look }: TapLook & { go: () => Promise<Told> }) {
   const [told, setTold] = useState<Told | null>(null);
   const [sure, setSure] = useState(!ask);
   const [busy, start] = useTransition();
+  const asking = Boolean(ask) && sure;
   const tap = () => {
     if (!sure) { setSure(true); return; }
     start(async () => { setTold(await go().catch(() => ({ ok: false, message: "No signal. Nothing changed: try again." }))); setSure(!ask); });
   };
   return (
     <>
-      <Button size={size} disabled={busy} aria-label={sure ? aria : undefined} onClick={tap} {...look}>{ask && sure ? ask : label}</Button>
+      <Button size={size} disabled={busy} aria-label={about && !asking ? `${label}: ${about}` : undefined} onClick={tap} {...look}>{asking ? ask : label}</Button>
       {told && <Note r={told} className="basis-full" />}
     </>
   );

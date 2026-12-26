@@ -8,6 +8,9 @@ const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try 
 const NOT_YET = "This isn't switched on yet. Nothing was changed.";
 const REFUSED = "That didn't save. You may need edit access at this barn.";
 
+/** The database answers in lower case without a full stop; a person reads a sentence. */
+const sentence = (s: string) => `${s.charAt(0).toUpperCase()}${s.slice(1)}${/[.?!]$/.test(s) ? "" : "."}`;
+
 type PgAnswer = PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>;
 
 /** Runs one change; a refusal comes back in plain words. */
@@ -18,7 +21,7 @@ export async function send<T = unknown>(where: string, call: (sb: Awaited<Return
     const { data, error } = await call(sb);
     if (!error) return { ok: true, data: data as T };
     console.error(`[barn] ${where}:`, error.code, error.message);
-    return { ok: false, error: isMissing(error) ? NOT_YET : friendly(error.message, REFUSED) };
+    return { ok: false, error: isMissing(error) ? NOT_YET : sentence(friendly(error.message, REFUSED)) };
   } catch (e) {
     console.error(`[barn] ${where}:`, e);
     return { ok: false, error: OFFLINE };

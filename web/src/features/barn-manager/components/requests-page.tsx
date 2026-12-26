@@ -26,7 +26,7 @@ function RequestRow({ r, view, options }: { r: Request; view: BarnView; options:
       {r.answer && <p className="long-text"><span className="font-semibold">The barn says:</span> {r.answer}</p>}
       {r.state === "asked" && (
         <div className="flex flex-wrap gap-2">
-          {view.can.edit && <><FormButton form="requestYes" barn={barn} options={options} carry={{ request: r.id, do: "yes", tz: view.tz }} label="Say yes" variant="primary" icon="check" aria={`Say yes to ${dots(kind, horse)}`} /><FormButton form="requestNo" barn={barn} carry={{ request: r.id, do: "no" }} label="Say no" aria={`Say no to ${dots(kind, horse)}`} /></>}
+          {view.can.edit && <><FormButton form="requestYes" barn={barn} options={options} carry={{ request: r.id, do: "yes", tz: view.tz }} label="Say yes" variant="primary" icon="check" about={dots(kind, horse)} /><FormButton form="requestNo" barn={barn} carry={{ request: r.id, do: "no" }} label="Say no" about={dots(kind, horse)} /></>}
           {mine && <TapButton act="requestDrop" args={{ request: r.id }} label="Take it back" variant="ghost" />}
         </div>
       )}

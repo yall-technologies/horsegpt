@@ -21,9 +21,9 @@ function ClientCharges({ client, list, barn, options }: { client: string; list: 
   const name = options.clients?.find((c) => c.value === client)?.label ?? "A client who left";
   return (
     <Part title={name} about={`${dollars(list.reduce((n, c) => n + Number(c.cents), 0))} waiting`}
-      action={months(list).map((m) => <FormButton key={m} form="billCharges" barn={barn} carry={{ barn, client, month: `${m}-01` }} label={`Bill ${monthName(m)}`} variant="primary" aria={`Bill ${name} for ${monthName(m)}`} />)}>
+      action={months(list).map((m) => <FormButton key={m} form="billCharges" barn={barn} carry={{ barn, client, month: `${m}-01` }} label={`Bill ${monthName(m)}`} variant="primary" about={name} />)}>
       <Rows label={`Extras for ${name}`}>{list.map((c) => <Row key={c.id} title={c.description} more={dots(longDate(c.on_date), options.horses?.find((h) => h.value === c.animal_id)?.label, FROM[c.from_kind])}
-        side={<><span className="num font-bold">{dollars(Number(c.cents))}</span><FormButton form="charge" barn={barn} options={options} values={c} label="Change" variant="ghost" aria={`Change ${c.description}`} /></>} />)}</Rows>
+        side={<><span className="num font-bold">{dollars(Number(c.cents))}</span><FormButton form="charge" barn={barn} options={options} values={c} label="Change" variant="ghost" about={c.description} /></>} />)}</Rows>
     </Part>
   );
 }
