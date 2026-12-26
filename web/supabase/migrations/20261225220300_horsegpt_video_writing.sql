@@ -14,6 +14,17 @@ begin
 end $$;
 create trigger training_logs_own_video before insert or update of video_path on horsegpt.training_logs for each row execute function horsegpt.guard_training_video();
 
+-- The log under a filmed run stays with the rider who filmed it.
+create or replace function horsegpt.guard_run_log()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.rider_id is distinct from old.rider_id and exists (select 1 from horsegpt.video_runs r where r.log_id = old.id) then
+    raise exception 'HG_NOT_YOURS: a filmed run stays with its rider' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger training_logs_run_rider before update of rider_id on horsegpt.training_logs for each row execute function horsegpt.guard_run_log();
+
 create or replace function horsegpt.video_audience_rank(p text)
 returns integer language sql immutable set search_path = '' as $$
   select case p when 'only_me' then 0 when 'team' then 1 when 'followers' then 2 when 'everyone' then 3 end;
@@ -296,7 +307,7 @@ end $$;
 update storage.buckets set allowed_mime_types = allowed_mime_types || array['video/webm', 'audio/webm', 'audio/mp4', 'audio/ogg']
  where id = 'records' and not allowed_mime_types @> array['video/webm'];
 
-revoke all on function horsegpt.guard_training_video(), horsegpt.video_audience_rank(text), horsegpt.video_clean_tags(jsonb), horsegpt.video_run_save(jsonb), horsegpt.video_run_audience(uuid, text),
+revoke all on function horsegpt.guard_training_video(), horsegpt.guard_run_log(), horsegpt.video_audience_rank(text), horsegpt.video_clean_tags(jsonb), horsegpt.video_run_save(jsonb), horsegpt.video_run_audience(uuid, text),
   horsegpt.video_run_edit(uuid, jsonb), horsegpt.video_run_official(uuid, text, uuid, integer), horsegpt.video_mark_set(uuid, text, text, integer, numeric, numeric), horsegpt.guard_video_comment(),
   horsegpt.video_run_report(uuid, text, text), horsegpt.video_clip_list(text, boolean), horsegpt.video_clip_claim(uuid, uuid) from public, anon, authenticated;
 grant execute on function horsegpt.video_run_save(jsonb), horsegpt.video_run_audience(uuid, text), horsegpt.video_run_edit(uuid, jsonb), horsegpt.video_run_official(uuid, text, uuid, integer),

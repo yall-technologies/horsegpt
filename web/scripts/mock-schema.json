@@ -15050,6 +15050,14 @@
     "type": "trigger"
    }
   ],
+  "guard_run_log": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_saved_alerts": [
    {
     "args": [],
@@ -26979,6 +26987,18 @@
     ],
     "required": [
      "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_log_is_run": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
     ],
     "returns": "value",
     "type": "boolean"

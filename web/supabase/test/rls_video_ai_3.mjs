@@ -110,6 +110,29 @@ await check("changing what a log says it is opens nothing: only me and a take-do
   assert((await logs(rider, row.log)) === 1, "the rider keeps the log");
 });
 
+await check("somebody who may edit the horse can't take a run over or delete it; the rider can delete it", async () => {
+  await asOwner();
+  const [owner, rider, friend] = [await grown(), await grown(), await grown()];
+  const animal = await horse(owner);
+  await shareHorse(owner, animal, rider);
+  const row = await saveRow(rider, { animal, audience: "team", notes: "between us" });
+  await write(owner, row.log);
+  await as("authenticated", owner);
+  await mustFail(`update horsegpt.training_logs set rider_id = $2 where id = $1`, [row.log, owner], /HG_NOT_YOURS/);
+  await db.query("savepoint invite");
+  let why = "";
+  await coach(owner, friend, row.log).catch((e) => { why = e.message; });
+  await db.query("rollback to savepoint invite");
+  assert(/HG_/.test(why), `can't invite anybody to it, got: ${why}`);
+  await as("authenticated", owner);
+  assert((await db.query(`delete from horsegpt.training_logs where id = $1`, [row.log])).rowCount === 0, "can't delete it");
+  assert((await db.query(`update horsegpt.training_logs set how_it_went = 4 where id = $1`, [row.log])).rowCount === 1, "still edits the horse's log");
+  await setAudience(rider, row.log, "only_me");
+  assert((await logs(owner, row.log)) === 0 && !(await sees(owner, row.log)) && !(await sees(friend, row.log)), "only me closes it for both");
+  await as("authenticated", rider);
+  assert((await db.query(`delete from horsegpt.training_logs where id = $1`, [row.log])).rowCount === 1, "the rider deletes it");
+});
+
 await check("a run for followers stays out of the horse team's training log until they follow; a run for everyone doesn't, also with the public list off", async () => {
   await asOwner();
   const [owner, rider, stranger] = [await grown(), await grown(), await grown()];

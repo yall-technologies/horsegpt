@@ -1,5 +1,6 @@
 -- Undoes 20261225220300. Runs can't be saved or changed; notices about video comments open the coaching page again. Saved rows stay.
 drop trigger if exists training_logs_own_video on horsegpt.training_logs;
+drop trigger if exists training_logs_run_rider on horsegpt.training_logs;
 drop trigger if exists video_comments_guard on horsegpt.video_comments;
 drop function if exists horsegpt.video_clip_claim(uuid, uuid);
 drop function if exists horsegpt.video_clip_list(text, boolean);
@@ -13,6 +14,7 @@ drop function if exists horsegpt.video_run_save(jsonb);
 drop function if exists horsegpt.video_clean_tags(jsonb);
 drop function if exists horsegpt.video_audience_rank(text);
 drop function if exists horsegpt.guard_training_video();
+drop function if exists horsegpt.guard_run_log();
 update storage.buckets set allowed_mime_types = array(select t from unnest(allowed_mime_types) t where t not in ('video/webm', 'audio/webm', 'audio/mp4', 'audio/ogg')) where id = 'records';
 CREATE OR REPLACE FUNCTION horsegpt.on_video_comment()
  RETURNS trigger
