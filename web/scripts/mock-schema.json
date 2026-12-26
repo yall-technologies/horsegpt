@@ -555,6 +555,50 @@
    "notes",
    "started_by"
   ],
+  "app_catalog": [
+   "id",
+   "app_key",
+   "name",
+   "tagline",
+   "description",
+   "category",
+   "icon",
+   "tone",
+   "home_path",
+   "sort_order",
+   "in_store",
+   "audience",
+   "default_pin",
+   "age_rating",
+   "permissions",
+   "approval",
+   "pinnable",
+   "updated_at",
+   "updated_by"
+  ],
+  "app_reports": [
+   "id",
+   "reporter",
+   "review_id",
+   "mini_app_id",
+   "reason",
+   "note",
+   "status",
+   "resolved_by",
+   "resolved_at",
+   "created_at"
+  ],
+  "app_reviews": [
+   "id",
+   "app_key",
+   "user_id",
+   "stars",
+   "words",
+   "hidden_at",
+   "hidden_by",
+   "created_at",
+   "updated_at"
+  ],
   "app_runs": [
    "id",
    "owner_id",
@@ -3842,6 +3886,18 @@
    "hidden_by",
    "row_uuid"
   ],
+  "member_app_choices": [
+   "id",
+   "user_id",
+   "app_key",
+   "pin_order",
+   "pin_saved_at",
+   "hidden",
+   "on_page",
+   "opens",
+   "last_opened_at",
+   "created_at"
+  ],
   "member_match_suggestions": [
    "id",
    "member_id",
@@ -3875,6 +3931,50 @@
    "level",
    "expires_on",
    "upload_id",
+   "created_at",
+   "updated_at"
+  ],
+  "mini_app_entries": [
+   "id",
+   "mini_app_id",
+   "user_id",
+   "data",
+   "created_at",
+   "updated_at"
+  ],
+  "mini_app_versions": [
+   "id",
+   "mini_app_id",
+   "version_no",
+   "name",
+   "tagline",
+   "description",
+   "category",
+   "icon",
+   "tone",
+   "blocks",
+   "what_changed",
+   "state",
+   "review_note",
+   "reviewed_by",
+   "reviewed_at",
+   "sent_at",
+   "created_at"
+  ],
+  "mini_apps": [
+   "id",
+   "owner_id",
+   "name",
+   "tagline",
+   "category",
+   "icon",
+   "tone",
+   "state",
+   "live_version",
+   "prior_version",
+   "rollout_pct",
+   "can_copy",
+   "copied_from",
    "created_at",
    "updated_at"
   ],
@@ -7204,6 +7304,101 @@
     ]
    }
   ],
+  "admin_app_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "app_key",
+     "name",
+     "tagline",
+     "description",
+     "category",
+     "icon",
+     "tone",
+     "home_path",
+     "sort_order",
+     "in_store",
+     "pinnable",
+     "always_on",
+     "audience",
+     "default_pin",
+     "approval",
+     "switch_key",
+     "enabled",
+     "rollout_pct",
+     "some_only",
+     "pinned_by",
+     "opened_30d"
+    ]
+   }
+  ],
+  "admin_app_report_close": [
+   {
+    "args": [
+     "p_report",
+     "p_hide",
+     "p_reason"
+    ],
+    "required": [
+     "p_report",
+     "p_hide",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_app_reports": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "about",
+     "words",
+     "stars",
+     "reason",
+     "note",
+     "created_at"
+    ]
+   }
+  ],
+  "admin_app_save": [
+   {
+    "args": [
+     "p_app",
+     "p_patch",
+     "p_reason"
+    ],
+    "required": [
+     "p_app",
+     "p_patch",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_apps_order": [
+   {
+    "args": [
+     "p_apps",
+     "p_reason"
+    ],
+    "required": [
+     "p_apps",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_audit_log": [
    {
     "args": [
@@ -7957,6 +8152,73 @@
      "page_name",
      "share_pct",
      "sale_waits"
+    ]
+   }
+  ],
+  "admin_mini_app_decide": [
+   {
+    "args": [
+     "p_version",
+     "p_pass",
+     "p_pct",
+     "p_reason"
+    ],
+    "required": [
+     "p_version",
+     "p_pass",
+     "p_pct",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "admin_mini_app_set": [
+   {
+    "args": [
+     "p_app",
+     "p_do",
+     "p_pct",
+     "p_reason"
+    ],
+    "required": [
+     "p_app",
+     "p_do",
+     "p_pct",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "admin_mini_apps": [
+   {
+    "args": [
+     "p_scope"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "version_id",
+     "version_no",
+     "name",
+     "tagline",
+     "description",
+     "category",
+     "icon",
+     "tone",
+     "blocks",
+     "what_changed",
+     "state",
+     "app_state",
+     "rollout_pct",
+     "live_version",
+     "prior_version",
+     "maker",
+     "sent_at",
+     "used_by"
     ]
    }
   ],
@@ -10004,6 +10266,180 @@
     "type": "void"
    }
   ],
+  "app_choice_set": [
+   {
+    "args": [
+     "p_app",
+     "p_hidden",
+     "p_on_page"
+    ],
+    "required": [
+     "p_app"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "app_choosable": [
+   {
+    "args": [
+     "p_app",
+     "p_user"
+    ],
+    "required": [
+     "p_app",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "app_flag": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "app_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "app_key",
+     "name",
+     "tagline",
+     "description",
+     "category",
+     "icon",
+     "tone",
+     "home_path",
+     "sort_order",
+     "in_store",
+     "pinnable",
+     "always_on",
+     "audience",
+     "age_rating",
+     "permissions",
+     "approval",
+     "is_on",
+     "pin_order",
+     "hidden",
+     "on_page",
+     "opens",
+     "last_opened_at"
+    ]
+   }
+  ],
+  "app_opened": [
+   {
+    "args": [
+     "p_app"
+    ],
+    "required": [
+     "p_app"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "app_pins_save": [
+   {
+    "args": [
+     "p_apps"
+    ],
+    "required": [
+     "p_apps"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "app_ratings": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "app_key",
+     "stars",
+     "reviews"
+    ]
+   }
+  ],
+  "app_report": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "app_review_delete": [
+   {
+    "args": [
+     "p_app"
+    ],
+    "required": [
+     "p_app"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "app_review_save": [
+   {
+    "args": [
+     "p_app",
+     "p_stars",
+     "p_words"
+    ],
+    "required": [
+     "p_app",
+     "p_stars"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "app_reviews_for": [
+   {
+    "args": [
+     "p_app"
+    ],
+    "required": [
+     "p_app"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "mine",
+     "name",
+     "stars",
+     "words",
+     "updated_at",
+     "hidden"
+    ]
+   }
+  ],
   "app_run_checks": [
    {
     "args": [
@@ -10089,6 +10525,30 @@
     "required": [],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "app_stays_on": [
+   {
+    "args": [
+     "p_app"
+    ],
+    "required": [
+     "p_app"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "app_switch_key": [
+   {
+    "args": [
+     "p_app"
+    ],
+    "required": [
+     "p_app"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "apply_day_one_follows": [
@@ -19860,6 +20320,26 @@
     "type": "bigint"
    }
   ],
+  "member_page_apps": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "app_key",
+     "name",
+     "tagline",
+     "icon",
+     "tone",
+     "home_path"
+    ]
+   }
+  ],
   "member_page_slug": [
    {
     "args": [
@@ -20028,6 +20508,197 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "mini_app_ai_turn": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "mini_app_blocks_ok": [
+   {
+    "args": [
+     "p_blocks"
+    ],
+    "required": [
+     "p_blocks"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "mini_app_copy": [
+   {
+    "args": [
+     "p_app"
+    ],
+    "required": [
+     "p_app"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "mini_app_entry_delete": [
+   {
+    "args": [
+     "p_app",
+     "p_entry"
+    ],
+    "required": [
+     "p_app"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "mini_app_entry_save": [
+   {
+    "args": [
+     "p_app",
+     "p_entry",
+     "p_data"
+    ],
+    "required": [
+     "p_app",
+     "p_entry",
+     "p_data"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "mini_app_list": [
+   {
+    "args": [
+     "p_scope",
+     "p_search",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "app_key",
+     "name",
+     "tagline",
+     "category",
+     "icon",
+     "tone",
+     "state",
+     "mine",
+     "maker",
+     "open_state",
+     "pin_order",
+     "hidden",
+     "on_page",
+     "opens",
+     "last_opened_at",
+     "updated_at"
+    ]
+   }
+  ],
+  "mini_app_manage": [
+   {
+    "args": [
+     "p_app",
+     "p_do"
+    ],
+    "required": [
+     "p_app",
+     "p_do"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "mini_app_open": [
+   {
+    "args": [
+     "p_app",
+     "p_draft"
+    ],
+    "required": [
+     "p_app"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "mini_app_release": [
+   {
+    "args": [
+     "p_version",
+     "p_pct"
+    ],
+    "required": [
+     "p_version",
+     "p_pct"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "mini_app_save": [
+   {
+    "args": [
+     "p_app",
+     "p_head",
+     "p_blocks",
+     "p_what"
+    ],
+    "required": [
+     "p_app",
+     "p_head",
+     "p_blocks"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "mini_app_send": [
+   {
+    "args": [
+     "p_app",
+     "p_send"
+    ],
+    "required": [
+     "p_app"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "mini_app_version_for": [
+   {
+    "args": [
+     "p_app",
+     "p_user"
+    ],
+    "required": [
+     "p_app",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "mini_app_visible": [
+   {
+    "args": [
+     "p_app",
+     "p_user"
+    ],
+    "required": [
+     "p_app",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "money_lines": [
@@ -20523,6 +21194,21 @@
     "required": [],
     "returns": "value",
     "type": "uuid[]"
+   }
+  ],
+  "my_mini_app_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "state",
+     "entries",
+     "last_at"
+    ]
    }
   ],
   "my_notification_prefs": [

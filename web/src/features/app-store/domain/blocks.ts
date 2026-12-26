@@ -1,8 +1,8 @@
 import { z } from "zod";
-import { APP_ICONS, CATEGORY_ORDER } from "../config/looks";
+import { APP_ICONS, MADE_CATEGORIES } from "../config/looks.ts";
 
 // The parts a member-made app is put together from. horsegpt.mini_app_blocks_ok holds the same shape rules in the database, which has the last word.
-const LABEL = 80, TEXT = 2000, LINE = 120, LINES = 60, HINT = 160, NAME = 40, TAGLINE = 60, DESCRIPTION = 600, PATH = 200;
+const LABEL = 80, TEXT = 2000, LINE = 120, LINES = 60, HINT = 160, NAME = 40, TAGLINE = 60, DESCRIPTION = 600, PATH = 200, KEY = 35;
 const label = z.string().trim().min(1).max(LABEL);
 const key = z.string().regex(/^[a-z][a-z0-9_]{0,39}$/);
 const lines = z.array(z.string().trim().min(1).max(LINE)).min(1).max(LINES);
@@ -21,7 +21,7 @@ export const blockSchema = z.discriminatedUnion("type", [
 export const blocksSchema = z.array(blockSchema).min(1);
 export const headSchema = z.object({
   name: z.string().trim().min(2).max(NAME), tagline: z.string().trim().min(2).max(TAGLINE), description: z.string().trim().min(2).max(DESCRIPTION),
-  category: z.enum(CATEGORY_ORDER.slice(0, -2) as [string, ...string[]]), icon: z.enum(APP_ICONS as unknown as [string, ...string[]]), tone: z.enum(["teal", "gold", "cream", "ink"]),
+  category: z.enum(MADE_CATEGORIES as unknown as [string, ...string[]]), icon: z.enum(APP_ICONS as unknown as [string, ...string[]]), tone: z.enum(["teal", "gold", "cream", "ink"]),
   can_copy: z.boolean().optional(),
 });
 
@@ -36,7 +36,7 @@ export type Entry = { id: string; data: EntryData; created_at: string; updated_a
 
 /** A field key that isn't taken yet, made from its label. */
 export function keyFrom(text: string, taken: readonly string[]): string {
-  const base = text.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "_").replace(/^[^a-z]+|_+$/g, "").slice(0, LABEL / 2 - 5) || "field";
+  const base = text.toLowerCase().normalize("NFD").replace(/[^a-z0-9]+/g, "_").replace(/^[^a-z]+|_+$/g, "").slice(0, KEY) || "field";
   for (let n = 1; ; n++) {
     const k = n === 1 ? base : `${base}_${n}`;
     if (!taken.includes(k)) return k;

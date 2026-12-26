@@ -37,4 +37,3 @@ export const MOVED_SCREENS: Readonly<Record<string, string>> = {
 };
 
 export const movedTo = (path: string): string | undefined => (Object.hasOwn(MOVED_SCREENS, path) ? MOVED_SCREENS[path] : undefined);
-export const hasMoved = (path: string): boolean => movedTo(path) !== undefined;

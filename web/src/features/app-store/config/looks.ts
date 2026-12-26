@@ -20,6 +20,8 @@ const TONE_CLASS: Readonly<Record<AppTone, string>> = {
 };
 
 export const CATEGORY_ORDER: readonly string[] = ["AI & Search", "Horses", "Barn & Care", "Events", "Community", "Business", "Tools", "Account", "Admin"];
+/** The kinds a member-made app can be. Account and Admin are kept for HorseGPT's own apps. */
+export const MADE_CATEGORIES: readonly string[] = CATEGORY_ORDER.filter((c) => c !== "Account" && c !== "Admin");
 
 const KNOWN = new Set<string>(APP_ICONS);
 export const iconNamed = (name: string): IconName => (KNOWN.has(name) ? (name as IconName) : "areas");

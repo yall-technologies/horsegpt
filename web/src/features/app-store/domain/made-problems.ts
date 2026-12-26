@@ -10,7 +10,7 @@ const HEAD_WORDS: Record<string, string> = {
   description: "Say what it's for, 2 to 600 letters.",
   category: "Pick a kind.",
   icon: "Pick a picture.",
-  tone: "Pick a colour.",
+  tone: "Pick a color.",
 };
 const PART_WORDS: Record<string, string> = {
   text: "Write the words, up to 2000 letters.",

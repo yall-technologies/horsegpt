@@ -1,7 +1,8 @@
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
 
-export const STAR_VALUES = [1, 2, 3, 4, 5] as const;
+const MOST = 5;
+export const STAR_VALUES = Array.from({ length: MOST }, (_, n) => n + 1);
 const SIZE = 18;
 
 /** Stars to look at: 1 to 5, read out as words. */

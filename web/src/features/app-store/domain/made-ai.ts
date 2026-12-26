@@ -1,4 +1,4 @@
-import { APP_ICONS, CATEGORY_ORDER } from "../config/looks.ts";
+import { APP_ICONS, MADE_CATEGORIES } from "../config/looks.ts";
 import { blockSchema, FIELD_KINDS, headSchema, TOTAL_WAYS, type Block } from "./blocks.ts";
 import { BLANK_HEAD, type HeadDraft } from "./made-draft-model.ts";
 import { MADE_LINKS } from "./made-links.ts";
@@ -10,7 +10,7 @@ export type MadeDraft = { head: HeadDraft; blocks: Block[] };
 export const draftPromptVars = (): Record<string, string> => ({
   parts: [
     "Answer with one JSON object and nothing else:",
-    `{"name": up to 40 letters, "tagline": up to 60, "description": up to 600, "category": one of ${CATEGORY_ORDER.slice(0, -2).join(" | ")}, "icon": one of the icons, "tone": teal | gold | cream | ink, "blocks": [parts in order]}`,
+    `{"name": up to 40 letters, "tagline": up to 60, "description": up to 600, "category": one of ${MADE_CATEGORIES.join(" | ")}, "icon": one of the icons, "tone": teal | gold | cream | ink, "blocks": [parts in order]}`,
     `{"type":"field","key":"lower_case_key","label":"...","kind":"${FIELD_KINDS.join(" | ")}","required":true or false,"hint":"...","unit":"only for number","options":["only for choice"]}`,
     `{"type":"checklist","key":"...","label":"...","items":["..."]}`,
     `{"type":"words","text":"..."}`,

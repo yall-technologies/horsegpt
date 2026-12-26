@@ -1,6 +1,6 @@
 "use client";
 import { useId } from "react";
-import { CATEGORY_ORDER } from "../config/looks";
+import { MADE_CATEGORIES } from "../config/looks";
 import type { HeadDraft } from "../domain/made-draft-model";
 import type { FieldProblems } from "../domain/made-problems";
 import { AdminIconPicker } from "./admin-icon-picker";
@@ -8,8 +8,6 @@ import { AdminTonePicker } from "./admin-tone-picker";
 import { BuilderBox, boxProps } from "./builder-box";
 
 const NAME_MAX = 40, TAGLINE_MAX = 60, DESCRIPTION_MAX = 600;
-// Account and Admin are kept for HorseGPT's own apps.
-const KINDS = CATEGORY_ORDER.slice(0, -2);
 
 /** The app's name, line, kind, picture and color. */
 export function BuilderHead({ head, bad, onChange }: { head: HeadDraft; bad: FieldProblems; onChange: (patch: Partial<HeadDraft>) => void }) {
@@ -21,7 +19,7 @@ export function BuilderHead({ head, bad, onChange }: { head: HeadDraft; bad: Fie
       <BuilderBox id={`${id}-tagline`} label="One short line about it" bad={bad.tagline}><input {...box("tagline")} maxLength={TAGLINE_MAX} value={head.tagline} onChange={(e) => onChange({ tagline: e.target.value })} /></BuilderBox>
       <BuilderBox id={`${id}-description`} label="What it&rsquo;s for" bad={bad.description}><textarea {...box("description")} rows={3} maxLength={DESCRIPTION_MAX} value={head.description} onChange={(e) => onChange({ description: e.target.value })} /></BuilderBox>
       <BuilderBox id={`${id}-category`} label="Kind of app" bad={bad.category}>
-        <select {...box("category")} value={head.category} onChange={(e) => onChange({ category: e.target.value })}>{KINDS.map((c) => <option key={c}>{c}</option>)}</select>
+        <select {...box("category")} value={head.category} onChange={(e) => onChange({ category: e.target.value })}>{MADE_CATEGORIES.map((c) => <option key={c}>{c}</option>)}</select>
       </BuilderBox>
       <details className="rounded-[16px] border border-line bg-card px-4">
         <summary className="flex min-h-12 cursor-pointer items-center font-semibold">Picture and color</summary>

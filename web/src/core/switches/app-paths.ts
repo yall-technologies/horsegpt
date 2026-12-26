@@ -74,9 +74,6 @@ export function appsOfPath(path: string): string[] {
   return [...new Set(BY_LENGTH.filter((x) => clean === x.path || clean.startsWith(`${x.path}/`)).map((x) => x.app))];
 }
 
-/** The app switch closest to a page, or null when no switch closes it. */
-export const appOfPath = (path: string): string | null => appsOfPath(path)[0] ?? null;
-
 /** Is this page's app turned off for the person looking? */
 export const pathIsOff = (path: string, off: readonly string[]): boolean => off.length > 0 && appsOfPath(path).some((app) => off.includes(app));
 
