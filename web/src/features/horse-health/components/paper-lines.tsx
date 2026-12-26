@@ -4,7 +4,7 @@ import type { PaperLine, PaperState } from "../domain/papers";
 
 const SAY: Record<PaperState, { word: string; tone: "ok" | "warn" | "danger" | "neutral"; icon: IconName }> = {
   ok: { word: "Good", tone: "ok", icon: "check" }, soon: { word: "Runs out soon", tone: "warn", icon: "clock" }, check: { word: "Ask first", tone: "warn", icon: "help" },
-  expired: { word: "Ran out", tone: "danger", icon: "alert" }, missing: { word: "Missing", tone: "danger", icon: "alert" }, waiting: { word: "At the lab", tone: "warn", icon: "clock" }, positive: { word: "Positive test", tone: "danger", icon: "alert" },
+  expired: { word: "Ran out", tone: "danger", icon: "alert" }, missing: { word: "Not on file", tone: "danger", icon: "alert" }, waiting: { word: "At the lab", tone: "warn", icon: "clock" }, positive: { word: "Positive test", tone: "danger", icon: "alert" },
 };
 export function PaperBadge({ state }: { state: PaperState }) {
   const { word, tone, icon } = SAY[state];
