@@ -16,8 +16,8 @@ const MONTH_CHARS = 7;
 type Choice = { id: string; label: string };
 
 /** Add or edit one animal: the essentials first, everything else folded away. */
-export function AnimalForm({ animal, lists, barns, herds, parents, brands, maxRuns }: {
-  animal?: Animal; lists: StockLists; barns: StockBarn[]; herds: HerdOption[]; parents: Choice[]; brands: Choice[]; maxRuns: number;
+export function AnimalForm({ animal, lists, barns, herds, parents, brands, maxRuns, own }: {
+  animal?: Animal; lists: StockLists; barns: StockBarn[]; herds: HerdOption[]; parents: Choice[]; brands: Choice[]; maxRuns: number; own?: boolean;
 }) {
   const id = useId();
   // A new key after a save puts the saved values back in the boxes.
@@ -39,6 +39,7 @@ export function AnimalForm({ animal, lists, barns, herds, parents, brands, maxRu
             <TextInput id={`${id}-max`} name="max_runs" type="number" min={1} max={WIDE.runsADay} defaultValue={animal?.max_runs_per_day ?? maxRuns} aria-describedby={`${id}-max-hint`} />
           </Field>
         </div>
+        {(!animal || own) && <label className="flex min-h-11 items-center gap-3 font-semibold"><input type="hidden" name="for_sale_asked" value="1" /><input type="checkbox" name="for_sale" defaultChecked={animal?.for_sale} className="h-6 w-6 accent-teal" />For sale</label>}
         <AnimalMore animal={animal} barns={barns} herds={herds} parents={parents} brands={brands} />
         <Field label="Notes" htmlFor={`${id}-notes`}><TextArea id={`${id}-notes`} name="notes" maxLength={TEXT.notes} defaultValue={animal?.notes ?? ""} /></Field>
       </div>

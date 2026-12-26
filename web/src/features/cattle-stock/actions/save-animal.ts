@@ -22,6 +22,7 @@ function readAnimal(f: FormData): Record<string, unknown> | string {
   if (Number.isNaN(runs)) return `Most runs a day is a number from 1 to ${WIDE.runsADay}.`;
   const t = (k: string, max: number = TEXT.line) => text(f, k, max) || null;
   return {
+    ...(f.get("for_sale_asked") ? { for_sale: f.get("for_sale") === "on" } : {}),
     tag, kind: kind.key, kind_other: kind.other, use_for: use.key, use_other: use.other, sex: sex.key, sex_other: sex.other, born_on: born || null, bought_on: bought || null, bought_from: t("bought_from"), weight_lb: weight, max_runs_per_day: runs,
     name: t("name", TEXT.name), official_id: t("official_id", TEXT.word), breed: t("breed", TEXT.word), color: t("color", TEXT.word), notes: t("notes", TEXT.notes), barn_id: id(f, "barn"), brand_id: id(f, "brand"),
     sire_id: id(f, "sire"), dam_id: id(f, "dam"), sire_name: id(f, "sire") ? null : t("sire_name", TEXT.name), dam_name: id(f, "dam") ? null : t("dam_name", TEXT.name),

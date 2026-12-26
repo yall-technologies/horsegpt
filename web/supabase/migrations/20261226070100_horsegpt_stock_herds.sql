@@ -178,7 +178,8 @@ begin
   update horsegpt.stock_animals s set
     tag = btrim(r.tag), kind = r.kind, kind_other = r.kind_other, use_for = r.use_for, use_other = r.use_other, sex = r.sex, sex_other = r.sex_other, born_on = r.born_on, color = r.color,
     weight_lb = r.weight_lb, notes = r.notes, max_runs_per_day = coalesce(r.max_runs_per_day, horsegpt.setting_int('stock_max_runs')), barn_id = v_barn, name = r.name, official_id = r.official_id, breed = r.breed,
-    sire_id = r.sire_id, dam_id = r.dam_id, sire_name = r.sire_name, dam_name = r.dam_name, brand_id = r.brand_id, bought_on = r.bought_on, bought_from = r.bought_from
+    sire_id = r.sire_id, dam_id = r.dam_id, sire_name = r.sire_name, dam_name = r.dam_name, brand_id = r.brand_id, bought_on = r.bought_on, bought_from = r.bought_from,
+    for_sale = case when v_owner = v_me and p ? 'for_sale' and s.status in ('active', 'resting') then coalesce(r.for_sale, false) else s.for_sale end
   where s.id = v_id;
   return v_id;
 end $$;

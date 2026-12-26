@@ -24,7 +24,7 @@ export async function AnimalDetailsTab({ animal, file, today, rights, barns }: {
       {rights.edit ? (
         <>
           <Card><h2 className="mb-3 text-[17px]">Status</h2><StatusForm target={{ ids: [animal.id] }} today={today} statuses={lists.status} current={statusOf(animal)} since={animal.status_on} money={rights.money} /></Card>
-          <Card><h2 className="mb-3 text-[17px]">Details</h2><AnimalForm animal={animal} lists={lists} barns={barns} herds={[]} parents={parents} brands={brands} maxRuns={numbers.stock_max_runs} /></Card>
+          <Card><h2 className="mb-3 text-[17px]">Details</h2><AnimalForm animal={animal} lists={lists} barns={barns} herds={[]} parents={parents} brands={brands} maxRuns={numbers.stock_max_runs} own={rights.mine} /></Card>
         </>
       ) : <AnimalFacts animal={animal} />}
       <AnimalHerds animal={animal} herds={herds.rows} failed={herds.failed} herdIds={file.herdIds} edit={rights.edit} />

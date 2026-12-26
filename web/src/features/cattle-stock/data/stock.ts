@@ -1,4 +1,5 @@
 import "server-only";
+import { cache } from "react";
 import type { Loaded } from "@core/data/db";
 import { READ } from "../config/limits";
 import { isUuid } from "../domain/form";
@@ -14,7 +15,8 @@ const WEIGHT = "id,stock_id,weighed_on,weight_lb,body_score";
 const BREEDING = "id,stock_id,step,on_date,sire_id,sire_name,carrying,due_on,ease,calf_id,notes";
 const COST = "id,stock_id,money_in,kind,cents,on_date,notes,expense_id,listing_id";
 
-export const allAnimals = () => readRows<Animal>("stock_animals", (sb, a, b) => sb.from("stock_animals").select(ANIMAL).order("tag").order("id").range(a, b));
+/** Read once for a page, however many parts of it ask. */
+export const allAnimals = cache(() => readRows<Animal>("stock_animals", (sb, a, b) => sb.from("stock_animals").select(ANIMAL).order("tag").order("id").range(a, b)));
 export const useSince = (from: string) => readRows<Use>("stock_use_log", (sb, a, b) => sb.from("stock_use_log").select(USE).gte("used_on", from).order("used_on", { ascending: false }).order("id").range(a, b));
 export const allHerds = () => readRows<Herd>("stock_herds", (sb, a, b) => sb.from("stock_herds").select(HERD).order("name").order("id").range(a, b));
 export const herdMembers = () => readRows<Member>("stock_herd_animals", (sb, a, b) => sb.from("stock_herd_animals").select("herd_id,stock_id").order("id").range(a, b));

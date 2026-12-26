@@ -55,6 +55,16 @@ await check("nobody can push stock into another barn, or name another member's a
   await mustFail(`select horsegpt.stock_save($1, $2)`, [r.a, { tag: "A1", kind: "cattle", barn_id: r.at, sire_id: bull }], /HG_BAD_PARENT/);
   await db.query(`update horsegpt.stock_animals set sire_id = $2, dam_id = $3 where id = $1`, [r.a, r.b, r.own]);
 });
+await check("only the owner turns For sale on, and leaving it out keeps it as it was", async () => {
+  const r = await ranch(); const base = { tag: "A1", kind: "cattle", barn_id: r.at };
+  const isFor = async () => { await asOwner(); return (await one(`select for_sale from horsegpt.stock_animals where id = $1`, [r.a])).for_sale; };
+  await signIn(r.owner); await db.query(`select horsegpt.stock_save($1, $2)`, [r.a, { ...base, for_sale: true }]);
+  must(await isFor(), "the owner's tick is saved");
+  await signIn(r.owner); await db.query(`select horsegpt.stock_save($1, $2)`, [r.a, base]);
+  must(await isFor(), "a save without it changes nothing");
+  await signIn(r.owner); await db.query(`select horsegpt.stock_save($1, $2)`, [r.a, { ...base, for_sale: false }]);
+  must(!(await isFor()), "the owner can take it off");
+});
 await check("a status set for many keeps its own word, and sold takes For sale off", async () => {
   const r = await ranch();
   await db.query(`update horsegpt.stock_animals set for_sale = true where id = $1`, [r.a]);
