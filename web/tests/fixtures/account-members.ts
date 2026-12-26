@@ -6,10 +6,13 @@ import { SEED_MEMBER } from "./seed";
 export type TestMember = { id: string; email: string; handle: string; first: string; last: string };
 const TEEN_AGE = 15;
 
+/** Letters no other member has, so a list left over from another run never holds the same name twice. */
+const onlyThem = (id: string) => id.slice(0, 8).replace(/\d/g, (d) => "ghijklmnop"[Number(d)]!);
+
 /** A member straight in the test database, with the seed member's password. */
 export async function makeMember(tag: string, { teen = false, admin = false } = {}): Promise<TestMember> {
-  const [email, id, last] = [uniqueEmail(tag), randomUUID(), `Sample${tag}`];
-  const first = "Riley";
+  const [email, id, first] = [uniqueEmail(tag), randomUUID(), "Riley"];
+  const last = `Sample${tag}${onlyThem(id)}`;
   const birth = teen ? { is_18_plus: false, birth_date: new Date(Date.now() - (TEEN_AGE * 366) * 86_400_000).toISOString().slice(0, 10) } : { is_18_plus: true };
   await sql(`insert into auth.users (id, email, encrypted_password, email_confirmed_at, raw_user_meta_data)
              select $1, $2, u.encrypted_password, now(), $3 from auth.users u where u.email = $4`,
