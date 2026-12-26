@@ -237,6 +237,61 @@ create or replace function horsegpt.msg_my_prefs() returns table (receipts boole
     from (select 1) one left join horsegpt_lockbox.msg_prefs p on p.link_id = horsegpt_lockbox.my_link() where horsegpt.is_member();
 $$;
 
+-- The older screens read through these until the new ones are live: a deleted message is gone there too, for its sender as well.
+CREATE OR REPLACE FUNCTION horsegpt.dm_messages(p_thread uuid, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50)
+ RETURNS TABLE(id uuid, mine boolean, body text, attachments jsonb, card jsonb, created_at timestamp with time zone, hidden boolean)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select d.id, d.sender_link = horsegpt_lockbox.my_link(), d.body, d.attachments, d.card, d.created_at, d.hidden_at is not null
+  from horsegpt_lockbox.dm_messages d
+  where d.thread_id = p_thread
+    and exists (select 1 from horsegpt_lockbox.dm_members m where m.thread_id = p_thread and m.link_id = horsegpt_lockbox.my_link())
+    and not horsegpt.blocked_by_me(horsegpt.dm_other(p_thread))
+    and (d.hidden_at is null or d.sender_link = horsegpt_lockbox.my_link()) and not exists (select 1 from horsegpt_lockbox.msg_extras x where x.message_id = d.id and x.deleted_at is not null)
+    and d.created_at < coalesce(p_before, 'infinity'::timestamptz)
+  order by d.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 50), 200));
+$function$;
+CREATE OR REPLACE FUNCTION horsegpt.group_chat_messages(p_group uuid, p_before timestamp with time zone DEFAULT NULL::timestamp with time zone, p_limit integer DEFAULT 50)
+ RETURNS TABLE(id uuid, sender uuid, sender_name text, mine boolean, body text, created_at timestamp with time zone)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select d.id, horsegpt.user_of_link(d.sender_link), horsegpt.safe_name(horsegpt.user_of_link(d.sender_link)),
+         d.sender_link = horsegpt_lockbox.my_link(), d.body, d.created_at
+  from horsegpt_lockbox.group_messages d
+  where d.group_id = p_group and horsegpt.in_group(p_group)
+    and (d.hidden_at is null or d.sender_link = horsegpt_lockbox.my_link()) and not exists (select 1 from horsegpt_lockbox.msg_extras x where x.message_id = d.id and x.deleted_at is not null)
+    and horsegpt.account_active(horsegpt.user_of_link(d.sender_link))
+    and not horsegpt.blocked_either(horsegpt.user_of_link(d.sender_link))
+    and (d.sender_link = horsegpt_lockbox.my_link() or horsegpt.group_shows(p_group, horsegpt.user_of_link(d.sender_link)))
+    and d.created_at < coalesce(p_before, 'infinity'::timestamptz)
+  order by d.created_at desc
+  limit greatest(1, least(coalesce(p_limit, 50), 200));
+$function$;
+CREATE OR REPLACE FUNCTION horsegpt.dm_threads()
+ RETURNS TABLE(thread_id uuid, other_user uuid, other_name text, last_message_at timestamp with time zone, preview text, unread integer)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select t.id, o.uid, horsegpt.display_name(o.uid), t.last_message_at,
+         (select left(coalesce(d.body, '[attachment]'), 120) from horsegpt_lockbox.dm_messages d
+          where d.thread_id = t.id and (d.hidden_at is null or d.sender_link = me.link_id) and not exists (select 1 from horsegpt_lockbox.msg_extras x where x.message_id = d.id and x.deleted_at is not null) order by d.created_at desc limit 1),
+         (select count(*)::int from horsegpt_lockbox.dm_messages d
+          where d.thread_id = t.id and d.sender_link <> me.link_id and d.hidden_at is null
+            and d.created_at > coalesce(me.last_read_at, '-infinity'::timestamptz))
+  from horsegpt_lockbox.dm_members me
+  join horsegpt_lockbox.dm_threads t on t.id = me.thread_id
+  cross join lateral (select horsegpt.user_of_link(m.link_id) uid from horsegpt_lockbox.dm_members m
+                      where m.thread_id = t.id and m.link_id <> me.link_id limit 1) o
+  where me.link_id = horsegpt_lockbox.my_link() and not horsegpt.blocked_by_me(o.uid)
+  order by t.last_message_at desc limit 200;
+$function$;
+
 -- Who may call them
 revoke all on function horsegpt._msg_shows(text, uuid, uuid), horsegpt._msg_covers(text, uuid, uuid), horsegpt._msg_alerts(uuid, uuid), horsegpt._msg_last_read(uuid, text), horsegpt._msg_mine(), horsegpt.msg_inbox(text, text, text, boolean, int), horsegpt.msg_unread(), horsegpt.msg_head(uuid), horsegpt.msg_list(uuid, timestamptz, timestamptz, int, text), horsegpt.msg_pulse(uuid), horsegpt.msg_typing(uuid), horsegpt.msg_read(uuid), horsegpt.msg_search(text, uuid), horsegpt.msg_people(uuid), horsegpt.msg_saved_list(), horsegpt.msg_history(uuid), horsegpt.msg_my_prefs() from public, anon, authenticated;
 grant execute on function horsegpt.msg_inbox(text, text, text, boolean, int), horsegpt.msg_unread(), horsegpt.msg_head(uuid), horsegpt.msg_list(uuid, timestamptz, timestamptz, int, text), horsegpt.msg_pulse(uuid), horsegpt.msg_typing(uuid), horsegpt.msg_read(uuid), horsegpt.msg_search(text, uuid), horsegpt.msg_people(uuid), horsegpt.msg_saved_list(), horsegpt.msg_history(uuid), horsegpt.msg_my_prefs() to authenticated;
