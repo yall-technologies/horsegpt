@@ -37,6 +37,30 @@ export function currentStays(stays: Stay[], today: string): Map<string, Stay> {
   return cur;
 }
 
+// ---- dragging horses and walking order --------------------------------------------------------
+/** The box under a point, in map units. Later boxes are drawn on top, so they win. */
+export function boxAt(point: { x: number; y: number }, boxes: { id: string; rect: Rect }[]): string | null {
+  return boxes.findLast(({ rect: r }) => point.x >= r.x && point.x <= r.x + r.w && point.y >= r.y && point.y <= r.y + r.h)?.id ?? null;
+}
+/** Where each horse is after today's moves: a stay that ends today is already over, or a horse taken out would still show. */
+export function openStays<T extends Stay>(stays: T[], today: string): Map<string, T> {
+  const cur = new Map<string, T>();
+  for (const a of stays) if (!a.endsOn || a.endsOn > today) { const c = cur.get(a.animalId); if (!c || a.startsOn >= c.startsOn) cur.set(a.animalId, a); }
+  return cur;
+}
+/** Each placed horse's turn when you walk the barn: places in name order, with "Stall 2" before "Stall 10". */
+export function walkOrder(places: { id: string; name: string }[], stays: Stay[], today: string): Record<string, number> {
+  const turn = new Map([...places].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })).map((p, i) => [p.id, i]));
+  const out: Record<string, number> = {};
+  for (const [horse, stay] of openStays(stays, today)) { const i = turn.get(stay.placeId); if (i !== undefined) out[horse] = i; }
+  return out;
+}
+/** By stall when `turns` is given, with horses in no place last; by name otherwise and within one place. */
+export function sortHorseRows<T extends { animalId: string; name: string }>(rows: T[], turns: Record<string, number> | null): T[] {
+  const turn = (r: T) => turns?.[r.animalId] ?? Number.MAX_SAFE_INTEGER;
+  return [...rows].sort((a, b) => turn(a) - turn(b) || a.name.localeCompare(b.name, "en", { numeric: true }));
+}
+
 // ---- horse notes that matter for turnout ------------------------------------------------------
 export const FLAG_WORDS: Record<string, string> = { kicker: "Kicks other horses", bites: "Bites or pins ears at others", in_season: "Mare in season", loner: "Does best alone" };
 export const FLAGS = Object.keys(FLAG_WORDS);

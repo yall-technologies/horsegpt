@@ -123,6 +123,7 @@ export const SETTINGS = {
   barn_request_kinds: { table: S, kind: "text", owner: "barn-manager", maxLength: 4000 },
   barn_field_jobs: { table: S, kind: "text", owner: "barn-manager", maxLength: 4000 },
   barn_operation_types: { table: S, kind: "text", owner: "barn-manager", maxLength: 4000 },
+  barn_late_hours: { table: S, kind: "integer", owner: "barn-manager", min: 1, max: 336 },
   ai_monthly_cap_usd: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   ai_default_cap_usd: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   paper_line_sure_percent: { table: S, kind: "integer", owner: "uploads-documents", min: 0, max: 100 },

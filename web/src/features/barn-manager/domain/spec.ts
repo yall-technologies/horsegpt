@@ -19,6 +19,8 @@ export type FieldSpec = {
 export type FormSpec = {
   /** A table row (insert, or change when an id is given), or a database function that does the work. */
   table?: string; fn?: string;
+  /** The same work as `fn`, taking a `ref` so a phone that sends it twice only changes things once. */
+  once?: string;
   /** Columns that make a row the only one of its kind: saving again changes it. */
   one?: string;
   title: string; change?: string; save?: string; saved: string; gone?: string;

@@ -9,10 +9,13 @@ import { barnView, type Asked } from "../data/barn";
 import { fileLinks } from "../data/files";
 import { barnHorses } from "../data/horses";
 import { optionsFor } from "../data/options";
-import { areas, barnFiles, pins, type Area } from "../data/places";
+import { areas, barnFiles, pins, sites, type Area, type Point } from "../data/places";
 import { openRepairs } from "../data/repairs";
+import { inUnitedStates, middleOf } from "../domain/air";
 import { labelOf } from "../domain/lists";
 import { amount, count, dots } from "../domain/say";
+import { AirDraw } from "./air-draw";
+import { AirMap } from "./air-map";
 import { AreaCameras } from "./area-cameras";
 import { BarnFrame } from "./barn-frame";
 import { FormButton } from "./form-button";
@@ -33,11 +36,32 @@ async function History({ barn, area, today }: { barn: string; area: string; toda
   return <Rows label="Horses that have been here">{mine.map((s) => <Row key={s.id} title={name.get(s.animalId) ?? "A horse that left"} more={s.endsOn ? `${longDate(s.startsOn)} to ${longDate(s.endsOn)}` : `Here since ${longDate(s.startsOn)}`} />)}</Rows>;
 }
 
+function Shape({ area: a, spot, edit }: { area: Area; spot: Point | null; edit: boolean }) {
+  const center = middleOf(a.outline) ?? spot;
+  const shapes = a.outline ? [{ name: a.name, points: a.outline }] : [];
+  // The drawn picture is for paper, and for places the aerial pictures don't reach.
+  const pictured = center !== null && inUnitedStates(center.lat, center.lng);
+  return (
+    <div className="grid gap-4 rounded-[16px] border border-line bg-card p-4">
+      {a.outline && <div className={pictured ? "hidden print:block" : undefined}><OutlinePicture points={a.outline} name={a.name} /></div>}
+      {edit ? (
+        <>
+          <AirDraw area={a.id} center={center} shapes={shapes} />
+          <h3 className="print:hidden">Or walk it</h3>
+          <WalkMeasure area={a.id} />
+        </>
+      ) : center && <AirMap center={center} shapes={shapes} />}
+    </div>
+  );
+}
+
 async function Body({ barn, area: a, today, edit, me }: { barn: string; area: Area; today: string; edit: boolean; me: string | null }) {
-  const [options, allPins, files, repairs, codes] = await Promise.all([optionsFor(barn, KEYS), pins(barn), barnFiles(barn), openRepairs(barn), readLiveFlag("barn_codes")]);
+  const [options, allPins, files, repairs, codes, locations] = await Promise.all([optionsFor(barn, KEYS), pins(barn), barnFiles(barn), openRepairs(barn), readLiveFlag("barn_codes"), sites(barn)]);
   const mine = allPins.filter((p) => p.place_id === a.id), papers = files.filter((f) => f.place_id === a.id), broken = repairs.filter((r) => r.place_id === a.id);
   const links = await fileLinks([...mine.flatMap((p) => p.photo_paths), ...papers.map((f) => f.path)]);
   const carry = { place_id: a.id };
+  const site = locations.find((s) => s.id === a.site_id);
+  const spot = site && site.lat !== null && site.lng !== null ? { lat: Number(site.lat), lng: Number(site.lng) } : null;
   const kind = a.kind_key ?? a.kind;
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -51,7 +75,7 @@ async function Body({ barn, area: a, today, edit, me }: { barn: string; area: Ar
       </Part>
       {(a.outline || (edit && GROUND.has(kind))) && (
         <Part title="Size and shape">
-          <div className="grid gap-4 rounded-[16px] border border-line bg-card p-4">{a.outline && <OutlinePicture points={a.outline} name={a.name} />}{edit && <WalkMeasure area={a.id} />}</div>
+          <Shape area={a} spot={spot} edit={edit} />
         </Part>
       )}
       <Part title="Marked spots" action={edit && <FormButton form="pin" barn={barn} options={options} values={{ place_id: a.id }} label="Mark a spot" icon="pin" />}>

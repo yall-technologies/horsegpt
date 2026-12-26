@@ -1,5 +1,5 @@
 import { ButtonLink } from "@core/ui";
-import { dayTitle, timeIn } from "@/lib/care-dates";
+import { addDays, dayTitle, timeIn } from "@/lib/care-dates";
 import { barnView, type Asked, type BarnView } from "../data/barn";
 import type { Chore } from "../data/chores";
 import { fileLinks } from "../data/files";
@@ -9,6 +9,7 @@ import { whiteboard } from "../data/whiteboard";
 import { clock, count, dots } from "../domain/say";
 import { BarnFrame } from "./barn-frame";
 import { ChoreRow } from "./chore-row";
+import { DaySummary } from "./day-summary";
 import { FilterLinks } from "./filter-links";
 import { Part, Quiet, Row, Rows } from "./panel";
 import { SkyLine } from "./sky-line";
@@ -39,6 +40,7 @@ async function Board({ barn, view }: { barn: string; view: BarnView & { sp: Reco
     <div className="grid gap-6">
       <SkyLine sky={b.sky} />
       <Warnings title="Look at this first" list={look} />
+      {can.manage && <DaySummary barn={barn} day={addDays(today, -1)} tz={tz} manage />}
       <dl className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[["Horses", b.sheets.length], ["Feedings left", feeds.filter((f) => !f.ticked).length], ["Chores left", b.chores.filter((c) => c.state !== "done").length], ["Groups out now", b.turnout.groups.filter((g) => g.tick?.out_at && !g.tick.in_at).length]].map(([label, n]) => (
           <div key={label} className="rounded-[16px] border border-line bg-card p-4"><dt className="text-[15px] text-muted">{label}</dt><dd className="num text-[28px] font-bold">{n}</dd></div>

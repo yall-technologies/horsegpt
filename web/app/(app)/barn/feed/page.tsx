@@ -15,7 +15,7 @@ import { feedBoard } from "@/lib/data/barn";
 import { feedInfo, feedPlansToday } from "@/lib/data/barn-deep";
 import { callName, listHorses } from "@/lib/data/care";
 import { listAssignments, listPlaces } from "@/lib/data/barn";
-import { currentStays } from "@/lib/barn-map";
+import { currentStays, walkOrder } from "@/lib/barn-map";
 import { workBarn } from "@/lib/data/work-barn";
 import { FeedHelp, feedSlots } from "@features/barn-manager/server";
 import { getTz } from "@core/config/tz";
@@ -30,6 +30,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
   const [board, plans, horses, barn] = await Promise.all([feedBoard(today), feedPlansToday(today), mode === "plans" || mode === "switch" ? listHorses() : Promise.resolve({ rows: [], failed: false }), workBarn()]);
   const missing = board.state === "missing" || plans.state === "missing";
   const info = await feedInfo(today, board.rows);
+  const [spots, moves] = mode === "board" && barn ? await Promise.all([listPlaces(barn.id), listAssignments(barn.id)]) : [{ rows: [] }, { rows: [] }];
 
   if (mode === "tv" && !missing) {
     const [places, stays] = barn ? await Promise.all([listPlaces(barn.id), listAssignments(barn.id)]) : [{ rows: [] }, { rows: [] }];
@@ -59,7 +60,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
         : (board.state === "error" || plans.state === "error") && mode !== "switch" ? <ErrorState title="The feed board didn't load." body="It may be a weak signal. Reload the page to try again." />
         : mode === "plans" ? <FeedPlans {...more} plans={plans.rows} horses={names} />
         : mode === "switch" ? <FeedSwitch plans={plans.rows} horses={names} today={today} />
-        : <FeedBoard rows={board.rows} hasPlans={plans.rows.length > 0} info={{ fedBy: info.fedBy, late: info.late, changes: info.changes }} />}
+        : <FeedBoard rows={board.rows} hasPlans={plans.rows.length > 0} placeOf={walkOrder(spots.rows, moves.rows, today)} info={{ fedBy: info.fedBy, late: info.late, changes: info.changes }} />}
       {mode === "board" && !missing && <FeedHelp />}
     </>
   );

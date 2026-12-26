@@ -8,6 +8,8 @@ import { cx } from "@core/ui/cx";
 import { FEED_KINDS, TIMES, TIME_LABEL, type BoardRow, type FeedLine, type FeedPlan } from "@/lib/barn-shared";
 import { Bar } from "@/components/riding/dialog";
 import { FormDialog, Note } from "./kit";
+import { sendOrKeep, useTick } from "@features/barnboss";
+import { useFeedOrder } from "./feed-order";
 import { ButtonLink } from "@core/ui";
 
 import { feedLineWords } from "@/lib/feed-deep";
@@ -18,15 +20,17 @@ export type BoardInfo = { fedBy: Record<string, string>; late: string[]; changes
 type Horse = { id: string; name: string };
 
 /** The whole-barn feed board: each feeding, each horse, what it gets, one tap to tick it. */
-export function FeedBoard({ rows, hasPlans, info }: { rows: BoardRow[]; hasPlans: boolean; info?: BoardInfo }) {
-  const [shown, change] = useOptimistic(rows, (cur: BoardRow[], c: { plan: string; on: boolean }) => cur.map((r) => (r.planId === c.plan ? { ...r, ticked: c.on } : r)));
+export function FeedBoard({ rows, hasPlans, info, placeOf }: { rows: BoardRow[]; hasPlans: boolean; info?: BoardInfo; placeOf?: Record<string, number> }) {
+  const tickOf = useTick();
+  const [shown, change] = useOptimistic(rows.map((r) => ({ ...r, ticked: tickOf(`feed:${r.planId}`, r.ticked) })), (cur: BoardRow[], c: { plan: string; on: boolean }) => cur.map((r) => (r.planId === c.plan ? { ...r, ticked: c.on } : r)));
   const [, start] = useTransition();
   const [note, setNote] = useState<ActionResult | null>(null);
   const toggle = (r: BoardRow, on: boolean) => start(async () => {
     change({ plan: r.planId, on });
-    const res = await feedTickAction(r.planId, on, null);
+    const res = await sendOrKeep({ kind: "feed", target: `feed:${r.planId}`, label: `${r.name}, ${TIME_LABEL[r.time]}`, args: { plan: r.planId, on }, on }, () => feedTickAction(r.planId, on, null));
     setNote(res.ok ? null : res);
   });
+  const [ordered, picker] = useFeedOrder(shown, placeOf);
   const times = TIMES.filter((t) => shown.some((r) => r.time === t));
   if (rows.length === 0) {
     return (
@@ -38,6 +42,7 @@ export function FeedBoard({ rows, hasPlans, info }: { rows: BoardRow[]; hasPlans
   return (
     <div className="grid gap-6">
       <Note r={note} />
+      {picker}
       <div className="flex flex-wrap gap-2">
         <ButtonLink href="/barn/feed?view=tv" icon="eye">Aisle TV screen</ButtonLink>
         <ButtonLink href="/print/barn-feed?view=sheet" icon="doc">Print the feed chart</ButtonLink>
@@ -45,7 +50,7 @@ export function FeedBoard({ rows, hasPlans, info }: { rows: BoardRow[]; hasPlans
         <ButtonLink href="/barn/feed?view=switch" icon="newsfeed">Switch feeds slowly</ButtonLink>
       </div>
       {times.map((t) => {
-        const list = shown.filter((r) => r.time === t);
+        const list = ordered.filter((r) => r.time === t);
         const done = list.filter((r) => r.ticked).length;
         return (
           <section key={t} aria-labelledby={`b-${t}`} className="grid gap-3">

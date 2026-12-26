@@ -10,6 +10,7 @@ import { addDays, dayShort } from "@/lib/care-dates";
 import { hm, shiftHours, type Shift } from "@/lib/barn-hours";
 import { toggleAssignee } from "@/lib/barn-team";
 import { whereAmI, type Spot } from "@features/barn-manager";
+import { sendOrKeep } from "@features/barnboss";
 import type { Person } from "./team-forms";
 
 const clock12 = (t: string) => { const [h = 0, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -23,7 +24,9 @@ export function ClockCard({ barn, since, sinceLabel }: { barn: string; since: st
   const [why, setWhy] = useState("");
   // A barn that wants people there asks for the phone's spot first, and for a reason only when that doesn't settle it.
   const go = (dir: "in" | "out") => start(async () => {
-    let spot = ask?.spot ?? null, x = await clockAction(barn, dir, note, spot, why);
+    let spot = ask?.spot ?? null;
+    const sent = await sendOrKeep({ kind: "clock", target: `clock:${barn}:${dir}`, label: dir === "in" ? "Clock in" : "Clock out", args: { barn, dir, note } }, () => clockAction(barn, dir, note, spot, why));
+    let x: Awaited<ReturnType<typeof clockAction>> = sent;
     if (x.ask === "no_location" && !spot && (spot = await whereAmI())) x = await clockAction(barn, dir, note, spot, why);
     if (x.ask) { setAsk({ spot, feet: x.feet }); setR(null); return; }
     setR(x); setAsk(null); setWhy(""); setNote("");

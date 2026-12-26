@@ -1,4 +1,5 @@
 import { Tabs } from "@core/ui";
+import { BarnWaiting } from "@features/barn-manager/server";
 
 const ITEMS = [
   { key: "home", href: "/barn", label: "Barn" },
@@ -18,5 +19,10 @@ const ITEMS = [
 ];
 /** The screens a barn opens every day. The rest are under "All barn tools", which stays marked while one of them is open. */
 export function BarnTabs({ current }: { current: string }) {
-  return <Tabs label="Barn care" items={ITEMS} current={ITEMS.some((t) => t.key === current) ? current : "tools"} />;
+  return (
+    <>
+      <Tabs label="Barn care" items={ITEMS} current={ITEMS.some((t) => t.key === current) ? current : "tools"} />
+      <BarnWaiting />
+    </>
+  );
 }

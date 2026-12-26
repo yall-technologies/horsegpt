@@ -8,7 +8,7 @@ import { BlockButton } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
 import { AnnounceForm } from "@/components/groups/forms";
 import { ReadMark } from "@features/barn-manager";
-import { noticeReads } from "@features/barn-manager/server";
+import { noticeReads, noticeSites, sitesOf } from "@features/barn-manager/server";
 import { ReportButton } from "@/components/groups/report-button";
 
 import { need } from "@core/data/need";
@@ -20,7 +20,8 @@ export default async function BarnAnnouncementsPage({ searchParams }: { searchPa
   const sp = await searchParams;
   const barn = isUuid(sp.barn) ? sp.barn : null;
   const [barns, list] = await Promise.all([announceBarns(), announcements(barn)]);
-  const reads = await noticeReads(list.rows.filter((a) => a.mine).map((a) => a.id));
+  const mine = list.rows.filter((a) => a.mine).map((a) => a.id);
+  const [reads, wheres, sites] = await Promise.all([noticeReads(mine), noticeSites(mine), sitesOf(barns.rows.map((b) => b.barn_id))]);
   const canSend = barns.rows.length > 0;
   const now = new Date();
   const barnName = barn ? (barns.rows.find((b) => b.barn_id === barn)?.name ?? list.rows[0]?.barn_name) : null;
@@ -35,7 +36,7 @@ export default async function BarnAnnouncementsPage({ searchParams }: { searchPa
               ? `${need(barns.rows[0], "barns.rows[0]").name}: ${need(barns.rows[0], "barns.rows[0]").clients} ${need(barns.rows[0], "barns.rows[0]").clients === 1 ? "client" : "clients"}, ${need(barns.rows[0], "barns.rows[0]").staff} staff.`
               : "Pick the barn, then who it's for."}
           </p>
-          <AnnounceForm barns={barns.rows} barn={barn ?? need(barns.rows[0], "barns.rows[0]").barn_id} />
+          <AnnounceForm sites={sites} barns={barns.rows} barn={barn ?? need(barns.rows[0], "barns.rows[0]").barn_id} />
         </Card>
       )}
       <ReadMark ids={list.rows.filter((a) => !a.mine).map((a) => a.id)} />
@@ -59,6 +60,7 @@ export default async function BarnAnnouncementsPage({ searchParams }: { searchPa
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-[17px] long-text">{a.title}</h3>
                     <Badge tone={a.audience === "clients" ? "gold" : a.audience === "staff" ? "teal" : "neutral"}>{audienceLabel(a.audience)}</Badge>
+                    {wheres[a.id] && <Badge>{wheres[a.id]}</Badge>}
                   </div>
                   <p className="text-[14.5px] text-muted">
                     {a.barn_name} · {a.mine ? "You" : a.sender_name} · <time dateTime={a.created_at}>{timeAgo(a.created_at, now)}</time>

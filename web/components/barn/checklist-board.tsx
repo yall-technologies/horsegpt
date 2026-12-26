@@ -6,6 +6,7 @@ import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Badge, Button, EmptyState, Icon } from "@core/ui";
 import { cx } from "@core/ui/cx";
 import { Bar } from "@/components/riding/dialog";
+import { sendOrKeep, useTick } from "@features/barnboss";
 import { DAY_NAMES, TIME_LABEL } from "@/lib/barn-shared";
 import { ROUND_DEFAULT_DUE, TEMPLATES, dueOf, horseCode, itemState, runsOn, toLines, type RoundList, type RoundTick } from "@/lib/rounds";
 import { FormDialog, Note } from "./kit";
@@ -29,7 +30,10 @@ function useLeaveGuard(busy: boolean) {
 export function ChecklistBoard({ lists, ticks, horses, today, barn, slots = {}, kinds = [] }: { slots?: Record<string, ReactNode>; kinds?: readonly { value: string; label: string; lists: string[] }[]; lists: RoundList[]; ticks: RoundTick[]; horses: Horse[]; today: string; barn: string | null }) {
   const todays = ticks.filter((t) => t.onDate === today);
   const plain = todays.filter((t) => !/_h[0-9a-f]{12}$/.test(t.itemKey)).map((t) => `${t.checklistId}:${t.itemKey}`);
-  const [shown, change] = useOptimistic(new Set(plain), (cur: Set<string>, c: Change) => {
+  const tickOf = useTick();
+  const base = new Set(plain);
+  const kept = new Set(lists.flatMap((l) => l.items.map((i) => `${l.id}:${i.key}`)).filter((k) => tickOf(`check:${k}`, base.has(k))));
+  const [shown, change] = useOptimistic(kept, (cur: Set<string>, c: Change) => {
     const next = new Set(cur);
     if ("all" in c) { for (const l of lists) if (l.id === c.all) for (const i of l.items) next.add(`${l.id}:${i.key}`); }
     else if (c.on) next.add(c.key); else next.delete(c.key);
@@ -49,14 +53,16 @@ export function ChecklistBoard({ lists, ticks, horses, today, barn, slots = {}, 
   const toggle = (l: RoundList, key: string, on: boolean) => start(async () => {
     change({ key: `${l.id}:${key}`, on });
     setSaved(false);
-    const r = await tickAction(l.id, key, on, !!different[l.id]);
+    const label = `${l.name}: ${l.items.find((i) => i.key === key)?.label ?? ""}`, args = { list: l.id, key, on, different: !!different[l.id] };
+    const r = await sendOrKeep({ kind: "check", target: `check:${l.id}:${key}`, label, args, on }, () => tickAction(l.id, key, on, !!different[l.id]));
     setNote(r.ok ? null : r);
     setSaved(r.ok);
   });
   const finish = (l: RoundList) => start(async () => {
     change({ all: l.id });
     setSaved(false);
-    const r = await allDoneAction(l.id, !!different[l.id], text[l.id] ?? "");
+    const args = { list: l.id, different: !!different[l.id], note: text[l.id] ?? "" };
+    const r = await sendOrKeep({ kind: "checkAll", target: `checkAll:${l.id}`, label: `${l.name}: all done`, args }, () => allDoneAction(args.list, args.different, args.note));
     setNote(r);
     setSaved(r.ok);
   });
@@ -159,7 +165,8 @@ function PerHorse({ list, item, state, horses, dayTicks, barn, onNote }: { list:
   useLeaveGuard(pending);
   const tickOf = (h: Horse) => dayTicks.find((t) => t.itemKey === `${item.key}_h${horseCode(h.id)}`);
   const send = (h: Horse, on: boolean, problem: boolean) => start(async () => {
-    const r = await tickHorseAction(list.id, item.key, h.id, on, problem ? { problem: true, note: words, photo, round: list.name, item: item.label, barn } : undefined);
+    const more = problem ? { problem: true, note: words, photo, round: list.name, item: item.label, barn } : undefined;
+    const r = await sendOrKeep({ kind: "checkHorse", target: `checkHorse:${list.id}:${item.key}:${h.id}`, label: `${h.name}: ${item.label}`, args: { list: list.id, key: item.key, horse: h.id, on, ...more }, on }, () => tickHorseAction(list.id, item.key, h.id, on, more));
     onNote(r);
     if (r.ok) { setWrong(null); setWords(""); setPhoto(false); }
   });

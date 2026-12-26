@@ -5,7 +5,7 @@ import { horseFlagsAction, placeAction } from "@/app/(app)/barn/places/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Badge, Button, EmptyState, Icon } from "@core/ui";
 import { DAY_NAMES, PLACE_KINDS, PLACE_LABEL, type Assignment, type Place, type Turnout } from "@/lib/barn-shared";
-import { FLAGS, FLAG_WORDS, pastureRest, restTarget as restOf, stripRest, turnoutConflicts, type PlaceGeo } from "@/lib/barn-map";
+import { FLAGS, FLAG_WORDS, openStays, pastureRest, restTarget as restOf, stripRest, turnoutConflicts, type PlaceGeo } from "@/lib/barn-map";
 import { BarnMap, TurnoutTimeline } from "./barn-map";
 import { Dialog, FormDialog, Note } from "./kit";
 
@@ -24,13 +24,12 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
   const [flagging, setFlagging] = useState<Horse | null>(null);
   const names = new Map(horses.map((h) => [h.id, h.name]));
   const placeName = new Map(places.map((p) => [p.id, p.name]));
-  const current = new Map<string, Assignment>();
-  for (const a of assignments) if (!a.endsOn || a.endsOn >= today) { const c = current.get(a.animalId); if (!c || a.startsOn >= c.startsOn) current.set(a.animalId, a); }
+  const current = openStays(assignments, today);
   const inPlace = (id: string) => horses.filter((h) => current.get(h.id)?.placeId === id);
   const nowhere = horses.filter((h) => !current.get(h.id));
   const flagMap = new Map(Object.entries(flags));
   const conflicts = turnoutConflicts(turnout, places, horses.map((h) => ({ id: h.id, name: h.name, sex: h.sex ?? null })), flagMap);
-  const hereNames = Object.fromEntries(places.map((p) => [p.id, inPlace(p.id).map((h) => h.name)]));
+  const at = Object.fromEntries([...current].filter(([, a]) => placeName.has(a.placeId)).map(([horse, a]) => [horse, a.placeId]));
   const rest = (p: PlaceGeo) => (p.kind === "pasture" || p.kind === "paddock" ? pastureRest(p, assignments, turnout, today) : null);
 
   return (
@@ -45,7 +44,7 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
       {places.length > 0 && (
         <section aria-labelledby="h-map">
           <h2 id="h-map" className="mb-2.5">Barn map</h2>
-          <BarnMap places={places} here={hereNames} onNote={setNote} />
+          <BarnMap places={places} horses={horses} at={at} today={today} onNote={setNote} />
         </section>
       )}
 
