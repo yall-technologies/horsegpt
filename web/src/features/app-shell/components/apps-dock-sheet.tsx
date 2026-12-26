@@ -3,6 +3,8 @@ import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
+import { pathIsOff } from "@core/switches/app-paths";
+import { useShell } from "@core/ui/shell-context";
 import {
   CATEGORY_ORDER,
   getStoreApps,
@@ -22,7 +24,8 @@ export function AppsDockSheet({ open, onClose }: { open: boolean; onClose: () =>
   const panelRef = useRef<HTMLDivElement>(null);
   const { pinnedIds, isPinned, togglePin } = usePinnedApps();
 
-  const allApps = useMemo(() => getStoreApps(), []);
+  const { offApps } = useShell();
+  const allApps = useMemo(() => getStoreApps().filter((a) => !pathIsOff(a.href, offApps)), [offApps]);
 
   useEffect(() => {
     if (!open) return;

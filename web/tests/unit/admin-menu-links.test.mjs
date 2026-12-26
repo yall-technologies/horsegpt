@@ -25,7 +25,8 @@ test("every admin menu link opens a page that exists on the admin site", () => {
 });
 
 test("every data address an admin screen calls answers on the admin site", () => {
-  const calls = ADMIN_SOURCES.flatMap(sourceFiles).flatMap((file) => matches(read(file), /["'`](\/api\/[\w/-]+)/g));
+  // An app's manifest lists its addresses, the scheduler's too; it calls none of them.
+  const calls = ADMIN_SOURCES.flatMap(sourceFiles).filter((f) => !f.endsWith("manifest.ts")).flatMap((file) => matches(read(file), /["'`](\/api\/[\w/-]+)/g));
   assert.ok(calls.includes("/api/admin/command-center"), "the screens were read");
   for (const call of new Set(calls)) assert.equal(adminHostAllows(call), true, `${call} is refused on ${ADMIN_HOST}`);
 });

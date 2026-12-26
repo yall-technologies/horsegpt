@@ -3,8 +3,10 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMember, inviteChain, invitesMadeBy, memberNames, reportsAbout, reportsBy, requireAdmin } from "../server/admin";
 import { REASON_LABEL } from "@features/trust-safety";
-import { Card, ErrorState, PageHeader } from "@core/ui";
+import { ButtonLink, Card, ErrorState, PageHeader } from "@core/ui";
 import { Section, StatusBadge, day } from "./bits";
+import { MemberInvoices } from "./member-invoices";
+import { MemberNotes } from "./member-notes";
 import { MemberShares } from "./member-shares";
 import { ReasonForm } from "./reason-form";
 import { correctInviterAction } from "../services/correct-inviter-action";
@@ -30,6 +32,10 @@ export async function AdminMember({ params }: { params: Promise<{ no: string }> 
       <p className="mb-2"><Link href="/admin/members" className="inline-flex min-h-11 items-center">Back to members</Link></p>
       <PageHeader title={`${a.first_name} ${a.last_name}`} sub={<span className="tabular-nums">Member #{a.member_no} · joined {day(a.created_at)}</span>}>
         <div className="mt-2"><StatusBadge status={a.status} /></div>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <ButtonLink href={`/admin/view-as?member=${a.member_no}`} variant="secondary" size="sm">Look at this account</ButtonLink>
+          <ButtonLink href={`/admin/support?q=${encodeURIComponent(`${a.first_name} ${a.last_name}`)}`} variant="secondary" size="sm">Their support tickets</ButtonLink>
+        </div>
       </PageHeader>
 
       <div className="grid gap-5 lg:grid-cols-[1fr_380px]">
@@ -80,6 +86,10 @@ export async function AdminMember({ params }: { params: Promise<{ no: string }> 
                 </ul>
               )}
           </Section>
+
+          <MemberNotes memberId={a.user_id} />
+
+          <MemberInvoices memberId={a.user_id} />
 
           <MemberShares userId={a.user_id} status={a.status} />
 

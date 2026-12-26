@@ -1,3 +1,3 @@
-import { ViewAsPage, viewAsMetadata } from "@features/admin-studio/server";
-export const metadata = viewAsMetadata;
-export default ViewAsPage;
+import { MemberLook, memberLookMetadata } from "@features/admin-support/server";
+export const metadata = memberLookMetadata;
+export default MemberLook;

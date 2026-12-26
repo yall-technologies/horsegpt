@@ -1,0 +1,31 @@
+# Admin and Support, with Admin Studio (place 3.3): rules in one place, turning an app off for everyone, the support desk,
+# suggestions and help articles, the staff list, second looks at hidden items, and the watch that raises alerts.
+# Not run live. Waits for the owner's go by name. Goes after the timed jobs, and before the code that calls these functions.
+# The watch does nothing until web/vercel.json lists /api/cron/admin (a change of its own) and CRON_SECRET is set in Vercel.
+# From then on it makes planned rule changes, closes quiet tickets, raises alerts on the alerts page and writes the evening report.
+bundle: 20261225_admin_support
+branch: claude/project-thread-ax7vx6
+after_live_entry: "20261225139920"
+apply_in_order:
+  - file: migrations/20261225200000_horsegpt_rule_desk.sql
+    does: Adds two tables (plain words for each rule, planned changes), thirteen functions and one index, so staff can find, change, plan, look back at and put back every rule. Changes no saved value.
+    undo: undo/UNDO_20261225200000_horsegpt_rule_desk.sql
+  - file: migrations/20261225200100_horsegpt_app_switches.sql
+    does: Adds five functions, one setting (the note while the site is closed) and two triggers, so an app that is switched off closes for members and the main stop switches also stop imports and payouts. Every switch keeps the value it has.
+    undo: undo/UNDO_20261225200100_horsegpt_app_switches.sql
+  - file: migrations/20261225200200_horsegpt_support_desk.sql
+    does: Adds two tables (who has a ticket, sorting rules), ten functions, four settings and one trigger. New help tickets are sorted as they come in. Tickets already there are not changed, but once the watch is on, one that has waited on the member 14 days closes by itself.
+    undo: undo/UNDO_20261225200200_horsegpt_support_desk.sql
+  - file: migrations/20261225200300_horsegpt_suggestions_help.sql
+    does: Adds one table (staff answers to suggestions), five functions, one setting and one trigger that limits suggestions a day. Moves today's help articles into the table that was already there for them.
+    undo: undo/UNDO_20261225200300_horsegpt_suggestions_help.sql
+  - file: migrations/20261225200400_horsegpt_staff_people.sql
+    does: Adds one table (private staff notes), seven functions and one setting, for the staff list, notes, and looking at an account after the member says yes.
+    undo: undo/UNDO_20261225200400_horsegpt_staff_people.sql
+  - file: migrations/20261225200500_horsegpt_fair_decisions.sql
+    does: Adds two tables (second looks, the word list), ten functions, two settings and two switches. Second looks start on. The word list starts off, so no post is checked.
+    undo: undo/UNDO_20261225200500_horsegpt_fair_decisions.sql
+  - file: migrations/20261225200600_horsegpt_staff_watch.sql
+    does: Adds eight functions, two settings and four alert limits, for alerts, the evening report, the searchable history and the data sources page.
+    undo: undo/UNDO_20261225200600_horsegpt_staff_watch.sql
+undo_in_order: [20261225200600, 20261225200500, 20261225200400, 20261225200300, 20261225200200, 20261225200100, 20261225200000]

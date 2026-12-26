@@ -4,6 +4,7 @@ import { aiUsage } from "../server/admin-quality";
 import { listProducerRequests } from "../server/producer-requests";
 import { PageHeader } from "@core/ui";
 import { Section, StatTile, day, usd } from "./bits";
+import { NeedsYou } from "./needs-you";
 
 export const metadata: Metadata = { title: "Admin" };
 
@@ -19,6 +20,7 @@ export async function AdminHome() {
   return (
     <>
       <PageHeader title="Overview" sub="What needs you today, from the live data. Nothing here is estimated." />
+      <NeedsYou />
       <Section id="needs" title="Needs a decision">
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
           <StatTile label="Open reports" n={o.openReports.n} state={o.openReports.state} href="/admin/reports" linkLabel="Open the report queue" />

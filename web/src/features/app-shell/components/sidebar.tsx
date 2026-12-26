@@ -9,6 +9,7 @@ import { cx } from "@core/ui/cx";
 import { AccountMenu, type ShellMe } from "./account-menu";
 import { ChatHistory, type ChatSummary } from "@features/chat-ai";
 import { NAV_GROUPS, isActive } from "../config/nav";
+import { pathIsOff } from "@core/switches/app-paths";
 import { useShell } from "@core/ui/shell-context";
 import { navLabel } from "@core/i18n";
 import { useLang, useT } from "@core/i18n/client";
@@ -49,7 +50,8 @@ export function Sidebar({ me, chats, inDrawer, onClose }: { me: ShellMe; chats: 
     try { localStorage.setItem(NAV_OPEN_KEY, JSON.stringify(next)); } catch { /* private mode */ }
     window.dispatchEvent(new Event(NAV_OPEN_EVENT));
   };
-  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => !n.pro || me.isPro) })).filter((g) => g.items.length);
+  const { offApps } = useShell();
+  const groups = NAV_GROUPS.map((g) => ({ ...g, items: g.items.filter((n) => (!n.pro || me.isPro) && !pathIsOff(n.href, offApps)) })).filter((g) => g.items.length);
   const hasActive = (g: (typeof groups)[number]) => g.items.some((n) => isActive(path, n.href));
   const isOpen = (g: (typeof groups)[number]) => picks[g.key] ?? (g.key === "today" || hasActive(g));
   const allOpen = groups.every(isOpen);
