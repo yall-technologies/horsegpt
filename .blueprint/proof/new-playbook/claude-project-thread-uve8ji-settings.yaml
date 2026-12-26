@@ -8,10 +8,10 @@ steps:
   NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/125 The settings list would pass 300 lines once the next apps join"}]}
   NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes. policy_check_test.py 3 tests OK, policy check 278 keys and 0 problems, uuid graph guard 0 problems"}]}
   NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "eb38a2c1a2219c4a289e5eb44072d2bc4278c3ab"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
-  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZS3122Qinni12v5MSdZr5Q3f", "by": "session_016NssW6QxWy7rYf1s34Pbv1", "verdict": "VERIFIED for commit eb38a2c1a2219c4a289e5eb44072d2bc4278c3ab", "signs": ["scripts/policy_check.py", "scripts/uuid_graph_guard.py", "scripts/gate.sh"]}]}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DC9BHZGveJimBskAJAYUj1X", "by": "session_01VXTDa1Ti2ksKR22ikjcdn4", "verdict": "VERIFIED for commit eb38a2c1a2219c4a289e5eb44072d2bc4278c3ab", "signs": ["scripts/policy_check.py", "scripts/uuid_graph_guard.py", "scripts/gate.sh"]}]}
   NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSCp6JPyCyweCtDGUEaqPDpX", "commit": "eb38a2c1a2219c4a289e5eb44072d2bc4278c3ab"}]}
 saas_commit: eb38a2c1a2219c4a289e5eb44072d2bc4278c3ab
-saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_016NssW6QxWy7rYf1s34Pbv1 }
+saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDa1Ti2ksKR22ikjcdn4 }
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
