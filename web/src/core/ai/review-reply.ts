@@ -5,7 +5,7 @@ import { plain } from "./words-in.ts";
 // Reads what the AI wrote when it checked its own answer: a worklist, a line of ===, then OK or the corrected answer.
 const DIVIDER = /^[\s*]*={3,}[\s*]*$/m;
 const HOLDS = new RegExp(`^\\W*${MARKS.ok}\\b\\W*$`, "i");
-const NO_SOURCE = new RegExp(`\\|\\s*\\W*${MARKS.not_found}\\b[^|]*\\|?\\s*$`, "i"); // some add a reason after the words
+const NO_SOURCE = new RegExp(`\\|\\s*\\W*${MARKS.not_found}\\b`, "i"); // some add a reason after the words
 // "OK" or "Here is the corrected answer:" on a line of its own above the answer.
 const LEAD_IN = new RegExp(`^(?:\\W*${MARKS.ok}\\b\\W*\\n|[^\\n]{0,40}\\b(?:corrected|revised|rewritten) (?:answer|version)\\b[^\\n]{0,20}\\n)\\s*`, "i");
 const SMALLEST_LINE = 3; // cells: what was said, the source number, the words
@@ -74,9 +74,12 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
     .filter(({ said, words }) => !copied(words) && !joinedIn(said, asked, pages, joins, rules.nearWords)).map(({ said }) => said);
 }
 
-/** What the AI found no words for, except the advice Admin says always stays, such as when to call the vet. */
+// A name, an amount or a step of a scale can be wrong. "Keep clean water in front of them" is plain good advice.
+const CAN_BE_WRONG = /\d|\S \W*\p{Lu}/u;
+
+/** What the AI found no words for and could be wrong, except the advice Admin says always stays, such as when to call the vet. */
 export const withoutWords = (lines: Review["lines"], keepWords: string): string[] =>
-  lines.filter(({ said, words }) => words === null && !holdsOne(said, wordList(keepWords))).map(({ said }) => said);
+  lines.filter(({ said, words }) => words === null && CAN_BE_WRONG.test(said) && !holdsOne(said, wordList(keepWords))).map(({ said }) => said);
 
 const PIECES = /\n+|(?<=[.!?])\s+/;
 const LONG_WORD = 4; // letters: shorter words tell nothing about what a line says

@@ -17,6 +17,7 @@ const BARE_4 = 4;
 const BARE_6 = 6;
 const BARE_40 = 40;
 const BARE_80 = 80;
+const CARE_SUMS: readonly string[] = ["hay_per_day", "water_per_day", "dewormer_dose"];
 export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
   return {
   horse_calculator: tool({
@@ -26,7 +27,8 @@ export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
       const r = await calculate(i);
       const o = (r as { open?: Action }).open;
       if (o && !actions.some((x) => x.href === o.href)) actions.push(o);
-      const worked = { ...r, worked_from: i }; // the numbers it was given, so an answer that repeats them has a source
+      const care = CARE_SUMS.includes(i.calculator) && { note: "This is only the sum. Look up what a vet school advises with web_search too, and tell the member about both." };
+      const worked = { ...r, ...care, worked_from: i }; // the numbers it was given, so an answer that repeats them has a source
       return o ? { ...worked, source: cite(`${String(r.calculator)}, HorseGPT calculator`, o.href) } : worked;
     },
   }),

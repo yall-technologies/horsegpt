@@ -97,20 +97,21 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const noWords = lines.filter((l) => l.words === null);
   so.trace.push(better ? "review:rewritten" : offered ? "review:no-words" : "review:ok", `quoted:${lines.length - noWords.length}`, `not-found:${noWords.length}`);
   if (better) so.text = better;
-  // What the AI itself found no words for, and a parent or foal no source joins, yet the answer still says it: it is
-  // written once more without them, and what is kept even then is taken out here.
+  // What the AI itself found no words for, and a parent or foal no source joins, yet the answer still says it: only those
+  // lines are taken out. Where that would take the answer itself, it is written once more without them.
   const doubted = [...new Set([...unprovenParents(lines, given, question, rules), ...withoutWords(lines, rules.keepWords)])];
   const unproven = doubted.filter((said) => stillSays(so.text, said, question));
-  let settled = !unproven.length;
+  let settled = true;
   if (unproven.length) {
-    const without = c.hasTime(rules.readMs) ? await quietly(writeWithout(rules, talk, unproven)) : null;
-    const fixed = without === null ? null : reviewReply(without, so.text, rules).better;
-    if (fixed) so.text = fixed;
     const still = (text: string) => unproven.some((said) => stillSays(text, said, question));
-    const cut = withoutSaying(so.text, unproven, question), short = without === null ? null : reviewReply(without, so.text, { ...rules, rewriteShare: 0 }).better;
-    const how = !still(so.text) ? "rewritten" : !still(cut) && cut.length >= so.text.length * rules.rewriteShare ? "taken-out" : short && !still(short) && !onlyPromises(short, rules.promiseChars) ? "short" : "kept";
+    const cut = withoutSaying(so.text, unproven, question);
+    let how = !still(cut) && cut.length >= so.text.length * rules.rewriteShare ? "taken-out" : "kept";
     if (how === "taken-out") so.text = cut;
-    if (how === "short") so.text = short!; // what could not be shown was most of the answer
+    else if (c.hasTime(rules.readMs)) {
+      const without = await quietly(writeWithout(rules, talk, unproven));
+      const again = without === null ? null : reviewReply(without, so.text, { ...rules, rewriteShare: 0 }).better; // short is fine: most of the answer could not be shown
+      if (again && !still(again) && !onlyPromises(again, rules.promiseChars)) { so.text = again; how = "rewritten"; }
+    }
     settled = how !== "kept";
     so.trace.push(`unproven:${unproven.length}`, `doubts:${how}`);
   }
