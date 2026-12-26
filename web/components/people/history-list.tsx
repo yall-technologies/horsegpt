@@ -3,7 +3,7 @@ import type { HistoryRow } from "@/lib/data/page-people";
 import { EmptyState } from "@core/ui";
 
 // Every change to a page's people, with who, when and proof (R29). Never deleted; people who leave keep their name.
-function title(h: HistoryRow, what: string) {
+export function historyTitle(h: HistoryRow, what: string) {
   const who = h.subject_name ?? h.actor_name ?? "Someone";
   const role = h.role ? roleName(h.role).toLowerCase() : "";
   switch (h.action) {
@@ -53,7 +53,7 @@ export function HistoryList({ rows, load, what }: { rows: HistoryRow[]; load: "o
       {rows.map((h) => (
         <li key={h.id} className="relative">
           <span aria-hidden="true" className="absolute -left-[27px] top-1.5 h-2.5 w-2.5 rounded-full bg-teal" />
-          <p className="font-semibold long-text">{title(h, what)}</p>
+          <p className="font-semibold long-text">{historyTitle(h, what)}</p>
           <p className="text-[14.5px] text-muted tabular-nums long-text">{detail(h)}</p>
         </li>
       ))}

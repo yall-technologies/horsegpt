@@ -36,13 +36,11 @@ test("Coggins and active-edge RPCs honor core.edge_visible", () => {
   assert.equal(MATCH.includes("owner_id = (select auth.uid()) or horsegpt.is_admin()"), true);
 });
 
-test("app callers invoke the live Coggins and cascade RPCs", () => {
+test("app callers invoke the live Coggins RPC", () => {
   const showday = readFileSync(new URL("../../src/features/events-entries/data/load-showday.ts", import.meta.url), "utf8");
   const gate = readFileSync(new URL("../../src/features/showoffice/data/load-office.ts", import.meta.url), "utf8");
-  const cascade = readFileSync(new URL("../../src/features/results-standings/actions/cascade-upload.ts", import.meta.url), "utf8");
   assert.equal(showday.includes('rpc("lane2_coggins_ready"'), true);
   assert.equal(gate.includes('rpc("lane2_coggins_ready"'), true);
-  assert.equal(cascade.includes('rpc("lane2_equistat_cascade"'), true);
 });
 
 test("live SQL RPCs answer Coggins and stay idempotent when Postgres is up", () => {

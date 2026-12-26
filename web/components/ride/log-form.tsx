@@ -7,6 +7,7 @@ import { RideExtras } from "./billing-fields";
 import type { LinkRef } from "@features/uploads-documents";
 import { Button } from "@core/ui/button";
 import { HOW_LABEL, LOG_KINDS } from "@/lib/ride-core";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export type HorseOption = { id: string; name: string };
 type Initial = { id: string; animal_id: string | null; kind: string; on_date: string; minutes: number | null; what: string | null; how_it_went: number | null; notes: string | null; riding_for?: string | null; rate_cents?: number | null; rate_per?: string | null; billable?: boolean };
@@ -56,7 +57,7 @@ export function LogForm({ horses, today, initial, defaultHorse, links }: { horse
         {kind !== "fitness" ? (
           <Field label="Horse" htmlFor={`${id}-horse`} hint={horses.length ? undefined : "Add a horse on the Horses page to log rides on it."}>
             <Select id={`${id}-horse`} name="horse" defaultValue={initial ? initial.animal_id ?? "" : defaultHorse ?? horses[0]?.id ?? ""}>
-              {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+              <HorseOptions horses={horses} />
               <option value="">No horse (or not on my list)</option>
             </Select>
           </Field>

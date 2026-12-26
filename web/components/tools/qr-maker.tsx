@@ -7,6 +7,7 @@ import { cx } from "@core/ui/cx";
 import { PrintStyles } from "./print-styles";
 import { DownloadQr, QrSvg } from "./qr";
 import { useBrowserValue } from "@core/ui/use-browser-value";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type Mode = "horse" | "text" | "stall";
 
@@ -34,7 +35,7 @@ export function QrMaker({ horses }: { horses: { id: string; name: string; path: 
         {mode === "horse" && (horses.length ? (
           <Field label="Horse" htmlFor={`${id}-h`} hint="Scanning opens the horse's page in HorseGPT. People need to be signed-in members to see it.">
             <Select id={`${id}-h`} value={horse} onChange={(e) => setHorse(e.target.value)} aria-describedby={`${id}-h-hint`}>
-              {horses.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              <HorseOptions horses={horses} />
             </Select>
           </Field>
         ) : <p className="text-muted">No horses yet. <Link href="/horses">Add a horse</Link> first.</p>)}
