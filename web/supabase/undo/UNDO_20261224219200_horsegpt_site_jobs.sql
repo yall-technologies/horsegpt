@@ -7,6 +7,7 @@ returns table (in_app boolean, email boolean) language sql stable security defin
   left join horsegpt.notification_prefs np on np.user_id = p_user and np.category = p_category;
 $$;
 drop function if exists horsegpt.extraction_put_back(uuid);
+alter table horsegpt.extraction_jobs drop column if exists ai_down_since;
 drop function if exists horsegpt.svc_rule_page_read(text, integer, text, text);
 drop function if exists horsegpt.svc_rule_pages_due();
 drop function if exists horsegpt.svc_reminder_email_result(uuid, timestamptz, text);

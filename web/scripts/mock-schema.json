@@ -1986,7 +1986,8 @@
    "started_at",
    "finished_at",
    "error",
-   "created_at"
+   "created_at",
+   "ai_down_since"
   ],
   "fact_change_log": [
    "id",

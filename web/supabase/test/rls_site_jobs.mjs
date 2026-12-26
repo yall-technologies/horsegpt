@@ -144,6 +144,9 @@ await check("a page that didn't open is tried again tomorrow, and the Imports sw
 await check("when the AI is down a paper goes back in line with its tries left, and rests first", async () => {
   await clearQueue();
   const up = await addUpload(await member());
+  await asOwner();
+  // An old paper nobody has looked at yet still gets its rest: the waiting counts from its first try.
+  await db.query("update horsegpt.extraction_jobs set created_at = now() - interval '10 days' where upload_id = $1", [up]);
   const job = await claim();
   await as("service_role", null);
   assert(await one("select horsegpt.extraction_put_back($1)", [job.job_id]), "not put back");
@@ -152,8 +155,8 @@ await check("when the AI is down a paper goes back in line with its tries left, 
   const row = (await db.query("select j.status, j.attempts, j.run_after > now() + interval '25 minutes' as rests, u.status as file from horsegpt.extraction_jobs j join horsegpt.uploads u on u.id = j.upload_id where u.id = $1", [up])).rows[0];
   assert(row.status === "queued" && row.attempts === 0 && row.rests && row.file === "queued", JSON.stringify(row));
   assert((await claim()) === undefined, "tried again before it rested");
-  // A paper that has waited past the Admin time: each try counts now, and it fails after the last one.
-  await db.query("update horsegpt.extraction_jobs set created_at = now() - interval '73 hours' where id = $1", [job.job_id]);
+  // Still stumbling past the Admin time since that first try: each try counts now, and it fails after the last one.
+  await db.query("update horsegpt.extraction_jobs set ai_down_since = now() - interval '73 hours' where id = $1", [job.job_id]);
   const states = [];
   for (let i = 0; i < 3; i += 1) {
     await db.query("update horsegpt.extraction_jobs set status = 'running', attempts = $2 where id = $1", [job.job_id, i + 1]);

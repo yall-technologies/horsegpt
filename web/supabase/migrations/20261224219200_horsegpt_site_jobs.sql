@@ -5,7 +5,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('member_emails', '"on"'::jsonb, false, true, 'on: reminders and notices also go out by email, as each member chose. off: none are sent; everything stays in the app.', 'text', null, null, 3, false, 'Reminder and notice emails', 'Notifications', null),
   ('notice_email_wait_minutes', '5'::jsonb, false, true, 'A notice is emailed only if it is still unread in the app after this long.', 'integer', 0, 1440, null, false, 'Wait before emailing a notice', 'Notifications', 'minutes'),
   ('upload_reader_wait_minutes', '30'::jsonb, false, false, 'When the AI is down, how long a waiting file rests before it is tried again. The try doesn''t count against it.', 'integer', 1, 1440, null, false, 'Wait when the AI is down', 'Uploads', 'minutes'),
-  ('upload_reader_give_up_hours', '72'::jsonb, false, false, 'After a file has waited this long for the AI, each new try counts, and the file is marked as failed after the last one.', 'integer', 1, 720, null, false, 'Start counting tries after', 'Uploads', 'hours'),
+  ('upload_reader_give_up_hours', '72'::jsonb, false, false, 'When the AI has been down for a file this long, counted from its first try, each new try counts, and the file is marked as failed after the last one.', 'integer', 1, 720, null, false, 'Start counting tries after', 'Uploads', 'hours'),
   ('email_give_up_hours', '24'::jsonb, false, true, 'A reminder or notice that couldn''t be emailed for this long is not emailed any more. It stays in the app.', 'integer', 1, 168, null, false, 'Give up on an email after', 'Notifications', 'hours'),
   ('notice_emails_start_on', '"messages, safety, account"'::jsonb, false, true, 'Kinds of notice emailed to members who haven''t chosen for themselves. Use these words with commas: messages, follows, mentions, comments, reactions, results_alerts, invites, invite_reminders, reminders, safety, account. none: no kind.', 'text', null, null, 200, false, 'Notice emails that start on', 'Notifications', null)
 on conflict (key) do nothing;
@@ -119,18 +119,20 @@ begin
 end $$;
 
 -- The AI was down, so the file was never looked at: back in line, with the try given back.
+alter table horsegpt.extraction_jobs add column if not exists ai_down_since timestamptz;
+comment on column horsegpt.extraction_jobs.ai_down_since is 'When this file was first put back because the AI was down.';
 create or replace function horsegpt.extraction_put_back(p_job uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare v_upload uuid;
 begin
-  -- A paper that has waited this long may be what the AI stumbles on: from here each try counts, and it fails after the last one.
+  -- A paper the AI has kept stumbling on for this long since its first try: from here each try counts, and it fails after the last one.
   if exists (select 1 from horsegpt.extraction_jobs j where j.id = p_job and j.status = 'running'
-             and j.created_at < now() - make_interval(hours => coalesce(horsegpt.setting_int('upload_reader_give_up_hours'), 72))) then
+             and j.ai_down_since < now() - make_interval(hours => coalesce(horsegpt.setting_int('upload_reader_give_up_hours'), 72))) then
     perform horsegpt.extraction_fail(p_job, 'The AI could not read it', true);
     return true;
   end if;
   update horsegpt.extraction_jobs j
-     set status = 'queued', attempts = greatest(j.attempts - 1, 0), started_at = null, error = 'The AI was down',
+     set status = 'queued', attempts = greatest(j.attempts - 1, 0), started_at = null, error = 'The AI was down', ai_down_since = coalesce(j.ai_down_since, now()),
          run_after = now() + make_interval(mins => coalesce(horsegpt.setting_int('upload_reader_wait_minutes'), 30))
    where j.id = p_job and j.status = 'running' returning j.upload_id into v_upload;
   if v_upload is null then return false; end if;
