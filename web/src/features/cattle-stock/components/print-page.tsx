@@ -14,7 +14,7 @@ import { holdUntil } from "../domain/ready";
 import { byTag, isHere, kindOf, sexOf, statusOf } from "../domain/words";
 
 export const printStockMetadata: Metadata = { title: "Stock list" };
-const HEADS = ["Tag", "Name", "Official ID", "Kind and sex", "Color", "Age", "Weight (lb)", "Status", "Runs this week", "Hold through", "Seen"];
+const HEADS = ["Name", "Official ID", "Kind and sex", "Color", "Age", "Weight (lb)", "Status", "Runs this week", "Hold through", "Seen"];
 
 // A paper list for the trailer or the pen, with an empty box to tick. No app frame.
 export async function PrintStockPage({ searchParams }: { searchParams: Promise<{ herd?: string; job?: string; show?: string }> }) {
@@ -28,6 +28,9 @@ export async function PrintStockPage({ searchParams }: { searchParams: Promise<{
   const failed = animals.failed || members.failed || care.failed || use.failed || herd?.failed || job?.failed;
   const inList = job ? new Set(job.animals.map((a) => a.stock_id)) : herd ? new Set(members.rows.filter((m) => m.herd_id === sp.herd).map((m) => m.stock_id)) : null;
   const rows = animals.rows.filter((a) => (!inList || inList.has(a.id)) && (job || sp.show === "all" || isHere(a))).sort(byTag);
+  // Names and official IDs only take room on the paper when somebody has one.
+  const drop = new Set([!rows.some((a) => a.name) && 0, !rows.some((a) => a.official_id) && 1]);
+  const kept = <T,>(list: T[]) => list.filter((_, i) => !drop.has(i));
   const name = job?.job?.name ?? herd?.herd?.name ?? "All stock";
   return (
     <main id="main" className="mx-auto grid max-w-[1100px] grid-cols-1 content-start gap-4 bg-white p-6 text-ink print:max-w-none print:p-0">
@@ -41,16 +44,16 @@ export async function PrintStockPage({ searchParams }: { searchParams: Promise<{
           {rows.length === 0 ? <p>There are no animals on this list.</p> : (
             <div className="overflow-x-auto print:overflow-visible">
               <table className="w-full border-collapse text-left text-[14px]" aria-label={name}>
-                <thead><tr>{HEADS.map((h) => <th key={h} scope="col" className="border border-ink p-1.5">{h}</th>)}</tr></thead>
+                <thead><tr>{["Tag", ...kept(HEADS)].map((h) => <th key={h} scope="col" className="border border-ink p-1.5">{h}</th>)}</tr></thead>
                 <tbody>
                   {rows.map((a) => {
                     const hold = holdUntil(care.rows.filter((c) => c.stock_id === a.id), today);
                     const runs = runsInLast(use.rows.filter((u) => u.stock_id === a.id).map((u) => ({ usedOn: u.used_on, runs: u.runs })), READ.week, today);
-                    const cells = [a.name, a.official_id, [kindOf(a), sexOf(a)].filter(Boolean).join(", "), a.color, ageText(a.born_on, today), a.weight_lb, statusOf(a), runs, hold && longDate(hold)];
+                    const cells = kept([a.name, a.official_id, [kindOf(a), sexOf(a)].filter(Boolean).join(", "), a.color, ageText(a.born_on, today), a.weight_lb, statusOf(a), runs, hold && longDate(hold)]);
                     return (
                       <tr key={a.id} className="break-inside-avoid">
                         <th scope="row" className="border border-ink p-1.5">{a.tag}</th>
-                        {cells.map((c, i) => <td key={HEADS[i + 1]} className="border border-ink p-1.5">{c}</td>)}
+                        {cells.map((c, i) => <td key={kept(HEADS)[i]} className="border border-ink p-1.5">{c}</td>)}
                         <td className="w-12 border border-ink p-1.5" />
                       </tr>
                     );

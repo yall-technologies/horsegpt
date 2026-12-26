@@ -30,6 +30,7 @@ export async function BoardPage({ searchParams }: { searchParams: Promise<Record
         <Link href="/stock/import" className={LINK}>Add many at once</Link>
         <Link href="/print/stock" className={LINK}>Print list</Link>
         <a href="/stock/csv" download className={LINK}>Download spreadsheet</a>
+        <Link href="/brands" className={LINK}>Brands</Link>
         <Link href="/stock/words" className={LINK}>Your lists</Link>
       </p>
       <BoardBody query={query} today={todayIn(tz)} />

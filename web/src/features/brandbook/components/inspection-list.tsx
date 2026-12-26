@@ -22,7 +22,7 @@ export function InspectionList({ rows, choices, today }: { rows: InspectionRow[]
             <details>
               <summary className="flex min-h-14 cursor-pointer flex-wrap items-center gap-2 px-4 py-2">
                 <span className="font-semibold">{longDate(i.inspected_on)}</span>
-                <span className="min-w-0 flex-1 long-text text-muted">{[i.reason, i.certificate && `Certificate ${i.certificate}`, i.going_to && `to ${i.going_to}`].filter(Boolean).join(" · ")}</span>
+                <span className="min-w-0 basis-full long-text text-muted md:flex-1 md:basis-0">{[i.reason, i.certificate && `Certificate ${i.certificate}`, i.going_to && `to ${i.going_to}`].filter(Boolean).join(" · ")}</span>
                 {i.good_until && <Badge tone={over ? "neutral" : "teal"}>{over ? "Ran out" : "Good through"} {longDate(i.good_until)}</Badge>}
               </summary>
               <div className="grid gap-4 border-t border-line p-4">

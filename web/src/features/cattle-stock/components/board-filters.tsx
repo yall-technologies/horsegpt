@@ -18,8 +18,8 @@ export function BoardFilters({ query, herds, kinds, statuses }: Props) {
   const words = (list: string[]) => list.map((w) => ({ value: w, label: w }));
   return (
     <div className="mb-4 grid gap-2">
-      <form key={`${query.q}|${query.herd}|${query.kind}|${query.status}`} method="get" action="/stock" role="search" className="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
-        <Field label="Find an animal" htmlFor="stock-q"><TextInput id="stock-q" name="q" type="search" defaultValue={query.q} maxLength={TEXT.line} autoComplete="off" placeholder="Tag, name or color" /></Field>
+      <form key={`${query.q}|${query.herd}|${query.kind}|${query.status}`} method="get" action="/stock" role="search" className="grid grid-cols-2 items-end gap-3 lg:grid-cols-[2fr_1fr_1fr_1fr_auto]">
+        <Field label="Find an animal" htmlFor="stock-q" className="col-span-2 lg:col-span-1"><TextInput id="stock-q" name="q" type="search" defaultValue={query.q} maxLength={TEXT.line} autoComplete="off" placeholder="Tag, name or color" /></Field>
         {herds.length > 0 && pick("herd", "Herd", "All herds", herds.map((h) => ({ value: h.id, label: h.name })))}
         {pick("kind", "Kind", "All kinds", words(kinds))}
         {pick("status", "Status", "Any status", words(statuses))}

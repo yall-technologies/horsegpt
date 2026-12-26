@@ -3,7 +3,7 @@ import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { longDate } from "@/lib/care-dates";
 import { sellAction } from "../actions/sell";
 import { TEXT } from "../config/limits";
-import { AD_TITLE_MAX } from "./sell-facts";
+import { AD_TITLE_MAX } from "../domain/sell-facts";
 import { StockForm } from "./stock-form";
 
 const STATE_LETTERS = 2;

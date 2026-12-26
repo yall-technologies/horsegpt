@@ -13,11 +13,12 @@ import { RecordList } from "./record-list";
 export async function AnimalMoneyTab({ animal, file, today }: { animal: Animal; file: AnimalFile; today: string }) {
   const { lists } = await stockLists();
   const sum = total(file.costs), kinds = byKind(file.costs);
-  const counts: [string, number][] = [["Spent", sum.spent], ["Sold for", sum.earned], ["Left", sum.left]];
+  // What is left only means something once it has brought money in.
+  const counts: [string, number][] = [["Spent", sum.spent], ...(sum.earned > 0 ? [["Sold for", sum.earned], ["Left", sum.left]] as [string, number][] : [])];
   return (
     <div className="grid gap-5">
       {!file.partFailed && (
-        <div className="grid grid-cols-3 gap-2 md:gap-3">
+        <div className="grid grid-cols-2 gap-2 md:grid-cols-3 md:gap-3">
           {counts.map(([label, n]) => <Card key={label} className="!p-3 md:!p-4"><p className="text-[14px] text-muted">{label}</p><p className="num long-text text-xl font-bold md:text-2xl">{dollars(n)}</p></Card>)}
         </div>
       )}

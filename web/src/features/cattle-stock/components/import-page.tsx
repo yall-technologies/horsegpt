@@ -16,7 +16,7 @@ export async function ImportPage() {
   const [barns, herds, n, photo, { userId }] = await Promise.all([stockBarns(), allHerds(), stockNumbers(), readLiveFlag("stock_sheet_reader"), db()]);
   return (
     <>
-      <PageHeader title="Import your list" sub={`Add up to ${n.stock_import_max} animals at once.`}>
+      <PageHeader title="Import your list" sub={`Add up to ${n.stock_import_max.toLocaleString("en-US")} animals at once.`}>
         <p className="mt-1"><ButtonLink href="/stock" variant="ghost" size="sm" icon="chevronLeft">Your stock</ButtonLink></p>
       </PageHeader>
       {herds.failed ? <ErrorState title="Your herds can't be read right now" body="Nothing is lost. Try again in a minute." /> : (

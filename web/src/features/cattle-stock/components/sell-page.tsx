@@ -11,7 +11,7 @@ import { allAnimals, herdMembers, onHold } from "../data/stock";
 import { isUuid } from "../domain/form";
 import { holdUntil } from "../domain/ready";
 import { byTag, isHere } from "../domain/words";
-import { sellAbout, sellTitle } from "./sell-facts";
+import { sellAbout, sellTitle } from "../domain/sell-facts";
 import { SellForm } from "./sell-form";
 
 export const sellMetadata: Metadata = { title: "Sell stock" };

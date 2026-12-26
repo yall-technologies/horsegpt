@@ -27,9 +27,9 @@ export function stepFrom(f: FormData, longestHold: number): CareStep | string {
   return { kind, product: text(f, "product") || undefined, dose: text(f, "dose", TEXT.word) || undefined, holdDays: hold ?? undefined };
 }
 export type WeightRow = { id: string; lb: number; score: string };
-/** One animal's weight, or many from the chute as lines of "id=612:5.5". */
+/** One animal's weight, or many from the chute as lines of "id=612:5.5". Browsers post line ends as CRLF. */
 export function readWeights(f: FormData, wide: { weight: number; scoreLow: number; scoreHigh: number }): WeightRow[] | string {
-  const many = String(f.get("rows") ?? "").split("\n").filter(Boolean);
+  const many = String(f.get("rows") ?? "").split(/\r?\n/).filter(Boolean);
   const lines = many.length ? many : [`${text(f, "ids")}=${text(f, "lb")}:${text(f, "score")}`];
   const out: WeightRow[] = [];
   for (const line of lines) {

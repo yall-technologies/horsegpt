@@ -21,7 +21,7 @@ export function StockPicker({ rows, name = "ids", label = "Animals", find = "Fin
         <Button size="sm" onClick={() => flip(shown.map((r) => r.id), !all)} disabled={!shown.length}>{all ? "Clear these" : "Pick all"}</Button>
       </div>
       {shown.length === 0 ? <p className="text-muted">No animal matches that.</p> : (
-        <ul className="grid max-h-80 gap-1 overflow-y-auto rounded-[12px] border border-line bg-card p-2 sm:grid-cols-2 lg:grid-cols-3">
+        <ul className="grid max-h-[50vh] gap-1 overflow-y-auto rounded-[12px] border border-line bg-card p-2 sm:grid-cols-2 lg:grid-cols-3">
           {shown.map((r) => (
             <li key={r.id}><label className="flex min-h-11 cursor-pointer items-center gap-3 rounded-[10px] px-2 py-1 hover:bg-side">
               <input type="checkbox" checked={on.has(r.id)} onChange={(e) => flip([r.id], e.target.checked)} className="h-6 w-6 shrink-0 accent-teal" />
