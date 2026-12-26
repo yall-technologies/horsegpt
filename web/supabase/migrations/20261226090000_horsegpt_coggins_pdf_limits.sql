@@ -9,3 +9,19 @@ insert into horsegpt.setting_definitions (key, app_id, category, value_type, bou
 select s.key, 'uploads-documents', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
   from horsegpt.system_settings s where s.key in ('coggins_pdf_pages', 'coggins_pdf_letters', 'coggins_pdf_enough')
 on conflict (key) do nothing;
+
+-- A lab test belongs to its own paper: next year's Coggins has another date and number, and that is no disagreement
+-- about the horse. So the test lines (care.*) are left out of the check for facts that disagree.
+create or replace function horsegpt.records_fact_disputes() returns trigger language plpgsql security definer set search_path to '' as $$
+begin
+  if new.field like 'care.%' then return null; end if;
+  if exists (select 1 from horsegpt.facts f
+             where f.subject_kind = new.subject_kind and f.subject_id = new.subject_id and f.field = new.field
+               and f.id <> new.id and f.status in ('current', 'disputed')
+               and lower(btrim(f.value)) <> lower(btrim(new.value))) then
+    update horsegpt.facts f set status = 'disputed'
+     where f.subject_kind = new.subject_kind and f.subject_id = new.subject_id and f.field = new.field
+       and f.status in ('current', 'disputed');
+  end if;
+  return null;
+end $$;

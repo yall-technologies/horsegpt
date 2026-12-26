@@ -5,6 +5,6 @@ branch: claude/fix-coggins-reading
 after_live_entry: "20261225139995"
 apply_in_order:
   - file: migrations/20261226090000_horsegpt_coggins_pdf_limits.sql
-    does: Adds three Admin settings for how much of a Coggins PDF is read, at the numbers the code had. Changes no saved row.
+    does: Adds three Admin settings for how much of a Coggins PDF is read, at the numbers the code had, and stops next year's Coggins from being marked as disagreeing with last year's. Changes no saved row.
     undo: undo/UNDO_20261226090000_horsegpt_coggins_pdf_limits.sql
 undo_in_order: [20261226090000]

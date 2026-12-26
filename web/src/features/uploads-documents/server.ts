@@ -25,6 +25,7 @@ export { PaperFacts } from "./components/paper-facts";
 export { recordFilesFor } from "./services/record-files-for";
 export { signedLinks } from "./services/signed-links";
 export { askCoggins } from "./services/ask-coggins";
+export { cogginsContent } from "./services/coggins-content";
 export { hasWords } from "./services/has-words";
 export { pdfWords } from "./services/pdf-words";
 export { newUploadId } from "./services/new-upload-id";

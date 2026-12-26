@@ -7,7 +7,7 @@ import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { checkCoggins, formFromReading, type CogginsForm } from "@features/uploads-documents";
 import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
-import { askCoggins } from "@features/uploads-documents/server";
+import { askCoggins, cogginsContent } from "@features/uploads-documents/server";
 
 // Coggins scan: (1) the phone puts the photo or PDF in the member's own folder of the private "records" bucket,
 // (2) readCogginsAction files it on the horse (Files, kind Coggins) and asks the AI to read the key fields,
@@ -40,12 +40,13 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
   }
   if (data.size > MAX_READ_BYTES) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. It's too big for the AI to read: type the dates below." };
   const bytes = new Uint8Array(await data.arrayBuffer());
-  const stop = await aiReaderStop();
-  if (stop) return { ok: true, form: blank, read: false, message: `Saved to the horse's files. ${stop} Type the dates below.` };
   try {
     const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-    const output = await askCoggins({ bytes, isPdf }, userId);
-    if (!output) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. This PDF is a scanned picture the AI can't read: type the dates below, or take a photo of the paper instead." };
+    const content = await cogginsContent({ bytes, isPdf });
+    if (!content) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. This PDF is a scanned picture the AI can't read: type the dates below, or take a photo of the paper instead." };
+    const stop = await aiReaderStop(); // asked last: a paper the AI can't be given uses up none of the day's readings
+    if (stop) return { ok: true, form: blank, read: false, message: `Saved to the horse's files. ${stop} Type the dates below.` };
+    const output = await askCoggins(content, userId);
     if (output.is_coggins === false) return { ok: true, form: blank, read: false, message: "This doesn't look like a Coggins test. It's saved to the horse's files: type the dates if it is one." };
     const form = formFromReading(output);
     return { ok: true, form, read: true, message: form.testDate ? "Check what the AI read, fix anything wrong, then tap Save." : "The AI couldn't find the test date: type it below." };

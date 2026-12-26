@@ -14,7 +14,8 @@ export function cogginsLines(reading: CogginsReading | null): ReadField[] {
   const printedEnd = cleanDate(reading?.expires_on);
   return LINES.map(([grp, field, label, key]): ReadField => {
     const value = form[key] || null;
-    const quote = field === "care.expires_on" && value && !printedEnd ? "Not printed: 12 months after the test" : undefined;
-    return { grp, field, label, value, unknown: !value, confidence: null, quote };
+    // Worked out, not read: the label says so, and no quote is made up for the paper.
+    const workedOut = field === "care.expires_on" && value && !printedEnd;
+    return { grp, field, label: workedOut ? `${label} (12 months after the test)` : label, value, unknown: !value, confidence: null };
   });
 }

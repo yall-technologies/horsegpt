@@ -1,6 +1,7 @@
 // A waiting Coggins gets the lines only a Coggins has, and nothing that isn't on one (domain/coggins-lines.ts).
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { cogginsLines } from "../../src/features/uploads-documents/domain/coggins-lines.ts";
 import { fieldsFromRead, readResult } from "../../src/features/uploads-documents/domain/fields-from-read.ts";
 import { answersFor, needsLook } from "../../src/features/uploads-documents/domain/paper-lines.ts";
@@ -19,8 +20,10 @@ test("the result, lab, number, dates and vet each get their line", () => {
   assert.deepEqual(byField(cogginsLines(reading)), {
     "care.test_date": "2026-11-02", "care.result": "negative", "care.expires_on": "2027-11-02", "care.lab": "SAMPLE Lab", "care.accession_no": "SAMPLE-20431", "care.vet_name": "Dr. Sample Vet",
   });
-  assert.match(cogginsLines(reading).find((l) => l.field === "care.expires_on").quote, /Not printed/);
-  assert.equal(cogginsLines({ ...reading, expires_on: "2027-10-30" }).find((l) => l.field === "care.expires_on").quote, undefined);
+  const until = (r) => cogginsLines(r).find((l) => l.field === "care.expires_on");
+  assert.equal(until(reading).label, "Good until (12 months after the test)");
+  assert.equal(until({ ...reading, expires_on: "2027-10-30" }).label, "Good until");
+  assert.ok(cogginsLines(reading).every((l) => !l.quote), "no quote is made up for the paper");
 });
 
 test("a failed second read leaves blank lines for the member, not a lost result", () => {
@@ -42,4 +45,10 @@ test("a vet is not a rider on a health paper, and a year is not a state", () => 
 test("the paper's own lines come after the general ones, and none on a page that can't be read", () => {
   assert.equal(readResult(paper(), "m", 1, cogginsLines(reading)).fields.at(-1).field, "care.vet_name");
   assert.equal(readResult(paper({ readable: false }), "m", 1, cogginsLines(reading)).fields.length, 0);
+});
+
+test("a scanned PDF the AI can't be given uses up none of the day's readings", () => {
+  const code = readFileSync(new URL("../../app/(app)/health/coggins/actions.ts", import.meta.url), "utf8");
+  const order = ["await cogginsContent(", "if (!content) return", "await aiReaderStop(", "await askCoggins("].map((c) => code.indexOf(c));
+  assert.ok(order.every((at, i) => at > (order[i - 1] ?? 0)), String(order));
 });
