@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Card, EmptyState, ErrorState } from "@core/ui";
 import { watchAmount, watchWords } from "../domain/evening-report";
+import { ruleHref } from "../domain/rule-desk";
 import type { Loaded } from "@core/data/safe";
 import type { WatchRow } from "../server/watch";
 import { NotOnYet } from "./bits";
@@ -25,7 +26,7 @@ export function AlertNow({ res }: { res: Loaded<WatchRow> }) {
               </p>
               <div className="flex flex-wrap gap-x-4">
                 <Link href={w.href} className={LINK} aria-label={`Fix: ${label}`}>Go fix it</Link>
-                <Link href="/admin/settings?kind=alerts" className={LINK} aria-label={`Change the limit: ${label}`}>Change the limit</Link>
+                <Link href={ruleHref({ source: "health", rule_key: `${w.rule_key}.limit` })} className={LINK} aria-label={`Change the limit: ${label}`}>Change the limit</Link>
               </div>
             </Card>
           </li>
