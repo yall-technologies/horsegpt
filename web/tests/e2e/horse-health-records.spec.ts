@@ -4,8 +4,9 @@ import { member } from "./w2c-member";
 
 // One record's whole life: written with a spot on the horse and kept private, found, fixed, given photos, taken off and put back.
 const HORSE = "Sample Pepper";
-// A one-dot PNG; the second one differs by a trailing byte so the two are different files.
-const DOT = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+// Two small plain pictures in two colors: the same picture twice counts as one.
+const DAY_1 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mNY5WZDEmIY1TCqYfhqAADr9SwQbuqpkwAAAABJRU5ErkJggg==", "base64");
+const DAY_9 = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAIAAACQkWg2AAAAFklEQVR42mPYN62CJMQwqmFUw/DVAADSUMwQ1jskhgAAAABJRU5ErkJggg==", "base64");
 
 test("a record: add with a spot, search, fix, photos side by side, history, take off and put back", async ({ page }) => {
   const id = (await member(page, "hhrec", { horses: [HORSE] }))[HORSE];
@@ -41,7 +42,7 @@ test("a record: add with a spot, search, fix, photos side by side, history, take
   await menu.getByRole("button", { name: "Save the change" }).click();
   await expect(menu.getByText("Changed. What it said before is under History.")).toBeVisible();
   await menu.getByRole("button", { name: "Photos" }).click();
-  await menu.locator('input[type="file"]').setInputFiles([{ name: "day-1.png", mimeType: "image/png", buffer: DOT }, { name: "day-9.png", mimeType: "image/png", buffer: Buffer.concat([DOT, Buffer.from([0])]) }]);
+  await menu.locator('input[type="file"]').setInputFiles([{ name: "day-1.png", mimeType: "image/png", buffer: DAY_1 }, { name: "day-9.png", mimeType: "image/png", buffer: DAY_9 }]);
   await expect(menu.getByText("2 photos are on the record.")).toBeVisible();
   await menu.getByRole("button", { name: "History" }).click();
   await expect(menu.getByText(/Title:.*became\s+Gate scrape/)).toBeVisible();

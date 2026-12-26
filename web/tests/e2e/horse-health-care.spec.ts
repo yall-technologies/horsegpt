@@ -92,7 +92,7 @@ test("health home: a report near the barn, watching a horse for a fever, and a h
     await checkA11y(page, "watch form");
     await dlg.getByRole("button", { name: "Start watching" }).click();
     await expect(dlg.getByText(/^Watching 1 horse for 14 days/)).toBeVisible();
-    await healthRecord(id, { kind: "measurement", on: today(), details: { temp: 103.2 } });
+    await healthRecord(id, { kind: "measurement", on: today(), details: { temp_f: 103.2 } });
     await page.goto("/health");
     await expect(page.getByText("Day 1 of 14")).toBeVisible();
     await expect(page.getByText(/One temperature over/)).toBeVisible();

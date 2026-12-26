@@ -18,5 +18,7 @@ export async function addPhotosAction(recordId: string, animalId: string, title:
   if (!saved.ok) return { ok: false, message: saved.error };
   await matchFilePrivacy(recordId);
   await showAgain(animalId);
-  return { ok: true, message: files.length === 1 ? "The photo is on the record." : `${files.length} photos are on the record.` };
+  const added = new Set(kept.paths.filter((path) => !before.includes(path))).size;
+  if (!added) return { ok: true, message: "That one is on the record already." };
+  return { ok: true, message: `${added === 1 ? "The photo is" : `${added} photos are`} on the record.${added < files.length ? " The rest were there already." : ""}` };
 }
