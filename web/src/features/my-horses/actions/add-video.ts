@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { todayIn } from "@/lib/care-dates";
-import { createVideoLog } from "@features/video-ai/server";
+import { createVideoLog } from "@/lib/data/video-log";
 import { getTz } from "@core/config/tz";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { readVideo } from "../domain/horse-video";

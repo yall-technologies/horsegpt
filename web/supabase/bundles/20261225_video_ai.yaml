@@ -1,5 +1,5 @@
 # The video app: runs filmed on a phone, timed, kept, compared, shared and talked about; and what staff needs to run it.
-# Five change files, run in this order before the code of this branch.
+# Six change files, run in this order before the code of this branch.
 bundle: 20261225_video_ai
 branch: claude/project-thread-ngjbh5
 apply_in_order:
@@ -18,4 +18,7 @@ apply_in_order:
   - file: migrations/20261225220400_horsegpt_video_staff.sql
     does: Adds what staff needs, with every change written to the audit log. Changes no saved row.
     undo: undo/UNDO_20261225220400_horsegpt_video_staff.sql
-undo_in_order: [20261225220400, 20261225220300, 20261225220200, 20261225220100, 20261225220000]
+  - file: migrations/20261225220500_horsegpt_video_horse_merges.sql
+    does: When two copies of one horse are put together, filmed runs and event clips move too. Changes no saved row.
+    undo: undo/UNDO_20261225220500_horsegpt_video_horse_merges.sql
+undo_in_order: [20261225220500, 20261225220400, 20261225220300, 20261225220200, 20261225220100, 20261225220000]

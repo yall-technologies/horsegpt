@@ -15,7 +15,7 @@ export const manifest = {
     "admin_video_claim_answer", "admin_video_claims", "admin_video_clips_cut", "admin_video_model_set", "admin_video_models", "admin_video_pattern_save", "admin_video_report_close", "admin_video_reports",
     "admin_video_run_unhide", "admin_video_source_save", "admin_video_sources"
   ],
-  reads: ["animal_find_by_number", "animal_identifier_add", "animals", "care_records", "coaching_share_handle", "photos", "training_logs"],
+  reads: ["animal_find_by_number", "animal_identifier_add", "animals", "care_records", "coaching_share_handle", "horse_video_tie", "photos", "training_logs"],
   routes: ["/video", "/video/[logId]", "/video/identify", "/video/new/[kind]", "/video/review/[id]", "/video/run-clock", "/api/vision/review", "/api/vision/run"],
   aiTools: [],
   switches: [

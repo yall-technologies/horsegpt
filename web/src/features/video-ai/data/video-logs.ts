@@ -1,5 +1,5 @@
 import "server-only";
-import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
+import { db, loaded, type Loaded } from "@core/data/db";
 
 // Rides and runs that have a video (training_logs with a video_path).
 export type VideoLog = {
@@ -13,17 +13,6 @@ const toLog = (r: LogRow, me: string | null): VideoLog => ({
   riderId: r.rider_id, mine: r.rider_id === me, createdAt: r.created_at,
   horseName: r.animals ? (r.animals.barn_name?.trim() || r.animals.name) : null,
 });
-
-export async function createVideoLog(l: { animalId: string | null; kind: "ride" | "run"; onDate: string; what: string; notes: string | null; videoPath: string }): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return { ok: false, error: "Sign in again to save." };
-  const { data, error } = await sb.from("training_logs").insert({
-    animal_id: l.animalId, rider_id: userId, kind: l.kind, on_date: l.onDate, what: l.what.slice(0, 500), notes: l.notes?.slice(0, 4000) ?? null,
-    video_path: l.videoPath, source: "video",
-  }).select("id").single();
-  if (error || !data) return savedError(error, "createVideoLog");
-  return { ok: true, id: (data as { id: string }).id };
-}
 
 export async function getVideoLog(id: string): Promise<VideoLog | null> {
   if (!/^[0-9a-f-]{36}$/i.test(id)) return null;

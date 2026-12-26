@@ -7,7 +7,7 @@ import { callName, getHorse } from "@/lib/data/care";
 import { db } from "@core/data/db";
 import { horsePhoto, horsesForMatching, type MatchHorse } from "../data/identify";
 import { insertReview, storeFrames } from "../data/reviews";
-import { createVideoLog } from "../data/video-logs";
+import { createVideoLog } from "@/lib/data/video-log";
 import { mayShare } from "../data/runs";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
