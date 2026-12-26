@@ -16,7 +16,7 @@ from saas_test_base import BEFORE, INSPECTOR, ME, REG, SHOWN, Harness, look
 GUARD, PLAIN = "web/tests/unit/api-guard.test.mjs", "web/tests/unit/plain.test.mjs"
 TEST = "test('a', () => {\n  assert.equal(1, 1);\n  assert.ok(x);\n});\n"
 CODE_STEP = "Run the gate: code checks"
-BACKUP_JOB = "b4e32f872a59d06486fd4a498b307f6f3da3fce682f0a7b5c618b91600658bfc"  # db-backup.yml, its backup job
+BACKUP_JOB = "f123d8695416664a4670dddd629b018a2d49de64c610fe4eab1b0cb7df81a09c"  # db-backup.yml, its backup job
 
 
 class Looks(Harness):
