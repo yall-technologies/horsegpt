@@ -68,7 +68,7 @@ export function StallCard({ horseId, path, source, saved, canSave }: {
               <label key={c.id} className={BOX}>
                 <input type="checkbox" className={TICK} checked={picks.contactIds.includes(c.id)}
                   onChange={(e) => change({ contactIds: e.target.checked ? [...picks.contactIds, c.id] : picks.contactIds.filter((p) => p !== c.id) })} />
-                <span className="min-w-0 long-text">{c.name}{c.relation ? ` (${c.relation})` : ""}: <span className="num">{c.phone}</span></span>
+                <span className="min-w-0 long-text">{c.name}{c.relation ? ` (${c.relation})` : ""}: <span className="num whitespace-nowrap">{c.phone}</span></span>
               </label>
             ))}
         </fieldset>

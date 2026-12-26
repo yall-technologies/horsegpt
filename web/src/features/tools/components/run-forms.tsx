@@ -26,7 +26,7 @@ export function RunForm({ horses, today, run }: { horses: { id: string; name: st
     <div className="grid gap-4">
       <form action={action} onSubmit={keepTyped(action)} className="grid gap-4" key={formKey}>
         {run ? <input type="hidden" name="id" value={run.id} /> : <input type="hidden" name="source" value="manual" />}
-        <div className="grid gap-4 md:grid-cols-2">
+        <div className="grid items-start gap-4 md:grid-cols-2">
           <Field label="Time in seconds" htmlFor={`${id}-t`} hint="For example 15.432 or 1:02.50">
             <TextInput id={`${id}-t`} name="time" inputMode="decimal" defaultValue={run ? formatMs(run.ms) : ""} required autoComplete="off" aria-describedby={`${id}-t-hint`} />
           </Field>
@@ -78,9 +78,11 @@ export function DivisionCalc({ myBestMs }: { myBestMs: number | null }) {
   const d = f && m ? divisionFor(m, f, splits) : null;
   return (
     <div className="grid gap-4">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid items-end gap-4 sm:grid-cols-2">
         <Field label="Fastest time of the class (the 1D time)" htmlFor={`${id}-f`}><TextInput id={`${id}-f`} inputMode="decimal" value={fast} onChange={(e) => setFast(e.target.value)} autoComplete="off" /></Field>
         <Field label="Your time" htmlFor={`${id}-m`}><TextInput id={`${id}-m`} inputMode="decimal" value={mine} onChange={(e) => setMine(e.target.value)} autoComplete="off" /></Field>
+      </div>
+      <div className="grid items-start gap-4 sm:grid-cols-2">
         <Field label="Divisions" htmlFor={`${id}-d`}>
           <Select id={`${id}-d`} value={divs} onChange={(e) => setDivs(DIVISIONS.find((v) => v === e.target.value) ?? "4")}>{DIVISIONS.map((v) => <option key={v} value={v}>{v}D</option>)}</Select>
         </Field>

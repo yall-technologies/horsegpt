@@ -18,7 +18,7 @@ export function ContactForm({ contact }: { contact?: Contact }) {
     <div className="grid gap-3">
       <form action={action} onSubmit={keepTyped(action)} className="grid gap-3" key={formKey}>
         {contact && <input type="hidden" name="id" value={contact.id} />}
-        <div className="grid gap-3 md:grid-cols-3">
+        <div className="grid items-start gap-3 md:grid-cols-3">
           <Field label="Name" htmlFor={`${id}-n`}><TextInput id={`${id}-n`} name="name" defaultValue={contact?.name} maxLength={LONGEST.name} required autoComplete="off" /></Field>
           <Field label="Phone" htmlFor={`${id}-p`}><TextInput id={`${id}-p`} name="phone" type="tel" inputMode="tel" defaultValue={contact?.phone} maxLength={LONGEST.phone} required autoComplete="off" /></Field>
           <Field label="Who they are (optional)" htmlFor={`${id}-r`} hint="Owner, spouse, barn manager…"><TextInput id={`${id}-r`} name="relation" defaultValue={contact?.relation ?? ""} maxLength={LONGEST.relation} autoComplete="off" aria-describedby={`${id}-r-hint`} /></Field>

@@ -65,7 +65,7 @@ export async function PayoutPage({ searchParams }: { searchParams: Promise<SP> }
               <option value="nbha">NBHA standard</option>
             </Select>
           </Field>
-          <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+          <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-4">
             <Field label="Divisions" htmlFor="pc-div"><Select id="pc-div" name="divisions" defaultValue={String(divisions)}>{CHOICES.map((n) => <option key={n} value={n}>{n === 1 ? "One (no divisions)" : `${n}D`}</option>)}</Select></Field>
             <Field label="Places paid per division" htmlFor="pc-pl"><TextInput id="pc-pl" name="places" inputMode="numeric" defaultValue={String(places)} /></Field>
             <Field label="Division split (%)" htmlFor="pc-dp"><TextInput id="pc-dp" name="div_pcts" defaultValue={sp.div_pcts ?? ""} placeholder={defaultDivisionSplit(divisions).join(", ")} /></Field>

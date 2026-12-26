@@ -19,7 +19,7 @@ export function Answer({ children, empty, tone = "ok", testId = "calc-answer" }:
 export const Big = ({ children }: { children: ReactNode }) => <p className="num text-[26px] font-bold leading-tight md:text-[30px]">{children}</p>;
 export const Line = ({ label, children }: { label: string; children: ReactNode }) => <p><span>{label}</span> <span className="num font-semibold">{children}</span></p>;
 export const Source = ({ children }: { children: ReactNode }) => <p className="text-[14px] text-muted"><span>Where this comes from:</span> <span>{children}</span></p>;
-export const Grid = ({ children }: { children: ReactNode }) => <div className="grid gap-4 sm:grid-cols-2">{children}</div>;
+export const Grid = ({ children }: { children: ReactNode }) => <div className="grid items-start gap-4 sm:grid-cols-2">{children}</div>;
 
 /** A few plain buttons where one is picked. */
 export function Choices<K extends string>({ legend, options, value, set }: { legend: string; options: readonly (readonly [K, string])[]; value: K; set: (k: K) => void }) {

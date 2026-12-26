@@ -75,7 +75,7 @@ export function DressagePlayer({ test }: { test: PracticeTest }) {
         ))}
       </div>
 
-      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${mode}`} className="grid gap-4">
+      <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-${mode}`} className={cx("grid gap-4", mode === "learn" && "lg:grid-cols-2 lg:items-start")}>
         {mode === "learn" && (
           <ol className="grid gap-2">
             {test.movements.map((mv, k) => (
@@ -107,19 +107,21 @@ export function DressagePlayer({ test }: { test: PracticeTest }) {
           </div>
         )}
 
-        {mode === "practise" && <DressageArena test={test} index={i} showAll />}
+        <div className={cx("grid gap-4", mode === "learn" && "lg:sticky lg:top-4")}>
+          {mode === "practise" && <DressageArena test={test} index={i} showAll />}
 
-        <div className="grid gap-2 rounded-[16px] border border-line bg-card p-4" aria-live="polite" data-testid="dressage-current">
-          <p className="text-[14px] font-semibold text-muted">Movement {m.n} of {count}</p>
-          <p className="text-[20px] font-bold">{m.at}</p>
-          <p className="text-[18px]">{m.text}</p>
-          {mode !== "learn" && <p className="text-[15px] text-teal-dark"><span className="font-semibold">Tip: </span>{m.tip}</p>}
+          <div className="grid gap-2 rounded-[16px] border border-line bg-card p-4" aria-live="polite" data-testid="dressage-current">
+            <p className="text-[14px] font-semibold text-muted">Movement {m.n} of {count}</p>
+            <p className="text-[20px] font-bold">{m.at}</p>
+            <p className="text-[18px]">{m.text}</p>
+            {mode !== "learn" && <p className="text-[15px] text-teal-dark"><span className="font-semibold">Tip: </span>{m.tip}</p>}
+          </div>
+          <div className="flex gap-2">
+            <Button onClick={() => go(i - 1)} disabled={i === 0} className="flex-1">Back</Button>
+            <Button variant="primary" onClick={() => go(i + 1)} disabled={i === count - 1} className="flex-1">Next movement</Button>
+          </div>
+          {mode === "learn" && <DressageArena test={test} index={i} />}
         </div>
-        <div className="flex gap-2">
-          <Button onClick={() => go(i - 1)} disabled={i === 0} className="flex-1">Back</Button>
-          <Button variant="primary" onClick={() => go(i + 1)} disabled={i === count - 1} className="flex-1">Next movement</Button>
-        </div>
-        {mode === "learn" && <div className="md:hidden"><DressageArena test={test} index={i} /></div>}
       </div>
     </div>
   );

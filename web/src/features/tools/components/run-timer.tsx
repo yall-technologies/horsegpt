@@ -141,7 +141,7 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
               <input type="hidden" name="ms" value={Math.round(s.stopMs!)} />
               <input type="hidden" name="splits" value={segs.length > 1 ? segs.map(Math.round).join(",") : ""} />
               <input type="hidden" name="pattern" value={s.pattern} />
-              <div className="grid gap-4 md:grid-cols-2">
+              <div className="grid items-start gap-4 md:grid-cols-2">
                 <Field label="Horse" htmlFor={`${id}-h`}>
                   <Select id={`${id}-h`} name="horse" defaultValue={horses[0]?.id ?? ""}>
                     <HorseOptions horses={horses} />

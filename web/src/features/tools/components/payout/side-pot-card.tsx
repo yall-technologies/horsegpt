@@ -22,7 +22,7 @@ export function SidePotCard() {
     <Card className="grid gap-3">
       <h2>Side pot</h2>
       <p className="text-[15px] text-muted">A quick sum for a side pot among riders. HorseGPT takes no money and holds no money: the person running the pot collects it and pays it out. Check your local rules.</p>
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-2 items-end gap-3 md:grid-cols-4">
         {BOXES.map((b) => (
           <Field key={b.key} label={b.label} htmlFor={`sp-${b.key}`}>
             <TextInput id={`sp-${b.key}`} inputMode={b.mode} value={v[b.key]} onChange={(e) => setV({ ...v, [b.key]: e.target.value })} />

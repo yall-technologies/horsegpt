@@ -17,14 +17,14 @@ export function StallCardFace({ card, qr, value, className = "" }: { card: CardD
       <section>
         <h3 className={heading}>In an emergency call</h3>
         {card.contacts.length ? (
-          <ul>{card.contacts.map((c, i) => <li key={i} className="text-[17px]"><span className="font-semibold">{c.name}</span>{c.relation ? ` (${c.relation})` : ""}: <span className="num font-bold">{c.phone}</span></li>)}</ul>
+          <ul>{card.contacts.map((c, i) => <li key={i} className="text-[17px]"><span className="font-semibold">{c.name}</span>{c.relation ? ` (${c.relation})` : ""}: <span className="num whitespace-nowrap font-bold">{c.phone}</span></li>)}</ul>
         ) : <p className="text-muted">No contact picked.</p>}
       </section>
       {card.vet && (
         <section>
           <h3 className={heading}>Vet</h3>
-          <p className="text-[17px]"><span className="font-semibold">{card.vet.name}</span>{card.vet.business ? `, ${card.vet.business}` : ""}{card.vet.phone && <>: <span className="num font-bold">{card.vet.phone}</span></>}</p>
-          {card.vet.afterHours && <p><span>After hours:</span> <span className="num font-bold">{card.vet.afterHours}</span></p>}
+          <p className="text-[17px]"><span className="font-semibold">{card.vet.name}</span>{card.vet.business ? `, ${card.vet.business}` : ""}{card.vet.phone && <>: <span className="num whitespace-nowrap font-bold">{card.vet.phone}</span></>}</p>
+          {card.vet.afterHours && <p><span>After hours:</span> <span className="num whitespace-nowrap font-bold">{card.vet.afterHours}</span></p>}
         </section>
       )}
       {card.feeding.length > 0 && <section><h3 className={heading}>Feeding</h3><ul>{card.feeding.map((f, i) => <li key={i}>{f}</li>)}</ul></section>}

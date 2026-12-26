@@ -165,3 +165,11 @@ test("a dressage test opens its arena in the designer, and letters stay out of t
   await checkA11y(page, "arena-print");
   await shot(page, "arena-print");
 });
+
+test("a practice test shows its drawing while you learn it, on a phone and a laptop", async ({ page }) => {
+  await signUpMember(page, "tools-dressage");
+  await page.goto("/tools/dressage/intro-walk-trot");
+  await expect(page.getByTestId("dressage-arena")).toBeVisible();
+  await page.getByRole("button", { name: /Circle left 20 metres/ }).click();
+  await expect(page.getByTestId("dressage-arena")).toHaveAttribute("aria-label", /Movement 4: A, Circle left 20 metres/);
+});
