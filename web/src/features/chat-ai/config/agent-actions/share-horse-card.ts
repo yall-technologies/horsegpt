@@ -9,7 +9,7 @@ import { define } from "./types";
 const PARTS = ["pedigree", "numbers", "papers", "milestones", "results"] as const;
 
 export const shareHorseCardAction = define({
-  key: "share_horse_card", label: "Make a horse card to share", area: "horses", risk: "confirm", reach: "public",
+  key: "share_horse_card", label: "Make a horse card to share", area: "horses", risk: "confirm", reach: "public", startsOff: true,
   describe: "Make a link that shows the member's horse to someone without an account (a buyer, vet or barn) until a day they pick. It sends nothing: the member shares the link themselves. Only add the parts they asked for.",
   input: z.object({ horse: str(HORSE_TEXT.name), for: str(HORSE_TEXT.cardName).describe("Who the card is for"), days: z.number().int().min(1).optional().describe("Days it stays open"), parts: z.array(z.enum(PARTS)).optional(), note: opt(HORSE_TEXT.cardNote) }),
   preview: async (a) => {

@@ -46,7 +46,7 @@ export function ComposeForm({ start, choices, result, run }: { start: ComposeSta
     setError(null);
     id.current ||= crypto.randomUUID();
     try {
-      const media = await photos.sendAll(id.current);
+      const media = await photos.sendAll(id.current, page);
       const firstOf = (...kinds: string[]) => tags.links.find((l) => kinds.includes(l.kind))?.id;
       const res = await fetch("/api/posts", {
         method: "POST", headers: { "content-type": "application/json" },

@@ -7,7 +7,7 @@ import { formOf, ownHorse } from "./own-horse";
 import { define } from "./types";
 
 export const reportHorseMissingAction = define({
-  key: "report_horse_missing", label: "Report a horse missing or stolen", area: "horses", risk: "confirm", reach: "public",
+  key: "report_horse_missing", label: "Report a horse missing or stolen", area: "horses", risk: "confirm", reach: "public", startsOff: true,
   describe: "Post the member's horse as missing or stolen so other members can watch for it. Needs where it was last seen.",
   input: z.object({ horse: str(HORSE_TEXT.name), last_seen_at: str(HORSE_TEXT.seenAt), date: opt(HORSE_TEXT.place).describe("Day last seen: YYYY-MM-DD, today or yesterday"), stolen: z.boolean().optional(), details: opt(HORSE_TEXT.alert) }),
   preview: async (a) => {

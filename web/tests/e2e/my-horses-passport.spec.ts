@@ -13,7 +13,7 @@ test("fill the passport, then another member finds the horse by its chip", async
   const email = await signUpMember(page, "passport");
   const [{ id: me }] = await sql<{ id: string }>(`select id from auth.users where email = $1`, [email]);
   const chip = `985${Date.now()}${Math.floor(Math.random() * 90 + 10)}`;
-  const [{ id }] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, barn_name, breed, sex, color) values ($1, 'Sample Dusty Echo', 'Dusty', 'Quarter Horse', 'mare', 'Bay') returning id`, [me]);
+  const [{ id }] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, barn_name, breed, sex, color) values ($1, 'Sample Copper Reed', 'Dusty', 'Quarter Horse', 'mare', 'Bay') returning id`, [me]);
   await sql(`insert into horsegpt_lockbox.animal_identifiers (animal_id, kind, value) values ($1, 'microchip', $2)`, [id, chip]);
   await sql(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, expires_on, created_by) values ($1, 'travel', 'coggins', current_date - 300, (now() at time zone 'America/Chicago')::date + 10, $2)`, [id, me]);
 
