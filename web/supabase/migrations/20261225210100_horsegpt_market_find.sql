@@ -8,7 +8,7 @@ alter table horsegpt.listings
   add column if not exists nudged_at timestamptz,
   add column if not exists checked_at timestamptz,
   add column if not exists hidden_at timestamptz,
-  add column if not exists parent_ok text check (parent_ok in ('waiting', 'yes', 'no')),
+  add column if not exists parent_ok text check (parent_ok in ('yes', 'waiting', 'no')),
   add column if not exists drop_from_cents bigint check (drop_from_cents >= 0),
   add column if not exists dropped_at timestamptz,
   add column if not exists sold_cents bigint check (sold_cents >= 0),
@@ -310,6 +310,10 @@ returns table (sales integer, low_cents bigint, middle_cents bigint, high_cents 
 $$;
 
 -- ---------- The ad's life: up, moved to the top, asked about, down ----------
+-- How long an ad stays up, read for a seller who can't read settings.
+create or replace function horsegpt.ad_up_days()
+returns integer language sql stable security definer set search_path = '' as $$ select coalesce(nullif(horsegpt.setting_int('ad_live_days', 0), 0), 36500); $$;
+
 CREATE OR REPLACE FUNCTION horsegpt.guard_listing()
  RETURNS trigger
  LANGUAGE plpgsql
@@ -317,7 +321,7 @@ CREATE OR REPLACE FUNCTION horsegpt.guard_listing()
 AS $$
 declare v_svc boolean := coalesce(current_setting('horsegpt.allow_listing_system', true), 'off') = 'on'
                          or (select auth.uid()) is null;
-  v_days integer := coalesce(nullif(horsegpt.setting_int('ad_live_days', 0), 0), 36500);
+  v_days integer := horsegpt.ad_up_days();
 begin
   if tg_op = 'INSERT' then
     if not v_svc and (new.featured_until is not null or new.views <> 0) then
@@ -633,11 +637,11 @@ begin
 end $$;
 
 revoke all on function horsegpt.listing_open_to(uuid, uuid), horsegpt.market_tell_parents(uuid, text, text, uuid), horsegpt.guard_listing_minor(), horsegpt.note_price_change(), horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid),
-  horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
+  horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
   horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text), horsegpt.listing_question_answer(uuid, text),
   horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid), horsegpt.listing_report(uuid, text, text), horsegpt.listing_reports_open(), horsegpt.listing_report_decide(uuid, boolean, text), horsegpt.listing_groups_set(uuid, uuid[]),
   horsegpt.want_save(uuid, jsonb), horsegpt.want_close(uuid, boolean), horsegpt.wants_find(jsonb), horsegpt.want_answer(uuid, uuid, text), horsegpt.market_alerts_run() from public, anon, authenticated;
-grant execute on function horsegpt.listing_open_to(uuid, uuid), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
+grant execute on function horsegpt.ad_up_days(), horsegpt.listing_open_to(uuid, uuid), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
   horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text),
   horsegpt.listing_question_answer(uuid, text), horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid), horsegpt.listing_report(uuid, text, text), horsegpt.listing_reports_open(), horsegpt.listing_report_decide(uuid, boolean, text),
   horsegpt.listing_groups_set(uuid, uuid[]), horsegpt.want_save(uuid, jsonb), horsegpt.want_close(uuid, boolean), horsegpt.wants_find(jsonb), horsegpt.want_answer(uuid, uuid, text) to authenticated;

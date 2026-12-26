@@ -3,7 +3,7 @@
 
 create table if not exists horsegpt.shops (
   id uuid primary key default gen_random_uuid(),
-  owner_id uuid not null unique references auth.users (id) on delete cascade,
+  owner_id uuid not null references auth.users (id) on delete cascade,
   profile_id uuid references horsegpt.profiles (id) on delete set null,
   name text not null check (char_length(btrim(name)) between 2 and 80),
   about text check (char_length(about) <= 2000),
@@ -19,6 +19,7 @@ create table if not exists horsegpt.shops (
   next_no integer not null default 1,
   created_at timestamptz not null default now()
 );
+create unique index if not exists shops_owner_idx on horsegpt.shops (owner_id);
 create index if not exists shops_profile_idx on horsegpt.shops (profile_id) where profile_id is not null;
 comment on table horsegpt.shops is 'A member''s or business page''s shop.';
 
