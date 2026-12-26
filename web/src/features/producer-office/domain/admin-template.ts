@@ -6,6 +6,8 @@ export type TemplateClass = {
 type Parsed<T> = { ok: true; value: T } | { ok: false; error: string };
 export const CLASS_FIELDS = ["name", "kind", "discipline", "division_count", "d_split", "rule", "min_age", "max_age", "team_event"] as const;
 const MAX_DIVISIONS = 6;
+const OLDEST = 120;
+const SPLIT = { min: 0.01, max: 60 } as const;
 
 const bad = (error: string) => ({ ok: false as const, error });
 
@@ -19,8 +21,8 @@ export function classesFromRows(count: number, typed: (row: number, field: (type
     const discipline = typed(i, "discipline");
     if (discipline) row.discipline = discipline;
     for (const [field, label, min, max, whole] of [
-      ["division_count", "divisions", 1, MAX_DIVISIONS, true], ["d_split", "split in seconds", 0.01, 60, false],
-      ["min_age", "youngest age", 1, 120, true], ["max_age", "oldest age", 1, 120, true],
+      ["division_count", "divisions", 1, MAX_DIVISIONS, true], ["d_split", "split in seconds", SPLIT.min, SPLIT.max, false],
+      ["min_age", "youngest age", 1, OLDEST, true], ["max_age", "oldest age", 1, OLDEST, true],
     ] as const) {
       const raw = typed(i, field);
       if (!raw) continue;

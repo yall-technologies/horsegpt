@@ -8,6 +8,7 @@ export type Leader = { key: string; place: string; rider: string; horse: string;
 export type Board = { up: BoardRow | null; onDeck: BoardRow | null; inTheHole: BoardRow | null; divisions: { name: string; leaders: Leader[] }[]; timeToBeat: number | null };
 
 const PER_SECOND = 1000;
+const DECIMALS = 3;
 const ms = (s: number) => Math.round(s * PER_SECOND);
 
 /**
@@ -37,7 +38,7 @@ export function boardFrom(rows: BoardRow[], opts: { places: number; cutoffs: Cut
       place: placed && r.place_label ? r.place_label : String(i + 1),
       rider: r.rider_name ?? "Rider",
       horse: r.horse_name ?? "Horse",
-      mark: r.time_seconds != null ? r.time_seconds.toFixed(3) : String(scoreOf(r)),
+      mark: r.time_seconds != null ? r.time_seconds.toFixed(DECIMALS) : String(scoreOf(r)),
     })),
   }));
   return { up: at("up_now"), onDeck: at("on_deck"), inTheHole: at("in_the_hole"), divisions, timeToBeat: rows.find((r) => r.time_to_beat != null)?.time_to_beat ?? null };

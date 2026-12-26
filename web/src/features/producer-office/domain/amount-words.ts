@@ -2,8 +2,9 @@
 const ONES = ["", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve",
   "thirteen", "fourteen", "fifteen", "sixteen", "seventeen", "eighteen", "nineteen"];
 const TENS = ["", "", "twenty", "thirty", "forty", "fifty", "sixty", "seventy", "eighty", "ninety"];
-const SCALES: [number, string][] = [[1_000_000_000, "billion"], [1_000_000, "million"], [1_000, "thousand"], [100, "hundred"]];
 const PARTS = 100;
+const THOUSAND = 1_000;
+const SCALES: [number, string][] = [[THOUSAND ** 2 * THOUSAND, "billion"], [THOUSAND ** 2, "million"], [THOUSAND, "thousand"], [PARTS, "hundred"]];
 const TEN = 10;
 const TEENS_END = 20;
 

@@ -16,6 +16,7 @@ const CHOICES = [
   ["unfilled", "Places nobody filled", "even", [["even", "Share evenly with the filled places"], ["places", "Share by size of place"], ["keep", "Keep it, not paid out"]]],
   ["prize_tie", "Who gets the prize on a tie", "dice", [["dice", "Roll dice"], ["coin", "Flip a coin"], ["run_off", "Run off"], ["office", "The office decides"]]],
 ] as const;
+const ROWS = { splits: 3, places: 8 } as const;
 
 /** Change one payout rule, or add one when `rule` is left out. */
 export function AdminRuleForm({ rule }: { rule?: AdminRule }) {
@@ -38,8 +39,8 @@ export function AdminRuleForm({ rule }: { rule?: AdminRule }) {
       {area("note", "Note", rule?.note ?? "", "What the secretary should know about this rule.", 2)}
       {box("divisions", "Usual number of divisions", rule?.divisions, { inputMode: "numeric", hint: "Leave empty for any number." })}
       {box("gaps", "Gaps between divisions, in seconds", rule?.gaps.join(", ") ?? "0.5", { required: true, hint: "One number, or one for each step, like 0.5, 0.5, 1." })}
-      {area("division_splits", "Share of the purse for each division", splitsToText(rule?.division_splits ?? {}), "One line for each number of divisions, like 4: 35, 30, 20, 15.", 3)}
-      {area("places", "Places paid", placesToText(rule?.places ?? []), "Entries from and to, then percents. One line each, like 13-20: 60, 40. The last line is like 201+: 60, 40.", 8)}
+      {area("division_splits", "Share of the purse for each division", splitsToText(rule?.division_splits ?? {}), "One line for each number of divisions, like 4: 35, 30, 20, 15.", ROWS.splits)}
+      {area("places", "Places paid", placesToText(rule?.places ?? []), "Entries from and to, then percents. One line each, like 13-20: 60, 40. The last line is like 201+: 60, 40.", ROWS.places)}
       {PERCENTS.map(([name, label]) => <div key={name}>{box(name, label, rule?.[name], { inputMode: "decimal" })}</div>)}
       {box("big_added", "Added money that counts as big, in dollars", rule?.big_added_cents == null ? "" : money(rule.big_added_cents), { inputMode: "decimal" })}
       {CHOICES.map(([name, label, start, options]) => (

@@ -12,6 +12,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Card } from "@core/ui/card";
 import { DayCheckInBox } from "./day-check-in-box";
 
+const RECENT = 8;
 export const checkInMetadata: Metadata = { title: "Gate check-in" };
 
 export async function CheckInPage({ params }: { params: Promise<{ id: string }> }) {
@@ -23,7 +24,7 @@ export async function CheckInPage({ params }: { params: Promise<{ id: string }> 
   const today = new Date().toLocaleDateString("en-CA", { timeZone: safeTz(a.event.timezone ?? (await getTz())) });
   const papers = (entryId: string) => { const r = cg.byEntry.get(entryId); return gateCoggins(r ? { testedOn: r.tested_on, expiresOn: r.expires_on } : null, today); };
   const live = entries.rows.filter((e) => !["scratched", "cancelled"].includes(e.status));
-  const recent = live.filter((e) => e.checked_in_at).sort((x, y) => (y.checked_in_at ?? "").localeCompare(x.checked_in_at ?? "")).slice(0, 8);
+  const recent = live.filter((e) => e.checked_in_at).sort((x, y) => (y.checked_in_at ?? "").localeCompare(x.checked_in_at ?? "")).slice(0, RECENT);
   const noPapers = cg.failed ? null : live.filter((e) => ["none", "expired"].includes(papers(e.id).state)).length;
   const cname = (cid: string) => classes.rows.find((c) => c.id === cid)?.name ?? "";
   return (

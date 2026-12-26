@@ -19,5 +19,5 @@ export function toRunInput(entry: string, raw: string, how: { mode: "time" | "sc
   const typed = parseTime(t);
   if (typed == null) return "That isn't a time, like 15.234.";
   const time = withPenalty(typed, how.taps ?? 0, how.each ?? 0);
-  return { ...base, time, timeText: time.toFixed(3) };
+  return { ...base, time, timeText: fmtTime(time) };
 }

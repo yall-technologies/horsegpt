@@ -5,7 +5,9 @@ import type { OfficeResult } from "@/components/producer/office-form";
 export type { OfficeResult };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
-export const TEXT = { short: 60, line: 120, long: 500, body: 1000 } as const;
+export const TEXT = { code: 10, time: 20, level: 40, short: 60, line: 120, place: 160, link: 300, long: 500, body: 1000, table: 4000 } as const;
+/** The fewest letters that say something. */
+export const LEAST = { name: 2, note: 3 } as const;
 
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 export const id = (f: FormData, k: string) => { const v = f.get(k); return isUuid(v) ? v : null; };

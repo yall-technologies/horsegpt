@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { classById, eventClasses, eventForOffice } from "@/lib/data/producer";
-import { money } from "@/lib/producer-core";
+import { fmtTime, money } from "@/lib/producer-core";
 import { LiveRefresh } from "@/components/events/live-refresh";
 import { liveNumbers } from "@core/policy/live";
 import { ErrorState } from "@core/ui/error-state";
@@ -65,7 +65,7 @@ function RunToCall({ r, first }: { r: AnnounceRow; first: boolean }) {
       {r.rider_from && <p className="text-[18px]"><span>From</span> {r.rider_from}</p>}
       <p className={`long-text ${first ? "text-[24px]" : "text-[19px]"}`}>{r.horse_name ?? "Horse"}</p>
       {bred && <p className="long-text text-[17px]">{bred}</p>}
-      {r.best_seconds != null && <p className="text-[17px]"><span>Best time</span> <strong className="num">{Number(r.best_seconds).toFixed(3)}</strong>{r.best_at ? `, ${r.best_at}` : ""}</p>}
+      {r.best_seconds != null && <p className="text-[17px]"><span>Best time</span> <strong className="num">{fmtTime(Number(r.best_seconds))}</strong>{r.best_at ? `, ${r.best_at}` : ""}</p>}
       {Number(r.starts) > 0 && <p className="text-[17px]"><span>Runs on record</span> <span className="num">{Number(r.starts)}</span></p>}
       {r.last_line && <p className="long-text text-[17px]"><span>Last placed:</span> {r.last_line}</p>}
       {r.notes && <p className="long-text text-[16px] text-muted"><span>Note to the office:</span> {r.notes}</p>}

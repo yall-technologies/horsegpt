@@ -1,6 +1,6 @@
 "use server";
 import { NO_TIME_CODES, parseTime } from "@/lib/producer-core";
-import { cents, id, num, said, text, LOST, type OfficeResult } from "../domain/form";
+import { TEXT, cents, id, num, said, text, LOST, type OfficeResult } from "../domain/form";
 import { resultChanges } from "../domain/sheet-fix";
 import { change } from "../data/call";
 import { after } from "../services/after";
@@ -8,10 +8,10 @@ import { after } from "../services/after";
 export async function correctResult(_: OfficeResult, f: FormData): Promise<OfficeResult> {
   const result = id(f, "result");
   if (!result) return said(false, LOST);
-  const timeText = text(f, "time", 20);
+  const timeText = text(f, "time", TEXT.time);
   const seconds = timeText ? parseTime(timeText) : null;
   if (timeText && seconds === null) return said(false, "Type the time like 15.234.");
-  const code = text(f, "code", 10) || null;
+  const code = text(f, "code", TEXT.code) || null;
   if (code && !NO_TIME_CODES.includes(code)) return said(false, "Pick a no-time reason from the list.");
   if (code && timeText) return said(false, "Give a time or a no-time reason, not both.");
   const place = num(f, "place");

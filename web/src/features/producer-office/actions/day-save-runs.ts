@@ -1,7 +1,7 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { eventForOffice, saveRun } from "@/lib/data/producer";
-import { NO_TIME_CODES } from "@/lib/producer-core";
+import { NO_TIME_CODES, fmtTime } from "@/lib/producer-core";
 import { change } from "../data/call";
 import { isUuid } from "../domain/form";
 import type { RunInput, RunSaved } from "../domain/day-run";
@@ -28,7 +28,7 @@ export async function saveRunsAction(eventId: string, runs: RunInput[]): Promise
     const code = r.code && NO_TIME_CODES.includes(r.code) ? r.code : null;
     const time = code ? null : typeof r.time === "number" && r.time >= 0 && r.time < MAX_SECONDS ? r.time : null;
     if (time == null && code == null && score == null) { no("Add a time, a score or a no-time code."); continue; }
-    const s = await saveRun(r.entry, { time, timeText: code ?? (time != null ? time.toFixed(3) : null), code, score, clientUuid: r.clientUuid });
+    const s = await saveRun(r.entry, { time, timeText: code ?? (time != null ? fmtTime(time) : null), code, score, clientUuid: r.clientUuid });
     if (s.ok) out.push({ clientUuid: r.clientUuid, ok: true, resultId: s.data }); else no(s.error);
   }
   revalidatePath(`/producer/events/${eventId}`, "layout");

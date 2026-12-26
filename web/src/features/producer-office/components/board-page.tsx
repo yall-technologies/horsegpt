@@ -5,6 +5,7 @@ import { getMe } from "@core/supabase/server";
 import { liveNumbers } from "@core/policy/live";
 import { ErrorState } from "@core/ui/error-state";
 import { LiveRefresh } from "@/components/events/live-refresh";
+import { fmtTime } from "@/lib/producer-core";
 import { boardClass, boardData } from "../data/board-read";
 import { boardFrom, type Board, type BoardRow } from "../domain/board-groups";
 import { BoardScreenTools } from "./board-screen-tools";
@@ -42,7 +43,7 @@ function BoardBody({ b }: { b: Board }) {
     <>
       {b.up && <ul aria-label="Who is next" className="grid gap-3 md:grid-cols-3">{next.map(([label, r], i) => r && <NextUp key={label} label={label} r={r} first={i === 0} />)}</ul>}
       {!b.up && <p className="text-[24px] font-semibold">Every run is in.</p>}
-      {b.timeToBeat != null && <p className="text-[22px] md:text-[30px]"><span>Time to beat</span> <strong className="num">{b.timeToBeat.toFixed(3)}</strong></p>}
+      {b.timeToBeat != null && <p className="text-[22px] md:text-[30px]"><span>Time to beat</span> <strong className="num">{fmtTime(b.timeToBeat)}</strong></p>}
       <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
         {b.divisions.map((d, i) => (
           <section key={d.name || i} aria-labelledby={`bd-${i}`} className="rounded-[16px] border border-line bg-card p-4">

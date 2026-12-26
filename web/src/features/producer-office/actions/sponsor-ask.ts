@@ -7,7 +7,7 @@ import { after } from "../services/after";
 export async function askToSponsor(_: OfficeResult, f: FormData): Promise<OfficeResult> {
   const slot = id(f, "slot");
   const business = text(f, "business");
-  const website = text(f, "website", 300);
+  const website = text(f, "website", TEXT.link);
   if (!slot) return said(false, LOST);
   if (business.length < 2) return said(false, "Type your business name.");
   if (website && !isHttps(website)) return said(false, "The website should start with https://");
