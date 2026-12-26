@@ -5,6 +5,7 @@ import { OwnerChangeForm } from "@/components/people/owner-change-form";
 import { ChangeStatus } from "@/components/people/change-status";
 import { FrozenBanner } from "@/components/people/people-lists";
 import { SubPage } from "@/components/people/sub-page";
+import { ownersOnRecord } from "@/lib/people-owners";
 import { ButtonLink, EmptyState } from "@core/ui";
 import { horseCtx } from "../ctx";
 
@@ -17,11 +18,8 @@ export default async function Shares({ params, searchParams }: {
   const sp = await searchParams;
   const c = await horseCtx(params, Promise.resolve(sp));
   const [lines, st, open] = await Promise.all([getLines(c.page), getPageState(c.page), getOpenChange(c.page)]);
-  let owners = lines.rows.filter((l) => l.role === "owner" && l.status === "active" && l.share_pct != null)
-    .map((l) => ({ id: l.id, name: l.name, share: l.share_pct ?? 0 }));
-  // 2.108: the member who added the horse owns all of it until shares are set (no owner line yet). Start the split
-  // from them at 100% instead of a dead end that asked them to "add the owners first".
-  if (owners.length === 0 && lines.state === "ok" && st.state.my_access === "Full owner") owners = [{ id: "me", name: "You (owner on record)", share: 100 }];
+  const withShare = { ...lines, rows: lines.rows.filter((l) => l.share_pct != null) };
+  const owners = ownersOnRecord(withShare, st.state.my_access).map((o) => ({ id: o.id, name: o.name, share: o.share ?? 0 }));
   const pctNum = Number(sp.pct);
   const preset = sp.buyer && Number.isFinite(pctNum) && pctNum > 0 && pctNum <= 100
     ? { newWho: sp.buyer.slice(0, 120), newPct: pctNum, fromId: owners.some((o) => o.id === sp.from) ? sp.from! : null } : undefined;
