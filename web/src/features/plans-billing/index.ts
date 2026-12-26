@@ -11,6 +11,7 @@ export { StripeError } from "./domain/stripe-error";
 export type { CheckoutSession } from "./domain/gift-checkout-session";
 export { PLAN_KEYS, type MyPlan, type PlanKey } from "./domain/my-plan";
 export { RENEWAL_TERMS_VERSION } from "./config/renewal-terms";
+export { retryPayment } from "./actions/retry-payment";
 export { startCheckout } from "./services/start-checkout";
 export { openBillingPortal } from "./services/open-billing-portal";
 export { PlanPicker, type PaidInfo } from "./components/plan-picker";

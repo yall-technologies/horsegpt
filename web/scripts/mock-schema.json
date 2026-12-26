@@ -1229,6 +1229,28 @@
    "barn_id",
    "audience"
   ],
+  "cash_requests": [
+   "id",
+   "split_id",
+   "asker_id",
+   "payer_id",
+   "amount_cents",
+   "note",
+   "status",
+   "transfer_id",
+   "idempotency_key",
+   "created_at",
+   "expires_at",
+   "answered_at",
+   "reminded_at"
+  ],
+  "cash_splits": [
+   "id",
+   "owner_id",
+   "total_cents",
+   "note",
+   "created_at"
+  ],
   "cash_transfers": [
    "id",
    "from_owner_id",
@@ -1238,7 +1260,12 @@
    "amount_cents",
    "idempotency_key",
    "status",
-   "created_at"
+   "created_at",
+   "note",
+   "partner_ref",
+   "finished_at",
+   "failure",
+   "accepted_at"
   ],
   "cash_wallets": [
    "id",
@@ -1247,7 +1274,10 @@
    "custody",
    "asset",
    "handle",
-   "created_at"
+   "created_at",
+   "partner_account",
+   "partner_balance_cents",
+   "partner_balance_at"
   ],
   "change_requests": [
    "id",
@@ -6757,6 +6787,14 @@
     "type": "void"
    }
   ],
+  "admin_cash": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "admin_claims": [
    {
     "args": [
@@ -10422,6 +10460,272 @@
      "all_day",
      "assignees",
      "record_kind"
+    ]
+   }
+  ],
+  "cash_account": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "cash_ask": [
+   {
+    "args": [
+     "p_people",
+     "p_total",
+     "p_note",
+     "p_key"
+    ],
+    "required": [
+     "p_people",
+     "p_total",
+     "p_note",
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "cash_balance_save": [
+   {
+    "args": [
+     "p_user",
+     "p_account",
+     "p_cents"
+    ],
+    "required": [
+     "p_user",
+     "p_account",
+     "p_cents"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "cash_caller": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "cash_dollars": [
+   {
+    "args": [
+     "p_cents"
+    ],
+    "required": [
+     "p_cents"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "cash_earnings": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "cents",
+     "what",
+     "state",
+     "at",
+     "ready_on"
+    ]
+   }
+  ],
+  "cash_history": [
+   {
+    "args": [
+     "p_before",
+     "p_before_id",
+     "p_limit"
+    ],
+    "required": [
+     "p_before",
+     "p_before_id",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "kind",
+     "name",
+     "handle",
+     "cents",
+     "note",
+     "state",
+     "at"
+    ]
+   }
+  ],
+  "cash_note": [
+   {
+    "args": [
+     "p_note"
+    ],
+    "required": [
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "cash_old_enough": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "cash_open": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "cash_person": [
+   {
+    "args": [
+     "p_handle"
+    ],
+    "required": [
+     "p_handle"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "handle",
+     "name",
+     "can_ask",
+     "can_send"
+    ]
+   }
+  ],
+  "cash_request_answer": [
+   {
+    "args": [
+     "p_request",
+     "p_answer"
+    ],
+    "required": [
+     "p_request",
+     "p_answer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "cash_send": [
+   {
+    "args": [
+     "p_handle",
+     "p_cents",
+     "p_note",
+     "p_request",
+     "p_key"
+    ],
+    "required": [
+     "p_handle",
+     "p_cents",
+     "p_note",
+     "p_request",
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "cash_send_facts": [
+   {
+    "args": [
+     "p_transfer"
+    ],
+    "required": [
+     "p_transfer"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "status",
+     "cents",
+     "from_account",
+     "to_account"
+    ]
+   }
+  ],
+  "cash_send_finish": [
+   {
+    "args": [
+     "p_transfer",
+     "p_paid",
+     "p_ref",
+     "p_why"
+    ],
+    "required": [
+     "p_transfer",
+     "p_paid",
+     "p_ref",
+     "p_why"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "cash_spendable": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "cash_waiting": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "split_id",
+     "split_total",
+     "mine",
+     "name",
+     "handle",
+     "cents",
+     "note",
+     "state",
+     "at",
+     "ends_at",
+     "remind_at"
     ]
    }
   ],
