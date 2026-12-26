@@ -3,8 +3,8 @@ import { notFound } from "next/navigation";
 import { myTeens } from "../services/my-teens";
 import { EVERYTHING_MAX, NEWEST_OF_EACH } from "../config/teen-activity";
 import { teenActivity, type TeenActivity } from "../services/teen-activity";
-import { teenThreads } from "../services/teen-threads";
 import { EmptyState, ErrorState, PageHeader } from "@core/ui";
+import { ChildChats } from "@features/messages/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -20,7 +20,7 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
   const teens = await myTeens();
   const t = teens.rows.find((x) => x.user_id === teen);
   if (!t) notFound();
-  const [threads, activity] = await Promise.all([teenThreads(teen), teenActivity(teen)]);
+  const activity = await teenActivity(teen);
   const wanted = activity.rows.filter((a) => show === "all" || a.kind === show || (show === "group_message" && a.kind === "group_message_received"));
   const rows = show === "all" ? wanted.slice(0, EVERYTHING_MAX) : wanted;
   const more = rows.length < wanted.length || Object.keys(KIND).some((k) => rows.filter((a) => a.kind === k).length >= NEWEST_OF_EACH);
@@ -29,23 +29,7 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
       <p className="mb-2"><Link href="/parent" className="inline-flex min-h-11 items-center">Back to my kids</Link></p>
       <PageHeader title={t.display_name} sub="Messages, follows, followers, posts and group messages. This look is recorded." />
 
-      <section aria-labelledby="msgs" className="mb-6 grid gap-3">
-        <h2 id="msgs">Messages</h2>
-        {threads.state === "error" ? <ErrorState title="Messages didn't load" body="Reload the page to try again." />
-          : threads.rows.length === 0 ? <EmptyState icon="chat" title="No messages yet" />
-          : (
-            <ul className="grid gap-2">
-              {threads.rows.map((m) => (
-                <li key={m.thread_id}>
-                  <Link href={`/parent/${teen}/messages/${m.thread_id}`} className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-1 rounded-[14px] border border-line bg-card px-4 py-3 hover:bg-soft">
-                    <span className="min-w-0 flex-1 font-semibold">With {m.other_name || "a member"}</span>
-                    <span className="text-[14px] text-muted tabular-nums">{m.messages} messages{m.last_message_at ? ` · last ${when(m.last_message_at)}` : ""}</span>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-          )}
-      </section>
+      <ChildChats teen={teen} name={t.display_name} />
 
       <section aria-labelledby="act" className="grid gap-3">
         <h2 id="act">Activity</h2>

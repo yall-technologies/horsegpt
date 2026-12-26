@@ -29,7 +29,8 @@ language sql stable security definer set search_path = '' as $$
   select t.id, case when t.page_id is null then 'direct' else 'page' end,
          coalesce(n.nickname, case when p.id is not null and p.owner_id <> (select auth.uid()) then p.name end, horsegpt.display_name(o.uid), 'Member'),
          o.uid, t.page_id, coalesce(p.owner_id = (select auth.uid()), false), me.state, p.slug,
-         case when p.owner_id <> (select auth.uid()) then p.photo_path end, t.last_message_at
+         case when t.page_id is null then (select a.photo_path from horsegpt.accounts a where a.user_id = o.uid and a.status = 'active' and horsegpt.field_visible(o.uid, 'photo'))
+              when p.owner_id <> (select auth.uid()) then p.photo_path end, t.last_message_at
     from horsegpt_lockbox.dm_members me join horsegpt_lockbox.dm_threads t on t.id = me.thread_id
     cross join lateral (select horsegpt.user_of_link(m.link_id) as uid from horsegpt_lockbox.dm_members m where m.thread_id = t.id and m.link_id <> me.link_id limit 1) o
     left join horsegpt.profiles p on p.id = t.page_id

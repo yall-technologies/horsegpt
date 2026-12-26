@@ -39,7 +39,7 @@ begin
     if coalesce(p_card ->> 'id', '') !~ '^[0-9a-fA-F-]{36}$' then raise exception 'HG_BAD_CARD: pick it from the list' using errcode = '22023'; end if;
     v_id := (p_card ->> 'id')::uuid;
     if v_kind = 'animal' then
-      select jsonb_build_object('title', a.name, 'link', '/horses/' || a.id) into v_out from horsegpt.animals a
+      select jsonb_build_object('title', a.name, 'link', '/horses/a-' || a.id) into v_out from horsegpt.animals a
        where a.id = v_id and (horsegpt.social_animal_visible(a.id) or horsegpt._horse_can((select auth.uid()), a.id, null, false));
     elsif v_kind = 'profile' then
       select jsonb_build_object('title', p.name, 'link', '/profiles/' || p.slug, 'sub', nullif(concat_ws(', ', p.city, p.state), '')) into v_out

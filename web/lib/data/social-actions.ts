@@ -3,11 +3,10 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { REASON_LABEL, REPORT_REASONS, safeBack } from "@features/trust-safety";
-import { COMMENT_MAX, MESSAGE_MAX, NOTE_MAX, NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "@/lib/social-core";
+import { COMMENT_MAX, NOTE_MAX, NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "@/lib/social-core";
 import {
   addComment, deleteComment, deletePost, reactToPost, readAllNotifications, setContactOptOut, setFollowRow, setMute, setNote, setPref,
 } from "./social";
-import { deleteMessage, sendMessage, startThread } from "./messages";
 
 // Server actions for the feed, messages, notifications, member pages, safety and reporting.
 export type FormState = { error?: string; done?: boolean; text?: string };
@@ -50,38 +49,6 @@ export async function deleteCommentAction(form: FormData) {
 export async function readAllAction() {
   await readAllNotifications();
   revalidatePath("/notifications");
-}
-
-// ---- messages ----
-export async function sendAction(_: FormState, form: FormData): Promise<FormState> {
-  const thread = String(form.get("thread") ?? "");
-  const body = String(form.get("body") ?? "").trim().slice(0, MESSAGE_MAX);
-  if (!isUuid(thread)) return { error: "Reload the page and try again." };
-  if (!body) return { error: "Write a message first." };
-  const r = await sendMessage(thread, body);
-  if (!r.ok) return { error: r.error, text: body };
-  revalidatePath(`/messages/${thread}`);
-  return { done: true };
-}
-
-export async function startAction(_: FormState, form: FormData): Promise<FormState> {
-  const to = String(form.get("to") ?? "");
-  const body = String(form.get("body") ?? "").trim().slice(0, MESSAGE_MAX);
-  if (!isUuid(to)) return { error: "Pick who to message first." };
-  if (!body) return { error: "Write a message first.", text: body };
-  const me = await getMe();
-  if (me?.userId === to) return { error: "That's you. Pick someone else." };
-  const r = await startThread(to, body);
-  if (!r.ok) return { error: r.error, text: body };
-  revalidatePath("/messages");
-  redirect(`/messages/${r.data}`);
-}
-
-export async function deleteMessageAction(form: FormData) {
-  const id = String(form.get("message") ?? "");
-  const thread = String(form.get("thread") ?? "");
-  if (isUuid(id)) await deleteMessage(id);
-  revalidatePath(`/messages/${isUuid(thread) ? thread : ""}`);
 }
 
 // ---- follow, mute and notes on a member page ----

@@ -1,5 +1,4 @@
 import "server-only";
-import { memberHandles } from "./handles";
 import { supabaseServer } from "@core/supabase/server";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { YOUTH_RULE_TEXT } from "@/lib/social-core";
@@ -17,43 +16,13 @@ import { YOUTH_RULE_TEXT } from "@/lib/social-core";
 // Also: member_search(p_q, p_limit), member_lookup(p_member_no), member_card(p_user), social_relation(p_user).
 
 export type Thread = { thread_id: string; other_id: string; other_name: string; last_body: string | null; last_at: string | null; unread: number };
-export type ThreadCard = {
-  thread_id: string; other_id: string; other_name: string; other_handle: string | null; i_follow: boolean; follows_me: boolean;
-  blocked: boolean; can_message: string; other_read_at: string | null;
-};
-export type Message = { id: string; from_me: boolean; body: string; sent_at: string; hidden: boolean };
 export type Person = { user_id: string; display_name: string; context: string | null; follows_me?: boolean; can_message?: string };
-
-export const MESSAGES_PAGE = 40;
 
 export async function listThreads(): Promise<Loaded<Thread>> {
   const sb = await supabaseServer();
   type Row = { thread_id: string; other_user: string; other_name: string | null; last_message_at: string | null; preview: string | null; unread: number };
   const r = await loadRows<Row>(sb.rpc("dm_threads"));
   return { ...r, rows: r.rows.map((t) => ({ thread_id: t.thread_id, other_id: t.other_user, other_name: t.other_name ?? "Member", last_body: t.preview, last_at: t.last_message_at, unread: t.unread ?? 0 })) };
-}
-
-export async function getThread(id: string): Promise<Loaded<ThreadCard>> {
-  const sb = await supabaseServer();
-  const r = await loadRows<ThreadCard & { other_member_no?: unknown }>(sb.rpc("dm_thread_card", { p_thread: id }));
-  const h = await memberHandles(r.rows.map((t) => t.other_id));
-  return { ...r, rows: r.rows.map(({ other_member_no: _n, ...t }) => ({ ...t, other_handle: h.get(t.other_id) ?? null })) };
-}
-
-// Oldest first for showing; reads newest-first pages from the database.
-export async function listMessages(threadId: string, before?: string | null): Promise<Loaded<Message>> {
-  const sb = await supabaseServer();
-  type Row = { id: string; mine: boolean; body: string | null; created_at: string; hidden: boolean };
-  const r = await loadRows<Row>(sb.rpc("dm_messages", { p_thread: threadId, p_before: before ?? null, p_limit: MESSAGES_PAGE }));
-  const rows = r.rows.map((m) => ({ id: m.id, from_me: m.mine, body: m.body ?? "", sent_at: m.created_at, hidden: Boolean(m.hidden) }));
-  return { ...r, rows: rows.sort((a, b) => a.sent_at.localeCompare(b.sent_at)) };
-}
-
-export async function markRead(threadId: string) {
-  try {
-    const sb = await supabaseServer();
-    await sb.rpc("dm_mark_read", { p_thread: threadId });
-  } catch { /* reading still works */ }
 }
 
 export async function searchMembers(q: string): Promise<Loaded<Person>> {
@@ -132,4 +101,3 @@ export async function startThread(to: string, body: string): Promise<Sent<string
   const s = await sendMessage(t.data, body);
   return s.ok ? { ok: true, data: t.data } : s;
 }
-export const deleteMessage = (id: string) => call<null>("dm_delete_message", { p_id: id });
