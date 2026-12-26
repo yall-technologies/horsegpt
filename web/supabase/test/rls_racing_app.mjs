@@ -233,6 +233,9 @@ await check("boards: friends, following, a track, a league; a private player is 
   const all = await board();
   same(all.map((r) => r.user_id).sort(), [B, Y].sort(), "private player left out");
   assert(all.find((r) => r.user_id === Y).name.startsWith("Young rider"), "safe name for a young rider");
+  const said = await rows(`select user_id, who from horsegpt.race_card_picks($1)`, [c.id]);
+  assert(said.find((r) => r.user_id === Y).who.startsWith("Young rider"), "the same safe name beside their pick");
+  same(said.map((r) => r.who).sort(), all.map((r) => r.name).sort(), "one name a member, on the board and beside the pick");
   same((await board("current_date, current_date, null, null, null, 'following'")).map((r) => r.user_id), [B], "following");
   same((await board("current_date, current_date, null, null, null, 'friends'")).length, 0, "not friends until both follow");
   same((await board("current_date, current_date, null, 'sample oval'")).length, 2, "track"); same((await board("current_date, current_date, null, 'Sample Nowhere'")).length, 0, "other track");

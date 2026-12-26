@@ -42,7 +42,7 @@ export function PickForm({ cardId, options, mine, best, times }: { cardId: strin
       {times !== null && (
         <div>
           <label className="flex min-h-12 items-center gap-3 font-semibold">
-            <input key={String(best)} type="checkbox" name="best" value="1" defaultChecked={best} className="h-6 w-6 shrink-0" aria-describedby={`${id}-best-hint`} />
+            <input key={String(best)} type="checkbox" name="best" value="1" defaultChecked={best} className="h-6 w-6 shrink-0 accent-teal" aria-describedby={`${id}-best-hint`} />
             Best pick of the day
           </label>
           <p className="hint" id={`${id}-best-hint`}>Your winner counts {times} {times === 1 ? "time" : "times"}. One a day.</p>

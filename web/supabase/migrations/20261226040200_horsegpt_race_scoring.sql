@@ -408,6 +408,17 @@ $$;
 create index race_entries_horse_idx on horsegpt.race_entries (lower(btrim(horse_name)));
 create index race_entries_jockey_idx on horsegpt.race_entries (lower(btrim(jockey)));
 
+-- A pick carries the same name as the leaderboards (a young rider keeps their safe name), so one member no longer shows under two names on one page.
+create or replace function horsegpt.race_card_picks(p_card uuid)
+returns table (id uuid, user_id uuid, who text, is_me boolean, win_entry uuid, place_entry uuid, show_entry uuid, exacta_first uuid, exacta_second uuid, note text, updated_at timestamptz)
+language sql stable set search_path = '' as $$
+  select p.id, p.user_id, horsegpt.safe_name(p.user_id), p.user_id = (select auth.uid()), p.win_entry, p.place_entry,
+         p.show_entry, p.exacta_first, p.exacta_second, p.note, p.updated_at
+  from horsegpt.race_picks p where p.card_id = p_card
+  order by (p.user_id = (select auth.uid())) desc, p.updated_at desc
+  limit 500;
+$$;
+
 -- How close a member's own scores came to the judges', for every run at a show.
 create or replace function horsegpt.fan_judge_board(p_event uuid)
 returns table (place integer, name text, is_me boolean, runs integer, points integer) language sql stable security definer set search_path = '' as $$

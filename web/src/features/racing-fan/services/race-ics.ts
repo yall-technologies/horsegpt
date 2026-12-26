@@ -9,12 +9,14 @@ const esc = (s: string) => s.replace(/\\/g, "\\\\").replace(/[,;]/g, (m) => `\\$
 
 /** One race as a calendar file, with a reminder before post time. */
 function raceIcs(race: Race, startsAt: string, now: Date): string {
+  // A show gives a class a day, so its time here is only when picks close.
+  const title = esc(race.source === "show" ? `Picks close: ${raceName(race)}` : raceName(race));
   const start = new Date(startsAt), end = new Date(start.getTime() + ICS_RACE_MIN * MINUTE_MS);
   return [
     "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//HorseGPT//Race picks//EN", "CALSCALE:GREGORIAN", "BEGIN:VEVENT",
     `UID:race-${race.id}@horsegpt.com`, `DTSTAMP:${stamp(now)}`, `DTSTART:${stamp(start)}`, `DTEND:${stamp(end)}`,
-    `SUMMARY:${esc(raceName(race))}`, `LOCATION:${esc(race.track)}`,
-    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${esc(raceName(race))}`, `TRIGGER:-PT${ICS_ALARM_MIN}M`, "END:VALARM",
+    `SUMMARY:${title}`, `LOCATION:${esc(race.track)}`,
+    "BEGIN:VALARM", "ACTION:DISPLAY", `DESCRIPTION:${title}`, `TRIGGER:-PT${ICS_ALARM_MIN}M`, "END:VALARM",
     "END:VEVENT", "END:VCALENDAR",
   ].join("\r\n") + "\r\n";
 }

@@ -22,7 +22,7 @@ const SHOW = z.boolean().optional().describe("True only when the member asked to
 /** What the AI can read about race picks: the races, one race from saved records, and the member's own picks. Admin turns these on under AI tools. */
 export function racePickTools(cite: Cite): ToolSet {
   const told = (r: Race, lock: number, tz: string) => ({
-    id: r.id, race: raceName(r), date: r.race_date, post_time: r.starts_at ? timeIn(r.starts_at, tz) : null, facts: raceFacts(r) || null,
+    id: r.id, race: raceName(r), date: r.race_date, [r.source === "show" ? "picks_close" : "post_time"]: r.starts_at ? timeIn(r.starts_at, tz) : null, facts: raceFacts(r) || null,
     picks: PHASES[phaseOf(r, lock, Date.now())].label, source: cite(`${raceName(r)}, race picks`, `/race-picks/${r.id}`),
   });
   return {

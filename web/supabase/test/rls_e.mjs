@@ -103,7 +103,7 @@ await check("race cards: members read; only the adder changes the card and entri
   eq(await cnt(`select count(*) n from horsegpt.race_entries where horse_name = 'Hacked'`), 0, "stranger entry update ignored");
 });
 
-await check("picks: own pick only, only horses in that race, locked once official; leaderboard shows initials", async () => {
+await check("picks: own pick only, only horses in that race, locked once official; a pick carries the name its owner shows", async () => {
   const A = await member("Alpha", "Rider"), B = await member("Bravo", "Sample");
   const c = await card(A);
   const other = await card(B);
@@ -117,7 +117,7 @@ await check("picks: own pick only, only horses in that race, locked once officia
   await db.query(`select horsegpt.race_card_results($1, $2)`, [c.id, JSON.stringify({ [c.e[0]]: 1, [c.e[1]]: 2, [c.e[2]]: 3 })]);
   await as("authenticated", B.id);
   const p = await rows(`select * from horsegpt.race_card_picks($1)`, [c.id]);
-  eq(p.length, 1, "one pick"); eq(p[0].note, "Likes the dirt", "A could not change B's note"); eq(p[0].who.startsWith("B. S. · #"), true, "initials only");
+  eq(p.length, 1, "one pick"); eq(p[0].note, "Likes the dirt", "A could not change B's note"); eq(p[0].who, "Bravo S.", "the name its owner shows, never the whole last name");
   eq(p[0].is_me, true, "is_me");
   await mustFail(`update horsegpt.race_picks set note = 'too late' where card_id = $1`, [c.id], /row-level security/);
   eq((await one(`select note from horsegpt.race_picks where card_id = $1`, [c.id])).note, "Likes the dirt", "locked after official");

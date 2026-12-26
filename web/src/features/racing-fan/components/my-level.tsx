@@ -14,7 +14,7 @@ export function MyLevel({ rules, points }: { rules: string; points: number }) {
           {next ? (
             <>
               <label htmlFor="level-bar" className="text-[15px] text-muted long-text">{left} {left === 1 ? "point" : "points"} to {next.name}</label>
-              <progress id="level-bar" className="h-3 w-full accent-teal" max={next.from - (level?.from ?? 0)} value={points - (level?.from ?? 0)} />
+              <progress id="level-bar" className="h-3 w-full appearance-none overflow-hidden rounded-full border border-line bg-side [&::-moz-progress-bar]:bg-teal [&::-webkit-progress-bar]:bg-side [&::-webkit-progress-value]:bg-teal" max={next.from - (level?.from ?? 0)} value={points - (level?.from ?? 0)} />
             </>
           ) : <p className="text-muted">That&rsquo;s the top level.</p>}
         </>

@@ -14,7 +14,8 @@ export function datesWords(l: { starts_on: string | null; ends_on: string | null
 }
 
 const SATURDAY = 6, FOUR_WEEKS = 28, YEAR = 4;
-export function presets(today: string): { label: string; from: string; to: string }[] {
+export type ReadyDates = { label: string; from: string; to: string };
+export function presets(today: string): ReadyDates[] {
   const day = weekday(today);
   const saturday = day === 0 ? today : addDays(today, SATURDAY - day);
   return [

@@ -33,7 +33,7 @@ export async function RacesHome({ searchParams }: { searchParams: Promise<Search
   const list = { picked, notes, facts };
   return (
     <RaceFrame tab="races" title="Race picks" sub="Guess the winners at the track and at shows. For fun and points only."
-      action={<ButtonLink href="/race-picks/new" variant="primary" icon="plus">Add a race</ButtonLink>}>
+      action={races.state === "missing" ? undefined : <ButtonLink href="/race-picks/new" variant="primary" icon="plus">Add a race</ButtonLink>}>
       {sp.deleted && <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2">The race was deleted.</p>}
       {races.state === "error" ? <ErrorState title="Races didn&rsquo;t load." body="It may be a weak signal. Reload the page to try again." />
         : races.state === "missing" ? <EmptyState icon="flag" title="Race picks aren&rsquo;t switched on yet" body="Nothing is lost. It opens here as soon as it&rsquo;s ready." action={{ label: "Back to Events", href: "/events" }} />

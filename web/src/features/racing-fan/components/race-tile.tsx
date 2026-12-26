@@ -17,7 +17,7 @@ export function RaceTile({ race, picked, note, facts: { today, tz, lock, now } }
       </span>
       <span className="grid min-w-0 flex-1 content-start gap-1">
         <span className="font-bold long-text">{raceName(race)}</span>
-        <span className="text-[15px] text-muted">{[day === today ? "Today" : longDate(day), race.starts_at && timeIn(race.starts_at, tz), raceFacts(race)].filter(Boolean).join(" · ")}</span>
+        <span className="text-[15px] text-muted">{[day === today ? "Today" : longDate(day), race.starts_at && race.source === "typed" && timeIn(race.starts_at, tz), raceFacts(race)].filter(Boolean).join(" · ")}</span>
         {note && <span className="text-[15px] font-semibold long-text">{note}</span>}
         <span className="flex flex-wrap gap-2">
           <Badge tone={PHASES[phase].tone}>{phase === "open" && end ? `Closes in ${leftWords(end, now)}` : PHASES[phase].label}</Badge>

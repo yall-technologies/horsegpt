@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { isYmd, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { readLiveFlag } from "@core/policy/live-flag";
@@ -28,19 +27,8 @@ export async function StartLeaguePage({ searchParams }: { searchParams: Promise<
   const [last, today] = await Promise.all([q.last && kind === "league" ? fromLast(q.last) : ({} as LeagueStart), getTz().then(todayIn)]);
   const start: LeagueStart = { ...last, from: day(q.from) ?? day(q.date) ?? last.from, to: day(q.to) ?? last.to, track: q.track ?? last.track };
   return frame(
-    <div className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
-      {kind === "league" && (
-        <nav aria-label="Ready-made dates" className="flex flex-wrap gap-2">
-          {presets(today).map((p) => (
-            <Link key={p.label} href={`/race-picks/leagues/new?${new URLSearchParams({ kind, from: p.from, to: p.to, ...(start.track ? { track: start.track } : {}), ...(q.last ? { last: q.last } : {}) })}`}
-              aria-current={start.from === p.from && start.to === p.to ? "true" : undefined}
-              className="inline-flex min-h-12 items-center rounded-full border-[1.5px] border-line px-4 font-semibold text-ink no-underline hover:bg-soft aria-[current]:border-ink aria-[current]:bg-soft">
-              {p.label}
-            </Link>
-          ))}
-        </nav>
-      )}
-      <StartLeagueForm key={`${kind} ${start.from ?? ""} ${start.to ?? ""}`} kind={kind} start={start} />
+    <div className="rounded-[16px] border border-line bg-card p-4 md:p-5">
+      <StartLeagueForm key={kind} kind={kind} start={start} ready={kind === "league" ? presets(today) : []} />
     </div>,
   );
 }
