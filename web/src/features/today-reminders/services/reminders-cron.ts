@@ -18,7 +18,7 @@ export const remindersCronGet = timedJob("emails", async (svc) => {
 
   const counts = { due: rows.length, sent: 0, failed: 0, later: 0 };
   for (const r of rows) {
-    const out = await sendNoticeEmail({ to: r.email, title: `Reminder: ${r.title}`, path: "/reminders" }, `reminder-${r.id}`);
+    const out = await sendNoticeEmail({ to: r.email, title: `Reminder: ${r.title}`, path: "/reminders", asked: r.kind === "care_due" }, `reminder-${r.id}`);
     if (worthRetrying(out)) { counts.later += 1; continue; }
     counts[out.ok ? "sent" : "failed"] += 1;
     const saved = await svc.rpc("reminders_mark_sent", { p_ids: [r.id], p_error: out.ok ? null : WHY_NOT });
