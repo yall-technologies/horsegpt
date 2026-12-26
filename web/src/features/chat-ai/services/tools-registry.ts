@@ -21,8 +21,9 @@ export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
         // The horse asked for comes with its parents, so nobody has to remember a second lookup for them.
         const asked = hits.find((h) => h.name.toUpperCase() === name.trim().toUpperCase());
         const parents = asked ? parentLines(asked.name, (await getPedigree(asked.horse_id).catch(() => [])).filter((a) => a.path.length === 1)) : [];
+        const alike = asked ? hits.filter((h) => h.name.toUpperCase() === asked.name.toUpperCase()).length : 0;
         return hits.map((h) => ({
-          ...h, ...registryWords(h), ...(h === asked && parents.length ? { parents } : {}),
+          ...h, ...registryWords(h), ...(h === asked ? { horses_listed_with_this_name: alike, ...(parents.length ? { parents } : {}) } : {}),
           source: cite(`${h.name}, registry record`, `/horses/${encodeURIComponent(h.horse_id)}?name=${encodeURIComponent(h.name)}`),
         }));
       } catch (e) { return registryError(e); }
@@ -35,7 +36,7 @@ export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
       try {
         const rows = await getPedigree(horse_id);
         const id = cite(`${name ?? "Horse"} pedigree`, `/horses/${encodeURIComponent(horse_id)}?name=${encodeURIComponent(name ?? "")}`);
-        return { source: id, from: REGISTRY_SOURCE, parents: parentLines(name ?? "This horse", rows), ancestors: rows.map((r) => ({ relation: pathLabel(r.path), ...r })) };
+        return { source: id, from: REGISTRY_SOURCE, generations_shown: Math.max(0, ...rows.map((r) => r.path.length)), parents: parentLines(name ?? "This horse", rows), ancestors: rows.map((r) => ({ relation: pathLabel(r.path), ...r })) };
       } catch (e) { return registryError(e); }
     },
   }),

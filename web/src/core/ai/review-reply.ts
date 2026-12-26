@@ -27,6 +27,13 @@ function withoutRemark(text: string, shortest: number, remarkWords: string): str
   return remark && left.length >= shortest ? left : text;
 }
 
+/** A reply that holds the whole answer twice keeps one. */
+function onlyOnce(text: string): string {
+  const parts = text.split(/\n\s*\n/), half = parts.length / 2;
+  const said = (from: number, to: number) => plain(parts.slice(from, to).join(" ")).join(" ");
+  return parts.length > 1 && Number.isInteger(half) && said(0, half) === said(half, parts.length) ? parts.slice(0, half).join("\n\n") : text;
+}
+
 export function reviewReply(reply: string, answer: string, rules: Reading): Review {
   const parts = reply.split(DIVIDER);
   const list = parts.length > 1 ? parts[0]!.split("\n").filter((line) => line.includes("|")) : [];
@@ -34,7 +41,7 @@ export function reviewReply(reply: string, answer: string, rules: Reading): Revi
   const holds = HOLDS.test(verdict);
   while (LEAD_IN.test(verdict)) verdict = verdict.replace(LEAD_IN, "");
   const shortest = answer.length * rules.rewriteShare;
-  verdict = withoutRemark(verdict, shortest, rules.remarkWords);
+  verdict = onlyOnce(withoutRemark(verdict, shortest, rules.remarkWords));
   const isAnswer = !holds && verdict.length >= shortest;
   // A worklist that never got to its verdict is not an answer.
   const stray = parts.length === 1 && verdict.split("\n").some((line) => NO_SOURCE.test(line));

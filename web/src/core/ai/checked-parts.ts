@@ -88,9 +88,12 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   talk.push(...await pass.responseMessages);
   const reply = await quietly(readAgain(rules, talk, missing));
   if (reply === null) { so.trace.push("review:cut"); yield* line(rules.notRead); return; }
-  const { better, lines } = reviewReply(reply, so.text, rules);
+  const { better: offered, lines } = reviewReply(reply, so.text, rules);
+  // A correction that shows no words from a source counts only when it takes out something no source holds.
+  const bare = !!offered && !lines.length, now = bare ? unmatched(offered) : [];
+  const better = bare && !(now.length < missing.length && now.every((item) => missing.includes(item))) ? null : offered;
   const noWords = lines.filter((l) => l.words === null);
-  so.trace.push(better ? "review:rewritten" : "review:ok", `quoted:${lines.length - noWords.length}`, `not-found:${noWords.length}`);
+  so.trace.push(better ? "review:rewritten" : offered ? "review:no-words" : "review:ok", `quoted:${lines.length - noWords.length}`, `not-found:${noWords.length}`);
   if (better) so.text = better;
   // No plain words for a parent or a foal, yet the answer still says it: it is written once more without them.
   const unproven = unprovenParents(lines, given, question, rules).filter((said) => !better || stillSays(better, said));
@@ -108,6 +111,6 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
     yield { type: "text", text: so.text };
   }
   // What the software named and the AI kept, it kept because a source says it in other words, unless it says there is none.
-  const left = so.text === first ? missing.filter((item) => noWords.some((l) => l.said.includes(item))) : unmatched(so.text).filter((item) => !missing.includes(item));
+  const left = so.text === first ? missing.filter((item) => (bare && !better) || noWords.some((l) => l.said.includes(item))) : unmatched(so.text).filter((item) => !missing.includes(item));
   yield* doubt(!settled || left.length > 0);
 }

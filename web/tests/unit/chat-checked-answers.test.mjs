@@ -79,7 +79,14 @@ test("a remark about the answer never replaces it", async () => {
 });
 
 test("a correction with a new made-up name says so", async () => {
-  assert.equal((await run([pass(step("", "web_search"), step(GOOD)), pass(step(BAD))])).screen, BAD + NOT_MATCHED);
+  const list = "sire: Sample High Grove | 104 | is the sire\n===\n";
+  assert.equal((await run([pass(step("", "web_search"), step(GOOD)), pass(step(list + BAD))])).screen, BAD + NOT_MATCHED);
+});
+
+test("a correction that shows no words from a source is used only when it takes something unmatched out", async () => {
+  assert.equal((await run([pass(step("", "web_search"), step(GOOD)), pass(step(BAD))])).screen, GOOD);
+  assert.equal((await run([pass(step("", "web_search"), step(BAD)), pass(step(GOOD))])).screen, GOOD);
+  assert.equal((await run([pass(step("", "web_search"), step(BAD)), pass(step(`${BAD} It ran well.`))])).screen, BAD + NOT_MATCHED);
 });
 
 test("an answer from memory alone has to look it up, then is read again", async () => {
