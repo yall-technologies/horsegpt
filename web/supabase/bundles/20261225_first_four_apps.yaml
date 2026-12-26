@@ -39,7 +39,7 @@ apply_in_order:
     does: DNA tests kept on the horse, and a member's answers to "is this registry record your horse?". Additive.
     undo: undo/UNDO_20261225117000_horsegpt_horse_dna_and_records.sql
   - file: migrations/20261225118000_horsegpt_horse_ai_tools.sql
-    does: "The AI's lookups and actions for one horse, as one row Admin can switch off or change (Admin > AI tools). One new row only: no table, rule or existing row changes."
+    does: "The AI's lookups and actions for one horse, as one row Admin can switch off or change (Admin > AI tools). One new row only: no table, rule or existing row changes. It starts off, so the AI is sent what it is sent today, until its real answer test passes."
     undo: undo/UNDO_20261225118000_horsegpt_horse_ai_tools.sql
   - file: migrations/20261225119000_horsegpt_horse_result_videos.sql
     does: Which result a ride video shows. The videos stay where they are (training_logs); this only ties one to a result on the same horse.
