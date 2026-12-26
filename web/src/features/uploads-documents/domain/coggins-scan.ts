@@ -45,7 +45,7 @@ export function cleanDate(v: string | null | undefined): string | null {
 
 export type CogginsResult = "negative" | "positive" | "";
 /** No answer yet, or none that can be trusted, in English or Spanish: never read as negative. */
-const UNSURE = /inconclusive|indeterminate|equivocal|undetermined|uncertain|unclear|suspect|pending|invalid|\bno (result|test)|retest|\bnot tested|no concluyente|inconclus|indeterminad|dudos|sospech|pendiente|inválid/;
+const UNSURE = /inconclusive|indeterminate|equivocal|undetermined|uncertain|unclear|suspect|pending|invalid|\bno (result|test)|retest|\bnot tested|no concluyente|inconclus|indeterminad|dudos|sospech|pendiente|inválid|\bpossib|\bposib|\bprobab/;
 /** "Not negative" and "no es positivo" only say what it isn't, so they count for neither. */
 const TURNED_ROUND = /\b(not|non|no|never)[\s-]+((es|fue|está)\s+)?(neg|pos)[a-z]*/g;
 const NON_REACTIVE = /\b(non|not|no|un)[\s-]*((es|fue|está)\s+)?reactiv[eoa]s?\b/g;

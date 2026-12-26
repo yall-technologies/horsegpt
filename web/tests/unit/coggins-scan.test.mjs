@@ -31,6 +31,11 @@ test("result words in Spanish, and a slip in positive, keep the warning", () => 
   for (const v of ["No negativo", "no negativa", "No es negativo", "No positivo", "Positivo / Negativo", "possible", "posible", "Posible, pendiente", "posted Monday", "Negativo, pendiente", "No concluyente, negativo", "Indeterminado"]) assert.equal(cleanResult(v), "", v);
 });
 
+test("result words: a possible or probable negative is no result, and a possible positive keeps the warning", () => {
+  for (const v of ["Possibly negative", "POSSIBLE NEGATIVE", "Probably negative", "Posiblemente negativo", "posible negativa", "Probablemente negativo"]) assert.equal(cleanResult(v), "", v);
+  for (const v of ["Possibly positive", "Posiblemente positivo", "Probable positive"]) assert.equal(cleanResult(v), "positive", v);
+});
+
 test("reading -> form: no printed expiry means 12 months after the test", () => {
   const r = CogginsReading.parse({ is_coggins: true, horse_name: "Dash", test_date: "11/2/2026", expires_on: "", result: "Negative", lab: "Lab", accession_no: "A1", vet_name: "Dr. V", notes: "" });
   const f = formFromReading(r);
