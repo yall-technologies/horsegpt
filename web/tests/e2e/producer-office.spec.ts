@@ -133,11 +133,13 @@ test("the day: numbers, scratch, friends, draw, side pot, runs, announcer, big s
   const winner = page.locator("summary", { hasText: /^Fix this result/ }).first();
   await winner.click();
   await page.getByLabel("No-time reason").first().selectOption("DQ");
+  await page.getByLabel("No-time reason").first().scrollIntoViewIfNeeded();
   await shot(page, "fix-result");
   await page.getByRole("button", { name: /^Save the fix/ }).first().click();
   await expect(page.getByText(/Something changed after this class was worked out/)).toBeVisible();
   await page.goto(`${o.url}?tab=money`);
   await expect(page.getByRole("link", { name: "Work out placings again" }).first()).toBeVisible();
+  await page.getByRole("link", { name: "Work out placings again" }).first().scrollIntoViewIfNeeded();
   await shot(page, "money-changed");
   await page.goto(`${o.url}?tab=scoring`);
   await press(page, "Work out placings and money Open 4D");
