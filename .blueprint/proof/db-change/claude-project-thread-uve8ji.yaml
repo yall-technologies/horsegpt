@@ -18,7 +18,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
-  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314274/job/160579713994"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51943288729/job/160598525297"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
@@ -113,7 +113,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314274/job/160579713994"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51943288729/job/160598525297"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088"}
@@ -242,7 +242,7 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061", "https://github.com/yall-technologies/horsegpt/actions/runs/51937309849/job/160579699790", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314274/job/160579713994", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314274/job/160579713667", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314235/job/160579713405"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813088", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160579813536", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061", "https://github.com/yall-technologies/horsegpt/actions/runs/51937309849/job/160579699790", "https://github.com/yall-technologies/horsegpt/actions/runs/51943288729/job/160598525297", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314274/job/160579713667", "https://github.com/yall-technologies/horsegpt/actions/runs/51937314235/job/160579713405"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-project-thread-uve8ji-looks.txt"}
 screens:
   phone: https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900
@@ -252,12 +252,12 @@ screens:
     "/add-results": []
     "/admin": ["What needs you today, from the live data. Nothing here is estimated.", "No runs yet", "No calls recorded"]
     "/admin/cash": ["No payment company is connected yet, so no money can be held or sent, even with the switch on. Asking for money and splitting bills work without one.", "Nothing is stuck", "No sales yet"]
-    "/admin/invites": ["Not used yet", "Unknown\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—"]
+    "/admin/invites": ["Not used yet", "Unknown\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "kid-dd03de97@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "kid-ff0a1988@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "noage-28f23932@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "noage-424fc9c5@example.test\tSetup\tNot used yet\tDec 26, 2026\tDec 26, 2026\t—", "the screen goes on below this picture"]
     "/admin/members/[no]": ["Nobody invited this member (they joined at setup).", "None yet.", "None."]
-    "/admin/settings": ["A parent pays for a child's plan (pick, not yet approved)."]
+    "/admin/settings": ["A parent pays for a child's plan (pick, not yet approved).", "the screen goes on below this picture"]
     "/admin/visibility": []
-    "/ai": ["opens another screen: /ai/activity"]
-    "/ai/activity": []
+    "/ai": ["opens another screen: /ai/activity", "Nothing yet"]
+    "/ai/activity": ["Nothing yet"]
     "/ai/do/[id]": []
     "/apps": []
     "/areas/[slug]": ["Nothing on the calendar for profile in the next 90 days.", "No profile records yet", "No suggestions yet. Yours could be the first."]
@@ -265,18 +265,18 @@ screens:
     "/audit": []
     "/barn": ["No checklists for today. Make one for your morning and evening rounds.", "No feed plans yet. Set up what each horse gets, and the whole barn shows here to tick off.", "Nothing is running low."]
     "/barn-announcements": ["No announcements yet"]
-    "/barn/billing": ["Card payments run through HorseGPT's own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe", "No board plans yet.", "No invoices yet. Make this month's invoices above."]
+    "/barn/billing": ["Card payments run through HorseGPT's own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe", "No board plans yet.", "No invoices yet. Make this month's invoices above.", "No barn with billing yet"]
     "/barn/board": ["No checklists for today. Make one for your morning and evening rounds.", "No feed plans yet. Set up what each horse gets, and the whole barn shows here to tick off.", "Nothing is running low.", "opens another screen: /barn"]
     "/barn/checklists": ["No checklists yet"]
     "/barn/feed": ["No feedings on the board yet"]
     "/barn/join/[code]": []
-    "/barn/places": ["No stalls or pastures yet", "Not placed yet", "No turnout groups yet. A group is the horses that go out together, with the days and times."]
+    "/barn/places": ["No stalls or pastures yet", "Not placed yet", "No turnout groups yet. A group is the horses that go out together, with the days and times.", "Make a farm page first"]
     "/barn/tack": ["Nothing here yet"]
-    "/barn/team": []
+    "/barn/team": ["You're not on a barn team yet"]
     "/brands": ["Nothing filed yet"]
     "/breeding/[id]": ["Bred, not checked yet"]
     "/breeding/color": []
-    "/breeding/row": ["No mares on watch now. Open it to log signs.", "Bred, not checked yet", "opens another screen: /breeding"]
+    "/breeding/row": ["No mares on watch now. Open it to log signs.", "Bred, not checked yet", "opens another screen: /breeding", "No stallions in My horses. A horse marked as a stallion shows here with his bookings, collections and shipments."]
     "/breeding/stallion/[animalId]": ["No bookings yet", "Nothing logged yet.", "Not yet", "None planned"]
     "/businesses/[slug]": ["Not claimed yet", "The map couldn’t load. The list still works.", "No members linked yet."]
     "/businesses/claim/[code]": []
@@ -291,11 +291,11 @@ screens:
     "/community/fundraisers/[id]/thanks": []
     "/community/rescue/[id]": ["No questions yet."]
     "/community/rescue/[id]/edit": []
-    "/connect/cameras": []
+    "/connect/cameras": ["No cameras yet"]
     "/connect/cameras/[id]": ["The camera picture didn't load. The camera may be off, or the link may have changed. Open the link directly", "picture that didn't load: Camera: Sample stall camera"]
     "/connect/import": ["No imported rides yet."]
     "/crm": ["No follows yet"]
-    "/crm/export": ["opens another screen: /feed/contacts"]
+    "/crm/export": ["opens another screen: /feed/contacts", "Nobody has shared yet", "opens another screen: /profiles/sample-rescue/contacts"]
     "/crm/follow": ["Type at least 2 letters", "opens another screen: /people"]
     "/e/[slug]": ["No entries yet.", "No venue map posted.", "No posts yet.", "opens another screen: /events/sample-barrel-race"]
     "/event": ["No events yet"]
@@ -306,7 +306,7 @@ screens:
     "/feed": []
     "/feed/[id]": ["No comments yet. Be the first to say something."]
     "/feed/[id]/history": []
-    "/feed/contacts": []
+    "/feed/contacts": ["Nobody has shared yet", "opens another screen: /profiles/sample-rescue/contacts"]
     "/feed/explore": []
     "/feed/history": ["Nothing watched yet"]
     "/feed/insights": ["No post was seen in these 30 days yet."]
@@ -319,7 +319,7 @@ screens:
     "/feed/topic/[tag]": []
     "/feed/videos": []
     "/goals": ["No goals yet", "No one has shared a program yet. Share one of yours with Share publicly on a goal above."]
-    "/groups": []
+    "/groups": ["No rides logged this month yet. Log a ride from a horse’s page, then share it here.", "You're not in any groups yet"]
     "/groups/[slug]": ["No posts yet"]
     "/groups/[slug]/chat": ["No messages yet. Say hello to the group."]
     "/groups/new": []
@@ -327,7 +327,7 @@ screens:
     "/haul": ["No open posts yet", "opens another screen: /travel/haul"]
     "/health/coggins": []
     "/health/first-aid/card": []
-    "/health/laminitis": ["No signs and few risk factors. Keep watching: signs can show up fast.", "Nothing ticked yet. You can still save a clear check.", "No foot checks saved yet. Check each foot's pulse and heat at the same time every day while the grass is rich or your horse is at risk, and a chart builds here.", "No checks saved yet. Save one above and it shows here, so you can compare over time."]
+    "/health/laminitis": ["No signs and few risk factors. Keep watching: signs can show up fast.", "Nothing ticked yet. You can still save a clear check.", "No foot checks saved yet. Check each foot's pulse and heat at the same time every day while the grass is rich or your horse is at risk, and a chart builds here.", "No checks saved yet. Save one above and it shows here, so you can compare over time.", "the screen goes on below this picture"]
     "/herd": ["No stock yet", "opens another screen: /stock"]
     "/horse/[slug]": ["Nobody has claimed this horse. Everything here is public record. No contact details are shown.", "No offspring on file."]
     "/horses": []
@@ -368,7 +368,7 @@ screens:
     "/jobs/[id]": []
     "/join/[code]": []
     "/learn": []
-    "/learn/courses/[slug]": []
+    "/learn/courses/[slug]": ["No lessons yet"]
     "/learn/courses/[slug]/[lesson]": []
     "/learn/earnings": ["Payouts to your wallet are coming soon.", "Nothing priced yet. Open one of your courses or videos and use the Price box.", "No sales yet."]
     "/learn/glossary": ["A horse that has not won a race yet. Maiden races are for these horses.", "No time (NT)", "A foal that has been weaned from its mother and is not yet a year old.", "the screen goes on below this picture"]
@@ -478,7 +478,7 @@ screens:
     "/studio/settings": ["A parent pays for a child's plan (pick, not yet approved).", "the screen goes on below this picture"]
     "/studio/slo": []
     "/studio/specialists": []
-    "/studio/starter": []
+    "/studio/starter": ["the screen goes on below this picture"]
     "/studio/switches": ["A parent pays for a child's plan (pick, not yet approved).", "the screen goes on below this picture"]
     "/studio/tools": ["the screen goes on below this picture"]
     "/studio/view-as": ["No View-As sessions", "No kill-switch step-ups recorded."]
