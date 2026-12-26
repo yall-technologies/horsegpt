@@ -13,7 +13,11 @@ import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 //   Functions: market_search, market_listing, listing_contact, my_listing_inquiries, feature_listing_start.
 //   Storage: private bucket `listings`, photos at <user id>/<listing id>/<n>-<file name>.
 
-export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean };
+export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean; held?: boolean };
+// The database's own refusals about an ad's photos, in words for the seller.
+const AD_HELD = /HG_AD_(CHECK|MATCH):/;
+const AD_MATCH = /HG_AD_MATCH:/;
+const heldWords = (m: string) => m.replace(/^.*?HG_AD_\w+:\s*/, "");
 type PgError = { code?: string; message?: string } | null | undefined;
 const ok = <T>(data: T): Result<T> => ({ ok: true, data });
 function fail<T>(e: PgError, what: string): Result<T> {
@@ -270,6 +274,7 @@ export async function setLeadStatus(leadId: string, status: LeadStatus): Promise
 export async function setListingStatus(id: string, status: ListingStatus): Promise<Result<null>> {
   const { sb, uid } = await me();
   const { error } = await sb.from("listings").update({ status }).eq("id", id).eq("seller_id", uid ?? "");
+  if (error && AD_HELD.test(error.message ?? "")) return { ok: false, error: heldWords(error.message), held: AD_MATCH.test(error.message) };
   if (error && /photo|title/i.test(error.message ?? "")) return { ok: false, error: "Add a title and at least one photo before the ad goes live." };
   return error ? fail(error, "Updating ads") : ok(null);
 }
@@ -311,6 +316,7 @@ export async function saveListing(row: ListingRow, isNew: boolean): Promise<Resu
   const { id: _id, ...rest } = row;
   const clean = { ...rest, photos: row.photos.map(({ path, alt }) => ({ path, alt: alt ?? null })) };
   const { error } = isNew ? await sb.from("listings").insert({ id: row.id, ...clean }) : await sb.from("listings").update(clean).eq("id", row.id).eq("seller_id", uid);
+  if (error && AD_HELD.test(error.message ?? "")) return { ok: false, error: heldWords(error.message), held: AD_MATCH.test(error.message) };
   if (error && /photo|needs/i.test(error.message ?? "") && error.code !== "PGRST205") return { ok: false, error: "Add a title and at least one photo before the ad goes live." };
   return error ? fail(error, "Posting ads") : ok(row.id);
 }

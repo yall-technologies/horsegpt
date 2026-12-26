@@ -126,6 +126,18 @@ class Pictures(Screens):
         self.git("commit", "-qm", "x")
         self.assertEqual(ss.live_problems("main"), {})
 
+    def test_a_big_file_is_read_whole_and_one_over_the_limit_is_named(self) -> None:
+        for length, limit in ((61_000_000, None), (11, 10)):
+            answer = mock.MagicMock()
+            answer.__enter__.return_value.read.side_effect = lambda most, n=length: bytes(min(n, most))
+            with mock.patch("urllib.request.OpenerDirector.open", return_value=answer), \
+                    mock.patch.object(ss, "BIGGEST_FILE", limit or ss.BIGGEST_FILE):
+                if limit:
+                    with self.assertRaisesRegex(ValueError, "over"):
+                        ss.download("x")
+                else:
+                    self.assertEqual(len(ss.download("x")), length)
+
 
 if __name__ == "__main__":
     unittest.main(argv=sys.argv[:1])

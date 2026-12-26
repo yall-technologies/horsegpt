@@ -16,6 +16,7 @@ import { AddHorseButton } from "@/components/horses/add-horse-button";
 import { HorsePhoto } from "@/components/horses/horse-photo";
 import { HorseFilesUpload } from "@/components/horses/horse-files-upload";
 import { RemoveFileButton } from "@/components/horses/remove-file-button";
+import { PaperFacts } from "@features/uploads-documents/server";
 import { ReportForm } from "@features/trust-safety";
 import { Badge, ButtonLink, EmptyState, EntityShell, Icon, Tabs } from "@core/ui";
 import { AddRecordSheet } from "@/components/care/add-record-sheet";
@@ -153,6 +154,7 @@ export default async function HorsePage({ params, searchParams }: {
         <div className="grid gap-5">
           {canEdit && access.animalId && <HorseFilesUpload animalId={access.animalId} horseName={horse.callName || horse.name} />}
           <RecordsTab what="files" horse={horse} isMine={canEdit} load={getHorseFiles(ref)} />
+          {canEdit && access.animalId && <PaperFacts horseId={access.animalId} canPick={isMine} />}
         </div>
       )}
       {tab === "journal" && <JournalTab animalId={access.animalId} canEdit={canEdit} name={horse.callName || horse.name} />}

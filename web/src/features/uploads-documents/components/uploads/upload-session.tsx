@@ -3,6 +3,7 @@ import Image from "next/image";
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { Extraction, Proposal } from "../../domain/extract-core";
 import { supabaseBrowser } from "@core/supabase/client";
+import { withoutLocation } from "@core/photos/strip-location";
 import { ErrorState } from "@core/ui/error-state";
 import { LoadingRows } from "@core/ui/skeleton";
 import { FileCard } from "./file-card";
@@ -53,7 +54,8 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
         const sb = supabaseBrowser();
         const { data } = await sb.auth.getUser();
         if (!data.user) throw new Error("Sign in again to send big files.");
-        for (const [i, f] of big.entries()) {
+        for (const [i, picked] of big.entries()) {
+          const f = await withoutLocation(picked);
           const path = `${data.user.id}/${uploadId.current}/big-${i}-${f.name.replace(/[^\w.-]+/g, "_").slice(-FIELD.name)}`;
           const { error: e } = await sb.storage.from("records").upload(path, f, { contentType: f.type || ({ heic: "image/heic", heif: "image/heif", mov: "video/quicktime", mp4: "video/mp4", m4v: "video/mp4", pdf: "application/pdf" } as Record<string, string>)[f.name.split(".").pop()?.toLowerCase() ?? ""] || "application/octet-stream" });
           if (e) throw new Error(/not found/i.test(e.message) ? "File storage isn't switched on yet, so nothing was uploaded." : "A big file didn't upload. Check your signal and try again.");

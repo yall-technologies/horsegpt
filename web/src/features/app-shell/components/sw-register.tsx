@@ -1,5 +1,6 @@
 "use client";
 import { useEffect } from "react";
+import { forgetPush, keepPushFresh } from "../hooks/push-device";
 
 // Registers the service worker so HorseGPT can be installed on a phone, and so pages a member opened
 // recently (horses, records, Today, chats, tools, roadside help) still open with no signal.
@@ -24,11 +25,13 @@ export function OfflineMember({ id }: { id: number }) {
   useEffect(() => {
     if (!("serviceWorker" in navigator)) return;
     navigator.serviceWorker.ready.then((reg) => reg.active?.postMessage({ type: "member", id: String(id) })).catch(() => {});
+    keepPushFresh().catch(() => {});
   }, [id]);
   return null;
 }
 
-/** On sign-out: drop every saved page from this phone. */
+/** On sign-out: drop every saved page from this phone and stop its alerts. */
 export function forgetOfflinePages() {
+  forgetPush();
   try { navigator.serviceWorker?.controller?.postMessage({ type: "signed-out" }); } catch { /* no worker */ }
 }

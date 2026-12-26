@@ -26,7 +26,9 @@ ready() { # name, address: waits until it answers. Any answer counts, a refused 
 }
 # Copied to the home folder, the part of the disk the container program can see.
 cp "$here/searxng.yaml" "$home/searxng.yaml"
+# It leaves about two files open per search, so it gets room for many and a fresh worker each day.
 docker start horsegpt-search >/dev/null 2>&1 || docker run -d --name horsegpt-search --restart unless-stopped \
+  --ulimit nofile=65536:65536 -e GRANIAN_WORKERS_LIFETIME=86400 \
   -p 127.0.0.1:8022:8080 --env-file "$home/search-secret" -v "$home/searxng.yaml:/etc/searxng/settings.yml:ro" \
   searxng/searxng:2026.12.25-9d6818d9a@sha256:a49d5072fcdf5a5b3e907815e65103e44a155be986a8d92d617a5f6f38b39cf2 >/dev/null
 # One question is read at a time: several at once made the first word come too late.

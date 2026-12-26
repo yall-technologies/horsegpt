@@ -30,6 +30,8 @@ const PATHS = {
   chevronRight: <path d="M9 6l6 6-6 6" />,
   paperclip: <path d="M20 11.5l-7.8 7.8a5 5 0 0 1-7.1-7.1l8.2-8.2a3.4 3.4 0 0 1 4.8 4.8l-8.1 8.1a1.7 1.7 0 0 1-2.4-2.4l7.4-7.4" />,
   plus: <path d="M12 5v14M5 12h14" />,
+  thumbUp: <><path d="M7.5 11v9H4.5a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1z" /><path d="M7.5 11l4-7.5a2.2 2.2 0 0 1 2.2 2.6L13 9.5h5a2 2 0 0 1 2 2.4l-1.3 6.4a2.2 2.2 0 0 1-2.2 1.7h-9" /></>,
+  thumbDown: <><path d="M16.5 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1z" /><path d="M16.5 13l-4 7.5a2.2 2.2 0 0 1-2.2-2.6l.7-3.4H6a2 2 0 0 1-2-2.4l1.3-6.4A2.2 2.2 0 0 1 7.5 4h9" /></>,
   mic: <><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7" /></>,
   send: <path d="M12 19V5M6 11l6-6 6 6" />,
   stop: <rect x="7" y="7" width="10" height="10" rx="2" fill="currentColor" stroke="none" />,

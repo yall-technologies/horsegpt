@@ -29,7 +29,7 @@ await check("follows a day in Admin is followed; before, nothing read it", async
 });
 await check("a seller, who can't read settings, still meets the ad limit Admin set", async () => {
   const s = await member(); await set("new_ads_per_day", 1); await as("authenticated", s);
-  const ad = `insert into horsegpt.listings (kind, status, title) values ('tack', 'active', $1)`;
+  const ad = `insert into horsegpt.listings (kind, status, title, price_mode) values ('tack', 'active', $1, 'free')`;
   await db.query(ad, ["Roping saddle"]); await mustFail(ad, ["Bridle"], /HG_RATE_LIMIT: 1 new ads a day/);
   await mustFail(`select horsegpt.setting_int('new_ads_per_day', 5)`, [], /permission denied/);
 });

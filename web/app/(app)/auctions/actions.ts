@@ -1,6 +1,9 @@
 "use server";
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { auctionLots, createAuction, placeBid, type BidResult, type Lot, type NewLot } from "@/lib/data/auctions";
+import { safeOrigin } from "@features/plans-billing";
+import { startCardHold } from "@features/plans-billing/server";
+import { auctionLots, createAuction, getAuction, myCardHold, placeBid, type BidResult, type Lot, type NewLot } from "@/lib/data/auctions";
 import { bidProblem, dollarsToCents, zonedToIso } from "@/lib/sales/auction";
 import { getTz } from "@core/config/tz";
 
@@ -14,7 +17,7 @@ export async function refreshLots(auctionId: string): Promise<{ lots: Lot[]; ok:
   return { lots: r.rows, ok: r.state === "ok" };
 }
 
-export type BidState = { ok: boolean; message: string; result?: BidResult } | null;
+export type BidState = { ok: boolean; message: string; result?: BidResult; needsHold?: boolean } | null;
 
 // Places a bid (and an optional top bid the system raises for you). The database checks every rule again.
 export async function bidAction(lotId: string, amount: string, max: string, min: number): Promise<BidState> {
@@ -26,11 +29,31 @@ export async function bidAction(lotId: string, amount: string, max: string, min:
   const problem = bidProblem(a, m, Math.max(0, Math.round(min)));
   if (problem) return { ok: false, message: problem };
   const r = await placeBid(lot, a!, m);
-  if (!r.ok) return { ok: false, message: r.error };
+  if (!r.ok) return { ok: false, message: r.error, needsHold: r.needsHold };
   return {
     ok: true, result: r.data,
     message: r.data.you_lead ? "Bid placed. You're winning." : "Bid placed, but another bidder's top bid is higher. You've been outbid.",
   };
+}
+
+// Opens Stripe's page to hold the bidder's card for this sale. It comes back to the same lot with the amounts still typed.
+export async function holdCardAction(auctionId: string, lotNo: number, amount: string, max: string): Promise<{ url?: string; held?: boolean; message?: string }> {
+  const { auction, me } = await getAuction(auctionId);
+  const hold = await myCardHold(auctionId);
+  if (!auction || !me) return { message: "That sale wasn't found." };
+  if (!hold || hold.held) return { held: true };
+  const h = await headers();
+  const host = h.get("x-forwarded-host") ?? h.get("host") ?? "localhost";
+  const proto = h.get("x-forwarded-proto") ?? (/^(localhost|127\.)/.test(host) ? "http" : "https");
+  const back = new URLSearchParams({ lot: String(Math.round(lotNo)) });
+  const [bid, top] = [dollarsToCents(amount), dollarsToCents(max)].map((c) => (c == null ? null : String(Math.round(c / 100))));
+  if (bid) back.set("bid", bid);
+  if (top) back.set("top", top);
+  const url = await startCardHold({
+    userId: me, auctionId: auction.id, cents: hold.cents, saleTitle: auction.title,
+    returnUrl: `${safeOrigin(`${proto}://${host}`, process.env.APP_ORIGIN)}/auctions/${auction.id}?${back}`,
+  });
+  return url ? { url } : { message: "Card holds aren't open right now, so bids can't be placed. Try again in a few minutes." };
 }
 
 export type HostState = { ok: boolean; message: string; field?: string } | null;
