@@ -15,8 +15,8 @@ export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: Tool
   kinds?: { ownListings: readonly string[]; onlyRead: readonly string[] };
   /** Does an answer cite a real source it was given? Set it when an answer from memory alone won't do. */
   sourced?: (text: string) => boolean;
-  /** Saved facts stand beside the question, so the answer is read against them even without a lookup. */
-  factsGiven?: boolean;
+  /** The saved facts beside the question, if any: the answer is read against them even without a lookup, and gives no other hours. */
+  facts?: string;
   /** Looks the question up without the AI, for an answer that came from memory anyway. */
   lookUp?: () => Promise<string> };
 

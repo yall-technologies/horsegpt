@@ -5,6 +5,6 @@ branch: claude/mac-ai
 after_live_entry: "20261225139970"
 apply_in_order:
   - file: migrations/20261225139980_horsegpt_care_facts.sql
-    does: Saves 27 care facts on five subjects in the horse wiki, each with the page and the words it is from. Two new Admin settings and one AI instruction. Changes no saved row.
+    does: Saves 27 care facts on five subjects in the horse wiki, each with the page and the words it is from. Four new Admin settings and one AI instruction. Changes no saved row.
     undo: undo/UNDO_20261225139980_horsegpt_care_facts.sql
 undo_in_order: [20261225139980]
