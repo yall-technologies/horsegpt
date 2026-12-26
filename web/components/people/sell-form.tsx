@@ -9,6 +9,9 @@ import { PartyMark } from "./party-mark";
 import { PersonPicker } from "./person-picker";
 
 // Sell or hand over (R10, R12, R27, R31, R32): every selling owner and the buyer say yes; nothing changes before.
+// The sale ends the sellers' owner lines. A seller who was never on the people list has no line to end.
+const UNLISTED_SELLER = "After the sale, HorseGPT keeps the sale and its date. You aren't on this horse's people list, so no \u201cowned until\u201d line is added for you. The buyer reviews who stays on: trainer, rider, barn.";
+
 export function SellForm({ owners, what, page, back, sharesHref, today, leaseOpen, lien }: {
   owners: { id: string; name: string; kind: "person" | "business"; share: number | null }[];
   what: string; page: string; back: string; sharesHref: string; today: string; leaseOpen: boolean; lien: boolean;
@@ -66,7 +69,9 @@ export function SellForm({ owners, what, page, back, sharesHref, today, leaseOpe
       </fieldset>
 
       <div className="grid gap-2 text-[15px]">
-        <p>After the sale, the sellers keep a dated &ldquo;owned until&rdquo; line and can still see {what}&rsquo;s history up to that day. The buyer reviews who stays on: trainer, rider, barn.</p>
+        {owners.some((o) => o.id === "me")
+          ? <p>{UNLISTED_SELLER}</p>
+          : <p>After the sale, the sellers keep a dated &ldquo;owned until&rdquo; line and can still see {what}&rsquo;s history up to that day. The buyer reviews who stays on: trainer, rider, barn.</p>}
         {leaseOpen && <p className="notice">{what} has a lease running. It can only be sold to the lessee until the lease ends.</p>}
         {lien && <p className="notice">A barn lien is on file for {what}. The buyer sees it before they accept.</p>}
       </div>

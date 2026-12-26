@@ -14,6 +14,8 @@ test("sell a horse whose owner was never put on its people list", async ({ page,
 
   await page.goto(`/horses/a-${h.id}/people/sell`);
   await expect(page.getByText("You (owner on record)")).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText("so no \u201cowned until\u201d line is added for you")).toBeVisible();
+  await expect(page.getByText("the sellers keep a dated")).toHaveCount(0);
   await checkA11y(page, "sell-owner-on-record");
   const box = page.getByLabel("Who is buying", { exact: true });
   await expect(async () => {
@@ -29,5 +31,10 @@ test("sell a horse whose owner was never put on its people list", async ({ page,
   await expect(other.getByText("Done. You said yes.")).toBeVisible({ timeout: 15_000 });
   const [now] = await sql<{ owner_id: string }>(`select owner_id from horsegpt.animals where id = $1`, [h.id]);
   expect(now.owner_id).toBe(buyer.id);
+  // What the screen promised: the sale is kept with its date, and the seller has no line.
+  const [kept] = await sql<{ sales: number; lines: number }>(`select
+    (select count(*)::int from horsegpt.animal_transfers x where x.animal_id = $1 and x.status = 'accepted' and x.sale_date is not null) as sales,
+    (select count(*)::int from horsegpt.animal_ties t join auth.users u on u.id = t.party_user_id where t.animal_id = $1 and u.email = $2) as lines`, [h.id, seller]);
+  expect(kept).toEqual({ sales: 1, lines: 0 });
   await other.context().close();
 });
