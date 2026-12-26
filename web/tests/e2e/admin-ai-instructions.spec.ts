@@ -22,10 +22,10 @@ test("an admin changes an AI instruction and goes back", async ({ page }, info) 
     await item.getByLabel("What the AI is told").fill("The software missed some.");
     await item.getByLabel(/^Reason/).fill("Shorter words for this one");
     await item.getByRole("button", { name: "Save" }).click();
-    await expect(item.getByText("Keep {{items}} in the text: the app fills it in.")).toBeVisible();
-    await item.getByLabel("What the AI is told").fill("The software missed: {{items}}.");
+    await expect(item.getByText("Keep {{items}}, {{not_found}} in the text: the app fills it in.")).toBeVisible();
+    await item.getByLabel("What the AI is told").fill("The software missed: {{items}}. If no source has it, write {{not_found}}.");
     await item.getByRole("button", { name: "Save" }).click();
-    await expect.poll(active).toBe("The software missed: {{items}}.");
+    await expect.poll(active).toBe("The software missed: {{items}}. If no source has it, write {{not_found}}.");
     await page.reload({ waitUntil: "networkidle" });
     await item.getByText(key).click();
     await item.getByLabel(/^Reason/).fill("The longer words worked better");
