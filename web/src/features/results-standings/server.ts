@@ -26,3 +26,4 @@ export { PlaceBest } from "./components/place-best";
 export { BadgesRow } from "./components/badges-row";
 export { ShowFavorites } from "./components/show-favorites";
 export { OpenResultsPage } from "./components/open-page";
+export { resultRecordTools } from "./services/ai-tools";

@@ -1,7 +1,6 @@
 import { day, eventHref, historyHref, param, timeOrScore, usd } from "@/components/results/format";
 import { allResultsFor } from "@/lib/data/event-pages";
 import { eventPlacings, getEvent, isKind, isSrc, placeLabel } from "@/lib/data/results-read";
-import { PublicPage } from "@features/app-shell";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { ButtonLink } from "@core/ui/button";
 import { ErrorState } from "@core/ui/error-state";
@@ -40,12 +39,12 @@ export async function OpenResultsPage({ params }: { params: Promise<{ what: stri
   if (!(await readLiveFlag("results_public_pages"))) redirect("/sign-in");
   const [got, n] = await Promise.all([read(p.what, p.src, ref), resultNumbers(["results_rows_shown"])]);
   if (!got) notFound();
-  if (got === "error" || !n) return <PublicPage className="mx-auto max-w-[800px] p-4"><ErrorState title="These results didn't load" body="Try again in a minute." /></PublicPage>;
+  if (got === "error" || !n) return <ErrorState title="These results didn't load" body="Try again in a minute." />;
   const rates = ratesOf(got.rows);
   const rows = got.rows.slice(0, n.results_rows_shown);
   const back = `/results/${p.what}/${p.src}/${encodeURIComponent(ref)}`;
   return (
-    <PublicPage className="mx-auto grid max-w-[800px] gap-5 p-4 md:py-8">
+    <>
       <Logo />
       <div><h1 className="long-text">{got.title}</h1><p className="text-muted long-text">{got.sub}</p></div>
       <dl className="grid grid-cols-3 gap-3">
@@ -66,6 +65,6 @@ export async function OpenResultsPage({ params }: { params: Promise<{ what: stri
         <ButtonLink href={`/sign-in?next=${encodeURIComponent(back)}`} variant="primary">Sign in</ButtonLink>
         <ButtonLink href="/help">How to join</ButtonLink>
       </div>
-    </PublicPage>
+    </>
   );
 }
