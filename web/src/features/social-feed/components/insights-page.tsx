@@ -9,8 +9,10 @@ import { socialNumbers, type SocialNumbers } from "../data/numbers";
 import { feedSwitches } from "../data/switches";
 import { FeedFrame } from "./feed-frame";
 
-const SPANS = [7, 30, 90];
+const WEEK = 7;
 const START = 30;
+const SEASON = 90;
+const SPANS = [WEEK, START, SEASON];
 const MINUTE = 60;
 const FIGURES: { label: string; of: (n: SocialNumbers) => number }[] = [
   { label: "People reached", of: (n) => n.reached }, { label: "New followers", of: (n) => n.new_followers }, { label: "Posts", of: (n) => n.posts }, { label: "Stories", of: (n) => n.stories },

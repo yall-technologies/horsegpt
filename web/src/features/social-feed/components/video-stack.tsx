@@ -12,6 +12,8 @@ const WATCHED_SECONDS = 2;
 const SHORT = 140;
 
 /** One video: plays while it is on the screen, stops when it leaves, and notes how long it was watched. */
+const SECOND_MS = 1000;
+
 function ClipCard({ clip, muted, onMuted, onEnd, loop }: { clip: Clip; muted: boolean; onMuted: (m: boolean) => void; onEnd: () => void; loop: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
   const calm = useBrowserValue(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, true);
@@ -20,7 +22,7 @@ function ClipCard({ clip, muted, onMuted, onEnd, loop }: { clip: Clip; muted: bo
     if (!v) return;
     let from = 0, on = false;
     const note = () => {
-      const seconds = on ? Math.round((performance.now() - from) / 1000) : 0;
+      const seconds = on ? Math.round((performance.now() - from) / SECOND_MS) : 0;
       on = false;
       if (seconds >= WATCHED_SECONDS) sendSeen({ posts: [clip.post], seconds, watched: true, finished: v.ended });
     };

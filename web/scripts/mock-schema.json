@@ -1388,6 +1388,12 @@
    "visibility",
    "created_at"
   ],
+  "comment_likes": [
+   "id",
+   "comment_id",
+   "user_id",
+   "liked_at"
+  ],
   "commerce_rules": [
    "id",
    "rule_key",
@@ -2126,6 +2132,15 @@
    "sort",
    "row_uuid"
   ],
+  "feed_choices": [
+   "id",
+   "user_id",
+   "choice",
+   "target_kind",
+   "target",
+   "until",
+   "created_at"
+  ],
   "feed_items": [
    "id",
    "plan_id",
@@ -2206,6 +2221,12 @@
    "verified",
    "source_doc_uuid",
    "updated_at"
+  ],
+  "follow_contacts": [
+   "id",
+   "user_id",
+   "profile_id",
+   "shared_at"
   ],
   "follows": [
    "id",
@@ -2338,7 +2359,8 @@
    "chat_read_at",
    "created_at",
    "joined_at",
-   "row_uuid"
+   "row_uuid",
+   "answers"
   ],
   "group_posts": [
    "id",
@@ -2367,7 +2389,12 @@
    "created_at",
    "updated_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "rules",
+   "join_questions",
+   "approve_posts",
+   "block_links",
+   "parent_id"
   ],
   "handles": [
    "handle",
@@ -4116,7 +4143,18 @@
    "body",
    "created_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "parent_id",
+   "photo",
+   "pinned_at",
+   "edited_at",
+   "tucked_at"
+  ],
+  "post_edits": [
+   "id",
+   "post_id",
+   "body",
+   "replaced_at"
   ],
   "post_reactions": [
    "post_id",
@@ -4125,11 +4163,36 @@
    "created_at",
    "row_uuid"
   ],
+  "post_saves": [
+   "id",
+   "user_id",
+   "post_id",
+   "folder",
+   "saved_at"
+  ],
   "post_tags": [
    "post_id",
    "tag_kind",
    "tag_id",
    "row_uuid"
+  ],
+  "post_views": [
+   "id",
+   "post_id",
+   "user_id",
+   "first_at",
+   "last_at",
+   "times",
+   "seconds",
+   "finished",
+   "watched"
+  ],
+  "post_votes": [
+   "id",
+   "post_id",
+   "user_id",
+   "choice",
+   "voted_at"
   ],
   "posts": [
    "id",
@@ -4144,7 +4207,27 @@
    "created_at",
    "updated_at",
    "hidden_at",
-   "hidden_by"
+   "hidden_by",
+   "kind",
+   "state",
+   "circle",
+   "circle_ref",
+   "group_id",
+   "as_profile",
+   "quote_of",
+   "publish_at",
+   "expires_at",
+   "state_at",
+   "pinned_at",
+   "edited_at",
+   "highlight",
+   "place",
+   "alts",
+   "topics",
+   "who_comments",
+   "hide_counts",
+   "poll_options",
+   "poll_ends_at"
   ],
   "price_changes": [
    "id",
@@ -5321,6 +5404,28 @@
    "lead_hold_expires_at",
    "expires_at",
    "created_at"
+  ],
+  "social_list_people": [
+   "id",
+   "list_id",
+   "user_id",
+   "added_at"
+  ],
+  "social_lists": [
+   "id",
+   "owner_id",
+   "name",
+   "is_inner",
+   "created_at"
+  ],
+  "social_prefs": [
+   "id",
+   "user_id",
+   "audience",
+   "who_comments",
+   "hide_counts",
+   "play_next",
+   "updated_at"
   ],
   "sponsors": [
    "id",
@@ -9003,6 +9108,20 @@
     "type": "void"
    }
   ],
+  "are_friends": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "area_helper_context": [
    {
     "args": [
@@ -11296,6 +11415,76 @@
     "type": "uuid"
    }
   ],
+  "comment_cards": [
+   {
+    "args": [
+     "p_post",
+     "p_sort",
+     "p_limit"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "rows",
+    "type": "jsonb"
+   }
+  ],
+  "comment_do": [
+   {
+    "args": [
+     "p_id",
+     "p_what"
+    ],
+    "required": [
+     "p_id",
+     "p_what"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "comment_edit": [
+   {
+    "args": [
+     "p_id",
+     "p_body"
+    ],
+    "required": [
+     "p_id",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "comment_open": [
+   {
+    "args": [
+     "c"
+    ],
+    "required": [
+     "c"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "comment_write": [
+   {
+    "args": [
+     "p_post",
+     "p_body",
+     "p_parent",
+     "p_photo"
+    ],
+    "required": [
+     "p_post",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "commerce_rule_int": [
    {
     "args": [
@@ -11375,6 +11564,20 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "contact_shared": [
+   {
+    "args": [
+     "p_follower",
+     "p_page"
+    ],
+    "required": [
+     "p_follower",
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "contract_sign": [
@@ -12733,6 +12936,46 @@
     "type": "uuid"
    }
   ],
+  "feed_choice_set": [
+   {
+    "args": [
+     "p_choice",
+     "p_kind",
+     "p_target",
+     "p_on",
+     "p_days"
+    ],
+    "required": [
+     "p_choice",
+     "p_kind",
+     "p_target",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "feed_ids": [
+   {
+    "args": [
+     "p_tab",
+     "p_key",
+     "p_ref",
+     "p_before",
+     "p_skip",
+     "p_limit"
+    ],
+    "required": [
+     "p_tab"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "why"
+    ]
+   }
+  ],
   "feed_tick": [
    {
     "args": [
@@ -12879,6 +13122,20 @@
      "key",
      "enabled"
     ]
+   }
+  ],
+  "follow_contact_set": [
+   {
+    "args": [
+     "p_page",
+     "p_on"
+    ],
+    "required": [
+     "p_page",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "follow_suggestions": [
@@ -13251,6 +13508,46 @@
     "type": "void"
    }
   ],
+  "group_answers_clear": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "group_ask": [
+   {
+    "args": [
+     "p_group",
+     "p_note",
+     "p_answers"
+    ],
+    "required": [
+     "p_group",
+     "p_note",
+     "p_answers"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "group_badges": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "badge"
+    ]
+   }
+  ],
   "group_chat_delete": [
    {
     "args": [
@@ -13411,6 +13708,18 @@
     ]
    }
   ],
+  "group_numbers": [
+   {
+    "args": [
+     "p_group"
+    ],
+    "required": [
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "group_page": [
    {
     "args": [
@@ -13507,6 +13816,27 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "group_rules_set": [
+   {
+    "args": [
+     "p_group",
+     "p_rules",
+     "p_questions",
+     "p_approve",
+     "p_block_links",
+     "p_parent"
+    ],
+    "required": [
+     "p_group",
+     "p_rules",
+     "p_questions",
+     "p_approve",
+     "p_block_links"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "group_search": [
@@ -17289,6 +17619,18 @@
     "type": "text"
    }
   ],
+  "may_comment": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "medication_plan_create": [
    {
     "args": [
@@ -18085,6 +18427,21 @@
     ]
    }
   ],
+  "my_feed_choices": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "choice",
+     "target_kind",
+     "target",
+     "name",
+     "until"
+    ]
+   }
+  ],
   "my_groups": [
    {
     "args": [],
@@ -18220,6 +18577,23 @@
      "category",
      "in_app",
      "email"
+    ]
+   }
+  ],
+  "my_people": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "friend",
+     "i_follow",
+     "favorite",
+     "bell",
+     "lists"
     ]
    }
   ],
@@ -18434,6 +18808,17 @@
      "created_at",
      "batch_id"
     ]
+   }
+  ],
+  "my_watch_history": [
+   {
+    "args": [
+     "p_before",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "jsonb"
    }
   ],
   "new_ads_per_day": [
@@ -18813,6 +19198,24 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "page_contacts": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "name",
+     "phone",
+     "email",
+     "since"
+    ]
    }
   ],
   "page_link": [
@@ -19249,6 +19652,46 @@
     "type": "void"
    }
   ],
+  "poll_card": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "poll_vote": [
+   {
+    "args": [
+     "p_post",
+     "p_choice"
+    ],
+    "required": [
+     "p_post",
+     "p_choice"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "post_announce": [
+   {
+    "args": [
+     "p_post",
+     "p_tags"
+    ],
+    "required": [
+     "p_post",
+     "p_tags"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "post_author": [
    {
     "args": [
@@ -19261,6 +19704,60 @@
     "type": "uuid"
    }
   ],
+  "post_cards": [
+   {
+    "args": [
+     "p_ids"
+    ],
+    "required": [
+     "p_ids"
+    ],
+    "returns": "rows",
+    "type": "jsonb"
+   }
+  ],
+  "post_do": [
+   {
+    "args": [
+     "p_post",
+     "p_what"
+    ],
+    "required": [
+     "p_post",
+     "p_what"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "post_go_live": [
+   {
+    "args": [
+     "p_post",
+     "p_at"
+    ],
+    "required": [
+     "p_post",
+     "p_at"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "post_keep": [
+   {
+    "args": [
+     "p_post",
+     "p_folder"
+    ],
+    "required": [
+     "p_post",
+     "p_folder"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "post_media_ok": [
    {
     "args": [
@@ -19271,6 +19768,32 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "post_open": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "post_place": [
+   {
+    "args": [
+     "p_post",
+     "p_state"
+    ],
+    "required": [
+     "p_post",
+     "p_state"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "post_visible": [
@@ -19289,6 +19812,49 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "post_write": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "posts_publish_due": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "posts_seen": [
+   {
+    "args": [
+     "p_posts",
+     "p_seconds",
+     "p_watched",
+     "p_finished"
+    ],
+    "required": [
+     "p_posts"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "posts_words": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "proactive_enqueue": [
@@ -22240,6 +22806,23 @@
     ]
    }
   ],
+  "social_feed": [
+   {
+    "args": [
+     "p_tab",
+     "p_key",
+     "p_ref",
+     "p_before",
+     "p_skip",
+     "p_limit"
+    ],
+    "required": [
+     "p_tab"
+    ],
+    "returns": "rows",
+    "type": "jsonb"
+   }
+  ],
   "social_follow_list": [
    {
     "args": [
@@ -22279,6 +22862,59 @@
     "type": "text"
    }
   ],
+  "social_list_drop": [
+   {
+    "args": [
+     "p_list"
+    ],
+    "required": [
+     "p_list"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "social_list_put": [
+   {
+    "args": [
+     "p_list",
+     "p_user",
+     "p_on"
+    ],
+    "required": [
+     "p_list",
+     "p_user",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "social_list_save": [
+   {
+    "args": [
+     "p_name",
+     "p_inner"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "social_lists_leave": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "social_my_mutes": [
    {
     "args": [],
@@ -22315,6 +22951,17 @@
      "created_at",
      "read_at"
     ]
+   }
+  ],
+  "social_numbers": [
+   {
+    "args": [
+     "p_page",
+     "p_days"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "social_page_visible": [
@@ -22368,6 +23015,24 @@
     ]
    }
   ],
+  "social_prefs_set": [
+   {
+    "args": [
+     "p_audience",
+     "p_who_comments",
+     "p_hide_counts",
+     "p_play_next"
+    ],
+    "required": [
+     "p_audience",
+     "p_who_comments",
+     "p_hide_counts",
+     "p_play_next"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "social_relation": [
    {
     "args": [
@@ -22393,6 +23058,18 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "speaks_for_page": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "sponsors_allowed": [
@@ -22670,6 +23347,84 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "story_cards": [
+   {
+    "args": [
+     "p_owner",
+     "p_highlight"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "rows",
+    "type": "jsonb"
+   }
+  ],
+  "story_highlight_set": [
+   {
+    "args": [
+     "p_post",
+     "p_name"
+    ],
+    "required": [
+     "p_post",
+     "p_name"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "story_highlights": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "name",
+     "stories"
+    ]
+   }
+  ],
+  "story_tray": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "owner",
+     "page",
+     "name",
+     "slug",
+     "stories",
+     "unseen",
+     "newest",
+     "mine"
+    ]
+   }
+  ],
+  "story_viewers": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "seen_at"
+    ]
    }
   ],
   "stripe_apply_event": [
@@ -24028,6 +24783,19 @@
     "type": "text"
    }
   ],
+  "topics_trending": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "topic",
+     "posts",
+     "people"
+    ]
+   }
+  ],
   "touch_updated_at": [
    {
     "args": [],
@@ -24521,6 +25289,14 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "watch_history_clear": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "watchers_for": [

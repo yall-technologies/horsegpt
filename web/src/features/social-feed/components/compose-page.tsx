@@ -43,7 +43,7 @@ export async function ComposePage({ q, run }: { q: Query; run: ComposeRun | null
     horse: pick(q.horse, tags.horses), profile: pick(q.profile, tags.profiles), event: pick(q.event, tags.events), ...(editing ? fromPost(editing) : null),
   };
   const title = editing ? (editing.kind === "story" ? "Change your story" : "Change your post") : run ? "Add a video of this run" : story ? "New story" : quoted ? "Repost" : "New post";
-  const sub = run ? "It goes up as a post, and plays on the run's page for whoever you pick." : editing ? "People who saw it can see that it changed, and what it said before." : story ? "A photo, a short video or a few words that show for a day." : "Share a ride, a result, a new horse or barn news.";
+  const sub = run ? "It goes up as a post, and plays on the run's page for whoever you pick." : editing ? "People who saw it can see that it changed, and what it said before." : story ? "A photo, a short video or a few words that show for a short time." : "Share a ride, a result, a new horse or barn news.";
   return (
     <FeedFrame title={title} sub={sub} back={group ? { href: `/groups/${group.slug}`, label: group.name } : undefined}>
       <ComposeForm start={start} result={result} run={run}

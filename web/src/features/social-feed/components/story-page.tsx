@@ -45,7 +45,7 @@ function Answer({ story }: { story: FeedPost }) {
 /** One person's or page's stories, one on a screen. ?n= is which one, ?in= a highlight kept past its day. */
 export async function StoryPage({ params, searchParams }: { params: Promise<{ owner: string }>; searchParams: Promise<{ n?: string; in?: string }> }) {
   const [{ owner }, q] = await Promise.all([params, searchParams]);
-  const none = <FeedFrame><EmptyState icon="camera" title="No story here now" body="A story shows for a day, then it's gone for everyone but the person who made it." action={{ label: "Back to the feed", href: "/feed" }} /></FeedFrame>;
+  const none = <FeedFrame><EmptyState icon="camera" title="No story here now" body="A story shows for a short time, then it's gone for everyone but the person who made it." action={{ label: "Back to the feed", href: "/feed" }} /></FeedFrame>;
   if (!isUuid(owner) || !(await feedSwitches()).stories) return none;
   const [list, highlights, tray] = await Promise.all([storiesOf(owner, q.in ?? null), storyHighlights(owner), storyTray()]);
   const at = Math.min(Math.max(0, Number(q.n) || 0), list.rows.length - 1);

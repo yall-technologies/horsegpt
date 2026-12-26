@@ -15,6 +15,8 @@ import { TagsField } from "./tags-field";
 import { usePostFiles } from "./use-post-files";
 
 const NEARLY = 300;
+const POST_LINES = 5;
+const STORY_LINES = 2;
 const FAILED = "The post didn't send. Check your signal and try again.";
 type PostAs = "live" | "draft" | "scheduled";
 const BOX = "flex gap-3 rounded-[14px] border border-line bg-side p-3.5";
@@ -79,9 +81,9 @@ export function ComposeForm({ start, choices, result, run }: { start: ComposeSta
       )}
       <div className="field">
         <label htmlFor="post-body">{story ? "Words on your story (optional)" : "Your post"}</label>
-        <textarea id="post-body" rows={story ? 2 : 5} maxLength={choices.limits.length} value={body} onChange={(e) => setBody(e.target.value)} aria-describedby="post-count"
+        <textarea id="post-body" rows={story ? STORY_LINES : POST_LINES} maxLength={choices.limits.length} value={body} onChange={(e) => setBody(e.target.value)} aria-describedby="post-count"
           placeholder={story ? "Morning at the barn" : "How did the run go? Use @ to name a horse, farm or rider."} className="input resize-y py-3 text-[16.5px] leading-7" />
-        <p id="post-count" className="hint" aria-live="polite">{left < NEARLY ? `${left} characters left` : story ? "It shows for a day, then only you can find it." : "Tip: @ and a name tags someone. # and a word adds it to that topic."}</p>
+        <p id="post-count" className="hint" aria-live="polite">{left < NEARLY ? `${left} characters left` : story ? "It shows for a short time, then only you can find it." : "Tip: @ and a name tags someone. # and a word adds it to that topic."}</p>
       </div>
       {start.quote && <div className="grid gap-1 rounded-[14px] border border-line p-3.5"><p className="text-[15px] font-semibold">Reposting {start.quote.author}</p><p className="long-text text-muted">{start.quote.body}</p></div>}
       {result && <SharedResult r={result} />}
