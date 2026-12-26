@@ -44,11 +44,20 @@ export function cleanDate(v: string | null | undefined): string | null {
 }
 
 export type CogginsResult = "negative" | "positive" | "";
+/** No answer yet, or none that can be trusted: never read as negative. */
+const UNSURE = /inconclusive|indeterminate|equivocal|undetermined|uncertain|unclear|suspect|pending|invalid|\bno (result|test)|retest|\bnot tested/;
+/** "Not negative" and "not positive" only say what it isn't, so they count for neither. */
+const TURNED_ROUND = /\b(not|non|no|never)[\s-]+(neg|pos)[a-z]*/g;
+const NON_REACTIVE = /\b(non|not|un)[\s-]*reactive\b/g;
+/** The result a paper's words give. Empty when they give none or name both. An unsure positive still counts, so the member is told to call the vet. */
 export const cleanResult = (v: string | null | undefined): CogginsResult => {
-  const t = String(v ?? "").trim().toLowerCase();
-  if (/^neg|negative|^-$|non-?reactive/.test(t)) return "negative";
-  if (/^pos|positive|^\+$|reactive/.test(t)) return "positive";
-  return "";
+  const t = String(v ?? "").trim().toLowerCase().replace(NON_REACTIVE, "negative").replace(TURNED_ROUND, "");
+  if (t === "-") return "negative";
+  if (t === "+") return "positive";
+  const negative = /\bneg\b|negative/.test(t);
+  const positive = /\bpos\b|positive|\breactive\b/.test(t);
+  if (positive) return negative ? "" : "positive";
+  return negative && !UNSURE.test(t) ? "negative" : "";
 };
 
 export type CogginsForm = { testDate: string; expiresOn: string; result: CogginsResult; lab: string; accessionNo: string; vetName: string; horseName: string };

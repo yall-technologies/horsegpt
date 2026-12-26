@@ -19,6 +19,12 @@ test("result words", () => {
   assert.equal(cleanResult("pending"), "");
 });
 
+test("result words: every way to write non-reactive is negative, and unsure or two-sided words are no result", () => {
+  for (const v of ["Non reactive", "Not reactive", "NONREACTIVE", "non-reactive", "Non - Reactive", "neg.", "-", "Negative (non-reactive)", "AGID: NEG"]) assert.equal(cleanResult(v), "negative", v);
+  for (const v of ["Reactive", "POSITIVE (reactive)", "pos.", "+", "weakly reactive", "Seropositive", "Suspect positive, retest", "Positive, not negative"]) assert.equal(cleanResult(v), "positive", v);
+  for (const v of ["Inconclusive, not negative", "Not negative", "non-negative", "not positive", "Positive / Negative", "Equivocal", "Inconclusive, negative", "Negative, pending", "No result", "not tested", "possible", "", null]) assert.equal(cleanResult(v), "", String(v));
+});
+
 test("reading -> form: no printed expiry means 12 months after the test", () => {
   const r = CogginsReading.parse({ is_coggins: true, horse_name: "Dash", test_date: "11/2/2026", expires_on: "", result: "Negative", lab: "Lab", accession_no: "A1", vet_name: "Dr. V", notes: "" });
   const f = formFromReading(r);

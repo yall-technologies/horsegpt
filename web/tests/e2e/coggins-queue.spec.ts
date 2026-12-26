@@ -77,3 +77,31 @@ test("a Coggins with no test date is saved, and the member is told that no remin
   await expect(paper).toContainText("No Coggins record or reminder goes with this paper yet");
   await expect(paper.getByRole("link", { name: "Scan a Coggins" })).toHaveAttribute("href", /\/health\/coggins\?horse=/);
 });
+
+test("two papers of one test day: a better photo fills the result in, and one that disagrees is left to the member", async ({ page }) => {
+  const email = await signUpMember(page, "cogsameday");
+  const name = "TEST Same Day";
+  const [horse] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, sex) select id, $2, 'mare' from auth.users where email = $1 returning id`, [email, name]);
+  const paper = (file: string, result: string | null) => waitingPaper(email, file, lines({ date: "2026-11-02", result, until: "2027-11-02" }));
+  const save = async (file: string, result: string | null) => {
+    await savePaper(page, await paper(file, result), name);
+    await expect(page).toHaveURL(new RegExp(`/horses/a-${horse.id}`), { timeout: 20_000 });
+  };
+  const kept = () => sql(`select details->>'result' as result, details->>'lab' as lab from horsegpt.care_records where animal_id = $1 and kind = 'coggins'`, [horse.id]);
+  await save("blurry.pdf", null);
+  expect(await kept()).toEqual([{ result: null, lab: "TEST Lab" }]);
+  await save("clear.pdf", "Non reactive");
+  expect(await kept()).toEqual([{ result: "negative", lab: "TEST Lab" }]);
+  await save("other.pdf", "Positive");
+  expect(await kept()).toEqual([{ result: "negative", lab: "TEST Lab" }]);
+
+  const other = page.locator("#from-papers > ul").first().locator("> li").filter({ hasText: "other.pdf" });
+  await expect(other).toContainText("Your Coggins record for this day says negative", { timeout: 20_000 });
+  const use = page.getByRole("button", { name: "Use this paper's result" });
+  await expect(use).toHaveCount(1);
+  await checkA11y(page, "papers that disagree");
+  await use.click();
+  await expect(other).not.toContainText("Your Coggins record for this day says", { timeout: 20_000 });
+  expect(await kept()).toEqual([{ result: "positive", lab: "TEST Lab" }]);
+  await expect(page.getByText("Your Coggins record for this day says POSITIVE")).toBeVisible();
+});
