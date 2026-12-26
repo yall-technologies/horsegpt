@@ -1,0 +1,217 @@
+-- Reading: the list of chats, one chat, search, files, who read it, saved messages. Every function answers only for the signed-in member. Changes no saved row.
+-- Undo: web/supabase/undo/UNDO_20261225140200_horsegpt_messages_reading.sql
+
+-- What I may know about the other person: their read time and whether they are active, only when both of us allow it and never for anyone under 18.
+create or replace function horsegpt._msg_shows(p_what text, p_a uuid, p_b uuid) returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.flag_on(case p_what when 'receipts' then 'message_receipts' else 'message_presence' end)
+     and not exists (select 1 from horsegpt_lockbox.msg_prefs s where s.link_id in (horsegpt._msg_link(p_a), horsegpt._msg_link(p_b))
+                       and not case p_what when 'receipts' then s.receipts else s.presence end)
+     and (p_what = 'receipts' or not (horsegpt.is_minor_account(p_a) or horsegpt.is_minor_account(p_b)));
+$$;
+
+-- Does this chat stay quiet for this member? 'all', 'mentions' or 'none'.
+create or replace function horsegpt._msg_alerts(p_user uuid, p_chat uuid) returns text language sql stable security definer set search_path = '' as $$
+  select coalesce((select case when s.muted_until > now() then case s.alerts when 'none' then 'none' else 'muted' end else s.alerts end
+    from horsegpt_lockbox.msg_state s where s.chat = p_chat and s.link_id = horsegpt._msg_link(p_user)), 'all');
+$$;
+
+create or replace function horsegpt._msg_last_read(p_chat uuid, p_kind text) returns timestamptz language sql stable security definer set search_path = '' as $$
+  select case p_kind
+    when 'group' then (select coalesce(g.chat_read_at, g.joined_at) from horsegpt.group_members g where g.group_id = p_chat and g.user_id = (select auth.uid()))
+    when 'barn' then coalesce((select s.last_read_at from horsegpt_lockbox.msg_state s where s.chat = p_chat and s.link_id = horsegpt_lockbox.my_link()),
+      (select b.accepted_at from horsegpt.barn_members b where b.barn_id = p_chat and b.user_id = (select auth.uid()) and b.removed_at is null limit 1))
+    else (select m.last_read_at from horsegpt_lockbox.dm_members m where m.thread_id = p_chat and m.link_id = horsegpt_lockbox.my_link()) end;
+$$;
+
+-- Every chat I am in, without its messages.
+create or replace function horsegpt._msg_mine() returns table (chat uuid, kind text, title text, other_id uuid, page_id uuid, my_page boolean, state text, link text, photo text, at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select t.id, case when t.page_id is null then 'direct' else 'page' end,
+         coalesce(n.nickname, case when p.id is not null and p.owner_id <> (select auth.uid()) then p.name end, horsegpt.display_name(o.uid), 'Member'),
+         o.uid, t.page_id, coalesce(p.owner_id = (select auth.uid()), false), me.state, p.slug,
+         case when p.owner_id <> (select auth.uid()) then p.photo_path end, t.last_message_at
+    from horsegpt_lockbox.dm_members me join horsegpt_lockbox.dm_threads t on t.id = me.thread_id
+    cross join lateral (select horsegpt.user_of_link(m.link_id) as uid from horsegpt_lockbox.dm_members m where m.thread_id = t.id and m.link_id <> me.link_id limit 1) o
+    left join horsegpt.profiles p on p.id = t.page_id
+    left join horsegpt_lockbox.msg_state n on n.chat = t.id and n.link_id = me.link_id
+   where me.link_id = horsegpt_lockbox.my_link() and horsegpt.is_member() and me.state <> 'declined' and not horsegpt.blocked_by_me(o.uid)
+  union all
+  select g.id, 'group', g.name, null, null, false, 'accepted', g.slug, null, coalesce(m.joined_at, g.created_at)
+    from horsegpt.group_members m join horsegpt.groups g on g.id = m.group_id
+   where m.user_id = (select auth.uid()) and m.status = 'active' and horsegpt.is_member() and horsegpt.group_visible(g.id)
+  union all
+  select b.id, 'barn', b.name, null, b.id, b.owner_id = (select auth.uid()), 'accepted', b.slug, b.photo_path, b.created_at
+    from (select p.* from horsegpt.profiles p where p.owner_id = (select auth.uid()) and p.kind in ('farm', 'business')
+          union select p.* from horsegpt.profiles p join horsegpt.barn_members m on m.barn_id = p.id and m.user_id = (select auth.uid())) b
+   where horsegpt.is_member() and horsegpt._barn_access((select auth.uid()), b.id, 'team')
+     and (exists (select 1 from horsegpt.barn_messages x where x.barn_id = b.id and x.to_user_id is null)
+          or exists (select 1 from horsegpt._msg_people(b.id) as w (id) where w.id <> (select auth.uid())));
+$$;
+
+create or replace function horsegpt.msg_inbox(p_box text default 'main', p_kind text default null, p_q text default null, p_unread boolean default false, p_limit int default 100)
+returns table (chat uuid, kind text, title text, other_id uuid, link text, photo text, my_page boolean, page_name text, preview text, last_at timestamptz,
+  last_mine boolean, last_by text, seen boolean, unread int, pinned boolean, muted boolean, archived boolean, state text)
+language sql stable security definer set search_path = '' as $$
+  with mine as (
+    select c.*, s.pinned_at, s.archived_at, s.marked_unread, horsegpt._msg_alerts((select auth.uid()), c.chat) in ('muted', 'none') as quiet
+      from horsegpt._msg_mine() c left join horsegpt_lockbox.msg_state s on s.chat = c.chat and s.link_id = horsegpt_lockbox.my_link()
+     where (p_kind is null or c.kind = p_kind)
+       and (nullif(btrim(p_q), '') is null or position(lower(btrim(p_q)) in lower(c.title)) > 0)
+  ), full_rows as (
+    select m.*, l.body, l.mine as l_mine, l.sender as l_sender, l.created_at as l_at,
+           (select count(*)::int from horsegpt._msg_slice(m.chat, m.kind, null, horsegpt._msg_last_read(m.chat, m.kind), 99) u where not u.mine) as n
+      from mine m left join lateral (select * from horsegpt._msg_slice(m.chat, m.kind, null, null, 1)) l on true
+     where case p_box when 'requests' then m.state = 'request'
+                      when 'archived' then m.state <> 'request' and m.archived_at is not null and (l.created_at is null or l.created_at <= m.archived_at)
+                      else m.state <> 'request' and (m.archived_at is null or l.created_at > m.archived_at) end
+       and (l.created_at is not null or m.kind in ('group', 'barn') or m.at > now() - interval '1 day')
+  )
+  select f.chat, f.kind, f.title, f.other_id, f.link, f.photo, f.my_page, case when f.kind = 'page' then (select p.name from horsegpt.profiles p where p.id = f.page_id) end,
+         left(f.body, 140), coalesce(f.l_at, f.at), coalesce(f.l_mine, false),
+         case when f.kind in ('group', 'barn') and not f.l_mine then horsegpt.safe_name(f.l_sender) end,
+         coalesce(f.kind in ('direct', 'page') and f.l_mine and horsegpt._msg_shows('receipts', (select auth.uid()), f.other_id)
+           and (select m.last_read_at >= f.l_at from horsegpt_lockbox.dm_members m where m.thread_id = f.chat and m.link_id = horsegpt._msg_link(f.other_id)), false),
+         case when f.n = 0 and f.marked_unread then 1 else f.n end, f.pinned_at is not null, f.quiet, f.archived_at is not null, f.state
+    from full_rows f
+   where not coalesce(p_unread, false) or f.n > 0 or f.marked_unread
+   order by f.pinned_at is null, coalesce(f.l_at, f.at) desc
+   limit greatest(1, least(coalesce(p_limit, 100), 200));
+$$;
+
+-- The number on the Messages button: chats with something new, muted ones left out.
+create or replace function horsegpt.msg_unread() returns table (chats int, requests int) language sql stable security definer set search_path = '' as $$
+  select (select count(*)::int from horsegpt.msg_inbox('main', null, null, true, 200) i where not i.muted),
+         (select count(*)::int from horsegpt.msg_inbox('requests', null, null, false, 200));
+$$;
+
+-- The top of an open chat.
+create or replace function horsegpt.msg_head(p_chat uuid)
+returns table (chat uuid, kind text, title text, other_id uuid, link text, photo text, page_id uuid, page_name text, my_page boolean, can_send text, state text, people int,
+  nickname text, alerts text, muted_until timestamptz, pinned boolean, archived boolean, other_read_at timestamptz, active_now boolean, blocked boolean,
+  covers_contacts boolean, can_manage boolean, started_at timestamptz, last_read_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select c.chat, c.kind, c.title, c.other_id, c.link, c.photo, c.page_id, case when c.kind = 'page' then (select p.name from horsegpt.profiles p where p.id = c.page_id) end,
+         c.my_page, horsegpt._msg_may((select auth.uid()), c.chat), c.state,
+         (select count(*)::int from horsegpt._msg_people(c.chat)), s.nickname, horsegpt._msg_alerts((select auth.uid()), c.chat), s.muted_until,
+         s.pinned_at is not null, s.archived_at is not null,
+         case when c.other_id is not null and horsegpt._msg_shows('receipts', (select auth.uid()), c.other_id) then
+           (select m.last_read_at from horsegpt_lockbox.dm_members m where m.thread_id = c.chat and m.link_id = horsegpt._msg_link(c.other_id)) end,
+         coalesce(c.other_id is not null and horsegpt._msg_shows('presence', (select auth.uid()), c.other_id) and not horsegpt.blocked_either(c.other_id)
+           and exists (select 1 from horsegpt_lockbox.msg_prefs f where f.link_id = horsegpt._msg_link(c.other_id)
+                         and f.last_seen_at > now() - make_interval(mins => horsegpt.setting_int('online_shows_minutes', 5))), false),
+         coalesce(horsegpt.blocked_by_me(c.other_id), false),
+         c.kind = 'direct' and (horsegpt.flag_on('message_hides_contacts') or horsegpt.is_minor_account(c.other_id) or horsegpt.is_minor_account((select auth.uid()))),
+         case c.kind when 'group' then horsegpt.group_admin(c.chat) when 'barn' then horsegpt._barn_access((select auth.uid()), c.chat, 'manage') else false end,
+         case when c.kind in ('direct', 'page') then (select t.created_at from horsegpt_lockbox.dm_threads t where t.id = c.chat) end,
+         horsegpt._msg_last_read(c.chat, c.kind)
+    from horsegpt._msg_mine() c left join horsegpt_lockbox.msg_state s on s.chat = c.chat and s.link_id = horsegpt_lockbox.my_link()
+   where c.chat = p_chat;
+$$;
+
+create or replace function horsegpt.msg_list(p_chat uuid, p_before timestamptz default null, p_after timestamptz default null, p_limit int default 40, p_only text default null)
+returns table (id uuid, sender uuid, sender_name text, mine boolean, body text, attachments jsonb, card jsonb, reply jsonb, reactions jsonb, votes jsonb,
+  edited_at timestamptz, pinned boolean, saved boolean, automatic boolean, hidden boolean, for_me boolean, created_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select s.id, s.sender, case when k.page and s.sender = k.owner then k.page_name else horsegpt.safe_name(s.sender) end, s.mine,
+         case when x.no_text then null else s.body end, s.attachments, s.card,
+         case when x.reply_to is not null then coalesce((select jsonb_build_object('id', x.reply_to, 'name', horsegpt.safe_name(o.sender), 'body', left(o.body, 160))
+             from horsegpt._msg_one(x.reply_to) o where o.chat = p_chat and not o.hidden and not horsegpt.blocked_either(o.sender)
+              and (k.kind <> 'group' or o.sender = (select auth.uid()) or horsegpt.group_shows(p_chat, o.sender))
+              and (k.kind <> 'barn' or o.sender = (select auth.uid()) or horsegpt.barn_chat_shows(p_chat, o.sender))), jsonb_build_object('id', null)) end,
+         coalesce((select jsonb_agg(jsonb_build_object('kind', r.kind, 'n', r.n, 'mine', r.me) order by r.n desc, r.kind)
+             from (select q.kind, count(*) as n, bool_or(q.link_id = horsegpt_lockbox.my_link()) as me from horsegpt_lockbox.msg_reactions q where q.message_id = s.id group by q.kind) r), '[]'::jsonb),
+         case when s.card ->> 'kind' in ('poll', 'checklist') then coalesce((select jsonb_agg(jsonb_build_object('choice', v.choice, 'n', v.n, 'mine', v.me, 'names', v.names) order by v.choice)
+             from (select q.choice, count(*) as n, bool_or(q.link_id = horsegpt_lockbox.my_link()) as me,
+                          (array_agg(horsegpt.safe_name(horsegpt.user_of_link(q.link_id)) order by q.created_at))[1:5] as names
+                     from horsegpt_lockbox.msg_votes q where q.message_id = s.id group by q.choice) v), '[]'::jsonb) end,
+         x.edited_at, x.pinned_at is not null, exists (select 1 from horsegpt_lockbox.msg_saved v where v.message_id = s.id and v.link_id = horsegpt_lockbox.my_link()),
+         coalesce(x.automatic, false), s.hidden, coalesce(not s.mine and (x.mentions_all or (select auth.uid()) = any (x.mentions)), false), s.created_at
+    from (select horsegpt.msg_kind(p_chat) as kind, p.id is not null as page, p.owner_id as owner, p.name as page_name
+            from (select 1) one left join horsegpt_lockbox.dm_threads t on t.id = p_chat left join horsegpt.profiles p on p.id = t.page_id) k
+   cross join lateral horsegpt._msg_slice(p_chat, k.kind, p_before, p_after, case when p_only is null then greatest(1, least(coalesce(p_limit, 40), 200)) else 2000 end, null, coalesce(p_only = 'files', false)) s
+    left join horsegpt_lockbox.msg_extras x on x.message_id = s.id
+   where k.kind is not null and (p_only is distinct from 'pinned' or x.pinned_at is not null)
+     and (k.kind not in ('direct', 'page') or not horsegpt.blocked_by_me(horsegpt.dm_other(p_chat)))
+   order by s.created_at desc limit greatest(1, least(coalesce(p_limit, 40), 200));
+$$;
+
+-- One small answer an open chat asks for every few seconds: when anything changed, who is typing, and how far the other person has read.
+create or replace function horsegpt.msg_pulse(p_chat uuid) returns table (changed_at timestamptz, typing text[], other_read_at timestamptz)
+language plpgsql security definer set search_path = '' as $$
+declare v_kind text := horsegpt.msg_kind(p_chat); v_link uuid := horsegpt_lockbox.my_link(); v_me uuid := (select auth.uid()); v_other uuid := horsegpt.dm_other(p_chat);
+begin
+  if v_kind is null then return; end if;
+  insert into horsegpt_lockbox.msg_prefs (link_id, last_seen_at) values (v_link, now())
+    on conflict (link_id) do update set last_seen_at = now() where msg_prefs.last_seen_at is null or msg_prefs.last_seen_at < now() - interval '1 minute';
+  return query select (select b.changed_at from horsegpt_lockbox.msg_beat b where b.chat = p_chat),
+    array(select horsegpt.safe_name(l.user_id) from horsegpt_lockbox.msg_state s join horsegpt_lockbox.links l on l.link_id = s.link_id
+           where s.chat = p_chat and s.link_id <> v_link and s.typing_at > now() - make_interval(secs => horsegpt.setting_int('typing_shows_seconds', 6))
+             and horsegpt._msg_shows('presence', v_me, l.user_id) and not horsegpt.blocked_either(l.user_id) limit 3),
+    case when v_other is not null and horsegpt._msg_shows('receipts', v_me, v_other) then horsegpt.dm_thread_seen(p_chat) end;
+end $$;
+
+create or replace function horsegpt.msg_typing(p_chat uuid) returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if horsegpt._msg_may((select auth.uid()), p_chat) <> 'ok' then return; end if;
+  insert into horsegpt_lockbox.msg_state (chat, link_id, typing_at) values (p_chat, horsegpt_lockbox.my_link(), now())
+    on conflict (chat, link_id) do update set typing_at = now();
+end $$;
+
+create or replace function horsegpt.msg_read(p_chat uuid) returns void language plpgsql security definer set search_path = '' as $$
+declare v_kind text := horsegpt.msg_kind(p_chat);
+begin
+  if v_kind is null then return; end if;
+  if v_kind in ('direct', 'page') then perform horsegpt.dm_mark_read(p_chat);
+  elsif v_kind = 'group' then perform horsegpt.group_chat_mark_read(p_chat); end if;
+  insert into horsegpt_lockbox.msg_state (chat, link_id, last_read_at) values (p_chat, horsegpt_lockbox.my_link(), now())
+    on conflict (chat, link_id) do update set last_read_at = now(), marked_unread = false;
+  update horsegpt.notifications set read_at = now() where user_id = (select auth.uid()) and ref_kind = 'thread' and ref_id = p_chat and read_at is null;
+end $$;
+
+create or replace function horsegpt.msg_search(p_q text, p_chat uuid default null)
+returns table (id uuid, chat uuid, kind text, title text, sender_name text, mine boolean, body text, created_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select s.id, c.chat, c.kind, c.title, horsegpt.safe_name(s.sender), s.mine, left(s.body, 300), s.created_at
+    from horsegpt._msg_mine() c cross join lateral horsegpt._msg_slice(c.chat, c.kind, null, null, 30, btrim(p_q)) s
+   where char_length(btrim(coalesce(p_q, ''))) >= 2 and (p_chat is null or c.chat = p_chat) and c.state <> 'request'
+   order by s.created_at desc limit 60;
+$$;
+
+-- Who is in the chat, and how far each has read when both allow it.
+create or replace function horsegpt.msg_people(p_chat uuid) returns table (user_id uuid, name text, role text, is_me boolean, can_message boolean, read_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select w.id, horsegpt.safe_name(w.id), coalesce(g.role, case when p.owner_id = w.id then 'owner' else b.role::text end, 'member'), w.id = (select auth.uid()),
+         w.id <> (select auth.uid()) and horsegpt.dm_can_message(w.id) = 'ok',
+         case when w.id <> (select auth.uid()) and horsegpt._msg_shows('receipts', (select auth.uid()), w.id) then
+           coalesce(g.chat_read_at, d.last_read_at, s.last_read_at) end
+    from horsegpt._msg_people(p_chat) as w (id)
+    left join horsegpt.group_members g on g.group_id = p_chat and g.user_id = w.id
+    left join horsegpt.profiles p on p.id = p_chat
+    left join lateral (select m.role from horsegpt.barn_members m where m.barn_id = p_chat and m.user_id = w.id and m.removed_at is null limit 1) b on true
+    left join horsegpt_lockbox.dm_members d on d.thread_id = p_chat and d.link_id = horsegpt._msg_link(w.id)
+    left join horsegpt_lockbox.msg_state s on s.chat = p_chat and s.link_id = horsegpt._msg_link(w.id)
+   where horsegpt.msg_kind(p_chat) is not null and not horsegpt.blocked_either(w.id)
+   order by 2 limit 1000;
+$$;
+
+create or replace function horsegpt.msg_saved_list() returns table (id uuid, chat uuid, title text, sender_name text, mine boolean, body text, created_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select o.id, c.chat, c.title, horsegpt.safe_name(o.sender), o.sender = (select auth.uid()), left(o.body, 500), o.created_at
+    from horsegpt_lockbox.msg_saved v join horsegpt._msg_mine() c on c.chat = v.chat
+   cross join lateral (select v.message_id as id, m.sender, m.body, m.created_at from horsegpt._msg_one(v.message_id) m) o
+   where v.link_id = horsegpt_lockbox.my_link() and horsegpt._msg_seen(v.message_id) is not null
+   order by v.created_at desc limit 200;
+$$;
+
+create or replace function horsegpt.msg_history(p_id uuid) returns table (body text, replaced_at timestamptz) language sql stable security definer set search_path = '' as $$
+  select e.body, e.replaced_at from horsegpt_lockbox.msg_edits e where e.message_id = p_id and horsegpt._msg_seen(p_id) is not null order by e.replaced_at desc limit 50;
+$$;
+
+create or replace function horsegpt.msg_my_prefs() returns table (receipts boolean, presence boolean, who text) language sql stable security definer set search_path = '' as $$
+  select coalesce(p.receipts, true), coalesce(p.presence, true), coalesce(p.who, 'everyone')
+    from (select 1) one left join horsegpt_lockbox.msg_prefs p on p.link_id = horsegpt_lockbox.my_link() where horsegpt.is_member();
+$$;
+
+-- Who may call them
+revoke all on function horsegpt._msg_shows(text, uuid, uuid), horsegpt._msg_alerts(uuid, uuid), horsegpt._msg_last_read(uuid, text), horsegpt._msg_mine(), horsegpt.msg_inbox(text, text, text, boolean, int), horsegpt.msg_unread(), horsegpt.msg_head(uuid), horsegpt.msg_list(uuid, timestamptz, timestamptz, int, text), horsegpt.msg_pulse(uuid), horsegpt.msg_typing(uuid), horsegpt.msg_read(uuid), horsegpt.msg_search(text, uuid), horsegpt.msg_people(uuid), horsegpt.msg_saved_list(), horsegpt.msg_history(uuid), horsegpt.msg_my_prefs() from public, anon, authenticated;
+grant execute on function horsegpt.msg_inbox(text, text, text, boolean, int), horsegpt.msg_unread(), horsegpt.msg_head(uuid), horsegpt.msg_list(uuid, timestamptz, timestamptz, int, text), horsegpt.msg_pulse(uuid), horsegpt.msg_typing(uuid), horsegpt.msg_read(uuid), horsegpt.msg_search(text, uuid), horsegpt.msg_people(uuid), horsegpt.msg_saved_list(), horsegpt.msg_history(uuid), horsegpt.msg_my_prefs() to authenticated;
