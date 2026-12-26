@@ -1,0 +1,1307 @@
+# Live look at PR 129, taken on horsegpt.com and admin.horsegpt.com after it was merged. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-129-live-look
+roadmap_item: S-4-02-04
+status: backfill
+live_screens:
+  of: claude-project-thread-uve8ji
+  looked_by: session_01VXTDa1cCkjqqhigTDqewZp
+  seen:
+    "/":
+      phone: 3cc7a40f062a18a9837b5809e8c6eb1240f614f554efa7ae82a7e7b2ff8cc495
+      laptop: 8560597b9079505e43fbe97d9f683ed3ecf6c0dfd892ef948e1d14dd1320969b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["forwards to horsegpt.com/chat"]
+    "/add-results":
+      phone: 73e3ec2a5e238abeb0326a51f1d2b46448af6030e2025d4e669ebf9678035ff1
+      laptop: 567766e24e792c265073170c10e9d3c6f046af371910f84805944e7835ca0848
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/admin":
+      phone: dbe91700aa7680c11de7ceb57977fe48926d0b39b8ad12a1b03574e3f0748e97
+      laptop: a0022056fe4b3ea7340f0a2e6400283d5733077eb13a9348d1103a73118dbd28
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Says \"Code changes: 11 waiting, newest 5: checks failed\"", "the screen goes on below this picture; the words of the whole page were read"]
+    "/admin/cash":
+      phone: 578bcca2672f5925f3323a05d1408d57f579dffe771e035095eb40e29f3586a8
+      laptop: 68b4301bb9f99b02d4329445642776d5930fab26f21276891d047c9de6603476
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No payment company is connected yet, so no money can be held or sent, even with the switch on. Asking for money and splitting bills work without one.", "No sales yet", "the company's own name shows", "Shows the member menu and top bar around the Admin menu, unlike /admin and /admin/settings", "the screen goes on below this picture; the words of the whole page were read"]
+    "/admin/invites":
+      phone: 699effa07b7b68e88d38152a31e5c7be1a0db65ddd803dbff40b39a830447364
+      laptop: dcea42718976251c0c0da460ba20f4c724e4dc99747035892a3b41507b6cbc0c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Not used yet", "Shows the member menu and top bar around the Admin menu, unlike /admin and /admin/settings", "the screen goes on below this picture; the words of the whole page were read"]
+    "/admin/settings":
+      phone: 0f5d3f8ff67753fbd3ecd4cc4a4ac09a9111cace7cf5d65d02f5dcaaa3b02dc2
+      laptop: 90c07d1d8febe3afaf83f69dc661da89d14c05920c8772445ee8b994f99bdd06
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["A parent pays for a child's plan (pick, not yet approved).", "the screen goes on below this picture; the words of the whole page were read"]
+    "/admin/visibility":
+      phone: 6dff4ae83cbfbd475474a87df06ec0f0baafc5af71971665c0a4a6bc5211278c
+      laptop: 26c2458697aba88f29d29c47411c5a0c7d7993cad9df09ee826d35617aa4a36c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Shows the member menu and top bar around the Admin menu, unlike /admin and /admin/settings", "The choice for a new page says \"Anyone who can see the horse\", which is the wrong word there", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ai":
+      phone: ffb13743f902e2246efef112b30926ee5101cd6dd21fe573ad9a6741f5a8af49
+      laptop: 7ead6e1c6be70586b4bec226640622fede911d2016bec9e6ff17be0eaf755224
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["forwards to horsegpt.com/ai/activity", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ai/activity":
+      phone: ffb13743f902e2246efef112b30926ee5101cd6dd21fe573ad9a6741f5a8af49
+      laptop: 7ead6e1c6be70586b4bec226640622fede911d2016bec9e6ff17be0eaf755224
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/apps":
+      phone: d685812e055c9a4d0990642efaa2f2e9cdd0581ddfb6a6d80d6b712f5c9ea521
+      laptop: 1ae88e5287e7c1fa0ae9ec851050eef3f1f5c2d0d9e9a747d13fbcecf17c2e21
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: the Ask AI button covers something on the screen in this picture", "the company's own name shows", "the screen goes on below this picture; the words of the whole page were read"]
+    "/audit":
+      phone: 07060cad890b9f4a509c40c5bb346fa0d4b59b3acdb18db170dd0674ab9e94f8
+      laptop: c326df5e087a5bbdf9400b3c1e37cc687537b9c4d01a99899e3d50d0ee63c5ca
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing to check right now"]
+    "/barn":
+      phone: 794717aa4abb43768cc00597cfeee7ff221375fcb4ca681b522f542b10b9240f
+      laptop: 3267945c20beb325e7ff7fe1c400f27dc30a1e4aefd75d3304dbcdf4c78f3877
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No blankets saved yet. Add yours in Your blankets and this will say which to use.", "Blankets: 8 horses are not set up yet", "Phone: the Quick log hint text is cut off in its box", "Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/barn-announcements":
+      phone: 6419d53be09dfff8ba36949794926b2134ebcbf75576728192d7ab8116a573de
+      laptop: b224030e20da94675f9dc32df43f05db641be5374a776697a26494463b6d2485
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No announcements yet", "the screen goes on below this picture; the words of the whole page were read"]
+    "/barn/billing":
+      phone: 3ff2e2668c149eb353110fe4b02352e07f320c062c53913e0ee62c52158f838d
+      laptop: 245730137c1b7a1a9bed728aaad9c47c6dd95343418d48d478c3377c9473eb49
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Card payments run through HorseGPT's own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe", "No board plans yet.", "No invoices yet. Make this month's invoices above.", "Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "Builder wording on screen: \"needs Stripe Connect, which isn't built\"", "Laptop: boxes side by side are different heights or not lined up", "the screen goes on below this picture; the words of the whole page were read"]
+    "/barn/board":
+      phone: 10525b3cad26df69ac6146839537dca9f821da5a4ea21e27cd2b93573fb68716
+      laptop: 3267945c20beb325e7ff7fe1c400f27dc30a1e4aefd75d3304dbcdf4c78f3877
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No blankets saved yet. Add yours in Your blankets and this will say which to use.", "Blankets: 8 horses are not set up yet", "Phone: the Quick log hint text is cut off in its box", "Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "forwards to horsegpt.com/barn", "the screen goes on below this picture; the words of the whole page were read"]
+    "/barn/checklists":
+      phone: 4135d685dd98b71b465815ccb2de0abd7d5c83ae69a75e5409c006c0da92536a
+      laptop: cd5d82030ec772889551b4a722322f01ce991cb4ed79d8b1c9fc30ce0cd4857f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/barn/feed":
+      phone: ebc47dc939a7922988f06fac39941944d885e9f4f3cd2b9b1960c76da0a9b619
+      laptop: 488ad202d5e517f629c7fd00d8fa965497154fac2933914846bc6dae8690cfe6
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Not fed yet, and it is past its time", "Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/barn/places":
+      phone: 7b1b481aabc442cb0612f99b8ff905e2ea46c0f52abb6bcbc83d41c447146948
+      laptop: 583650b6674ac90dbd630ac53685ecf6a76e4385272bdca3561645e00457e9be
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Not used yet. Your rest target is 3 days.", "Not placed yet", "No turnout groups yet. A group is the horses that go out together, with the days and times.", "Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/barn/tack":
+      phone: 47b872a820aee2e227195ef62700405a7440abcbff47d6c196ae9e4be2e093c2
+      laptop: 035d692b7b2f525e2904bf2f78f0d271b25776bb8b6ad4013fc947d387549022
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing here yet", "Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/barn/team":
+      phone: 6796cd16d5f48b6de2122baf1731b9c1134641235feec992e3f1488368455f97
+      laptop: 4071f43c1a7b62749ad9db10bd22e05828f8878063fbc4e2265b40509bb5ecad
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/brands":
+      phone: 5714d8b536d36418fdafe934b755ae83aa8987759a10c29a0d0fdecbe179d192
+      laptop: afce510b8991f621f82efc829e3385d48959e008c210ea673cd025ff33eefd2e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing filed yet", "Builder wording on screen: \"Brand inspection cascade: haulroute, tradingpost\"", "the screen goes on below this picture; the words of the whole page were read"]
+    "/breeding/color":
+      phone: db1243eeb1e4e96163b8950a1460e15724d471ff8c123967998dc79449c652a5
+      laptop: a6e00bf91110df25aecd5d617e82180a967f567357aa5a4fcd9f80241be13411
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/breeding/row":
+      phone: 4cc656e7c7efe5922347ecc31e8a40a60230868aeec5fae218f1606b39749e19
+      laptop: 83a3d16e82d976094200d26c6711ca1548f2c50b9c2110228d0307c78b3e49ef
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No mares on watch now. Open it to log signs.", "No breedings tracked yet", "Mares not bred yet", "No heat logged yet", "Laptop: the Ask AI button covers something on the screen in this picture", "forwards to horsegpt.com/breeding", "the screen goes on below this picture; the words of the whole page were read"]
+    "/calendar":
+      phone: 39588f1b9716cb5f1eeeb2788f58012c82b4c838f092565a07c028ea61c8af93
+      laptop: 283a667c627ff1fd5b74ef0639d0a5f26e521a69bebf6de13278ff17303ca19d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/chat":
+      phone: 8a2de565594c885ef75c7276a293a30ce3c872fc719eb9a5b299c145bb006394
+      laptop: 0088c1bf58a5699b22742042c43f6ed56bbfa4585723314b1eb00d182b939424
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/connect/cameras":
+      phone: d065b6e19059ac043a76d470932112da05f612dd59f8888d2ddbe077dfc6e829
+      laptop: ff18c2c946ee1898fce9042da89e7d09b9e687c83581d69f1d39e78d98b06c7b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No cameras yet", "the screen goes on below this picture; the words of the whole page were read"]
+    "/connect/import":
+      phone: 0722dfdd4015aa899d44f522624630ae978c84c60ed9815dca49aacfc78a69e3
+      laptop: e844e6d70ce65442694a103e93811def174c7abad1a81caf7930d1281eb560cf
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No imported rides yet.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/crm":
+      phone: 00f2997066a0dcd552da18ca183c9f5808a196454f6dc8c8f3fa3cbe74e720c9
+      laptop: 5fd40ae34ae2a6ad32de1bdaa540645147d4fedf05cd81dd0ee8cf7ac995ef4b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No follows yet", "Builder wording on screen: \"roll up to the owner CRM\", \"open the subscribe sheet\""]
+    "/crm/export":
+      phone: aa30649ecdaac2a4e38c893d69561225f37198cc7ba20fcc518b06f55e865670
+      laptop: 8fa70824c1e5f558af075b7ac90f9be3b751f09404cde2cff897993ff5594994
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["forwards to horsegpt.com/feed/contacts"]
+    "/crm/follow":
+      phone: 433e2144554cf4d9d71d372d0c75b0224961ca1eed411d89ee31b7a6677318a8
+      laptop: 4ba51b0107b64d487c6eec06e3bbf1a5cd812fc42d47d3130bca0f3d688385ab
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The people listed are mostly test accounts", "forwards to horsegpt.com/people", "the screen goes on below this picture; the words of the whole page were read"]
+    "/event":
+      phone: 71dcd8446370e3c24eba0f8c5696099142466ce9096a14e94f4276702712a768
+      laptop: de1619f1d8e735a134a48c2664ffb68ead98c4391b47714f514a2fbe6cb03f16
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The only event is a test event marked not real"]
+    "/fan":
+      phone: 8521a7140a7a3ffb5fd723bd0e400a52ac80c2372077a5428e5ebb046de01d64
+      laptop: f9695027de5a137fc5f1bdff7ca8c3fb5509233724e33db13ae7d21604ff405a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The only event is a test event marked not real"]
+    "/feed":
+      phone: 6b3e3ad98501ac53a8a0409f2ef1049b561e672ceacc33d25a16c435049ff261
+      laptop: 55a7e5ad56065687a47b2ce465a1498971731b9c59f56dd2d82d813a7100a449
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "Laptop: the last button in the row (My people) is cut off", "The post links to a test event marked not real", "the screen goes on below this picture; the words of the whole page were read"]
+    "/feed/contacts":
+      phone: aa30649ecdaac2a4e38c893d69561225f37198cc7ba20fcc518b06f55e865670
+      laptop: 8fa70824c1e5f558af075b7ac90f9be3b751f09404cde2cff897993ff5594994
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/feed/explore":
+      phone: 81a3ecb93b1b67aed6ebf7f9f3efe284a1bff89a6605396b26fee6ca36939bfa
+      laptop: 923239d95d3f06fece7216d29cee1958960b2a196f0c4aa40c6f85127de2e652
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The people listed are mostly test accounts", "the screen goes on below this picture; the words of the whole page were read"]
+    "/feed/history":
+      phone: 81e78e06260863038e3c425ff1e691e0d92b472a7c4d8110f10cde206b786727
+      laptop: 0a69a484cc346a451a6bfbb10f8de887e77fd983d139702053c63f9c24d0c572
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing watched yet"]
+    "/feed/insights":
+      phone: 5e87b65c0d33fea80b22824424ad0aa5e7e7f7eb8c1e1eb585d81aee564c7620
+      laptop: 2777f275e122c97f9b310fb2db28bd9fb2c2dfcdac4a66ed95c292dcd2bdafc0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No post was seen in these 30 days yet.", "Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/feed/mine":
+      phone: 659d897c22b993c61c6e26f9226397e1a2722ca7ec869e86949dd49bfcdbdf31
+      laptop: 33e89e3c5ce4b103520dd95117f5e686c2dbd8373dee03262932d78228a53089
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing here", "No drafts. Tap Save as draft on a post to finish it later.", "the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/feed/new":
+      phone: 1c80ef12bed3b6a893e6cd47c751ba0e27fe9cca60fd46dc07740cde81b23534
+      laptop: 865a44b57eb24a2c0e1a82cd56c236034f94c95f517a34bd3c6f9d25add5fce9
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["You have no list yet. Make one under My people.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/feed/people":
+      phone: af19a6b1c0baee4786882d2044e3a993f6b1ff10dac40b9f5d934663a0b9c919
+      laptop: 2fa66e850eb502d3d639284c3b0b24391958b874ffc3a89537c0be954d8f64a8
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/feed/saved":
+      phone: a48cc3cccf74f54af4093e4360c4ac5e75da5a93abdf28f548ea15f8c2e75ca8
+      laptop: b324fae2a4c1e579db3660a4328fc90ee1ba5a14b96afe44c4157bf77c21281e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing saved yet"]
+    "/feed/settings":
+      phone: 5e84134cc034d61ded590d3fe57da86457c759001c16ba6eabc30afe49ddbea2
+      laptop: 7e38a4f8fa094d41783801e13040bddb0e5df744ce1dba58ea9e2665eff6fc50
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/feed/videos":
+      phone: 58f99ea3092c6a8f5bbbae1f61a28c3c5c07edb5e4b46837775c22c77526f2c7
+      laptop: 8f556c9df122c867ab48876fc54d755a50fe35b59dda9caa815dd06abec48b5c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/goals":
+      phone: d878be9f4d3cd23d73a2a893a67662651789615b9fa945047172890d075199e2
+      laptop: ddc808e379c541a642b2d79bb4e9071ead313f0055cae4a7f3a3b0a46c5a1257
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No goals yet", "No one has shared a program yet. Share one of yours with Share publicly on a goal above.", "Says \"No goals yet\" while a goal set by asking is listed under it", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/groups":
+      phone: 2ecb020c200f001f31276319678be08cc5e0047d64c14bccef37ed45245f17ff
+      laptop: b00de63dfa580fccb343e8804a7009fa7bdf94c78ece52b260744d6a3b06c7c6
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/groups/new":
+      phone: ecc528f6a9e553d6e76fc438084f39e0f57d1a9995089b584fc4896205fbb2e1
+      laptop: f7bd9ab9b6e69125f3942c904740d3143d33ec51cbd9491559809353e7cb8926
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/haul":
+      phone: aa9878abd4f639282238a5c03d65a3797c77e672ac2bcae7ab6ee3d80bbac720
+      laptop: 5b3f1a3df6ab0feb4ea310e9af2ba3d8b3112c9d4c650918004a420cc4690e34
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No open posts yet", "Laptop: the Leaving on box overlaps the Spaces open box", "Laptop: boxes side by side are different heights or not lined up", "forwards to horsegpt.com/travel/haul", "the screen goes on below this picture; the words of the whole page were read"]
+    "/health/coggins":
+      phone: 3526bdd5257dd0d0745c100df24a8ec00ace5dbafdcb04f4bbd83605beb87b67
+      laptop: c4b5f15d44e3b692e8ae0113f12ad27d0c3dd31b4a93403c9b22623ca96aab7e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/health/first-aid/card":
+      phone: 3c799c724148d50dade99646b426d132cb13b51fdf3a72fe38fe6e26ddcb731d
+      laptop: e6ff4344bdcc5cc5f1342e5eb84c00c25c3ae174e91e08e26d845d695f3df78a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/health/laminitis":
+      phone: 5a7a5b8657bdbb78abd9df6fc03cd51a434371a11153480a2c9801bfc478e518
+      laptop: 0b98af924e9a59b21ad1d3516a95664933735fcb022bac499a74021b05b23343
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing ticked yet. You can still save a clear check.", "No foot checks saved yet. Check each foot's pulse and heat at the same time every day while the grass is rich or your horse is at risk, and a chart builds here.", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/herd":
+      phone: 90b85761d379abad5dcb37ee2afb331c770f105c80ffdc08994edf730ad35dfc
+      laptop: 9910ae835d8ed63d5c5b0935008e781549ae8aed4a36b9d12583e50cd978062d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No stock yet", "forwards to horsegpt.com/stock"]
+    "/horses":
+      phone: 861ae09276fa09550cd784444216a8326f3b0ae917b66c3d89ab3bce6d6352e2
+      laptop: 819ac4082ea57599dd49ca3a25f888fc867cf57c3ba2b38853071522e872a2bb
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No details yet", "Phone: the search hint text is cut off", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/compare":
+      phone: ad343a90c885f02595a2a419379f76da764665a2681a7a4b98d1989849e4995a
+      laptop: 4b88c54ad2aa6d63c8164c35354b6039f451b4f95ec123aaa721da0aff5fd3d4
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/horses/following":
+      phone: 4ffba4b9ad0b42903b46b690b5ba1d43303796da7389043ff6f0c9aac68d83f0
+      laptop: 19853541c3b2bbe3b4b43aaca6953d64deaa75134775d91804d5e26d01258460
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["You're not following any horses"]
+    "/horses/manage":
+      phone: 89a5ebd73baf58b583dcbc93695fd2c9dac709af19a5bc033c80f5892b20f43d
+      laptop: 34a7f414a576984bb4cec29a0555c6ce01ed1e98da600d8a70c53130dd4b86c0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/missing":
+      phone: 0527381de0333aad7e991f10bd8968cf33bd728091dc0e0e9118bae2c9e42abe
+      laptop: be8d8f4f51035b93da33a2d8cafc77f3cf36aab80667609868d7913f5294fe51
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/horses/names":
+      phone: 68c059546f724154815fe877d39c961807ff763d645c26e959ff3c2cd95a4038
+      laptop: 5eabd8ba28286774fc3585f769cf7a0ce683c2385b5cfdb519784006d225df6c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/horses/new":
+      phone: 3ef813226b51358a226916eebdd3f31d40eabe9228fa0a884c7311f873e89fed
+      laptop: 107246bba97d6df834bf40ef12bd6361574ebb57c6eb6798befd883aa41ce062
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/new/many":
+      phone: 0d42cc08e55a7920fa2c5d1cd660ae3a1f75bf8334b6c9d54091fedb3fe56b0c
+      laptop: af985af8b509983f439c16116f6d39b18ddf31b4ffc609a67217bae97bc340dd
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/incentives":
+      phone: 6a41c70d11100df486b147b58373eb81f83ad1dda5e1a1395861c6f50a6f9bc8
+      laptop: f9aae4ecfe65f9c846b1e9464c413356466da8ed4fbdf51d7b80b4a96cc00580
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Many programs show 0 foals; some year ranges repeat one year (2026-2026)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/incentives/check":
+      phone: 589dd7156b794671047642a43b2b125ba40a005bdfd95916a0e299246fad1360
+      laptop: 1bbf383ae722ad9895a0eed3985c196f1ab2962f9aa17be2ca64e2b0a4c77044
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Pick a horse to check", "the screen goes on below this picture; the words of the whole page were read"]
+    "/invite":
+      phone: ea6f3ba0bee25496122aa230eeeade74c4c15fc6840132c6d00a39e6124b7923
+      laptop: a34d9804dfee5cd54b1d7a262fb1c8448c5ddbac7bee707f0831473cfeab10e3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The counts do not add up: 12 opened but 13 joined", "the screen goes on below this picture; the words of the whole page were read"]
+    "/invite-only":
+      phone: 9575044a0f5648a21d7350220f30a86a04c9212ed616a9eb15349a4ccf1924ea
+      laptop: 4583118ca8d12b649d5cd30e1cc0e057e08b774123498cac2afd736d812969c6
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the company's own name shows"]
+    "/invites":
+      phone: ea6f3ba0bee25496122aa230eeeade74c4c15fc6840132c6d00a39e6124b7923
+      laptop: a34d9804dfee5cd54b1d7a262fb1c8448c5ddbac7bee707f0831473cfeab10e3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The counts do not add up: 12 opened but 13 joined", "forwards to horsegpt.com/invite", "the screen goes on below this picture; the words of the whole page were read"]
+    "/learn":
+      phone: 60c333bd22751d369478d4c8830b3d56c78d66045cced6f6afa207b1f069a808
+      laptop: 28787c8bb96d4a699fd9f4e44f7bb49aef3673a0aa9ea00df7121b59b33f6c75
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/learn/earnings":
+      phone: ec1fba1b0e5a89e09360dac02f1f020d0368dfa5e5e5b80d7a9b8119585c841b
+      laptop: 7a35409ff2790d801a9b18e461f7073b9d3a8452e8a7202709102875c58e120f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Payouts to your wallet are coming soon.", "Nothing priced yet. Open one of your courses or videos and use the Price box.", "No sales yet.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/learn/glossary":
+      phone: 77cdaba43b9a182f2de01d1504702fac91509b5c72bd6650892bbad43ef9e8b3
+      laptop: 8054251b2ae0c8ade82939433b5be07ed68ffa948b5918d21350546d4491f758
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/learn/new":
+      phone: e2832bb706a5d78a6e1692fa879f0237d404ad601086aa320af4e76a63c9b31a
+      laptop: e2af49a47f3f2f301749043862f6c1a0cbf9b84d45090a06c71189582c380ecc
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/learn/patterns":
+      phone: a066d6e8cb4798f09f5f12f0ee29c00eb68b7a0027d9256a090a4a210f6356ec
+      laptop: d6af7d8f2226a0148d8e842a2173a11bce27fd8bc5c72c6b7ce3d0276f33dd21
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: the last filter button is cut off", "the screen goes on below this picture; the words of the whole page were read"]
+    "/learn/videos":
+      phone: 375228a0068bc0f38ea7fac9c4af587df42a21ab255d4a0abd4ea8dcecb09b88
+      laptop: 5f7262e317c76b413f37e5f2998cf912876978249f20fb9c34bdc1d6d6d79d03
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Both videos are TEST items with plain black thumbnails", "the screen goes on below this picture; the words of the whole page were read"]
+    "/learn/voice":
+      phone: 059a84c12706625bb6640fbb214a77327913242a5b2119e4eba13670d70e3de1
+      laptop: 8d55995222be2efcb56cc55ab26f3ab14c6bb1d5c75456818b1704f8b7343aff
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No voice notes yet", "The \"Send a note to a rider\" heading touches the box above; Laptop: the Rider hint text is cut off", "Laptop: boxes side by side are different heights or not lined up", "the screen goes on below this picture; the words of the whole page were read"]
+    "/log":
+      phone: 089fc98d1383071bc638c66305f89eb905cdc3d92c4ccf7f0e015fe52a2e3f49
+      laptop: 8f902ab2c8b0da251744acf244900e78c5b3497040313b7843cb4909997867a1
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone: the Quick log hint text is cut off in its box"]
+    "/market":
+      phone: a538459c02f70978ddad1d861ddbf317ed381f02ec57867188daa86ed6f64ed9
+      laptop: 97570cfa825728971fd30b8f25d0dfbfefcf039818b742d202aef2a1f3235ff8
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No photo yet", "Blank photo area", "Laptop: the third ad is a TEST item that uses the HorseGPT logo as its photo", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/market/mine":
+      phone: 4a322f9a9ae8d0322bd45b59bc3b1b638f93080d24275721660ebeb369aec87d
+      laptop: 3e7c5bb38198e751fd4737173477124412c145e8c5a9a53969d887f69c3ce265
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["You haven't posted an ad yet", "the screen goes on below this picture; the words of the whole page were read"]
+    "/market/new":
+      phone: f892fde4b453ff80080c30c68b18db14b1d379d0b13d2e7a8f9a1cb467bd18b5
+      laptop: 9bedc86228700000e5a045b5bac6f208546ed17f7137f18f203e96dad8a6bf41
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/market/saved":
+      phone: 1184eedb35ecc2b7b63c4bbf36bfce43eec82011fb823875fe90e6d956e5d639
+      laptop: 614a214c78b03540e4c2ea6a5ebb701cac33d659966a46c61a438a0d45d7560e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No saved searches yet", "No saved ads yet", "the screen goes on below this picture; the words of the whole page were read"]
+    "/meet":
+      phone: 64dd07652565ad166fd830a5ca2f97abd8ef416ae4c2e6f626cc6d4a0be229c6
+      laptop: d22eee80bbfc99f2130f5b2f634467678d9c57fdb658d013b835364f4c66348d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/messages/new":
+      phone: aa560507422c0fd2c309744187a2484d27d227b05e39623658639be8d0be4a44
+      laptop: 0ba65e8a8653a52dd8d82b2ee8c83fc66cfd6d786eb70a31100a4d8c09f4067a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/money":
+      phone: 185fe4fb93c3de78a831cc91c063cfe1775af3c18070f9313f8e7c65e26be6d2
+      laptop: 8d5b105d8ed94c9b763d5d4b9cc49ea90456ef76724e2c47608f48a5dba53a6b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing spent yet", "Nothing in the last six months.", "No budget set yet.", "No expenses in these dates", "Odd sentence: \"This month is nothing either month\"; the By category table has headings but no rows", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/money/mileage":
+      phone: 0c7b1003213a2b6db12ed8d1b994740eabf0500c59b4864e88697f83450d001b
+      laptop: 074328f2669f0d6f78c8e53f21993c851ace467aa218a25b5e1ed21a5a96376e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No trips logged this year.", "Laptop: boxes side by side are different heights or not lined up", "the screen goes on below this picture; the words of the whole page were read"]
+    "/money/recurring":
+      phone: b087e869fc20838afdbc07f54f143881025ba665e2ad291f8cb51e209117f713
+      laptop: cc3028b4554723c8e983f0c37676b26ff76033045af15e524c8a59fb9dac48ae
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["None yet. Add board, insurance or anything that repeats each month.", "Text touches the button under it; the button says \"Make 2026-12 bills\"", "Laptop: boxes side by side are different heights or not lined up", "the screen goes on below this picture; the words of the whole page were read"]
+    "/money/year-end":
+      phone: e05f607d50618b0e612263a3d04db3a6543ece0a79c7adabbdfb0822632b7844
+      laptop: ea229e91950fac276b7a9d67575fda03c29fdb569b08f831d5005de76de1d752
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["By category and By month are headings with nothing under them", "Phone: the 2026 link wraps onto its own line", "the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/needs-you":
+      phone: 037d8dd299aa5696fd9e3eef5bcd3ee4c7aca2ee789898e13d503eb47b7145d0
+      laptop: df331a07be47ff2c2a8df43590092cd258ccc01d7a3e79236131c3529b43a8d0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing needs you right now"]
+    "/papers":
+      phone: 42b4c9db675f69a9dcbeb95df55a69d631a6c86200c6cd3e1dc700765abc19bc
+      laptop: 2b9f04fd08886dd100547baf3afc570081468d20a861dd58074ceee423473817
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Raw file names and no thumbnails; some files say Needs your review", "Laptop: the Ask AI button covers something on the screen in this picture", "forwards to horsegpt.com/uploads", "the screen goes on below this picture; the words of the whole page were read"]
+    "/pay":
+      phone: 67be6b4a46346100cbe0b8d19077f2af1d13058ef44997525486fcec42ea4b3c
+      laptop: 44d0cdea98d71ba3d6c9735b2fe43596c09f47cac7adccca23afc16b92318b93
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Not open yet", "Nobody is waiting on anybody", "Nothing earned yet. What you earn from invites and from lessons you sell shows here.", "No history yet", "the company's own name shows", "forwards to horsegpt.com/wallet", "the screen goes on below this picture; the words of the whole page were read"]
+    "/people":
+      phone: 433e2144554cf4d9d71d372d0c75b0224961ca1eed411d89ee31b7a6677318a8
+      laptop: 4ba51b0107b64d487c6eec06e3bbf1a5cd812fc42d47d3130bca0f3d688385ab
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The people listed are mostly test accounts", "the screen goes on below this picture; the words of the whole page were read"]
+    "/pets":
+      phone: 436127b7d3f3cb412c9fe420e0de700da2ad587202c285eec16562b37cc3bc0c
+      laptop: 143cc75197306efcbf3d88da0c60483eb53a9e2bb3eac3c192fac4342338ea54
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing filed yet", "Save is only an underlined link, not a button", "The pet form asks for a Horse"]
+    "/print/barn-feed":
+      phone: ac8e204b00d8d6d13a2d3549fe06a2b142e66bf7b22cc2928e25ca1f6feb5814
+      laptop: 9101aa7d1b4d184bba22b772d5f867d21f7334ef6925332122bff95cc3717dc2
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/profiles/new":
+      phone: 5695f8ff33bf49497c14a7932b6081288203026eb9bcc4008344f936682d8af4
+      laptop: 22da34fb3c6c5c9167d4d6851cdccdb19d2c36f6e4a0b7e03883ea6a2ba6683a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: the title in the top bar is cut off", "the screen goes on below this picture; the words of the whole page were read"]
+    "/racing":
+      phone: a6b55a183b1f6025539dae705334297ecf3207edfdd84e0c4233dfb456487ff9
+      laptop: e5843e411051fa97b38dad0c9d20497e1c8f0e707c375f94b9ee1a8cc257ff2a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: more tabs are hidden past the edge, with no sign that the row scrolls", "the screen goes on below this picture; the words of the whole page were read"]
+    "/reminders":
+      phone: 24ba0d09566de7e1aa41f25616dabe4a5e037cdda1ded7b9e068062cab773b2c
+      laptop: 69da914b59623f610c066617cc60b750027094863e7dbf9b0b62b71ad990ce95
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No reminders have fired", "the screen goes on below this picture; the words of the whole page were read"]
+    "/rescue":
+      phone: e343b8ff95fcfa4da291c68887bf0ecf2cad834b905663a91915a252be33b257
+      laptop: c1547eec1ba048ae1d6953f7762a4aee3e02968874c228060b027622ff708266
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "Phone: the \"Rescues and owners\" picker text is cut off", "Listings are TEST items with no photo", "forwards to horsegpt.com/community/rescue", "the screen goes on below this picture; the words of the whole page were read"]
+    "/reset-password":
+      phone: fb1153b10810393a948a5c96f247f83177d04d2a58b381a56f6cb7daf8832d01
+      laptop: 29b43a7597755fba8b98d139a9bd39555d05f55d32997737f266a67e62af3f35
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the company's own name shows"]
+    "/results":
+      phone: 0ed7939e334d72d027f5f9e570699ad8b3afab702c5c57bdce1e20b848805073
+      laptop: e749e880a3af6f4dc349d8f3dbb6a5458b4ad5e13462db50e64401f645ead69e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["We don't have your results yet", "Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/added":
+      phone: 7333cd1616089c4666dd94fb0a0489034c76eb35a51e433761a256df169240d9
+      laptop: e6dc7acd636ca0f8514926a575d6d980a13ecbc64af6a4136ea7a7b32f987d5f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nobody has added a run yet", "Laptop: more tabs are hidden past the edge, with no sign that the row scrolls", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/challenges":
+      phone: 0c7c33b444837122849a4dac48b5fd149f51e594e437599bd23d8534e78c6414
+      laptop: 37a60eab434cbf847a92a8e17e437773d8e17a3957d35b4c77d9dcbcccf553d2
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/chances":
+      phone: 33328ee1917dacde0fa431717be036533e2dd8686d1e9da88551b49c7e697296
+      laptop: 4b5e969856bd4cd87dd1e956b0381751af2741e0f3553611e8a27530498a30a3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/compare":
+      phone: 2fe3bd45bcf045aa6d61d8d7dada8994d94af15fd4437aecbf766edcee0ec4a4
+      laptop: cd80d175a1369bf4f58d48550cda4fabc54c33deadb165bbf746a728cb7e4f41
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/disciplines":
+      phone: 10d244faf3fb79aa40f86cda8d84a3b9e7e1d8f94c094aeb495c5ce0e3b2c669
+      laptop: 3e7ba2bf3ecc1b1b3f55841c90f6e5ed0e8ed1e4decfdc3a8a83f546c72b1421
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing published here yet", "No results yet", "Laptop: the Ask AI button covers something on the screen in this picture", "Laptop: more tabs are hidden past the edge, with no sign that the row scrolls", "3 disciplines have no results yet", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/following":
+      phone: 264928c17d12793c730fe0dbadbd722ee8736f7cb113ad0dbfab37b7f5b751e8
+      laptop: b9d371f7e96d05e6708cf89faff81a8b605be78d8e582e19c890093e029a5b16
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["You don't follow any results yet", "Laptop: more tabs are hidden past the edge, with no sign that the row scrolls", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/leaders":
+      phone: 7c4cb007cdd6c6a4ec4d83b6c5fe866f5e033d764758f488c975d55713847ca8
+      laptop: fa9c422416dab18438a6cd26d17533fc0a444c1b4c9937595418f8ef37da6bb0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["This is switched off right now", "The whole screen is switched off", "Laptop: more tabs are hidden past the edge, with no sign that the row scrolls", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/question":
+      phone: 971ca40cc6acc6680f53af27ba206228cebbb5e50f09407b65afb99e696edb77
+      laptop: ff624247fc0788184e09576b20043cbe8efee60457a0f9e1e21c146c14e7b319
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Today's question didn't load", "Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "Red error box: failed on all five openings, the last started 2026-12-26T20:09:34Z", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/season":
+      phone: 695e07754ad11f35b8e17546c133d8cefbb814db33e588774e970b47d1c4af32
+      laptop: 6d8b7ff59aa58a5acd9cef93259d634c0608aa7c0e50cab39da53270501924a1
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Show us which runs are yours", "Laptop: more tabs are hidden past the edge, with no sign that the row scrolls", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ride":
+      phone: 2ee8fd0989e1b8125e3af7d4602777b09491c193d0aedae9d52aa4938ae32310
+      laptop: 526d9a1fdd443e5022eaafab847e3428035b36c2c842c6e34f00f581e700354c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ride/goals":
+      phone: b07b1017f59614f872933b1bde5c6f1cd7759bb7c6acac99b35e9ae173564c5e
+      laptop: 5c16d674fca5deacd8cc1387075a6bde701f724e0562aa7986d0b4e1483361cf
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: boxes side by side are different heights or not lined up", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ride/log":
+      phone: c334284eab0eb142ce3e59bae6d9ff5d04413c641dc66eb23f14cbdd6848a46e
+      laptop: 37e9a75338fdabf860415448de2f1bbe9439ef922c667206033067c1ccf939d6
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: boxes side by side are different heights or not lined up", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ride/plans/new":
+      phone: bbe57882220ca3876df04b01b148655056556c5afc7a4800258a7b9c9329710e
+      laptop: 7b61f5ff06d30de419553adf8ed10ec62dd16f3b4a0e82455e23693d96e9f6a4
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: boxes side by side are different heights or not lined up", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ride/progress":
+      phone: 5d1de6f437f53b8e3d42c0ddf63fbad8e9c152da3a96ca36f3cfc04b95d52e5d
+      laptop: 108f68b191ca02d2ba4606b90550526a4de4abefa5f8f12d7417ae802391a416
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["None yet", "Phone: the number boxes run off the right edge and are cut off", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ride/safety":
+      phone: e27f9c074007915ed6fc418e3aac17412a9574d7f2f3e25617e4620f1ab532d1
+      laptop: 7d993b2cb2a18baa16da4f0ceb0f03aabccf7512283ee7e489ba927aab6a340b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No one has picked you to watch over a ride in the last 2 days.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ride/track":
+      phone: 596fcde8c60ecbcaa8a0937afaa8213647269c62cb4fa7ee183d2f5f33d7d255
+      laptop: 550ec276d6983b44926b09bad71107319ae483377ee79f1e351da6d65b011572
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/safety":
+      phone: 25a76d8d5d590637cc0efea7e6c4e00d9877ec357d6ee24169c69b41a315556a
+      laptop: 21e9042c8300ddda7d5b90844a7ad9cd50ebbd2b0c745986ff137c5f47f492a9
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/safety/who-has-me":
+      phone: 1dc79cc4d73797153a227b5d8486474d6c1c1babc405bb7451eba1bec5eb7ed4
+      laptop: 4dceaa2dbcf491183175b10083a2a2ab83863f907dba6121a7e284ae4aea2ddc
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No farm or business lists you right now."]
+    "/sales":
+      phone: c04d5aaacc73ada31a28a8f3f48c7f383fc2b925f94e77d1ce740872b1e30560
+      laptop: e2881836893ff480491c9ebd708f948cc46275703bf2c48ae47d5b760427fb0c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No sale results yet", "Says \"No sale results yet\" while the Catalogs tab lists sales with sold lots", "the screen goes on below this picture; the words of the whole page were read"]
+    "/sales/catalogs":
+      phone: 78ab46247f59cf463ab9dfaa399a2934ed9fb9507a2f656e52924e3d00da4333
+      laptop: f547d79abe7e7e7761d224f5ef1853d84a131b09e2f176ec1758bb79aba994fa
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/sales/name-check":
+      phone: df15c18d3fb13a43fa4ec3fe925921025311f0086970e82308d69b825f74b728
+      laptop: 6c02940c88775c8593a691998dce14e1ef5973df7b9aa8e33eea9f9915b51d46
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Type a name to check", "the screen goes on below this picture; the words of the whole page were read"]
+    "/sales/price":
+      phone: ffe1c14e1c27f86872e0c480c339fc9ecc4259577e284b0f18fe409c81779084
+      laptop: ffd2a317b5a3a4fb883c75dbe2daaa0096a64b1a95413187fb5fabd2dae139c5
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/search":
+      phone: 1ce36f91686a9e11a790e6dd724cad5c4355cdb6c623e0fc3633f07f73756fc7
+      laptop: a45c15ea4a627651b2f92356efe950375ba940459f258a89a4498910873be761
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone: the search hint text is cut off"]
+    "/setup/chat":
+      phone: 723661215ef258e85876e2b76234d173ca66a43cf465d90da6375bfa57c2423a
+      laptop: 84669ca83bf65e5290988cb9ad58e80cbc79616fee173d88af794048861a23d3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Starts at question 1 for a member who already finished setup", "the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/sign-in":
+      phone: 25fd095df08dba6bb626f0d4ba751c74baa4d374ee2699ecf62b84bb5728cbbb
+      laptop: 04ddeb70b5bec485fbeeb061f7544dcb4bb874b9b26837d34a2a0828d9f38206
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the company's own name shows"]
+    "/stallions":
+      phone: c10d83bb820c809b17b28cb7804a349cf7b8d44a3d5747626f4d29be7e1a1c7b
+      laptop: 72cda6fe82a552cb55fb70a7da631199365ff1f331d7e3b99d0e0800bf34518d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/standings":
+      phone: 11c4be671e9de6340ced704d9d1922ea8b13374451d707e7a068820615241fd9
+      laptop: 676bd95e3297c44e15d399c289c2559725c5dd4a2b4dcc5e84cc7b562ef97e7b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/statbook":
+      phone: 0ed7939e334d72d027f5f9e570699ad8b3afab702c5c57bdce1e20b848805073
+      laptop: e749e880a3af6f4dc349d8f3dbb6a5458b4ad5e13462db50e64401f645ead69e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["We don't have your results yet", "Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "forwards to horsegpt.com/results", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio":
+      phone: 60b5774771ddebae4b2ce9dc9931edc09a6ecc7f7c3108ed873de360e88f0b93
+      laptop: 79150fa6f30ba27ca7a756e388928c6e30d32b2f0dfcb006c9d099a0303e0d8e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Says \"Code changes: 11 waiting, newest 5: checks failed\"", "forwards to admin.horsegpt.com/admin", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/asks":
+      phone: a848e68d82dcefa3862610a0e513d22653c56610e74881bb2bdec1caf0184ff9
+      laptop: 2d68a36b23e418e7abd94fb851428fcc76b103871f9231258c794ac166a04165
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No asks yet", "The Save button touches the box below", "forwards to admin.horsegpt.com/admin/asks", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/builder":
+      phone: 124dbff7c079171d4350b85e74e3368b511dff3a3efc034b320062d078937f57
+      laptop: 475ad5dce4944607f5af3ae064009aa25ce519053ef0f12e216664f08068d77d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No builder runs yet.", "Code word on screen: ACTIVE_BRANCH", "forwards to admin.horsegpt.com/admin/builder", "the screen goes on below this picture; the words of the whole page were read (laptop only)"]
+    "/studio/controls":
+      phone: 7998523b65f40cb1aaec572febcae1006ce2393bac2309bb93227bd6a091d572
+      laptop: 939d5b02d896d835f18b7af0271f9657f67ca3d0947c7955ddf305f44092c99c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Builder wording: \"Lane 5 control\", and code names; these two addresses show the same screen", "forwards to admin.horsegpt.com/admin/controls", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/editor":
+      phone: 7998523b65f40cb1aaec572febcae1006ce2393bac2309bb93227bd6a091d572
+      laptop: 706083d8f528df6bc9c9b40a390ac2974d8578a15074eebf7323641e839d5566
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Builder wording: \"Lane 5 control\", and code names; these two addresses show the same screen", "forwards to admin.horsegpt.com/admin/editor", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/evening":
+      phone: d14d5a662355ac5672280f3d5b34ef50cc543ed494447264a8c05b44cc771f79
+      laptop: 23b0f02ff6d73f719cc36963e4374009a4e7c3628790a442ff06e738bc07635b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["These two addresses show the same screen, titled Evening report; the lower heading sits tight on its list", "forwards to admin.horsegpt.com/admin/evening", "the screen goes on below this picture; the words of the whole page were read (laptop only)"]
+    "/studio/open-ag":
+      phone: 967d7ba4be7acde3a20c60c39828243a628651ad80cac159d3c8692f287e7192
+      laptop: 4f6e0880efe3edc8a24f2cac698ee636c5eef605e1128d6c5f0efa47e1044cd1
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No partner has a key yet.", "No active connection-string circles yet.", "No verified HTTPS web finds recorded yet.", "Code names on screen instead of plain words", "forwards to admin.horsegpt.com/admin/open-ag", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/roadmap":
+      phone: d6b515b212b52a140b1264a7136e0475a5161379207a2c835e767a2eb5cd431b
+      laptop: e99499fc106f58f47601431037cdd76bba8d49670efc412bce10ac8083cef374
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No roadmap change requests yet.", "Phases are out of order: P0, PD, P3, P1, P2", "forwards to admin.horsegpt.com/admin/roadmap", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/rules":
+      phone: 54b8b5bac984b043165a06e6876fab9aed3d055e279484ebe65a555553585638
+      laptop: f7ec1ec590c7dafc70547bcb62d7920ed8f458404988cc8663e0d25d731de8bc
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The notice at the bottom of the wallet. Draft wording: the attorney has not approved it yet. · text · high", "No claims waiting.", "No failed webhooks.", "The same Reason box is repeated for each button", "forwards to admin.horsegpt.com/admin/rules", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/settings":
+      phone: 0f5d3f8ff67753fbd3ecd4cc4a4ac09a9111cace7cf5d65d02f5dcaaa3b02dc2
+      laptop: 90c07d1d8febe3afaf83f69dc661da89d14c05920c8772445ee8b994f99bdd06
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["A parent pays for a child's plan (pick, not yet approved).", "forwards to admin.horsegpt.com/admin/settings", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/slo":
+      phone: d14d5a662355ac5672280f3d5b34ef50cc543ed494447264a8c05b44cc771f79
+      laptop: ca1e02b085f2968f8ff08d40107ea88bd0a26ba48cf2fb169ab14a0e5ad3b982
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["These two addresses show the same screen, titled Evening report; the lower heading sits tight on its list", "forwards to admin.horsegpt.com/admin/slo", "the screen goes on below this picture; the words of the whole page were read (laptop only)"]
+    "/studio/specialists":
+      phone: f93c24b70f938627c85eef09ebd4c8d3a4c54ca6562afa4937f462117ac7bf53
+      laptop: f12fbacdb65cd303faa60387510b6390bad9f5cf4f7a5472231bb6b0f956c46f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Code names on screen instead of plain words", "forwards to admin.horsegpt.com/admin/specialists", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/starter":
+      phone: a7878292416acf5bfa9af26da35c03fe72944f33eec749876fb27b4884a64d0f
+      laptop: 670d535bcd14806b8740fc16c60e614c4ae51ac85214bf8151992808d5d03574
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Code names on screen instead of plain words", "forwards to admin.horsegpt.com/admin/starter", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/switches":
+      phone: fb6b9c9bca8d739e00ad16657518a4bd527e86028805bf6beffc5ca4f3722d80
+      laptop: 165e5fbad45f566773012cb15bf320e81c26c1db11e60efd4b23140442f2374d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["A parent pays for a child's plan (pick, not yet approved).", "Code names on screen instead of plain words", "forwards to admin.horsegpt.com/admin/switches", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/tools":
+      phone: c7988405ebf81910c978b78619f0b8c20dc7390177c251d20f37c539a7e26ba9
+      laptop: 02eab8aec0b238a6cd8fbfea5751774fc241be5703db25f10ac3ed1e12183e7d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Code names on screen instead of plain words", "forwards to admin.horsegpt.com/admin/tools", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/view-as":
+      phone: 97f8098cfaef52e24d7eaaadb4ec274389a41dc5f80f581a4b79989734d3c2cd
+      laptop: 1de09c81b3e70d8540c41305ce94d9baf5dfd2a31a18dd67a5c6217c02069e40
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No View-As sessions", "No kill-switch step-ups recorded.", "Laptop: the heading touches the box under it", "forwards to admin.horsegpt.com/admin/view-as", "the screen goes on below this picture; the words of the whole page were read (laptop only)"]
+    "/today":
+      phone: aeda65ea521094ff76c2fe37602e383beaa7cfcd39d9141532b5acebd6de94e4
+      laptop: 5b711899e4af8bccefd82d832a65bebf438c8c4acba84867e9ba6fc753d61b9f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing due in the next 30 days", "No details yet", "Phone: the Quick log hint text is cut off in its box", "Phone: the button sizes are uneven", "the screen goes on below this picture; the words of the whole page were read"]
+    "/today/sheet":
+      phone: aeda65ea521094ff76c2fe37602e383beaa7cfcd39d9141532b5acebd6de94e4
+      laptop: 5b711899e4af8bccefd82d832a65bebf438c8c4acba84867e9ba6fc753d61b9f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing due in the next 30 days", "No details yet", "Phone: the Quick log hint text is cut off in its box", "Phone: the button sizes are uneven", "forwards to horsegpt.com/today", "the screen goes on below this picture; the words of the whole page were read"]
+    "/tools":
+      phone: f52c869c892c61a793713fcc92eb790af5c1764e32aed4964e83c0e43319590f
+      laptop: 4d61af3b9dba12f90114ca7429b1dfe1ef1e808efb00f3798826160a8415c6dd
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Every calculator has the same gear icon", "the screen goes on below this picture; the words of the whole page were read"]
+    "/tools/blankets":
+      phone: 52edbe0c4a267293d7938fab2c1dba1a33fd7d2d360af62888e84535f3b5763d
+      laptop: 4a8376a9268ea6525fd7d83bc187045009fac110eb5acd21215159d30309f25d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No blankets saved yet. Add yours in Your blankets and this will say which to use.", "No blankets saved yet.", "Blankets: 8 horses are not set up yet", "Phone: the \"Shed or windbreak\" text is cut off", "the screen goes on below this picture; the words of the whole page were read"]
+    "/tools/qr":
+      phone: 1e2309e9d4d683452e40c999428a271f9eb1eeb916b03e52d41ef849c8e74306
+      laptop: bb196bbf815568692b5cb651ddbd811e4c5b9e6e0085eb17661a17f49ee85eaf
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/tools/ration":
+      phone: 2e33a814e19310a56759b92a255f4da04ea9a22f2180814487ca50209677fbae
+      laptop: ee808f8ee42eac966f1c626db8ca3ab9614a55374bc4dee4e9eb69fd5d9b31bb
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: boxes side by side are different heights or not lined up", "the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/tools/runs":
+      phone: fb3243323fb2591f381e14a581f5914e6535cea7d11f7462a0b06be8537c76d4
+      laptop: 7f46cc51796360d03822c1c0170952037c51ff30dbadec6afa4f27f41f4568d3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No runs yet", "Laptop: boxes side by side are different heights or not lined up", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/tools/timer":
+      phone: 5b3a2b7cee55642c61c06773e5094aadb9ba3bf23fd0d546886bdf3c8fb3d26c
+      laptop: 435db777808faf2cc367d8b6d1a979058921e02f894e096c935c5af5db3d2bb9
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/travel/haul":
+      phone: aa9878abd4f639282238a5c03d65a3797c77e672ac2bcae7ab6ee3d80bbac720
+      laptop: 5b3f1a3df6ab0feb4ea310e9af2ba3d8b3112c9d4c650918004a420cc4690e34
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No open posts yet", "Laptop: the Leaving on box overlaps the Spaces open box", "Laptop: boxes side by side are different heights or not lined up", "the screen goes on below this picture; the words of the whole page were read"]
+    "/uploads":
+      phone: 42b4c9db675f69a9dcbeb95df55a69d631a6c86200c6cd3e1dc700765abc19bc
+      laptop: 2b9f04fd08886dd100547baf3afc570081468d20a861dd58074ceee423473817
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Raw file names and no thumbnails; some files say Needs your review", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/vet/vault":
+      phone: 1fc7dc16c53081302e96aeac6c1adf01acaca90d697d0c6e7f55a184edf1b220
+      laptop: 7cd1a0a004cee2cf62fde8406678a31cde2af13273a6eb94275b98aa25c612f0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing due in the next 30 days", "No details yet", "forwards to horsegpt.com/care", "the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/video/identify":
+      phone: b5a4d296b033f84b697ac1ed9c650f3a1d71eb6125597a2b571175536d639978
+      laptop: 4317b5eb53d7f5109cda980e6fe9ef207a86dcc626439142237d765dcb4df721
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/video/run-clock":
+      phone: ce0478f699617ed828b82754731342d615d90a3d28fc89bf4629d1f1837a4462
+      laptop: 30865acca3ddcef78ba298868db382f820aae8a77e11addf70c0dc6677053d58
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Builder wording on screen: how it was checked on two real runs"]
+    "/wallet":
+      phone: 67be6b4a46346100cbe0b8d19077f2af1d13058ef44997525486fcec42ea4b3c
+      laptop: 44d0cdea98d71ba3d6c9735b2fe43596c09f47cac7adccca23afc16b92318b93
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Not open yet", "Nobody is waiting on anybody", "Nothing earned yet. What you earn from invites and from lessons you sell shows here.", "No history yet", "the company's own name shows", "the screen goes on below this picture; the words of the whole page were read"]
+    "/wallet/request":
+      phone: ce07820d852768e0b905edf00e50fd39a0113cb7ebc70655424f5c75c9d7929d
+      laptop: 2ad5f0066b689db8fd009a5e1663baadb2dfdda64d7afa1fa08a687def3394d2
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the company's own name shows"]
+    "/wallet/send":
+      phone: b25de0522fb56f46487d534c265d4a9720a5cf19cca59ee85d3ba43c2c8ba78a
+      laptop: 1fa134a6ac1b097ce44c4bd2e12bead3f60112d3e810f807666164c077ab9dc7
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Sending isn't turned on yet", "the company's own name shows"]
+    "/wallet/split":
+      phone: a4ff1a59923c690af2308abb77cd756a92484bdc4817754b73b4d5921efdd346
+      laptop: 05bf9a541057e389dfe2d3908c14ffc0916618ef83b0f2e06e7a6162d4790a21
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the company's own name shows", "the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/weather":
+      phone: 3b1d1c0342c1e197ba351f6342e43424e2cd0297b376d6f463241bba19bd2855
+      laptop: 59897699643b7543fc6486e0c6745c9d783a8b0873ba33c50073dd0bb61982f0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing filed yet", "No blankets saved yet. Add yours in Your blankets and this will say which to use.", "Blankets: 8 horses are not set up yet", "Save is only an underlined link, not a button", "Opens on an empty RanchSky block before the weather; the ranch name is in lower case", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]":
+      phone: 3e49291cb75b141f622b8cd5640820ea1a6ab93c17b8ef1d53780b3f4afafac8
+      laptop: 65428325a67e7a4ef9ebd7526ec0607b40b65d112eef14b8d29e49fff037bb03
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No numbers yet. Add the registration, microchip, tattoo or brand.", "No incentive programs saved for this horse yet.", "No foals on record under this name.", "No posts yet.", "The name block shows twice, there is no photo, and \"stallion\" is in lower case", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/audience":
+      phone: 5167d2bee45fb6101720784cb41c967d37577b139c763aa0b56c8a9572c77b17
+      laptop: 2ef9172f7aafac08ddb679ce9e2ae51e93042a58e4367a7a96002561bcbb05b1
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nobody follows this horse yet."]
+    "/horses/[id]/cards":
+      phone: fd649fa1d81a1cd4cdcc1683bb147dd5d9719a78a43bd0799a70161863608066
+      laptop: 6663f10f0a818be501ed362d7f97d8ebf041015ec26355f96b14174b3ea34b7c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No open cards.", "No emergency contacts yet. Add some first.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/dna":
+      phone: 1a48780e323fdc75bba5993ab30a46920d3a92c51bd61bf309398165477e464e
+      laptop: adcc25a644669e8c1837ae697c2f72c76d06781586d7a6635e2044c0036714b7
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No registry record matches this horse’s whole name, foaling year and sex.", "No DNA tests here yet.", "No unpaid program deadlines in the next 180 days.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/edit":
+      phone: b60a11e8c075d808bf615912038e53e96cdeb39ec5f5a5c95091c6e4685eacb5
+      laptop: 54de73cdfe842fc12bc247de69f6085dad96f416166a8bb268f9ecb989e86637
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/history":
+      phone: aa7399a8b132cd85e99289ae6dc0fc07f8853ff71f68b12898afb9417a857739
+      laptop: c4bdea6cb824e75a341724d55c79408da8b5a8c8d1abc57c4f1865d80b96d467
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No changes yet"]
+    "/horses/[id]/passport":
+      phone: ebf34162bec4dd203ff7b86ec255981a24914fe9d4121f667b5ac6e29a19c2ee
+      laptop: 8e0912b5292fd5bd04c921b470acf9d616b675d095c3c57628968a29ae337d39
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["None filled in.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/pedigree":
+      phone: 19fd0d5efd321970bd07e51200992b753189406098c0b93931b7a42b51950eaf
+      laptop: afb9bed05735433073947f16dcfe8978eaacf17164d3cc0128a4569ec7903121
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Registry brothers and sisters didn’t load: Horse records did not answer (500).", "Opened again at phone size, started 2026-12-26T20:09:37Z: no error that time", "Only 2 of 30 ancestors are on file, so most of the tree says Not on file", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/people":
+      phone: df2341ac7304e0359e8a8267b3025665fa82875f743d9da9005f84cda480ee96
+      laptop: 6bb94b82aeb1be470dfcd013d4b99f4743c3f7c4261d2f8d6bce9c783e340582
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nobody is listed yet", "Says nobody is listed, while the shares page lists an owner", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/people/history":
+      phone: 290ea61bceda30b0d9b62db3749892a0b74cb6d03eba0bc1d641153eeb11af82
+      laptop: a97681b0bdd2f3a91d1b891f371f46a56adbff0628e4f2e229c8c9e55580d383
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No changes yet"]
+    "/horses/[id]/people/new":
+      phone: 8eaab237509a0ce9f050806ab85fa2d22a46429d914832c3ce7bef6337eca4c8
+      laptop: 4a62cdd095a84ff3c5e69b0bda4aa7386ea695a55ef80e7511832ac5a85b8de8
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/people/sell":
+      phone: cb9745ac13f39edc8849cf080a57769ac0ca644e616fa4f68467965ec032b069
+      laptop: 8d81e7c414ebc95771fd5942eec753056c21987f9ef2c74175792be928b8f0a0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: the round badge shows \"Y(\" instead of initials", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/people/sell/paper":
+      phone: facefa46458f32f21e446d9bc896a008981735eb04083b36bdfb9d1ccd630ed2
+      laptop: 962976c594e7356348cdf051ee77fca5e2e392d88b8a01ca94c523e32e4eb059
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["\"stallion\" is in lower case", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/people/shares":
+      phone: 3494f4d380deea423ca9db84c871db76722b6b8013c03c7f15428b28c51e3d8d
+      laptop: e78254b3812b268d52059ebb867e2bc988693ae186812c28574e63e03f80b69f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Says \"the shares above\", but the shares are below it", "Laptop: boxes side by side are different heights or not lined up", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/people/shares/racing":
+      phone: 7f104ab78fa54cc34ffd46a9dfc59ea6c2b51ed7413dbafbb1c830bd05322d3f
+      laptop: 743b06b667eaf69d7d921687431a0bbe3bfe81fd9f659a0275cb266e9e25386c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No racing partnership yet", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/poster":
+      phone: dcf20b70ef73449d60c53c1d7d6aed6b3af22056a6ab1c4c848f39406cb5fe71
+      laptop: b67e8a500f2a4fc5983f18915f8d1387f96f1e479ec25f23d1e77436b9c6bd21
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["This horse isn't posted as missing"]
+    "/horses/[id]/record":
+      phone: 97d57d90368771fe55f36fbfe270fbd2171731f5b681db6d65c3242bc43b90ed
+      laptop: 36673c2d0033422ca36499b2e9eef25ef6ceb41aac7ddfc2e1bd989d8a259328
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["\"stallion\" is in lower case", "Shows an exact foaling day (Jan 1) although only the year is on file", "the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/horses/[id]/safety":
+      phone: c1106b6c58dfedee5e170b63865903e50bcfa28a501a89218e60196a5a228095
+      laptop: 3643ead288a4ac90d0c2dde90655e92e76c26588ef4a8cb89c8593b72f6e8c70
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No emergency contacts yet. Add some first.", "No vet saved yet. Add your vet under the horse's health and schedule.", "No notes yet. When someone scans the tag and writes to you, you get a notice and it shows here.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/same":
+      phone: 71ab8c91e249220397b572c1cb93536b4c9f5908cb36a112d65dc89d0762e767
+      laptop: d2b4a9b5193a87f0508f8e1101c71a9816a06d8694343ff92d81ac9b2683f308
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/horses/[id]/share":
+      phone: e07ee83c052e68ba48dce6dc61bcae0b2ed8a86e9a58e6dfbc42309637daf7ec
+      laptop: a6ed86f1ee3ead1cac0e22f5f0cfbe64dfade94df542a7ad2ede864bf6f73bed
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nobody yet. Links you make show here until they are used.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/profiles/[slug]":
+      phone: 5e8d5cecc3e64afd87f55386d186610139bc6bcf34c661e04e4e4fd5a798dbb8
+      laptop: 0186d273d3280d0362029fa354f453a27ed834f1752d6a7f98dc08d3cfea2cab
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No services listed yet. Members see what you offer here, like training, lessons, boarding or hauling.", "No posts yet.", "No trainer, rider or barn listed yet.", "No cover or photo", "Laptop: the title in the top bar is cut off", "the screen goes on below this picture; the words of the whole page were read"]
+    "/profiles/[slug]/animals/new":
+      phone: f9a2a1d06bc3f9febb6623cdf39881ae9244723af5111443dbc9b0e92d595972
+      laptop: a8e82195f4f5b7d2a289aa07c5a99307eb03c77149018013b9f09ed2dbf29cd3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: the title in the top bar is cut off", "the screen goes on below this picture; the words of the whole page were read"]
+    "/profiles/[slug]/claim":
+      phone: 97061780136a907d77d85be781e6f35f6816dd24adcb9a5c26c3eb6b4b6395a9
+      laptop: 2c25f2d2af7e47e861ff3b41c6baab2aef0c1877f302b7644ba187bfc8cbf8bb
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The owner is asked to join their own page", "Laptop: the title in the top bar is cut off"]
+    "/profiles/[slug]/contacts":
+      phone: 8ab52df6d3479b0ad36157cc066ed113e4ac925f03f710e8f5bd6e5e1fb7ca31
+      laptop: d53daaea0642dd8132519104cb1ad4ea84ba0adf6c9add37dbcf3e3fe867433b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nobody has shared yet", "Laptop: the title in the top bar is cut off"]
+    "/profiles/[slug]/edit":
+      phone: 3240ec58b775e3498ec48290003d19e6f7b0b503c39faba45d4ce518f5c495d6
+      laptop: 824b086020ec62b7c3145d5f3f1dc3bd7e4939f8f57eec0d1660ce1728bba3e1
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: the title in the top bar is cut off", "the screen goes on below this picture; the words of the whole page were read"]
+    "/profiles/[slug]/followers":
+      phone: b47c60df8bf347ae010956d2395e561df24242828b86dc4cc1096395098f5624
+      laptop: d2d0ed1e2b665d0a18b3a8b12291c48f03f9d1b1d84d63ef8e09f2a57ee3ed08
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: the title in the top bar is cut off"]
+    "/profiles/[slug]/people/history":
+      phone: 320ddac4e1c387abda18e16116903262d0a43560789d45d11b017275e249094e
+      laptop: 8f1bd9e131bf45ed56c79079a0cf6c4d49e355879df65526b35d07656fc2b831
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No changes yet", "Laptop: the title in the top bar is cut off"]
+    "/profiles/[slug]/people/new":
+      phone: 9f5f8477a3cfd6296bd845946a23d9ec3bee95087cd8aa1487c6a7e4093ae205
+      laptop: eb6f28c1090aec5329ac54ef3f80f3275835c24d86d425e665fd95f4aa23572a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: the title in the top bar is cut off", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/people/[line]":
+      phone: 4dbd578f506bc5c1e79c50cadc7d39b7f4ca10190e2a552c22ac132f7819914e
+      laptop: 44623720b824be09a48a654c13112f160476213dd0b8b678dd3747918c163e0a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/profiles/[slug]/people/[line]":
+      phone: 67a19a849d98210447eb23822a91a518d8f083fdf7dc7250f63cdbe1a2eb7ac0
+      laptop: 1d7f699a261399f19d70873b5b3fa0d8bf6d297a4cc5890ed89f1a97ac2e129d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["A farm page talks about changing \"the horse's facts\"", "Laptop: the title in the top bar is cut off", "the screen goes on below this picture; the words of the whole page were read"]
+    "/admin/members/[no]":
+      phone: b876a7909efd665ae25d7af340d114127ecab701e334ef48abbc7e5bca3bf8f3
+      laptop: 47a411cb7fcca72d2430e8bda6b443302042e6917886a68a2ad10375c8fa4a93
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nobody invited this member (they joined at setup).", "None.", "Shows the member menu and top bar around the Admin menu, unlike /admin and /admin/settings", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ai/do/[id]":
+      phone: 7cec17b49fc319b8c18ae3568c5c30fd424f9ea633197de50b9d9d8e80e43e44
+      laptop: a89e781c66ac47174927216c3ca3c080a5abdade6f2f5a3d49c738faf7d14a15
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: []
+    "/areas/[slug]":
+      phone: 0b0503449ae8b81d95d91bafeae7688b83f8a0200f27ee0f165da0e7d92755cd
+      laptop: f84ab47e33e126de400ae54264effae90ce1653cd83dc55a97e84217bb693509
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing on the calendar for profile in the next 90 days.", "No profile records yet", "No suggestions yet. Yours could be the first.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/auctions/[id]":
+      phone: a0ffc632c845ac107f77366cf18266b68acc1d05999443f64e09c93ca202529b
+      laptop: 7f937226b15e51824348b10c6bf84529097c36d72581ae4bd77456990182c2de
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["TEST item; the HorseGPT logo is used as the lot's photo", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/barn/join/[code]":
+      phone: d325128aa6c92ce291441ab13a6570c6c1df7c4f0a840a339b19d795510b59db
+      laptop: 1795cd2163c899889cc29dce268150f28c77b0249bdf78f3b91b5340138e9fcb
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Expected: the address was made up for this check, so the real screen was not seen"]
+    "/breeding/[id]":
+      phone: 0eb7bd891fb61230f29f78e64f77fbcaeee64184edadf74a0fa63fdf2d5205c9
+      laptop: 94d18fab4c3b42616908f1eb8be094dad98e1ce3b305f30994d5e2aea86b4650
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No breeding here"]
+    "/breeding/stallion/[animalId]":
+      phone: dd7252ceb4143929bda0b95b927b2c740eba715bde84e1622a36612a999960e5
+      laptop: 0d2bd883e0b06b47584829f10a2c99485254ab332785cacdf62c5834ad268e8a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No bookings yet", "Nothing logged yet.", "Not yet", "None planned", "the screen goes on below this picture; the words of the whole page were read"]
+    "/businesses/[slug]":
+      phone: 9f2cfd4d7ac3963619ce3f01f23332c567344a92e3fdcaa32a19f634254e26bb
+      laptop: 99b5eade6aae6127f6ceba2cc80b346ec223e7290da7b7065f233f7755925768
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Page not found", "the company's own name shows", "Laptop: a cookie notice shows to a signed-in member, and the Ask AI button covers its Accept button", "Not expected: this used the address of a real ranch page", "the screen goes on below this picture; the words of the whole page were read"]
+    "/businesses/claim/[code]":
+      phone: b2c1f9c89e2381e3307c663171e3f760208f0c3d7fac9d8ade95d0121a034fe3
+      laptop: 0c99e5e477548ad5108fda543d01b323fbe6dd36d547747092945606a8beb4f4
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Expected: the address was made up for this check, so the real screen was not seen"]
+    "/card/[token]":
+      phone: 295d649185fb128a0dda5304b1d0a73f6696df4a195f350594dc3a27328e1030
+      laptop: 7b72d85d2a3755067e51ba48332475f3d3d510235e210a57980f58c1baf2d17d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Expected: the address was made up for this check, so the real screen was not seen"]
+    "/care/[horseId]":
+      phone: fbd0e75016ae752c43e57a7845a0f2597e64d50cf0e1458972b0491e44de8a6d
+      laptop: 28dcc53d508757e4dfda0b6f82cc7c4f7d29ad13226f7f5ffa24f4fbe408996f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No vaccines records for this horse yet", "Nothing on this horse's timeline yet.", "No vitals or weights for this horse yet", "No medicine plans for this horse", "Phone: the Quick log hint text is cut off in its box", "Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/chat/[id]":
+      phone: 2d8ce5961b1fb62b0fa85c6a65d5287de7528acbdeecc182bad090948f8299ab
+      laptop: 3dcef2ade967e441eb0837e47cc0791bd0c50d14fb1f899fed01955ca8839f75
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The last question in the chat has no answer under it", "the screen goes on below this picture; the words of the whole page were read"]
+    "/claim/[token]":
+      phone: 9f8b77527d197c3e01aae90d054a54e8273b657e2d69030f8cc426dda00f94cb
+      laptop: 4e478c0ebecaf19c80fef573d72538dc638917a3fb99a6b617ffdec2f5691fdb
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The link may have run out, or the page may already belong to someone. Ask the person who sent it for a new one.", "Red message box, expected: the link was made up for this check"]
+    "/community/fundraisers/[id]":
+      phone: 11794d0b1d309a7e860da9a6bb3e0525315988f9049f1646fae3e1b9bde54c7a
+      laptop: 06481e87a2e4ab9cbf343cc4d9a3410fef4949fcc8441f655fff279c06a7532b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["TEST item with a blank photo area", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/community/fundraisers/[id]/edit":
+      phone: 5db8304130f6e485e64d250f1227582739aa5a13025dc5516c833234f4403f6c
+      laptop: cf928302d944c7550ef9c77f5be19a1aa5755e89cd0309d956cab68022919454
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Only the page's admins can edit this"]
+    "/community/fundraisers/[id]/thanks":
+      phone: c6dccb60d7df645a1a287490138c3b4f93058971aa975ece9ce141651ab6a76d
+      laptop: 504eff5ee9f030ddf073be694329fd9a123ae352a5a3478fe953dc33a45202a9
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing on this link matches a gift from you. Go to the fundraiser", "Red message box, expected: the link was made up for this check"]
+    "/community/rescue/[id]":
+      phone: ad2108c3221c8fec8b4649dfc94ecdff1312b8cc0cd23921440a1f6f6b30f62f
+      laptop: c281f7e3f2492251b2f3c625e38d2b2ebcb27560a9287d03397e5bdb0d89f60c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["TEST item with a blank photo area", "the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/community/rescue/[id]/edit":
+      phone: 4cb623c882d9ce5d61c50d4a42b98574bb0b3a9c20959898f240c3d30e00648a
+      laptop: 792da1f7de87e869a59ed74dfcd9eee1fd248939fe65a8cb9eb5b0657a4ebf1a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Only the person or rescue that listed this horse can edit it"]
+    "/connect/cameras/[id]":
+      phone: b952f26bb48fdb146f4f98293cc933b5e0c9d6c20569825a8e150459c387b04e
+      laptop: fe5bbeee3ee6dd8cce63367dee3d39f27fd9a3106d1168e6d9b1cc8dfb16b131
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Page not found", "the company's own name shows", "Laptop: a cookie notice shows to a signed-in member, and the Ask AI button covers its Accept button", "Expected: the address was made up for this check, so the real screen was not seen", "the screen goes on below this picture; the words of the whole page were read"]
+    "/e/[slug]":
+      phone: 40380b3c9d86a1f8fb438ea3180508c788018435810628e2dcd02ac008771a04
+      laptop: 57eb4bff739e453c3dfc6e4c2a20fe044bdec4ffb4165418cb7552f8e8b8a47d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No entries yet.", "No venue map posted.", "Laptop: the row of buttons is cut off at the right edge", "Test event; says \"Running on time as of 11:25 PM\" for a show that is weeks away", "forwards to horsegpt.com/events/wave-3-test-event-not-real-2027", "the screen goes on below this picture; the words of the whole page were read"]
+    "/event/[id]":
+      phone: 6a9d8eb102e48c895dcdcfae729bde578aba1adc7652d02d51a601bcad2c5100
+      laptop: d2622d5a3d87d0ad1a02b939330c1d16cd3280a8e1df9aae80a48f4343b0fad9
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No results posted yet.", "TEST item, not real", "the screen goes on below this picture; the words of the whole page were read"]
+    "/event/[id]/manage":
+      phone: 2441ca60f5e3a6610e6d7b8caa1326a51eb67c7d2c84a7b5e1522429de088c8a
+      laptop: 12b448f295fcee9c43ff9a5b48cda2f70eafef3ba6dcddc2af45641e1cb23cff
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone: the row of tabs or buttons is cut off at the right edge (it scrolls sideways)", "TEST item, not real", "the screen goes on below this picture; the words of the whole page were read"]
+    "/events/[slug]":
+      phone: 40380b3c9d86a1f8fb438ea3180508c788018435810628e2dcd02ac008771a04
+      laptop: 57eb4bff739e453c3dfc6e4c2a20fe044bdec4ffb4165418cb7552f8e8b8a47d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No entries yet.", "No venue map posted.", "Laptop: the row of buttons is cut off at the right edge", "Test event; says \"Running on time as of 11:25 PM\" for a show that is weeks away", "the screen goes on below this picture; the words of the whole page were read"]
+    "/feed/[id]":
+      phone: c250c1e11b1109dcd051778a4845acf9b509736a843f72243e14cabe440e7d6e
+      laptop: 61f33ecd05688febbfde3c409c31b34f0ff0fe668a341d4b68dcad7206cbd2e1
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No comments yet. Be the first to say something.", "The post links to a test event marked not real", "the screen goes on below this picture; the words of the whole page were read"]
+    "/feed/[id]/history":
+      phone: 39df1281788cc34228db347f131ffcb586cd349b448ad0d9d50a621e2de81e3f
+      laptop: 765e5a2155929e1cc8bbaf4dbf077e92bcfa18eb0cf1dbf853dd938aaea40678
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No older words to show"]
+    "/feed/stories/[owner]":
+      phone: a8b9320a738517c60f8c78dc0fcb4eb7a972be9a875cab7e1e5b72822dffb2f2
+      laptop: 7ed416e5e4c2010bf077cd4e13cbeab74555998137c5abbfcd496eb3a6ed895d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No story here now"]
+    "/feed/topic/[tag]":
+      phone: d2b031df78521e1cc60e00b111d541bafb9aa3cfa7fbebd67af27f6d882f17e4
+      laptop: 2420e8914727f61a4cc1b18ebf6986121e598630231bd5b3518b8e0b7d5745ff
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No posts yet"]
+    "/groups/[slug]":
+      phone: 9e49011f057d32e02b1b74e78c1ccc6de27eff47d948c50d497f9cfeaee0c036
+      laptop: 88f47e0990d95fb2eceee8b73e6fc8c642a082f21907bc32f45fb2175683906d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Join to see posts and the group chat", "TEST item, not real"]
+    "/groups/[slug]/chat":
+      phone: 1ba81cbafe6812cb3c08842b1a286d2792201f94e95afb4878dacf077e51ed72
+      laptop: 973d54f726aee708884344ec41b571976169bda2f4ccbbce9de41d2715fb4c23
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The group chat is for members", "TEST item, not real"]
+    "/h/[slug]":
+      phone: 4433dd574b14e4268f39dd22e96d2ea556203e94d9fa879c7719daf76c38eff8
+      laptop: 04f95c1fe7474bce6859ddf4a7d68b8b12b8fa245ade8c69402c3536233b0d57
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Page not found", "the company's own name shows", "Laptop: a cookie notice shows to a signed-in member, and the Ask AI button covers its Accept button", "Expected: the address was made up for this check, so the real screen was not seen", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horse/[slug]":
+      phone: cb18ec4e698dbb413adc81faf3171e8e02110c8ad99b7ff784a9579028933864
+      laptop: d798ca44cd729ac080800a579814de547467d4f9dcc47e0de20cfff3701d2796
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nobody has claimed this horse. Everything here is public record. No contact details are shown.", "No offspring on file.", "No public sale results on file.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/incentives/[program]":
+      phone: c01c89547bb981585d2478f30b2db8776fcb19ea331b16cf861e0b1ffbb1861c
+      laptop: 20fc20de27966fbebe005b8f243b50cfbdd320798fcb904b291bee0bdd8e0821
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["54 different entries say \"No date listed\"", "Long, garbled scanned text; a 2023 due date under 2026", "the screen goes on below this picture; the words of the whole page were read"]
+    "/jobs/[id]":
+      phone: ed31c0015e65a34ac28e557b6b3bd18280e4067291277a34b1fcc80da65200b7
+      laptop: 04ec6b22489fcc36258e6b63154ebde510c604a86efb2d52829a32c781b72ade
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["TEST item, not real", "the screen goes on below this picture; the words of the whole page were read"]
+    "/join/[code]":
+      phone: efde4e767ea61b15c53c7f2b515ebc9f7f63f41a262986db06d772abbd8cb0c7
+      laptop: fe50ab2c979975d327349c10787351fa1f505aba956966a5c11985be8a80faa7
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["We can't find this invite link. Check that you copied the whole link.", "Red message box, expected: the link was made up for this check"]
+    "/learn/courses/[slug]":
+      phone: ff2869f4c41d1a4dab05de65d3854e0ecf459b2b79991bfd673b9ba2e32b8e75
+      laptop: 9832639cd739ab812968fdfd048af7e218093a01dadf1afbf86da588db453c24
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/learn/courses/[slug]/[lesson]":
+      phone: 7dcf4e4296d5359fc929c32ddba6997f9954a34bd4245696406a03e8f7b225b5
+      laptop: 61e660df31e3ee74967f529ef828bd2e6aaa1797e56b9ee3be89e4666ad2f5c1
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/learn/patterns/[id]":
+      phone: 2cfc7c068a53faa0f453c0ae63bdf5cb999cb78f864a39c2668fed42ffa336fc
+      laptop: 33ede1f065fc5dde8e3feabc32d9ca6548722dd10929da5807056ce9ffef5ae5
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/learn/quiz/[id]":
+      phone: 9af9da917b3128b4d062131208e466a626716a8379148746f9df0a3140cba859
+      laptop: 38f9b3f9e44b1f1cda9b1ea14d9e7b57e64e867e38b93dc728ef7c3985e70ad2
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The Check my answers bar covers part of the next question", "the screen goes on below this picture; the words of the whole page were read"]
+    "/learn/videos/[id]":
+      phone: 0eafdd4ffab25f208244c8ddd82c4bb726b0d47e8cd2640686a31d799b133c58
+      laptop: 66d7717a16805c703c826401b6611ca34a23786c41680e13fde2ece5399cb9fe
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["TEST video, not real content", "the screen goes on below this picture; the words of the whole page were read (laptop only)"]
+    "/market/[id]":
+      phone: 2fdaccf8b1e39b1e719fe1aff11cc70b53b13ab18007c61de59368c9790d8488
+      laptop: 963d67b2f9cfcf9462d46266798292e652fcd3d2f2c72f444dfea21a33daf9f3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No photo yet", "No reviews yet", "Blank photo area", "The price is in the title and again under it", "the screen goes on below this picture; the words of the whole page were read"]
+    "/market/[id]/edit":
+      phone: 10d3982075ea837550da3b82288746842db4eb0f994cbea5f797248d24ef05b0
+      laptop: f8d5bf275e923854f300291001ba3f02d3094b7e730613285275ad2a9507123c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["That ad isn't one of yours"]
+    "/market/sellers/[id]":
+      phone: 3d8822416592240cc6bfc3167a25b7f54872bb30f9f4e1ff4c9ba734cc2a4d5b
+      laptop: 1bdef22daee63cb8092a2e6e78f865af835246c8e5b40fe01cf3e224fecdc57f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No reviews yet", "No photo yet", "Blank photo area", "the screen goes on below this picture; the words of the whole page were read"]
+    "/members/[handle]":
+      phone: 0ec02c2740aac10daf41f72a2b29f0cba9401ec8814efe9ad96f163e2f52f4d0
+      laptop: 21c9e3c6fa60e3c47f75f4157e297cfe6d0df71253289b8874b1a30997dc9910
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The post links to a test event marked not real", "The member has a photo, but their post shows only initials", "the screen goes on below this picture; the words of the whole page were read"]
+    "/members/[handle]/followers":
+      phone: e09006f2ab21b5f862de93e9cae3fa6827043fd755036f47913003335ede8534
+      laptop: 41e1063740bfdf6b28277a8d10445968948678e888e3a4dbbd870a1f332d0eb5
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The people listed are mostly test accounts", "the screen goes on below this picture; the words of the whole page were read"]
+    "/members/[handle]/following":
+      phone: db0317d7294827b2971c5e420bba817ef1be627123e447ce1ddb2326ed245cf2
+      laptop: 3db8afc02a6c1fe89307f3c849c1e604c8a373ecfb0d98529589095022ab21f0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read (phone only)"]
+    "/messages/[id]":
+      phone: ff63a18a14f4688bd8f0c4da71d1aa73ab3ace598e11e37d9ae8974d2848920a
+      laptop: 01b44e8b08fcf9032c5b05f0c6e9fa243a2da5f59f0c9d06a3ec67e64e077662
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["This conversation isn't here", "Expected: the address was made up for this check, so the real screen was not seen"]
+    "/open/results/[what]/[src]/[ref]":
+      phone: 25fd095df08dba6bb626f0d4ba751c74baa4d374ee2699ecf62b84bb5728cbbb
+      laptop: 04ddeb70b5bec485fbeeb061f7544dcb4bb874b9b26837d34a2a0828d9f38206
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the company's own name shows", "Shows the sign-in page even though the member is signed in", "forwards to horsegpt.com/sign-in"]
+    "/p/[slug]":
+      phone: 58cf5f87d52dde212b09c4ecbb6cc184a4a47d5cfcd9c443eaed655f7746d974
+      laptop: 69ac7ccdc73fa4ee2847f82bc3ac0d71acb2b185790c5b8f3b9abf59e94ad87a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Page not found", "the company's own name shows", "Laptop: a cookie notice shows to a signed-in member, and the Ask AI button covers its Accept button", "Expected: the address was made up for this check, so the real screen was not seen", "the screen goes on below this picture; the words of the whole page were read"]
+    "/parent/[teen]":
+      phone: 891df4bdf19fba67b053f2b9635a5dc441cc540e04170dbc887c48277356eae8
+      laptop: d3c288e74fab7b8692b55d9ee94cbfb8a10e9a241f67b90b50fe43df1587345e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Page not found", "the company's own name shows", "Laptop: a cookie notice shows to a signed-in member, and the Ask AI button covers its Accept button", "Expected: the address was made up for this check, so the real screen was not seen", "the screen goes on below this picture; the words of the whole page were read"]
+    "/person/[slug]":
+      phone: da3458ac7ef509e55e180191b663640b56d5ab663592633116344e0174f0935a
+      laptop: 85c692fba29a8a6cd0f991f5646d3e80d2cde3839319cc1e61d45953eca8e67c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nobody has claimed this page. Everything here is public record. No contact details are shown.", "None listed", "The page is for a last name only, so it may mix several people", "the screen goes on below this picture; the words of the whole page were read"]
+    "/print/draw/[classId]":
+      phone: 3a040896f63f76b6dfd34b91cdf074940573305bde07fde0c8f30d1ea0c74889
+      laptop: 4ab553454087f275c8a6db31da50cb658a1d1ce91cf4671c6e580628237d71a2
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["TEST item, not real"]
+    "/producer/events/[id]":
+      phone: 4f830ee2a23bddfa68fd7ce4e18f9a505dbcc914556f863ed55920550c229073
+      laptop: c490ea31631e51918602ec75291be0ee8b2c86e4643f69b075980b9082fb949e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing posted yet.", "No schedule yet. Add exhibitions, classes and breaks so riders can plan.", "No sponsors listed yet.", "TEST item, not real", "\"You're staff:\" has nothing after it", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/producer/events/[id]/checkin":
+      phone: eb0715ec6545fa26716bed0fc8489c5e2bb3f440d0a6178a0e1a6b90711571c6
+      laptop: a360dae66848d23d300e1a06bedf1396bfae1e12887cbc046bae601158ffa02c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nobody yet.", "TEST item, not real"]
+    "/producer/events/[id]/score/[classId]":
+      phone: ae6e17a13363f6f84ad9367e53bfe623e0b16d05fed89c79b940dbd2cf8dd794
+      laptop: b7a7824fea69ac2746c07f2f062279f1a1745074bd8c799067228e53308ea20b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Nothing drawn yet", "TEST item, not real"]
+    "/records/[horseId]":
+      phone: 3e49291cb75b141f622b8cd5640820ea1a6ab93c17b8ef1d53780b3f4afafac8
+      laptop: 65428325a67e7a4ef9ebd7526ec0607b40b65d112eef14b8d29e49fff037bb03
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No numbers yet. Add the registration, microchip, tattoo or brand.", "No incentive programs saved for this horse yet.", "No foals on record under this name.", "No posts yet.", "The name block shows twice, there is no photo, and \"stallion\" is in lower case", "forwards to horsegpt.com/[a horse's own page]", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/challenges/[id]":
+      phone: 64a5212c28e5fd2fa52b0af02e4a592e2c32e77175d07dd069da299f2d24ee20
+      laptop: 495df220720a38da58972e3373936164bd4b9fc75419691c152159810da69ed0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No challenge here", "Expected: the address was made up for this check, so the real screen was not seen"]
+    "/results/event/[src]/[ref]":
+      phone: 0d4393046b7a6cf4a9dd497932e955e5a756a9ff28288ddbc8b99e9361dc5019
+      laptop: 7e3fa96748f648b8014950cdce2f42f6f779f0051adb03d795320df65c87c9ca
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/events/[what]/[name]":
+      phone: 10082494c34086ed532cf9f0130963a7ef3291b415c63c8536b29f155d6d677c
+      laptop: 39ebae846c6bb5309e1294f75dee0d292a2e2e250d0488f9cab319ac1d88e492
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No events here yet", "Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/horse/[src]/[ref]":
+      phone: e72240a6b8619467f1e7d23bdd6bee7e539447c59f04f56d93f6ff1e487d9a82
+      laptop: f91fdfcfbdd902432f1a94ed6dccd7a451c65fa2c86fc2575ca8bcd46bb658f0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["boxes that show only a dash", "Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "the company's own name shows", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/rider/[src]/[ref]":
+      phone: 3306bad6b83535fdaede5f6372a4ff05d72c59e51a59737449493e3922abcccd
+      laptop: 7d4a83926910f599e066047afb097a5c7e5b105cc6a97d37b110dd96b3823d80
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Phone and laptop: the row of tabs is cut off at the edge (it scrolls sideways)", "the screen goes on below this picture; the words of the whole page were read"]
+    "/results/run/[run]":
+      phone: aa5f3f314dfee9be9932e2c053e39e8ccda2ecfa9df0f001b0ef806426d2c721
+      laptop: 9811636fd78e7b599004afe6a015349480d0c09b3075813b08b9d8c263692c26
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No video of this run yet.", "the screen goes on below this picture; the words of the whole page were read"]
+    "/ride/[id]":
+      phone: ccd11ce8ea61d067884dc16feee033730285299e0523ae6a1a4c725d35a024ba
+      laptop: 0698e8806701c431a5599e98523cd9c18c23c65b618d15b6b3213dbf3e28a945
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["The route is a line on a plain background, with no map", "the screen goes on below this picture; the words of the whole page were read"]
+    "/sales/catalogs/[sale]":
+      phone: 2e51077b5bdc53260530e0ba97d11ad0edfd8fa7e4780d6bd9e1d119dad7bb2a
+      laptop: 630819a3d98178e66345bbcf1547833808dff36531f88cce98b748ab4dc690f1
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/sires/[key]":
+      phone: 9e5951546c7a606f9118566a8487c8aa5be6905cf98008d186d8c65cd70b6c72
+      laptop: d323286a9dbdd2993ba56ce88e35fa1d14f3f7336a433766dccb68ee6b16acd0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No member-matched figures for this sire yet", "Laptop: the Ask AI button covers something on the screen in this picture", "the screen goes on below this picture; the words of the whole page were read"]
+    "/sites/[slug]":
+      phone: 2108076238398f097480286d61087a82a790c440eaf3209e64e899bd6d3342ad
+      laptop: 440d07608dd7ec495b7fa4d2270f794ea296c1568b90e40daed8012fb1233bcc
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Site not found", "Expected: the address was made up for this check, so the real screen was not seen"]
+    "/stallions/[name]":
+      phone: 7c9080a0dec3058246c80d865c1ba3c87d9fe63680ca78fd684ad17bfe0184aa
+      laptop: 859a1f3a6a72380c817c48fe3598a11045609c34873b574b6ac65f36bc5a663f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["None on file.", "The first year is missing: \"28 incentive programs · –2027\"", "the screen goes on below this picture; the words of the whole page were read"]
+    "/support/[id]":
+      phone: 698279900bc127f43859a0caf7778dedddd2154cbb09189d0eb36591782c9edb
+      laptop: e08a94cff376056f16ceb3723a2c1a94f5161d636d779b010c086e5c9e81fbf5
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Page not found", "the company's own name shows", "Laptop: a cookie notice shows to a signed-in member, and the Ask AI button covers its Accept button", "Expected: the address was made up for this check, so the real screen was not seen", "the screen goes on below this picture; the words of the whole page were read"]
+    "/tag/[token]":
+      phone: 993ccc54643a96280b1bf44634d8b6b4a9189667c8710ebf93af20bee3e8e1b4
+      laptop: 48ba32b7d310f7ebd310f968fd545cbd4cd467bd393610b898f2a1327229e3a3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Expected: the address was made up for this check, so the real screen was not seen"]
+    "/tools/calculators/[slug]":
+      phone: ac9a45a7643b997336c9d23eae2b13ea0a2eda00751999a30990be8f7a474d6c
+      laptop: d47d89929439e2fb2d6dfd7031c4a4736df58dfc5f9e945043cf3a12d27501f4
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: boxes side by side are different heights or not lined up", "the screen goes on below this picture; the words of the whole page were read"]
+    "/u/[handle]":
+      phone: 0f0db45d9f47889f04ad7351e2d3abaf78507cb0297267cf3532ad24ccea62bb
+      laptop: 9eaa6cb3d65bcbaababb24caad3911a76b15fb4bbcd83187a7764b616df22396
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Page not found", "the company's own name shows", "Laptop: a cookie notice shows to a signed-in member, and the Ask AI button covers its Accept button", "Expected: the address was made up for this check, so the real screen was not seen", "the screen goes on below this picture; the words of the whole page were read"]
+    "/uploads/[id]":
+      phone: 3e49291cb75b141f622b8cd5640820ea1a6ab93c17b8ef1d53780b3f4afafac8
+      laptop: 65428325a67e7a4ef9ebd7526ec0607b40b65d112eef14b8d29e49fff037bb03
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["No numbers yet. Add the registration, microchip, tattoo or brand.", "No incentive programs saved for this horse yet.", "No foals on record under this name.", "No posts yet.", "The name block shows twice, there is no photo, and \"stallion\" is in lower case", "Opens the horse's page, not the file", "forwards to horsegpt.com/[a horse's own page]", "the screen goes on below this picture; the words of the whole page were read"]
+    "/vet/[horseId]":
+      phone: 7b9c6c0558ec3af22a85549fbf1a4cf6f6474fc9d0a1a35e4f93d51c4f1d3528
+      laptop: 935045ebbe1c61cb43bf975ae35f666a6c68689febd7fe69cbfc148eef4e40cf
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Page not found", "the company's own name shows", "Laptop: a cookie notice shows to a signed-in member, and the Ask AI button covers its Accept button", "Not expected: this used a real horse", "the screen goes on below this picture; the words of the whole page were read"]
+    "/video/new/[kind]":
+      phone: 50b54388433a6f94ec3d587012b56b7fa83046c7ff685e1ae5bf5f86d93b8938
+      laptop: 39c81c2e9df35b1bbb35d2d0b3aca6cbbfc3d4305808f5f67aa50453993ac806
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr129
+      missing: ["Laptop: \"No file chosen\" is cut to \"No ...sen\"", "the screen goes on below this picture; the words of the whole page were read"]
