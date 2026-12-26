@@ -18,7 +18,7 @@ export function ConfirmResults({ race, counts, userId }: { race: Race; counts: C
           <ActionForm action={confirmResults} submit="They&rsquo;re wrong" variant="ghost" hidden={{ card: race.id, agrees: "0" }} />
         </div>
       )}
-      {mayAnswer && counts && counts.mine !== null && <p role="status" className="text-muted">You said these results are {counts.mine ? "right" : "wrong"}.</p>}
+      {mayAnswer && counts && counts.mine !== null && <p role="status" className="text-muted">{counts.mine ? "You said these results are right." : "You said these results are wrong."}</p>}
     </div>
   );
 }

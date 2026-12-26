@@ -22,7 +22,6 @@ export const SCORES_READ = 5000;
 export const PAST_READ = 100;
 /** Days a list looks back. */
 export const LIST_DAYS = 60;
-export const HISTORY_DAYS = 3650;
 /** Lines shown before "show all". */
 export const TOP_SHOWN = 5;
 export const SOON_SHOWN = 6;

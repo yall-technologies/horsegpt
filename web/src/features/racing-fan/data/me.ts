@@ -2,8 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
-import { HISTORY_DAYS, SCORES_READ } from "../config/limits";
-import type { Finish } from "../domain/hits";
+import { SCORES_READ } from "../config/limits";
 import type { ScoreRow } from "../domain/game";
 
 export type PlayerSettings = { shows: "members" | "friends" | "only_me"; hide_results: boolean; tell_scored: boolean; tell_scratched: boolean; tell_entered: boolean; tell_soon: boolean };
@@ -25,10 +24,4 @@ export async function myPickDays(): Promise<{ card_id: string; day: string }[]> 
   const { sb, userId } = await db();
   const r = await loadRows<{ card_id: string; race_cards: { race_date: string } | null }>(sb.from("race_picks").select("card_id,race_cards(race_date)").eq("user_id", userId ?? "").limit(SCORES_READ));
   return r.rows.flatMap((x) => (x.race_cards ? [{ card_id: x.card_id, day: x.race_cards.race_date }] : []));
-}
-export type PastPick = { card_id: string; win_entry: string | null; place_entry: string | null; show_entry: string | null; exacta_first: string | null; exacta_second: string | null; finish: Finish | null };
-/** What I picked in races with results, with the finish. */
-export async function myPastPicks(): Promise<Loaded<PastPick>> {
-  const { sb } = await db();
-  return loadRows<PastPick>(sb.rpc("race_leaderboard_rows", { p_days: HISTORY_DAYS }).eq("is_me", true));
 }

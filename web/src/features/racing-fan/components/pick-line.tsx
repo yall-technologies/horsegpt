@@ -25,7 +25,7 @@ export function PickLine({ pick: p, names, finish, name, handle, points }: PickL
       </p>
       <ul className="mt-1 grid gap-0.5 text-[15px]">
         {parts.filter(([, v]) => v).map(([k, v, hit]) => (
-          <li key={k} className="long-text"><span className="text-muted">{k}:</span> {v}{hit && <><Icon name="check" className="ml-1 inline text-ok" /><span className="sr-only"> (came in)</span></>}</li>
+          <li key={k} className="long-text"><span className="text-muted">{`${k}:`}</span> {v}{hit && <><Icon name="check" className="ml-1 inline text-ok" /><span className="sr-only"> (came in)</span></>}</li>
         ))}
       </ul>
       {p.note && <p className="mt-1 text-[15px] long-text">&ldquo;{p.note}&rdquo;</p>}

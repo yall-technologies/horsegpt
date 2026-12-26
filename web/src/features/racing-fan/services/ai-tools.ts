@@ -5,7 +5,8 @@ import { getTz } from "@core/config/tz";
 import { addDays, timeIn, todayIn } from "@/lib/care-dates";
 import { AI_DAYS, AI_FORM, AI_RACES, HORSE_MAX, PERCENT, TRACK_MAX, TRACK_MIN } from "../config/limits";
 import { lockMinutes } from "../data/numbers";
-import { myPastPicks, myScores, mySettings } from "../data/me";
+import { myScores, mySettings } from "../data/me";
+import { myPastPicks } from "../data/past-picks";
 import { formOf, listRaces, oneRace, racesByIds, runnersOf } from "../data/races";
 import { runnerNames } from "../data/runner-names";
 import { totalsOf } from "../domain/game";
@@ -62,11 +63,13 @@ export function racePickTools(cite: Cite): ToolSet {
       description: `The member's own race picks: points, winners and what they picked lately. Use for 'how are my race picks doing' or 'did my horse win'. ${NEVER}`,
       inputSchema: z.object({ show_results: SHOW }),
       execute: async ({ show_results }) => {
-        const [scores, picks, settings] = await Promise.all([myScores(), myPastPicks(), mySettings()]);
-        if (scores.state !== "ok" || picks.state !== "ok") return NOT_LOADED;
+        const [scores, settings] = await Promise.all([myScores(), mySettings()]);
+        if (scores.state !== "ok") return NOT_LOADED;
         const source = cite("My game, race picks", "/race-picks/me");
         if (settings.hide_results && !show_results) return { races_with_results: scores.rows.length, results: HIDDEN, source };
-        const late = scores.rows.slice(0, AI_FORM), mine = new Map(picks.rows.map((p) => [p.card_id, p]));
+        const late = scores.rows.slice(0, AI_FORM), picks = await myPastPicks(late.map((s) => s.card_id));
+        if (picks.state !== "ok") return NOT_LOADED;
+        const mine = new Map(picks.rows.map((p) => [p.card_id, p]));
         const [races, names] = await Promise.all([racesByIds(late.map((s) => s.card_id)), runnerNames(late.flatMap((s) => [mine.get(s.card_id)?.win_entry ?? null]))]);
         const t = totalsOf(scores.rows);
         return {

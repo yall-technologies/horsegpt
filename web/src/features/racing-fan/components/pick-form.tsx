@@ -2,6 +2,7 @@
 import { useId, useState } from "react";
 import { Button } from "@core/ui/button";
 import { Field, FormNote, TextInput } from "@/components/care/fields";
+import { useLang } from "@core/i18n/client";
 import { savePick } from "../actions/save-pick";
 import { FIELD_SHOWN, NOTE_MAX, PODIUM } from "../config/limits";
 import type { PickRow } from "../data/races";
@@ -13,16 +14,20 @@ const BOXES = [
   ["ex1", "Exacta: first", undefined, "exacta_first"], ["ex2", "Exacta: second", undefined, "exacta_second"],
 ] as const;
 
+// The site-wide Spanish list reads these two as a location and a button, so the racing meaning is set here.
+const ES_LABEL: Record<string, string> = { place: "Primero o segundo", show: "Entre los tres" };
+
 /** My pick for one race. Saving again changes it. `times` is what the best pick of the day counts for, null when that's off. */
 export function PickForm({ cardId, options, mine, best, times }: { cardId: string; options: PickOption[]; mine: PickRow | null; best: boolean; times: number | null }) {
   const { result, pending, formProps } = useKeptForm(savePick);
   const [find, setFind] = useState("");
   const [chosen, setChosen] = useState<Record<string, string>>(() => Object.fromEntries(BOXES.map(([name, , , key]) => [name, mine?.[key] ?? ""])));
   const id = useId();
+  const es = useLang() === "es";
   const wanted = find.trim().toLowerCase();
   const box = ([name, label, hint, key]: (typeof BOXES)[number]) => (
     // Keyed on the saved value, so the box follows what was saved or taken back.
-    <PickSelect key={`${name}:${mine?.[key] ?? ""}`} id={`${id}-${name}`} name={name} label={label} hint={hint} value={mine?.[key] ?? ""}
+    <PickSelect key={`${name}:${mine?.[key] ?? ""}`} id={`${id}-${name}`} name={name} label={(es && ES_LABEL[name]) || label} hint={hint} value={mine?.[key] ?? ""}
       options={options.filter((o) => !wanted || o.label.toLowerCase().includes(wanted) || o.id === chosen[name] || o.id === mine?.[key])}
       onPick={(horse) => setChosen((c) => ({ ...c, [name]: horse }))} />
   );

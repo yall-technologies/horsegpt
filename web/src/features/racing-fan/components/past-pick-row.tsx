@@ -2,7 +2,7 @@ import Link from "next/link";
 import { longDate } from "@/lib/care-dates";
 import { Badge } from "@core/ui/badge";
 import { Icon } from "@core/ui/icons";
-import type { PastPick } from "../data/me";
+import type { PastPick } from "../data/past-picks";
 import type { ScoreRow } from "../domain/game";
 import { hitsOf } from "../domain/hits";
 import { raceName, type Race } from "../domain/race";

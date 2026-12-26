@@ -144,6 +144,9 @@ test("my game: points, level, streaks, badges, a file to keep, and results that 
   await expect(page.getByText("1 day in a row")).toBeVisible();
   await expect(page.getByRole("heading", { name: "My badges" })).toBeVisible();
   await expect(page.getByText("Came in")).toBeVisible();
+  const past = page.getByRole("region", { name: "Past picks" });
+  await expect(past.getByText("Sample Dancer")).toBeVisible();
+  await expect(past.getByText("Sample Comet"), "the other member's pick never shows as mine").toHaveCount(0);
   await good(page, "my-game");
   const csv = await (await page.request.get("/race-picks/me/csv")).text();
   expect(csv).toContain("Sample Dancer");
@@ -249,4 +252,16 @@ test("home, filters and racing words; a followed horse comes first", async ({ pa
   await page.getByRole("link", { name: "Racing words" }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Racing words" })).toBeVisible();
   await good(page, "words");
+});
+
+test("the pick form reads right in Spanish, down to place and show", async ({ page, context, baseURL }) => {
+  await signUp(page, "race-es");
+  const track = `Sample Prado ${randomUUID().slice(0, 6)}`;
+  const address = `/race-picks/${await addRace(page, track)}`;
+  await context.addCookies([{ name: "hg_lang", value: "es", url: baseURL! }]);
+  await page.goto(address);
+  await expect(page.getByRole("button", { name: "Guardar mi pronóstico" })).toBeVisible();
+  await expect(page.getByLabel("Primero o segundo", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Entre los tres", { exact: true })).toBeVisible();
+  await expect(page.getByLabel("Mostrar", { exact: true })).toHaveCount(0);
 });
