@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { ButtonLink } from "@core/ui/button";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
@@ -10,13 +9,14 @@ import { signedUrls } from "../data/signed-urls";
 import { LegTable } from "./compare/leg-table";
 import { RunPicker } from "./compare/picker";
 import { ComparePlayer } from "./compare/player";
+import { SwitchedOff } from "./switched-off";
 
 export const compareMetadata: Metadata = { title: "Compare two runs" };
 
 // Two filmed runs played together, lined up at the same moment.
 export async function ComparePage({ searchParams }: { searchParams: Promise<{ a?: string | string[]; b?: string | string[] }> }) {
   const on = await videoSwitches();
-  if (!on.compare) notFound();
+  if (!on.compare) return <SwitchedOff title="Compare two runs" what="Comparing runs is" />;
   const q = await searchParams;
   const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
   const [a, b] = await Promise.all([getRun(one(q.a)), getRun(one(q.b))]);

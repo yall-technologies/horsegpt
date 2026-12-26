@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
@@ -15,6 +14,7 @@ import { runLabel } from "./compare/label";
 import { ReelEditor } from "./reels/editor";
 import { RunPicker } from "./reels/run-picker";
 import type { ReelRun } from "./reels/types";
+import { SwitchedOff } from "./switched-off";
 
 export const reelsMetadata: Metadata = { title: "Make a clip of your runs" };
 
@@ -28,7 +28,7 @@ async function seasonBest(ends: string): Promise<string[]> {
 // A short tall or square video made on the phone from the member's own runs.
 export async function ReelsPage({ searchParams }: { searchParams: Promise<{ run?: string | string[] }> }) {
   const on = await videoSwitches();
-  if (!on.reels) notFound();
+  if (!on.reels) return <SwitchedOff title="Make a clip of your runs" what="Reels are" />;
   const [q, rules, mine, canShare] = await Promise.all([searchParams, videoRules(), listRuns("mine"), mayShare()]);
   const asked = [...new Set([q.run ?? []].flat())].slice(0, rules.reelRunsMax);
   const found = (await Promise.all(asked.map((id) => getRun(id)))).flatMap((r) => (r?.mine && r.video_path ? [{ ...r, video_path: r.video_path }] : []));

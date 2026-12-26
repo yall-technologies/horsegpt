@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Field, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
@@ -12,6 +11,7 @@ import { ADD_RUN } from "../domain/kinds";
 import { videoSwitches } from "../data/rules";
 import { listArenas } from "../data/runs";
 import { parseFilters, type Address } from "../domain/run-filter";
+import { SwitchedOff } from "./switched-off";
 
 export const arenasMetadata: Metadata = { title: "Arenas" };
 
@@ -21,7 +21,7 @@ const count = (n: number, one: string) => `${n} ${n === 1 ? one : `${one}s`}`;
 /** Arenas where runs were filmed, with a search. */
 export async function ArenasPage({ searchParams }: { searchParams: Promise<Address> }) {
   const [switches, address] = await Promise.all([videoSwitches(), searchParams]);
-  if (!switches.boards) notFound();
+  if (!switches.boards) return <SwitchedOff title="Arenas" what="Arena lists are" />;
   const { q } = parseFilters(address);
   const arenas = await listArenas(q || null, SHOWN);
   return (

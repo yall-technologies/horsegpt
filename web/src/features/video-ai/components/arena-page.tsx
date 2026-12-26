@@ -11,6 +11,7 @@ import { runPictures } from "../data/run-pictures";
 import { boardRuns, listArenas, listPatterns } from "../data/runs";
 import { arenaFromPath, type Address } from "../domain/run-filter";
 import { RunCardLink } from "./run-card";
+import { SwitchedOff } from "./switched-off";
 
 export const arenaMetadata: Metadata = { title: "Arena runs" };
 
@@ -19,7 +20,7 @@ const MATCHES = 500;
 /** The fastest shared run of each horse at one arena, for one pattern and size. */
 export async function ArenaPage({ params, searchParams }: { params: Promise<{ arena: string }>; searchParams: Promise<Address> }) {
   const [switches, { arena: segment }, address] = await Promise.all([videoSwitches(), params, searchParams]);
-  if (!switches.boards) notFound();
+  if (!switches.boards) return <SwitchedOff title="Arenas" what="Arena lists are" />;
   const key = arenaFromPath(segment);
   if (!key) notFound();
   const [arenas, patterns] = await Promise.all([listArenas(key, MATCHES), listPatterns()]);

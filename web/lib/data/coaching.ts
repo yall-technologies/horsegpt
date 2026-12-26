@@ -11,6 +11,8 @@ import { loadRows, type Loaded } from "@core/data/safe";
 // storage rule; the page gets a short-lived signed link.
 
 export const VIDEO_BUCKET = "care-files";
+/** A run saved in the video app keeps its video with the member's own records; a ride shared here is in care-files. */
+const bucketOf = (path: string) => (path.startsWith("user/") ? VIDEO_BUCKET : "records");
 export const VIDEO_MAX_BYTES = 500 * 1024 * 1024;
 
 export type CoachingRow = {
@@ -36,7 +38,7 @@ export async function coachingLog(id: string): Promise<{ log: CoachingLog | null
   let videoUrl: string | null = null;
   if (log?.video_path) {
     try {
-      const { data } = await sb.storage.from(VIDEO_BUCKET).createSignedUrl(log.video_path, 60 * 60);
+      const { data } = await sb.storage.from(bucketOf(log.video_path)).createSignedUrl(log.video_path, 60 * 60);
       videoUrl = data?.signedUrl ?? null;
     } catch {
       videoUrl = null;

@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
@@ -12,6 +11,7 @@ import { listPatterns, listRuns } from "../data/runs";
 import { addressOf, hasFilters, NO_FILTERS, PAGE_SIZE, parseFilters, wantOf, type Address } from "../domain/run-filter";
 import { RunFilters } from "./run-filters";
 import { Pager, RunList } from "./run-list";
+import { SwitchedOff } from "./switched-off";
 
 export const everyoneMetadata: Metadata = { title: "Everybody's runs" };
 
@@ -20,7 +20,7 @@ const PATH = "/video/everyone";
 /** Runs members opened to everybody, and runs from the people and horses the member follows. */
 export async function EveryonePage({ searchParams }: { searchParams: Promise<Address> }) {
   const [switches, address] = await Promise.all([videoSwitches(), searchParams]);
-  if (!switches.everyone) notFound();
+  if (!switches.everyone) return <SwitchedOff title="Everybody's runs" what="Everybody's runs are" />;
   const following = address.tab === "following";
   const keep: Record<string, string> = following ? { tab: "following" } : {};
   const f = { ...parseFilters(address), horse: "", arena: "", from: "", to: "" };

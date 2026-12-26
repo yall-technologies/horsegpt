@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { Button } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -11,6 +10,7 @@ import { callName, listHorses } from "@/lib/data/care";
 import { videoSwitches } from "../data/rules";
 import { CLIPS_SHOWN, listClips } from "../data/clips";
 import { ClipCard } from "./clips/clip-card";
+import { SwitchedOff } from "./switched-off";
 
 export const clipsMetadata: Metadata = { title: "Event clips" };
 
@@ -18,7 +18,7 @@ const WORDS_MAX = 100;
 
 // Runs cut from an event's own video by the draw order. Members search them and claim their own.
 export async function ClipsPage({ searchParams }: { searchParams: Promise<{ q?: string; tab?: string }> }) {
-  if (!(await videoSwitches()).clips) notFound();
+  if (!(await videoSwitches()).clips) return <SwitchedOff title="Event clips" what="Event clips are" />;
   const { q, tab } = await searchParams;
   const mine = tab === "mine";
   const words = String(q ?? "").trim().slice(0, WORDS_MAX);
