@@ -1,4 +1,7 @@
-import type { SwitchKey } from "@core/policy/live-flag";
+import type { SWITCHES } from "@core/policy/switches";
+
+// Named here, not taken from live-flag.ts: menus in the browser use this file, and that one is server-only.
+type SwitchKey = keyof typeof SWITCHES;
 
 // Which app a page belongs to, so turning an app off in Admin closes its pages and takes it off the menus.
 // The longest match wins. Sign-in, help, safety, plans, legal and Admin are not here: they can't be turned off.
