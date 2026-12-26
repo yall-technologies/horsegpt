@@ -43,7 +43,8 @@ RECORDS = ".blueprint/proof"
 PNG = b"\x89PNG\r\n\x1a\n"
 CHANNELS = {0: 1, 2: 3, 3: 1, 4: 2, 6: 4}
 FEWEST_ROWS = 40  # an empty page is one row of colour repeated; a drawn one has hundreds of different rows
-BIGGEST = 60_000_000
+BIGGEST = 60_000_000  # one picture
+BIGGEST_FILE = 250_000_000  # all the pictures of one job
 SHA = re.compile(r"[0-9a-f]{64}")
 CHANGES = re.compile(r"[0-9a-f]{8}-[0-9a-f-]{27}|\d+")  # ids, counts and times differ between two runs
 MIN_KEPT = 8
@@ -55,19 +56,26 @@ class _NoFollow(urllib.request.HTTPRedirectHandler):
         return None
 
 
+def whole(data: bytes) -> bytes:
+    """A file cut short would only say that it isn't a zip, so say what is really wrong."""
+    if len(data) > BIGGEST_FILE:
+        raise ValueError(f"the file is over {BIGGEST_FILE // 1_000_000} MB")
+    return data
+
+
 def download(path: str) -> bytes:
     """An artifact's zip. GitHub answers with a short-lived link elsewhere, which must not be sent our token."""
     ask = urllib.request.Request(f"https://api.github.com/{path}", headers={
         "Authorization": f"Bearer {os.environ.get('GITHUB_TOKEN', '')}", "User-Agent": "horsegpt-saas-checks"})
     try:
         with urllib.request.build_opener(_NoFollow).open(ask, timeout=TIMEOUT_SEC) as resp:
-            return resp.read(BIGGEST)
+            return whole(resp.read(BIGGEST_FILE + 1))
     except urllib.error.HTTPError as err:
         link = err.headers.get("Location") or ""
         if err.code not in (301, 302, 307) or not link.startswith("https://"):
             raise
     with urllib.request.build_opener().open(link, timeout=TIMEOUT_SEC) as resp:
-        return resp.read(BIGGEST)
+        return whole(resp.read(BIGGEST_FILE + 1))
 
 
 def picture_problem(data: bytes, size: str, scale: float) -> str | None:
