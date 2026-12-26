@@ -21,3 +21,5 @@ export { ArenaPrintPage, arenaPrintMetadata } from "./components/pages/arena-pri
 export { PayoutPage, payoutMetadata } from "./components/pages/payout-page";
 export { getUnits } from "./data/units";
 export { loadToolsRules } from "./services/load-tools-rules";
+export { listContacts } from "./data/contacts";
+export { stallExtras } from "./data/stall-extras";

@@ -1,43 +1,22 @@
 "use client";
-import { useState } from "react";
-import { recordOwnerAction } from "../actions/record-owner";
+import { useActionState } from "react";
+import { Button } from "@core/ui";
+import { recordOwnerAction, type RecordOwnerResult } from "../actions/record-owner";
+import { FIELD } from "../config/limits";
 
-type Props = { animalId: string };
-
-export function OwnerHistoryForm({ animalId }: Props) {
-  const [status, setStatus] = useState("");
-
-  async function handleSubmit(formEl: HTMLFormElement) {
-    try {
-      const res = await recordOwnerAction(new FormData(formEl));
-      if (res?.ok) {
-        formEl.reset();
-        setStatus("Owner history recorded.");
-      } else {
-        setStatus(res?.error || "Could not record owner history.");
-      }
-    } catch {
-      setStatus("Could not record owner history.");
-    }
-  }
-
+export function OwnerHistoryForm({ animalId }: { animalId: string }) {
+  const [s, save, saving] = useActionState<RecordOwnerResult | null, FormData>(recordOwnerAction, null);
   return (
-    <form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void handleSubmit(e.currentTarget);
-      }}
-      className="mt-2 grid gap-2"
-    >
-      <input type="hidden" name="animal" value={animalId} />
-      <label className="grid gap-1">
-        Owner of record
-        <input className="input min-h-12" name="owner" required />
-      </label>
-      <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">
-        Record owner history
-      </button>
-      {status ? <p role="status">{status}</p> : null}
-    </form>
+    <details className="rounded-[14px] border border-line bg-side">
+      <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold">Add an owner from the papers</summary>
+      <form action={save} className="grid gap-3 p-4 pt-1 sm:grid-cols-2">
+        <input type="hidden" name="animal" value={animalId} />
+        <div className="field"><label htmlFor="paper-owner">Owner of record</label><input id="paper-owner" name="owner" className="input min-h-12" maxLength={FIELD.line} required /></div>
+        <div className="field"><label htmlFor="paper-owner-since">Owner since</label><input id="paper-owner-since" name="since" type="date" className="input min-h-12" /></div>
+        <p className="text-[15px] text-muted sm:col-span-2">Add the oldest owner first. Each one you add ends the one before it.</p>
+        <Button type="submit" variant="primary" disabled={saving} className="max-sm:w-full sm:justify-self-start">{saving ? "Saving…" : "Add owner"}</Button>
+      </form>
+      {s && <p role={s.ok ? "status" : "alert"} className={`m-4 mt-0 ${s.ok ? "notice" : "error-box"}`}>{s.ok ? "Owner added." : s.error}</p>}
+    </details>
   );
 }

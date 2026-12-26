@@ -1,0 +1,187 @@
+# Live look at PR 114, the rulebook rules, taken on horsegpt.com and admin.horsegpt.com after it was merged. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-114-live-look
+roadmap_item: S-3-03-04
+status: backfill
+live_screens:
+  of: claude-rulebook-rules
+  looked_by: session_01VXTDZxDmYq2FHFbSNALK2k
+  seen:
+    "/account":
+      phone: 7379d7e07d3960fde1231335f57281ac56927382d66af2257c32d5400943162d
+      laptop: 9e04ff1a1573d7412c132f7cce1719aa6e0848cf6f36f54a9ae6c881932ec66a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/admin":
+      phone: cd4c101e8cb73b10697915a5eb32f47e559d425edb5e576f974fb173d5ef53f3
+      laptop: cad656f6de4a2319190893d7d9db53d66ca4f9699494a616d024a06a266038ed
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/admin/invites":
+      phone: 699effa07b7b68e88d38152a31e5c7be1a0db65ddd803dbff40b39a830447364
+      laptop: dcea42718976251c0c0da460ba20f4c724e4dc99747035892a3b41507b6cbc0c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["invites that are not used yet", "the screen goes on below this picture"]
+    "/ai":
+      phone: ffb13743f902e2246efef112b30926ee5101cd6dd21fe573ad9a6741f5a8af49
+      laptop: 7ead6e1c6be70586b4bec226640622fede911d2016bec9e6ff17be0eaf755224
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["this address opens /ai/activity, which is what was seen", "the screen goes on below this picture"]
+    "/barn":
+      phone: 794717aa4abb43768cc00597cfeee7ff221375fcb4ca681b522f542b10b9240f
+      laptop: 3267945c20beb325e7ff7fe1c400f27dc30a1e4aefd75d3304dbcdf4c78f3877
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["No checklists for today", "Nothing is running low", "horses whose blankets are not set up yet", "No blankets saved yet", "Not in the forecast yet", "the screen goes on below this picture"]
+    "/breeding/color":
+      phone: db1243eeb1e4e96163b8950a1460e15724d471ff8c123967998dc79449c652a5
+      laptop: a6e00bf91110df25aecd5d617e82180a967f567357aa5a4fcd9f80241be13411
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/care/[horseId]":
+      phone: fbd0e75016ae752c43e57a7845a0f2597e64d50cf0e1458972b0491e44de8a6d
+      laptop: 72f2ba624da5fabe15308a9821479e0afe4c629009315de25d9daabf2230f8f3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["no vaccines, timeline, vitals, weights or medicine plans for the horse that was opened", "the screen goes on below this picture"]
+    "/genetics":
+      phone: 71da31d86318e424108bb5bb6672dfddb1de74e5b353b4f61c55103956e85566
+      laptop: afc0b308cedc4c46e1eb5dc00d3ca0951f3d167c1f9fb497b2e42cf6611fe098
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/health/alerts":
+      phone: 056f0f9796b36d53e83c639fb1ede8e0490743509cf72969e0a7500c27a6a16b
+      laptop: 3a9ff99282ff9aee03b85b759a6ed1520e0289050c53cb1bcbe7e876f46e2b86
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["No alerts have been saved for these states yet", "the screen goes on below this picture"]
+    "/health/laminitis":
+      phone: 5a7a5b8657bdbb78abd9df6fc03cd51a434371a11153480a2c9801bfc478e518
+      laptop: 0b98af924e9a59b21ad1d3516a95664933735fcb022bac499a74021b05b23343
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["No foot checks saved yet", "No checks saved yet", "the screen goes on below this picture"]
+    "/health/medicine":
+      phone: e29ce699f8371c421972565de7a6f660fbd2b49008dad950a6e5a408e3d902f6
+      laptop: 192193d2eee32e0d0dadca7274bb71256400134bf64599a33cb26a7389b3723b
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["No plans in progress", "No medicine has been given lately", "the screen goes on below this picture"]
+    "/horses/[id]/people/[line]":
+      phone: 4dbd578f506bc5c1e79c50cadc7d39b7f4ca10190e2a552c22ac132f7819914e
+      laptop: 44623720b824be09a48a654c13112f160476213dd0b8b678dd3747918c163e0a
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["No end date", "the screen goes on below this picture"]
+    "/invite":
+      phone: ea6f3ba0bee25496122aa230eeeade74c4c15fc6840132c6d00a39e6124b7923
+      laptop: a34d9804dfee5cd54b1d7a262fb1c8448c5ddbac7bee707f0831473cfeab10e3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/invites":
+      phone: ea6f3ba0bee25496122aa230eeeade74c4c15fc6840132c6d00a39e6124b7923
+      laptop: a34d9804dfee5cd54b1d7a262fb1c8448c5ddbac7bee707f0831473cfeab10e3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["this address opens /invite, which is what was seen", "the screen goes on below this picture"]
+    "/join/[code]":
+      phone: efde4e767ea61b15c53c7f2b515ebc9f7f63f41a262986db06d772abbd8cb0c7
+      laptop: fe50ab2c979975d327349c10787351fa1f505aba956966a5c11985be8a80faa7
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["looked at with a made-up code, so it shows the refusal, not a real invite"]
+    "/log":
+      phone: 089fc98d1383071bc638c66305f89eb905cdc3d92c4ccf7f0e015fe52a2e3f49
+      laptop: 8f902ab2c8b0da251744acf244900e78c5b3497040313b7843cb4909997867a1
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: []
+    "/profiles/[slug]/people/[line]":
+      phone: 67a19a849d98210447eb23822a91a518d8f083fdf7dc7250f63cdbe1a2eb7ac0
+      laptop: 1d7f699a261399f19d70873b5b3fa0d8bf6d297a4cc5890ed89f1a97ac2e129d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["No end date", "the screen goes on below this picture"]
+    "/rules":
+      phone: 9745cfce456ae253471f180b8b426ea0f7d6f42ba285487a4ba9ea21d35ced99
+      laptop: 2fc1fdb103208bd68c646e64e0bf2dc2e36ad49f0b8c08d39452c138b353ee2c
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/rules/medication":
+      phone: d06f99bca0bec340fa945fb4b33d6e2bd758d82a114d39de79a0c9c660ef121c
+      laptop: 25ad8953200ef536862d12132f0ad9f95ee987c657cf4c2ed319f97e6364ac45
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/rules/patterns":
+      phone: a8d4f88dcf07dedd37bbcd5475ff496f7fb8caa9733f7512e117dce493387714
+      laptop: 0bb4b5ff6d2adb4b09f3e163090b01648d2a73e6bd42a75f772e8bff736f9e15
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["No saved patterns yet", "the screen goes on below this picture"]
+    "/sales/name-check":
+      phone: df15c18d3fb13a43fa4ec3fe925921025311f0086970e82308d69b825f74b728
+      laptop: 6c02940c88775c8593a691998dce14e1ef5973df7b9aa8e33eea9f9915b51d46
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["no name was checked, this was a look only", "the screen goes on below this picture"]
+    "/sales/price":
+      phone: ffe1c14e1c27f86872e0c480c339fc9ecc4259577e284b0f18fe409c81779084
+      laptop: ffd2a317b5a3a4fb883c75dbe2daaa0096a64b1a95413187fb5fabd2dae139c5
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/settings":
+      phone: 5301f6c52ef1a19e4af53c8910a35ce9ef9addead1164ab2ccde885fb3563227
+      laptop: 3aece559f890e7a8e849795884877d8b0a0eb42a52b3195eb0fbe1d81f4196dd
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the calendar link is not used yet", "the screen goes on below this picture"]
+    "/studio/rulebook":
+      phone: 8f297b94f30a51c260df003ddbf50d460ab70227d3fe5013e6e80b8b8c5ede19
+      laptop: 24998cb8318711f8e2738a74ce29ec9c40d695fbadac11b531d277270aa7816e
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the rule lines are below this picture: 43 of them on the live page, 42 with a link to their source", "one line, from before this change, says No source yet", "no rule was changed on the live site, this was a look only", "sample suggestions still stand on this page", "the screen goes on below this picture"]
+    "/today":
+      phone: aeda65ea521094ff76c2fe37602e383beaa7cfcd39d9141532b5acebd6de94e4
+      laptop: c8d4b343c6ae52e2b5f8d5a1837ca8bca152ee707ed7293c14124a8e73e1b7c9
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["Nothing due in the next 30 days", "No details yet", "the screen goes on below this picture"]
+    "/tools":
+      phone: f52c869c892c61a793713fcc92eb790af5c1764e32aed4964e83c0e43319590f
+      laptop: 4d61af3b9dba12f90114ca7429b1dfe1ef1e808efb00f3798826160a8415c6dd
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/tools/blankets":
+      phone: ab3cb9ee5d760decfa107291b08cc26faab95f6eda78be90a455545cb4d0fb7a
+      laptop: 89abfad6f7d794ba441cf8f22aaa7e7b00bbf46843d15f925bc1b134b4fc6fe3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["horses whose blankets are not set up yet", "No blankets saved yet", "Not in the forecast yet", "the screen goes on below this picture"]
+    "/tools/dressage":
+      phone: aea4efcf76ba106b592bab1c375238040e3b396313ea8728aa7f25e563c6ee28
+      laptop: c0ac1758e5438dd799ec63045b4ade10689041cae19adbbffec47dff15826c97
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/tools/emergency":
+      phone: 64fd375ebfd2fe1b315e1c34c9eea8da3dea1bc234530daaa943cfd56a3892eb
+      laptop: d2eb44524eeb208657e0267f4f2824937abf866ed3333d574a5f1f74101bf0f9
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["No emergency contacts yet", "the screen goes on below this picture"]
+    "/tools/runs":
+      phone: fb3243323fb2591f381e14a581f5914e6535cea7d11f7462a0b06be8537c76d4
+      laptop: 7f46cc51796360d03822c1c0170952037c51ff30dbadec6afa4f27f41f4568d3
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["No runs yet", "the screen goes on below this picture"]
+    "/tools/settings":
+      phone: b5bae2d058af4304220811d82cde11512d554175a1456436ce7b3ea0c6e35349
+      laptop: 6d96d16c0a4e58b1ff5e6953a3c04239fe88b9dfc85aca3e9f7039744273720d
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: []
+    "/tools/strides":
+      phone: a0c3effd725a76e14a630b6cc9653dc7a4cc8b2431c5dc2c45bdcdb2b1943895
+      laptop: fce3921b7406cc20c20a85d012dda99897f614c55e4a11ed58b1a13d020e8ab7
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/tools/timer":
+      phone: 5b3a2b7cee55642c61c06773e5094aadb9ba3bf23fd0d546886bdf3c8fb3d26c
+      laptop: 435db777808faf2cc367d8b6d1a979058921e02f894e096c935c5af5db3d2bb9
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["the screen goes on below this picture"]
+    "/video/run-clock":
+      phone: ce0478f699617ed828b82754731342d615d90a3d28fc89bf4629d1f1837a4462
+      laptop: 30865acca3ddcef78ba298868db382f820aae8a77e11addf70c0dc6677053d58
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: []
+    "/weather":
+      phone: 3b1d1c0342c1e197ba351f6342e43424e2cd0297b376d6f463241bba19bd2855
+      laptop: 59897699643b7543fc6486e0c6745c9d783a8b0873ba33c50073dd0bb61982f0
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr114
+      missing: ["Nothing filed yet", "horses whose blankets are not set up yet", "No blankets saved yet", "Not in the forecast yet", "the screen goes on below this picture"]

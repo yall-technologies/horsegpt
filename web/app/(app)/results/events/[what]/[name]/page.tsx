@@ -3,6 +3,7 @@ import Link from "next/link";
 import { eventsAt, isAt, type At } from "@/lib/data/event-pages";
 import { BackLink } from "@/components/entities/bits";
 import { count, day, eventHref, param, usd } from "@/components/results/format";
+import { ArenaMost, FollowButton, PlaceBest } from "@features/results-standings/server";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -29,6 +30,9 @@ export default async function EventsAtPage({ params, searchParams }: { params: P
     <>
       <PageHeader title={name} sub={[KIND[what], total ? `${count(total)} ${total === 1 ? "event" : "events"}` : null].filter(Boolean).join(" · ")} />
       <ResultsTabs current="find" />
+      {total > 0 && <FollowButton side={{ kind: what, src: "any", ref: name }} name={name} />}
+      {what !== "town" && page === 0 && <PlaceBest at={{ what, name }} />}
+      {what === "venue" && page === 0 && <ArenaMost venue={name} />}
       {!r.data.length ? <EmptyState icon="flag" title="No events here yet" body="We don't hold any events under this name." action={{ label: "Find results", href: "/results/find" }} /> : (
         <ul className="divide-y divide-line rounded-[16px] border border-line bg-card" data-testid="events-at">
           {r.data.map((e) => (

@@ -5,6 +5,7 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { useSubmit } from "@/components/health/use-submit";
 import { Note } from "@/components/riding/dialog";
 import { Button } from "@core/ui/button";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export function RunBillingForm({ barn, months }: { barn: string; months: { value: string; label: string }[] }) {
   const id = useId();
@@ -31,7 +32,7 @@ export function PlanForm({ barn, clients, horses, today }: { barn: string; clien
       <input type="hidden" name="barn" value={barn} />
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Client" htmlFor={`${id}-client`}><Select id={`${id}-client`} name="client">{clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
-        <Field label="Horse" htmlFor={`${id}-horse`}><Select id={`${id}-horse`} name="horse">{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
+        <Field label="Horse" htmlFor={`${id}-horse`}><Select id={`${id}-horse`} name="horse"><HorseOptions horses={horses} /></Select></Field>
         <Field label="Per month ($)" htmlFor={`${id}-amount`}><TextInput id={`${id}-amount`} name="amount" inputMode="decimal" required autoComplete="off" /></Field>
         <Field label="Starts" htmlFor={`${id}-starts`}><TextInput id={`${id}-starts`} name="starts" type="date" defaultValue={today} /></Field>
       </div>
