@@ -15587,6 +15587,7 @@
     "columns": [
      "token",
      "is_on",
+     "picks_hidden",
      "note",
      "contact_ids",
      "vet_ids"

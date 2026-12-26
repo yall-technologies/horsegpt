@@ -260,7 +260,7 @@ await check("someone who can't change the tag switches it on without the owner's
   assert(t.contacts.length === 0 && t.vets.length === 0 && t.note === null, `the tag shows ${JSON.stringify(t)}`);
   assert((await told(parent)).length === 0, "the parent was told about numbers nobody sees");
   await as(editor); await alertFor(id); assert((await openTag(token)).contacts.length === 0, "a second post showed them");
-  await as(teen); assert((await one(`select contact_ids from horsegpt.horse_tags where animal_id = $1`, [id])).contact_ids.length === 1, "the owner's picks were lost");
+  await as(teen); assert((await one(`select contact_ids from horsegpt.horse_tag_mine($1)`, [id])).contact_ids.length === 1, "the owner's picks were lost");
   await save(id, { contacts: [c] }); t = await openTag(token);
   assert(t.contacts.length === 1 && t.note === "No penicillin", "the owner's save didn't bring them back");
   assert((await told(parent)).length === 1, "the parent wasn't told once they showed");
