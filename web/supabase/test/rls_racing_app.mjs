@@ -292,6 +292,19 @@ await check("judge along: closer scores earn more, from Admin's numbers", async 
   await as_(A); same(await rows(`select place, is_me, runs, points from horsegpt.fan_judge_board($1)`, [ev]), [{ place: 1, is_me: true, runs: 2, points: 8 }], "5 + 3");
 });
 
+await check("the member who typed a race deletes their account: the race, others' picks and points stay, with nobody's name on it; a race nobody else picked goes", async () => {
+  const A = await member(), B = await member(), c = await race(A), alone = await race(A);
+  await as_(A); await pick(c.id, c.e[0]); await pick(alone.id, alone.e[0]);
+  await as_(B); await pick(c.id, c.e[0]);
+  await run(c.id); await results(A, c.id, { [c.e[0]]: 1 });
+  await asOwner(); await db.query(`delete from auth.users where id = $1`, [A]);
+  same(await rows(`select created_by, results_by, status from horsegpt.race_cards where id = $1`, [c.id]), [{ created_by: null, results_by: null, status: "official" }], "the race stays");
+  same((await rows(`select user_id from horsegpt.race_scores where card_id = $1`, [c.id])).map((r) => r.user_id), [B], "only the leaver's points go");
+  same(await count(`select count(*) n from horsegpt.race_entries where card_id = $1`, [c.id]), 4, "the horses stay");
+  same(await count(`select count(*) n from horsegpt.race_cards where id = $1`, [alone.id]), 0, "nobody else picked");
+  await as_(B); await mustFail(`select horsegpt.race_card_results('${c.id}', '{"${c.e[1]}": 1}')`, [], /HG_NOT_YOURS/);
+});
+
 await check("signed-out visitors get nothing", async () => {
   await as("anon");
   for (const t of ["race_scores", "race_players", "race_leagues", "race_votes", "race_confirms"]) await mustFail(`select * from horsegpt.${t}`, [], /permission denied/);

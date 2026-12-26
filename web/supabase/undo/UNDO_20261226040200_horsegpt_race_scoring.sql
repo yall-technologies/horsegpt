@@ -47,6 +47,7 @@ begin
 end $function$
 
 ;
+drop function if exists horsegpt.race_results_save(uuid, jsonb);
 create or replace function horsegpt.race_card_picks(p_card uuid)
 returns table (id uuid, user_id uuid, who text, is_me boolean, win_entry uuid, place_entry uuid, show_entry uuid, exacta_first uuid, exacta_second uuid, note text, updated_at timestamptz)
 language sql stable set search_path = '' as $$

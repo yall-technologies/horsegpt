@@ -50,10 +50,17 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
   ('race_morning_line', false, false, 'Shows the program''s morning line beside a horse. Off: members see what share of members picked it instead. Never a price and never a bet.')
 on conflict (key) do nothing;
 
-create or replace function horsegpt.fantasy_points(p_place integer, p_no_time text)
+-- What a first place is worth. fantasy_points runs with the member's own rights, as it always has, and asks here for the setting.
+create or replace function horsegpt.fantasy_first()
 returns integer language sql stable security definer set search_path = '' as $$
+  select horsegpt.setting_int('fantasy_first_points', 10);
+$$;
+revoke all on function horsegpt.fantasy_first() from public, anon, authenticated;
+grant execute on function horsegpt.fantasy_first() to authenticated, service_role;
+create or replace function horsegpt.fantasy_points(p_place integer, p_no_time text)
+returns integer language sql stable set search_path = '' as $$
   select case when p_no_time is not null or p_place is null or p_place < 1 then 0
-              else greatest(horsegpt.setting_int('fantasy_first_points', 10) + 1 - p_place, 1) end;
+              else greatest(horsegpt.fantasy_first() + 1 - p_place, 1) end;
 $$;
 
 -- No link and no note may send anybody to a betting site. This list stays in the code of the rule; Admin can add to it and never empty it.

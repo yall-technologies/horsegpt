@@ -164,6 +164,21 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.race_picks p where p.card_id = p_card and p.user_id is distinct from (select auth.uid()));
 $$;
 create trigger race_cards_guard before insert or update or delete on horsegpt.race_cards for each row execute function horsegpt.race_card_guard();
+-- When the member who typed a race deletes their account, the race stays if anybody else picked in it, with nobody's name on it.
+-- Without this, everyone's picks and points in that race would go too.
+alter table horsegpt.race_cards alter column created_by drop not null;
+create or replace function horsegpt.race_card_keep()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if old.created_by is null or exists (select 1 from auth.users u where u.id = old.created_by)
+     or not exists (select 1 from horsegpt.race_picks p where p.card_id = old.id and p.user_id <> old.created_by) then
+    return old;
+  end if;
+  update horsegpt.race_cards set created_by = null, results_by = nullif(results_by, old.created_by) where id = old.id;
+  return null;
+end $$;
+revoke all on function horsegpt.race_card_keep() from public, anon, authenticated;
+create trigger race_cards_keep before delete on horsegpt.race_cards for each row execute function horsegpt.race_card_keep();
 
 create or replace function horsegpt.race_entry_guard()
 returns trigger language plpgsql set search_path = '' as $$

@@ -1,8 +1,10 @@
 -- Undo of 20261226040100_horsegpt_race_cards_and_shows.sql. Put the older web version back first. Races made from shows go, with their picks; races members typed stay.
 drop trigger if exists race_cards_guard on horsegpt.race_cards;
+drop trigger if exists race_cards_keep on horsegpt.race_cards;
 drop trigger if exists race_entries_guard on horsegpt.race_entries;
 drop trigger if exists race_picks_leave on horsegpt.race_picks;
-delete from horsegpt.race_cards where source = 'show';
+delete from horsegpt.race_cards where source = 'show' or created_by is null;
+alter table horsegpt.race_cards alter column created_by set not null;
 drop policy if exists race_picks_open on horsegpt.race_picks;
 drop policy if exists race_cards_show_open on horsegpt.race_cards;
 drop policy if exists race_entries_show_open on horsegpt.race_entries;
@@ -28,6 +30,7 @@ drop function if exists horsegpt.race_pick_leave();
 drop function if exists horsegpt.race_entry_guard();
 drop function if exists horsegpt.race_line_picked(uuid);
 drop function if exists horsegpt.race_card_guard();
+drop function if exists horsegpt.race_card_keep();
 drop function if exists horsegpt.race_others_picked(uuid);
 drop function if exists horsegpt.race_rules_now();
 drop function if exists horsegpt.race_adds_left();

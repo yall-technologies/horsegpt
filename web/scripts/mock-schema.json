@@ -13370,6 +13370,14 @@
     ]
    }
   ],
+  "fantasy_first": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "fantasy_leaderboard": [
    {
     "args": [
@@ -21734,6 +21742,14 @@
     "type": "trigger"
    }
   ],
+  "race_card_keep": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "race_card_picks": [
    {
     "args": [
@@ -22125,6 +22141,20 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "race_results_save": [
+   {
+    "args": [
+     "p_card",
+     "p_finish"
+    ],
+    "required": [
+     "p_card",
+     "p_finish"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "race_rules_now": [

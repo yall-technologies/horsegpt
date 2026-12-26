@@ -132,12 +132,12 @@ begin
 end $$;
 
 -- Results typed by the member who added the race, or by an admin. Two horses may share a place. Saving again is a correction.
-create or replace function horsegpt.race_card_results(p_card uuid, p_finish jsonb)
+create or replace function horsegpt.race_results_save(p_card uuid, p_finish jsonb)
 returns void language plpgsql security definer set search_path = '' as $$
 declare c record; k text; v int; n int := 0;
 begin
   select * into c from horsegpt.race_cards rc where rc.id = p_card for update;
-  if not found or not horsegpt.is_member() or not (c.created_by = (select auth.uid()) or horsegpt.is_admin()) then
+  if not found or not horsegpt.is_member() or not (c.created_by is not distinct from (select auth.uid()) or horsegpt.is_admin()) then
     raise exception 'HG_NOT_YOURS: only the member who added this race can enter results' using errcode = '42501';
   end if;
   if c.source = 'show' then raise exception 'HG_SHOW_RACE: the show''s own results score this one' using errcode = '42501'; end if;
@@ -153,6 +153,12 @@ begin
   delete from horsegpt.race_confirms where card_id = p_card;
   update horsegpt.race_cards set status = 'official', results_at = now(), results_by = (select auth.uid()) where id = p_card;
   perform horsegpt.race_score_card(p_card);
+end $$;
+-- The name the app calls. It runs with the member's own rights, as it always has.
+create or replace function horsegpt.race_card_results(p_card uuid, p_finish jsonb)
+returns void language plpgsql set search_path = '' as $$
+begin
+  perform horsegpt.race_results_save(p_card, p_finish);
 end $$;
 
 create or replace function horsegpt.race_confirm(p_card uuid, p_agrees boolean)
@@ -450,12 +456,12 @@ begin
   return jsonb_build_object('shows', v_shows, 'told', v_told);
 end $$;
 
-revoke all on function horsegpt.race_score_card(uuid, boolean), horsegpt.race_tell(uuid, text, uuid, integer, boolean, text), horsegpt.race_confirm(uuid, boolean),
+revoke all on function horsegpt.race_results_save(uuid, jsonb), horsegpt.race_score_card(uuid, boolean), horsegpt.race_tell(uuid, text, uuid, integer, boolean, text), horsegpt.race_confirm(uuid, boolean),
   horsegpt.race_confirm_counts(uuid), horsegpt.race_show_sync(uuid), horsegpt.race_show_start(uuid), horsegpt.race_show_moved(), horsegpt.race_line_moved(), horsegpt.race_show_try(uuid), horsegpt.race_show_tz(uuid),
   horsegpt.race_open_class(uuid, integer), horsegpt.race_show_classes(uuid), horsegpt.race_board(date, date, uuid, text, text, text, uuid, text, integer),
   horsegpt.race_vote(uuid), horsegpt.race_vote_counts(date, date), horsegpt.race_followed(date), horsegpt.fan_judge_board(uuid), horsegpt.svc_race_tick(integer)
   from public, anon, authenticated;
-grant execute on function horsegpt.race_confirm(uuid, boolean), horsegpt.race_confirm_counts(uuid), horsegpt.race_open_class(uuid, integer),
+grant execute on function horsegpt.race_results_save(uuid, jsonb), horsegpt.race_confirm(uuid, boolean), horsegpt.race_confirm_counts(uuid), horsegpt.race_open_class(uuid, integer),
   horsegpt.race_show_classes(uuid), horsegpt.race_board(date, date, uuid, text, text, text, uuid, text, integer), horsegpt.race_vote(uuid),
   horsegpt.race_vote_counts(date, date), horsegpt.race_followed(date), horsegpt.fan_judge_board(uuid) to authenticated, service_role;
 grant execute on function horsegpt.svc_race_tick(integer) to service_role;
