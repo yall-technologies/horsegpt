@@ -29,7 +29,7 @@ export function MatchCard({ match, mare }: { match: Match; mare: { id: string; n
         <div className="flex flex-wrap gap-2">
           <ButtonLink href={`/breeding/plan?m=${q(`a:${mare.id}`)}&s=${q(`a:${s.animal_id}`)}&mn=${q(mare.name)}&sn=${q(s.name)}`} variant="secondary">See the cross</ButtonLink>
           <ButtonLink href={`/breeding/new?stallion=${q(s.animal_id)}&mare=${q(mare.id)}&stallion_name=${q(s.name)}`} variant="primary">Request a breeding</ButtonLink>
-          <ButtonLink href={stallionHref(s.name)} variant="secondary">His page</ButtonLink>
+          <ButtonLink href={`${stallionHref(s.name)}?id=${q(s.animal_id)}`} variant="secondary">His page</ButtonLink>
         </div>
       </Card>
     </li>

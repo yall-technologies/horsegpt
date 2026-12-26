@@ -105,11 +105,7 @@ test("a booking from asked to foal: season, request, answer, contract, semen, fo
   await her.page.goto(`/breeding/watch/${id}`);
   await look(her.page, "watch");
   await helper.page.goto(`/breeding/watch/${id}`);
-  // The first tap opens the question. A tap before the page has woken up does nothing, so it is tapped until it asks.
-  await expect(async () => {
-    await helper.page.getByRole("button", { name: "She's foaling: tell everyone" }).click({ timeout: 1000 });
-    await expect(helper.page.getByLabel("Note for them (optional)")).toBeVisible({ timeout: 1000 });
-  }).toPass();
+  await press(helper.page, "She's foaling: tell everyone", "Tell everyone on her watch now?");
   await helper.page.getByLabel("Note for them (optional)").fill("Water broke");
   await press(helper.page, "Yes, tell everyone", "FOALING NOW");
   await her.page.reload();

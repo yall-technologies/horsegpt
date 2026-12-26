@@ -3,6 +3,7 @@ import { loadRows } from "@core/data/safe";
 import { supabaseServer } from "@core/supabase/server";
 import { homeNeeds, type Need } from "../domain/home-needs";
 import { appSettings } from "@/lib/breeding/settings";
+import { amMinor } from "./am-minor";
 import { loadOffspringDeadlines } from "./load-offspring-deadlines";
 import { linkedChildren } from "./linked-children";
 import { loadMyStallions } from "./load-my-stallions";
@@ -16,13 +17,13 @@ type Sent = { breeding_id: string; breedings: { created_by: string; mare_name: s
 /** Requests, contracts and orders waiting on me. `failed` is true when any of them couldn't be read. */
 export async function loadHomeNeeds(today: string): Promise<{ needs: Need[]; failed: boolean }> {
   const sb = await supabaseServer();
-  const [stallions, orders, sent, children, who, deadlines, settings] = await Promise.all([
+  const [stallions, orders, sent, children, who, deadlines, settings, minor] = await Promise.all([
     loadMyStallions(), loadOrders(),
     loadRows<Sent>(sb.from("breeding_contracts").select("breeding_id,breedings!inner(created_by,mare_name)").eq("state", "sent").order("sent_at").limit(LIST_SHOWN)),
-    linkedChildren(), sb.auth.getUser(), loadOffspringDeadlines(), appSettings(),
+    linkedChildren(), sb.auth.getUser(), loadOffspringDeadlines(), appSettings(), amMinor(),
   ]);
-  // Only the person who asked, or their linked parent, signs for the mare.
-  const signers = new Set([who.data.user?.id, ...children.people]);
+  // Only the person who asked signs for the mare, or their linked parent when they are under 18.
+  const signers = new Set([...(minor ? [] : [who.data.user?.id]), ...children.people]);
   return {
     needs: homeNeeds({
       waiting: stallions.rows.reduce((n, s) => n + s.waiting, 0), orders: orders.rows, today, deadlines: deadlines.rows, soonDays: settings.number("incentive_soon_days", SOON_DAYS),

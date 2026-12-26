@@ -1,4 +1,4 @@
-import type { Browser, Page } from "@playwright/test";
+import type { Browser, Locator, Page } from "@playwright/test";
 import { expect } from "@playwright/test";
 import { checkA11y, signUpMember, sql } from "./helpers";
 
@@ -42,9 +42,13 @@ async function picture(page: Page, name: string) {
   await page.screenshot({ path: `${process.env.SHOTS}/${name}-${size.width < 800 ? "phone" : "laptop"}.png` });
   await page.setViewportSize(size);
 }
+/** Waits until a button works: before the page has woken up, a tap does nothing. */
+export const awake = (button: Locator) => expect.poll(() => button.evaluate((e) => Object.keys(e).some((k) => k.startsWith("__react")))).toBe(true);
 /** Press a button and wait for the words the screen answers with. */
-export async function press(page: Page, button: string, answer: string | RegExp) {
-  await page.getByRole("button", { name: button, exact: true }).first().click();
+export async function press(page: Page, name: string, answer: string | RegExp) {
+  const button = page.getByRole("button", { name, exact: true }).first();
+  await awake(button);
+  await button.click();
   await expect(page.getByText(answer).filter({ visible: true }).first()).toBeVisible();
 }
 /** Opens a folded part. One that is open already, like foaling near the due date, stays open. */

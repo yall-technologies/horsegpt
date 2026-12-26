@@ -1,11 +1,12 @@
 import { ActionForm } from "@/components/breeding/action-form";
 import { signCertificate } from "../actions/sign-certificate";
 import type { Certificate } from "../domain/papers-types";
+import { ParentSigns } from "./papers-parent-signs";
 import { SignFields } from "./papers-sign-fields";
 import { SignedLine } from "./papers-signed-line";
 
 /** The breeder's certificate: signed by the stallion's side, read and printed by both. */
-export function CertificatePart({ id, side, cert, blockers, tz }: { id: string; side: "mare" | "stallion"; cert: Certificate | null; blockers: string[] | null; tz: string }) {
+export function CertificatePart({ id, side, cert, blockers, tz, minor }: { id: string; side: "mare" | "stallion"; cert: Certificate | null; blockers: string[] | null; tz: string; minor: boolean }) {
   return (
     <section id="certificate" aria-labelledby="cert-h" className="grid gap-3 border-t border-line pt-4">
       <h2 id="cert-h">Breeder&apos;s certificate</h2>
@@ -20,9 +21,11 @@ export function CertificatePart({ id, side, cert, blockers, tz }: { id: string; 
           {blockers && blockers.length > 0 && <ul className="list-disc pl-5">{blockers.map((x) => <li key={x}>{x}</li>)}</ul>}
           {side === "stallion" && blockers?.length === 0 && (
             <div data-noprint>
-              <ActionForm action={signCertificate} submit="Sign the certificate" hidden={{ booking: id }}>
-                <SignFields uid="cert" />
-              </ActionForm>
+              {minor ? <ParentSigns /> : (
+                <ActionForm action={signCertificate} submit="Sign the certificate" hidden={{ booking: id }}>
+                  <SignFields uid="cert" />
+                </ActionForm>
+              )}
             </div>
           )}
         </>
