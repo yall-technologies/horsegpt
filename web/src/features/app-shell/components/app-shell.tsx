@@ -13,9 +13,12 @@ import { useSwipeNav } from "../hooks/use-swipe-nav";
 import { PageHelper } from "@features/chat-ai";
 import { TopBar } from "@core/ui/top-bar";
 import { PhoneBanner } from "./phone-banner";
+import { AppOffGate } from "./app-off-gate";
 import { FeedbackSheet } from "@features/admin-support";
 import { navLabel } from "@core/i18n";
 import { useLang, useT } from "@core/i18n/client";
+
+const NONE_OFF: readonly string[] = [];
 
 // Frame for every signed-in screen.
 // Desktop: cream sidebar on the left (collapsible) + persistent Apple/X TopBar.
@@ -27,12 +30,16 @@ export function AppShell({
   chats,
   feedback = null,
   phoneBanner = false,
+  offApps = NONE_OFF,
+  banner = null,
   children,
 }: {
   me: ShellMe;
   chats: ChatSummary[];
   feedback?: string | null;
   phoneBanner?: boolean;
+  offApps?: readonly string[];
+  banner?: string | null;
   children: ReactNode;
 }) {
   const path = usePathname();
@@ -73,8 +80,9 @@ export function AppShell({
       setSidebarCollapsed: setCollapsed,
       openFeedback: feedback ? openFeedback : null,
       user: shellUser,
+      offApps,
     }),
-    [openDrawer, openAppsDock, collapsed, feedback, openFeedback, shellUser]
+    [openDrawer, openAppsDock, collapsed, feedback, openFeedback, shellUser, offApps]
   );
 
   const modalOpen = drawer || appsDock;
@@ -96,10 +104,11 @@ export function AppShell({
           onTouchEnd={swipeHandlers.onTouchEnd}
         >
           {phoneBanner && <PhoneBanner />}
+          {banner && <p role="status" className="shrink-0 border-b border-line bg-gold-soft px-4 py-2 text-center text-[15px] font-semibold">{banner}</p>}
           {isChat ? (
             <>
               {/* ChatView renders the shared persistent TopBar with chat-specific options so there is only one header landmark. */}
-              <main id="main" className="flex min-h-0 flex-1 flex-col">{children}</main>
+              <main id="main" className="flex min-h-0 flex-1 flex-col"><AppOffGate>{children}</AppOffGate></main>
               {feedback && <FeedbackFooter onOpen={openFeedback} />}
               <TabBar />
             </>
@@ -109,7 +118,7 @@ export function AppShell({
                 <PageHelper key={path} />
               </TopBar>
               <main id="main" className="min-h-0 flex-1 overflow-y-auto">
-                <div className="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-2 md:px-8 md:pt-4">{children}</div>
+                <div className="mx-auto w-full max-w-[1180px] px-4 pb-10 pt-2 md:px-8 md:pt-4"><AppOffGate>{children}</AppOffGate></div>
               </main>
               {feedback && <FeedbackFooter onOpen={openFeedback} />}
               <TabBar />

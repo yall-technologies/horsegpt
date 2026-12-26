@@ -64,7 +64,7 @@ const sentence = (s: string) => {
 export const actionWords = (action: string) => ACTION[action] ?? sentence(action);
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const isId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
+export const isId = (v: unknown): boolean => typeof v === "string" && UUID.test(v);
 
 const THING: Record<string, string> = {
   rule_plan: "Rule", setting: "Setting", switch: "Switch", switch_audience: "Switch", ticket: "Help ticket", support_rule: "Sorting rule",

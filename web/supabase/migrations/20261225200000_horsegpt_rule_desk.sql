@@ -138,7 +138,7 @@ begin
     when 'setting' then update horsegpt.system_settings set value = p_value, updated_by = p_actor, updated_at = now() where key = p_key;
     when 'switch' then update horsegpt.feature_flags set enabled = v_text::boolean, changed_by = p_actor, changed_at = now(), note = left(p_reason, 500),
                               pending_on_by = null, pending_on_at = null where key = p_key;
-    when 'feature' then update horsegpt.feature_switches set enabled = v_text::boolean where key = p_key;
+    when 'feature' then update horsegpt.feature_switches set enabled = v_text::boolean, updated_by = p_actor, updated_at = now() where key = p_key;
     when 'ai' then update horsegpt.ai_runtime_settings set value_int = case when jsonb_typeof(p_value) = 'number' then v_text::integer end,
                           value_text = case when jsonb_typeof(p_value) = 'string' then v_text end, updated_at = now() where key = p_key;
     when 'commerce' then update horsegpt.commerce_rules set value_int = v_text::integer, updated_at = now() where rule_key = p_key;
@@ -148,7 +148,7 @@ begin
     when 'health' then update horsegpt.slo_rules set enabled = case when v_part = 'on' then v_text::boolean else enabled end,
                               threshold_int = case when v_part = 'limit' then v_text::integer else threshold_int end where rule_key = v_name;
     when 'rulebook' then update horsegpt.rulebook_settings set value = v_text, updated_by = 'admin', updated_at = now() where key = p_key;
-    when 'refresh' then update horsegpt.refresh_rules set ttl = case when v_text is null then null else make_interval(secs => (v_text::numeric * 86400)::double precision) end where refresh_class = p_key;
+    when 'refresh' then update horsegpt.refresh_rules set ttl = case when v_text is null then null else make_interval(secs => (v_text::numeric * 86400)::double precision) end, updated_by = p_actor, updated_at = now() where refresh_class = p_key;
     when 'visibility' then update horsegpt.visibility_defaults set default_audience = v_text, updated_by = p_actor, updated_at = now() where key = p_key;
     when 'prompt' then
       select coalesce(max(p.version), 0) + 1 into v_version from horsegpt.prompts p where p.key = p_key;
@@ -178,7 +178,8 @@ begin
   if r.value = p_value then return 'unchanged'; end if;
   v_why := horsegpt.rule_problem(p_source, p_key, p_value);
   if v_why is not null then raise exception 'HG_BAD_VALUE: %', v_why using errcode = '22023'; end if;
-  if (r.owner_only or r.money) and not horsegpt.is_owner() then raise exception 'HG_OWNER_ONLY' using errcode = '42501'; end if;
+  -- Turning a money switch off stays open to every admin, for an emergency; admin_set_flag keeps turning one on for the Owner.
+  if (r.owner_only or (r.money and p_source <> 'switch')) and not horsegpt.is_owner() then raise exception 'HG_OWNER_ONLY' using errcode = '42501'; end if;
   if p_source = 'switch' then return horsegpt.admin_set_flag(p_key, (p_value #>> '{}')::boolean, p_reason); end if;
   if p_source = 'setting' then perform horsegpt.admin_set_setting(p_key, p_value, p_reason); return 'saved'; end if;
   perform horsegpt.rule_write(p_source, p_key, p_value, p_reason, (select auth.uid()));
@@ -238,6 +239,8 @@ begin
   if not horsegpt.is_owner() then raise exception 'HG_OWNER_ONLY' using errcode = '42501'; end if;
   if char_length(btrim(coalesce(p_reason, ''))) < horsegpt.audit_reason_min() then raise exception 'HG_REASON: write why' using errcode = '22023'; end if;
   for r in select * from horsegpt.admin_rules_since(p_at) loop
+    -- A switch that lets money move is turned on by itself, with its second press, never in a batch.
+    continue when r.source = 'switch' and r.then_value = 'true'::jsonb and exists (select 1 from horsegpt.feature_flags f where f.key = r.rule_key and f.touches_money);
     perform horsegpt.rule_write(r.source, r.rule_key, r.then_value, p_reason, (select auth.uid()));
     n := n + 1;
   end loop;

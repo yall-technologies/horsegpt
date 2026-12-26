@@ -2,6 +2,8 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@core/ui/icons";
+import { pathIsOff } from "@core/switches/app-paths";
+import { useShell } from "@core/ui/shell-context";
 import { cx } from "@core/ui/cx";
 import { RecordPicker, type PickRow } from "@core/ui";
 import {
@@ -24,7 +26,9 @@ export type AppPickerRow = PickRow & {
 
 // Interactive Apple App Store-style picker for /apps:
 // instant search filter, Pinned Favorites row, 1-tap navigation on tile click, and 1-tap pin toggle.
-export function AppsPicker({ rows }: { rows: AppPickerRow[] }) {
+export function AppsPicker({ rows: every }: { rows: AppPickerRow[] }) {
+  const { offApps } = useShell();
+  const rows = useMemo(() => every.filter((r) => !r.href || !pathIsOff(r.href, offApps)), [every, offApps]);
   const router = useRouter();
   const [query, setQuery] = useState("");
   const { pinnedIds, isPinned, togglePin } = usePinnedApps();

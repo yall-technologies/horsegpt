@@ -28,7 +28,7 @@ export async function historyNames(rows: ExportRow[]): Promise<Map<string, strin
   const ids = rows.flatMap((r) => [
     r.target_kind === "member" ? r.target_id : null,
     ...[r.was, r.became].map((v) => (v as { assigned_to?: unknown } | null)?.assigned_to),
-  ]).filter(isId);
+  ]).filter((v): v is string => isId(v));
   const found = await memberNames(ids);
   return new Map([...found].map(([id, m]) => [id, m.name]));
 }

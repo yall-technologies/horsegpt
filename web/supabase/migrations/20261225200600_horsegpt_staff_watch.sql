@@ -74,7 +74,7 @@ begin
       'new_members', (select count(*) from horsegpt.accounts a where a.created_at > now() - interval '1 day'),
       'new_tickets', (select count(*) from horsegpt.support_tickets t where t.created_at > now() - interval '1 day'),
       'open_tickets', (select count(*) from horsegpt.support_tickets t where t.status = 'open'),
-      'answered', (select count(*) from horsegpt.support_messages m where m.from_staff and m.created_at > now() - interval '1 day'),
+      'answered', (select count(*) from horsegpt.support_messages m where m.from_support and m.created_at > now() - interval '1 day'),
       'new_suggestions', (select count(*) from horsegpt.area_suggestions s where s.created_at > now() - interval '1 day'),
       'ai_answers', (select count(*) from horsegpt.ai_usage u where u.created_at > now() - interval '1 day'),
       'ai_month_usd', round(horsegpt.svc_ai_month_cost(), 2),
