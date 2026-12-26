@@ -10,6 +10,7 @@ import { relevantHits } from "../../src/core/ai/search-filter.ts";
 import { rightLookup } from "../../src/core/ai/right-lookup.ts";
 import { nothingYet, writtenParts } from "../../src/core/ai/written-parts.ts";
 import { registryWords } from "../../src/features/chat-ai/domain/registry-words.ts";
+import { pagesIn, parentsInTables } from "../../src/core/ai/pedigree-table.ts";
 import { RULES } from "./chat-check-rules.mjs";
 
 const Model = mocks[Object.keys(mocks).filter((k) => /^MockLanguageModelV\d+$/.test(k)).sort().at(-1)];
@@ -127,11 +128,20 @@ test("the opening answer is never cut out from under the rest", () => {
 });
 
 test("NOT FOUND counts with a reason behind it", () => {
-  assert.equal(reviewReply("The next place is skipped | 104 | NOT FOUND (no page says so)\n===\nOK", "x", RULES).lines[0].words, null);
+  assert.equal(reviewReply("The next place is skipped | 104 | NOT FOUND (no page says so)\nIt is 5 | NOT FOUND | no page | says so\n===\nOK", "x", RULES).lines.map((l) => l.words).join(), ",");
 });
 
 test("a scale no source gives counts as unproven; when to call the vet always stays", () => {
-  const lines = [{ said: "Score 3: Moderate", words: null }, { said: "Call the vet now", words: null }, { said: "Feed 20 pounds", words: "20 pounds" }];
+  const lines = [{ said: "Score 3: Moderate", words: null }, { said: "Call the vet now", words: null }, { said: "Feed 20 pounds", words: "20 pounds" }, { said: "Keep clean water in front of them", words: null }];
   assert.deepEqual(withoutWords(lines, RULES.keepWords), ["Score 3: Moderate"]);
   assert.ok(stillSays("| 3 | Moderate |", "3: Moderate"));
+});
+
+test("a pedigree table names the sire first and the dam second, for the horse in the page's title", () => {
+  const row = (a, b, c) => `| ${a} | ${b} | ${c} |`, text = [row("SAMPLE HIGH GROVE 1968 Sorrel", "SAMPLE LEO", "X"), row(" ", " ", "Y"), row("SAMPLE PRISSY 1961", "SAMPLE IKE", "Z")].join("\n");
+  const output = { results: [{ title: "Sample Echo - Sample Ranch", text }] }, page = parentsInTables(pagesIn(output)).join("\n");
+  const unproven = (said) => unprovenParents([{ said, words: null }], page, "Who is the sire of Sample Echo?", RULES);
+  assert.deepEqual(unproven("The sire of Sample Echo is Sample High Grove"), []);
+  assert.equal(unproven("The sire of Sample Echo is Sample Leo").length, 1);
+  assert.deepEqual(parentsInTables([{ title: "Times", text: `${text}\n${row("SAMPLE THIRD", "1", "2")}` }]), []);
 });

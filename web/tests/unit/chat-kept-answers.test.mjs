@@ -94,3 +94,7 @@ test("a screen's inside name is shown as the name members see", () => {
   const screens = { video_saddle: { label: "Saddle fit photos" } };
   assert.equal(plainTags("Try `video_saddle` or video_saddle, not made_up.", screens), 'Try "Saddle fit photos" or "Saddle fit photos", not made_up.');
 });
+
+test("next questions stuck to the end of a sentence get their own line", () => {
+  assert.equal(plainTags("It ran. <<follow-ups>> A? | B?"), "It ran.\n\n<<follow-ups>> A? | B?");
+});

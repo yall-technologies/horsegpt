@@ -9,6 +9,7 @@ const NOT_CHECKED = /\s*\[general knowledge(?:,? not checked)?\](?!\()/gi;
 const SAID_ONCE = "Anything here without a source number is general knowledge, not checked.";
 // The line that starts the next questions, written with a bracket missing.
 const NEXT_QUESTIONS = /^[ \t]*<{1,2}follow-ups>{1,2}/gim;
+const GLUED_ON = /([^\s<])[ \t]*(<{1,2}follow-ups>{1,2})/gi; // to the end of a sentence
 
 // A button's name written out as text ("<<open_feature>> reports", "open_feature: feature=reports") instead of asked for.
 const BUTTON_AS_TEXT = /^[ \t]*(?:<<(?!follow-ups)[a-z_]+\b[^>\n]*>>|[a-z]+(?:_[a-z]+)+[:(]|feature: ?[a-z_]+[ \t]*$).*$\n?/gm;
@@ -18,7 +19,7 @@ const CODE_NAME = /`?\b[a-z]+(?:_[a-z]+)+\b`?(?!\]?\()/g;
 /** The answer without a model's private tags. A screen's inside name ("video_saddle") becomes the name members see. */
 export function plainTags(text: string, screens: Readonly<Record<string, { label: string }>> = {}): string {
   const named = text.replace(CODE_NAME, (name) => { const known = screens[name.replaceAll("`", "")]; return known ? `"${known.label}"` : name; });
-  const clean = named.replace(NEXT_QUESTIONS, FOLLOW_UPS).replace(BUTTON_AS_TEXT, "").replace(MADE_UP_SOURCE, "").replace(SOURCE_IN_WORDS, "[$1]");
+  const clean = named.replace(GLUED_ON, "$1\n\n$2").replace(NEXT_QUESTIONS, FOLLOW_UPS).replace(BUTTON_AS_TEXT, "").replace(MADE_UP_SOURCE, "").replace(SOURCE_IN_WORDS, "[$1]");
   const plain = clean.replace(NOT_CHECKED, "");
   if (plain === clean) return clean;
   const [body = "", ...next] = plain.split(FOLLOW_UPS);

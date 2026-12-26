@@ -1,6 +1,7 @@
 import type { TextStreamPart, ToolSet } from "ai";
 import type { AnswerEvent } from "./answer-event.ts";
 import { besideOnly, fullest } from "./kept-answer.ts";
+import { pagesIn, parentsInTables } from "./pedigree-table.ts";
 import { partsOf } from "./parts-of.ts";
 import { isWritten, withoutLookupCode } from "./written-answer.ts";
 
@@ -47,7 +48,7 @@ export async function* writtenParts(so: Written, first: Pass, again: () => Promi
       if (text) { shown = clean; yield say(text); }
     }
     else if (part.type === "tool-call") { asked.push(part.toolName); if (beside.includes(part.toolName)) so.button = true; yield { type: "tool", name: part.toolName }; }
-    else if (part.type === "tool-result") { noteLookup(so, part.toolName, part.output, beside, ownListings); so.given.push(JSON.stringify(part.output) ?? ""); yield { type: "tool-done", name: part.toolName }; }
+    else if (part.type === "tool-result") { noteLookup(so, part.toolName, part.output, beside, ownListings); so.given.push(JSON.stringify(part.output) ?? "", ...parentsInTables(pagesIn(part.output))); yield { type: "tool-done", name: part.toolName }; }
     else if (part.type === "tool-error") { so.trace.push(`${part.toolName}:error:${String((part.error as Error)?.message ?? part.error).slice(0, ERROR_CHARS)}`); yield { type: "tool-done", name: part.toolName }; }
     else if (part.type === "finish-step") { so.cut = part.finishReason === "length"; so.trace.push(`step:${part.finishReason}`); }
     else if (part.type === "abort") {
