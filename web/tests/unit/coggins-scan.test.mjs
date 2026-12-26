@@ -25,6 +25,12 @@ test("result words: every way to write non-reactive is negative, and unsure or t
   for (const v of ["Inconclusive, not negative", "Not negative", "non-negative", "not positive", "Positive / Negative", "Equivocal", "Inconclusive, negative", "Negative, pending", "No result", "not tested", "possible", "", null]) assert.equal(cleanResult(v), "", String(v));
 });
 
+test("result words in Spanish, and a slip in positive, keep the warning", () => {
+  for (const v of ["Positivo", "Positiva", "POSITIVO", "Positve", "Postive", "Seropositivo", "Reactivo", "Resultado: positiva", "Sospechoso, positivo"]) assert.equal(cleanResult(v), "positive", v);
+  for (const v of ["Negativo", "Negativa", "No reactivo", "no reactiva", "No es reactivo", "Resultado: NEGATIVO"]) assert.equal(cleanResult(v), "negative", v);
+  for (const v of ["No negativo", "no negativa", "No es negativo", "No positivo", "Positivo / Negativo", "possible", "posible", "Posible, pendiente", "posted Monday", "Negativo, pendiente", "No concluyente, negativo", "Indeterminado"]) assert.equal(cleanResult(v), "", v);
+});
+
 test("reading -> form: no printed expiry means 12 months after the test", () => {
   const r = CogginsReading.parse({ is_coggins: true, horse_name: "Dash", test_date: "11/2/2026", expires_on: "", result: "Negative", lab: "Lab", accession_no: "A1", vet_name: "Dr. V", notes: "" });
   const f = formFromReading(r);

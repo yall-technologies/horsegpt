@@ -44,18 +44,18 @@ export function cleanDate(v: string | null | undefined): string | null {
 }
 
 export type CogginsResult = "negative" | "positive" | "";
-/** No answer yet, or none that can be trusted: never read as negative. */
-const UNSURE = /inconclusive|indeterminate|equivocal|undetermined|uncertain|unclear|suspect|pending|invalid|\bno (result|test)|retest|\bnot tested/;
-/** "Not negative" and "not positive" only say what it isn't, so they count for neither. */
-const TURNED_ROUND = /\b(not|non|no|never)[\s-]+(neg|pos)[a-z]*/g;
-const NON_REACTIVE = /\b(non|not|un)[\s-]*reactive\b/g;
-/** The result a paper's words give. Empty when they give none or name both. An unsure positive still counts, so the member is told to call the vet. */
+/** No answer yet, or none that can be trusted, in English or Spanish: never read as negative. */
+const UNSURE = /inconclusive|indeterminate|equivocal|undetermined|uncertain|unclear|suspect|pending|invalid|\bno (result|test)|retest|\bnot tested|no concluyente|inconclus|indeterminad|dudos|sospech|pendiente|inválid/;
+/** "Not negative" and "no es positivo" only say what it isn't, so they count for neither. */
+const TURNED_ROUND = /\b(not|non|no|never)[\s-]+((es|fue|está)\s+)?(neg|pos)[a-z]*/g;
+const NON_REACTIVE = /\b(non|not|no|un)[\s-]*((es|fue|está)\s+)?reactiv[eoa]s?\b/g;
+/** The result a paper's words give, in English or Spanish. A slip such as "positve" still counts as positive. Empty when they give none or name both. An unsure positive still counts, so the member is told to call the vet. */
 export const cleanResult = (v: string | null | undefined): CogginsResult => {
   const t = String(v ?? "").trim().toLowerCase().replace(NON_REACTIVE, "negative").replace(TURNED_ROUND, "");
   if (t === "-") return "negative";
   if (t === "+") return "positive";
-  const negative = /\bneg\b|negative/.test(t);
-  const positive = /\bpos\b|positive|\breactive\b/.test(t);
+  const negative = /\bneg\b|negativ[eoa]/.test(t);
+  const positive = /\bpos\b|\bposit|\bpostiv|positiv[eoa]|\breactiv[eoa]s?\b/.test(t);
   if (positive) return negative ? "" : "positive";
   return negative && !UNSURE.test(t) ? "negative" : "";
 };
