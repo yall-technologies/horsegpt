@@ -50,6 +50,20 @@ handover:
         Read the tracker's Decision log and Kinnon corrections tabs first. Changing a settled decision or
         rebuilding finished work needs a reason and Kinnon's yes.
 
+# Kinnon asked on 2026-12-26 for every AI on this project to think in these seven ways, and for the app's own AI to do the same
+# (the Admin instruction chat.thinking).
+thinking:
+  applies_to: Plans, fixes, reviews and choices. Skip it for a lookup or a one-line change.
+  rule: Check the facts first, then use the one or two ways that would change the decision. Say the decision and why, never the method's name.
+  ways:
+    first_principles: Split what was checked from what is assumed. Build only on what was checked.
+    inversion: Ask what would make this fail for certain, then add the check that stops it.
+    second_order: Ask what this change sets off next, in the data, the money, other threads and the person using it.
+    cross_industry: Find who already solved this elsewhere, and say what has to change for it to work here.
+    counterfactual: Before naming a cause, ask if it would have happened without it. Prove it by undoing that one thing.
+    radical: Name one habit nobody has questioned and try the work without it. Never Kinnon's rules, the law, safety or a check.
+    systems: When a fault comes back, follow the loop that feeds it and fix it at the start, not where it shows.
+
 stage_0_preflight:
   description: Run all 10 deterministic checks before committing or pushing any PR.
   single_command: python3 scripts/preflight.py
