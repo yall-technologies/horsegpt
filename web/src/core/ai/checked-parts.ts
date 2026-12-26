@@ -13,6 +13,8 @@ type Checks = {
   start: (round: Round) => Pass; writeNow: (talk: ModelMessage[]) => Pass;
   /** Does the answer cite a real source it was given? Left out when it may come from anywhere, such as HorseGPT's own help. */
   sourced?: (text: string) => boolean;
+  /** The question came with saved facts, so an answer without a lookup is read against those. */
+  factsGiven?: boolean;
   /** Looks the question up without the AI, and gives back what came, or "". */
   lookUp?: () => Promise<string>;
   stopped: () => boolean; hasTime: (leastMs?: number) => boolean;
@@ -68,7 +70,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const missing = unmatched(so.text);
   so.trace.push(`check:${missing.length}`);
   const doubt = (some: boolean) => line(memory && uncited() ? rules.notChecked : some ? rules.notMatched : "");
-  if (!rules.review || (!missing.length && !so.looked)) { yield* doubt(missing.length > 0); return; }
+  if (!rules.review || (!missing.length && !so.looked && !c.factsGiven)) { yield* doubt(missing.length > 0); return; }
   if (!c.hasTime(rules.readMs)) { so.trace.push("review:no-time"); yield* line(rules.notRead); return; }
 
   /** One more round nobody sees. Null when it ran out of time or failed: the answer so far stays. A worklist that went on

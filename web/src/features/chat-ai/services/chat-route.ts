@@ -271,7 +271,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       }, BARE_1000);
       try {
         let model = "", unfinished = false;
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, kinds: lookupKinds(tools), lookUp: () => lookUpFor(messages, tools), sourced: appHelp || parsed.data.page || isSmallTalk(message) ? undefined : (text) => sourcesOf(text).citations.length > 0 })) {
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, kinds: lookupKinds(tools), lookUp: () => lookUpFor(messages, tools), factsGiven: !!care, sourced: appHelp || parsed.data.page || isSmallTalk(message) ? undefined : (text) => sourcesOf(text).citations.length > 0 })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);

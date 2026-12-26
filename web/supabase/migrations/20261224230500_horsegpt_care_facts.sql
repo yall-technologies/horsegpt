@@ -15,7 +15,7 @@ on conflict (key) do nothing;
 insert into horsegpt.prompts (key, version, body, active, notes)
 select 'chat.care_facts', 1, $p$What vet schools and veterinary associations say about this, kept by HorseGPT, each with its source number:
 {{facts}}
-Answer from these first and cite them. Where another page differs, these win, and a law or limit that is not here needs its own source. Give no number, week, step or schedule that neither these nor a lookup gives: when they give no week-by-week plan, say that the plan depends on the horse and how long it was off, and that a vet sets it after an injury. For what they leave out, look it up.$p$, true, 'Goes beside a care question together with the saved facts. {{facts}} is filled in by the app.'
+Answer from these first and cite them. Where another page differs, these win: leave out what that page says, even as an extra or an upper limit. A law or limit that is not here needs its own source. Give no number, week, step or schedule that neither these nor a lookup gives: when they give no week-by-week plan, say that the plan depends on the horse and how long it was off, and that a vet sets it after an injury. For what they leave out, look it up.$p$, true, 'Goes beside a care question together with the saved facts. {{facts}} is filled in by the app.'
 where not exists (select 1 from horsegpt.prompts p where p.key = 'chat.care_facts' and p.active);
 
 -- Trust 5 is the level only Admin gives. A line taken back by the undo comes back when this file runs again.

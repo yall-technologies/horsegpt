@@ -55,7 +55,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
       };
       const hasTime = (least = checks.leastMs) => endsAt - Date.now() > least;
       yield* checkedParts(so, checks, {
-        asked: opts.messages, lookups, beside, ownListings: opts.kinds?.ownListings ?? [], sourced: opts.sourced, lookUp: opts.lookUp, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
+        asked: opts.messages, lookups, beside, ownListings: opts.kinds?.ownListings ?? [], sourced: opts.sourced, lookUp: opts.lookUp, factsGiven: opts.factsGiven, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
         start,
         writeNow: (talk) => start({ messages: askAgain([], talk, dials.writeNow), tools: false, think: hasTime() }),
         stopped: () => opts.signal.aborted, hasTime,
