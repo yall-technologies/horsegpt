@@ -19,7 +19,7 @@ create index if not exists money_clients_by_idx on horsegpt.money_clients (creat
 comment on table horsegpt.money_clients is 'People a barn bills who have no account here. Only the barn''s money people read them.';
 
 alter table horsegpt.client_invoices alter column client_user_id drop not null;
-alter table horsegpt.client_invoices add column if not exists client_id uuid references horsegpt.money_clients (id) on delete restrict;
+alter table horsegpt.client_invoices add column if not exists client_id uuid references horsegpt.money_clients (id) deferrable initially deferred;
 alter table horsegpt.client_invoices add column if not exists kind text not null default 'invoice' check (kind in ('invoice', 'estimate'));
 alter table horsegpt.client_invoices add column if not exists answer text check (answer in ('yes', 'no'));
 alter table horsegpt.client_invoices add column if not exists answered_at timestamptz;
@@ -34,6 +34,7 @@ create table if not exists horsegpt.invoice_payments (
   paid_on date not null default current_date,
   paid_how text not null default 'other' check (paid_how in ('cash', 'check', 'card', 'transfer', 'wallet', 'other')),
   note text check (char_length(note) <= 300),
+  card_ref text unique check (char_length(card_ref) <= 200),
   created_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now()
 );
@@ -66,7 +67,9 @@ create policy money_clients_change on horsegpt.money_clients for update to authe
 create policy invoice_payments_read on horsegpt.invoice_payments for select to authenticated using (exists (select 1 from horsegpt.client_invoices i where i.id = invoice_id));
 create policy invoice_links_read on horsegpt.invoice_links for select to authenticated using (exists (select 1 from horsegpt.client_invoices i where i.id = invoice_id and horsegpt.barn_can(i.barn_id, 'money')));
 revoke all on horsegpt.money_clients, horsegpt.invoice_payments, horsegpt.invoice_links from public, anon, authenticated;
-grant select on horsegpt.money_clients, horsegpt.invoice_payments to authenticated;
+grant select on horsegpt.money_clients to authenticated;
+-- The client reads their payments but not the barn's note on them: that comes only from invoice_pay_notes below.
+grant select (id, invoice_id, amount_cents, paid_on, paid_how, created_by, created_at) on horsegpt.invoice_payments to authenticated;
 grant select (id, invoice_id, created_by, ends_at, opened_at, created_at) on horsegpt.invoice_links to authenticated;
 grant insert (created_by, barn_id, name, email, phone, address, notes), update (name, email, phone, address, notes, archived_at) on horsegpt.money_clients to authenticated;
 grant select, insert, update, delete on horsegpt.money_clients, horsegpt.invoice_payments, horsegpt.invoice_links to service_role;
@@ -110,6 +113,63 @@ returns bigint language sql stable security definer set search_path = '' as $$
        - coalesce((select sum(p.amount_cents) from horsegpt.invoice_payments p where p.invoice_id = p_invoice), 0)::bigint;
 $$;
 
+-- ---------- A closed month holds for invoices too ----------
+-- The report shows a payment on its own day, shared out over the invoice's lines. So on a closed day no payment comes, goes or changes, however it is written.
+-- Let through: a card payment (our server, on the day the money moved) and an invoice that is going away with its barn.
+create or replace function horsegpt.money_payment_lock_guard()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null then return coalesce(new, old); end if;
+  if tg_op = 'UPDATE' then
+    if new.invoice_id = old.invoice_id and new.amount_cents = old.amount_cents and new.paid_on = old.paid_on then return new; end if;
+  end if;
+  if exists (select 1 from horsegpt.client_invoices i where (tg_op <> 'INSERT' and i.id = old.invoice_id and horsegpt.money_locked(null, i.barn_id, old.paid_on))
+                                                          or (tg_op <> 'DELETE' and i.id = new.invoice_id and horsegpt.money_locked(null, i.barn_id, new.paid_on))) then
+    raise exception 'HG_BOOKS_CLOSED: that month is closed. Open it again under Close a month first' using errcode = '22023';
+  end if;
+  return coalesce(new, old);
+end $$;
+create trigger invoice_payments_lock before insert or update or delete on horsegpt.invoice_payments for each row execute function horsegpt.money_payment_lock_guard();
+
+create or replace function horsegpt.money_paid_in_closed(p_invoice uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.invoice_payments p join horsegpt.client_invoices i on i.id = p.invoice_id where p.invoice_id = p_invoice and horsegpt.money_locked(null, i.barn_id, p.paid_on));
+$$;
+
+-- Lines decide which category and horse a payment counts for, so they hold still once part of the invoice was paid in a closed month. Words can still be fixed.
+create or replace function horsegpt.money_invoice_line_lock_guard()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null or pg_trigger_depth() > 1 then return coalesce(new, old); end if;
+  if tg_op = 'UPDATE' then
+    if new.invoice_id = old.invoice_id and new.qty = old.qty and new.unit_cents = old.unit_cents and new.source_kind = old.source_kind and new.created_at = old.created_at
+       and (new.animal_id is not distinct from old.animal_id or current_setting('horsegpt.merging', true) = 'on') then return new; end if;
+  end if;
+  if (tg_op <> 'INSERT' and horsegpt.money_paid_in_closed(old.invoice_id)) or (tg_op <> 'DELETE' and horsegpt.money_paid_in_closed(new.invoice_id)) then
+    raise exception 'HG_BOOKS_CLOSED: part of this invoice was paid in a closed month, so its lines and fees can''t change. Open the month again under Close a month first' using errcode = '22023';
+  end if;
+  return coalesce(new, old);
+end $$;
+create trigger invoice_lines_lock before insert or update or delete on horsegpt.invoice_lines for each row execute function horsegpt.money_invoice_line_lock_guard();
+
+-- Nor can the whole invoice move to other books or be deleted with those payments on it.
+create or replace function horsegpt.money_invoice_lock_guard()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null or pg_trigger_depth() > 1 then return coalesce(new, old); end if;
+  if tg_op = 'UPDATE' then
+    if new.barn_id = old.barn_id then return new; end if;
+    if exists (select 1 from horsegpt.invoice_payments p where p.invoice_id = old.id and horsegpt.money_locked(null, new.barn_id, p.paid_on)) then
+      raise exception 'HG_BOOKS_CLOSED: that month is closed. Open it again under Close a month first' using errcode = '22023';
+    end if;
+  end if;
+  if horsegpt.money_paid_in_closed(old.id) then
+    raise exception 'HG_BOOKS_CLOSED: that month is closed. Open it again under Close a month first' using errcode = '22023';
+  end if;
+  return coalesce(new, old);
+end $$;
+create trigger client_invoices_lock before update of barn_id or delete on horsegpt.client_invoices for each row execute function horsegpt.money_invoice_lock_guard();
+
 -- However an invoice gets to "paid" (by hand, by card, by a part payment), what was still owed is written down as a payment once.
 create or replace function horsegpt.invoice_paid_row()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -142,11 +202,46 @@ begin
   if i.kind <> 'invoice' or i.status not in ('sent', 'overdue') then raise exception 'HG_NOT_OPEN: only an invoice that was sent and not paid takes a payment' using errcode = '22023'; end if;
   v_left := horsegpt.invoice_balance(i.id);
   if p_amount_cents is null or p_amount_cents < 1 or p_amount_cents > v_left then raise exception 'HG_TOO_MUCH: the most this invoice can take is what is still owed' using errcode = '22023'; end if;
-  if horsegpt.money_locked(i.created_by, i.barn_id, coalesce(p_paid_on, current_date)) then raise exception 'HG_BOOKS_CLOSED: that month is closed. Open it again under Close a month first' using errcode = '22023'; end if;
   insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_on, paid_how, note, created_by)
   values (i.id, p_amount_cents, coalesce(p_paid_on, current_date), coalesce(p_paid_how, 'other'), nullif(btrim(p_note), ''), (select auth.uid()));
   if p_amount_cents = v_left then perform horsegpt.invoice_mark_paid(i.id, coalesce(p_paid_on, current_date)); end if;
   return v_left - p_amount_cents;
+end $$;
+
+-- The notes on an invoice's payments, for the barn's money people only.
+create or replace function horsegpt.invoice_pay_notes(p_invoice uuid)
+returns table (id uuid, note text) language sql stable security definer set search_path = '' as $$
+  select p.id, p.note from horsegpt.invoice_payments p join horsegpt.client_invoices i on i.id = p.invoice_id
+   where p.invoice_id = p_invoice and p.note is not null and horsegpt.barn_can(i.barn_id, 'money');
+$$;
+
+-- A card payment that went through, told by Stripe to our own server. The money moved, so it is always written down, once per checkout.
+-- When it isn't what the invoice needed by then (a part was paid while the card page was open, or the invoice was paid or cancelled), the barn is told.
+create or replace function horsegpt.invoice_card_paid(p_invoice uuid, p_cents bigint, p_paid_on date, p_ref text)
+returns text language plpgsql security definer set search_path = '' as $$
+declare i horsegpt.client_invoices%rowtype; v_owed bigint; v_over bigint; v_paid text := '$' || to_char(p_cents / 100.0, 'FM999,999,990.00'); v_name text;
+begin
+  select * into i from horsegpt.client_invoices where id = p_invoice for update;
+  if not found or i.kind <> 'invoice' then raise exception 'HG_NOT_FOUND: that invoice is gone' using errcode = '22023'; end if;
+  if exists (select 1 from horsegpt.invoice_payments p where p.card_ref = p_ref) then return 'duplicate'; end if;
+  v_owed := case when i.status in ('sent', 'overdue') then greatest(horsegpt.invoice_balance(i.id), 0) else 0 end;
+  insert into horsegpt.invoice_payments (invoice_id, amount_cents, paid_on, paid_how, card_ref) values (i.id, p_cents, p_paid_on, 'card', p_ref);
+  if i.status in ('sent', 'overdue') and p_cents >= v_owed then
+    update horsegpt.client_invoices set status = 'paid', paid_on = p_paid_on where id = i.id;
+    update horsegpt.calendar_events set status = 'done', done_at = now() where source_table = 'client_invoices' and source_id = i.id and status = 'open';
+  end if;
+  if p_cents = v_owed then return 'paid'; end if;
+  v_over := p_cents - v_owed;
+  v_name := 'invoice ' || coalesce(i.number, '');
+  perform horsegpt.notify(horsegpt.money_keeper(i.created_by, i.barn_id), 'comments', 'invoice_card_differs', left(horsegpt.display_name(i.client_user_id) || ' paid ' || v_paid || ' by card on ' || v_name, 200),
+    case when v_over > 0 then '$' || to_char(v_over / 100.0, 'FM999,999,990.00') || ' more than was still owed. Give it back or take it off their next invoice.'
+         else '$' || to_char(-v_over / 100.0, 'FM999,999,990.00') || ' is still owed.' end, '/money/invoices/' || i.id, null, 'client_invoice', i.id);
+  if v_over > 0 then
+    perform horsegpt.notify(i.client_user_id, 'comments', 'invoice_card_differs', 'Your card paid ' || v_paid || ' on ' || v_name,
+      '$' || to_char(v_over / 100.0, 'FM999,999,990.00') || ' more than was still owed. The barn was told.', '/money/bills', null, 'client_invoice', i.id);
+    return 'over';
+  end if;
+  return 'part';
 end $$;
 
 -- Takes back a payment written down by mistake. A card payment stays: that money really moved.
@@ -158,7 +253,6 @@ begin
   if not found then raise exception 'HG_NOT_FOUND: that payment is gone' using errcode = '22023'; end if;
   i := horsegpt.invoice_mine(p.invoice_id);
   if p.paid_how = 'card' and p.created_by is null then raise exception 'HG_CARD_PAID: a card payment can only be refunded, not removed' using errcode = '22023'; end if;
-  if horsegpt.money_locked(i.created_by, i.barn_id, p.paid_on) then raise exception 'HG_BOOKS_CLOSED: that month is closed. Open it again under Close a month first' using errcode = '22023'; end if;
   delete from horsegpt.invoice_payments where id = p.id;
   if i.status = 'paid' then
     update horsegpt.client_invoices set status = 'sent', paid_on = null where id = i.id;
@@ -241,7 +335,7 @@ begin
   update horsegpt.client_invoices set answer = case when p_yes then 'yes' else 'no' end, answered_at = now()
    where id = p_invoice and client_user_id = v_me and kind = 'estimate' and status = 'sent' and answer is null and horsegpt.is_member() returning * into i;
   if not found then raise exception 'HG_NOT_OPEN: that estimate is no longer waiting for an answer' using errcode = '22023'; end if;
-  perform horsegpt.notify(i.created_by, 'comments', 'estimate_answer', horsegpt.display_name(v_me) || case when p_yes then ' said yes to estimate ' else ' said no to estimate ' end || coalesce(i.number, ''), null, '/money/invoices/' || i.id, v_me, 'client_invoice', i.id);
+  perform horsegpt.notify(horsegpt.money_keeper(i.created_by, i.barn_id), 'comments', 'estimate_answer', horsegpt.display_name(v_me) || case when p_yes then ' said yes to estimate ' else ' said no to estimate ' end || coalesce(i.number, ''), null, '/money/invoices/' || i.id, v_me, 'client_invoice', i.id);
 end $$;
 
 -- One reminder a day per invoice, to a client with an account.
@@ -297,12 +391,12 @@ begin
     'balance_cents', horsegpt.invoice_balance(i.id));
 end $$;
 
-revoke all on function horsegpt.money_estimate_never_late(), horsegpt.money_notice_needs_person(), horsegpt.invoice_paid_row(), horsegpt.invoice_mine(uuid), horsegpt.invoice_balance(uuid), horsegpt.invoice_pay_add(uuid, bigint, date, text, text),
+revoke all on function horsegpt.money_payment_lock_guard(), horsegpt.money_paid_in_closed(uuid), horsegpt.money_invoice_line_lock_guard(), horsegpt.money_invoice_lock_guard(), horsegpt.invoice_pay_notes(uuid), horsegpt.invoice_card_paid(uuid, bigint, date, text), horsegpt.money_estimate_never_late(), horsegpt.money_notice_needs_person(), horsegpt.invoice_paid_row(), horsegpt.invoice_mine(uuid), horsegpt.invoice_balance(uuid), horsegpt.invoice_pay_add(uuid, bigint, date, text, text),
   horsegpt.invoice_pay_drop(uuid), horsegpt.invoice_save(uuid, jsonb), horsegpt.invoice_copy(uuid), horsegpt.estimate_answer(uuid, boolean), horsegpt.invoice_remind(uuid), horsegpt.invoice_late_fee(uuid, bigint),
   horsegpt.invoice_link_make(uuid), horsegpt.invoice_by_link(text, text) from public, anon, authenticated;
-grant execute on function horsegpt.invoice_pay_add(uuid, bigint, date, text, text), horsegpt.invoice_pay_drop(uuid), horsegpt.invoice_save(uuid, jsonb), horsegpt.invoice_copy(uuid), horsegpt.estimate_answer(uuid, boolean),
+grant execute on function horsegpt.invoice_pay_notes(uuid), horsegpt.invoice_pay_add(uuid, bigint, date, text, text), horsegpt.invoice_pay_drop(uuid), horsegpt.invoice_save(uuid, jsonb), horsegpt.invoice_copy(uuid), horsegpt.estimate_answer(uuid, boolean),
   horsegpt.invoice_remind(uuid), horsegpt.invoice_late_fee(uuid, bigint), horsegpt.invoice_link_make(uuid) to authenticated;
-grant execute on function horsegpt.invoice_by_link(text, text), horsegpt.invoice_balance(uuid) to service_role;
+grant execute on function horsegpt.invoice_card_paid(uuid, bigint, date, text), horsegpt.invoice_by_link(text, text), horsegpt.invoice_balance(uuid) to service_role;
 
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)

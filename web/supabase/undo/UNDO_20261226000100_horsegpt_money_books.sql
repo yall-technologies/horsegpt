@@ -6,6 +6,29 @@ drop trigger if exists expense_splits_lock on horsegpt.expense_splits;
 drop trigger if exists expense_splits_horse on horsegpt.expense_splits;
 drop trigger if exists barnledger_entries_lock on horsegpt.barnledger_entries;
 drop trigger if exists barnledger_entries_touch on horsegpt.barnledger_entries;
+drop trigger if exists expenses_category on horsegpt.expenses;
+drop trigger if exists barnledger_entries_category on horsegpt.barnledger_entries;
+create or replace function horsegpt.lane4_barn_pnl(p_owner uuid, p_from date, p_to date)
+returns table (horse_uuid uuid, income_cents bigint, expense_cents bigint) language sql stable security definer set search_path to '' as $function$
+  select e.horse_uuid,
+         coalesce(sum(case when c.kind = 'income' then e.amount_cents else 0 end), 0),
+         coalesce(sum(case when c.kind = 'expense' then e.amount_cents else 0 end), 0)
+    from horsegpt.barnledger_entries e
+    join horsegpt.barnledger_categories c on c.category_key = e.category_key
+   where e.owner_id = p_owner and horsegpt.is_self_or_admin(p_owner)
+     and e.occurred_on between p_from and p_to
+   group by e.horse_uuid;
+$function$;
+create or replace function horsegpt.lane4_tax_package(p_owner uuid, p_year integer)
+returns table (category_key text, amount_cents bigint, disclaimer text) language sql stable security definer set search_path to '' as $function$
+  select e.category_key, coalesce(sum(e.amount_cents), 0),
+         'tax helper is not tax advice'::text
+    from horsegpt.barnledger_entries e
+   where e.owner_id = p_owner and horsegpt.is_self_or_admin(p_owner)
+     and extract(year from e.occurred_on) = p_year
+   group by e.category_key;
+$function$;
+drop policy if exists barnledger_entries_in_barn on horsegpt.barnledger_entries;
 drop policy if exists barnledger_entries_books on horsegpt.barnledger_entries;
 drop policy if exists barnledger_entries_add on horsegpt.barnledger_entries;
 drop policy if exists barnledger_entries_change on horsegpt.barnledger_entries;
@@ -21,6 +44,8 @@ drop function if exists horsegpt.money_viewer_end(uuid);
 drop function if exists horsegpt.money_viewer_accept(text);
 drop function if exists horsegpt.money_viewer_code(uuid, text, text);
 drop function if exists horsegpt.money_close(uuid, date);
+drop function if exists horsegpt.money_category_guard();
+drop function if exists horsegpt.money_keeper(uuid, uuid);
 drop function if exists horsegpt.money_lock_guard();
 drop function if exists horsegpt.money_split_lock_guard();
 drop function if exists horsegpt.money_horse_guard();

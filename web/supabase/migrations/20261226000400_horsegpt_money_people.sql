@@ -23,7 +23,12 @@ create index if not exists money_shares_animal_idx on horsegpt.money_shares (ani
 comment on table horsegpt.money_shares is 'What each co-owner owes on a bill one of them paid, by their share of the horse.';
 alter table horsegpt.money_shares enable row level security;
 alter table horsegpt.money_shares force row level security;
-create policy money_shares_read on horsegpt.money_shares for select to authenticated using (created_by = (select auth.uid()) or user_id = (select auth.uid()));
+-- Who runs a part: the member who paid their own bill, or the people with money access when it is a barn's bill.
+create or replace function horsegpt.money_share_runs(p_expense uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.expenses e where e.id = p_expense and horsegpt.money_can(e.created_by, e.barn_id, true));
+$$;
+create policy money_shares_read on horsegpt.money_shares for select to authenticated using (user_id = (select auth.uid()) or horsegpt.money_share_runs(expense_id));
 revoke all on horsegpt.money_shares from public, anon, authenticated;
 grant select on horsegpt.money_shares to authenticated;
 grant select, insert, update, delete on horsegpt.money_shares to service_role;
@@ -32,7 +37,7 @@ create trigger money_shares_touch before update on horsegpt.money_shares for eac
 -- Splits one expense by the ownership shares on its horses that day. The parts always add up to the cent. Running it again redoes parts nobody has settled.
 create or replace function horsegpt.money_share_out(p_expense uuid)
 returns integer language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); e horsegpt.expenses%rowtype; h record; r record; v_cum numeric; v_before bigint; v_upto bigint; n int := 0; v_owners int;
+declare v_me uuid := (select auth.uid()); e horsegpt.expenses%rowtype; h record; r record; v_cum numeric; v_before bigint; v_upto bigint; n int := 0; v_owners int; v_told text[];
 begin
   if not horsegpt.flag_on('money_split_owners') then raise exception 'HG_OFF: splitting with co-owners is switched off' using errcode = '22023'; end if;
   select * into e from horsegpt.expenses where id = p_expense for update;
@@ -40,6 +45,8 @@ begin
   if exists (select 1 from horsegpt.money_shares s where s.expense_id = e.id and s.status in ('settled', 'said_paid')) then
     raise exception 'HG_PARTLY_PAID: somebody already paid their part. Mark it owed again first' using errcode = '22023';
   end if;
+  -- A co-owner hears about a part once, and again only when their amount changes.
+  v_told := array(select s.user_id || ' ' || s.animal_id || ' ' || s.amount_cents from horsegpt.money_shares s where s.expense_id = e.id and s.user_id is not null);
   delete from horsegpt.money_shares where expense_id = e.id;
   for h in select coalesce(s.animal_id, e.animal_id) animal_id, coalesce(s.amount_cents, e.amount_cents) cents from (select 1) one left join horsegpt.expense_splits s on s.expense_id = e.id loop
     continue when h.animal_id is null or not horsegpt.can_edit_animal(h.animal_id);
@@ -56,7 +63,7 @@ begin
       if r.uid is distinct from v_me and v_upto > v_before then
         insert into horsegpt.money_shares (expense_id, animal_id, created_by, user_id, party_name, share_pct, amount_cents)
         values (e.id, h.animal_id, v_me, r.uid, left(coalesce(r.party_name, (select p.name from horsegpt.profiles p where p.id = r.party_profile_id), horsegpt.display_name(r.uid), 'Co-owner'), 120), r.share_pct, v_upto - v_before);
-        if r.uid is not null then
+        if r.uid is not null and r.uid || ' ' || h.animal_id || ' ' || (v_upto - v_before) <> all (v_told) then
           perform horsegpt.notify(r.uid, 'comments', 'money_share', horsegpt.display_name(v_me) || ' split a ' || e.kind || ' bill with you', 'Your part is $' || to_char((v_upto - v_before) / 100.0, 'FM999,999,990.00'), '/money/shared', v_me, 'expense', e.id);
         end if;
         n := n + 1;
@@ -72,29 +79,31 @@ end $$;
 create or replace function horsegpt.money_shares_list()
 returns table (id uuid, expense_id uuid, mine boolean, other_id uuid, other_name text, animal_id uuid, animal_name text, kind text, vendor text, spent_on date, bill_cents bigint, share_pct numeric, amount_cents bigint, status text, settled_on date)
 language sql stable security definer set search_path = '' as $$
-  select s.id, s.expense_id, s.created_by = (select auth.uid()), case when s.created_by = (select auth.uid()) then s.user_id else s.created_by end,
-         case when s.created_by = (select auth.uid()) then s.party_name else horsegpt.display_name(s.created_by) end,
+  select s.id, s.expense_id, s.mine, case when s.mine then s.user_id else s.created_by end,
+         case when s.mine then s.party_name else horsegpt.display_name(s.created_by) end,
          s.animal_id, (select coalesce(nullif(btrim(a.barn_name), ''), a.name) from horsegpt.animals a where a.id = s.animal_id), e.kind, e.vendor, e.spent_on, e.amount_cents, s.share_pct, s.amount_cents, s.status, s.settled_on
-    from horsegpt.money_shares s join horsegpt.expenses e on e.id = s.expense_id
-   where horsegpt.is_member() and (s.created_by = (select auth.uid()) or s.user_id = (select auth.uid()))
+    from (select x.*, x.user_id is distinct from (select auth.uid()) mine from horsegpt.money_shares x
+           where x.user_id = (select auth.uid()) or horsegpt.money_share_runs(x.expense_id)) s join horsegpt.expenses e on e.id = s.expense_id
+   where horsegpt.is_member()
    order by e.spent_on desc, s.created_at desc;
 $$;
 
--- The co-owner can say they paid. Only the one who paid the bill can call it settled, let it go, or say it is still owed.
+-- The co-owner can say they paid. Only the side that paid the bill can call it settled, let it go, or say it is still owed.
 create or replace function horsegpt.money_share_mark(p_id uuid, p_status text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); s horsegpt.money_shares%rowtype;
+declare v_me uuid := (select auth.uid()); s horsegpt.money_shares%rowtype; v_runs boolean;
 begin
   select * into s from horsegpt.money_shares where id = p_id for update;
-  if not found or not horsegpt.is_member() or not (v_me = s.created_by or v_me = s.user_id) then raise exception 'HG_NOT_FOUND: that part is gone' using errcode = '22023'; end if;
-  if v_me = s.created_by then
+  v_runs := horsegpt.money_share_runs(s.expense_id);
+  if s.id is null or not horsegpt.is_member() or not (v_runs or v_me is not distinct from s.user_id) then raise exception 'HG_NOT_FOUND: that part is gone' using errcode = '22023'; end if;
+  if v_runs and p_status <> 'said_paid' then
     if p_status not in ('owed', 'settled', 'waived') then raise exception 'HG_BAD_STATUS' using errcode = '22023'; end if;
-  elsif p_status = 'said_paid' and s.status = 'owed' or p_status = 'owed' and s.status = 'said_paid' then null;
+  elsif v_me is not distinct from s.user_id and (p_status = 'said_paid' and s.status = 'owed' or p_status = 'owed' and s.status = 'said_paid') then null;
   else raise exception 'HG_NOT_YOURS: only the person who paid the bill can do that' using errcode = '42501'; end if;
   update horsegpt.money_shares set status = p_status, settled_on = case when p_status = 'settled' then current_date end where id = p_id;
   if p_status = 'said_paid' then
-    perform horsegpt.notify(s.created_by, 'comments', 'money_share_paid', horsegpt.display_name(v_me) || ' says their part is paid', 'Check that it came in, then mark it settled', '/money/shared', v_me, 'expense', s.expense_id);
-  elsif v_me = s.created_by and p_status = 'settled' and s.user_id is not null then
+    perform horsegpt.notify((select horsegpt.money_keeper(s.created_by, e.barn_id) from horsegpt.expenses e where e.id = s.expense_id), 'comments', 'money_share_paid', horsegpt.display_name(v_me) || ' says their part is paid', 'Check that it came in, then mark it settled', '/money/shared', v_me, 'expense', s.expense_id);
+  elsif v_runs and p_status = 'settled' and s.user_id is not null then
     perform horsegpt.notify(s.user_id, 'comments', 'money_share_settled', horsegpt.display_name(v_me) || ' marked your part settled', null, '/money/shared', v_me, 'expense', s.expense_id);
   end if;
 end $$;
@@ -135,6 +144,8 @@ create index if not exists crewpay_runs_crew_idx on horsegpt.crewpay_runs (crew_
 create index if not exists crewpay_runs_expense_idx on horsegpt.crewpay_runs (expense_id) where expense_id is not null;
 create index if not exists crewpay_runs_barn_idx on horsegpt.crewpay_runs (barn_id) where barn_id is not null;
 create policy crewpay_runs_books on horsegpt.crewpay_runs for select to authenticated using (crew_id is not null and horsegpt.money_can(owner_id, barn_id, true));
+create policy crewpay_runs_in_barn on horsegpt.crewpay_runs as restrictive for select to authenticated
+  using (barn_id is null or horsegpt.money_can(owner_id, barn_id, true) or (select horsegpt.is_admin()));
 
 create table if not exists horsegpt.money_work (
   id uuid primary key default gen_random_uuid(),
@@ -247,6 +258,8 @@ alter table horsegpt.stablecover_policies add column if not exists notes text ch
 alter table horsegpt.stablecover_policies add column if not exists updated_at timestamptz not null default now();
 create index if not exists stablecover_policies_barn_idx on horsegpt.stablecover_policies (barn_id) where barn_id is not null;
 create policy stablecover_policies_books on horsegpt.stablecover_policies for select to authenticated using (barn_id is not null and horsegpt.money_can(owner_id, barn_id, true));
+create policy stablecover_policies_in_barn on horsegpt.stablecover_policies as restrictive for select to authenticated
+  using (barn_id is null or horsegpt.money_can(owner_id, barn_id, true) or (select horsegpt.is_admin()));
 
 create table if not exists horsegpt.money_claims (
   id uuid primary key default gen_random_uuid(),
@@ -266,9 +279,24 @@ comment on table horsegpt.money_claims is 'Claims a member made on an insurance 
 alter table horsegpt.money_bills add constraint money_bills_policy_fk foreign key (policy_id) references horsegpt.stablecover_policies (id) on delete set null;
 create index if not exists money_bills_policy_idx on horsegpt.money_bills (policy_id) where policy_id is not null;
 
+-- The day a policy ends, on the calendar: private for a member's own, for the barn's money people when it is a barn's (without the horse, which more people can see).
+create or replace function horsegpt.money_policy_calendar(p_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare o horsegpt.stablecover_policies%rowtype; v_ev uuid;
+begin
+  select * into o from horsegpt.stablecover_policies where id = p_id;
+  delete from horsegpt.calendar_events where source_table = 'stablecover_policies' and source_id = p_id and status = 'open';
+  if o.ends_on is null or o.status <> 'bound' or o.ends_on < current_date then return; end if;
+  o.owner_id := horsegpt.money_keeper(o.owner_id, o.barn_id);
+  insert into horsegpt.calendar_events (created_by, barn_id, animal_id, area_code, kind, title, starts_at, all_day, visibility, source_table, source_id)
+  values (o.owner_id, o.barn_id, case when o.barn_id is null then o.horse_uuid end, 'money', 'insurance_ends', left('Insurance ends: ' || coalesce(o.company, o.kind), 200), o.ends_on::timestamp at time zone 'UTC', true,
+          case when o.barn_id is null then 'private' else 'shared' end, 'stablecover_policies', p_id) returning id into v_ev;
+  insert into horsegpt.event_reminders (event_id, user_id, minutes_before) values (v_ev, o.owner_id, horsegpt.setting_int('money_policy_remind_days') * 1440) on conflict do nothing;
+end $$;
+
 create or replace function horsegpt.money_policy_save(p_id uuid, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_id uuid := p_id; v_barn uuid := nullif(p ->> 'barn_id', '')::uuid; v_horse uuid := nullif(p ->> 'animal_id', '')::uuid; o horsegpt.stablecover_policies%rowtype; v_ev uuid;
+declare v_me uuid := (select auth.uid()); v_id uuid := p_id; v_barn uuid := nullif(p ->> 'barn_id', '')::uuid; v_horse uuid := nullif(p ->> 'animal_id', '')::uuid; o horsegpt.stablecover_policies%rowtype;
 begin
   if not horsegpt.flag_on('money_policies') then raise exception 'HG_OFF: insurance is switched off' using errcode = '22023'; end if;
   if (p ->> 'ends_on')::date < (p ->> 'starts_on')::date then raise exception 'HG_BAD_DATES: the policy ends before it starts' using errcode = '22023'; end if;
@@ -283,13 +311,8 @@ begin
   update horsegpt.stablecover_policies set horse_uuid = v_horse, kind = coalesce(p ->> 'kind', 'other'), company = nullif(btrim(p ->> 'company'), ''), policy_no = nullif(btrim(p ->> 'policy_no'), ''),
     agent = nullif(btrim(p ->> 'agent'), ''), claim_phone = nullif(btrim(p ->> 'claim_phone'), ''), covers_cents = (p ->> 'covers_cents')::bigint, deductible_cents = (p ->> 'deductible_cents')::bigint,
     premium_cents = (p ->> 'premium_cents')::bigint, starts_on = nullif(p ->> 'starts_on', '')::date, ends_on = nullif(p ->> 'ends_on', '')::date, notes = nullif(btrim(p ->> 'notes'), ''),
-    status = coalesce(p ->> 'status', 'bound'), updated_at = now() where id = v_id returning * into o;
-  delete from horsegpt.calendar_events where source_table = 'stablecover_policies' and source_id = v_id and status = 'open';
-  if o.ends_on is not null and o.status = 'bound' and o.ends_on >= current_date then
-    insert into horsegpt.calendar_events (created_by, animal_id, area_code, kind, title, starts_at, all_day, visibility, source_table, source_id)
-    values (o.owner_id, o.horse_uuid, 'money', 'insurance_ends', left('Insurance ends: ' || coalesce(o.company, o.kind), 200), o.ends_on::timestamp at time zone 'UTC', true, 'private', 'stablecover_policies', v_id) returning id into v_ev;
-    insert into horsegpt.event_reminders (event_id, user_id, minutes_before) values (v_ev, o.owner_id, horsegpt.setting_int('money_policy_remind_days') * 1440) on conflict do nothing;
-  end if;
+    status = coalesce(p ->> 'status', 'bound'), updated_at = now() where id = v_id;
+  perform horsegpt.money_policy_calendar(v_id);
   return v_id;
 end $$;
 
@@ -345,9 +368,99 @@ grant select, insert, update, delete on horsegpt.money_claims, horsegpt.money_as
 create trigger money_claims_touch before update on horsegpt.money_claims for each row execute function horsegpt.touch_updated_at();
 create trigger money_assets_touch before update on horsegpt.money_assets for each row execute function horsegpt.touch_updated_at();
 
-revoke all on function horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_cost_guard(), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
+-- ---------- When a person leaves a barn ----------
+-- Someone who loses money access also stops being reminded of the barn's bills and policies; the barn's owner is reminded instead.
+create or replace function horsegpt.money_barn_reminders()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if new.user_id is null or horsegpt._barn_access(new.user_id, new.barn_id, 'money') then return null; end if;
+  update horsegpt.care_notifications n set status = 'cancelled' from horsegpt.calendar_events e
+   where n.event_id = e.id and n.user_id = new.user_id and n.status in ('pending', 'due') and e.barn_id = new.barn_id and e.source_table in ('money_bills', 'stablecover_policies');
+  with gone as (
+    delete from horsegpt.event_reminders r using horsegpt.calendar_events e
+     where e.id = r.event_id and r.user_id = new.user_id and e.barn_id = new.barn_id and e.source_table in ('money_bills', 'stablecover_policies') and e.status = 'open'
+    returning r.event_id, r.minutes_before, r.channel)
+  insert into horsegpt.event_reminders (event_id, user_id, minutes_before, channel)
+  select g.event_id, p.owner_id, g.minutes_before, g.channel from gone g join horsegpt.profiles p on p.id = new.barn_id
+  on conflict do nothing;
+  return null;
+end $$;
+create trigger barn_members_money_reminders after update of removed_at, role, can_see_money, acts_for_owner on horsegpt.barn_members for each row execute function horsegpt.money_barn_reminders();
+
+-- These three tables keep who typed a row for good. While an account is being deleted, a barn's row goes to the barn's owner instead.
+create or replace function horsegpt.money_handover_row()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  new.created_by := coalesce((select p.owner_id from horsegpt.profiles p where p.id = new.barn_id), new.created_by);
+  return new;
+end $$;
+create trigger expenses_zz_handover before update on horsegpt.expenses for each row when (current_setting('horsegpt.money_handover', true) = 'on') execute function horsegpt.money_handover_row();
+create trigger client_invoices_zz_handover before update on horsegpt.client_invoices for each row when (current_setting('horsegpt.money_handover', true) = 'on') execute function horsegpt.money_handover_row();
+create trigger calendar_events_zz_handover before update on horsegpt.calendar_events for each row when (current_setting('horsegpt.money_handover', true) = 'on') execute function horsegpt.money_handover_row();
+
+-- A member's account is deleted: what they typed in a barn's books stays with the barn, now under its owner. Their own books go with them.
+-- Not handed over: their share links to the books (a share ends with the person who gave it). When the barn's owner is going too, the barn and its books go.
+create or replace function horsegpt.money_barn_handover()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare b record;
+begin
+  perform set_config('horsegpt.money_handover', 'on', true);
+  for b in select p.id, p.owner_id from horsegpt.profiles p join auth.users u on u.id = p.owner_id
+            where p.owner_id <> old.id and p.id in (
+              select x.barn_id from horsegpt.expenses x where x.created_by = old.id union select x.barn_id from horsegpt.client_invoices x where x.created_by = old.id
+              union select x.barn_id from horsegpt.calendar_events x where x.created_by = old.id and x.source_table in ('money_bills', 'stablecover_policies', 'client_invoices')
+              union select x.barn_uuid from horsegpt.barnledger_entries x where x.owner_id = old.id union select x.barn_id from horsegpt.barnledger_categories x where x.owner_id = old.id
+              union select x.barn_id from horsegpt.money_locks x where x.created_by = old.id union select x.barn_id from horsegpt.money_bills x where x.created_by = old.id
+              union select x.barn_id from horsegpt.money_budgets x where x.created_by = old.id union select x.barn_id from horsegpt.money_goals x where x.created_by = old.id
+              union select g.barn_id from horsegpt.money_goal_adds x join horsegpt.money_goals g on g.id = x.goal_id where x.created_by = old.id
+              union select x.barn_id from horsegpt.money_clients x where x.created_by = old.id
+              union select i.barn_id from horsegpt.invoice_payments x join horsegpt.client_invoices i on i.id = x.invoice_id where x.created_by = old.id
+              union select i.barn_id from horsegpt.invoice_links x join horsegpt.client_invoices i on i.id = x.invoice_id where x.created_by = old.id
+              union select e.barn_id from horsegpt.money_shares x join horsegpt.expenses e on e.id = x.expense_id where x.created_by = old.id
+              union select x.barn_id from horsegpt.money_crew x where x.created_by = old.id
+              union select c.barn_id from horsegpt.money_work x join horsegpt.money_crew c on c.id = x.crew_id where x.created_by = old.id
+              union select x.barn_id from horsegpt.crewpay_runs x where x.owner_id = old.id union select x.barn_id from horsegpt.stablecover_policies x where x.owner_id = old.id
+              union select s.barn_id from horsegpt.money_claims x join horsegpt.stablecover_policies s on s.id = x.policy_id where x.created_by = old.id
+              union select x.barn_id from horsegpt.money_assets x where x.created_by = old.id) loop
+    -- The owner may have put the same cost in themselves: the row stays, and only its pointer to where it came from goes.
+    update horsegpt.expenses x set source_table = null, source_id = null where x.created_by = old.id and x.barn_id = b.id and x.source_id is not null
+       and exists (select 1 from horsegpt.expenses y where y.created_by = b.owner_id and y.source_table = x.source_table and y.source_id = x.source_id);
+    update horsegpt.barnledger_entries x set source_table = null, source_id = null where x.owner_id = old.id and x.barn_uuid = b.id and x.source_id is not null
+       and exists (select 1 from horsegpt.barnledger_entries y where y.owner_id = b.owner_id and y.source_table = x.source_table and y.source_id = x.source_id);
+    update horsegpt.expenses x set created_by = b.owner_id where x.created_by = old.id and x.barn_id = b.id;
+    update horsegpt.client_invoices x set created_by = b.owner_id where x.created_by = old.id and x.barn_id = b.id;
+    update horsegpt.calendar_events x set created_by = b.owner_id where x.created_by = old.id and x.barn_id = b.id and x.source_table in ('money_bills', 'stablecover_policies', 'client_invoices');
+    insert into horsegpt.event_reminders (event_id, user_id, minutes_before, channel)
+    select r.event_id, b.owner_id, r.minutes_before, r.channel from horsegpt.event_reminders r join horsegpt.calendar_events e on e.id = r.event_id
+     where r.user_id = old.id and e.barn_id = b.id and e.source_table in ('money_bills', 'stablecover_policies') and e.status = 'open' on conflict do nothing;
+    update horsegpt.barnledger_entries x set owner_id = b.owner_id where x.owner_id = old.id and x.barn_uuid = b.id;
+    update horsegpt.barnledger_categories x set owner_id = b.owner_id where x.owner_id = old.id and x.barn_id = b.id;
+    update horsegpt.money_locks x set created_by = b.owner_id where x.created_by = old.id and x.barn_id = b.id;
+    update horsegpt.money_bills x set created_by = b.owner_id, old_key = null where x.created_by = old.id and x.barn_id = b.id;
+    update horsegpt.money_budgets x set created_by = b.owner_id where x.created_by = old.id and x.barn_id = b.id;
+    update horsegpt.money_goals x set created_by = b.owner_id where x.created_by = old.id and x.barn_id = b.id;
+    update horsegpt.money_goal_adds x set created_by = b.owner_id from horsegpt.money_goals g where g.id = x.goal_id and x.created_by = old.id and g.barn_id = b.id;
+    update horsegpt.money_clients x set created_by = b.owner_id where x.created_by = old.id and x.barn_id = b.id;
+    update horsegpt.invoice_payments x set created_by = b.owner_id from horsegpt.client_invoices i where i.id = x.invoice_id and x.created_by = old.id and i.barn_id = b.id;
+    update horsegpt.invoice_links x set created_by = b.owner_id from horsegpt.client_invoices i where i.id = x.invoice_id and x.created_by = old.id and i.barn_id = b.id;
+    -- The owner's own part of a bill they now carry is not owed to anybody.
+    delete from horsegpt.money_shares x using horsegpt.expenses e where e.id = x.expense_id and x.created_by = old.id and e.barn_id = b.id and x.user_id = b.owner_id;
+    update horsegpt.money_shares x set created_by = b.owner_id from horsegpt.expenses e where e.id = x.expense_id and x.created_by = old.id and e.barn_id = b.id;
+    update horsegpt.money_crew x set created_by = b.owner_id where x.created_by = old.id and x.barn_id = b.id;
+    update horsegpt.money_work x set created_by = b.owner_id from horsegpt.money_crew c where c.id = x.crew_id and x.created_by = old.id and c.barn_id = b.id;
+    update horsegpt.crewpay_runs x set owner_id = b.owner_id where x.owner_id = old.id and x.barn_id = b.id;
+    update horsegpt.stablecover_policies x set owner_id = b.owner_id where x.owner_id = old.id and x.barn_id = b.id;
+    update horsegpt.money_claims x set created_by = b.owner_id from horsegpt.stablecover_policies s where s.id = x.policy_id and x.created_by = old.id and s.barn_id = b.id;
+    update horsegpt.money_assets x set created_by = b.owner_id where x.created_by = old.id and x.barn_id = b.id;
+  end loop;
+  perform set_config('horsegpt.money_handover', '', true);
+  return old;
+end $$;
+create trigger horsegpt_money_handover before delete on auth.users for each row execute function horsegpt.money_barn_handover();
+
+revoke all on function horsegpt.money_share_runs(uuid), horsegpt.money_policy_calendar(uuid), horsegpt.money_barn_reminders(), horsegpt.money_handover_row(), horsegpt.money_barn_handover(), horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_cost_guard(), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
   horsegpt.money_policy_save(uuid, jsonb), horsegpt.money_policy_drop(uuid) from public, anon, authenticated;
-grant execute on function horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
+grant execute on function horsegpt.money_share_runs(uuid), horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
   horsegpt.money_policy_save(uuid, jsonb), horsegpt.money_policy_drop(uuid) to authenticated;
 
 insert into core.node_sources

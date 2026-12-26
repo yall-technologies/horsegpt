@@ -118,7 +118,7 @@ declare f record; v_id uuid; v_cat uuid;
 begin
   select * into f from horsegpt.money_found() x where x.source_table = p_table and x.source_id = p_id;
   if not found then raise exception 'HG_NOT_FOUND: that is already in your books' using errcode = '22023'; end if;
-  v_cat := coalesce((select c.id from horsegpt.barnledger_categories c where c.id = p_category and c.kind = 'expense' and (c.owner_id is null or c.owner_id = (select auth.uid()))),
+  v_cat := coalesce((select c.id from horsegpt.barnledger_categories c where c.id = p_category and c.kind = 'expense' and (c.owner_id is null or (c.barn_id is null and c.owner_id = (select auth.uid())))),
                     (select c.id from horsegpt.barnledger_categories c where c.category_key = f.category_key and c.owner_id is null));
   insert into horsegpt.expenses (created_by, animal_id, kind, category_id, amount_cents, spent_on, vendor, notes, source_table, source_id)
   values ((select auth.uid()), f.animal_id, coalesce((select c.base_kind from horsegpt.barnledger_categories c where c.id = v_cat), 'other'), v_cat, f.cents, least(f.on_day, current_date), left(f.who, 120), f.what, p_table, p_id) returning id into v_id;

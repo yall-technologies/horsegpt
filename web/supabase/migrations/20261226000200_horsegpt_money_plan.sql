@@ -119,6 +119,8 @@ grant insert (created_by, goal_id, amount_cents, added_on), delete on horsegpt.m
 grant select, insert, update, delete on horsegpt.money_bills, horsegpt.money_bill_horses, horsegpt.money_budgets, horsegpt.money_goals, horsegpt.money_goal_adds to service_role;
 create trigger money_bills_touch before update on horsegpt.money_bills for each row execute function horsegpt.touch_updated_at();
 create trigger money_budgets_touch before update on horsegpt.money_budgets for each row execute function horsegpt.touch_updated_at();
+create trigger money_bills_category before insert or update of category_id, barn_id on horsegpt.money_bills for each row execute function horsegpt.money_category_guard();
+create trigger money_budgets_category before insert or update of category_id, barn_id on horsegpt.money_budgets for each row execute function horsegpt.money_category_guard();
 create trigger money_goals_touch before update on horsegpt.money_goals for each row execute function horsegpt.touch_updated_at();
 
 -- ---------- Bills ----------
@@ -131,7 +133,7 @@ returns date language sql immutable set search_path = '' as $$
            where p_repeats in ('monthly', 'quarterly', 'twice_a_year', 'yearly')) end;
 $$;
 
--- The bill's due date on its owner's calendar, private to them (a barn's bill shows to the barn's money people only through the bill itself).
+-- The bill's due date on the calendar: private for a member's own bill. A barn's bill shows to the people who have money access at that barn, and only while they have it.
 create or replace function horsegpt.money_bill_calendar(p_bill uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare b horsegpt.money_bills%rowtype; v_ev uuid;
@@ -139,8 +141,9 @@ begin
   select * into b from horsegpt.money_bills where id = p_bill;
   delete from horsegpt.calendar_events where source_table = 'money_bills' and source_id = p_bill and status = 'open';
   if b.id is null or b.status <> 'open' then return; end if;
-  insert into horsegpt.calendar_events (created_by, area_code, kind, title, starts_at, all_day, visibility, source_table, source_id)
-  values (b.created_by, 'money', 'bill_due', left('Bill due: ' || b.payee, 200), b.due_on::timestamp at time zone 'UTC', true, 'private', 'money_bills', b.id) returning id into v_ev;
+  b.created_by := horsegpt.money_keeper(b.created_by, b.barn_id);
+  insert into horsegpt.calendar_events (created_by, barn_id, area_code, kind, title, starts_at, all_day, visibility, source_table, source_id)
+  values (b.created_by, b.barn_id, 'money', 'bill_due', left('Bill due: ' || b.payee, 200), b.due_on::timestamp at time zone 'UTC', true, case when b.barn_id is null then 'private' else 'shared' end, 'money_bills', b.id) returning id into v_ev;
   insert into horsegpt.event_reminders (event_id, user_id, minutes_before) values (v_ev, b.created_by, b.remind_days * 1440) on conflict do nothing;
 end $$;
 

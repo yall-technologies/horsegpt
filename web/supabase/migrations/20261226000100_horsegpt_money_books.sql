@@ -41,6 +41,12 @@ returns boolean language sql stable security definer set search_path = '' as $$
       or (p_barn is not null and horsegpt.barn_can(p_barn, 'money') and exists (select 1 from horsegpt.barn_horses h where h.barn_id = p_barn and h.animal_id = p_animal));
 $$;
 
+-- Who hears about a barn's row: the person who typed it while they still have money access there, or else the barn's owner.
+create or replace function horsegpt.money_keeper(p_user uuid, p_barn uuid)
+returns uuid language sql stable security definer set search_path = '' as $$
+  select case when p_barn is null or horsegpt._barn_access(p_user, p_barn, 'money') then p_user else (select p.owner_id from horsegpt.profiles p where p.id = p_barn) end;
+$$;
+
 -- ---------- Categories ----------
 alter table horsegpt.barnledger_categories add column if not exists owner_id uuid references auth.users (id) on delete cascade;
 alter table horsegpt.barnledger_categories add column if not exists barn_id uuid references horsegpt.profiles (id) on delete cascade;
@@ -116,6 +122,50 @@ create policy barnledger_entries_drop on horsegpt.barnledger_entries for delete 
 grant insert (owner_id, barn_uuid, horse_uuid, category_key, amount_cents, occurred_on, memo, payer, paid_how, source_table, source_id),
       update (barn_uuid, horse_uuid, category_key, amount_cents, occurred_on, memo, payer, paid_how), delete on horsegpt.barnledger_entries to authenticated;
 create trigger barnledger_entries_touch before update on horsegpt.barnledger_entries for each row execute function horsegpt.touch_updated_at();
+
+-- The older rule lets a member read every row they typed. A barn's row is the barn's: it stops showing when their money access there stops.
+create policy barnledger_entries_in_barn on horsegpt.barnledger_entries as restrictive for select to authenticated
+  using (barn_uuid is null or horsegpt.money_can(owner_id, barn_uuid, true) or (select horsegpt.is_admin()));
+create or replace function horsegpt.lane4_barn_pnl(p_owner uuid, p_from date, p_to date)
+returns table (horse_uuid uuid, income_cents bigint, expense_cents bigint) language sql stable security definer set search_path to '' as $function$
+  select e.horse_uuid,
+         coalesce(sum(case when c.kind = 'income' then e.amount_cents else 0 end), 0),
+         coalesce(sum(case when c.kind = 'expense' then e.amount_cents else 0 end), 0)
+    from horsegpt.barnledger_entries e
+    join horsegpt.barnledger_categories c on c.category_key = e.category_key
+   where e.owner_id = p_owner and horsegpt.is_self_or_admin(p_owner)
+     and (e.barn_uuid is null or horsegpt.money_can(e.owner_id, e.barn_uuid, true) or horsegpt.is_admin())
+     and e.occurred_on between p_from and p_to
+   group by e.horse_uuid;
+$function$;
+create or replace function horsegpt.lane4_tax_package(p_owner uuid, p_year integer)
+returns table (category_key text, amount_cents bigint, disclaimer text) language sql stable security definer set search_path to '' as $function$
+  select e.category_key, coalesce(sum(e.amount_cents), 0),
+         'tax helper is not tax advice'::text
+    from horsegpt.barnledger_entries e
+   where e.owner_id = p_owner and horsegpt.is_self_or_admin(p_owner)
+     and (e.barn_uuid is null or horsegpt.money_can(e.owner_id, e.barn_uuid, true) or horsegpt.is_admin())
+     and extract(year from e.occurred_on) = p_year
+   group by e.category_key;
+$function$;
+
+-- A row can only carry a shared category or one of the same books, so nobody reads the name of somebody else's.
+create or replace function horsegpt.money_category_guard()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare n jsonb := to_jsonb(new); o jsonb := case when tg_op = 'UPDATE' then to_jsonb(old) end;
+  v_barn uuid := coalesce(n ->> 'barn_id', n ->> 'barn_uuid')::uuid; v_own uuid := coalesce(n ->> 'created_by', n ->> 'owner_id')::uuid;
+begin
+  if (select auth.uid()) is null or pg_trigger_depth() > 1 or coalesce(n ->> 'category_id', n ->> 'category_key') is null then return new; end if;
+  if o is not null and o ->> 'category_id' is not distinct from n ->> 'category_id' and o ->> 'category_key' is not distinct from n ->> 'category_key'
+     and coalesce(o ->> 'barn_id', o ->> 'barn_uuid') is not distinct from v_barn::text then return new; end if;
+  if not exists (select 1 from horsegpt.barnledger_categories c where (c.id = (n ->> 'category_id')::uuid or c.category_key = n ->> 'category_key')
+                  and (c.owner_id is null or (v_barn is null and c.barn_id is null and c.owner_id = v_own) or (v_barn is not null and c.barn_id = v_barn))) then
+    raise exception 'HG_NOT_FOUND: that category is not in these books. Pick another' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger expenses_category before insert or update of category_id, barn_id on horsegpt.expenses for each row execute function horsegpt.money_category_guard();
+create trigger barnledger_entries_category before insert or update of category_key, barn_uuid on horsegpt.barnledger_entries for each row execute function horsegpt.money_category_guard();
 
 -- ---------- Close a month ----------
 create table if not exists horsegpt.money_locks (
@@ -276,7 +326,7 @@ grant select (id, created_by, barn_id, viewer_id, role, label, code_ends_at, acc
 grant select on horsegpt.money_locks to authenticated;
 grant select, insert, update, delete on horsegpt.money_viewers, horsegpt.money_locks to service_role;
 
-revoke all on function horsegpt.money_can(uuid, uuid, boolean), horsegpt.money_horse_ok(uuid, uuid), horsegpt.money_category_room(), horsegpt.money_locked(uuid, uuid, date), horsegpt.money_lock_guard(), horsegpt.money_split_lock_guard(), horsegpt.money_horse_guard(), horsegpt.money_close(uuid, date),
+revoke all on function horsegpt.money_keeper(uuid, uuid), horsegpt.money_category_guard(), horsegpt.money_can(uuid, uuid, boolean), horsegpt.money_horse_ok(uuid, uuid), horsegpt.money_category_room(), horsegpt.money_locked(uuid, uuid, date), horsegpt.money_lock_guard(), horsegpt.money_split_lock_guard(), horsegpt.money_horse_guard(), horsegpt.money_close(uuid, date),
   horsegpt.money_viewer_code(uuid, text, text), horsegpt.money_viewer_accept(text), horsegpt.money_viewer_end(uuid), horsegpt.money_my_books() from public, anon, authenticated;
 grant execute on function horsegpt.money_can(uuid, uuid, boolean), horsegpt.money_horse_ok(uuid, uuid), horsegpt.money_category_room(), horsegpt.money_close(uuid, date), horsegpt.money_viewer_code(uuid, text, text), horsegpt.money_viewer_accept(text),
   horsegpt.money_viewer_end(uuid), horsegpt.money_my_books() to authenticated;
