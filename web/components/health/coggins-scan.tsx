@@ -9,6 +9,7 @@ import { Icon } from "@core/ui/icons";
 
 import { need } from "@core/data/need";
 import { withoutLocation } from "@core/photos/strip-location";
+import { HorseOptions } from "@/components/horses/horse-options";
 // Scan a Coggins: take a photo or pick a PDF, the AI reads the dates, the member checks them and taps Save.
 // Photos are made smaller on the phone (long side 2000 px, JPEG) so text stays readable and uploads are quick.
 const LONG_SIDE = 2000;
@@ -72,7 +73,7 @@ export function CogginsScan({ horses, horseId }: { horses: { id: string; name: s
           <label htmlFor="cg-horse">Horse</label>
           <select id="cg-horse" className="input min-h-12" value={horse} onChange={(e) => setHorse(e.target.value)}>
             <option value="">Pick a horse</option>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
           </select>
         </div>
       )}
