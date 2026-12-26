@@ -36,7 +36,7 @@ export async function MyAskPage({ params }: { params: Promise<{ id: string }> })
                 <p className="text-[15px] text-muted">{starsText(s.stars, s.reviews) ?? "No reviews from members yet"}</p>
                 <QuoteBody q={s.quote} />
                 {open && s.quote.state === "sent" && (s.quote.late ? <p className="text-muted">This quote ran out. Message them for a new one.</p> : <BizForm action={answerAsk} submit="Say yes to this one" sure="Tap again to hire them" hidden={{ ask: a.id, quote: s.quote.id, what: "accept" }} />)}
-                <div className="flex flex-wrap items-start gap-2"><ButtonLink href={`/messages/new?profile=${encodeURIComponent(s.slug)}`} size="sm" icon="envelope" aria-label={`Message ${s.name}`}>Message</ButtonLink>{open && s.quote.state === "sent" && <BizForm action={answerAsk} submit="No thanks" label={`Turn down ${s.name}`} hidden={{ ask: a.id, quote: s.quote.id, what: "decline" }} variant="ghost" size="sm" />}</div>
+                <div className="flex flex-wrap items-start gap-2"><ButtonLink href={`/messages/new?profile=${encodeURIComponent(s.slug)}`} size="sm" icon="envelope" aria-label={`Message ${s.name}`}>Message</ButtonLink>{open && s.quote.state === "sent" && <BizForm action={answerAsk} submit="No thanks" label={`No thanks, ${s.name}`} hidden={{ ask: a.id, quote: s.quote.id, what: "decline" }} variant="ghost" size="sm" />}</div>
               </Row>
             ))}
           </ul>

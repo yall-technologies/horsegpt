@@ -27,7 +27,7 @@ export async function BizActions({ page, slug, listing, canVote }: { page: BizPa
       {page?.offers[0] && <ButtonLink href={page.offers.length === 1 ? `/book/${page.offers[0].id}` : "#services"} variant={page.takes_quotes && on.quotes ? "secondary" : "primary"} icon="calendar">Book a time</ButtonLink>}
       {page?.claimed && slug && <ButtonLink href={`/messages/new?profile=${encodeURIComponent(slug)}`} icon="envelope">Message</ButtonLink>}
       {page?.saved ? <ButtonLink href="/directory/saved" variant="ghost" icon="check">In my pros</ButtonLink> : <BizForm action={saveToMyPros} submit="Save to my pros" hidden={where} variant="secondary" icon="plus" after="done" />}
-      {page && on.faves && canVote && <BizForm action={vote} submit={voted ? "Take my vote back" : "Vote Barn Fave"} hidden={{ page: page.id }} variant="ghost" icon="trophy" after="done" />}
+      {page && on.faves && canVote && <BizForm key={String(voted)} action={vote} submit={voted ? "Take my vote back" : "Vote Barn Fave"} hidden={{ page: page.id }} variant="ghost" icon="trophy" after="done" />}
       {slug && <SharePage path={`/profiles/${slug}`} />}
     </div>
   );
