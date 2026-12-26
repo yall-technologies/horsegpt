@@ -1,0 +1,180 @@
+// The Apps list, pins, the apps members make, their entries, reviews and reports: who can see and change what.
+// Usage: DATABASE_URL=postgres://... node supabase/test/rls_app_store.mjs
+import { as, asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
+import { admin, expect, member, one, rows, WHY } from "./harness/staff-helpers.mjs";
+
+const me = (uid) => as("authenticated", uid);
+const HEAD = { name: "Feed list", tagline: "Who eats what", description: "What each horse gets", category: "Barn & Care", icon: "farm", tone: "gold", can_copy: true };
+const BLOCKS = [
+  { type: "field", key: "bales", label: "Bales", kind: "number", required: true }, { type: "field", key: "horse", label: "Horse", kind: "horse" },
+  { type: "total", label: "All bales", how: "sum", field: "bales" }, { type: "history" },
+];
+const flag = async (key, on) => { await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = $2 where key = $1`, [key, on]); };
+const setting = async (key, n) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = to_jsonb($2::int) where key = $1`, [key, n]); };
+const save = async (uid, id = null, head = {}, blocks = BLOCKS) => {
+  await me(uid);
+  return (await one(`select horsegpt.mini_app_save($1, $2, $3, 'A change') id`, [id, JSON.stringify({ ...HEAD, ...head }), JSON.stringify(blocks)])).id;
+};
+const send = async (uid, id, on = true) => { await me(uid); return (await one(`select horsegpt.mini_app_send($1, $2) s`, [id, on])).s; };
+const open = async (uid, id, draft = false) => { await me(uid); return (await one(`select horsegpt.mini_app_open($1, $2) a`, [id, draft])).a; };
+const entry = async (uid, id, data, old = null) => { await me(uid); return (await one(`select horsegpt.mini_app_entry_save($1, $2, $3) id`, [id, old, JSON.stringify(data)])).id; };
+const decide = async (staff, id, pass, pct = 100) => {
+  await me(staff);
+  const v = (await rows(`select * from horsegpt.admin_mini_apps('waiting')`)).find((x) => x.id === id);
+  return (await one(`select horsegpt.admin_mini_app_decide($1, $2, $3, $4) s`, [v.version_id, pass, pct, WHY])).s;
+};
+const live = async (maker, staff) => { const id = await save(maker); await send(maker, id); await decide(staff, id, true); return id; };
+const FN = "horsegpt.mini_app_save(null, '{}', '[]')";
+
+await check("signed-out people reach none of it, and members none of the staff side", async () => {
+  await as("anon", null);
+  for (const sql of ["select * from horsegpt.app_list()", `select ${FN}`, "select * from horsegpt.mini_app_list()", "select * from horsegpt.app_ratings()"]) await mustFail(sql, [], /permission denied/);
+  const m = await member();
+  await me(m);
+  for (const sql of ["select * from horsegpt.admin_app_list()", "select * from horsegpt.admin_mini_apps()", "select * from horsegpt.admin_app_reports()"]) await mustFail(sql, [], /HG_ADMIN_ONLY/);
+  await mustFail(`select horsegpt.admin_app_save('money', '{"name":"Cash"}', $1)`, [WHY], /HG_ADMIN_ONLY/);
+  await mustFail(`update horsegpt.app_catalog set name = 'Mine' where app_key = 'money'`, [], /permission denied/);
+});
+
+await check("pins are each member's own, keep their order and stop at the limit", async () => {
+  const a = await member(), b = await member();
+  await me(a);
+  await db.query(`select horsegpt.app_pins_save('{money,learn,money}')`);
+  const mine = (await rows(`select app_key, pin_order from horsegpt.app_list() where pin_order is not null order by pin_order`)).map((r) => r.app_key);
+  expect(mine.join() === "money,learn", mine.join());
+  await me(b);
+  expect((await rows(`select 1 from horsegpt.member_app_choices where user_id = $1`, [a])).length === 0, "somebody else's picks show");
+  expect((await rows(`select 1 from horsegpt.app_list() where pin_order is not null`)).length > 2, "starting pins are gone for others");
+  await setting("app_pins_max", 1); await me(a);
+  await mustFail(`select horsegpt.app_pins_save('{money,learn}')`, [], /HG_TOO_MANY: pins/);
+  await setting("app_pins_max", 8); await me(a);
+  await mustFail(`select horsegpt.app_pins_save('{no-such-app}')`, [], /HG_BAD_VALUE/);
+});
+
+await check("a draft is the maker's alone, and a shared app waits for staff", async () => {
+  const maker = await member(), other = await member(), staff = await admin(), id = await save(maker);
+  expect((await open(maker, id))?.mine === true && (await open(other, id)) === null, "a draft shows to others");
+  await me(other); await mustFail(`select horsegpt.mini_app_save($1, $2, $3)`, [id, JSON.stringify(HEAD), JSON.stringify(BLOCKS)], /HG_NOT_FOUND/);
+  expect((await send(maker, id)) === "in_review" && (await open(other, id)) === null, "open before it was checked");
+  await me(maker); await mustFail(`select horsegpt.mini_app_save($1, $2, $3)`, [id, JSON.stringify(HEAD), JSON.stringify(BLOCKS)], /HG_WAITING/);
+  expect((await decide(staff, id, false)) === "sent_back" && (await open(maker, id)).open_version.note === WHY, "the maker can't read why");
+  await send(maker, id); await decide(staff, id, true);
+  const seen = await open(other, id);
+  expect(seen?.name === HEAD.name && seen.mine === false && seen.review_note === null && seen.open_version === null, JSON.stringify(seen));
+  await me(maker); await mustFail(`select horsegpt.mini_app_send($1, true)`, [id], /nothing new to share/);
+});
+
+await check("a change to a shared app stays the maker's until it passes, goes out to a share, and can go back", async () => {
+  const maker = await member(), other = await member(), staff = await admin(), id = await live(maker, staff);
+  await save(maker, id, { name: "Feed list two" });
+  expect((await open(other, id)).name === HEAD.name && (await open(maker, id, true)).name === "Feed list two", "the change shows early");
+  await send(maker, id); await decide(staff, id, true, 1);
+  await me(staff); await db.query(`select horsegpt.admin_mini_app_set($1, 'rollout', 0, $2)`, [id, WHY]);
+  expect((await open(other, id)).name === HEAD.name, "past the share");
+  await me(staff); await db.query(`select horsegpt.admin_mini_app_set($1, 'rollout', 100, $2)`, [id, WHY]);
+  expect((await open(other, id)).name === "Feed list two", "not out to everyone");
+  await me(maker); await db.query(`select horsegpt.mini_app_manage($1, 'go_back')`, [id]);
+  expect((await open(other, id)).name === HEAD.name, "didn't go back");
+});
+
+await check("nobody but the member reads or changes their entries, staff and maker included", async () => {
+  const maker = await member(), user = await member(), staff = await admin(), id = await live(maker, staff), e = await entry(user, id, { bales: 4, sneaky: "x" });
+  await me(user);
+  const [row] = await rows(`select data from horsegpt.mini_app_entries where id = $1`, [e]);
+  expect(JSON.stringify(row.data) === '{"bales":4}', "kept a box the app doesn't have");
+  for (const who of [maker, staff]) { await me(who); expect((await rows(`select 1 from horsegpt.mini_app_entries where id = $1`, [e])).length === 0, "somebody else reads it"); }
+  await me(maker); await mustFail(`select horsegpt.mini_app_entry_save($1, $2, '{"bales":9}')`, [id, e], /HG_NOT_FOUND/);
+  await me(user);
+  await mustFail(`select horsegpt.mini_app_entry_save($1, null, '{}')`, [id], /fill in Bales/);
+  await mustFail(`select horsegpt.mini_app_entry_save($1, null, '{"bales":"four"}')`, [id], /Bales must be a number/);
+  await mustFail(`insert into horsegpt.mini_app_entries (mini_app_id, user_id, data) values ($1, $2, '{}')`, [id, user], /permission denied/);
+});
+
+await check("a horse box takes only a horse the member can see", async () => {
+  const maker = await member(), user = await member(), staff = await admin(), id = await live(maker, staff);
+  await me(maker);
+  const h = await one(`insert into horsegpt.animals (owner_id, name, visibility) values ($1, 'Private Dun', 'private') returning id`, [maker]);
+  await me(user);
+  await mustFail(`select horsegpt.mini_app_entry_save($1, null, $2)`, [id, JSON.stringify({ bales: 1, horse: { id: h.id, name: "x" } })], /HG_BAD_VALUE: horse/);
+});
+
+await check("an app taken away keeps what members saved, and they can still delete it", async () => {
+  const maker = await member(), user = await member(), staff = await admin(), id = await live(maker, staff); await entry(user, id, { bales: 2 });
+  await me(maker); await db.query(`select horsegpt.mini_app_manage($1, 'delete')`, [id]);
+  expect((await open(user, id)) === null && (await open(maker, id)) === null, "still open");
+  await me(user);
+  const [kept] = await rows(`select * from horsegpt.my_mini_app_data()`);
+  expect(kept?.id === id && kept.state === "closed" && Number(kept.entries) === 1, JSON.stringify(kept));
+  await db.query(`select horsegpt.mini_app_entry_delete($1)`, [id]);
+  expect((await rows(`select * from horsegpt.my_mini_app_data()`)).length === 0, "not deleted");
+});
+
+await check("staff can pause an app, and the maker can't open it again without a check", async () => {
+  const maker = await member(), user = await member(), staff = await admin(), id = await live(maker, staff);
+  await me(staff); await db.query(`select horsegpt.admin_mini_app_set($1, 'pause', null, $2)`, [id, WHY]);
+  expect((await open(user, id)) === null, "still open");
+  await me(maker); await mustFail(`select horsegpt.mini_app_manage($1, 'resume')`, [id], /HG_BAD_VALUE/);
+  await flag("mini_app_review", false); await save(maker, id, { tagline: "Trying again" });
+  expect((await send(maker, id)) === "in_review", "went round staff"); await flag("mini_app_review", true);
+});
+
+await check("a copy is the member's own, and only when the maker allows it", async () => {
+  const maker = await member(), user = await member(), staff = await admin(), id = await live(maker, staff);
+  await me(user);
+  const copy = (await one(`select horsegpt.mini_app_copy($1) id`, [id])).id;
+  expect((await open(user, copy)).mine && (await open(maker, copy)) === null, "the copy isn't private");
+  await save(maker, id, { can_copy: false }); await me(user);
+  await mustFail(`select horsegpt.mini_app_copy($1)`, [id], /HG_NOT_FOUND|HG_BAD_VALUE|HG_NOT_ALLOWED/);
+});
+
+await check("one review each, never of your own app; staff can hide one and it stays hidden", async () => {
+  const maker = await member(), user = await member(), other = await member(), staff = await admin(), id = await live(maker, staff), key = `mini-${id}`;
+  await me(maker); await mustFail(`select horsegpt.app_review_save($1, 5, 'Mine')`, [key], /your own app/);
+  await me(user); await db.query(`select horsegpt.app_review_save($1, 2, 'Bad words')`, [key]); await db.query(`select horsegpt.app_review_save($1, 4, 'Worse words')`, [key]);
+  await me(other);
+  const seen = await rows(`select * from horsegpt.app_reviews_for($1)`, [key]);
+  expect(seen.length === 1 && seen[0].stars === 4, "two reviews from one member");
+  await db.query(`select horsegpt.app_report('review', $1, 'spam')`, [seen[0].id]);
+  await me(staff);
+  const [report] = (await rows(`select * from horsegpt.admin_app_reports()`)).filter((r) => r.words === "Worse words");
+  await db.query(`select horsegpt.admin_app_report_close($1, true, $2)`, [report.id, WHY]);
+  await me(user); await db.query(`select horsegpt.app_review_delete($1)`, [key]); await db.query(`select horsegpt.app_review_save($1, 5, 'Back again')`, [key]);
+  await me(other); expect((await rows(`select * from horsegpt.app_reviews_for($1)`, [key])).length === 0, "a hidden review came back");
+});
+
+await check("a blocked member's app and page apps don't show", async () => {
+  const maker = await member(), user = await member(), staff = await admin(), id = await live(maker, staff);
+  await me(maker); await db.query(`select horsegpt.app_choice_set('money', null, true)`);
+  await me(user); expect((await rows(`select * from horsegpt.member_page_apps($1)`, [maker])).length === 1, "not on the page");
+  await asOwner(); await db.query(`insert into horsegpt.blocks (blocker, blocked) values ($1, $2)`, [maker, user]);
+  await me(user);
+  expect((await open(user, id)) === null && (await rows(`select * from horsegpt.member_page_apps($1)`, [maker])).length === 0, "shows past a block");
+});
+
+await check("Admin's switches and limits hold in the database", async () => {
+  const m = await member(); await flag("mini_apps", false); await me(m);
+  await mustFail(`select horsegpt.mini_app_save(null, $1, $2)`, [JSON.stringify(HEAD), JSON.stringify(BLOCKS)], /HG_OFF/);
+  await flag("mini_apps", true); await setting("mini_apps_max", 1); await save(m); await me(m);
+  await mustFail(`select horsegpt.mini_app_save(null, $1, $2)`, [JSON.stringify(HEAD), JSON.stringify(BLOCKS)], /HG_TOO_MANY: apps/);
+  await setting("mini_apps_max", 50); await me(m);
+  expect((await one(`select horsegpt.mini_app_ai_turn() t`)).t === false, "the AI answers while its switch is off");
+  await flag("mini_app_ai", true); await setting("mini_app_ai_per_day", 1); await me(m);
+  expect((await one(`select horsegpt.mini_app_ai_turn() t`)).t === true && (await one(`select horsegpt.mini_app_ai_turn() t`)).t === false, "the daily limit");
+});
+
+await check("parts that aren't whole are refused", async () => {
+  const m = await member(); await me(m);
+  for (const bad of [[], [{ type: "script", text: "x" }], [{ type: "field", key: "A b", label: "x", kind: "text" }], [{ type: "link", label: "x", to: "https://bad.example" }], [{ type: "field", key: "a", label: "", kind: "text" }]]) {
+    await mustFail(`select horsegpt.mini_app_save(null, $1, $2)`, [JSON.stringify(HEAD), JSON.stringify(bad)], /HG_BAD_VALUE: parts/);
+  }
+});
+
+await check("only the Owner marks an app's name approved, and an app members need stays in the list", async () => {
+  const helper = await admin(); await me(helper);
+  await mustFail(`select horsegpt.admin_app_save('money', '{"approval":"approved"}', $1)`, [WHY], /Only the Owner/);
+  await mustFail(`select horsegpt.admin_app_save('safety', '{"in_store":false}', $1)`, [WHY], /has to stay/);
+  await db.query(`select horsegpt.admin_app_save('money', '{"tagline":"Every dollar"}', $1)`, [WHY]);
+  expect((await one(`select tagline from horsegpt.app_catalog where app_key = 'money'`)).tagline === "Every dollar", "not saved");
+  await mustFail(`select horsegpt.admin_apps_order('{money}', $1)`, [WHY], /HG_STALE/);
+});
+await finish();

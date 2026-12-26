@@ -4,8 +4,9 @@ import { appsOfPath, pathsOfApp } from "../../../core/switches/app-paths.ts";
 // @core/switches/app-paths. Here are only the ones no switch closes. tests/unit/app-store-screens.test.mjs fails when a signed-in
 // page has no app.
 const ALWAYS_OPEN: Readonly<Record<string, readonly string[]>> = {
-  "my-horses": ["/claims", "/id", "/trust"],
+  "my-horses": ["/claims", "/id", "/trust", "/h"],
   "uploads-documents": ["/connect"],
+  "barn-manager": ["/waiver"],
   "today-reminders": ["/needs-you", "/notifications"],
   "results-standings": ["/person"],
   "events-entries": ["/e"],
