@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import contextlib
+import io
 import json
 import os
 import tempfile
@@ -12,12 +14,14 @@ from pathlib import Path
 from unittest import mock
 
 import backup_cloud
+import backup_restore
 import cloud_store
 import pull_state
 from backup_crypto import CryptoError, decrypt_file, key_from_env
 from backup_drive import sync_backup
 from backup_mount import MountError, files_of
 
+LAST = ".manifest.json.sha256"
 OLD, NEW = "20261224T060000Z", "20261225T060000Z"
 
 
@@ -35,6 +39,8 @@ class Pretend(BaseHTTPRequestHandler):
 
     def reply(self, status: int, body: bytes) -> None:
         self.send_response(status)
+        if status == 429:
+            self.send_header("Retry-After", "7")
         self.end_headers()
         self.wfile.write(body)
 
@@ -126,6 +132,28 @@ class StoreTest(CloudCase):
         with self.assertRaisesRegex(cloud_store.CloudError, "500 after"):
             self.store.put(path)
 
+    def test_too_many_requests_is_waited_out(self) -> None:
+        path = self.folder / "a"
+        path.write_bytes(b"12345")
+        Pretend.fail_next[:] = [429, 429]
+        with mock.patch.object(cloud_store.time, "sleep") as slept:
+            self.store.put(path)
+        self.assertEqual([c.args[0] for c in slept.call_args_list], [7, 7])  # as long as it asked for
+        self.assertEqual(Pretend.files["nightly/a"], b"12345")
+
+    def test_a_copy_that_was_changed_on_the_way_is_not_called_saved(self) -> None:
+        self.fill(NEW, "whole and long enough for parts")
+        real = self.store.put
+
+        def changed(path: Path) -> None:
+            real(path)
+            Pretend.files[next(iter(Pretend.files))] = b"0123456789"
+
+        with mock.patch.object(self.store, "put", changed):
+            with self.assertRaisesRegex(cloud_store.CloudError, "not the file"):
+                backup_cloud.save(self.store, self.folder, NEW)
+        self.assertFalse([n for n in Pretend.files if n.endswith(LAST)])  # so it never counts as whole
+
     def test_a_lost_answer_does_not_fail_a_file_that_got_in(self) -> None:
         path = self.folder / "a"
         path.write_bytes(b"0123456789abcde")
@@ -196,6 +224,13 @@ class BackupTest(CloudCase):
         backup_cloud.fetch(self.store, self.folder / "back")
         opened = decrypt_file(self.folder / "back" / f"{dump.name}.enc", self.folder / "opened", key_from_env(env))
         self.assertEqual(opened.read_bytes(), dump.read_bytes())
+        said = io.StringIO()
+        wrong = {**env, "BACKUP_ENCRYPTION_KEY": "another", "BACKUP_STAMP": NEW,
+                 "BACKUP_WORK_DIR": str(self.folder / "w"),
+                 "RESTORE_DATABASE_URL": "postgresql://postgres@127.0.0.1:1/horsegpt_restore_copy"}
+        with mock.patch.dict(os.environ, wrong), contextlib.redirect_stdout(said):
+            self.assertEqual(backup_restore.main(), 1)  # one plain line, no page of errors
+        self.assertRegex(said.getvalue(), r"^separate-copy restore failed: could not decrypt [^\n]+\n$")
 
 
 class PullStateTest(CloudCase):

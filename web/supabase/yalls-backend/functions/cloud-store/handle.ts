@@ -43,7 +43,7 @@ async function answer(ask: Ask, where: string, folder: Folder, store: Storage): 
     case "trim": {
       const least = folder.keepAtLeast;
       if (least === null || !Number.isInteger(ask.keep) || Number(ask.keep) < least) throw new BadAsk(`keep: at least ${least}`);
-      const gone = tooOld(await store.list(where), Number(ask.keep), folder.last);
+      const gone = tooOld(await store.list(where), Number(ask.keep), folder);
       await store.remove(gone.map((n) => `${where}/${n}`));
       return { removed: gone };
     }

@@ -16,6 +16,7 @@ from __future__ import annotations
 import datetime
 import os
 import re
+import secrets
 import sys
 from pathlib import Path
 
@@ -33,7 +34,8 @@ OPEN = "begin;\nset local lock_timeout = '30s';\nset local statement_timeout = '
 HOLD = "lock table barrel_db.results in share row exclusive mode;\n"
 TOTALS = "select count(*) as results, coalesce(sum(payout), 0) as money from barrel_db.results"
 NOT_RUN = "select count(*) = 0 from supabase_migrations.schema_migrations where name in (:names)"
-SHOW = ("select 'before: ' || b.results || ' results, ' || b.money || ' paid; after: ' || a.results || ' results, ' "
+OURS = secrets.token_hex(8)  # stands before our own lines, so a file's output can't pass for one
+SHOW = ("select :ours || ' before: ' || b.results || ' results, ' || b.money || ' paid; after: ' || a.results || ' results, ' "
         "|| a.money || ' paid' from totals_before b, totals_after a;\n")
 SAME = "select (b.results, b.money) = (a.results, a.money) from totals_before b, totals_after a"
 RECORD = """insert into supabase_migrations.schema_migrations (version, name, created_by, statements, rollback)
@@ -109,9 +111,9 @@ def whole_run(files: list[Path], bundle: dict, *, keep: bool) -> str:
     parts = [OPEN, HOLD, must_say_yes("not run before", filled(NOT_RUN, names=names))]
     parts += [must_say_yes("ready_if", q) for q in bundle["ready_if"]]
     parts.append(f"create temporary table totals_before on commit drop as {TOTALS};\n")
-    parts += [f"\\echo running {f.name}\n" + one_piece(f.name, unwrap(f)) for f in files]
+    parts += [f"\\echo {OURS} running {f.name}\n" + one_piece(f.name, unwrap(f)) for f in files]
     parts += [must_say_yes("done_if", q) for q in bundle["done_if"]]
-    parts += [f"create temporary table totals_after on commit drop as {TOTALS};\n", SHOW]
+    parts += [f"create temporary table totals_after on commit drop as {TOTALS};\n", filled(SHOW, ours=quote(OURS))]
     if bundle["totals"] == "same":
         parts.append(must_say_yes("totals", SAME))
     for n, f in enumerate(files):
@@ -133,7 +135,7 @@ def run(url: str, sql: str) -> list[str]:
         known = quote(words)[1:-1]
         ours = code == "P0001" and bool(words) and (known in sql or known.replace("%", "%%") in sql)
         raise Refused(words if ours else plain) from None
-    return [line for line in said.splitlines() if line.startswith(("running ", "before: "))]
+    return [line.removeprefix(OURS).strip() for line in said.splitlines() if line.startswith(OURS)]
 
 
 def main(mode: str, env: dict[str, str]) -> int:

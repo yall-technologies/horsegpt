@@ -11,7 +11,7 @@ import os
 from datetime import UTC, datetime
 from pathlib import Path
 
-from backup_crypto import decrypt_file, key_from_env
+from backup_crypto import CryptoError, decrypt_file, key_from_env
 from backup_drive import DriveError, fetch_archive
 from backup_guard import RestoreRefused, require_isolated_restore_url
 from backup_manifest import ManifestError, load_manifest, migration_file_count, verify_sha256
@@ -187,7 +187,7 @@ def main() -> int:
             raise RestoreError("BACKUP_WORK_DIR is missing; restore verification fails closed")
         work = Path(work_raw)
         proof = restore_copy(stamp=stamp, work_dir=work, restore_url=env.get("RESTORE_DATABASE_URL") or "", env=env)
-    except (RestoreError, RestoreRefused, ManifestError, DriveError, OSError) as err:
+    except (RestoreError, RestoreRefused, ManifestError, DriveError, CryptoError, OSError) as err:
         print(f"separate-copy restore failed: {err}")
         return 1
     print(for_the_log(proof))

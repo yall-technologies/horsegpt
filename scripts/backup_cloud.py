@@ -1,6 +1,7 @@
 """Locked backups in the private cloud folder: saved by one computer, opened by any other.
 
-save:  one locked backup from a folder here. The manifest's check file goes last: a backup that has it is whole.
+save:  one locked backup from a folder here. Each file is brought back once and compared. The
+       manifest's check file goes last: a backup that has it is whole.
 fetch: brings one back (the newest whole one when no stamp is given) and prints its stamp. backup_restore.py opens it.
 notes: what a step complained about, locked like the backup: a restore's complaint can quote a member's row. The job's
        computer is gone afterwards and its log is public, so it is kept there. Without the key nothing is sent.
@@ -27,7 +28,7 @@ PREFIX, LAST = "horsegpt_app_", SUFFIXES[-1]
 
 def save(store: CloudStore, folder: Path, stamp: str) -> None:
     for path in whole(folder, stamp):
-        store.put(path)
+        store.put_and_check(path)
 
 
 def newest(names: list[str]) -> str:

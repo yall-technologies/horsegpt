@@ -107,19 +107,28 @@ test("a backup is never taken out by name, and trimming keeps at least seven", a
 test("half-saved backups don't count, and go only once they are older than the kept ones", () => {
   const half = whole(3).slice(0, 2);
   const late = whole(9).slice(0, 1);
-  assert.deepEqual(tooOld(held([...whole(1), ...half, ...whole(4), ...whole(5), ...late]), 2, FOLDERS.nightly.last), [...whole(1), ...half]);
-  assert.deepEqual(tooOld(held([...whole(1), ...half, ...late]), 2, FOLDERS.nightly.last), []);
+  assert.deepEqual(tooOld(held([...whole(1), ...half, ...whole(4), ...whole(5), ...late]), 2, FOLDERS.nightly), [...whole(1), ...half]);
+  assert.deepEqual(tooOld(held([...whole(1), ...half, ...late]), 2, FOLDERS.nightly), []);
 });
 
 test("a made-up date in a name, or a busy day, never pushes out real backups", () => {
-  const { last } = FOLDERS.nightly;
   const nights = Array.from({ length: 14 }, (_, n) => n + 1);
   const real = held(nights.flatMap(whole));
   const fakes = [21, 22, 23, 24, 25, 26, 27].flatMap((day) => held(whole(day).map((n) => n.replace("202612", "209912")), "2026-12-14T09:00:00.000Z"));
-  assert.deepEqual(tooOld([...real, ...fakes], 14, last), []);
-  assert.deepEqual(tooOld([...real, ...fakes], 7, last), [1, 2, 3, 4, 5, 6, 7].flatMap(whole));
+  assert.deepEqual(tooOld([...real, ...fakes], 14, FOLDERS.nightly), []);
+  assert.deepEqual(tooOld([...real, ...fakes], 7, FOLDERS.nightly), [1, 2, 3, 4, 5, 6, 7].flatMap(whole));
   const midnight = held(whole(1)).map((f, n) => (n === 0 ? f : { ...f, saved: "2026-12-02T00:01:00.000Z" }));
-  assert.deepEqual(tooOld([...midnight, ...held(whole(3))], 2, last), []); // one backup, never half of it
+  assert.deepEqual(tooOld([...midnight, ...held(whole(3))], 2, FOLDERS.nightly), []); // one backup, never half of it
+});
+
+test("one busy day of repairs keeps its first copy and its newest two", () => {
+  const copy = (hour) => held([".dump.part000", ".dump.sha256"].map((end) => `yalls_backend_20261226T${hour}0000Z${end}`), `2026-12-26T${hour}:05:00.000Z`);
+  const busy = ["11", "12", "13", "14", "15"].flatMap(copy);
+  const rest = ["12", "13"].flatMap(copy).map((f) => f.name);
+  assert.deepEqual(tooOld(busy, 3, FOLDERS["results-before"]), rest);
+  assert.deepEqual(tooOld(busy.slice(0, 6), 3, FOLDERS["results-before"]), []);
+  assert.deepEqual(tooOld([...busy, ...copy("16").slice(0, 1)], 3, FOLDERS["results-before"]), rest); // one being saved stays
+  assert.deepEqual(tooOld(busy, 3, FOLDERS.nightly), []);
 });
 
 test("notes of a failed run are only taken locked", async () => {

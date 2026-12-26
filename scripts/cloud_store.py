@@ -6,10 +6,12 @@ A file goes up in parts, because the project takes at most 50 MB a file."""
 
 from __future__ import annotations
 
+import hashlib
 import http.client
 import json
 import os
 import re
+import tempfile
 import time
 import urllib.parse
 from http import HTTPStatus
@@ -17,8 +19,14 @@ from pathlib import Path
 
 AUDIENCE = "horsegpt-cloud-store"
 PART_BYTES = 40 * 1024 * 1024
-TRIES, PAUSE_SEC, TIMEOUT_SEC = 4, 3, 300
+TRIES, PAUSE_SEC, TIMEOUT_SEC = 6, 5, 300
+LONGEST_WAIT_SEC = 60  # when the other side says how long to wait
 PART = re.compile(r"\.part(\d{3})$")
+
+
+def checksum(path: Path) -> str:
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 class CloudError(Exception):
@@ -30,13 +38,14 @@ class AlreadyThere(CloudError):
 
 
 def _send(url: str, method: str = "GET", data: bytes | None = None, headers: dict[str, str] | None = None) -> bytes:
-    """One request. Tries again when the other side is down, never when it says no. Errors never print the address: a
-    link to a file is a key to it."""
+    """One request. Tries again when the other side is down or busy, never when it says no. Errors never print the
+    address: a link to a file is a key to it."""
     at = urllib.parse.urlsplit(url)
     if at.scheme != "https" and at.hostname != "127.0.0.1":  # the tests' own server is the only one without
         raise CloudError("only https addresses are used")
     connect = http.client.HTTPSConnection if at.scheme == "https" else http.client.HTTPConnection
     for attempt in range(1, TRIES + 1):
+        wait = PAUSE_SEC * attempt
         line = connect(at.netloc, timeout=TIMEOUT_SEC)
         try:
             line.request(method, urllib.parse.urlunsplit(("", "", at.path, at.query, "")), data, headers or {})
@@ -44,7 +53,10 @@ def _send(url: str, method: str = "GET", data: bytes | None = None, headers: dic
             body, said = answer.read(), f"{answer.status}"
             if answer.status < HTTPStatus.MULTIPLE_CHOICES:
                 return body
-            if answer.status < HTTPStatus.INTERNAL_SERVER_ERROR:
+            if answer.status == HTTPStatus.TOO_MANY_REQUESTS:
+                asked = answer.headers.get("Retry-After") or ""
+                wait = max(wait, min(int(asked), LONGEST_WAIT_SEC)) if asked.isdecimal() else wait
+            elif answer.status < HTTPStatus.INTERNAL_SERVER_ERROR:
                 words = body[:300].decode(errors="replace")
                 there = answer.status == HTTPStatus.CONFLICT or "Duplicate" in words
                 raise (AlreadyThere if there else CloudError)(f"{method}: {said} {words}")
@@ -53,7 +65,7 @@ def _send(url: str, method: str = "GET", data: bytes | None = None, headers: dic
         finally:
             line.close()
         if attempt < TRIES:
-            time.sleep(PAUSE_SEC * attempt)
+            time.sleep(wait)
     raise CloudError(f"{method}: {said} after {TRIES} tries")
 
 
@@ -111,6 +123,13 @@ class CloudStore:
             for part in parts:
                 handle.write(_send(self.files_at + links[part]))
         return dest
+
+    def put_and_check(self, path: Path) -> None:
+        """Saves a file, brings it back once and compares: what is kept is what was made here."""
+        self.put(path)
+        with tempfile.TemporaryDirectory(dir=path.parent) as tmp:
+            if checksum(self.get(path.name, Path(tmp))) != checksum(path):
+                raise CloudError(f"{path.name}: the saved copy is not the file that was sent")
 
     def remove(self, name: str) -> None:
         if parts := self.parts().get(name):

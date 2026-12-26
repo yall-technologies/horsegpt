@@ -1,6 +1,7 @@
 """The whole results database, copied into the private bucket right before a repair of it (backend-apply.yml).
 
-save:  a finished dump, with its checksum last: a copy that has it is whole. Then takes out copies past KEEP.
+save:  a finished dump, brought back once and compared, with its checksum last: a copy that
+       has it is whole. Then takes out copies past KEEP.
 fetch: brings one back (the newest when no stamp is given) and checks it. pg_restore opens it.
 
 Usage: python3 scripts/backend_backup.py save <dump file> <number to keep>
@@ -8,25 +9,19 @@ Usage: python3 scripts/backend_backup.py save <dump file> <number to keep>
 
 from __future__ import annotations
 
-import hashlib
 import sys
 from pathlib import Path
 
-from cloud_store import CloudError, CloudStore
+from cloud_store import CloudError, CloudStore, checksum
 
 FOLDER, PREFIX, LAST = "results-before", "yalls_backend_", ".dump.sha256"
-
-
-def checksum(path: Path) -> str:
-    with path.open("rb") as handle:
-        return hashlib.file_digest(handle, "sha256").hexdigest()
 
 
 def save(store: CloudStore, dump: Path, keep: int) -> list[str]:
     proof = dump.with_name(f"{dump.name}.sha256")
     proof.write_text(f"{checksum(dump)}  {dump.name}\n")
-    store.put(dump)
-    store.put(proof)
+    store.put_and_check(dump)
+    store.put_and_check(proof)
     return store.trim(keep)
 
 

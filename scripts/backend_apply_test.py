@@ -140,7 +140,7 @@ class Real(Case):
             self.write(fix=kept)
             with self.assertRaisesRegex(Refused, f"^{said}"):
                 self.go("try")
-        self.write(fix=FIX.replace("update", "select who from barrel_db.results;\nupdate"))
+        self.write(fix=FIX.replace("update", "select 'running ' || who from barrel_db.results;\nupdate"))
         self.assertNotIn("Secret", self.go("try"))
 
 
