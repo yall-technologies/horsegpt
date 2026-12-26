@@ -7,7 +7,7 @@ import { define } from "./types";
 
 export const writeHorseStoryAction = define({
   key: "write_horse_story", label: "Write a horse's About text", area: "horses", risk: "auto", reach: "private",
-  describe: "Save the About text on the member's horse when they ask you to write or rewrite its story. Read horse_timeline first and use only facts from there or that the member said; never make up a win, a date or a trait. It replaces what is there.",
+  describe: "Save the About text on the member's horse when they ask you to write or rewrite its story, and always in the same answer: a story only typed in the chat is not on the page. Read horse_timeline first and use only facts from there or that the member said; never make up a win, a date or a trait. It replaces what is there.",
   input: z.object({ horse: str(HORSE_TEXT.name), about: str(HORSE_TEXT.story) }),
   preview: async (a) => `Write ${a.horse}'s About text`,
   run: async (a) => {
