@@ -101,6 +101,10 @@ await check("the Owner puts every rule back to a time, but never turns a money s
   expect((await rule("ai", "specialist_parallel_max")).value === before && (await rule("switch", money)).value === false, "not as it was");
   await as("authenticated", h); await mustFail(`select horsegpt.admin_rules_back_to($1, $2)`, [at, WHY], /HG_OWNER_ONLY/);
 });
+await check("the day this goes on, no part of the site closes for a member", async () => {
+  const m = await member(); await as("authenticated", m);
+  const { off } = (await one(`select horsegpt.app_state() s`)).s; expect(off.length === 0, `closed: ${off.join(", ")}`);
+});
 await check("an app turned off is off for everybody; one kept to a role is off for the others, on for staff", async () => {
   const m = await member(), h = await admin(); const off = async () => (await one(`select horsegpt.app_state() s`)).s.off;
   await as("authenticated", h); await change("switch", "app_news", false);

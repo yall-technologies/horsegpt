@@ -7,6 +7,7 @@ drop function if exists horsegpt.payout_stop();
 drop function if exists horsegpt.admin_switch_audiences();
 drop function if exists horsegpt.admin_switch_audience(text, integer, text[], text[], text);
 drop function if exists horsegpt.app_state();
+update horsegpt.feature_flags set enabled = false where key = 'app_meet' and changed_by is null;
 delete from horsegpt.rule_facts where source = 'switch';
 delete from horsegpt.setting_definitions where key = 'maintenance_note';
 delete from horsegpt.system_settings where key = 'maintenance_note';
