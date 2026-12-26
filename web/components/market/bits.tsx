@@ -7,12 +7,16 @@ import { SaveButton } from "./save-button";
 
 // Small pieces shared by the marketplace screens.
 
-export function MarketNav({ current }: { current: "browse" | "saved" | "mine" | "new" }) {
+export type MarketTab = "browse" | "saved" | "offers" | "mine" | "wanted" | "shops" | "new";
+export function MarketNav({ current }: { current: MarketTab }) {
   return (
     <Tabs label="Marketplace" current={current} items={[
       { key: "browse", label: "Browse", href: "/market" },
       { key: "saved", label: "Saved", href: "/market/saved" },
+      { key: "offers", label: "Offers and deals", href: "/market/offers" },
       { key: "mine", label: "My ads", href: "/market/mine" },
+      { key: "wanted", label: "Wanted", href: "/market/wanted" },
+      { key: "shops", label: "Shops", href: "/shop" },
       { key: "new", label: "Post an ad", href: "/market/new" },
     ]} />
   );

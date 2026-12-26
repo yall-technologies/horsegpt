@@ -7,7 +7,7 @@ import { activeFilterCount, BREEDS, DISCIPLINES, HORSE_KINDS, SEXES, SORTS, type
 // Phones get it folded under one "Filters" button; laptops see it open in the left column.
 export function FilterForm({ f, idp, ship = "" }: { f: Filters; idp: string; ship?: string }) {
   const stud = f.kind === "stallion_service";
-  const horse = !f.kind || HORSE_KINDS.includes(f.kind);
+  const horse = !f.kind || (HORSE_KINDS as readonly string[]).includes(f.kind);
   const id = (k: string) => `${idp}-${k}`;
   return (
     <form method="get" action="/market" role="search" aria-label="Filter ads" className="grid gap-3">

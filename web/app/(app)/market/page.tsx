@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { matchesForYou, markAlertSeen, myAlerts, searchListings } from "@/lib/data/market";
-import { activeFilterCount, describeFilters, filtersToQuery, isUuid, KIND_LABEL, marketHref, NO_PAYMENT_NOTE, PAGE_SIZE, parseFilters, TABS, tabOf } from "@/lib/market/core";
+import { activeFilterCount, describeFilters, filtersToQuery, isUuid, SECTION_LABEL, marketHref, NO_PAYMENT_NOTE, PAGE_SIZE, parseFilters, TABS, tabOf } from "@/lib/market/core";
 import { noteEmptySearch } from "@core/data/note-empty-search";
 import { ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { CardGrid, Failed, ListingCard, MarketNav, NotOn } from "@/components/market/bits";
@@ -91,7 +91,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
           {tabDef.kinds.map((k) => (
             <Link key={k} href={marketHref(f, { kind: k })} aria-current={f.kind === k ? "true" : undefined}
               className={cx("inline-flex min-h-11 items-center rounded-[12px] border-[1.5px] px-4 text-[15px] font-semibold no-underline",
-                f.kind === k ? "border-teal bg-teal-soft text-ink" : "border-line bg-card text-ink hover:bg-soft hover:text-ink")}>{KIND_LABEL[k]}</Link>
+                f.kind === k ? "border-teal bg-teal-soft text-ink" : "border-line bg-card text-ink hover:bg-soft hover:text-ink")}>{SECTION_LABEL[k]}</Link>
           ))}
         </div>
       )}

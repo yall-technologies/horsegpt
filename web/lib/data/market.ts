@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { getPageState } from "@/lib/data/page-people";
 import type { FileItem, HealthItem } from "@/lib/data/horses";
-import { filtersFromAlert, newSince, searchArgs, type Filters, type InquiryKind, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
+import { filtersFromAlert, newSince, findArgs, type Filters, type InquiryKind, type Point, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // Marketplace reads and writes (Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA, section B). Reads return { rows, state }:
@@ -10,7 +10,7 @@ import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 // failed. Writes return { ok, data } or { ok: false, error, missing }. No money for horse sales moves here.
 //   Tables (schema horsegpt): listings, listing_saves, listing_alerts, listing_inquiries, seller_reviews,
 //     listing_feature_orders, sales_leads (barn care; listing_ref = listing id).
-//   Functions: market_search, market_listing, listing_contact, my_listing_inquiries, feature_listing_start.
+//   Functions: market_find, market_listing, listing_contact, my_listing_inquiries, feature_listing_start.
 //   Storage: private bucket `listings`, photos at <user id>/<listing id>/<n>-<file name>.
 
 export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean; held?: boolean };
@@ -34,6 +34,7 @@ export type Card = {
   id: string; kind: Kind; title: string; price_cents: number | null; price_mode: string | null; breed: string | null; sex: string | null;
   color: string | null; foal_year: number | null; city: string | null; state: string | null; photo_path: string | null; featured: boolean;
   saved: boolean; seller_label: string; created_at: string; total_count: number; photo_url?: string | null;
+  category?: string | null; was_cents?: number | null; sold_at?: string | null; has_video?: boolean; shares_records?: boolean; miles?: number | null;
 };
 
 export type Listing = {
@@ -77,9 +78,9 @@ export async function signPaths(paths: string[]): Promise<Map<string, string>> {
 
 // ---------- Browse ----------
 
-export async function searchListings(f: Filters, limit?: number): Promise<Loaded<Card>> {
+export async function searchListings(f: Filters, limit?: number, point?: Point | null): Promise<Loaded<Card>> {
   const sb = await supabaseServer();
-  const r = await loadRows<Card>(sb.rpc("market_search", searchArgs(f, limit)));
+  const r = await loadRows<Card>(sb.rpc("market_find", findArgs(f, limit, point)));
   const rows = r.rows.map(fixCard);
   const urls = await signPaths(rows.map((c) => c.photo_path ?? ""));
   return { ...r, rows: rows.map((c) => ({ ...c, photo_url: c.photo_path ? urls.get(c.photo_path) ?? null : null })) };
