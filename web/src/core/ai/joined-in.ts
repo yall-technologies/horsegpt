@@ -1,0 +1,25 @@
+import { plain } from "./words-in.ts";
+
+const NAME = /\p{Lu}[\p{L}\d'’]*(?:[ -](?:(?:of|the|for|to|n|a|on) )*(?:\p{Lu}|\d)[\p{L}\d'’]*)*/gu;
+const SMALL = new Set(["of", "the", "a", "an", "and", "is", "was", "her", "his", "its", "their", "this", "that", "she", "he", "it"]);
+const EDGE = 2; // words: "sire" may stand just before the first name, "foaled by" just after the last
+
+/** The names a statement holds, without the words that join a parent to a foal. */
+export function namesOf(text: string, joins: ReadonlySet<string>): string[][] {
+  return (text.match(NAME) ?? []).map((name) => { const all = plain(name.replace(/['’]s$/, "")); while (all.length && (joins.has(all[0]!) || SMALL.has(all[0]!))) all.shift(); return all; }).filter((name) => name.length);
+}
+
+/** Does one place in the pages name both horses of a statement with a word like "sire" or "by" between or beside them?
+ *  A statement with one name ("Sire: X") is about the horse in the question. */
+export function joinedIn(said: string, asked: string, pages: readonly string[], joins: ReadonlySet<string>, near: number): boolean {
+  const own = namesOf(said, joins);
+  const [first, second] = own.length > 1 ? own : [...own, ...namesOf(asked, joins).sort((a, b) => b.length - a.length)];
+  if (!first || !second) return false;
+  const places = (name: readonly string[]) => pages.flatMap((_, i) => (name.every((word, k) => pages[i + k] === word) ? [i] : []));
+  const others = places(second);
+  return places(first).some((a) => others.some((b) => {
+    if (a === b || Math.abs(a - b) > near) return false;
+    const end = Math.max(a + first.length, b + second.length);
+    return pages.slice(Math.max(0, Math.min(a, b) - EDGE), end + EDGE).some((word) => joins.has(word));
+  }));
+}

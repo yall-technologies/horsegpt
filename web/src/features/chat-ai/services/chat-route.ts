@@ -7,12 +7,24 @@ import { supabaseService } from "@core/supabase/service";
 import { answer, streamAnswer, NoModelAvailable, presetLabels } from "@core/ai";
 import type { Citation } from "../domain/chat-types";
 import { buildTools, type Action } from "./build-tools";
+import { appHelpFor } from "../domain/app-help";
+import { livePrompt } from "@core/ai/prompts";
 import { savedResearchFor } from "./saved-research-for";
 import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
+import { splitFollowUps } from "../domain/answer-format";
 import { citer } from "../domain/source-numbers";
+import { isSmallTalk } from "../domain/small-talk";
+import { plainTags } from "../domain/plain-tags";
+import { FEATURES } from "../domain/chat-tools-shared";
 import { tidyCitations } from "../domain/citations";
+import { allPages, type ReadPages } from "../domain/pages-read";
+import { lookUpFor } from "./look-up-for";
+import { lookupKinds } from "./lookup-kinds";
+import { learnFacts } from "./learn-facts";
+import { withoutUnnamedOwn } from "../domain/own-sources";
 import { memberLabel } from "@core/ai/model-route";
+import { instructions } from "@core/ai/question-part";
 import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, checkQuestion, cleanAnswer, guardTools, recordSafety, SafeAnswer } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
@@ -25,8 +37,9 @@ import { getLang } from "@core/i18n/server";
 import { isLang } from "@core/i18n";
 import { getSwitches } from "@core/switches/get-switches";
 import { liveNumbers, liveText } from "@core/policy/live";
+import { memberLine } from "@core/policy/member-lines";
 import { runCenterRouter } from "./center-router-run";
-import { HOT_PATH_BUDGET_MS, STOP_AI_NOTE } from "../domain/lane5-limits";
+import { HOT_PATH_BUDGET_MS } from "../domain/lane5-limits";
 import { scopedToolNames } from "../domain/tool-scope";
 import type { Sb } from "../domain/tool-ctx";
 
@@ -54,12 +67,7 @@ const bodyFor = (maxChars: number) => z.object({
   confirmHotPath: z.boolean().optional(),
 });
 
-const EMPTY = "I couldn't put an answer together that time. Ask again, maybe with a few more details.";
-const BUSY = "HorseGPT can't reach its answer service right now. Send it again in a minute. If it keeps happening, email support@horsegpt.com.";
-const READY = "Here's what I found. Tap a button below to open it, already filled in.";
-const FAILED = "Something went wrong answering. Send it again.";
-const STOPPED = "HorseGPT's AI is paused right now. Your chats and records are still here. Try again a little later.";
-const PAUSED = "HorseGPT's AI is paused for this month. It starts again on the 1st. Thanks for your patience.";
+const BESIDE = ["open_feature"]; // only puts a button under the answer
 
 const ADMIN_DIAG_MAX_CHARS = 160;
 const SECRET_RE = /(?:sk-|key-|AIza|Bearer\s+|api[_-]?key[=:\s]+)\S+/gi;
@@ -67,8 +75,8 @@ const SECRET_RE = /(?:sk-|key-|AIza|Bearer\s+|api[_-]?key[=:\s]+)\S+/gi;
 const ndjson = (lines: unknown[]) => new Response(lines.map((l) => JSON.stringify(l)).join("\n") + "\n",
   { headers: { "Content-Type": "application/x-ndjson; charset=utf-8", "Cache-Control": "no-store" } });
 
-function errorForMember(e: unknown, isAdmin: boolean): string {
-  const base = e instanceof NoModelAvailable ? BUSY : FAILED;
+async function errorForMember(e: unknown, isAdmin: boolean): Promise<string> {
+  const base = await memberLine(e instanceof NoModelAvailable ? "chat_line_busy" : "chat_line_failed");
   if (!isAdmin) return base;
   const raw = e instanceof Error ? e.message : String(e ?? "");
   const clean = raw.replace(SECRET_RE, "[redacted]").replace(/\s+/g, " ").trim().slice(0, ADMIN_DIAG_MAX_CHARS);
@@ -109,10 +117,10 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const rpc = (name: string, args?: Record<string, unknown>) => sb.rpc(apiOwner ? (apiRpc[name] ?? name) : name, apiOwner ? { p_owner: apiOwner.userId, ...args } : args);
 
   // Admin "Stop AI" flag: no new answers at all until it is switched back.
-  if ((await getSwitches()).stopAi) return NextResponse.json({ error: STOP_AI_NOTE || STOPPED }, { status: 503 });
+  if ((await getSwitches()).stopAi) return NextResponse.json({ error: await memberLine("chat_line_ai_paused") }, { status: 503 });
 
   // Monthly AI cap (AI_MONTHLY_CAP_USD, default $500, or the admin setting): over it, no new answers.
-  if ((await monthlyCap()).paused) return NextResponse.json({ error: PAUSED }, { status: 503 });
+  if ((await monthlyCap()).paused) return NextResponse.json({ error: await memberLine("chat_line_month_paused") }, { status: 503 });
 
   const { data: quota } = await rpc("chat_quota");
   { const block = quotaBlock(quota); if (block) return NextResponse.json({ error: block.error }, { status: block.status }); }
@@ -167,23 +175,27 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const citations: Citation[] = [];
   const actions: Action[] = [];
   const background: Promise<unknown>[] = [];
+  const read: ReadPages[] = [];
   const cite = citer(citations);
   // These lookups run side by side. Language: the member's saved setting, else this device's choice.
   // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
   const about = askedAbout(message);
-  const [prefs, saved, appRecords, mine] = await Promise.all([
+  const [prefs, saved, appRecords, mine, noGuess] = await Promise.all([
     apiOwner ? Promise.resolve({ data: null }) : sb.rpc("settings_get"),
     savedResearchFor(message, citations).catch(() => null),
     !apiOwner && about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
-    !apiOwner ? aboutMember(sb, me.userId, cite).catch(() => null) : Promise.resolve(null),
+    !apiOwner ? aboutMember(sb, me, cite).catch(() => null) : Promise.resolve(null),
+    livePrompt("chat.no_guess"), // said beside each question, where a model weighs it most
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
-  const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
+  const appHelp = appHelpFor(message);
+  const system = instructions([await systemPrompt(isLang(savedLang) ? savedLang : deviceLang), specialistNote ? `\n${specialistNote}` : ""],
+    [parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "", appRecords, mine, saved, appHelp, noGuess]);
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
   const built: ToolSet = apiOwner ? {} : {
-    ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
+    ...buildTools(sb, citations, actions, { question: message, conversationId, background, read, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...horseTools(actions),
     ...agentTools(actions, () => conversationId),
@@ -194,21 +206,26 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     userId: me.userId, read: [JSON.stringify(parsed.data.pageContext ?? "")], changes: new Set(Object.keys(AGENT_ACTIONS)),
     onStop: (why) => { background.push(recordSafety([{ what: "tool_stopped", details: [why] }], { ...usage, startedAt: t0 })); },
   });
-  // Horse wiki: pages and facts found in this answer are saved after it is sent.
-  const learned = () => Promise.allSettled(background);
+  // Horse wiki: when the answer is done, facts are learned from the pages it read, in one job. Doing it sooner made two
+  // jobs share the AI and slowed the answer.
+  const learned = async () => {
+    await Promise.allSettled(background);
+    const { hits, ids } = allPages(read);
+    await learnFacts(message, hits, ids, usage);
+  };
   // A sentence that is a job to do ("bid $8,000 on lot 12", "sell Dobe") always carries the button that does it.
   const intent = parseIntent(message);
   const intentBtn = intent ? intentAction(intent) : null;
   if (intentBtn) actions.push(intentBtn);
-  const HERE = "Here's what you asked for. Tap the button to carry on; it opens filled in, so one more tap finishes it.";
 
   // The member sees the admin-named preset (e.g. "HorseGPT Fast") (also what is stored in messages.model, so old chats show it too).
   // The real model id is in ai_usage (admin) and the logs.
   const label = memberLabel(choice, await presetLabels());
+  const sourcesOf = (said: string) => tidyCitations(said, withoutUnnamedOwn(citations, mine ?? "", said));
   async function save(raw: string, modelId: string | null) {
-    const clean = cleanAnswer(check.first + raw);
+    const clean = cleanAnswer(check.first + plainTags(raw, FEATURES));
     if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], { userId: usage.userId, conversationId, model: modelId, startedAt: t0 });
-    const { text, citations: used } = tidyCitations(clean.text, citations);
+    const { text, citations: used } = sourcesOf(clean.text);
     await rpc("chat_add_message", {
       p_conversation: conversationId, p_role: "assistant", p_content: text,
       p_citations: used, p_actions: actions, p_model: modelId ? label : null,
@@ -218,15 +235,15 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
 
   if (!parsed.data.stream) {
     try {
-      const result = await answer({ system, messages, tools, choice, usage });
+      const result = await answer({ system, messages, tools, choice, usage, beside: BESIDE });
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
-      const reply = await save(result.text.trim() || (actions.length ? READY : EMPTY), result.model);
+      const reply = await save(result.text.trim() || await memberLine(actions.length ? "chat_line_ready" : "chat_line_empty"), result.model);
       after(learned);
       return NextResponse.json({ conversationId, reply, backup: isBackupModel(result.model) });
     } catch (e) {
       console.error("chat failed", (e as Error).message);
-      if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(HERE, null) });
-      return NextResponse.json({ conversationId, error: errorForMember(e, me.isAdmin) }, { status: 503 });
+      if (intentBtn && e instanceof NoModelAvailable) return NextResponse.json({ conversationId, reply: await save(await memberLine("chat_line_button"), null) });
+      return NextResponse.json({ conversationId, error: await errorForMember(e, me.isAdmin) }, { status: 503 });
     }
   }
 
@@ -253,8 +270,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
         if (data === true) stop.abort();
       }, BARE_1000);
       try {
-        let model = "";
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage })) {
+        let model = "", unfinished = false;
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, kinds: lookupKinds(tools), lookUp: () => lookUpFor(messages, tools), sourced: appHelp || parsed.data.page || isSmallTalk(message) ? undefined : (text) => sourcesOf(text).citations.length > 0 })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);
@@ -263,10 +280,11 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
           }
           else if (ev.type === "tool") send({ type: "tool", name: ev.name });
           else if (ev.type === "tool-done" && citations.length > sourcesSent) { sourcesSent = citations.length; send({ type: "sources", citations }); }
-          else if (ev.type === "done") model = ev.model;
+          else if (ev.type === "done") ({ model, unfinished } = ev);
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);
-        send({ type: "done", reply: await save(written.text.trim() || (actions.length ? READY : EMPTY), model), backup: isBackupModel(model) });
+        const said = unfinished ? `${splitFollowUps(written.text).body.trim()}\n\n${await memberLine("chat_line_unfinished")}` : written.text.trim();
+        send({ type: "done", reply: await save(said || await memberLine(actions.length ? "chat_line_ready" : "chat_line_empty"), model), backup: isBackupModel(model) });
       } catch (e) {
         if (stop.signal.aborted) {
           // Stopped by the member: keep what was written so far, so the chat reads the same next time.
@@ -278,11 +296,12 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
         } else {
           console.error("chat failed", (e as Error).message);
           if (intentBtn && e instanceof NoModelAvailable) {
-            send({ type: "text", text: HERE });
-            send({ type: "done", reply: await save(HERE, null) });
+            const here = await memberLine("chat_line_button");
+            send({ type: "text", text: here });
+            send({ type: "done", reply: await save(here, null) });
             return;
           }
-          send({ type: "error", error: errorForMember(e, me.isAdmin) });
+          send({ type: "error", error: await errorForMember(e, me.isAdmin) });
         }
       } finally {
         clearInterval(watch);

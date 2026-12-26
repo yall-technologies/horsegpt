@@ -23,6 +23,7 @@ export function buildTools(sb: Sb, citations: Citation[], actions: Action[], wik
   const keep = (facts: DbFact[]) => { if (wiki && facts.length) wiki.background.push(saveDbFacts(facts)); };
   const registryError = (e: unknown) => ({
     error: e instanceof RegistryUnavailable ? e.message : "Horse records could not be read right now.",
+    next: "Look for it with web_search before you answer. Only say it could not be found after that.",
   });
 
   const ctx: ToolCtx = { sb, cite, keep, registryError, actions, wiki, citations };
