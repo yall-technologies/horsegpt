@@ -24,6 +24,9 @@ async function followersTold() {
 
 /** GET /api/cron/reminders, every 5 minutes (web/vercel.json): emails the reminders and notices that are waiting. */
 export const remindersCronGet = timedJob("emails", async (svc) => {
+  // Emails begin with the first round that can send. What was already waiting then stays in the app.
+  const begun = await svc.rpc("svc_email_begin", { p_ready: emailConfigured() });
+  if (begun.error) throw new Error(`email start not saved: ${begun.error.code}`);
   const rules = await loadDaysheetRules();
   const { data, error } = await svc.rpc("svc_reminder_emails", { p_limit: rules.cronBatch });
   if (error) throw new Error(`reminder queue not read: ${error.code}`);

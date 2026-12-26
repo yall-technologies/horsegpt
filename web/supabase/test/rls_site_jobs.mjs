@@ -9,12 +9,15 @@ async function notice(uid, minutesOld, extra = "") {
   return one(`insert into horsegpt.notifications (user_id, category, kind, title, show_in_app, email_state, created_at ${extra ? ", read_at" : ""})
     values ($1, 'messages', 'new_message', 'Hello', true, 'pending', now() - make_interval(mins => $2) ${extra}) returning id`, [uid, minutesOld]);
 }
+/** Emails have been going out since this many days ago. */
+const begun = (days = 9) => db.query("update horsegpt_lockbox.email_start set asked_at = now() - make_interval(days => $1), started_at = now() - make_interval(days => $1)", [days]);
+const begin = (ready) => one("select horsegpt.svc_email_begin($1)", [ready]);
 const waiting = async (uid) => (await db.query("select s.id from horsegpt.svc_notice_emails(1000) s join horsegpt.notifications n on n.id = s.id where n.user_id = $1", [uid])).rows.map((r) => r.id);
 
 await check("no member, admin or visitor can read the queues or save a job's result", async () => {
   const uid = await admin();
   for (const role of ["authenticated", "anon"]) {
-    for (const q of ["select * from horsegpt.svc_notice_emails(1)", "select * from horsegpt.svc_reminder_emails(1)", "select horsegpt.svc_reminder_email_result(gen_random_uuid(), now(), null)", "select * from horsegpt.svc_rule_pages_due()",
+    for (const q of ["select horsegpt.svc_email_begin(true)", "select started_at from horsegpt_lockbox.email_start", "select * from horsegpt.svc_notice_emails(1)", "select * from horsegpt.svc_reminder_emails(1)", "select horsegpt.svc_reminder_email_result(gen_random_uuid(), now(), null)", "select * from horsegpt.svc_rule_pages_due()",
       "select horsegpt.svc_rule_page_read('x', 200, 'a', '')", "select horsegpt.extraction_put_back(gen_random_uuid())"]) {
       await as(role, role === "anon" ? null : uid);
       await db.query("savepoint s");
@@ -26,6 +29,7 @@ await check("no member, admin or visitor can read the queues or save a job's res
 });
 
 await check("a notice is emailed only when unread after the wait and not too old, and once", async () => {
+  await begun();
   const uid = await member();
   const good = await notice(uid, 10);
   await notice(uid, 1);
@@ -36,7 +40,41 @@ await check("a notice is emailed only when unread after the wait and not too old
   assert((await waiting(uid)).length === 0, "a sent notice came back");
 });
 
+await check("the first round sends nothing that was already waiting, and what comes after it goes out", async () => {
+  const uid = await member();
+  const reminder = (title, minutesOld) => db.query(`insert into horsegpt.care_notifications (user_id, kind, channel, ref_id, title, due_at, status)
+    values ($1, 'care_due', 'email', gen_random_uuid(), $2, now() - make_interval(mins => $3), 'due')`, [uid, title, minutesOld]);
+  const reminders = async () => (await db.query("select title from horsegpt.svc_reminder_emails(1000) order by title")).rows.map((r) => r.title).join();
+  await db.query("update horsegpt_lockbox.email_start set asked_at = null, started_at = null");
+  await notice(uid, 23 * 60); await reminder("old", 23 * 60);
+  assert((await waiting(uid)).length === 0 && (await reminders()) === "", "something was ready before emails began");
+  assert((await begin(false)) === null, "emails began without a key for the email service");
+  assert((await waiting(uid)).length === 0, "waiting notices were ready without a key");
+  await as("service_role", null);
+  assert((await begin(true)) !== null, "emails did not begin");
+  await asOwner();
+  assert((await waiting(uid)).length === 0 && (await reminders()) === "", "the first round sends old ones");
+  // An hour later: one of each since then, beside the old ones.
+  await db.query("update horsegpt_lockbox.email_start set started_at = now() - interval '1 hour'");
+  await begin(true);
+  const fresh = await notice(uid, 30); await reminder("new", 30);
+  assert(JSON.stringify(await waiting(uid)) === JSON.stringify([fresh]) && (await reminders()) === "new", "the new ones are not the only ones ready");
+});
+
+await check("switching emails off and on again doesn't send what gathered in between", async () => {
+  await begun();
+  const uid = await member();
+  await notice(uid, 60);
+  const flip = (v) => db.query("update horsegpt.system_settings set value = to_jsonb($1::text) where key = 'member_emails'", [v]);
+  await flip("off");
+  assert((await begin(true)) === null, "still begun while off");
+  await flip("on");
+  await begin(true);
+  assert((await waiting(uid)).length === 0, "the pile goes out when emails come back on");
+});
+
 await check("one switch stops every reminder and notice email, and a closed account gets none", async () => {
+  await begun();
   const uid = await member();
   await notice(uid, 10);
   await db.query("update horsegpt.system_settings set value = '\"off\"' where key = 'member_emails'");
@@ -52,6 +90,7 @@ await check("one switch stops every reminder and notice email, and a closed acco
 });
 
 await check("a safety email follows the member's own choice, and the member can stop a date's email", async () => {
+  await begun();
   const uid = await member();
   const id = await one(`insert into horsegpt.care_notifications (user_id, kind, channel, ref_id, title, due_at, status)
     values ($1, 'safety', 'email', gen_random_uuid(), 'Not back yet', now(), 'due') returning id`, [uid]);
@@ -70,6 +109,7 @@ await check("a safety email follows the member's own choice, and the member can 
 });
 
 await check("a safety email goes ahead of older reminders and notices", async () => {
+  await begun();
   const uid = await member();
   const add = (kind, due) => db.query(`insert into horsegpt.care_notifications (user_id, kind, channel, ref_id, title, due_at, status) values ($1, $2, 'email', gen_random_uuid(), $3, now() - $4::interval, 'due')`, [uid, kind, kind, due]);
   await add("care_due", "3 hours"); await add("safety", "1 minute");
@@ -80,6 +120,7 @@ await check("a safety email goes ahead of older reminders and notices", async ()
 });
 
 await check("a rider's call for help is emailed after the not-back-yet email, also when pressed during a run or twice", async () => {
+  await begun();
   const [rider, watcher] = [await member(), await member()];
   const ride = await one(`insert into horsegpt_lockbox.safety_checkins (user_id, watcher_ids, expected_back_at, status)
     values ($1, array[$2]::uuid[], now() - interval '1 minute', 'active') returning id`, [rider, watcher]);

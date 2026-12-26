@@ -110,6 +110,10 @@ class RestoreCopyTests(unittest.TestCase):
         self.assertIn("horsegpt", proof["schemas"])
         self.assertEqual(proof["table_counts"]["horsegpt.members"], 2)
         self.assertEqual(proof["migration_rows"], proof["migration_files"])
+        log = backup_restore.for_the_log(proof)
+        self.assertNotIn("members", log)
+        self.assertEqual(json.loads(log)["tables"], len(proof["table_counts"]))
+        self.assertNotIn(str(self.work), log)
         saved = json.loads(proof_path.read_text())
         self.assertEqual(saved["dump_sha256"], backup_manifest.sha256_file(self.dump))
         live_members = subprocess.run(

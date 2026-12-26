@@ -24936,6 +24936,18 @@
     ]
    }
   ],
+  "svc_email_begin": [
+   {
+    "args": [
+     "p_ready"
+    ],
+    "required": [
+     "p_ready"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
   "svc_fact_record": [
    {
     "args": [

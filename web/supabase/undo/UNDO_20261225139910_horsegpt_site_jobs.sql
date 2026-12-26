@@ -15,6 +15,8 @@ drop function if exists horsegpt.svc_reminder_emails(integer);
 drop function if exists horsegpt.svc_notice_email_result(uuid[], boolean);
 drop function if exists horsegpt.svc_notice_emails(integer);
 drop function if exists horsegpt.email_cutoff();
+drop function if exists horsegpt.svc_email_begin(boolean);
+drop table if exists horsegpt_lockbox.email_start;
 drop function if exists horsegpt.member_emails_on();
 delete from horsegpt.setting_definitions where key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours', 'upload_reader_wait_minutes', 'upload_reader_give_up_hours', 'notice_emails_start_on');
 delete from horsegpt.system_settings where key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours', 'upload_reader_wait_minutes', 'upload_reader_give_up_hours', 'notice_emails_start_on');
