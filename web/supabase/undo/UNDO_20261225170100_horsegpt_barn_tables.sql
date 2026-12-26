@@ -1,0 +1,18 @@
+-- Undo of 20261225170100_horsegpt_barn_tables.sql. Undo the later barn files first and put the older web version back.
+-- Areas, stock, tools, checklists, feed lines, hours and cameras stay. What goes: the extra facts on them and every row in the tables below.
+delete from core.node_sources where home_table in ('barn_sites', 'barn_member_cards', 'barn_rules', 'barn_pins', 'barn_files', 'barn_horse_cards', 'barn_horse_jobs', 'barn_job_ticks', 'barn_keep_apart', 'turnout_ticks', 'chore_details', 'chore_reports', 'shift_templates', 'shift_swaps', 'stock_moves', 'stock_orders', 'stock_order_lines', 'barn_repairs', 'field_jobs', 'boarder_requests', 'barn_charges', 'area_bookings', 'barn_links', 'barn_screens', 'barn_pin_codes', 'barn_code_looks', 'barn_staff_pins', 'barn_kiosk_misses', 'barn_announcement_reads', 'pinned_farms');
+drop trigger if exists inventory_items_moves on horsegpt.inventory_items;
+drop trigger if exists barn_places_parts on horsegpt.barn_places;
+drop trigger if exists inventory_items_parts on horsegpt.inventory_items;
+drop trigger if exists equipment_parts on horsegpt.equipment;
+drop trigger if exists checklists_parts on horsegpt.checklists;
+drop trigger if exists barn_cameras_parts on horsegpt.barn_cameras;
+alter table horsegpt.barn_cameras drop column if exists place_id;
+alter table horsegpt.time_entries drop column if exists job, drop column if exists away_why, drop column if exists on_tablet;
+alter table horsegpt.feed_items drop column if exists amount_to, drop column if exists mix_step, drop column if exists stock_item_id;
+alter table horsegpt.checklists drop column if exists kind_key, drop column if exists in_order, drop column if exists repeat_every, drop column if exists repeat_days, drop column if exists starts_on, drop column if exists place_id;
+alter table horsegpt.equipment drop column if exists site_id, drop column if exists kind_key, drop column if exists state, drop column if exists meter, drop column if exists meter_unit, drop column if exists service_every, drop column if exists service_days, drop column if exists serviced_at, drop column if exists serviced_on;
+alter table horsegpt.inventory_items drop column if exists site_id, drop column if exists reorder_at, drop column if exists last_bought_on, drop column if exists last_bought_from, drop column if exists last_price_cents, drop column if exists sell_cents, drop column if exists business, drop column if exists photo_path, drop column if exists scoop_ounces;
+alter table horsegpt.barn_places drop column if exists site_id, drop column if exists kind_key, drop column if exists also_key, drop column if exists used_as, drop column if exists acres, drop column if exists fence_feet, drop column if exists outline, drop column if exists bookable, drop column if exists sort;
+drop table if exists horsegpt.pinned_farms, horsegpt.barn_announcement_reads, horsegpt.barn_kiosk_misses, horsegpt.barn_staff_pins, horsegpt.barn_code_looks, horsegpt.barn_pin_codes, horsegpt.barn_screens, horsegpt.barn_links, horsegpt.area_bookings, horsegpt.barn_charges, horsegpt.boarder_requests, horsegpt.field_jobs, horsegpt.barn_repairs, horsegpt.stock_order_lines, horsegpt.stock_orders, horsegpt.stock_moves, horsegpt.shift_swaps, horsegpt.shift_templates, horsegpt.chore_reports, horsegpt.chore_details, horsegpt.turnout_ticks, horsegpt.barn_keep_apart, horsegpt.barn_job_ticks, horsegpt.barn_horse_jobs, horsegpt.barn_horse_cards, horsegpt.barn_files, horsegpt.barn_pins, horsegpt.barn_rules, horsegpt.barn_member_cards, horsegpt.barn_sites;
+drop function if exists horsegpt.check_barn_parts(), horsegpt.check_barn_parent(), horsegpt.stock_move_note(), horsegpt.barn_horse_mine(uuid, uuid), horsegpt.barn_event_mine(uuid);

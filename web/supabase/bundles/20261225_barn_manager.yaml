@@ -1,0 +1,18 @@
+# The barn manager app: locations, care sheets, turnout ticks, repairs, stock moves and orders, hay work, bookings, boarder requests, the shared tablet,
+# the barn TV, linked ranches and splitting one. Four change files, run in this order before the code.
+# No existing record changes who can see it. Its turn is with the second group of apps.
+bundle: 20261225_barn_manager
+branch: claude/project-thread-9c5aw3
+apply_in_order:
+  - file: migrations/20261225170000_horsegpt_barn_rules.sql
+    does: The barn manager's Admin settings at their starting values and ten switches.
+    undo: undo/UNDO_20261225170000_horsegpt_barn_rules.sql
+  - file: migrations/20261225170100_horsegpt_barn_tables.sql
+    does: New columns on areas, stock, equipment, checklists, feed lines, hours and cameras, and thirty new tables. The undo deletes what barns kept in the new ones and leaves the rest.
+    undo: undo/UNDO_20261225170100_horsegpt_barn_tables.sql
+  - file: migrations/20261225170200_horsegpt_barn_people.sql
+    does: Adding a member by search, gate codes, the clock-in circle, the shared tablet, shift swaps, the barn TV and kids' points.
+    undo: undo/UNDO_20261225170200_horsegpt_barn_people.sql
+  - file: migrations/20261225170300_horsegpt_barn_work.sql
+    does: Reporting chores, moving and receiving stock, repairs, field work, bookings, boarder requests and charges, linking, splitting and moving between ranches, and barn search.
+    undo: undo/UNDO_20261225170300_horsegpt_barn_work.sql
