@@ -27,7 +27,7 @@ export function ClassFields({ k, tz, p }: { k?: Klass; tz: string; p: string }) 
         <Field label="Places paid per division (optional)" htmlFor={`${p}-places`} hint="Empty: the payout rule picks by entries."><TextInput id={`${p}-places`} name="places" inputMode="numeric" defaultValue={k?.places_paid?.toString() ?? ""} aria-describedby={`${p}-places-hint`} /></Field>
         <Field label="Division split (seconds)" htmlFor={`${p}-split`}><TextInput id={`${p}-split`} name="d_split" inputMode="decimal" defaultValue={k?.d_split?.toString() ?? "0.5"} /></Field>
         <Field label="Horses per rider (optional)" htmlFor={`${p}-max`}><TextInput id={`${p}-max`} name="max_horses" inputMode="numeric" defaultValue={k?.max_horses_per_rider?.toString() ?? ""} /></Field>
-        <Field label="Starts" htmlFor={`${p}-start`}><TextInput id={`${p}-start`} name="starts_at" type="datetime-local" defaultValue={localInput(k?.starts_at, tz)} /></Field>
+        <Field label="Starts" htmlFor={`${p}-start`} className="col-span-2 min-w-0 md:col-span-1"><TextInput id={`${p}-start`} name="starts_at" type="datetime-local" defaultValue={localInput(k?.starts_at, tz)} /></Field>
       </div>
       <ClassPayoutFields k={k} p={p} />
       <ClassRuleFields k={k} p={p} />

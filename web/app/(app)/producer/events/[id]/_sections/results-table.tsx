@@ -18,7 +18,7 @@ export function ResultsTable({ eventId, classId, rows, caption }: { eventId: str
                 {list.map((r, i) => (
                   <tr key={r.id} className="border-t border-line">
                     <td className="px-3 py-2 num font-semibold">
-                      {r.place ? (r.tie_count > 1 ? `T-${r.place}` : r.place) : "–"}
+                      <span className="whitespace-nowrap">{r.place ? (r.tie_count > 1 ? `T-${r.place}` : r.place) : "–"}</span>
                       {r.place != null && r.tie_count > 1 && <span className="ml-2 text-[13px] font-normal">Tied</span>}
                       {r.prize_rank === 1 && <span className="block text-[13px]">Takes the prize</span>}
                       {r.place != null && r.tie_count > 1 && list[i - 1]?.place !== r.place && !list.some((x) => x.place === r.place && x.prize_rank != null) && <TieRoll eventId={eventId} classId={classId} division={d} place={r.place} />}

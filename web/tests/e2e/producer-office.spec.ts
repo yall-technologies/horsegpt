@@ -9,8 +9,12 @@ async function shot(page: Page, name: string) {
   const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   expect(wide, `${name} is wider than the screen`).toBeLessThanOrEqual(1);
   if (!SHOTS) return;
-  await page.evaluate(() => document.querySelectorAll("main, main *").forEach((e) => { if (e.scrollTop) e.scrollTop = 0; }));
+  // The app scrolls inside the page, so the window is made as tall as what it holds for the picture.
+  const size = page.viewportSize();
+  const hidden = await page.evaluate(() => Math.max(0, ...[...document.querySelectorAll("main, main *, body *")].filter((e) => /auto|scroll/.test(getComputedStyle(e).overflowY) && e.querySelector("h1")).map((e) => { e.scrollTop = 0; return e.scrollHeight - e.clientHeight; })));
+  if (size && hidden) await page.setViewportSize({ width: size.width, height: size.height + hidden });
   await page.screenshot({ path: `${SHOTS}/${test.info().project.name}-${name}.png`, fullPage: true });
+  if (size && hidden) await page.setViewportSize(size);
 }
 const uidOf = async (email: string) => (await sql<{ id: string }>(`select id from auth.users where email = lower($1)`, [email]))[0].id;
 const asUser = (uid: string, line: string) => sql(`begin; select set_config('request.jwt.claims', '{"sub":"${uid}","role":"authenticated"}', true); ${line}; commit;`);
@@ -133,13 +137,11 @@ test("the day: numbers, scratch, friends, draw, side pot, runs, announcer, big s
   const winner = page.locator("summary", { hasText: /^Fix this result/ }).first();
   await winner.click();
   await page.getByLabel("No-time reason").first().selectOption("DQ");
-  await page.getByLabel("No-time reason").first().scrollIntoViewIfNeeded();
   await shot(page, "fix-result");
   await page.getByRole("button", { name: /^Save the fix/ }).first().click();
   await expect(page.getByText(/Something changed after this class was worked out/)).toBeVisible();
   await page.goto(`${o.url}?tab=money`);
   await expect(page.getByRole("link", { name: "Work out placings again" }).first()).toBeVisible();
-  await page.getByRole("link", { name: "Work out placings again" }).first().scrollIntoViewIfNeeded();
   await shot(page, "money-changed");
   await page.goto(`${o.url}?tab=scoring`);
   await press(page, "Work out placings and money Open 4D");
