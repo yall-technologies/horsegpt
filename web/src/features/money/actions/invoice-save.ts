@@ -7,7 +7,7 @@ import { WORDS } from "../config/money-limits";
 
 const SOURCES = ["board", "expense", "care", "lesson", "other"] as const;
 const no = (message: string) => ({ ok: false, message });
-type LineIn = { description: string; qty: number; unit_cents: number; animal_id: string | null; expense_id: string | null; source_kind: string };
+type LineIn = { description: string; qty: number; unit_cents: number; animal_id: string | null; expense_id: string | null; care_record_id: string | null; source_kind: string };
 
 /** A new draft, or a draft changed: who it is for, its lines, the due day and notes. Answers with its id. */
 export async function saveInvoice(f: FormData): Promise<(NonNullable<Result> & { id?: string }) | null> {
@@ -18,7 +18,7 @@ export async function saveInvoice(f: FormData): Promise<(NonNullable<Result> & {
   if (!barn) return no("Pick the barn books first.");
   if ((from !== "u:" && from !== "c:") || !isId(clientId)) return no("Pick who it is for. Add them first if they aren't listed.");
   const all = (name: string) => f.getAll(name).map((v) => String(v).trim());
-  const [words, qty, price, horse, source, expense] = ["line_words", "line_qty", "line_price", "line_horse", "line_source", "line_expense"].map(all);
+  const [words, qty, price, horse, source, expense, visit] = ["line_words", "line_qty", "line_price", "line_horse", "line_source", "line_expense", "line_visit"].map(all);
   if (!words?.length) return no("Add a line first.");
   if (words.length > INVOICE.lines) return no("That is too many lines for one invoice. Make a second one.");
   const lines: LineIn[] = [];
@@ -31,6 +31,7 @@ export async function saveInvoice(f: FormData): Promise<(NonNullable<Result> & {
     lines.push({
       description: w.slice(0, INVOICE.words), qty: q, unit_cents: p,
       animal_id: isId(horse?.[i]) ? horse[i] : null, expense_id: isId(expense?.[i]) ? expense[i] : null,
+      care_record_id: isId(visit?.[i]) ? visit[i] : null,
       source_kind: SOURCES.find((s) => s === source?.[i]) ?? "other",
     });
   }

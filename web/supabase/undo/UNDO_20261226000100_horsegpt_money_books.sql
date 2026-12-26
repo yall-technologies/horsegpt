@@ -1,6 +1,9 @@
 -- Undo of 20261226000100_horsegpt_money_books.sql. Put the older web version back first. Undo the later Money files before this one.
 delete from core.node_sources where home_table in ('money_viewers', 'money_locks');
 drop trigger if exists expenses_lock on horsegpt.expenses;
+drop trigger if exists expenses_horse on horsegpt.expenses;
+drop trigger if exists expense_splits_lock on horsegpt.expense_splits;
+drop trigger if exists expense_splits_horse on horsegpt.expense_splits;
 drop trigger if exists barnledger_entries_lock on horsegpt.barnledger_entries;
 drop trigger if exists barnledger_entries_touch on horsegpt.barnledger_entries;
 drop policy if exists barnledger_entries_books on horsegpt.barnledger_entries;
@@ -20,6 +23,8 @@ drop function if exists horsegpt.money_viewer_accept(text);
 drop function if exists horsegpt.money_viewer_code(uuid, text, text);
 drop function if exists horsegpt.money_close(uuid, date);
 drop function if exists horsegpt.money_lock_guard();
+drop function if exists horsegpt.money_split_lock_guard();
+drop function if exists horsegpt.money_horse_guard();
 drop function if exists horsegpt.money_locked(uuid, uuid, date);
 drop table if exists horsegpt.money_locks;
 drop table if exists horsegpt.money_viewers;

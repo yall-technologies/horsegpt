@@ -192,15 +192,16 @@ begin
 end $$;
 
 -- Brings in the hours a crew member clocked at the barn, each stretch once. Only for people paid by the hour or the day.
-create or replace function horsegpt.money_crew_clock(p_crew uuid)
+create or replace function horsegpt.money_crew_clock(p_crew uuid, p_tz text default 'UTC')
 returns integer language plpgsql security definer set search_path = '' as $$
 declare c horsegpt.money_crew%rowtype; n int;
 begin
   select * into c from horsegpt.money_crew where id = p_crew;
   if not found or not horsegpt.money_can(c.created_by, c.barn_id, true) then raise exception 'HG_NOT_FOUND: that crew member is gone' using errcode = '22023'; end if;
+  if not exists (select 1 from pg_catalog.pg_timezone_names z where z.name = p_tz) then raise exception 'HG_BAD_ZONE: that time zone is not known' using errcode = '22023'; end if;
   if c.user_id is null or c.barn_id is null or c.pay_by <> 'hour' then raise exception 'HG_NO_CLOCK: pick the person from the barn team and pay by the hour to bring in clocked hours' using errcode = '22023'; end if;
   insert into horsegpt.money_work (crew_id, created_by, worked_on, qty, rate_cents, what, time_entry_id)
-  select c.id, (select auth.uid()), t.clock_in::date, round((extract(epoch from t.clock_out - t.clock_in) / 3600)::numeric, 2), c.rate_cents, left(coalesce(nullif(btrim(t.note), ''), 'Clocked hours'), 200), t.id
+  select c.id, (select auth.uid()), (t.clock_in at time zone p_tz)::date, round((extract(epoch from t.clock_out - t.clock_in) / 3600)::numeric, 2), c.rate_cents, left(coalesce(nullif(btrim(t.note), ''), 'Clocked hours'), 200), t.id
     from horsegpt.time_entries t where t.barn_id = c.barn_id and t.user_id = c.user_id and t.clock_out is not null and round((extract(epoch from t.clock_out - t.clock_in) / 3600)::numeric, 2) > 0
   on conflict (time_entry_id) do nothing;
   get diagnostics n = row_count;
@@ -214,9 +215,21 @@ begin
   select * into r from horsegpt.crewpay_runs where id = p_run and crew_id is not null for update;
   if not found or not horsegpt.money_can(r.owner_id, r.barn_id, true) then raise exception 'HG_NOT_FOUND: that payment is gone' using errcode = '22023'; end if;
   if horsegpt.money_locked(r.owner_id, r.barn_id, r.paid_on) then raise exception 'HG_BOOKS_CLOSED: that month is closed. Open it again under Close a month first' using errcode = '22023'; end if;
-  delete from horsegpt.expenses where id = r.expense_id;
   delete from horsegpt.crewpay_runs where id = r.id;
+  delete from horsegpt.expenses where id = r.expense_id;
 end $$;
+
+-- The cost of a pay run goes only when the pay itself is taken back, so the two never disagree.
+create or replace function horsegpt.money_crew_cost_guard()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (select auth.uid()) is null or pg_trigger_depth() > 1 then return old; end if;
+  if exists (select 1 from horsegpt.crewpay_runs r where r.expense_id = old.id) then
+    raise exception 'HG_CREW_PAY: this is crew pay. Take the payment back on the Crew page' using errcode = '22023';
+  end if;
+  return old;
+end $$;
+create trigger expenses_crew_pay before delete on horsegpt.expenses for each row execute function horsegpt.money_crew_cost_guard();
 
 -- ---------- Insurance ----------
 alter table horsegpt.stablecover_policies add column if not exists barn_id uuid references horsegpt.profiles (id) on delete cascade;
@@ -332,9 +345,9 @@ grant select, insert, update, delete on horsegpt.money_claims, horsegpt.money_as
 create trigger money_claims_touch before update on horsegpt.money_claims for each row execute function horsegpt.touch_updated_at();
 create trigger money_assets_touch before update on horsegpt.money_assets for each row execute function horsegpt.touch_updated_at();
 
-revoke all on function horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_clock(uuid), horsegpt.money_on_team(uuid, uuid),
+revoke all on function horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_cost_guard(), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
   horsegpt.money_policy_save(uuid, jsonb), horsegpt.money_policy_drop(uuid) from public, anon, authenticated;
-grant execute on function horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_clock(uuid), horsegpt.money_on_team(uuid, uuid),
+grant execute on function horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
   horsegpt.money_policy_save(uuid, jsonb), horsegpt.money_policy_drop(uuid) to authenticated;
 
 insert into core.node_sources

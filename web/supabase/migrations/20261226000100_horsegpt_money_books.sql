@@ -157,6 +157,37 @@ end $$;
 create trigger expenses_lock before insert or update or delete on horsegpt.expenses for each row execute function horsegpt.money_lock_guard();
 create trigger barnledger_entries_lock before insert or update or delete on horsegpt.barnledger_entries for each row execute function horsegpt.money_lock_guard();
 
+-- A shared bill's parts belong to the bill's day.
+create or replace function horsegpt.money_split_lock_guard()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare e horsegpt.expenses%rowtype;
+begin
+  if (select auth.uid()) is null or pg_trigger_depth() > 1 then return coalesce(new, old); end if;
+  select * into e from horsegpt.expenses x where x.id = coalesce(new.expense_id, old.expense_id);
+  if found and horsegpt.money_locked(e.created_by, e.barn_id, e.spent_on) then
+    raise exception 'HG_BOOKS_CLOSED: that month is closed. Open it again under Close a month first' using errcode = '22023';
+  end if;
+  return coalesce(new, old);
+end $$;
+create trigger expense_splits_lock before insert or update or delete on horsegpt.expense_splits for each row execute function horsegpt.money_split_lock_guard();
+
+-- A person can only put a horse on a cost when they can see that horse or keep it at that barn. A horse already on the row stays.
+create or replace function horsegpt.money_horse_guard()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_barn uuid;
+begin
+  if (select auth.uid()) is null or pg_trigger_depth() > 1 or new.animal_id is null then return new; end if;
+  if tg_op = 'UPDATE' and new.animal_id is not distinct from old.animal_id then return new; end if;
+  if tg_table_name = 'expenses' then v_barn := (to_jsonb(new) ->> 'barn_id')::uuid;
+  else select x.barn_id into v_barn from horsegpt.expenses x where x.id = (to_jsonb(new) ->> 'expense_id')::uuid; end if;
+  if not horsegpt.money_horse_ok(new.animal_id, v_barn) then
+    raise exception 'HG_NOT_FOUND: that horse is not yours to pick' using errcode = '42501';
+  end if;
+  return new;
+end $$;
+create trigger expenses_horse before insert or update of animal_id on horsegpt.expenses for each row execute function horsegpt.money_horse_guard();
+create trigger expense_splits_horse before insert or update of animal_id on horsegpt.expense_splits for each row execute function horsegpt.money_horse_guard();
+
 create or replace function horsegpt.money_close(p_barn uuid, p_through date)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid());
@@ -197,6 +228,7 @@ begin
   if not found or v.ended_at is not null or v.accepted_at is not null or v.code_ends_at < now() or horsegpt.blocked_either(v.created_by) then
     raise exception 'HG_BAD_CODE: that code was used or ran out. Ask for a new one' using errcode = '22023';
   end if;
+  if not horsegpt.flag_on('money_viewers') then raise exception 'HG_OFF: sharing the books is switched off' using errcode = '22023'; end if;
   if v.created_by = v_me then raise exception 'HG_OWN_CODE: this code is for somebody else. Send it to them' using errcode = '22023'; end if;
   update horsegpt.money_viewers set viewer_id = v_me, accepted_at = now(), code_hash = null where id = v.id;
   perform horsegpt.notify(v.created_by, 'comments', 'books_opened', horsegpt.display_name(v_me) || ' can now look at your books', null, '/money/share', v_me, 'money_viewer', v.id);
@@ -252,7 +284,7 @@ grant select (id, created_by, barn_id, viewer_id, role, label, code_ends_at, acc
 grant select on horsegpt.money_locks to authenticated;
 grant select, insert, update, delete on horsegpt.money_viewers, horsegpt.money_locks to service_role;
 
-revoke all on function horsegpt.money_can(uuid, uuid, boolean), horsegpt.money_horse_ok(uuid, uuid), horsegpt.money_category_room(), horsegpt.money_locked(uuid, uuid, date), horsegpt.money_lock_guard(), horsegpt.money_close(uuid, date),
+revoke all on function horsegpt.money_can(uuid, uuid, boolean), horsegpt.money_horse_ok(uuid, uuid), horsegpt.money_category_room(), horsegpt.money_locked(uuid, uuid, date), horsegpt.money_lock_guard(), horsegpt.money_split_lock_guard(), horsegpt.money_horse_guard(), horsegpt.money_close(uuid, date),
   horsegpt.money_viewer_code(uuid, text, text), horsegpt.money_viewer_accept(text), horsegpt.money_viewer_end(uuid), horsegpt.money_my_books(), horsegpt.money_horse_names(uuid, uuid) from public, anon, authenticated;
 grant execute on function horsegpt.money_can(uuid, uuid, boolean), horsegpt.money_horse_ok(uuid, uuid), horsegpt.money_category_room(), horsegpt.money_close(uuid, date), horsegpt.money_viewer_code(uuid, text, text), horsegpt.money_viewer_accept(text),
   horsegpt.money_viewer_end(uuid), horsegpt.money_my_books(), horsegpt.money_horse_names(uuid, uuid) to authenticated;

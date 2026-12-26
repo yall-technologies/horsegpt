@@ -90,11 +90,11 @@ await check("a private invoice link is off to start, opens one invoice and only 
   await flag("money_invoice_links", true);
   await as("authenticated", w.O.id);
   const code = (await one(`select horsegpt.invoice_link_make($1) c`, [inv])).c;
-  await mustFail(`select horsegpt.invoice_by_link($1)`, [code], /permission denied/);
+  await mustFail(`select horsegpt.invoice_by_link($1, 'v')`, [code], /permission denied/);
   await mustFail(`select code_hash from horsegpt.invoice_links`, [], /permission denied/);
   await as("service_role");
-  eq(Number((await one(`select horsegpt.invoice_by_link($1) r`, [code])).r.balance_cents), 100, "opens");
-  eq((await one(`select horsegpt.invoice_by_link('nope') r`)).r, null, "a wrong code opens nothing");
+  eq(Number((await one(`select horsegpt.invoice_by_link($1, 'v') r`, [code])).r.balance_cents), 100, "opens");
+  eq((await one(`select horsegpt.invoice_by_link('nope', 'v') r`)).r, null, "a wrong code opens nothing");
 });
 
 await check("a bill on a shared horse splits by shares to the cent, and each side can only do its part", async () => {

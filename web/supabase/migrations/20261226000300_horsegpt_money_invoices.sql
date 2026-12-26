@@ -193,7 +193,7 @@ end $$;
 -- A draft with its lines in one go: for a client with an account or one from the barn's own list. Saving again replaces the lines.
 create or replace function horsegpt.invoice_save(p_id uuid, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_barn uuid := (p ->> 'barn_id')::uuid; v_id uuid := p_id; i horsegpt.client_invoices%rowtype;
+declare v_me uuid := (select auth.uid()); v_barn uuid := (p ->> 'barn_id')::uuid; v_id uuid := p_id; i horsegpt.client_invoices%rowtype; v_visits uuid[] := '{}';
 begin
   if jsonb_array_length(coalesce(p -> 'lines', '[]'::jsonb)) = 0 then raise exception 'HG_EMPTY: add a line first' using errcode = '22023'; end if;
   if v_id is null then
@@ -206,6 +206,7 @@ begin
     v_barn := i.barn_id;
     if i.status <> 'draft' then raise exception 'HG_NOT_DRAFT: only a draft can be changed. Cancel it and make a new one' using errcode = '22023'; end if;
     update horsegpt.client_invoices set client_user_id = nullif(p ->> 'client_user_id', '')::uuid, client_id = nullif(p ->> 'client_id', '')::uuid, due_on = nullif(p ->> 'due_on', '')::date, notes = nullif(btrim(p ->> 'notes'), '') where id = v_id;
+    v_visits := array(select l.care_record_id from horsegpt.invoice_lines l where l.invoice_id = v_id and l.care_record_id is not null);
     delete from horsegpt.invoice_lines where invoice_id = v_id;
   end if;
   if exists (select 1 from jsonb_array_elements(p -> 'lines') x where nullif(x.value ->> 'expense_id', '') is not null
@@ -213,9 +214,10 @@ begin
      or exists (select 1 from jsonb_array_elements(p -> 'lines') x where nullif(x.value ->> 'animal_id', '') is not null and not horsegpt.money_horse_ok((x.value ->> 'animal_id')::uuid, v_barn)) then
     raise exception 'HG_NOT_FOUND: a line points at something that is not this barn''s' using errcode = '42501';
   end if;
-  insert into horsegpt.invoice_lines (invoice_id, animal_id, description, qty, unit_cents, source_kind, expense_id)
+  insert into horsegpt.invoice_lines (invoice_id, animal_id, description, qty, unit_cents, source_kind, expense_id, care_record_id, created_at)
   select v_id, nullif(x.value ->> 'animal_id', '')::uuid, btrim(x.value ->> 'description'), coalesce((x.value ->> 'qty')::numeric, 1), (x.value ->> 'unit_cents')::bigint,
-         coalesce(x.value ->> 'source_kind', 'other'), nullif(x.value ->> 'expense_id', '')::uuid
+         coalesce(x.value ->> 'source_kind', 'other'), nullif(x.value ->> 'expense_id', '')::uuid,
+         case when nullif(x.value ->> 'care_record_id', '')::uuid = any (v_visits) then (x.value ->> 'care_record_id')::uuid end, now() + x.ordinality * interval '1 microsecond'
     from jsonb_array_elements(p -> 'lines') with ordinality x order by x.ordinality;
   return v_id;
 end $$;
@@ -226,8 +228,8 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 declare i horsegpt.client_invoices%rowtype := horsegpt.invoice_mine(p_invoice); v_id uuid;
 begin
   insert into horsegpt.client_invoices (barn_id, client_user_id, client_id, notes, created_by) values (i.barn_id, i.client_user_id, i.client_id, i.notes, (select auth.uid())) returning id into v_id;
-  insert into horsegpt.invoice_lines (invoice_id, animal_id, description, qty, unit_cents, source_kind)
-  select v_id, l.animal_id, l.description, l.qty, l.unit_cents, l.source_kind from horsegpt.invoice_lines l where l.invoice_id = i.id order by l.created_at, l.id;
+  insert into horsegpt.invoice_lines (invoice_id, animal_id, description, qty, unit_cents, source_kind, created_at)
+  select v_id, l.animal_id, l.description, l.qty, l.unit_cents, l.source_kind, now() + row_number() over (order by l.created_at, l.id) * interval '1 microsecond' from horsegpt.invoice_lines l where l.invoice_id = i.id order by l.created_at, l.id;
   if i.kind = 'estimate' and i.status = 'sent' then update horsegpt.client_invoices set answer = coalesce(answer, 'yes'), answered_at = coalesce(answered_at, now()) where id = i.id; end if;
   return v_id;
 end $$;
@@ -278,11 +280,12 @@ begin
 end $$;
 
 -- What a person holding the link sees: this one invoice, nothing else about the barn or its horses. Asked for only by our own server.
-create or replace function horsegpt.invoice_by_link(p_code text)
+create or replace function horsegpt.invoice_by_link(p_code text, p_visitor text)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare k horsegpt.invoice_links%rowtype; i horsegpt.client_invoices%rowtype;
 begin
   if not horsegpt.flag_on('money_invoice_links') then return null; end if;
+  if not horsegpt_lockbox.rate_ok('invoice_by_link:visitor', coalesce(p_visitor, ''), 30, interval '10 minutes') then raise exception 'HG_RATE_LIMIT: too many tries. Wait ten minutes' using errcode = '54000'; end if;
   select * into k from horsegpt.invoice_links where code_hash = encode(sha256(convert_to(coalesce(p_code, ''), 'UTF8')), 'hex') and ends_at > now();
   if not found then return null; end if;
   select * into i from horsegpt.client_invoices where id = k.invoice_id and status <> 'draft';
@@ -296,10 +299,10 @@ end $$;
 
 revoke all on function horsegpt.money_estimate_never_late(), horsegpt.money_notice_needs_person(), horsegpt.invoice_paid_row(), horsegpt.invoice_mine(uuid), horsegpt.invoice_balance(uuid), horsegpt.invoice_pay_add(uuid, bigint, date, text, text),
   horsegpt.invoice_pay_drop(uuid), horsegpt.invoice_save(uuid, jsonb), horsegpt.invoice_copy(uuid), horsegpt.estimate_answer(uuid, boolean), horsegpt.invoice_remind(uuid), horsegpt.invoice_late_fee(uuid, bigint),
-  horsegpt.invoice_link_make(uuid), horsegpt.invoice_by_link(text) from public, anon, authenticated;
+  horsegpt.invoice_link_make(uuid), horsegpt.invoice_by_link(text, text) from public, anon, authenticated;
 grant execute on function horsegpt.invoice_pay_add(uuid, bigint, date, text, text), horsegpt.invoice_pay_drop(uuid), horsegpt.invoice_save(uuid, jsonb), horsegpt.invoice_copy(uuid), horsegpt.estimate_answer(uuid, boolean),
   horsegpt.invoice_remind(uuid), horsegpt.invoice_late_fee(uuid, bigint), horsegpt.invoice_link_make(uuid) to authenticated;
-grant execute on function horsegpt.invoice_by_link(text), horsegpt.invoice_balance(uuid) to service_role;
+grant execute on function horsegpt.invoice_by_link(text, text), horsegpt.invoice_balance(uuid) to service_role;
 
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)

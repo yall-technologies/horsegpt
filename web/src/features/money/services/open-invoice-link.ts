@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { supabaseService } from "@core/supabase/service";
+import { requestIpHash } from "@features/crm/server";
 import { INVOICE } from "../config/invoice-limits";
 
 export type LinkedInvoice = {
@@ -13,6 +14,6 @@ export const openInvoiceLink = cache(async (code: string): Promise<LinkedInvoice
   if (code.length !== INVOICE.code || !/^[0-9a-f]+$/.test(code)) return null;
   const svc = supabaseService();
   if (!svc) return "down";
-  const { data, error } = await svc.rpc("invoice_by_link", { p_code: code });
+  const { data, error } = await svc.rpc("invoice_by_link", { p_code: code, p_visitor: (await requestIpHash()) ?? "unknown" });
   return error ? "down" : (data as LinkedInvoice | null);
 });

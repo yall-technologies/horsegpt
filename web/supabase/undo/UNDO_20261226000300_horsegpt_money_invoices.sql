@@ -5,7 +5,7 @@ drop trigger if exists client_invoices_outside_check on horsegpt.client_invoices
 drop trigger if exists client_invoices_estimate on horsegpt.client_invoices;
 drop trigger if exists client_invoices_paid_row on horsegpt.client_invoices;
 drop trigger if exists care_notifications_person on horsegpt.care_notifications;
-drop function if exists horsegpt.invoice_by_link(text);
+drop function if exists horsegpt.invoice_by_link(text, text);
 drop function if exists horsegpt.invoice_link_make(uuid);
 drop function if exists horsegpt.invoice_late_fee(uuid, bigint);
 drop function if exists horsegpt.invoice_remind(uuid);

@@ -167,7 +167,7 @@ begin
     if v_id is null then select m.id into v_id from horsegpt.money_bills m where m.created_by = v_me and m.old_key = p ->> 'old_key'; return v_id; end if;
   else
     update horsegpt.money_bills set payee = btrim(p ->> 'payee'), category_id = nullif(p ->> 'category_id', '')::uuid, amount_cents = (p ->> 'amount_cents')::bigint, due_on = v_due,
-      repeats = coalesce(p ->> 'repeats', 'none'), due_day = extract(day from v_due)::int, repeat_until = nullif(p ->> 'repeat_until', '')::date,
+      repeats = coalesce(p ->> 'repeats', 'none'), due_day = case when v_due = due_on then due_day else extract(day from v_due)::int end, repeat_until = nullif(p ->> 'repeat_until', '')::date,
       remind_days = coalesce((p ->> 'remind_days')::int, remind_days), autopay = coalesce((p ->> 'autopay')::boolean, false), notes = nullif(btrim(p ->> 'notes'), '') where id = v_id;
     delete from horsegpt.money_bill_horses where bill_id = v_id;
   end if;

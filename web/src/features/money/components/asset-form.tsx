@@ -1,6 +1,7 @@
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { saveAsset } from "../actions/save-asset";
 import { OWE_KINDS, OWN_KINDS, type Asset } from "../domain/assets";
+import { HorseOptions } from "@/components/horses/horse-options";
 import type { HorseChoice } from "../domain/book";
 import { boxAmount } from "../domain/form";
 import { SaveForm } from "./save-form";
@@ -23,7 +24,7 @@ export function AssetForm({ book, horses, asset }: { book: string; horses: Horse
         <Field label="Worth now, or still owed" htmlFor={`${id}-v`}><TextInput id={`${id}-v`} name="value" inputMode="decimal" required defaultValue={boxAmount(asset?.cents)} autoComplete="off" /></Field>
         {horses.length > 0 && (
           <Field label="Horse" htmlFor={`${id}-h`} hint="Only if it is one of your horses">
-            <Select id={`${id}-h`} name="horse" defaultValue={asset?.animalId ?? ""}><option value="">No horse</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select>
+            <Select id={`${id}-h`} name="horse" defaultValue={asset?.animalId ?? ""}><option value="">No horse</option><HorseOptions horses={horses} /></Select>
           </Field>
         )}
         <Field label="What you paid" htmlFor={`${id}-c`} hint="Optional"><TextInput id={`${id}-c`} name="cost" inputMode="decimal" defaultValue={boxAmount(asset?.costCents)} autoComplete="off" /></Field>

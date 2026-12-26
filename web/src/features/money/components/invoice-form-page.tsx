@@ -35,7 +35,7 @@ export async function InvoiceFormPage({ searchParams }: { searchParams: Promise<
     if (!i || i.barnId !== barn || i.status !== "draft") notFound();
     start = {
       id: i.id, kind: i.kind, client: i.clientId ? `c:${i.clientId}` : `u:${i.clientUserId}`, due: i.dueOn ?? "", notes: i.notes ?? "",
-      lines: i.lines.map((l, n) => ({ key: l.id ?? String(n), words: l.description, qty: String(l.qty), price: boxAmount(l.unitCents), horse: l.animalId ?? "", source: l.sourceKind, expense: i.expenseIds[n] ?? "" })),
+      lines: i.lines.map((l, n) => ({ key: l.id ?? String(n), words: l.description, qty: String(l.qty), price: boxAmount(l.unitCents), horse: l.animalId ?? "", source: l.sourceKind, expense: i.expenseIds[n] ?? "", visit: l.careRecordId ?? "" })),
     };
   }
   const horseName = new Map(horses.map((h) => [h.id, h.name]));

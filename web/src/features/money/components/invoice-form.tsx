@@ -13,11 +13,11 @@ import { inBook, type HorseChoice } from "../domain/book";
 import { dollars } from "../domain/dollars";
 import { lineCents, priceFrom, qtyFrom } from "../domain/invoice";
 
-export type FormLine = { key: string; words: string; qty: string; price: string; horse: string; source: string; expense: string };
+export type FormLine = { key: string; words: string; qty: string; price: string; horse: string; source: string; expense: string; visit: string };
 export type Pullable = { expense: string; words: string; price: string; horse: string; cents: number; day: string };
 export type FormStart = { id: string; kind: "invoice" | "estimate"; client: string; due: string; notes: string; lines: FormLine[] };
 
-const blank = (key: string): FormLine => ({ key, words: "", qty: "1", price: "", horse: "", source: "other", expense: "" });
+const blank = (key: string): FormLine => ({ key, words: "", qty: "1", price: "", horse: "", source: "other", expense: "", visit: "" });
 
 /** A new invoice or estimate, or a draft being changed. */
 export function InvoiceForm({ barn, bookKey, start, team, clients, horses, pullable }: {
@@ -70,6 +70,7 @@ export function InvoiceForm({ barn, bookKey, start, team, clients, horses, pulla
             <legend className="px-1 font-semibold"><span>Line</span> <span>{n + 1}</span></legend>
             <input type="hidden" name="line_source" value={l.source} />
             <input type="hidden" name="line_expense" value={l.expense} />
+            <input type="hidden" name="line_visit" value={l.visit} />
             <Field label="What it is" htmlFor={`${id}-${l.key}-w`}><TextInput id={`${id}-${l.key}-w`} name="line_words" value={l.words} maxLength={INVOICE.words} autoComplete="off" onChange={(e) => set(l.key, { words: e.target.value })} /></Field>
             <div className="grid gap-3 sm:grid-cols-3">
               <Field label="How many" htmlFor={`${id}-${l.key}-q`}><TextInput id={`${id}-${l.key}-q`} name="line_qty" inputMode="decimal" value={l.qty} maxLength={INVOICE.qtyBox} onChange={(e) => set(l.key, { qty: e.target.value })} /></Field>
