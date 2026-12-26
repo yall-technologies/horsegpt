@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { cropPhoto, rotatePhoto, type CropShape } from "@features/uploads-documents";
 import { withoutLocation } from "@core/photos/strip-location";
 import { supabaseBrowser } from "@core/supabase/client";
-import { isPostMediaType } from "@/lib/social-core";
+import { isPostMediaType, postFileTooBig, POST_FILE_TOO_BIG } from "@/lib/social-core";
 import type { ComposeStart } from "../domain/compose";
 
 export type PostFile = { key: string; name: string; video: boolean; url: string | null; alt: string; shape: CropShape; state: "ready" | "sending" | "failed"; path?: string; file?: File; original?: File };
@@ -23,8 +23,8 @@ export function usePostFiles(start: ComposeStart["files"], most: number) {
   const patch = (key: string, part: Partial<PostFile>) => setFiles((all) => all.map((f) => (f.key === key ? { ...f, ...part } : f)));
 
   function add(list: FileList | null) {
-    const all = [...(list ?? [])], ok = all.filter((f) => isPostMediaType(f.type));
-    setProblem(ok.length < all.length ? WRONG_KIND : null);
+    const all = [...(list ?? [])], kind = all.filter((f) => isPostMediaType(f.type)), ok = kind.filter((f) => !postFileTooBig(f.size));
+    setProblem(ok.length < kind.length ? POST_FILE_TOO_BIG : kind.length < all.length ? WRONG_KIND : null);
     setFiles((cur) => [...cur, ...ok.map((file): PostFile => ({ key: crypto.randomUUID(), name: file.name, video: file.type.startsWith("video/"), url: show(file), alt: "", shape: "original", state: "ready", file, original: file }))].slice(0, most));
   }
 
@@ -58,6 +58,7 @@ export function usePostFiles(start: ComposeStart["files"], most: number) {
     const { error } = await supabaseBrowser().storage.from(BUCKET).upload(path, await withoutLocation(f.file), { contentType: f.file.type, upsert: false });
     if (error && !SENT_BEFORE.test(error.message)) {
       patch(f.key, { state: "failed" });
+      if (/exceeded the maximum/i.test(error.message)) throw new Error(POST_FILE_TOO_BIG);
       throw new Error(/not found/i.test(error.message) ? "Photo and video storage isn't switched on yet, so nothing was posted." : `${f.name} didn't upload. Check your signal and tap again: what already went up isn't sent twice.`);
     }
     patch(f.key, { state: "ready", path });
