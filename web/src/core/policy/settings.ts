@@ -141,6 +141,7 @@ export const SETTINGS = {
   parent_paid_under_age: { table: S, kind: "integer", owner: "plans-billing", min: 13, max: 18 },
   link_claims_per_day: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
   graph_claim_invite_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
+  big_ad_needs_cell: { table: S, kind: "text", owner: "marketplace", maxLength: 3 },
   big_ad_over_cents: { table: S, kind: "integer", owner: "marketplace", min: 0, max: 100000000 },
   big_ads_per_day: { table: S, kind: "integer", owner: "marketplace", min: 1, max: 100 },
   sale_needs_buyer_release: { table: S, kind: "boolean", owner: "marketplace" },
