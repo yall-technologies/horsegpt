@@ -147,6 +147,9 @@ export function toSavedCheck(d: Record<string, unknown> | null | undefined): Sav
   return { signs: ids(x.signs), risks: ids(x.risks), level: empty ? "none" : lv, score: typeof x.score === "number" ? x.score : 0, obel: ob,
     endocrineTestedOn: typeof x.endocrine_tested_on === "string" ? x.endocrine_tested_on : undefined, note: typeof x.note === "string" ? x.note : undefined };
 }
+/** What the member reads after saving. An empty check is saved too, and says so. */
+export const savedWords = (horse: string, r: Pick<Result, "level" | "title">) =>
+  (r.level === "none" ? "Check saved, with nothing ticked." : `Check saved to ${horse}'s record: ${r.title}.`);
 /** Compare two saved checks: what changed. */
 export function compareChecks(older: SavedCheck, newer: SavedCheck): string[] {
   const out: string[] = [];

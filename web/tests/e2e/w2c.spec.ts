@@ -91,7 +91,7 @@ test("medicine: start a plan, tick a dose, undo a skip, remove the plan", async 
 });
 
 test("laminitis: tick signs and risks, see the result change, always says not a diagnosis", async ({ page }) => {
-  await member(page, "lam");
+  await member(page, "lam", { horses: ["Sample Pepper"] });
   await page.goto("/health/laminitis");
   await expect(page.getByRole("heading", { name: "Tick what you see to get a result" })).toBeVisible();
   await expect(page.getByText(/low risk/i), "nothing ticked never gives a risk level").toHaveCount(0);
@@ -108,6 +108,11 @@ test("laminitis: tick signs and risks, see the result change, always says not a 
   await checkA11y(page, "laminitis-now");
   await page.getByRole("button", { name: "Clear all" }).click();
   await expect(page.getByRole("heading", { name: "Tick what you see to get a result" })).toBeVisible();
+  await page.getByRole("button", { name: "Save this check" }).click();
+  await expect(page.getByText("Check saved, with nothing ticked.")).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("Nothing ticked", { exact: true })).toBeVisible();
+  await expect(page.getByText(/low risk/i), "a saved empty check never reads as low risk").toHaveCount(0);
 });
 
 test("first aid: open the guide, read a topic, find sources and the call-now list", async ({ page }) => {
