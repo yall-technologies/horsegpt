@@ -2,7 +2,7 @@
 -- Undo: web/supabase/undo/UNDO_20261225119300_horsegpt_horse_locked_facts.sql
 -- A locked fact is put right by a claim with proof ("This is wrong"). When staff decide the claim is right, the horse changes with it.
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_locked_facts', '""'::jsonb, true, true, 'Facts that lock once a horse is tied to its registry record, with commas between. Pick from: Registered name, Foaling date, Breed, Color, Sex, Sire, Dam, Registry record. Empty: nothing locks. A blank can always be filled in.', 'text', null, null, 200, false, 'Horse facts that lock', 'Horses', null)
+  ('horse_locked_facts', '""'::jsonb, false, true, 'Facts that lock once a horse is tied to its registry record, with commas between. Pick from: Registered name, Foaling date, Breed, Color, Sex, Sire, Dam, Registry record. Empty: nothing locks. A blank can always be filled in.', 'text', null, null, 200, false, 'Horse facts that lock', 'Horses', null)
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind, jsonb_build_object('max_length', s.max_length), s.unit, s.label, s.description, 'medium'

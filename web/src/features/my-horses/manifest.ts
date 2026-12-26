@@ -12,7 +12,7 @@ export const manifest = {
     "horse_tag_save", "horse_tag_open", "horse_tag_tell", "horse_tag_inbox", "horse_alert_post", "horse_alert_found", "horse_alerts_open",
     "horse_heights", "horse_id_photos", "horse_by_chip", "horse_lists", "horse_list_items", "horse_star",
     "horse_cards", "horse_views", "horse_card_make", "horse_card_stop", "horse_card_open", "horse_viewed", "horse_followers", "horse_follower_remove", "horse_person_contacts", "horse_person_contact_save", "horse_dna_tests", "horse_record_answers", "horse_record_answer", "horse_result_videos", "horse_video_tie", "horse_video_links", "horse_locked", "horse_quiet_events", "horse_merges", "horse_merge", "horse_unmerge", "my_merged_copies"],
-  reads: ["animal_name_check", "animal_parentage", "animal_ties", "animals", "can_edit_animal", "can_manage_animal", "follows", "horse_place", "photos", "profiles", "public_settings", "registry_my_links", "results", "training_logs"],
+  reads: ["animal_name_check", "animal_parentage", "animal_ties", "animals", "can_edit_animal", "can_manage_animal", "follows", "horse_place", "photos", "profiles", "registry_my_links", "results", "system_settings", "training_logs"],
   routes: ["/horses/new", "/horses/following", "/horses/[id]/history", "/horses/[id]/safety", "/horses/[id]/poster", "/horses/[id]/passport", "/horses/missing", "/horses/manage", "/horses/new/many", "/horses/[id]/pedigree", "/horses/compare", "/horses/names", "/horses/[id]/dna", "/horses/[id]/cards", "/horses/[id]/audience", "/horses/[id]/same", "/horses/[id]/record", "/horses/[id]/record/download", "/horses/[id]/people/sell/paper", "/card/[token]", "/card/[token]/picture", "/tag/[token]"],
   aiTools: [],
   switches: [],

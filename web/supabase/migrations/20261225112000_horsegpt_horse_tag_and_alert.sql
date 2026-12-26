@@ -42,10 +42,10 @@ create table if not exists horsegpt_lockbox.horse_tag_notes (
 create index if not exists idx_horse_tag_notes_animal on horsegpt_lockbox.horse_tag_notes (animal_id, created_at desc);
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_tags_on', 'true'::jsonb, true, true, 'On: owners can make a QR tag that opens a page anyone can read. Off: no tag page opens.', 'boolean', null, null, null, false, 'Halter tags', 'Horses', null),
+  ('horse_tags_on', 'true'::jsonb, false, true, 'On: owners can make a QR tag that opens a page anyone can read. Off: no tag page opens.', 'boolean', null, null, null, false, 'Halter tags', 'Horses', null),
   ('horse_tag_notes_per_day', '20'::jsonb, false, true, 'How many notes one horse''s tag takes in 24 hours.', 'integer', 1, 500, null, false, 'Notes to one tag a day', 'Horses', 'notes'),
   ('horse_tag_notes_per_visitor', '5'::jsonb, false, true, 'How many notes one visitor can send to tags in an hour.', 'integer', 1, 100, null, false, 'Tag notes from one visitor', 'Horses', 'notes'),
-  ('horse_alerts_on', 'true'::jsonb, true, true, 'On: owners can post a missing or stolen horse for all members to see.', 'boolean', null, null, null, false, 'Missing horse alerts', 'Horses', null),
+  ('horse_alerts_on', 'true'::jsonb, false, true, 'On: owners can post a missing or stolen horse for all members to see.', 'boolean', null, null, null, false, 'Missing horse alerts', 'Horses', null),
   ('horse_alert_tell_followers', 'false'::jsonb, false, true, 'On: people who follow a horse get a notice when it is posted as missing or stolen.', 'boolean', null, null, null, false, 'Tell followers a horse is missing', 'Horses', null)
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
