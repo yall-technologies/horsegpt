@@ -1,0 +1,42 @@
+// Costs: spent, sold for, what is left, and a place to add a bill.
+import Link from "next/link";
+import { Card } from "@core/ui/card";
+import { EmptyState } from "@core/ui/empty-state";
+import { stockLists } from "../data/rules";
+import type { AnimalFile } from "../data/stock";
+import { byKind, dollars, total } from "../domain/money";
+import type { Animal } from "../domain/types";
+import { costText } from "./animal-lines";
+import { CostForm } from "./cost-form";
+import { RecordList } from "./record-list";
+
+export async function AnimalMoneyTab({ animal, file, today }: { animal: Animal; file: AnimalFile; today: string }) {
+  const { lists } = await stockLists();
+  const sum = total(file.costs), kinds = byKind(file.costs);
+  const counts: [string, number][] = [["Spent", sum.spent], ["Sold for", sum.earned], ["Left", sum.left]];
+  return (
+    <div className="grid gap-5">
+      {!file.partFailed && (
+        <div className="grid grid-cols-3 gap-2 md:gap-3">
+          {counts.map(([label, n]) => <Card key={label} className="!p-3 md:!p-4"><p className="text-[14px] text-muted">{label}</p><p className="num long-text text-xl font-bold md:text-2xl">{dollars(n)}</p></Card>)}
+        </div>
+      )}
+      <Card><h2 className="mb-3 text-[17px]">Add a cost</h2><CostForm target={{ ids: [animal.id] }} today={today} kinds={lists.cost} /></Card>
+      {file.costs.length === 0 ? !file.partFailed && <EmptyState icon="wallet" title="No costs yet" body="Add feed, vet or hauling bills to see what this animal has cost." /> : (
+        <>
+          {kinds.length > 0 && (
+            <section aria-labelledby="kinds-h" className="grid gap-2">
+              <h2 id="kinds-h" className="text-[17px]">Spent by kind</h2>
+              <Card><dl className="grid gap-1">{kinds.map(([k, n]) => <div key={k} className="flex justify-between gap-3"><dt>{k}</dt><dd className="num font-semibold">{dollars(n)}</dd></div>)}</dl></Card>
+            </section>
+          )}
+          <section aria-labelledby="lines-h" className="grid gap-2">
+            <h2 id="lines-h" className="text-[17px]">Every line</h2>
+            <RecordList lines={file.costs.map((c) => ({ id: c.id, day: c.on_date, text: costText(c) }))} />
+          </section>
+        </>
+      )}
+      <p><Link href="/money" className="inline-flex min-h-11 items-center underline">See it in Money</Link></p>
+    </div>
+  );
+}
