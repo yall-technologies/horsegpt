@@ -6,12 +6,12 @@ import { NEVER } from "../domain/agent-policy";
 import { notesForPrompt } from "./notes-for-prompt";
 
 // The chat's instructions come from horsegpt.prompts (chat.system, chat.shortcuts, chat.agent, chat.lang_es).
-// Code fills only what code owns: today's date, the action names and the things the AI can't do. Last come the member's own notes.
-export async function systemPrompt(lang: "en" | "es" = "en") {
+// Code fills only what code owns: today's date, the names of the actions Admin has on, and the things the AI can't do. Last come the member's own notes.
+export async function systemPrompt(lang: "en" | "es" = "en", off: ReadonlySet<string> = new Set()) {
   const today = new Date().toISOString().slice(0, "YYYY-MM-DD".length);
   const [shortcuts, agent, es, notes] = await Promise.all([
     livePrompt("chat.shortcuts"),
-    livePrompt("chat.agent", { agent_actions: Object.keys(AGENT_ACTIONS).join(", "), never: NEVER.join("; ") }),
+    livePrompt("chat.agent", { agent_actions: Object.keys(AGENT_ACTIONS).filter((key) => !off.has(key)).join(", "), never: NEVER.join("; ") }),
     lang === "es" ? livePrompt("chat.lang_es") : Promise.resolve(""),
     notesForPrompt(),
   ]);
