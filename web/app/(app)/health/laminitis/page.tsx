@@ -15,7 +15,7 @@ import { getTz } from "@core/config/tz";
 import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Laminitis and metabolic risk" };
 
-const TONE = { none: "neutral", low: "ok", watch: "warn", high: "warn", now: "danger" } as const;
+const TONE = { none: "neutral", low: "neutral", watch: "warn", high: "warn", now: "danger" } as const;
 
 export default async function LaminitisPage({ searchParams }: { searchParams: Promise<{ horse?: string }> }) {
   const sp = await searchParams;
@@ -25,8 +25,8 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
   const horse = horses.find((h) => h.id === sp.horse) ?? horses[0] ?? null;
   const [checks, logs] = horse ? await Promise.all([listLaminitisChecks(horse.id), listFootLogs(horse.id)]) : [{ rows: [], state: "ok" as const }, { rows: [], state: "ok" as const }];
   const lastTest = checks.rows.map((c) => c.endocrineTestedOn).filter((d): d is string => !!d).sort().pop() ?? null;
-  const atRisk = checks.rows.some((c) => c.risks.length > 0 || (c.level !== "none" && c.level !== "low"));
-  const reminder = horse ? testReminder(lastTest, today, atRisk || checks.rows.length === 0) : null;
+  // Only a blood test date quiets this. A saved check never does: an empty one proves nothing, and any tick is a reason to ask.
+  const reminder = horse ? testReminder(lastTest, today, true) : null;
   const logsNew = [...logs.rows].sort((a, b) => b.date.localeCompare(a.date));
   const flags = logsNew[0] ? footFlags(logsNew[0].feet, logsNew[1]?.date === addDay(logsNew[0].date, -1) ? logsNew[1].feet : undefined) : [];
   return (
