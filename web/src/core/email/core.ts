@@ -4,6 +4,8 @@
 
 const BARE_256 = 256;
 const SUBJECT_MAX = 200;
+// One slow answer must not use up a whole run. The same email is then tried again under the same key.
+const SEND_TIMEOUT_MS = 10_000;
 export type Email = { to: string; subject: string; html: string; text: string; tag: string };
 export type SendResult = { ok: true; id: string } | { ok: false; reason: "not_configured" | "bad_address" | "rejected" | "network"; busy?: true };
 export type EmailConfig = { apiKey?: string; from?: string; replyTo?: string };
@@ -126,6 +128,7 @@ export async function sendWith(fetchImpl: typeof fetch, cfg: EmailConfig, e: Ema
   try {
     const res = await fetchImpl("https://api.resend.com/emails", {
       method: "POST",
+      signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
       headers: {
         Authorization: `Bearer ${cfg.apiKey}`,
         "Content-Type": "application/json",

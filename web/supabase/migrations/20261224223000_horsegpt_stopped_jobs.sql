@@ -84,7 +84,7 @@ language sql stable security definer set search_path = '' as $$
       (select min(j.created_at) from horsegpt.extraction_jobs j where j.status = 'queued' or (j.status = 'running' and j.started_at < now() - interval '15 minutes')) end, null, null
   union all select 'emails', 'Reminder and notice emails', 5,
     case when horsegpt.member_emails_on() then
-      least((select min(n.due_at) from horsegpt.care_notifications n join horsegpt.reminders_email_batch(1) b on b.id = n.id),
+      least((select b.due_at from horsegpt.svc_reminder_emails(1) b),
             (select min(n.created_at + make_interval(mins => coalesce(horsegpt.setting_int('notice_email_wait_minutes'), 5)))
                from horsegpt.notifications n join auth.users u on u.id = n.user_id and u.email is not null
                join horsegpt.accounts a on a.user_id = n.user_id and a.status = 'active'

@@ -81,6 +81,7 @@ export const SETTINGS = {
   notice_email_wait_minutes: { table: S, kind: "integer", owner: "today-reminders", min: 0, max: 1440 },
   email_give_up_hours: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 168 },
   upload_reader_wait_minutes: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 1440 },
+  upload_reader_give_up_hours: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 720 },
   job_late_minutes: { table: S, kind: "integer", owner: "admin-studio", min: 5, max: 1440 },
   job_tell_again_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
   daysheet_cron_batch: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 500 },

@@ -14,8 +14,11 @@ export function pageWords(html: string): { text: string; files: string[] } {
   return { text, files };
 }
 
+/** The database refuses a zero byte and half an emoji, which a cut can leave behind. */
+const storable = (s: string) => s.replace(/\0/g, "").replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, "");
+
 export function fingerprint(type: string, bytes: Uint8Array): { hash: string; excerpt: string } {
   if (!PAGE_TYPES.has(type)) return { hash: sha(bytes), excerpt: type };
   const { text, files } = pageWords(new TextDecoder().decode(bytes));
-  return { hash: sha([text, ...files].join("\n")), excerpt: text.slice(0, EXCERPT) };
+  return { hash: sha([text, ...files].join("\n")), excerpt: storable(text.slice(0, EXCERPT)) };
 }
