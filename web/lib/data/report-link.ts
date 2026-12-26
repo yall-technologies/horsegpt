@@ -25,7 +25,7 @@ function glanceTables(allergies: ReportLine[], usual: ReturnType<typeof baseline
 export async function makeReportLink(horseId: string, asked: Asked, extras: Extras): Promise<{ ok: true; token: string; path: string } | { ok: false; error: string }> {
   const horse = await getHorse(horseId);
   if (!horse) return { ok: false, error: "That horse isn't on your list." };
-  const tz = await getTz(), today = todayIn(tz), q = parseQuery(asked, today), rep = await loadReport(horse, q);
+  const tz = await getTz(), today = todayIn(tz), q = parseQuery(asked, today), rep = await loadReport(horse, q, { toShare: true });
   if (rep.missing || rep.failed) return { ok: false, error: "The report didn't load, so nothing was shared. Try again." };
   const kept = extras.photos ? rep.input.rows.filter((r) => { const s = sectionOf(r); return s && isSection(s) && q.sections.includes(s); }) : [];
   const files = kept.flatMap((r) => (r.filePaths ?? []).map((path) => ({ path, label: `${longDate(r.date)}: ${r.title || r.kind}` })));

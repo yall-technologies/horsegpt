@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkA11y, sql } from "./helpers";
+import { healthRecord } from "./horse-health-seed";
 import { member } from "./w2c-member";
 
 // Somebody asks to see a horse's records, the owner says yes for a while, and Admin changes what the screens go by.
@@ -8,7 +9,7 @@ const HORSE = "Sample Pepper";
 test("an ask: sent from the horse's page, answered by the owner, and the records open", async ({ page, browser }) => {
   const id = (await member(page, "hhown", { horses: [HORSE] }))[HORSE];
   await sql("update horsegpt.animals set visibility = 'members' where id = $1", [id]);
-  await sql("insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, title) values ($1, 'health', 'vet_visit', current_date, 'Sample checkup')", [id]);
+  await healthRecord(id, { kind: "vet_visit", title: "Sample checkup" });
   const other = await (await browser.newContext()).newPage();
   await member(other, "hhask");
   await other.goto(`/horses/a-${id}?tab=health`);

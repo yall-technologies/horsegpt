@@ -23,7 +23,7 @@ export async function LinksCard({ animalId, report, emergency }: { animalId: str
   return (
     <section id="links" aria-labelledby="h-links" className="no-print grid scroll-mt-4 gap-5 rounded-[16px] border border-line bg-card p-4 md:p-5">
       <div><h2 id="h-links" className="mb-1 text-[19px]">Share this report</h2>
-        <p className="text-muted">A link to a copy of the sections shown now. It opens without an account, so send it only to people you trust. It never shows your other horses or your account.</p></div>
+        <p className="text-muted">A link to a copy of the sections shown now. It opens without an account, so send it only to people you trust. It never shows your other horses, your account, or a record you kept to yourself.</p></div>
       {making ? <LinkMaker horseId={animalId} report={report} choices={choices} usual={numbers.health_share_hours} canWriteBack={adult} emergency={emergency} />
         : <p>Links are switched off right now. You can still print the report or download it.</p>}
       <LinkNotes animalId={animalId} notes={notes.map((n) => ({ ...n, when: dayTimeWords(n.at, tz) }))} />

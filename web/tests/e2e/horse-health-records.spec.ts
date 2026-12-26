@@ -18,7 +18,7 @@ test("a record: add with a spot, search, fix, photos side by side, history, take
   await add.getByLabel(/Keep this one to myself/).check();
   await checkA11y(page, "add an injury");
   await add.getByRole("button", { name: "Save record" }).click();
-  await expect(add.getByRole("status").or(add.getByText(/^Saved/)).first()).toBeVisible();
+  await expect(page.getByText(/^Saved: Injury/)).toBeVisible();
   const [row] = await sql<{ id: string; only_me: boolean; spots: string }>("select id, only_me, details ->> 'spots' spots from horsegpt.care_records where animal_id = $1", [id]);
   expect([row.only_me, row.spots]).toEqual([true, '["knee"]']);
 

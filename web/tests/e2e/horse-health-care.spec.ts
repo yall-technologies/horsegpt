@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkA11y, sql } from "./helpers";
+import { healthRecord } from "./horse-health-seed";
 import { chicagoYmd, member } from "./w2c-member";
 
 // Medicine with a lower dose later, the warning for two alike, Coggins results, papers for a trip, and a watch after exposure.
@@ -71,7 +72,7 @@ test("papers: a Coggins from the form, checked for a trip, then a positive one s
   await log(today(), "Positive");
   await expect(page.getByText(/can't travel or show/).first()).toBeVisible();
   await page.goto(`/health/papers?from=TX&to=OK&on=${today()}`);
-  await expect(page.getByText("Positive test")).toBeVisible();
+  await expect(page.getByText("Positive test").first()).toBeVisible();
   await page.goto(`/horses/a-${id}`);
   await expect(page.getByText("Papers current")).toHaveCount(0);
 });
@@ -91,7 +92,7 @@ test("health home: a report near the barn, watching a horse for a fever, and a h
     await checkA11y(page, "watch form");
     await dlg.getByRole("button", { name: "Start watching" }).click();
     await expect(dlg.getByText(/^Watching 1 horse for 14 days/)).toBeVisible();
-    await sql("insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details) values ($1, 'health', 'vitals', $2, '{\"temp\": 103.2}')", [id, today()]);
+    await healthRecord(id, { kind: "measurement", on: today(), details: { temp: 103.2 } });
     await page.goto("/health");
     await expect(page.getByText("Day 1 of 14")).toBeVisible();
     await expect(page.getByText(/One temperature over/)).toBeVisible();

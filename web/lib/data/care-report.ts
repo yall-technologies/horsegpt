@@ -22,17 +22,18 @@ export function parseQuery(sp: Sp, today: string): Query {
   return { from, to: isYmd(t) ? t : null, sections, preset };
 }
 
-export async function loadReport(horse: Horse, q: Query) {
+/** toShare leaves out every record its writer kept to themselves, with its cost: that report goes to somebody outside. */
+export async function loadReport(horse: Horse, q: Query, { toShare = false } = {}) {
   const want = (k: SectionKey) => q.sections.includes(k);
   const inRange = (d: string) => (!q.from || d >= q.from) && (!q.to || d <= q.to);
   const [rep, readings, plans, feed, exp, ever] = await Promise.all([
-    careReport(horse.id, q.from, q.to),
-    want("vitals") || q.preset !== "all" ? listReadings(horse.id) : Promise.resolve({ rows: [], state: "ok" as const }),
+    careReport(horse.id, q.from, q.to, { toShare }),
+    want("vitals") || q.preset !== "all" ? listReadings(horse.id, { toShare }) : Promise.resolve({ rows: [], state: "ok" as const }),
     want("meds") ? listPlans(horse.id) : Promise.resolve({ rows: [], state: "ok" as const }),
     want("feed") ? listFeedPlans() : Promise.resolve({ rows: [], state: "ok" as const }),
     want("expenses") ? listExpenses(q.from ?? "2000-01-01", q.to ?? "2999-12-31") : Promise.resolve({ rows: [], state: "ok" as const }),
     // An allergy counts however old it is, whatever dates were picked.
-    AT_A_GLANCE.includes(q.preset) ? careReport(horse.id, null, null) : Promise.resolve({ rows: [], state: "ok" as const }),
+    AT_A_GLANCE.includes(q.preset) ? careReport(horse.id, null, null, { toShare }) : Promise.resolve({ rows: [], state: "ok" as const }),
   ]);
   const input: ReportInput = {
     rows: rep.rows,
@@ -40,7 +41,7 @@ export async function loadReport(horse: Horse, q: Query) {
     meds: plans.rows.map((m) => ({ drug: m.drug, dose: [m.dose, m.doseUnit].filter((x) => x != null && x !== "").join(" "), route: m.route, everyHours: m.everyHours, starts: m.startsAt.slice(0, 10), ends: m.endsOn, notes: m.notes }))
       .filter((m) => inRange(m.starts) || (m.ends ?? "9999") >= (q.from ?? "")),
     feed: feed.rows.filter((f) => f.animalId === horse.id).map((f) => ({ time: f.time, items: f.items.map((i) => [i.product, i.amount != null ? `${i.amount}${i.unit ? ` ${i.unit}` : ""}` : "", i.soaked ? "soaked" : ""].filter(Boolean).join(" ")).join("; "), notes: f.notes })),
-    expenses: exp.rows.flatMap((e) => {
+    expenses: exp.rows.filter((e) => !toShare || !e.onlyMe).flatMap((e) => {
       const part = e.splits.length ? e.splits.find((s) => s.animalId === horse.id)?.cents : e.animalId === horse.id ? e.cents : undefined;
       return part == null ? [] : [{ date: e.date, kind: KIND_LABEL[e.kind as ExpenseKind] ?? e.kind, vendor: e.vendor, cents: part, notes: e.notes }];
     }),

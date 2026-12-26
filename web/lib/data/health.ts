@@ -26,11 +26,11 @@ const SIGN_IN = { ok: false as const, error: "Sign in again to save." };
 const isUuid = (s: string | null | undefined) => !!s && /^[0-9a-f-]{36}$/i.test(s);
 
 // ---------------------------------------------------------------- vitals and weight
-export async function listReadings(horseId: string): Promise<Loaded<Reading>> {
+export async function listReadings(horseId: string, { toShare = false } = {}): Promise<Loaded<Reading>> {
   const { sb, userId } = await db();
   if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };
   const r = await loadRows<{ id: string; occurred_on: string; details: Record<string, unknown> | null }>(
-    sb.from("care_records").select("id,occurred_on,details").eq("animal_id", horseId).eq("area_code", "health").eq("kind", "measurement")
+    sb.from("care_records").select("id,occurred_on,details").eq("animal_id", horseId).eq("area_code", "health").eq("kind", "measurement").in("only_me", toShare ? [false] : [false, true])
       .order("occurred_on", { ascending: false }).limit(500));
   const rows = r.rows.flatMap((x) => { const v = toReading(x.id, x.occurred_on, x.details); return v ? [v] : []; });
   return { rows, state: r.state };
@@ -224,10 +224,10 @@ export type ReportRow = {
 };
 type ReportRaw = { occurred_on: string; area_name: string; kind_name: string; title: string | null; details: Record<string, unknown> | null; provider_name: string | null; next_due_on: string | null; expires_on: string | null; file_paths: string[] | null };
 
-export async function careReport(horseId: string, from: string | null, to: string | null): Promise<Loaded<ReportRow>> {
+export async function careReport(horseId: string, from: string | null, to: string | null, { toShare = false } = {}): Promise<Loaded<ReportRow>> {
   const { sb, userId } = await db();
   if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };
-  const r = await loadRows<ReportRaw>(sb.rpc("care_report", { p_animal: horseId, p_area: null, p_from: from, p_to: to }));
+  const r = await loadRows<ReportRaw>(toShare ? sb.rpc("health_report_to_share", { p_animal: horseId, p_from: from, p_to: to }) : sb.rpc("care_report", { p_animal: horseId, p_area: null, p_from: from, p_to: to }));
   return { state: r.state, rows: r.rows.map((x) => ({ date: x.occurred_on, area: x.area_name, kind: x.kind_name, title: x.title, details: x.details ?? {}, provider: x.provider_name,
     nextDue: x.next_due_on, expires: x.expires_on, files: x.file_paths?.length ?? 0, filePaths: [...new Set([...(x.file_paths ?? []), ...(typeof x.details?.filePath === "string" ? [x.details.filePath] : [])])] })) };
 }

@@ -18,22 +18,22 @@ const isUuid = (s: string | null | undefined) => !!s && /^[0-9a-f-]{36}$/i.test(
 
 export type Expense = {
   id: string; date: string; kind: string; cents: number; vendor: string | null; notes: string | null; animalId: string | null;
-  splits: { animalId: string; cents: number }[]; fromRecord: boolean; receiptPath: string | null;
+  splits: { animalId: string; cents: number }[]; fromRecord: boolean; onlyMe: boolean; receiptPath: string | null;
 };
 type ExpenseRow = {
   id: string; spent_on: string; kind: string; amount_cents: number | string; vendor: string | null; notes: string | null; animal_id: string | null;
-  care_record_id: string | null; receipt_path: string | null; expense_splits: { animal_id: string; amount_cents: number | string }[] | null;
+  care_record_id: string | null; care_records: { only_me: boolean } | null; receipt_path: string | null; expense_splits: { animal_id: string; amount_cents: number | string }[] | null;
 };
 
 export async function listExpenses(from: string, to: string): Promise<Loaded<Expense>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
   const r = await loadRows<ExpenseRow>(sb.from("expenses")
-    .select("id,spent_on,kind,amount_cents,vendor,notes,animal_id,care_record_id,receipt_path,expense_splits(animal_id,amount_cents)")
+    .select("id,spent_on,kind,amount_cents,vendor,notes,animal_id,care_record_id,care_records(only_me),receipt_path,expense_splits(animal_id,amount_cents)")
     .gte("spent_on", from).lte("spent_on", to).order("spent_on", { ascending: false }).order("created_at", { ascending: false }).limit(3000));
   return { state: r.state, rows: r.rows.map((e) => ({
     id: e.id, date: e.spent_on, kind: e.kind, cents: Number(e.amount_cents), vendor: e.vendor, notes: e.notes, animalId: e.animal_id,
-    splits: (e.expense_splits ?? []).map((s) => ({ animalId: s.animal_id, cents: Number(s.amount_cents) })), fromRecord: Boolean(e.care_record_id), receiptPath: e.receipt_path })) };
+    splits: (e.expense_splits ?? []).map((s) => ({ animalId: s.animal_id, cents: Number(s.amount_cents) })), fromRecord: Boolean(e.care_record_id), onlyMe: Boolean(e.care_records?.only_me), receiptPath: e.receipt_path })) };
 }
 
 export type NewExpense = { date: string; kind: ExpenseKind; cents: number; vendor: string | null; notes: string | null; horses: { id: string; cents: number }[] };

@@ -7,6 +7,7 @@ create or replace function horsegpt.can_see_record_file(p_name text)
 returns boolean language sql stable security definer set search_path to '' as $$
   select exists (select 1 from horsegpt.uploads u where u.file_path = p_name and horsegpt.can_see_upload(u.id));
 $$;
+drop function if exists horsegpt.health_report_to_share(uuid, date, date);
 drop function if exists horsegpt.health_papers_badge(uuid);
 drop function if exists horsegpt.health_open_records(uuid);
 drop function if exists horsegpt.health_closed(uuid, text);

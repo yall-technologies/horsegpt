@@ -66,6 +66,18 @@ await check("opened to members: what and when, never notes, names or a hidden re
   await enter(w.O); eq((await rows("select * from horsegpt.health_open_records($1)", [w.dash])).length, 0, "switched off");
 });
 
+await check("a report made for a link leaves out what its owner kept to themselves", async () => {
+  const w = await world();
+  await enter(w.O);
+  await add(w.dash, "illness", "health");
+  const kept = await add(w.dash, "injury", "health", { title: "kept back" });
+  await db.query("update horsegpt.care_records set only_me = true where id = $1", [kept.record_id]);
+  const titles = (await rows("select title from horsegpt.health_report_to_share($1)", [w.dash])).map((r) => r.title);
+  eq([titles.length, titles.includes("kept back")], [1, false], "shared");
+  eq(await cnt("select count(*) n from horsegpt.care_report($1)", [w.dash]), 2, "the owner's own copy has both");
+  await enter(w.X); eq((await rows("select 1 from horsegpt.health_report_to_share($1)", [w.dash])).length, 0, "a stranger");
+});
+
 await check("the badge is only for a good Coggins: a positive one or an old one never shows as current", async () => {
   const w = await world();
   const badge = async () => { await enter(w.O); return (await one("select horsegpt.health_papers_badge($1) b", [w.dash])).b; };

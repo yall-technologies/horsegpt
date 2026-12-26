@@ -43,6 +43,20 @@ language sql stable security definer set search_path = '' as $$
    order by r.occurred_on desc, r.created_at desc limit horsegpt.setting_int('health_records_shown', 50);
 $$;
 
+-- The report as it goes out through a link: what care_report returns, without the records marked "only me".
+create function horsegpt.health_report_to_share(p_animal uuid, p_from date default null, p_to date default null)
+returns table (occurred_on date, area_name text, kind_name text, title text, details jsonb, provider_name text, next_due_on date, expires_on date, file_paths text[])
+language sql stable set search_path = '' as $$
+  select r.occurred_on, ma.name, k.name, r.title, r.details, p.name, r.next_due_on, r.expires_on, r.file_paths
+    from horsegpt.care_records r
+    join horsegpt.management_areas ma on ma.code = r.area_code
+    join horsegpt.care_record_kinds k on k.kind = r.kind
+    left join horsegpt.providers p on p.id = r.provider_id
+   where r.animal_id = p_animal and not r.only_me
+     and r.occurred_on between coalesce(p_from, '1900-01-01'::date) and coalesce(p_to, '2999-12-31'::date)
+   order by r.occurred_on desc, ma.sort;
+$$;
+
 -- "Papers current": yes only for a Coggins test that didn't come back positive and hasn't run out. It never says a horse's papers are out of date.
 create function horsegpt.health_papers_badge(p_animal uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -83,5 +97,5 @@ language sql stable security definer set search_path = '' as $$
     order by u.created_at desc limit 200);
 $$;
 
-revoke all on function horsegpt.health_group(text, text), horsegpt.health_closed(uuid, text), horsegpt.health_open_records(uuid), horsegpt.health_papers_badge(uuid) from public, anon, authenticated;
-grant execute on function horsegpt.health_group(text, text), horsegpt.health_closed(uuid, text), horsegpt.health_open_records(uuid), horsegpt.health_papers_badge(uuid) to authenticated, service_role;
+revoke all on function horsegpt.health_group(text, text), horsegpt.health_closed(uuid, text), horsegpt.health_open_records(uuid), horsegpt.health_papers_badge(uuid), horsegpt.health_report_to_share(uuid, date, date) from public, anon, authenticated;
+grant execute on function horsegpt.health_group(text, text), horsegpt.health_closed(uuid, text), horsegpt.health_open_records(uuid), horsegpt.health_papers_badge(uuid), horsegpt.health_report_to_share(uuid, date, date) to authenticated, service_role;

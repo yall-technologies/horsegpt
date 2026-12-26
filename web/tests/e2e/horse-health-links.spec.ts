@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkA11y, sql } from "./helpers";
+import { healthRecord } from "./horse-health-seed";
 import { member } from "./w2c-member";
 
 // A report sent to somebody with no account: they read it and write back, the owner keeps the note, then ends the link.
@@ -7,8 +8,8 @@ const HORSE = "Sample Pepper";
 
 test("a shared report: the vet opens it, writes back, the owner keeps the note and takes the link back", async ({ page, browser }) => {
   const id = (await member(page, "hhlink", { horses: [HORSE] }))[HORSE];
-  await sql("insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, title, details) values ($1, 'health', 'vet_visit', current_date, 'Sample checkup', '{\"findings\":\"Sound at the trot\"}')", [id]);
-  await sql("insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, title, only_me) values ($1, 'health', 'injury', current_date, 'Private scrape', true)", [id]);
+  await healthRecord(id, { kind: "vet_visit", title: "Sample checkup", details: { findings: "Sound at the trot" } });
+  await healthRecord(id, { kind: "injury", title: "Private scrape", onlyMe: true });
   await page.goto(`/care/${id}/report`);
   await page.getByLabel(/Who it's for/).fill("Sample clinic");
   await page.getByRole("button", { name: "Make a link" }).click();
