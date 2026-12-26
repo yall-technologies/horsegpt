@@ -9,6 +9,7 @@ import type { HorseOption } from "./video-review-form";
 
 import { need } from "@core/data/need";
 import { useBrowserValue } from "@core/ui/use-browser-value";
+import { HorseOptions } from "@/components/horses/horse-options";
 type Detector = { detect: (src: ImageBitmapSource) => Promise<{ rawValue: string }[]> };
 type DetectorCtor = (new (o: { formats: string[] }) => Detector) & { getSupportedFormats?: () => Promise<string[]> };
 
@@ -83,7 +84,7 @@ export function ChipSearch({ horses }: { horses: HorseOption[] }) {
           <input type="hidden" name="chip" value={state!.number} />
           <Field label="Horse" htmlFor={`${id}-horse`}>
             <Select id={`${id}-horse`} name="horse" defaultValue={need(horses[0], "horses[0]").id}>
-              {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+              <HorseOptions horses={horses} />
             </Select>
           </Field>
           <div><Button type="submit" icon="check" disabled={saving}>{saving ? "Saving…" : `Save chip ${state!.number}`}</Button></div>

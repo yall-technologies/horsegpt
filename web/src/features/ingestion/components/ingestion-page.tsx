@@ -8,6 +8,12 @@ import { singleReadExit } from "../domain/worker-gate";
 
 export const ingestionMetadata: Metadata = { title: "Ingestion" };
 
+function lastRan(ran: Map<string, string | null> | null, s: { id: string; enabled: boolean; last_exit: string }) {
+  const at = ran?.get(s.id);
+  if (at) return `Last ran ${fmtDay(at)} · ${s.last_exit || singleReadExit(s.enabled, 0, false)}`;
+  return at === null ? "Has never run" : "Its last run didn't load";
+}
+
 export async function IngestionPage() {
   const me = await getMe();
   if (!me?.isAdmin) notFound();
@@ -21,7 +27,7 @@ export async function IngestionPage() {
           <ul className="grid gap-2">
             {scrapers.rows.map((s) => (
               <li key={s.id} className="rounded-[12px] border border-line p-3">
-                {s.label} · {s.enabled ? "On" : "Off"} · {ran.has(s.id) ? `Last ran ${fmtDay(ran.get(s.id))} · ${s.last_exit || singleReadExit(s.enabled, 0, false)}` : "Has never run"}
+                {s.label} · {s.enabled ? "On" : "Off"} · {lastRan(ran, s)}
               </li>
             ))}
           </ul>

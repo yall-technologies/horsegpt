@@ -66,7 +66,7 @@ language sql stable security definer set search_path = '' as $$
   where n.email_state = 'pending' and n.read_at is null and u.email is not null and horsegpt.member_emails_on()
     and n.created_at > horsegpt.email_cutoff()
     and n.created_at <= now() - make_interval(mins => coalesce(horsegpt.setting_int('notice_email_wait_minutes'), 5))
-  order by n.created_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
+  order by (n.category = 'safety') desc, n.created_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
 $$;
 create or replace function horsegpt.queue_push()
 returns trigger language plpgsql security definer set search_path = '' as $$

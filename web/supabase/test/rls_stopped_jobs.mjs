@@ -1,4 +1,4 @@
-// Work that a timed job leaves undone is noticed and each admin is told (migration 20261224223000).
+// Work that a timed job leaves undone is noticed and each admin is told (migration 20261225139920).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_stopped_jobs.mjs
 import { db, as, asOwner, check, finish, mustFail } from "./harness/rls-harness.mjs";
 import { addUpload, clearQueue } from "./harness/uploads-helpers.mjs";
@@ -15,6 +15,7 @@ const quiet = async () => {
   await clearQueue(); await asOwner();
   await db.query(`update horsegpt.rulebook_watch_pages set next_check = now() + interval '9 days'`);
   await db.query(`delete from horsegpt_lockbox.rate_hits`);
+  await db.query(`update horsegpt_lockbox.email_start set asked_at = now() - interval '9 days', started_at = now() - interval '9 days'`);
   await run(); await watchedForAges();
 };
 
@@ -73,6 +74,17 @@ await check("emails that only grew too old don't count as sent", async () => {
   assert((await run()) === 1 && (await line("emails")).state === "late", "an email that fell out of line was taken for a sent one");
 });
 
+await check("an email job that runs without a key for the email service is noticed; one that was never started is not", async () => {
+  await quiet();
+  const id = await member();
+  await asOwner();
+  await db.query(`insert into horsegpt.notifications (user_id, category, kind, title, show_in_app, email_state, created_at) values ($1, 'messages', 'new_message', 'Hi', true, 'pending', now() - interval '3 hours')`, [id]);
+  await db.query(`update horsegpt_lockbox.email_start set asked_at = null, started_at = null`);
+  assert((await run()) === 0, "called stopped before it was ever started");
+  await db.query(`update horsegpt_lockbox.email_start set asked_at = now() - interval '1 hour'`);
+  assert((await run()) === 1 && (await line("emails")).state === "late", "a missing key was not noticed");
+});
+
 await check("the search index, which keeps no times, is caught when the same line is still there", async () => {
   await quiet();
   await db.query(`delete from horsegpt.wiki_dirty`);
@@ -83,6 +95,17 @@ await check("the search index, which keeps no times, is caught when the same lin
   await db.query(`delete from horsegpt.wiki_dirty`);
   await db.query(`insert into horsegpt.wiki_dirty (sk, sref) values ('horse', 'other')`);
   assert((await run()) === 0, "a new line means the job ran");
+});
+
+await check("a job switched off while it was late stops showing as stopped", async () => {
+  await quiet();
+  await run();
+  await db.query(`insert into horsegpt.job_watch (job_name, label, every_minutes, state, waiting_since) values ('closed-accounts', 'Removing closed accounts', 1440, 'late', now() - interval '3 days')
+    on conflict (job_name) do update set state = 'late', waiting_since = excluded.waiting_since`);
+  await db.query(`update horsegpt.system_settings set value = 'false' where key = 'delete_closed_accounts'`);
+  await run();
+  const [w] = await rows(`select state, waiting_since from horsegpt.job_watch where job_name = 'closed-accounts'`);
+  assert(w.state === "ok" && w.waiting_since === null, `still ${w.state}`);
 });
 
 await check("the hourly clean-up runs the check too, and still cleans up when the check fails", async () => {

@@ -259,7 +259,7 @@ language sql stable security definer set search_path = '' as $$
     and n.created_at > horsegpt.email_cutoff()
     and n.created_at <= now() - make_interval(mins => coalesce(horsegpt.setting_int('notice_email_wait_minutes'), 5))
     and (n.category in ('safety', 'account') or horsegpt._quiet_until(n.user_id, now()) is null)
-  order by n.created_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
+  order by (n.category = 'safety') desc, n.created_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
 $$;
 
 -- And phone alerts, once those are on. A notice made in quiet hours waits in the bell and doesn't buzz.

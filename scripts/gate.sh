@@ -49,6 +49,7 @@ run "python-lint" ruff check "$ROOT"
 run "manifests" python3 "$ROOT/scripts/manifest_check.py"
 run "events" python3 "$ROOT/scripts/events_check.py"
 run "policy" python3 "$ROOT/scripts/policy_check.py"
+run "policy-test" python3 "$ROOT/scripts/playbook/policy_check_test.py"
 run "catalog" python3 "$ROOT/scripts/blueprint/catalog_ts.py" --check
 run "pinned-apps-guard" python3 "$ROOT/scripts/pinned_apps_guard.py"
 run "language-law" python3 "$ROOT/scripts/language_law.py"

@@ -37,11 +37,13 @@ export const PRODUCT_ADMIN_PATHS = [
 export const CONSOLIDATED_STUDIO_PATHS = new Set(["audit", "ingestion", "knowledge", "settings"]);
 
 // Product-admin paths served directly by web/app/(app)/admin/* on admin.horsegpt.com (no /studio rewrite).
-// Live Numbers has no studio twin: its page and its data route are only in the app tree.
+// Live Numbers and Yalls Cash have no studio twin: their pages are only in the app tree.
 const LIVE_NUMBERS = "command-center";
+const CASH = "cash";
 const NATIVE_ADMIN_APP_PATHS = new Set<string>([
   ...PRODUCT_ADMIN_PATHS.filter((segment) => !CONSOLIDATED_STUDIO_PATHS.has(segment)),
   LIVE_NUMBERS,
+  CASH,
 ]);
 
 const PRODUCT_ADMIN_SET = new Set<string>(PRODUCT_ADMIN_PATHS);
@@ -131,6 +133,8 @@ const ADMIN_HOST_OPEN = [
   /^\/legal(\/|$)/,
   /^\/api\/health(\/|$)/,
   /^\/api\/studio(\/|$)/,
+  // The button on /admin/cash that undoes a sale. Its route checks for staff itself.
+  /^\/wallet\/reverse$/,
   new RegExp(`^/api/admin/${LIVE_NUMBERS}$`),
 ];
 
