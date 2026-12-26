@@ -8,7 +8,7 @@ export const MEMBERS_READ = [
   "lane3_app_homes", "lane3_circles", "management_areas", "match_coverage_register", "open_ag_tools",
   "papertrail_formats", "proactive_triggers", "record_types", "refresh_rules", "report_formats",
   "role_capabilities", "roles", "setup_lists", "setup_questions", "taxonomy_aliases", "trust_levels",
-  "visibility_defaults",
+  "visibility_defaults", "app_catalog",
   // Plans and prices.
   "learn_creator_plans", "learn_prices", "plan_features", "plan_limits", "plan_quotas", "plans",
   "stablebook_dna_prices",

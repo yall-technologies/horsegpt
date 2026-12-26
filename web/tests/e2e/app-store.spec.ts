@@ -44,14 +44,16 @@ test("pins can be put in another order, and the starting pins can all come off",
 
 test("an app's page says what it does, and a member's pick shows on their own page", async ({ browser }) => {
   await freshPicks(RIDER);
-  const page = await openAs(browser, RIDER, "/apps/money");
-  await expect(page.getByRole("heading", { name: "Screens in this app" })).toBeVisible();
+  const page = await openAs(browser, RIDER, "/apps/barn-manager");
+  await expect(page.getByRole("region", { name: "Screens in this app" }).getByRole("link").first()).toBeVisible();
+  await page.goto("/apps/money");
   await fits(page);
   await checkA11y(page, "an app's page");
   await page.getByRole("checkbox", { name: "Show it on my page" }).check();
   const me = await idOf(RIDER);
   await expect.poll(async () => (await sql<{ yes: boolean }>("select on_page as yes from horsegpt.member_app_choices where user_id = $1 and app_key = 'money'", [me.id]))[0]?.yes).toBe(true);
-  const friend = await openAs(browser, FRIEND, `/members/${me.no}`);
+  const mine = await page.getByRole("link", { name: "My profile" }).first().getAttribute("href");
+  const friend = await openAs(browser, FRIEND, mine!);
   await expect(friend.getByRole("region", { name: "Apps they use" }).getByRole("link")).toHaveCount(1);
   await page.goto("/apps/no-such-app");
   await expect(page.getByText(/Page not found|isn.t here/i).first()).toBeVisible();
@@ -89,10 +91,10 @@ test("a member makes an app, staff send it back, then pass it, and another membe
   const add = maker.getByRole("group", { name: "Add a part" });
   await add.getByRole("button", { name: "A box to fill in" }).click();
   const box = maker.locator('[data-part="field"]');
-  await box.getByRole("textbox", { name: "Name" }).fill("Flakes fed");
+  await box.getByRole("textbox", { name: "Name", exact: true }).fill("Flakes fed");
   await box.getByRole("combobox", { name: "What goes in it" }).selectOption("number");
   await add.getByRole("button", { name: "A total" }).click();
-  await maker.locator('[data-part="total"]').getByRole("textbox", { name: "Name" }).fill("Flakes this month");
+  await maker.locator('[data-part="total"]').getByRole("textbox", { name: "Name", exact: true }).fill("Flakes this month");
   await add.getByRole("button", { name: "Saved entries" }).click();
   await maker.getByRole("button", { name: "See how it looks" }).click();
   await expect(maker.getByRole("group", { name: "How it looks" }).getByText("Flakes this month")).toBeVisible();
