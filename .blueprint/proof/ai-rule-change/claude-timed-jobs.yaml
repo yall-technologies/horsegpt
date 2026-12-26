@@ -1,0 +1,11 @@
+playbook: ai-rule-change
+playbook_hash: 7e8f78730728b3b11be13dd2f58ed032b7fc1ae507cfb9565393b28d07786eea
+subject:
+  kind: pr
+  ref: claude/timed-jobs
+roadmap_item: S-1-01-09
+steps:
+  AI-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "No AI prompt, preset, tool or model order changes. When a reading fails, the code now tells apart an AI that was down from an AI that looked at the paper and could not read it, so a waiting paper does not lose its tries while the AI is down"}]}
+  AI-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The rest after the AI was down (30 minutes) and the hours before tries count (72) are rows in system_settings, edited on Admin settings. The code keeps only the connector; preflight 9 passed, 0 failed"}]}
+  AI-3: {"status": "awaiting", "why": "the comparison before and after is still running"}
+  AI-5: {"status": "awaiting", "why": "the inspector has not given a verdict"}
