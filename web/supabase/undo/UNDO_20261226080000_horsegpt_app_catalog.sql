@@ -9,12 +9,14 @@ drop function if exists horsegpt.app_choice_set(text, boolean, boolean);
 drop function if exists horsegpt.app_pins_save(text[]);
 drop function if exists horsegpt.app_list();
 drop function if exists horsegpt.app_choosable(text, uuid);
-drop function if exists horsegpt.app_is_on(text, uuid);
+drop function if exists horsegpt.app_stays_on(text);
+drop function if exists horsegpt.app_switch_key(text);
 drop table if exists horsegpt.member_app_choices;
 drop table if exists horsegpt.app_catalog;
 delete from core.node_sources where home_table in ('app_catalog', 'member_app_choices');
 delete from horsegpt.setting_definitions where key in ('app_pins_max', 'app_recent_max');
 delete from horsegpt.system_settings where key in ('app_pins_max', 'app_recent_max');
+delete from horsegpt.rule_facts where source = 'switch' and rule_key in ('app_safety', 'app_plans_billing', 'app_app_store');
 -- Only the switches this file added.
 delete from horsegpt.feature_flags where key in (
   'app_corral', 'app_clubs', 'app_horsepages', 'app_academy', 'app_crm', 'app_business_studio', 'app_yallsify', 'app_stablebook',

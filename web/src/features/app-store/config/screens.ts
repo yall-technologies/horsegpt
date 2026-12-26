@@ -1,71 +1,39 @@
-// Which app each screen belongs to: the longest match wins. One list for "screens in this app", the notice on a switched-off app
-// and counting opens. tests/unit/app-store-screens.test.mjs fails when a menu link or a signed-in page has no app.
-const SCREENS: Readonly<Record<string, readonly string[]>> = {
-  "chat-ai": ["/chat", "/wiki", "/ai"],
-  "social-feed": ["/feed", "/posts", "/people", "/community", "/community/fundraisers", "/community/games", "/fund", "/meet", "/community/meet"],
-  messages: ["/messages"],
-  "my-horses": ["/horses", "/records", "/horse", "/claims", "/deal-papers", "/id", "/h", "/pay", "/book", "/trust"],
-  "horse-health": ["/health", "/log", "/crew"],
-  vetvault: ["/care"],
-  "uploads-documents": ["/uploads", "/connect", "/connect/import"],
-  "barn-manager": ["/barn", "/barn/team", "/barn/billing", "/barn/checklists", "/barn/clients", "/barn/feed", "/barn/places", "/barn/tack", "/barn/waivers", "/barn-announcements", "/insurance", "/waiver"],
-  "today-reminders": ["/today", "/calendar", "/reminders", "/needs-you", "/notifications", "/goals"],
-  "results-standings": ["/results", "/standings", "/add-results", "/programs", "/person"],
-  "events-entries": ["/events", "/event", "/event/live", "/event/tickets", "/e"],
-  "producer-office": ["/producer", "/event-auctions", "/pos", "/sponsors"],
-  "riding-training": ["/ride", "/ride/plans", "/ride/progress", "/ride/safety", "/coaching", "/lesson-horses"],
-  ridelog: ["/ride/log"],
-  rideout: ["/ride/track", "/ride/routes"],
-  "video-ai": ["/video"],
-  "breeding-stallions": ["/breeding", "/stallions", "/sires", "/incentives", "/genetics"],
-  "directory-services": ["/directory", "/businesses", "/services", "/jobs", "/community/jobs", "/profiles", "/p"],
-  marketplace: ["/market", "/auctions", "/sales"],
-  money: ["/money", "/wallet", "/money/bills", "/money/mileage", "/money/recurring", "/money/year-end"],
-  learn: ["/learn", "/learn/courses", "/learn/glossary", "/learn/patterns", "/learn/quiz", "/news", "/rules"],
-  academy: ["/learn/videos"],
-  "racing-fan": ["/racing", "/fan"],
-  posttime: ["/race-picks"],
-  tools: ["/tools", "/tools/calculators", "/tools/payout", "/tools/ration", "/tools/qr", "/tools/stall-card", "/arena"],
-  runclock: ["/tools/timer"],
-  "travel-hauling": ["/travel", "/travel/trips", "/travel/stops", "/travel/roadside"],
-  haulroute: ["/travel/haul"],
-  "cattle-stock": ["/stock"],
-  "invites-affiliates": ["/invite"],
-  crm: ["/crm"],
+import { appsOfPath, pathsOfApp } from "../../../core/switches/app-paths.ts";
+
+// Which app each screen belongs to, for "Screens in this app" and for counting opens. The screens an app's switch closes are in
+// @core/switches/app-paths. Here are only the ones no switch closes. tests/unit/app-store-screens.test.mjs fails when a signed-in
+// page has no app.
+const ALWAYS_OPEN: Readonly<Record<string, readonly string[]>> = {
+  "my-horses": ["/claims", "/id", "/trust"],
+  "uploads-documents": ["/connect"],
+  "today-reminders": ["/needs-you", "/notifications"],
+  "results-standings": ["/person"],
+  "events-entries": ["/e"],
+  "directory-services": ["/p", "/book"],
+  "social-feed": ["/fund"],
   "business-studio": ["/business"],
-  yallsify: ["/sites"],
-  clubs: ["/groups"],
   "app-store": ["/apps", "/areas"],
-  "app-shell": ["/search"],
-  ranchsky: ["/weather"],
-  acrebook: ["/acres"],
-  hayfield: ["/hay"],
-  homestead: ["/homestead"],
-  barnpets: ["/pets"],
-  safehaven: ["/community/rescue"],
-  ranchwatch: ["/connect/cameras"],
-  barnkit: ["/kit"],
-  brandbook: ["/brands"],
-  prodesk: ["/vet"],
-  "accounts-signin": ["/account", "/account/card", "/settings", "/setup", "/members", "/u"],
+  "accounts-signin": ["/account", "/settings", "/setup", "/members", "/u"],
   safety: ["/parent"],
   "trust-safety": ["/safety"],
   "plans-billing": ["/plans"],
-  "admin-support": ["/support", "/audit"],
+  "admin-support": ["/support", "/audit", "/help", "/suggestions"],
   "admin-studio": ["/admin"],
-  ingestion: ["/admin/ingestion"],
-  "knowledge-vaults": ["/knowledge"],
-  "open-ag": ["/knowledge/open-ag"],
-  "proactive-ai": ["/ai/proactive"],
 };
 
-const BY_LENGTH = Object.entries(SCREENS)
+const switchOf = (app: string) => `app_${app.replaceAll("-", "_")}`;
+const appOf = (key: string) => key.replace(/^app_/, "").replaceAll("_", "-");
+
+const BY_LENGTH = Object.entries(ALWAYS_OPEN)
   .flatMap(([app, paths]) => paths.map((path) => ({ app, path })))
   .sort((a, b) => b.path.length - a.path.length);
 
-export function appOfPath(path: string): string | null {
-  return BY_LENGTH.find((s) => path === s.path || path.startsWith(`${s.path}/`))?.app ?? null;
+/** The apps a page is in, the closest first. Some are parts with a switch but no tile, such as the news. */
+export function appsAt(path: string): string[] {
+  const open = BY_LENGTH.find((s) => path === s.path || path.startsWith(`${s.path}/`));
+  const switched = appsOfPath(path).map(appOf);
+  return open ? [...switched, open.app] : switched;
 }
 
-export const screensOf = (app: string): readonly string[] => SCREENS[app] ?? [];
-export const APP_KEYS_WITH_SCREENS: readonly string[] = Object.keys(SCREENS);
+/** The screens on an app's own page. */
+export const screensOf = (app: string): readonly string[] => [...pathsOfApp(switchOf(app)), ...(ALWAYS_OPEN[app] ?? [])];

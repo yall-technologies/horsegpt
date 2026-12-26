@@ -1,6 +1,7 @@
 "use client";
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 import { noteAppOpened } from "../actions/note-app-opened";
+import { pathIsOff } from "@core/switches/app-paths";
 import { savePins } from "../actions/save-pins";
 import { setAppChoice } from "../actions/set-app-choice";
 import { movePin, picksOf, withPin } from "../domain/lists";
@@ -28,10 +29,11 @@ const AppsContext = createContext<AppsState>({
 });
 export const useApps = () => useContext(AppsContext);
 
+const opened = (key: string) => { noteAppOpened(key).catch(nothing); };
 const put = (list: readonly string[], key: string, on: boolean) => (on ? [...list.filter((k) => k !== key), key] : list.filter((k) => k !== key));
 
 /** Holds the member's app list and picks for every signed-in screen. A pick shows at once and goes back if it can't be saved. */
-export function AppsProvider({ data, children }: { data: StoreData; children: ReactNode }) {
+export function AppsProvider({ data, off, children }: { data: StoreData; off: readonly string[]; children: ReactNode }) {
   const [seen, setSeen] = useState(data);
   const [picks, setPicks] = useState<AppPicks>(() => picksOf(data.apps));
   const [note, setNote] = useState<string | null>(null);
@@ -47,9 +49,11 @@ export function AppsProvider({ data, children }: { data: StoreData; children: Re
   usePhonePins(data.fromAccount, setPins);
 
   const value = useMemo<AppsState>(() => {
-    const byKey = new Map(data.apps.map((a) => [a.key, a]));
+    // The switches are read fresh on every page; the list is kept a few seconds. An app inside one that is off is off too.
+    const apps = data.apps.map((a) => (a.isOn && !a.alwaysOn && pathIsOff(a.href, off) ? { ...a, isOn: false } : a));
+    const byKey = new Map(apps.map((a) => [a.key, a]));
     return {
-      ...data, picks, note,
+      ...data, apps, picks, note,
       isPinned: (key) => picks.pins.includes(key),
       togglePin: (key) => {
         const next = withPin(picks.pins, key, !picks.pins.includes(key), data.pinsMax);
@@ -59,9 +63,9 @@ export function AppsProvider({ data, children }: { data: StoreData; children: Re
       shiftPin: (key, by) => setPins(movePin(picks.pins, key, by)),
       setHidden: (key, hidden) => change({ ...picks, hidden: put(picks.hidden, key, hidden) }, picks, () => setAppChoice(key, { hidden })),
       setOnPage: (key, onPage) => change({ ...picks, onPage: put(picks.onPage, key, onPage) }, picks, () => setAppChoice(key, { onPage })),
-      opened: (key) => { noteAppOpened(key).catch(nothing); },
+      opened,
       appByKey: (key) => byKey.get(key),
     };
-  }, [data, picks, note, setPins, change]);
+  }, [data, off, picks, note, setPins, change]);
   return <AppsContext.Provider value={value}>{children}</AppsContext.Provider>;
 }

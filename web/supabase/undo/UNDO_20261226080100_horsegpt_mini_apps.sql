@@ -12,7 +12,7 @@ language sql stable security definer set search_path = '' as $$
   select a.app_key, a.name, a.tagline, a.icon, a.tone, a.home_path
     from horsegpt.member_app_choices c join horsegpt.app_catalog a on a.app_key = c.app_key
    where c.user_id = p_user and c.on_page and a.in_store and a.audience = 'members' and horsegpt.is_member()
-     and horsegpt.account_active(p_user) and not horsegpt.blocked_either(p_user) and horsegpt.app_is_on(a.app_key, (select auth.uid()))
+     and horsegpt.account_active(p_user) and not horsegpt.blocked_either(p_user) and not (select horsegpt.app_state() -> 'off') ? horsegpt.app_switch_key(a.app_key)
    order by a.sort_order;
 $$;
 delete from horsegpt.member_app_choices where app_key like 'mini-%';

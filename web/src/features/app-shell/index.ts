@@ -12,5 +12,4 @@ export { OfflineMember, ServiceWorkerRegister, forgetOfflinePages } from "./comp
 export { PushToggle } from "./components/push-toggle";
 export { NAV, NAV_GROUPS, isActive, titleFor, type NavGroup, type NavItem } from "./config/nav";
 export { useSwipeNav, SWIPE_ROUTES } from "./hooks/use-swipe-nav";
-export { AppsPicker, type AppPickerRow } from "./components/apps-picker";
 export { manifest } from "./manifest";

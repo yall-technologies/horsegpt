@@ -293,7 +293,7 @@ language sql stable security definer set search_path = '' as $$
   select x.app_key, x.name, x.tagline, x.icon, x.tone, x.home_path from (
     select a.app_key, a.name, a.tagline, a.icon, a.tone, a.home_path, a.sort_order
       from horsegpt.member_app_choices c join horsegpt.app_catalog a on a.app_key = c.app_key
-     where c.user_id = p_user and c.on_page and a.in_store and a.audience = 'members' and horsegpt.app_is_on(a.app_key, (select auth.uid()))
+     where c.user_id = p_user and c.on_page and a.in_store and a.audience = 'members' and not (select horsegpt.app_state() -> 'off') ? horsegpt.app_switch_key(a.app_key)
     union all
     select 'mini-' || m.id, m.name, m.tagline, m.icon, m.tone, '/apps/made/' || m.id, 1000000
       from horsegpt.member_app_choices c join horsegpt.mini_apps m on 'mini-' || m.id = c.app_key
