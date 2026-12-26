@@ -61,6 +61,8 @@ export const SETTINGS = {
   chat_not_read_line: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_check_remark_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_check_rule_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_care_units: { table: S, kind: "text", owner: "chat-ai", maxLength: 200 },
+  chat_care_keep_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_care_topics: { table: S, kind: "text", owner: "chat-ai", maxLength: 4000 },
   chat_check_dose_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_check_keep_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },

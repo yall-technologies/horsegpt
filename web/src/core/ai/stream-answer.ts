@@ -10,6 +10,7 @@ import type { AnswerEvent } from "./answer-event";
 import { answeredBeside } from "./kept-answer";
 import { checkedParts } from "./checked-parts";
 import type { Round } from "./checked-again";
+import { heldToFacts } from "./within-facts";
 import { nothingYet } from "./written-parts";
 import { sumTokens } from "./sum-tokens";
 import { thinksInTime } from "./thinks-in-time";
@@ -19,6 +20,7 @@ import { liveDials } from "./live-dials";
 import { BACKUP_BADGE, hasOtherProvider, nextProvider, providerOf } from "./failover";
 
 const ERROR_CHARS = 200;
+const askedLast = (messages: readonly ModelMessage[]) => { const last = messages.findLast((m) => m.role === "user")?.content; return typeof last === "string" ? last : ""; };
 // Answers straight away: for the second reading, which copies and compares and needs no hidden thinking first. Models that
 // know no such dial leave it alone; one that refuses it only loses the second reading, never the answer.
 const NO_THINKING = { openaiCompatible: { reasoningEffort: "none" } };
@@ -54,12 +56,12 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         return think ? { fullStream: pass.fullStream, get responseMessages() { return Promise.resolve(clock.said); } } : pass;
       };
       const hasTime = (least = checks.leastMs) => endsAt - Date.now() > least;
-      yield* checkedParts(so, checks, {
-        asked: opts.messages, lookups, beside, ownListings: opts.kinds?.ownListings ?? [], sourced: opts.sourced, lookUp: opts.lookUp, factsGiven: opts.factsGiven, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
+      yield* heldToFacts(checkedParts(so, checks, {
+        asked: opts.messages, lookups, beside, ownListings: opts.kinds?.ownListings ?? [], sourced: opts.sourced, lookUp: opts.lookUp, factsGiven: !!opts.facts, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
         start,
         writeNow: (talk) => start({ messages: askAgain([], talk, dials.writeNow), tools: false, think: hasTime() }),
         stopped: () => opts.signal.aborted, hasTime,
-      });
+      }), opts.facts ?? "", askedLast(opts.messages), checks, so.trace);
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
       console.info("chat steps", slot.label, so.wrote ? "wrote" : "no-text", `${Date.now() - t0}ms`, so.trace.join(" "));
       const backup = errors.length > 0;
