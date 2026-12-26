@@ -1,4 +1,4 @@
-export const LEADER_BY = { money: "Money counted", runs: "Runs", class_results: "Class results" } as const;
+export const LEADER_BY = { money: "Money", runs: "Runs", class_results: "Class results" } as const;
 export type LeaderBy = keyof typeof LEADER_BY;
 export type LeaderKind = "rider" | "horse";
 export type LeadersPick = { kind: LeaderKind; by: LeaderBy };

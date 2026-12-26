@@ -84,6 +84,7 @@ test("leaders and its tab stay hidden until an admin turns them on, then a leade
     await expect(async () => { await page.reload(); await expect(page.getByTestId("leaders").getByRole("listitem")).toHaveCount(12, { timeout: 1500 }); }).toPass({ timeout: 40_000 });
     await expect(page.getByTestId("leaders").getByRole("listitem").first()).toContainText("$120,000");
     await expect(page.getByTestId("leaders").getByRole("listitem").last()).toContainText("10"); // three share tenth
+    await expect(page.getByRole("link", { name: "Leaders", exact: true })).toBeInViewport({ ratio: 0.95 }); // the open tab is in sight on a phone too
     await page.getByLabel("Who").selectOption("horse");
     await page.getByLabel("Most").selectOption("runs");
     await page.getByRole("button", { name: "Show", exact: true }).click();
