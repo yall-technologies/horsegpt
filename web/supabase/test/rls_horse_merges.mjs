@@ -77,6 +77,22 @@ await check("an owner puts two copies together, everything moves, and taking it 
 });
 function c0(row) { return row.was.audience; }
 
+await check("a story on the copy alone goes to the horse that is kept, in its writer's words, and comes back", async () => {
+  const me = await member(); const kept = await horse(me); const copy = await horse(me);
+  await as(me); await db.query(`insert into horsegpt.horse_life (animal_id, status, about, tribute) values ($1, 'retired', 'From the copy', 'Good horse')`, [copy]);
+  await asOwner(); await db.query(`set local session_replication_role = replica`); await db.query(`update horsegpt.horse_life set updated_at = '2024-01-01' where animal_id = $1`, [copy]); await db.query(`set local session_replication_role = origin`);
+  await as(me); const r = (await one(MERGE, [kept, copy])).r;
+  assert(r.moved === 1 && r.left === 0, `moved ${r.moved}, left ${r.left}`);
+  const life = async (id) => { await asOwner(); return one(`select status, about, tribute, updated_by, updated_at::date::text as day from horsegpt.horse_life where animal_id = $1`, [id]); };
+  const now = await life(kept);
+  assert(now?.status === "retired" && now.about === "From the copy" && now.tribute === "Good horse", "the story isn't on the kept horse");
+  assert(now.updated_by === me && now.day === "2024-01-01", "the move was stamped as a change to the words");
+  await as(me); await db.query(`update horsegpt.horse_life set animal_id = $2 where animal_id = $1`, [kept, copy]);
+  assert(await life(kept) && !(await life(copy)), "a story changed horses outside a merge");
+  await as(me); assert((await one(`select horsegpt.horse_unmerge($1) as n`, [r.id])).n === 1, "it didn't go back");
+  assert((await life(copy))?.about === "From the copy" && !(await life(kept)), "the story isn't back on the copy");
+});
+
 await check("someone else's horse, two different horses, and a horse in a sale are all refused", async () => {
   const me = await member(); const other = await member(); const a = await horse(me); const b = await horse(me); const theirs = await horse(other);
   await as(me); assert((await refusal(MERGE, [a, theirs]))?.includes("HG_NOT_ALLOWED"), "took in another member's horse");

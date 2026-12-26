@@ -74,6 +74,8 @@ create trigger horse_milestones_guard before insert or update on horsegpt.horse_
 create or replace function horsegpt.horse_life_stamp()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  -- Only putting two copies together moves a story to another horse, and it stays the words of whoever wrote it.
+  if tg_op = 'UPDATE' and current_setting('horsegpt.merging', true) = 'on' then return new; end if;
   if tg_op = 'UPDATE' then new.animal_id := old.animal_id; end if;
   new.updated_by := (select auth.uid());
   new.updated_at := now();

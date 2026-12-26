@@ -9,6 +9,7 @@ drop function if exists horsegpt.horse_follower_remove(uuid, uuid);
 drop function if exists horsegpt.horse_person_contacts(uuid);
 drop function if exists horsegpt.horse_person_contact_save(uuid, text, text);
 drop table if exists horsegpt.horse_cards;
+drop function if exists horsegpt.horse_card_stands(uuid);
 drop table if exists horsegpt.horse_views;
 delete from core.graph_pathways where source_table = 'horse_cards';
 delete from core.node_sources where home_table = 'horse_cards';

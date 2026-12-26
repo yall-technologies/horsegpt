@@ -14,6 +14,7 @@ export async function joinChallenge(_: ActionResult, f: FormData): Promise<Actio
   if (!userId) return SIGN_IN;
   const { data, error } = await sb.rpc("result_challenge_join", { p_code: text(f, "code"), p_kind: side.kind, p_src: side.src, p_ref: side.ref, p_name: text(f, "name") || side.ref });
   if (error?.message.includes("HG_NOT_FOUND")) return { ok: false, message: "This challenge is over or was ended." };
+  if (error?.message.includes("HG_HELD")) return { ok: false, message: "This challenge has started, so your pick can't change." };
   if (error?.message.includes("HG_FULL")) return { ok: false, message: "This challenge is full." };
   if (error) return sorry("challenge join", error);
   redirect(`/results/challenges/${data as string}`);

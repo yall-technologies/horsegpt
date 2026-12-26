@@ -1,5 +1,5 @@
 "use client";
-import { Badge, Button, Icon } from "@core/ui";
+import { Badge, ConfirmButton, Icon, buttonClass } from "@core/ui";
 import { fmtDay } from "@/lib/care-dates";
 import { removeMilestone } from "../actions/remove-milestone";
 import type { Milestone } from "../domain/milestone";
@@ -22,7 +22,7 @@ export function MilestoneList({ animalId, milestones, kinds, today, canEdit }: P
             <details>
               <summary className="flex min-h-12 cursor-pointer items-center font-semibold" aria-label={`Change ${m.title}`}>Change</summary>
               <MilestoneForm animalId={animalId} kinds={kinds} today={today} milestone={m} />
-              <form action={removeMilestone} className="px-4 pb-3"><input type="hidden" name="id" value={m.id} /><Button type="submit" variant="secondary" aria-label={`Remove ${m.title}`}>Remove</Button></form>
+              <form action={removeMilestone} className="px-4 pb-3"><input type="hidden" name="id" value={m.id} /><ConfirmButton className={buttonClass("secondary")} label="Remove" confirmLabel="Tap again to remove" aria={`Remove ${m.title}`} /></form>
             </details>
           )}
         </li>

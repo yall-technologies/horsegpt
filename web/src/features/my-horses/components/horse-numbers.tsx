@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { Button } from "@core/ui";
+import { Button, ConfirmButton, buttonClass } from "@core/ui";
 import { keepTyped } from "@core/ui/keep-typed";
 import { addNumber } from "../actions/add-number";
 import { removeNumber } from "../actions/remove-number";
@@ -25,7 +25,7 @@ export function HorseNumbers({ animalId, numbers, canEdit }: { animalId: string;
               <span className="min-w-0"><span className="block text-[15px] text-muted">{[wordFor(NUMBER_KINDS, n.kind), n.registry].filter(Boolean).join(" · ")}</span><span className="font-semibold long-text num">{n.value}</span></span>
               {canEdit && (
                 <form action={remove}><input type="hidden" name="id" value={n.id} />
-                  <Button type="submit" variant="secondary" disabled={removing} aria-label={`Remove ${wordFor(NUMBER_KINDS, n.kind)} ${n.value}`}>Remove</Button></form>
+                  <ConfirmButton className={buttonClass("secondary")} label="Remove" confirmLabel="Tap again to remove" aria={`Remove ${wordFor(NUMBER_KINDS, n.kind)} ${n.value}`} disabled={removing} /></form>
               )}
             </li>
           ))}

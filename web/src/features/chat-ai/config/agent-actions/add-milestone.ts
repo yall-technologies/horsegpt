@@ -7,7 +7,7 @@ import { formOf, ownHorse } from "./own-horse";
 import { define } from "./types";
 
 export const addMilestoneAction = define({
-  key: "add_milestone", label: "Add to a horse's story", area: "horses", risk: "auto", reach: "private",
+  key: "add_milestone", label: "Add to a horse's story", area: "horses", risk: "auto", reach: "private", startsOff: true,
   describe: "Add something that happened to the member's horse to its story: a first win, first ride, clinic, award, move. Not health care (use log_care).",
   input: z.object({ horse: str(HORSE_TEXT.name), title: str(HORSE_TEXT.title), date: opt(HORSE_TEXT.place).describe("YYYY-MM-DD, today or yesterday"), kind: opt(HORSE_TEXT.kind), note: opt(HORSE_TEXT.milestoneNote) }),
   preview: async (a) => `Add "${a.title}" to ${a.horse}'s story`,

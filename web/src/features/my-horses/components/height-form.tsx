@@ -2,7 +2,7 @@
 import { useActionState } from "react";
 import { formatHeight, type HeightUnit } from "@/lib/units";
 import { fmtDay } from "@/lib/care-dates";
-import { Button } from "@core/ui";
+import { Button, ConfirmButton, buttonClass } from "@core/ui";
 import { keepTyped } from "@core/ui/keep-typed";
 import { removeHeight } from "../actions/remove-height";
 import { saveHeight } from "../actions/save-height";
@@ -28,7 +28,7 @@ export function HeightForm({ animalId, heights, unit, today }: { animalId: strin
           {heights.map((h) => (
             <li key={h.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
               <span><span className="font-semibold tabular-nums">{formatHeight(h.inches, unit)}</span> <span className="text-muted">{fmtDay(h.measured_on)}</span></span>
-              <form action={remove}><input type="hidden" name="id" value={h.id} /><Button type="submit" disabled={removing} aria-label={`Remove the height from ${fmtDay(h.measured_on)}`}>Remove</Button></form>
+              <form action={remove}><input type="hidden" name="id" value={h.id} /><ConfirmButton className={buttonClass("secondary")} label="Remove" confirmLabel="Tap again to remove" aria={`Remove the height from ${fmtDay(h.measured_on)}`} disabled={removing} /></form>
             </li>
           ))}
         </ul>
