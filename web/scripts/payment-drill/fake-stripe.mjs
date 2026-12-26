@@ -7,18 +7,28 @@ const seconds = () => Math.floor(Date.now() / 1000);
 
 export async function fakeStripe({ port, app, secret }) {
   const events = new Map();
-  const refunds = new Map(); // repeat key -> the refund already made, the way Stripe remembers it
+  const refunds = []; // every refund made
+  const keys = new Map(); // repeat key -> the refund it made; Stripe forgets these after about a day
   let silent = 0; // how many of the next calls get no answer at all
   let refuse = false;
-  const server = createServer((req, res) => {
-    if (req.method === "POST" && req.url === "/v1/refunds") {
-      const key = req.headers["idempotency-key"];
-      if (!refuse && !refunds.has(key)) refunds.set(key, { id: `re_${key.replace(/\W/g, "").slice(-24)}`, object: "refund", status: "succeeded" });
+  const server = createServer(async (req, res) => {
+    const url = new URL(req.url, "http://stripe"), key = req.headers["idempotency-key"];
+    if (req.method === "POST" && url.pathname === "/v1/refunds") {
+      let body = "";
+      for await (const piece of req) body += piece;
+      const f = new URLSearchParams(body);
+      if (!refuse && !keys.has(key)) {
+        const made = { id: `re_drill${refunds.length}${Date.now()}`, object: "refund", status: "succeeded", amount: Number(f.get("amount")), payment_intent: f.get("payment_intent"), metadata: { refund_request_id: f.get("metadata[refund_request_id]") } };
+        refunds.push(made);
+        keys.set(key, made);
+      }
     }
     if (silent > 0) { silent--; return; }
-    if (req.method === "POST" && req.url === "/v1/refunds") {
-      res.writeHead(refuse ? 400 : 200, { "content-type": "application/json" });
-      res.end(JSON.stringify(refuse ? { error: { message: "This charge is too old to refund." } } : refunds.get(req.headers["idempotency-key"])));
+    if (url.pathname === "/v1/refunds") {
+      const no = refuse && req.method === "POST";
+      res.writeHead(no ? 400 : 200, { "content-type": "application/json" });
+      const listed = { data: refunds.filter((r) => r.payment_intent === url.searchParams.get("payment_intent")), has_more: false };
+      res.end(JSON.stringify(no ? { error: { message: "This charge is too old to refund." } } : req.method === "GET" ? listed : keys.get(key)));
       return;
     }
     const found = events.get(req.url.split("/").pop());
@@ -42,7 +52,9 @@ export async function fakeStripe({ port, app, secret }) {
     keep: (event) => { events.set(event.id, event); if (event.data.object.id) events.set(event.data.object.id, event.data.object); return event; },
     goSilent: (calls) => { silent = calls; },
     refuseRefunds: (on) => { refuse = on; },
-    refundCount: () => refunds.size,
+    /** A day passes: the repeat keys are gone, the refunds are not. */
+    forgetKeys: () => keys.clear(),
+    refundCount: () => refunds.length,
     close: () => server.closeAllConnections() ?? server.close(),
   };
 }
