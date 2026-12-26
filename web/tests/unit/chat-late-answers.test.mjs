@@ -133,7 +133,7 @@ test("NOT FOUND counts with a reason behind it", () => {
 
 test("a scale no source gives counts as unproven; when to call the vet always stays", () => {
   const lines = [{ said: "Score 3: Moderate", words: null, notFound: true }, { said: "Call the vet now", words: null, notFound: true }, { said: "Feed 20 pounds", words: "20 pounds" }, { said: "Keep clean water in front of them", words: null, notFound: true }, { said: "Walk 10 minutes", words: null }];
-  assert.deepEqual(withoutWords(lines, RULES.keepWords), ["Score 3: Moderate"]);
+  assert.deepEqual(withoutWords(lines, RULES), ["Score 3: Moderate"]);
   assert.ok(stillSays("| 3 | Moderate |", "3: Moderate"));
 });
 

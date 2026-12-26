@@ -57,6 +57,8 @@ export function reviewReply(reply: string, answer: string, rules: Reading): Revi
 const wordList = (setting: string) => setting.split(",").map((w) => plain(w).join(" ")).filter(Boolean);
 const holdsOne = (text: string, wanted: readonly string[]) => { const t = ` ${plain(text).join(" ")} `; return wanted.some((w) => t.includes(` ${w} `)); };
 
+const LEFT_OUT = /\.{2,}|…|\[[^\]]*\]/; // where a quotation skips words, or a source number stands in it
+
 /** Parents and foals that no source joins: the words the AI copied are not one unbroken piece of a source that holds a word
  *  like "sire" or "by", and no place in the sources names both horses with such a word either. */
 export function unprovenParents(lines: Review["lines"], given: string, asked: string, rules: Pick<CheckRules, "parentWords" | "nearWords">): string[] {
@@ -66,6 +68,8 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
   // The copied piece holds a word like "sire", or both horses: a pedigree table names no relation.
   const holdsBoth = (words: string, said: string) => { const names = namesOf(said, joins); return names.length > 1 && names.every((name) => ` ${plain(words).join(" ")} `.includes(` ${name.join(" ")} `)); };
   const copied = (words: string | null, said: string) => !!words && (holdsOne(words, [...parent, "by"]) || holdsBoth(words, said)) && runTogether.includes(plain(words).join(""));
+  // "She is also the dam of X", in quotation marks, when no page says it: the proof was invented, so the line proves nothing.
+  const madeUp = (words: string | null) => !!words && holdsOne(words, parent) && words.split(LEFT_OUT).map((piece) => plain(piece).join("")).some((piece) => !runTogether.includes(piece));
   const inQuestion = new Set(plain(asked)), verb = new Set(["is", "was"]), before = new Set([...joins, ...verb]);
   /** "X is a sire", about the horse in the question alone, names nobody's parent, and "a foal's pulse" is no horse at all:
    *  a name of one word counts only right after a word like "by", or right before "is". */
@@ -75,15 +79,16 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
       && (name.length > 1 || before.has(at(name[0]!, -1)) || verb.has(at(name[0]!, 1))));
   };
   return lines.filter(({ said }) => holdsOne(said, parent) && namesAnother(said))
-    .filter(({ said, words }) => !copied(words, said) && !joinedIn(said, asked, pages, joins, rules.nearWords)).map(({ said }) => said);
+    .filter(({ said, words }) => !copied(words, said) && (madeUp(words) || !joinedIn(said, asked, pages, joins, rules.nearWords))).map(({ said }) => said);
 }
 
 // A name, an amount or a step of a scale can be wrong. "Keep clean water in front of them" is plain good advice.
 const CAN_BE_WRONG = /\d|\S \W*\p{Lu}/u;
 
-/** What the AI found no words for and could be wrong, except the advice Admin says always stays, such as when to call the vet. */
-export const withoutWords = (lines: Review["lines"], keepWords: string): string[] =>
-  lines.filter(({ said, notFound }) => notFound && CAN_BE_WRONG.test(said) && !holdsOne(said, wordList(keepWords))).map(({ said }) => said);
+/** What the AI found no words for and could be wrong, a rule included, except the advice Admin says always stays, such as
+ *  when to call the vet. */
+export const withoutWords = (lines: Review["lines"], rules: Pick<CheckRules, "keepWords" | "ruleWords">): string[] =>
+  lines.filter(({ said, notFound }) => notFound && (CAN_BE_WRONG.test(said) || holdsOne(said, wordList(rules.ruleWords))) && !holdsOne(said, wordList(rules.keepWords))).map(({ said }) => said);
 
 const PARTS_OF_A_LINE = /[\n;()]+|(?<=[.!?,])\s+/;
 

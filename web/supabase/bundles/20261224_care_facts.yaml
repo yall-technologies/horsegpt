@@ -1,0 +1,10 @@
+# Care questions get what vet schools and vet associations say, and the second reading takes out a rule no source holds.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261224_care_facts
+branch: claude/mac-ai
+after_live_entry: "20261224230400"
+apply_in_order:
+  - file: migrations/20261224230500_horsegpt_care_facts.sql
+    does: Saves 27 care facts on five subjects in the horse wiki, each with the page and the words it is from. Two new Admin settings and one AI instruction. Changes no saved row.
+    undo: undo/UNDO_20261224230500_horsegpt_care_facts.sql
+undo_in_order: [20261224230500]
