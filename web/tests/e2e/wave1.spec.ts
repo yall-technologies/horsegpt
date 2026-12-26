@@ -61,6 +61,8 @@ test("invite → sign up → profile set-up → lands in the app; link then work
 });
 
 test("chat answers with a source that opens the horse record", async ({ page }) => {
+  // Earlier files add members' own horses by this name, and the answer would cite those first. This one is about the registry record.
+  await sql("update horsegpt.animals set name = 'Sample Set Aside' where lower(name) = 'sample dusty echo'");
   await signUpMember(page, "chatter");
   await checkA11y(page, "chat-empty");
   await page.getByLabel("Your question").fill("Tell me about Sample Dusty Echo");
