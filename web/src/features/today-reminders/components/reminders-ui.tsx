@@ -7,6 +7,7 @@ import { setReminderAction } from "../actions/set-reminder";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Badge, Button } from "@core/ui";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export function ReminderRow({ id, kind, title, when, href }: { id: string; kind: string; title: string; when: string; href?: string }) {
   const [r, action, pending] = useActionState(dismissAction, null);
@@ -60,7 +61,7 @@ export function OwnReminderForm({ horses, today }: { horses: { id: string; name:
         <Field label="For" htmlFor="own-about">
           <Select id="own-about" name="about" defaultValue="me">
             <option value="me">Me (only I see it)</option>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
           </Select>
         </Field>
         <Field label="Day" htmlFor="own-date"><TextInput id="own-date" name="date" type="date" required min={today} defaultValue={today} /></Field>

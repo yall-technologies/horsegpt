@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
+import { animalForRef } from "@/lib/data/animal-for-ref";
 import type { Access, Line, PageKind, Role } from "@/lib/people";
 import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 
@@ -49,14 +50,7 @@ export async function memberCards(ids: (string | null | undefined)[]): Promise<M
 }
 
 // A horse page address ("a-<uuid>" or a registry id) -> the HorseGPT horse id, when the horse has a page.
-export async function animalIdOf(ref: string): Promise<{ id: string | null; state: Loaded<unknown>["state"] }> {
-  const m = /^a-([0-9a-f-]{36})$/i.exec(ref);
-  if (m && UUID.test((m[1] ?? ""))) return { id: (m[1] ?? ""), state: "ok" };
-  if (UUID.test(ref)) return { id: ref, state: "ok" };
-  const sb = await supabaseServer();
-  const r = await loadRows<{ animal_id: string }>(sb.from("horse_links").select("animal_id").eq("registry_horse_id", ref.slice(0, 80)).limit(1));
-  return { id: r.rows[0]?.animal_id ?? null, state: r.state };
-}
+export const animalIdOf = (ref: string) => animalForRef(ref);
 
 export type TieRow = { id: string; animal_id: string; party_user_id: string | null; party_profile_id: string | null; party_name: string | null; role: string; permission: string;
   status: string; start_date: string | null; end_date: string | null; source: string; created_by: string | null; created_at: string; responded_at: string | null;

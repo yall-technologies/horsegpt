@@ -15,7 +15,7 @@ const STATE = { list: { word: "Still a list", tone: "neutral" }, ordered: { word
 const costOf = (lines: readonly OrderLine[]) => lines.reduce((n, l) => n + Number(l.amount) * Number(l.cost_cents ?? 0), 0);
 
 function OrderCard({ order: o, barn, options, edit }: { order: Order & { lines: OrderLine[] }; barn: string; options: Options; edit: boolean }) {
-  const name = o.supplier || "Order";
+  const name = o.supplier || "Supply order";
   const open = o.state !== "received", cost = costOf(o.lines);
   return (
     <section aria-label={`${name}, ${longDate(o.created_at.slice(0, "2026-01-01".length))}`} className="grid gap-3 rounded-[16px] border border-line bg-card p-4">

@@ -1,8 +1,9 @@
 # The barn manager app: locations, care sheets, turnout ticks, repairs, stock moves and orders, hay work, bookings, boarder requests, the shared tablet,
-# the barn TV, linked ranches and splitting one. Four change files, run in this order before the code.
+# the barn TV, linked ranches and splitting one. Five change files, run in this order before the code.
 # No existing record changes who can see it. Its turn is with the second group of apps.
 bundle: 20261225_barn_manager
-branch: claude/project-thread-9c5aw3
+branch: claude/project-thread-p45axt
+after_live_entry: "20261225139900"
 apply_in_order:
   - file: migrations/20261225170000_horsegpt_barn_rules.sql
     does: The barn manager's Admin settings at their starting values and ten switches.
@@ -16,3 +17,7 @@ apply_in_order:
   - file: migrations/20261225170300_horsegpt_barn_work.sql
     does: Reporting chores, moving and receiving stock, repairs, field work, bookings, boarder requests and charges, linking, splitting and moving between ranches, and barn search.
     undo: undo/UNDO_20261225170300_horsegpt_barn_work.sql
+  - file: migrations/20261225170350_horsegpt_barn_merges.sql
+    does: Putting two copies of a horse together takes the barn's records along - care sheet, jobs, chores, requests, kept-apart pairs and turnout groups. A copy with a barn charge is refused.
+    undo: undo/UNDO_20261225170350_horsegpt_barn_merges.sql
+undo_in_order: [20261225170350, 20261225170300, 20261225170200, 20261225170100, 20261225170000]

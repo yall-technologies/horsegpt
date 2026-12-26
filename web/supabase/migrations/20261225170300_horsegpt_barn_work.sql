@@ -171,7 +171,7 @@ declare v_me uuid := (select auth.uid()); r horsegpt.boarder_requests%rowtype; v
 begin
   select * into r from horsegpt.boarder_requests x where x.id = p_request for update;
   if r.id is null then raise exception 'HG_NOT_FOUND: no such request' using errcode = '42501'; end if;
-  if p_do = 'drop' and r.client_user_id = v_me and r.state = 'asked' then
+  if p_do = 'take_back' and r.client_user_id = v_me and r.state = 'asked' then
     update horsegpt.boarder_requests set state = 'dropped' where id = p_request; return 'dropped';
   end if;
   if not horsegpt.barn_can(r.barn_id, 'edit') or r.state <> 'asked' or p_do not in ('yes', 'no') then raise exception 'HG_NOT_ALLOWED: that can''t be done to this request now' using errcode = '42501'; end if;

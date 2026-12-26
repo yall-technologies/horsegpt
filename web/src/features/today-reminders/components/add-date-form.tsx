@@ -4,6 +4,7 @@ import { addOwnReminderAction } from "../actions/add-own-reminder";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Button } from "@core/ui";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export function AddDateForm({ horses, today, startOpen }: { horses: { id: string; name: string }[]; today: string; startOpen?: boolean }) {
   const [r, action, pending] = useActionState(addOwnReminderAction, null);
@@ -18,7 +19,7 @@ export function AddDateForm({ horses, today, startOpen }: { horses: { id: string
         <Field label="For" htmlFor="add-about">
           <Select id="add-about" name="about" defaultValue="me">
             <option value="me">Me (only I see it)</option>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
           </Select>
         </Field>
         <Field label="Day" htmlFor="add-date"><TextInput id="add-date" name="date" type="date" required min={today} defaultValue={today} /></Field>

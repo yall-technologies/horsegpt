@@ -39,7 +39,7 @@ begin
   end if;
   insert into horsegpt.barn_members (barn_id, user_id, role, can_see_health, can_see_money, can_edit, all_horses, horse_ids, invited_by, invited_at, accepted_at, health_areas)
   values (p_barn, p_user, p_role, p_can_see_health, p_can_see_money, p_can_edit and p_role <> 'client', true, '{}', v_me, now(), now(), coalesce(p_health_areas, '{}'))
-  on conflict (barn_id, user_id) do update set role = excluded.role, can_see_health = excluded.can_see_health, can_see_money = excluded.can_see_money,
+  on conflict (barn_id, user_id) do update set can_see_health = excluded.can_see_health, role = excluded.role, can_see_money = excluded.can_see_money,
     can_edit = excluded.can_edit, all_horses = true, horse_ids = '{}', invited_by = excluded.invited_by, accepted_at = now(), removed_at = null,
     acts_for_owner = false, health_areas = excluded.health_areas
   returning id into v_id;
@@ -196,7 +196,7 @@ declare v_me uuid := (select auth.uid()); s horsegpt.shift_swaps%rowtype; e hors
 begin
   select * into s from horsegpt.shift_swaps x where x.id = p_swap for update;
   if s.id is null or not horsegpt.barn_can(s.barn_id, 'team') then raise exception 'HG_NOT_FOUND: no such swap' using errcode = '42501'; end if;
-  if p_do = 'drop' and s.from_user = v_me and s.state in ('open', 'taken') then
+  if p_do = 'take_back' and s.from_user = v_me and s.state in ('open', 'taken') then
     update horsegpt.shift_swaps set state = 'dropped' where id = p_swap; return 'dropped';
   elsif p_do = 'take' and s.state = 'open' and s.from_user <> v_me then
     update horsegpt.shift_swaps set state = 'taken', to_user = v_me where id = p_swap;

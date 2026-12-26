@@ -9,6 +9,7 @@ import { Badge, Button, EmptyState } from "@core/ui";
 import { dayShort, dueWords, longDate } from "@/lib/care-dates";
 import { BUCKET_WORDS, CATEGORY_WORDS, groupDue, intervalsOf, rollNext, type Category, type DueItem } from "../domain/due-rules";
 import { DAYSHEET_DEFAULTS, type DaysheetRules } from "../config/daysheet-defaults";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export type DueRow = DueItem & { startsAt: string | null; allDay: boolean };
 const BUCKET_TONE = { overdue: "danger", today: "warn", week: "teal", later: "neutral" } as const;
@@ -27,7 +28,7 @@ export function DueSoon({ items, horses, today, rules = DAYSHEET_DEFAULTS }: { i
   return (
     <div className="grid gap-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <Field label="Horse" htmlFor="due-horse"><Select id="due-horse" value={horse} onChange={(e) => setHorse(e.target.value)}><option value="">Whole barn</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
+        <Field label="Horse" htmlFor="due-horse"><Select id="due-horse" value={horse} onChange={(e) => setHorse(e.target.value)}><option value="">Whole barn</option><HorseOptions horses={horses} /></Select></Field>
         <Field label="What" htmlFor="due-cat"><Select id="due-cat" value={cat} onChange={(e) => setCat(e.target.value)}><option value="">Everything</option>{cats.map((c) => <option key={c} value={c}>{CATEGORY_WORDS[c]} ({countOf(c)})</option>)}</Select></Field>
       </div>
       {shown.length === 0 ? (

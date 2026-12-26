@@ -116,4 +116,35 @@ await check("barn search finds things for the team and nothing for anybody else"
   eq((await call(w.S, "select kind from horsegpt.barn_find($1, 'dash')", [w.barn])).map((r) => r.kind), ["horse"], "a horse");
   for (const who of [w.C, w.X]) eq((await call(who, "select 1 from horsegpt.barn_find($1, 'east')", [w.barn])).length, 0, "somebody else");
 });
+await check("putting two copies of a horse together takes its barn records along, and taking it apart puts them back", async () => {
+  const w = await ranch();
+  const own = async (name) => { const id = await add(w.O, "animals", { name }); await call(w.O, "update horsegpt.animals set farm_id = $2 where id = $1", [id, w.barn]); return id; };
+  const [kept, copy, other] = [await own("Sample Echo"), await own("Sample Echo"), await own("Sample Flint")];
+  await add(w.O, "barn_horse_cards", { barn_id: w.barn, animal_id: copy, board_note: "Bites" });
+  await add(w.O, "barn_horse_jobs", { barn_id: w.barn, animal_id: copy, duty_key: "ride", user_id: w.S.id });
+  const [a, b] = [copy, other].sort();
+  await add(w.O, "barn_keep_apart", { barn_id: w.barn, animal_a: a, animal_b: b, reason: "Kicks" });
+  await add(w.O, "turnout_groups", { barn_id: w.barn, name: "Morning", animal_ids: [copy, other] });
+  const merge = (await call(w.O, "select horsegpt.horse_merge($1, $2) r", [kept, copy]))[0].r;
+  const at = async (id) => [
+    ...(await call(w.O, "select 1 from horsegpt.barn_horse_cards where animal_id = $1", [id])), ...(await call(w.O, "select 1 from horsegpt.barn_horse_jobs where animal_id = $1", [id])),
+    ...(await call(w.O, "select 1 from horsegpt.barn_keep_apart where $1 in (animal_a, animal_b) and $2 in (animal_a, animal_b)", [id, other])),
+    ...(await call(w.O, "select 1 from horsegpt.turnout_groups where $1 = any (animal_ids)", [id]))].length;
+  eq([await at(kept), await at(copy)], [4, 0], "after putting them together");
+  eq((await call(w.O, "select horsegpt.horse_unmerge($1) n", [merge.id]))[0].n, 4, "how many went back");
+  eq([await at(kept), await at(copy)], [0, 4], "after taking them apart");
+});
+await check("a copy that was kept apart from the kept horse, or has a barn charge, is handled safely", async () => {
+  const w = await ranch();
+  const own = async (name) => { const id = await add(w.O, "animals", { name }); await call(w.O, "update horsegpt.animals set farm_id = $2 where id = $1", [id, w.barn]); return id; };
+  const [kept, copy] = [await own("Sample Echo"), await own("Sample Echo")];
+  const [a, b] = [kept, copy].sort();
+  await add(w.O, "barn_keep_apart", { barn_id: w.barn, animal_a: a, animal_b: b });
+  const r = (await call(w.O, "select horsegpt.horse_merge($1, $2) r", [kept, copy]))[0].r;
+  eq([r.moved, r.left], [0, 1], "a horse was paired with itself");
+  await call(w.O, "select horsegpt.horse_unmerge($1)", [r.id]);
+  await add(w.O, "barn_charges", { barn_id: w.barn, client_user_id: w.C.id, animal_id: copy, description: "Extra hay", cents: 500 });
+  await as("authenticated", w.O.id);
+  await mustFail("select horsegpt.horse_merge($1, $2)", [kept, copy], /HG_BUSY: barn_charges/);
+});
 await finish();

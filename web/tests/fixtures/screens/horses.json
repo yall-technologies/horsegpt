@@ -3,6 +3,7 @@
     "address": "select '/horses/a-' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
   },
   "/horses/[id]/edit": {"under": "/horses/[id]"},
+  "/horses/[id]/history": {"under": "/horses/[id]"},
   "/horses/[id]/share": {"under": "/horses/[id]"},
   "/horses/[id]/people": {"under": "/horses/[id]"},
   "/care/[horseId]": {
