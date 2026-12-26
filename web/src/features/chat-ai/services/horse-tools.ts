@@ -7,6 +7,7 @@ import { getHorse } from "@/lib/data/horses";
 import { pathLabel } from "@/lib/registry-words";
 import { pct } from "@/lib/breeding/inbreeding";
 import { HORSE_SCREEN_KEYS, HORSE_SCREENS, TIMELINE_MOST, type HorseScreen } from "../config/horse-screens";
+import { nothingOn } from "../domain/horse-found";
 import { isErr } from "../config/agent-actions/kit";
 import { ownHorse } from "../config/agent-actions/own-horse";
 
@@ -32,6 +33,9 @@ export function horseTools(actions: Action[]): ToolSet {
         const items = storyOrder(story.items, "all");
         button(h, "page");
         const life = lives.get(h.id);
+        const any = Boolean(items.length || story.seasons.length || life?.about || rec.breed || rec.sex || rec.color || rec.foaled);
+        const none = nothingOn({ any, failed: Boolean(story.failed), horse: rec.name, nothing: "Nothing is on this horse's record yet. The member can add to it on the horse's page." });
+        if (none) return none;
         return { horse: rec.name, breed: rec.breed, sex: rec.sex, color: rec.color, foaled: rec.foaled, status: life?.status, about: life?.about, seasons: story.seasons.map(({ cents, ...s }) => ({ ...s, won: `$${cents / 100}` })),
           lines: items.slice(0, TIMELINE_MOST).map((i) => ({ day: i.day, what: i.label, title: i.title, note: i.note })), lines_not_shown: Math.max(0, items.length - TIMELINE_MOST),
           problem: story.failed ? "Part of the story didn't load. Say so." : undefined };
@@ -49,8 +53,10 @@ export function horseTools(actions: Action[]): ToolSet {
         const names = new Map([...byPath].flatMap(([p, a]) => (a.ancestor_name ? [[p, a.ancestor_name] as [string, string]] : [])));
         const cross = crossOf(names, rules.first);
         button(h, "pedigree");
+        const none = nothingOn({ any: names.size > 0, failed: Boolean(problem), horse: rec.name, nothing: "No ancestors on file. The member can add the sire and dam on the pedigree screen." });
+        if (none) return none;
         return { horse: rec.name, generations: rules.first, ancestors: [...names].map(([p, name]) => ({ place: pathLabel(p), name })), inbreeding: cross ? pct(cross.coi) : "Not known: both parents have to be on file.",
-          on_both_sides: cross?.common.map((c) => ({ name: c.name, adds: pct(c.share) })) ?? [], note: names.size ? "Counted only from the ancestors on file, so the real percent can be higher." : "No ancestors on file. The member can add the sire and dam on the pedigree screen.", problem: problem ?? undefined };
+          on_both_sides: cross?.common.map((c) => ({ name: c.name, adds: pct(c.share) })) ?? [], note: "Counted only from the ancestors on file, so the real percent can be higher.", problem: problem ?? undefined };
       },
     }),
     horse_screen: tool({
