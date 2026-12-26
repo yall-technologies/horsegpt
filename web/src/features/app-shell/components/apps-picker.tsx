@@ -77,7 +77,7 @@ export function AppsPicker({ rows }: { rows: AppPickerRow[] }) {
   const isSearching = query.trim().length > 0;
 
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <div className="flex h-12 items-center gap-2.5 rounded-full border border-control-line/40 bg-soft px-4 focus-within:border-teal focus-within:bg-main">
         <Icon name="search" size={SEARCH_ICON_SIZE} className="text-muted" />
         <input
@@ -140,7 +140,7 @@ export function AppsPicker({ rows }: { rows: AppPickerRow[] }) {
             <h2 className="mb-3 text-[12px] font-semibold uppercase tracking-[0.06em] text-muted">
               {group.category}
             </h2>
-            <ul className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+            <ul className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
               {group.items.map((row) => {
                 const pinned = isPinned(row.id);
                 return (
