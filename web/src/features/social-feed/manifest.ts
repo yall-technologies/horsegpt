@@ -8,7 +8,7 @@ export const manifest = {
   id: "social-feed",
   name: "Social feed",
   status: "legacy",
-  owns: [],
+  owns: ["follow_suggestions"],
   reads: [],
   routes: [],
   aiTools: [],

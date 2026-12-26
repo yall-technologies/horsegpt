@@ -92,6 +92,7 @@ export async function followMemberAction(form: FormData) {
   if (isUuid(id)) await setFollowRow(kind, id, on);
   revalidatePath("/members", "layout");
   revalidatePath("/feed", "layout");
+  revalidatePath("/people");
   redirect(safeBack(form.get("back"), "/feed"));
 }
 
