@@ -15,7 +15,7 @@ type Checks = {
   sourced?: (text: string) => boolean;
   /** Looks the question up without the AI, and gives back what came, or "". */
   lookUp?: () => Promise<string>;
-  stopped: () => boolean; hasTime: () => boolean;
+  stopped: () => boolean; hasTime: (leastMs?: number) => boolean;
 };
 const CHECKING: AnswerEvent = { type: "tool", name: "check_answer" };
 
@@ -65,7 +65,8 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const missing = unmatched(so.text);
   so.trace.push(`check:${missing.length}`);
   const doubt = (some: boolean) => line(memory && uncited() ? rules.notChecked : some ? rules.notMatched : "");
-  if (!rules.review || (!missing.length && !so.looked) || !c.hasTime()) { yield* doubt(missing.length > 0); return; }
+  if (!rules.review || (!missing.length && !so.looked)) { yield* doubt(missing.length > 0); return; }
+  if (!c.hasTime(rules.readMs)) { so.trace.push("review:no-time"); yield* line(rules.notRead); return; }
 
   /** One more round nobody sees. Null when it ran out of time or failed: the answer so far stays. */
   const quietly = async (round: Round) => {
@@ -86,7 +87,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const first = so.text;
   talk.push(...await pass.responseMessages);
   const reply = await quietly(readAgain(rules, talk, missing));
-  if (reply === null) { so.trace.push("review:cut"); yield* doubt(missing.length > 0); return; }
+  if (reply === null) { so.trace.push("review:cut"); yield* line(rules.notRead); return; }
   const { better, lines } = reviewReply(reply, so.text, rules);
   const noWords = lines.filter((l) => l.words === null);
   so.trace.push(better ? "review:rewritten" : "review:ok", `quoted:${lines.length - noWords.length}`, `not-found:${noWords.length}`);
@@ -95,7 +96,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const unproven = unprovenParents(lines, given, question, rules).filter((said) => !better || stillSays(better, said));
   let settled = !unproven.length;
   if (unproven.length) {
-    const without = c.hasTime() ? await quietly(writeWithout(rules, talk, unproven)) : null;
+    const without = c.hasTime(rules.readMs) ? await quietly(writeWithout(rules, talk, unproven)) : null;
     const fixed = without === null ? null : reviewReply(without, so.text, rules).better;
     if (fixed) so.text = fixed;
     settled = !!fixed && !unproven.some((said) => stillSays(fixed, said));

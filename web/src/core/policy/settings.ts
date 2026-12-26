@@ -51,6 +51,8 @@ export const SETTINGS = {
   upload_line_ai_paused: { table: S, kind: "text", owner: "uploads-documents", maxLength: 400 },
   chat_check_plain_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 4000 },
   chat_check_parent_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_check_review_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 5, max: 90 },
+  chat_not_read_line: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_check_remark_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },
   chat_deep_over_chars: { table: S, kind: "integer", owner: "chat-ai", min: 50, max: 4000 },
