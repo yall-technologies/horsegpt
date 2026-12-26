@@ -13651,6 +13651,18 @@
     ]
    }
   ],
+  "event_search_ok": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "event_search_save": [
    {
     "args": [
