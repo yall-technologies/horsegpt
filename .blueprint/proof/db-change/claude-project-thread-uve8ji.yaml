@@ -11,7 +11,7 @@ steps:
   DB-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/supabase/bundles/20261225_first_four_apps.yaml"}]}
   DB-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "uuid graph guard 0 problems and the dead ends count is under its ceiling, so no new table, function or setting is without a reader, caller or editor beyond the ones listed there"}]}
 saas_commit: 7a40fa4e66211c8932964f2266f7cfd3d3f413e4
-saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: awaiting }
+saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: awaiting, also_built_by: [session_016NssW4x1kQqikGrAN7V1rU, session_016NssW5YMV8GXsg24cgvVXi, session_016NssW6QxWy7rYf1s34Pbv1, session_016NssW7VLDpDJekwsLSrsiq, session_016NssW8wuB1FwyaGjyTEcw9, session_01VXTDZxdJAUgNQxFMNkkLGL, session_01VXTDZyywfF9QV436LQ6gsC, session_01VXTDZzQcxmPh9jjx6uJDR1, session_01VXTDZzxCFxsP4uxSFKMbUq] }
 saas_checks:
   SAAS-001: {"status": "tested", "proof": "this job"}
   SAAS-002: {"status": "tested", "proof": "this job"}
