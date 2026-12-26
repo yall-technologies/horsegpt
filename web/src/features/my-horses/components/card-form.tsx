@@ -27,7 +27,8 @@ export function CardForm({ animalId, contacts, today, daysFirst, daysMax }: { an
         {PARTS.map(([k, words]) => <label key={k} className={row}><input type="checkbox" name="part" value={k} className={box} />{words}</label>)}</fieldset>
       <fieldset className="grid gap-2"><legend className="mb-1 font-semibold">People to call</legend>
         {contacts.length ? contacts.map((c) => <label key={c.id} className={row}><input type="checkbox" name="contact" value={c.id} className={box} /><span className="long-text min-w-0">{c.label}</span></label>)
-          : <p className="text-muted">No emergency contacts yet. <Link href="/tools/emergency">Add some</Link> first.</p>}</fieldset>
+          : <p className="text-muted">No emergency contacts yet. <Link href="/tools/emergency">Add some</Link> first.</p>}
+        {contacts.length > 0 && <p className="text-muted">Under 18? Your linked parent is told and gets the link.</p>}</fieldset>
       <div className="field"><label htmlFor="card-note">Note <span className="font-normal text-muted">optional</span></label><textarea id="card-note" name="note" rows={3} maxLength={TEXT.cardNote} placeholder="For example: loads best from the left, hay every 4 hours" className="input" /></div>
       <Button type="submit" variant="primary" disabled={making}>{making ? "Making…" : "Make the card"}</Button>
       <Said s={s} />
