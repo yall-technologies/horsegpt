@@ -3,7 +3,8 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { REGISTRY_SOURCE, pathLabel, type Ancestor } from "@/lib/registry";
 import { analyseCross, nickNote, normName, pct, type CrossAnalysis } from "@/lib/breeding/inbreeding";
-import { horseLabel, isUuid, listPlannedCrosses, myHorses, registryPedigree, registrySearch } from "@/lib/data/breeding";
+import { horseLabel, listPlannedCrosses, myHorses, registrySearch } from "@/lib/data/breeding";
+import { ButtonLink } from "@core/ui/button";
 import { Card } from "@core/ui/card";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -14,36 +15,11 @@ import { ActionForm } from "@/components/breeding/action-form";
 import { GuidanceNote, Section } from "@/components/breeding/bits";
 import { HorsePicker, type MyPick } from "@/components/breeding/horse-picker";
 import { deletePlanAction, savePlanAction } from "../actions-ops";
+import { CrossRecordSection } from "./_parts/cross-record";
+import { GENS, Pedigree } from "./_parts/pedigree";
+import { resolve } from "./_parts/resolve";
 
 export const metadata: Metadata = { title: "Plan a cross" };
-
-type Side = { ref: string; name: string; registryId: string | null; ped: Ancestor[]; problem: string | null };
-const GENS = 5;
-
-async function resolve(ref: string | undefined, mine: { id: string; name: string; barn_name: string | null; registry_ref: string | null }[]): Promise<Side | null> {
-  if (!ref) return null;
-  const [k, id] = ref.split(":");
-  if (k === "a" && isUuid(id)) {
-    const h = mine.find((x) => x.id === id);
-    if (!h) return null;
-    const reg = h.registry_ref && /^[\w-]{1,40}$/.test(h.registry_ref) && h.registry_ref !== "sample" ? h.registry_ref : null;
-    if (!reg) {
-      // Not linked yet: look the registered name up once, so a member's horse still gets a pedigree.
-      const hit = (await registrySearch(h.name)).rows.find((r) => normName(r.name) === normName(h.name));
-      if (!hit) return { ref, name: horseLabel(h), registryId: null, ped: [], problem: "Not linked to a registry record yet, so no pedigree." };
-      const p = await registryPedigree(hit.horse_id);
-      return { ref, name: h.name, registryId: hit.horse_id, ped: p.rows, problem: p.problem };
-    }
-    const p = await registryPedigree(reg);
-    return { ref, name: h.name, registryId: reg, ped: p.rows, problem: p.problem };
-  }
-  if (k === "r" && id && /^[\w-]{1,40}$/.test(id)) {
-    const p = await registryPedigree(id);
-    // The name: the registry search by id isn't offered, so the picker passes it in the n param when it can.
-    return { ref, name: "", registryId: id, ped: p.rows, problem: p.problem };
-  }
-  return null;
-}
 
 // Hypothetical mating: two pedigrees side by side, shared ancestors highlighted, the planned foal's inbreeding
 // (Wright's coefficient over 5 generations) and a plain-words note. Save the cross to your plans.
@@ -71,11 +47,13 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
   const a = mare && stallion && mare.ped.length + stallion.ped.length > 0 ? analyseCross(stallion.name, asEntries(stallion.ped), mare.name, asEntries(mare.ped), GENS) : null;
   const note = a && mare && stallion ? nickNote(a, stallion.name, mare.name) : null;
   const shared = new Set(a?.common.map((c) => c.name) ?? []);
+  const mareSire = mare?.ped.find((x) => x.path === "S")?.ancestor_name ?? mare?.typedSire ?? null;
 
   return (
     <div className="mx-auto grid max-w-[1100px] gap-6">
       <p><Link href="/breeding" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Breeding</Link></p>
-      <PageHeader title="Plan a cross" sub="Pick a mare and a stallion. See both pedigrees, the ancestors they share and the foal's inbreeding." />
+      <PageHeader title="Plan a cross" sub="Pick a mare and a stallion. See both pedigrees, the ancestors they share and the foal's inbreeding."
+        action={<ButtonLink href="/breeding/match" variant="secondary" icon="search">What to breed her to</ButtonLink>} />
 
       <div className="grid gap-3 md:grid-cols-2">
         <Suspense><HorsePicker param="m" title="Mare" mine={mareOpts} current={mare ? { ref: mare.ref, name: mare.name } : null} /></Suspense>
@@ -145,6 +123,12 @@ export default async function PlanPage({ searchParams }: { searchParams: Promise
         </>
       ) : null}
 
+      {mare && stallion && (
+        <Suspense key={`${mare.ref}|${stallion.ref}`} fallback={<p role="status" className="text-muted">Looking up foals of this cross…</p>}>
+          <CrossRecordSection stallion={stallion.name} mare={mare.name} mareSire={mareSire} />
+        </Suspense>
+      )}
+
       <Section id="saved-h" title="My planned crosses">
         {plans.state === "error" ? <ErrorState title="Your plans can't be read right now" body="Try again in a minute." />
           : !plans.rows.length ? <p className="text-muted">No saved crosses yet.</p>
@@ -177,32 +161,4 @@ const asEntries = (ped: Ancestor[]) => ped.map((x) => ({ path: x.path, name: x.a
 async function nameOf(registryId: string | null, hint: string | undefined): Promise<string> {
   if (hint) return hint.slice(0, 120).toUpperCase();
   return registryId ? `Registry horse ${registryId}` : "Horse";
-}
-
-function Pedigree({ title, ped, shared, problem }: { title: string; ped: Ancestor[]; shared: Set<string>; problem: string | null }) {
-  const byGen = new Map<number, Ancestor[]>();
-  for (const x of ped) if (/^[SD]+$/.test(x.path) && x.path.length <= GENS) byGen.set(x.path.length, [...(byGen.get(x.path.length) ?? []), x]);
-  return (
-    <Card className="grid gap-3">
-      <h3 className="long-text">{title}</h3>
-      {problem && <p className="text-[15px]">{problem}</p>}
-      {!ped.length && !problem && <p className="text-[15px] text-muted">No pedigree on file.</p>}
-      {[1, 2, 3, 4, 5].filter((g) => byGen.has(g)).map((g) => (
-        <div key={g} className="grid gap-1.5">
-          <p className="text-[14px] font-semibold text-muted">{g === 1 ? "Parents" : g === 2 ? "Grandparents" : `Generation ${g}`}</p>
-          <ul className="flex flex-wrap gap-1.5">
-            {byGen.get(g)!.sort((x, y) => x.path.localeCompare(y.path)).map((x) => {
-              const on = shared.has(normName(x.ancestor_name));
-              return (
-                <li key={x.path} title={pathLabel(x.path)}
-                  className={`rounded-[10px] border px-2.5 py-1 text-[14px] leading-5 ${on ? "border-gold-line bg-gold-soft font-semibold" : "border-line bg-side"}`}>
-                  <span className="sr-only">{pathLabel(x.path)}: </span>{x.ancestor_name ?? "Unknown"}{on ? <span className="text-gold-ink"> · both sides</span> : null}
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      ))}
-    </Card>
-  );
 }

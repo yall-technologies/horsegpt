@@ -28,6 +28,7 @@ const PUBLIC = new Set([
   "app/api/push/send/route.ts", // checks the scheduler's secret
   "app/api/calendar-feed/[token]/route.ts",
   "app/api/care-share/[token]/route.ts",
+  "app/api/foal-alarm/[token]/route.ts", // a mare's alarm device has no account; its long code is the key and every code gets the same answer
   "app/auth/callback/route.ts",
   "app/(app)/id/[uuid]/route.ts",
   "app/card/[token]/picture/route.ts", // the card's own link is the key; a closed card names no horse
@@ -86,7 +87,7 @@ test("proxy refuses signed-out member API calls with 401 and leaves webhook, cro
   const src = readFileSync(join(ROOT, "proxy.ts"), "utf8");
   assert.match(src, /PUBLIC_API/);
   assert.match(src, /status: 401/);
-  for (const bit of ["stripe", "reminders", "calendar-feed", "care-share"]) {
+  for (const bit of ["stripe", "reminders", "calendar-feed", "care-share", "foal-alarm"]) {
     assert.equal(src.includes(bit), true, bit);
   }
 });

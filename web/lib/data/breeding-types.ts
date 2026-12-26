@@ -22,6 +22,8 @@ export type Breeding = {
   notes: string | null; created_by: string; created_at: string; updated_at?: string;
   recipient_name?: string | null; recipient_animal_id?: string | null; contract_id?: string | null;
   fee_cents?: number | null; fee_paid_cents?: number | null;
+  asked_at?: string | null; booking_state?: "waiting" | "accepted" | "declined" | "waitlisted" | "withdrawn" | null;
+  booking_answer?: string | null; answered_at?: string | null; rebreed_of?: string | null; breeding_right_id?: string | null;
 };
 
 export type BreedingRecord = {
@@ -33,4 +35,6 @@ export type BreedingHorse = { id: string; name: string; barn_name: string | null
 export type StallionDetails = {
   animal_id: string; fee_cents: number | null; fee_year: number | null; fee_note: string | null; station_name: string | null;
   methods: string[]; season: string | null; incentives: string[]; accepting_bookings: boolean;
+  about?: string | null; mare_needs?: string | null; shipping_note?: string | null; collection_days?: string[]; order_cutoff_hour?: number | null;
+  instant_booking?: boolean; needs_contract?: boolean; offspring_tag_rule?: "anyone" | "approve" | "nobody";
 };

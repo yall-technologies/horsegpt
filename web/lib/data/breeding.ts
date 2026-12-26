@@ -84,11 +84,15 @@ export async function getStallion(animalId: string): Promise<{ horse: BreedingHo
   if (!isUuid(animalId)) return { horse: null, details: null, state: "ok" };
   const { sb, userId } = await me();
   if (!userId) return { horse: null, details: null, state: "ok" };
+  // Owner, editor, manager or the farm he stands at: the database says who works for him.
+  const side = await sb.rpc("stallion_side", { p_animal: animalId });
+  if (side.error) return { horse: null, details: null, state: "error" };
+  if (side.data !== true) return { horse: null, details: null, state: "ok" };
   const [h, d] = await Promise.all([
-    loadRows<BreedingHorse>(sb.from("animals").select("id,name,barn_name,sex,color,breed,foal_year,registry_ref").eq("id", animalId).eq("owner_id", userId).limit(1)),
-    loadRows<StallionDetails>(sb.from("stallion_details").select("animal_id,fee_cents,fee_year,fee_note,station_name,methods,season,incentives,accepting_bookings").eq("animal_id", animalId).limit(1)),
+    loadRows<BreedingHorse>(sb.from("animals").select("id,name,barn_name,sex,color,breed,foal_year,registry_ref").eq("id", animalId).limit(1)),
+    loadRows<StallionDetails>(sb.from("stallion_details").select("animal_id,fee_cents,fee_year,fee_note,station_name,methods,season,incentives,accepting_bookings,about,mare_needs,shipping_note,collection_days,order_cutoff_hour,instant_booking,needs_contract,offspring_tag_rule").eq("animal_id", animalId).limit(1)),
   ]);
-  return { horse: h.rows[0] ?? null, details: d.rows[0] ?? null, state: h.state === "error" ? "error" : h.state };
+  return { horse: h.rows[0] ?? null, details: d.rows[0] ?? null, state: h.state === "error" || d.state === "error" ? "error" : h.state };
 }
 
 export type PlannedCross = {

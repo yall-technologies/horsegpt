@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { Badge } from "@core/ui/badge";
 import { Icon } from "@core/ui/icons";
 import { buttonClass } from "@core/ui/button";
+import { Photo } from "@core/ui/photo";
+import { bookingNote, placesWords } from "@features/breeding-stallions";
 import { centsLabel, methodLabel, priceBars, stallionHref, usd } from "@/lib/incentives";
 import type { Card, PriceStat } from "@/lib/data/stallions";
 
@@ -25,15 +27,18 @@ export function SourceLink({ href, label = "Source" }: { href: string | null | u
 }
 
 /** One stallion in the directory: the whole card opens his page. */
-export function StallionCardLink({ c }: { c: Card }) {
+export function StallionCardLink({ c, photo, href }: { c: Card; photo?: string; href?: string }) {
   const m = c.member;
   const fee = m?.fee_cents != null ? `${centsLabel(m.fee_cents)}${m.fee_year ? ` for ${m.fee_year}` : ""}` : null;
+  const note = m ? bookingNote(m) : null;
   return (
-    <Link href={stallionHref(c.name)} className="flex min-h-16 items-start gap-3 rounded-[14px] border border-line bg-card px-4 py-3.5 text-ink no-underline hover:bg-side hover:text-ink">
+    <Link href={href ?? stallionHref(c.name)} className="flex min-h-16 items-start gap-3 rounded-[14px] border border-line bg-card px-4 py-3.5 text-ink no-underline hover:bg-side hover:text-ink">
+      <Photo src={photo} alt="" className="h-16 w-16 shrink-0 rounded-[10px] object-cover sm:h-20 sm:w-20" />
       <span className="grid min-w-0 flex-1 gap-1">
         <span className="flex flex-wrap items-center gap-2">
           <span className="text-[17px] font-semibold long-text">{c.name}</span>
           {m && <Badge tone="teal">Standing with a member</Badge>}
+          {note && <Badge tone="warn">{note}</Badge>}
         </span>
         <span className="text-[15px] text-muted num">
           {c.programCount ? `${c.programCount} incentive ${c.programCount === 1 ? "program" : "programs"}` : "No incentive programs listed"}
@@ -47,6 +52,8 @@ export function StallionCardLink({ c }: { c: Card }) {
             {m.state ? ` · ${m.state}` : ""}
           </span>
         )}
+        {m && !note && placesWords(m.places_left) && <span className="text-[15px] num">{placesWords(m.places_left)}</span>}
+        {m?.live_foal && <span className="text-[15px]">Live foal guarantee</span>}
       </span>
       <Icon name="chevronRight" className="mt-1 shrink-0 text-muted" />
     </Link>

@@ -8,3 +8,5 @@ export const DAY_MS = 86_400_000;
 export const YEARS_AHEAD = 2;
 /** The open screen of a foal watch asks again this often, so everyone sees an alarm without touching it. */
 export const WATCH_REFRESH_MS = 15_000;
+/** Used only when the Admin setting of the same name can't be read. */
+export const DESK_START = { replyHours: 24, lowDoses: 10, importRows: 200 } as const;

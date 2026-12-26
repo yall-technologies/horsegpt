@@ -2,6 +2,9 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { registryRows, type RegistryLoaded } from "@/lib/registry-read";
 import { searchSires } from "@/lib/data/community";
+import { photoLinks } from "@/lib/data/horse-photos";
+import { findStallions, type FoundStallion } from "@features/breeding-stallions/server";
+import { isFiltered, membersOnly, type DirectoryQuery } from "@features/breeding-stallions";
 import {
   FOAL_NOMINATION, asVerdict, mergeStallions, nameKey, nextDeadline, programSlug, sortFees, todayIso,
   type Deadline, type EligibilityRow, type StallionCard,
@@ -11,16 +14,13 @@ import { loadRows, type Loaded } from "@core/data/safe";
 // Stallion directory and incentive programs. Contract: Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA.
 //   Registry (yalls-backend, via registryRows): horsegpt_stallions, horsegpt_stallion_programs, horsegpt_stallion_in_foal,
 //     horsegpt_incentive_programs, horsegpt_incentive_fees, horsegpt_incentive_eligibility, horsegpt_sale_price_stats.
-//   HorseGPT APP (schema horsegpt): rpc stallion_directory (members' stallions standing at stud), table
+//   HorseGPT APP (schema horsegpt): rpc stallion_finder (members' stallions standing at stud), table
 //     program_enrollments (the member's own nomination records, RLS: editors of the horse), table animals (my horses).
 // Every read returns a state: "missing" = not switched on yet (empty state), "error" = failed (error state).
 
 export type State = "ok" | "missing" | "error";
 
-export type MemberStallion = {
-  animal_id: string; name: string; breed: string | null; color: string | null; foal_year: number | null; fee_cents: number | null; fee_year: number | null;
-  methods: string[] | null; incentives: string[] | null; station_name: string | null; state: string | null; standing_profile_slug: string | null; registry_ref: string | null;
-};
+export type MemberStallion = FoundStallion;
 export type RegistryStallion = { stallion: string; programs: string[] | null; years: string | null; latest_year: number | null; program_count: number | null; discipline: string | null; total_count: number | null };
 export type StallionProgram = { program: string; year: string; status: string | null; discipline: string | null; source_url: string | null };
 export type InFoal = { mare: string; sale_name: string | null; sale_date: string | null; hip: string | null; last_service_date: string | null; source_url: string | null };
@@ -33,11 +33,13 @@ const cap = (s: string | null | undefined, n: number) => String(s ?? "").replace
 const num = (v: unknown) => (v == null || v === "" ? null : Number(v));
 const worst = (...s: State[]): State => (s.includes("error") ? "error" : s.every((x) => x === "missing") ? "missing" : "ok");
 
-async function memberStallions(q: string, method: string, state: string, limit = 50): Promise<Loaded<MemberStallion>> {
+// The most the lookup gives, so every "of the day" pick is in the rows.
+const MEMBER_LIMIT = 500;
+
+async function memberStallions(f: Parameters<typeof findStallions>[0]): Promise<Loaded<MemberStallion>> {
   try {
-    const sb = await supabaseServer();
-    const r = await loadRows<MemberStallion>(sb.rpc("stallion_directory", { p_q: q || null, p_method: method || null, p_state: state || null, p_limit: limit }));
-    return { ...r, rows: r.rows.map((m) => ({ ...m, fee_cents: num(m.fee_cents), fee_year: num(m.fee_year), foal_year: num(m.foal_year) })) };
+    const r = await findStallions({ ...f, limit: MEMBER_LIMIT });
+    return { ...r, rows: r.rows.map((m) => ({ ...m, fee_cents: num(m.fee_cents), fee_year: num(m.fee_year), foal_year: num(m.foal_year), places_left: num(m.places_left) })) };
   } catch {
     return { rows: [], state: "error" };
   }
@@ -45,40 +47,46 @@ async function memberStallions(q: string, method: string, state: string, limit =
 
 export const PAGE_SIZE = 24;
 
-export type DirectoryFilters = { q: string; program: string; year: number | null; method: string; state: string; page: number };
-
 /**
  * The directory: members' stallions standing at stud (first page only, they can be booked) merged on upper(name)
- * with every stallion enrolled in an incentive program (paged). Method and state only apply to member stallions,
- * so with either set, only members show. With a program or year set, members show only when the registry agrees.
+ * with every stallion enrolled in an incentive program (paged). Some filters only member stallions can answer,
+ * so with one set, only members show. With a program or year set, members show when the registry agrees, or
+ * when he lists the program himself and has that season's fee.
  */
-export async function stallionDirectory(f: DirectoryFilters): Promise<{ cards: Card[]; total: number; pages: number; state: State; memberState: State; registryState: State; problem?: string }> {
+export async function stallionDirectory(f: DirectoryQuery): Promise<{ cards: Card[]; picks: Card[]; photos: Map<string, string>; total: number; pages: number; state: State; memberState: State; registryState: State; problem?: string }> {
   const q = cap(f.q, 80);
-  const memberOnly = Boolean(f.method || f.state);
+  const memberOnly = membersOnly(f);
   const [mem, reg] = await Promise.all([
-    f.page === 1 || memberOnly ? memberStallions(q, f.method, f.state) : Promise.resolve<Loaded<MemberStallion>>({ rows: [], state: "ok" }),
+    f.page === 1 || memberOnly
+      ? memberStallions({ q, method: f.method, state: f.state, breed: f.breed, maxFeeCents: f.maxFeeCents, year: f.year, open: f.open, sort: f.sort })
+      : Promise.resolve<Loaded<MemberStallion>>({ rows: [], state: "ok" }),
     memberOnly ? Promise.resolve<RegistryLoaded<RegistryStallion>>({ rows: [], state: "ok" })
       : registryRows<RegistryStallion>("horsegpt_stallions", { p_q: q || null, p_program: f.program || null, p_year: f.year, p_limit: PAGE_SIZE, p_offset: (f.page - 1) * PAGE_SIZE }),
   ]);
   let members = mem.rows;
   if (f.program || f.year) {
-    // Keep a member stallion only if the registry lists him for this program/year, or he lists the program himself.
     const inReg = new Set(reg.rows.map((r) => nameKey(r.stallion)));
-    members = members.filter((m) => inReg.has(nameKey(m.name)) || (!f.year && (m.incentives ?? []).some((p) => p.toLowerCase() === f.program.toLowerCase() || programSlug(p) === f.program)));
+    const lists = (m: MemberStallion) => !f.program || (m.incentives ?? []).some((p) => p.toLowerCase() === f.program.toLowerCase() || programSlug(p) === f.program);
+    members = members.filter((m) => inReg.has(nameKey(m.name)) || (lists(m) && (!f.year || m.fee_year === f.year)));
   }
   // On page 2+, member cards are not repeated; registry rows that match a member still show (they merge on page 1 only).
-  const cards = mergeStallions(members, reg.rows);
+  const merged = mergeStallions(members, reg.rows);
+  // The merge keeps one card a name; a second member stallion with the same name gets his own.
+  const shown = new Set(merged.map((c) => c.member?.animal_id));
+  const extra = members.filter((m) => !shown.has(m.animal_id)).map((m) => ({ ...mergeStallions([m], [])[0]!, key: m.animal_id }));
+  const cards = [...merged, ...extra];
+  const picks = f.page === 1 && !isFiltered(f) ? mem.rows.filter((m) => m.day_pick).flatMap((m) => cards.find((c) => c.member?.animal_id === m.animal_id) ?? []) : [];
   const regTotal = Number(reg.rows[0]?.total_count ?? reg.rows.length);
   const total = memberOnly ? cards.length : regTotal + members.filter((m) => !reg.rows.some((r) => nameKey(r.stallion) === nameKey(m.name))).length;
   return {
-    cards, total, pages: memberOnly ? 1 : Math.max(1, Math.ceil(regTotal / PAGE_SIZE)),
+    cards, picks, photos: await photoLinks(cards.map((c) => c.member?.photo)), total, pages: memberOnly ? 1 : Math.max(1, Math.ceil(regTotal / PAGE_SIZE)),
     state: memberOnly ? (mem.state === "ok" ? "ok" : mem.state) : worst(mem.state, reg.state),
     memberState: mem.state, registryState: reg.state, problem: reg.problem,
   };
 }
 
 export type StallionPage = {
-  name: string; member: MemberStallion | null; memberState: State;
+  name: string; member: MemberStallion | null; members: MemberStallion[]; memberState: State;
   programs: StallionProgram[]; programsState: State; inFoal: InFoal[]; inFoalState: State; stats: PriceStat[]; statsState: State;
   sireKey: string | null;
 };
@@ -86,15 +94,15 @@ export type StallionPage = {
 export async function getStallion(raw: string): Promise<StallionPage> {
   const name = nameKey(raw).slice(0, 120);
   const [mem, progs, foal, stats, sires] = await Promise.all([
-    memberStallions(name, "", ""),
+    memberStallions({ q: name }),
     registryRows<StallionProgram>("horsegpt_stallion_programs", { p_stallion: name }),
     registryRows<InFoal>("horsegpt_stallion_in_foal", { p_stallion: name }),
     registryRows<PriceStat>("horsegpt_sale_price_stats", { p_sire: name }),
     searchSires(name).catch(() => ({ rows: [], state: "error" as const })),
   ]);
+  const members = mem.rows.filter((m) => nameKey(m.name) === name);
   return {
-    name,
-    member: mem.rows.find((m) => nameKey(m.name) === name) ?? null, memberState: mem.state,
+    name, member: members[0] ?? null, members, memberState: mem.state,
     programs: progs.rows.map((p) => ({ ...p, year: String(p.year ?? "") })), programsState: progs.state,
     inFoal: foal.rows, inFoalState: foal.state,
     stats: stats.rows.map((s) => ({ ...s, year: Number(s.year), sold: num(s.sold), rno: num(s.rno), median_price: num(s.median_price), avg_price: num(s.avg_price), top_price: num(s.top_price) })),
