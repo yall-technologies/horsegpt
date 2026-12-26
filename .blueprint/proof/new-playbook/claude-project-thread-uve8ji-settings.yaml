@@ -3,7 +3,7 @@ playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
 subject:
   kind: pr
   ref: claude/project-thread-uve8ji-settings
-roadmap_item: S-0-02-06
+roadmap_item: S-3-03-04
 steps:
   NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/125 The settings list would pass 300 lines once the next apps join"}]}
   NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes. policy_check_test.py 3 tests OK, policy check 278 keys and 0 problems, uuid graph guard 0 problems"}]}
