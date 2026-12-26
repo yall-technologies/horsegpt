@@ -2,7 +2,7 @@ import type { IconName } from "@core/ui/icons";
 import type { Ask } from "../data/asks";
 import type { NearAlert } from "./near-alerts";
 import type { PlanView } from "./plan-view";
-import { supplyWords } from "./supply";
+import { supplyWords } from "./supply.ts";
 
 export type Need = { key: string; icon: IconName; urgent: boolean; title: string; words: string; href: string; go: string };
 type Note = { id: string; writer_name: string; health_shares: { animal_id: string } };

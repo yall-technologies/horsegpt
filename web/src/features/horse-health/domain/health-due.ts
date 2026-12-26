@@ -1,5 +1,5 @@
 import { addDays } from "../../../../lib/care-dates.ts";
-import { soonDaysFor } from "./due-days";
+import { soonDaysFor } from "./due-days.ts";
 import type { HealthNumbers } from "../data/numbers";
 
 type Due = { horseId: string | null; dueOn: string; category: string; title: string };

@@ -29,11 +29,11 @@ export async function sendPhotos(picked: File[]): Promise<SendResult> {
     const isPdf = f.type === "application/pdf" || /\.pdf$/i.test(f.name);
     if (!isPdf && !f.type.startsWith("image/")) return { ok: false, error: `${f.name} isn't a photo or a PDF.` };
     const small = isPdf ? f : await smaller(f);
-    let clean = small;
+    const clean = await withoutLocation(small);
     const type = isPdf ? "application/pdf" : small.type || "image/jpeg";
     const name = isPdf || small === f ? f.name : `${f.name.replace(/\.[^.]+$/, "")}.jpg`;
     const path = `${data.user.id}/horse-files/${crypto.randomUUID()}/${name.replace(/[^\w.-]+/g, "_").slice(-NAME_MAX)}`;
-    const up = await sb.storage.from("records").upload(path, clean = await withoutLocation(small), { contentType: type, upsert: false });
+    const up = await sb.storage.from("records").upload(path, clean, { contentType: type, upsert: false });
     if (up.error) return { ok: false, error: "It didn't upload. Check your signal and try again." };
     files.push({ path, name, type, size: clean.size, sha256: await sha256(clean) });
   }
