@@ -144,3 +144,22 @@ test("build, change and remove a timed session, and see the horse's workload", a
   await expect(page.getByText("Clover: 45 minutes", { exact: false })).toBeVisible();
   await checkA11y(page, "fitness-workload");
 });
+
+test("the riding home shows today's planned training and marks it done", async ({ page }) => {
+  const email = await signUpMember(page, "rtoday");
+  const uid = await userId(email);
+  const items = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, exercise: `Lane walk ${DAYS[day]}`, minutes: 20 }));
+  await sql(`insert into horsegpt.training_plans (user_id, title, subject, weeks, starts_on, items) values ($1, 'Every day', 'rider', 2, current_date - 3, $2), ($1, 'Paused one', 'rider', 2, current_date - 3, $2)`, [uid, JSON.stringify(items)]);
+  await sql(`update horsegpt.training_plans set active = false where user_id = $1 and title = 'Paused one'`, [uid]);
+  await open(page, "/ride", "Riding and training");
+  const today = page.getByRole("region", { name: "Planned for today" });
+  await expect(today.getByRole("listitem")).toHaveCount(1);
+  await expect(today.getByRole("link", { name: "Every day" })).toBeVisible();
+  await checkA11y(page, "ride-home-planned");
+  await today.getByRole("button", { name: /^Done/ }).click();
+  await today.getByRole("button", { name: "Save to my log" }).click();
+  await expect(today.getByRole("button", { name: "Undo" })).toBeVisible(SLOW);
+  expect(await sql(`select 1 from horsegpt.training_logs where rider_id = $1 and what like 'Lane walk%' and minutes = 20`, [uid])).toHaveLength(1);
+  await page.getByRole("link", { name: "All riding pages" }).click();
+  await expect(page.getByRole("heading", { name: "More riding", level: 1 })).toBeVisible(SLOW);
+});
