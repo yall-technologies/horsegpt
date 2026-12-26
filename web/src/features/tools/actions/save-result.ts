@@ -23,6 +23,7 @@ export async function saveToolResultAction(horseId: string, kind: string, result
     });
     if (!saved.ok) return { ok: false, message: saved.error };
     revalidatePath("/care/[horseId]", "page");
+    revalidatePath("/tools/calculators/[slug]", "page");
     return { ok: true, message: `${k.label} saved on ${horse.barnName?.trim() || horse.name}'s record.`, id: saved.id };
   } catch { return { ok: false, message: OFFLINE }; }
 }

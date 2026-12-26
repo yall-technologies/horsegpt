@@ -25,6 +25,7 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
   const [s, setS] = useState<State>(fresh("barrels"));
   const [now, setNow] = useState(0);
   const raf = useRef<number | null>(null);
+  const [restored, setRestored] = useState(false);
   // Kept with the run, so a reload after saving can't save it a second time.
   const [result, action, pending] = useToolAction(saveRunAction, () => setS((p) => (p.stopMs === null ? p : { ...p, saved: true })));
 
@@ -34,8 +35,10 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
       const saved = JSON.parse(localStorage.getItem(KEY) ?? "null") as State | null;
       if (saved && patternOf(saved.pattern)) setS(saved);
     } catch { /* nothing saved */ }
+    setRestored(true);
   });
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } }, [s]);
+  // Not before the restore above, or the empty clock would overwrite the run we came back for.
+  useEffect(() => { if (restored) try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* private mode */ } }, [s, restored]);
 
   const running = s.startAt !== null && s.stopMs === null;
   useEffect(() => {

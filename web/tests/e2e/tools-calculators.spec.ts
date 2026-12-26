@@ -51,6 +51,7 @@ test("weight three ways, saved on the horse, then fills in the hay calculator", 
   expect((await results(horse, "weight")).map((r) => r.result)).toEqual(["1037 lb"]);
 
   await page.getByRole("link", { name: "Hay per day" }).click();
+  await expect(page.getByRole("heading", { name: "Hay per day", level: 1 })).toBeVisible();
   await page.getByLabel("For which horse? (optional)").selectOption(horse);
   await expect(page.getByLabel("Body weight (lb)")).toHaveValue("1037");
   await page.getByLabel("Body weight (lb)").fill("1000");
