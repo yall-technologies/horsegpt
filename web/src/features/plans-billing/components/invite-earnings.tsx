@@ -1,8 +1,8 @@
 import Link from "next/link";
-import { Badge, ButtonLink } from "@core/ui";
+import { ButtonLink } from "@core/ui";
 
 // "Earn from invites": members earn from the paid accounts they invite, through the invite program.
-// No amounts are shown until the program is live: earnings say "Coming soon".
+// No amounts are shown until the program is live: the panel says plainly that it isn't open.
 export function InviteEarnings() {
   return (
     <section aria-labelledby="earn-h" className="grid gap-3 rounded-[16px] border border-line bg-side p-4 md:p-5">
@@ -11,10 +11,7 @@ export function InviteEarnings() {
         Members earn from the paid accounts they invite, through <Link href="/legal/invite-program">the invite program</Link>.
         Earnings come only from real paid plans and aren&rsquo;t guaranteed. Each invite link is for one person and works once.
       </p>
-      <dl className="flex flex-wrap items-center gap-2">
-        <dt className="font-semibold">Your earnings:</dt>
-        <dd><Badge tone="sample">Coming soon</Badge></dd>
-      </dl>
+      <p className="font-semibold">Earnings aren&rsquo;t open yet.</p>
       <ButtonLink href="/invite" variant="secondary" icon="invite" className="w-full sm:w-auto sm:justify-self-start">Invite someone</ButtonLink>
     </section>
   );
