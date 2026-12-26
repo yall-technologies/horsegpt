@@ -167,7 +167,7 @@ test("start a group chat, name someone, then mute, pin and archive it", async ({
   await expect(b.page.getByText(/^Muted until/)).toBeVisible();
   await b.page.getByRole("button", { name: "Pin to the top" }).click();
   await expect(b.page.getByRole("button", { name: "Unpin" })).toBeVisible();
-  await b.page.getByRole("button", { name: "Archive", exact: true }).click();
+  await b.page.getByRole("button", { name: "Archive this chat" }).click();
   await expect(b.page).toHaveURL(/\/messages$/);
   await expect(b.page.getByRole("link", { name: /Saturday haul/ })).toHaveCount(0);
   await b.page.goto("/messages?show=archived");

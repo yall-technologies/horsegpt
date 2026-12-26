@@ -85,3 +85,10 @@ export async function call<T>(fn: string, args: Record<string, unknown>, fallbac
     return { ok: false, error: fallback ?? "That didn't work. Check your signal and try again." };
   }
 }
+
+/** A group I'm in, by its id. */
+export async function getGroupById(id: string): Promise<{ id: string; name: string; slug: string } | null> {
+  const sb = await supabaseServer();
+  const r = await loadRows<{ id: string; name: string; slug: string }>(sb.from("groups").select("id,name,slug").eq("id", id).limit(1));
+  return r.rows[0] ?? null;
+}

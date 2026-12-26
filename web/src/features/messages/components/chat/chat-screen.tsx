@@ -1,3 +1,4 @@
+import { readLiveFlag } from "@core/policy/live-flag";
 import { memberHandle } from "@/lib/data/handles";
 import { ReportButton } from "@/components/groups/report-button";
 import type { ChatHead } from "../../domain/types";
@@ -18,16 +19,17 @@ export async function ChatScreen({ head, me, at, home = "/messages" }: { head: C
   const many = head.kind === "group" || head.kind === "barn";
   const jump = at && !Number.isNaN(Date.parse(at)) ? new Date(Date.parse(at) + AFTER_MS).toISOString() : null;
   const rules = await chatRules();
-  const [pulse, messages, side, people, replies, handle] = await Promise.all([
+  const [pulse, messages, side, people, replies, handle, cash] = await Promise.all([
     chatPulse(head.chat), chatMessages(head.chat, { before: jump, limit: rules.shown, cover: head.covers_contacts }), listChats(),
     many ? chatPeople(head.chat) : [], head.my_page && head.page_id ? pageReplies(head.page_id) : [], head.kind === "direct" ? memberHandle(head.other_id) : null,
+    readLiveFlag("app_yalls_cash_wallet"),
   ]);
   if (!head.blocked && !jump) await rows("msg_read", { p_chat: head.chat });
   return (
     <div className="grid gap-6 md:grid-cols-[300px_minmax(0,1fr)] md:items-start">
       <aside aria-label="Your chats" className="sticky top-2 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto md:block"><ChatList rows={side.rows} current={head.chat} slim /></aside>
       <div className="grid min-w-0">
-        <ChatHeader head={head} handle={handle} home={home} />
+        <ChatHeader head={head} handle={handle} home={home} cash={cash} />
         {head.kind === "group" ? <div className="justify-self-end pt-1"><ReportButton kind="group" id={head.chat} what="this group" compact /></div> : null}
         <ChatRoom key={`${head.chat}${jump ?? ""}`} head={head} me={me} rules={rules} people={people} replies={replies} list={messages.list} failed={messages.state === "error"} pulse={pulse} jumped={Boolean(jump)} />
       </div>

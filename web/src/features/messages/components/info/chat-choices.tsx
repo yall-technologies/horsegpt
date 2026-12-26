@@ -46,7 +46,7 @@ export function ChatChoices({ head }: { head: ChatHead }) {
         <div className="flex flex-wrap gap-2">
           <Button size="sm" icon="pin" disabled={busy} onClick={() => set("pinned", head.pinned ? "off" : "on")}>{head.pinned ? "Unpin" : "Pin to the top"}</Button>
           <Button size="sm" disabled={busy} onClick={() => set("unread", "on")}>Mark as new</Button>
-          <Button size="sm" disabled={busy} onClick={() => set("archived", head.archived ? "off" : "on")}>{head.archived ? "Take out of the archive" : "Archive"}</Button>
+          <Button size="sm" disabled={busy} onClick={() => set("archived", head.archived ? "off" : "on")}>{head.archived ? "Take out of the archive" : "Archive this chat"}</Button>
           <Button size="sm" variant="danger" icon="trash" disabled={busy} onClick={() => (sure ? set("cleared", "on") : setSure(true))}>{sure ? "Tap again to clear it for you" : "Clear this chat"}</Button>
         </div>
         <p className="text-[14.5px] text-muted">Clearing empties the chat for you only. The other people keep their copy.</p>

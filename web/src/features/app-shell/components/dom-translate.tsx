@@ -20,7 +20,7 @@ function swapText(node: Text, dict: Record<string, string>) {
   if (!raw || raw.length < 2) return;
   const key = norm(raw);
   const es = key && dict[key];
-  if (!es) return;
+  if (!es || es === key) return; // same word in both languages: writing it again would wake the watcher forever
   const lead = raw.match(/^\s*/)?.[0] ?? "";
   const tail = raw.match(/\s*$/)?.[0] ?? "";
   if (!textBefore.has(node)) textBefore.set(node, raw);
@@ -32,7 +32,7 @@ function swapAttrs(el: Element, dict: Record<string, string>) {
     const v = el.getAttribute(a);
     if (!v) continue;
     const es = dict[norm(v)];
-    if (!es) continue;
+    if (!es || es === norm(v)) continue;
     const before = attrBefore.get(el) ?? {};
     if (!(a in before)) { before[a] = v; attrBefore.set(el, before); }
     el.setAttribute(a, es);

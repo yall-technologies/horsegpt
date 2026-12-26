@@ -12,7 +12,7 @@ const SUB = {
   barn: (h: ChatHead) => `Barn team chat, ${h.people} ${h.people === 1 ? "person" : "people"}`,
 };
 
-export function ChatHeader({ head, handle, home }: { head: ChatHead; handle: string | null; home: string }) {
+export function ChatHeader({ head, handle, home, cash = false }: { head: ChatHead; handle: string | null; home: string; cash?: boolean }) {
   const about = aboutLink(head, handle);
   return (
     <header className="sticky top-0 z-10 -mx-4 border-b border-line bg-main px-4 py-2 md:mx-0 md:rounded-t-[16px] md:border md:bg-card">
@@ -23,6 +23,7 @@ export function ChatHeader({ head, handle, home }: { head: ChatHead; handle: str
           <h1 className="truncate text-[18px] md:text-[20px]">{about ? <Link href={about} className="text-ink no-underline hover:underline">{head.title}</Link> : head.title}</h1>
           <p className="truncate text-[14px] text-muted">{head.active_now ? "Active now" : SUB[head.kind](head)}{head.alerts === "muted" || head.alerts === "none" ? " · Muted" : ""}</p>
         </div>
+        {cash && handle && !head.blocked && <ButtonLink href={`/wallet/request?${new URLSearchParams({ to: handle })}`} variant="ghost" size="icon" icon="wallet" aria-label="Ask for money" />}
         <ButtonLink href={`/messages/${head.chat}/info`} variant="ghost" size="icon" icon="settings" aria-label="Chat details" />
       </div>
     </header>

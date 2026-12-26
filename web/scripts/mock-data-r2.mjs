@@ -54,6 +54,7 @@ export function rpcR2(name, body) {
     case "my_invites": return INVITES;
     case "my_invite_counts": return [{ made: 3, sent: 2, opened: 1, joined: 1 }];
     case "invite_chain": return [{ depth: 0, display_name: "Sample Rider", member_no: 1024 }, { depth: 1, display_name: "Sample Inviter", member_no: 12 }, { depth: 2, display_name: "Sample Founder", member_no: 1 }];
+    case "follow_suggestions": return [{ kind: "profile", id: FARM_ID, name: "Cedar Draw Performance Horses", slug: "cedar-draw-performance-horses", city: "Weatherford", state: "TX", follows_you: false, shared: 2 }];
     case "my_plan": return [{ plan_slug: "free", plan_name: "Free", source: "default", status: "active", billing_interval: null, daily_cap: 20, questions_used_today: 3,
       questions_left_today: 17, resets_at: null, current_period_end: null, cancel_at: null, cancel_at_period_end: false, trial_end: null, grace_until: null, seats: 1, subscription_id: null }];
     case "plan_allows": return true;

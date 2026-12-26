@@ -6,7 +6,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { REPORT_REASONS } from "@features/trust-safety";
 import { isUuid } from "@/lib/social-core";
 import {
-  GROUP_ABOUT_MAX, GROUP_NAME_MAX, GROUP_POST_MAX, isGroupKind, isHttpsUrl, isJoinRule, isSlug, isState,
+  GROUP_ABOUT_MAX, GROUP_NAME_MAX, isGroupKind, isHttpsUrl, isJoinRule, isSlug, isState,
 } from "@/lib/groups-core";
 
 // Server actions for groups: start, join, members, posts, chat, ride cards, and Report (all Wave 5 kinds).
@@ -125,17 +125,6 @@ export async function inviteOwnersAction(_: FormState, form: FormData): Promise<
   revalidatePath(back(str(form, "slug")));
   const n = Number(r.data ?? 0);
   return { done: true, note: n ? `Invited ${n} ${n === 1 ? "owner" : "owners"} on file.` : "Everyone on file is already in the group or invited." };
-}
-
-export async function postAction(_: FormState, form: FormData): Promise<FormState> {
-  const id = str(form, "group");
-  const body = str(form, "body", GROUP_POST_MAX);
-  if (!isUuid(id)) return { error: "Reload the page and try again." };
-  if (!body) return { error: "Write something first." };
-  const r = await call("group_post_add", { p_group: id, p_body: body }, "The post didn't send. Check your signal and try again.");
-  if (!r.ok) return { error: r.error, text: body };
-  revalidatePath(back(str(form, "slug")));
-  return { done: true };
 }
 
 export async function deletePostAction(form: FormData) {

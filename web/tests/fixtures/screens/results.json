@@ -1,5 +1,9 @@
 {
   "/results/event/[src]/[ref]": {"address": "select '/results/event/barrel/two-sports-sample'"},
   "/results/horse/[src]/[ref]": {"address": "select '/results/horse/barrel/sample%20quick%20dash'"},
-  "/results/rider/[src]/[ref]": {"address": "select '/results/rider/prca/sample%20rider'"}
+  "/results/rider/[src]/[ref]": {"address": "select '/results/rider/prca/sample%20rider'"},
+  "/open/results/[what]/[src]/[ref]": {
+    "make": ["update horsegpt.feature_flags set enabled = true where key = 'results_public_pages'", "select pg_sleep(16)"],
+    "address": "select '/open/results/horse/barrel/sample%20quick%20dash'"
+  }
 }
