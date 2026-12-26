@@ -85,6 +85,17 @@ await check("the search index, which keeps no times, is caught when the same lin
   assert((await run()) === 0, "a new line means the job ran");
 });
 
+await check("a job switched off while it was late stops showing as stopped", async () => {
+  await quiet();
+  await run();
+  await db.query(`insert into horsegpt.job_watch (job_name, label, every_minutes, state, waiting_since) values ('closed-accounts', 'Removing closed accounts', 1440, 'late', now() - interval '3 days')
+    on conflict (job_name) do update set state = 'late', waiting_since = excluded.waiting_since`);
+  await db.query(`update horsegpt.system_settings set value = 'false' where key = 'delete_closed_accounts'`);
+  await run();
+  const [w] = await rows(`select state, waiting_since from horsegpt.job_watch where job_name = 'closed-accounts'`);
+  assert(w.state === "ok" && w.waiting_since === null, `still ${w.state}`);
+});
+
 await check("the hourly clean-up runs the check too, and still cleans up when the check fails", async () => {
   await quiet();
   await db.query(`update horsegpt.job_watch set checked_at = now() - interval '1 day'`);

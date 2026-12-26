@@ -41,6 +41,10 @@ await check("one switch stops every reminder and notice email, and a closed acco
   await notice(uid, 10);
   await db.query("update horsegpt.system_settings set value = '\"off\"' where key = 'member_emails'");
   assert((await waiting(uid)).length === 0, "the switch did nothing");
+  for (const word of ["Off", "OFF", "no", "0"]) {
+    await db.query("update horsegpt.system_settings set value = to_jsonb($1::text) where key = 'member_emails'", [word]);
+    assert((await one("select horsegpt.member_emails_on()")) === false, `"${word}" leaves the emails on`);
+  }
   await db.query("update horsegpt.system_settings set value = '\"on\"' where key = 'member_emails'");
   await db.query("select set_config('horsegpt.allow_status_change', 'on', true)");
   await db.query("update horsegpt.accounts set status = 'closed', closed_at = now(), reactivate_until = now() + interval '1 day' where user_id = $1", [uid]);
@@ -63,6 +67,16 @@ await check("a safety email follows the member's own choice, and the member can 
   await db.query("select horsegpt.calendar_set_reminders($1, '{}', 'email')", [event]);
   assert((await left()) === 0, "the reminder did not stop");
   await asOwner();
+});
+
+await check("a safety email goes ahead of older reminders and notices", async () => {
+  const uid = await member();
+  const add = (kind, due) => db.query(`insert into horsegpt.care_notifications (user_id, kind, channel, ref_id, title, due_at, status) values ($1, $2, 'email', gen_random_uuid(), $3, now() - $4::interval, 'due')`, [uid, kind, kind, due]);
+  await add("care_due", "3 hours"); await add("safety", "1 minute");
+  assert((await one("select kind from horsegpt.svc_reminder_emails(1)")) === "safety", "an older reminder went first");
+  const note = (category, ago) => db.query("insert into horsegpt.notifications (user_id, category, kind, title, created_at, email_state) values ($1, $2, 'test', $3, now() - $4::interval, 'pending')", [uid, category, category, ago]);
+  await note("messages", "3 hours"); await note("safety", "10 minutes");
+  assert((await one("select title from horsegpt.svc_notice_emails(1)")) === "safety", "an older notice went first");
 });
 
 await check("a rider's call for help is emailed after the not-back-yet email, also when pressed during a run or twice", async () => {

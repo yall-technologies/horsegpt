@@ -84,7 +84,7 @@ language sql stable security definer set search_path = '' as $$
       (select min(j.created_at) from horsegpt.extraction_jobs j where j.status = 'queued' or (j.status = 'running' and j.started_at < now() - interval '15 minutes')) end, null, null
   union all select 'emails', 'Reminder and notice emails', 5,
     case when horsegpt.member_emails_on() then
-      least((select b.due_at from horsegpt.svc_reminder_emails(1) b),
+      least((select min(b.due_at) from horsegpt.svc_reminder_emails(1000) b),
             (select min(n.created_at + make_interval(mins => coalesce(horsegpt.setting_int('notice_email_wait_minutes'), 5)))
                from horsegpt.notifications n join auth.users u on u.id = n.user_id and u.email is not null
                join horsegpt.accounts a on a.user_id = n.user_id and a.status = 'active'
@@ -107,6 +107,9 @@ declare
   v_bad integer := 0; v_late boolean; v_moved timestamptz; v_tell boolean; r record; a record;
 begin
   perform pg_advisory_xact_lock(hashtextextended('job_watch', 0));
+  -- A job switched off in Admin is not watched, so its line can't stay on "stopped".
+  update horsegpt.job_watch w set state = 'ok', waiting_since = null, checked_at = now()
+   where w.state = 'late' and not exists (select 1 from horsegpt.job_work_left() l where l.job_name = w.job_name);
   for r in select l.*, w.id, w.waiting_since as was_waiting, w.first_seen, w.moved_at, w.told_at
              from horsegpt.job_work_left() l left join horsegpt.job_watch w on w.job_name = l.job_name loop
     if r.id is null then

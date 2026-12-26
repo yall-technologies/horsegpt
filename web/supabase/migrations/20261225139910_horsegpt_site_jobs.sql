@@ -29,7 +29,8 @@ $$;
 
 create or replace function horsegpt.member_emails_on()
 returns boolean language sql stable security definer set search_path = '' as $$
-  select coalesce((select value #>> '{}' from horsegpt.system_settings where key = 'member_emails'), 'on') <> 'off';
+  -- Off means off however an admin types it: Off, OFF, no, false.
+  select coalesce((select lower(btrim(value #>> '{}')) from horsegpt.system_settings where key = 'member_emails'), 'on') not in ('off', 'no', 'false', '0', '');
 $$;
 
 -- When an email counts as too old to send.
@@ -48,7 +49,7 @@ language sql stable security definer set search_path = '' as $$
   where n.status = 'due' and n.channel = 'email' and u.email is not null and n.due_at > horsegpt.email_cutoff() and horsegpt.member_emails_on()
     -- A safety email follows the member's own choice on the notification settings. The alert always shows in the app.
     and (n.kind <> 'safety' or (select p.email from horsegpt.notification_pref(n.user_id, 'safety') p))
-  order by n.due_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
+  order by (n.kind = 'safety') desc, n.due_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
 $$;
 
 -- Saves how one email went. A new alert raised while it was being sent has a later due_at, so it stays waiting and goes out next.
@@ -71,7 +72,7 @@ language sql stable security definer set search_path = '' as $$
   where n.email_state = 'pending' and n.read_at is null and u.email is not null and horsegpt.member_emails_on()
     and n.created_at > horsegpt.email_cutoff()
     and n.created_at <= now() - make_interval(mins => coalesce(horsegpt.setting_int('notice_email_wait_minutes'), 5))
-  order by n.created_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
+  order by (n.category = 'safety') desc, n.created_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
 $$;
 
 create or replace function horsegpt.svc_notice_email_result(p_ids uuid[], p_sent boolean)

@@ -8,9 +8,11 @@ import { reminderKey } from "../domain/reminder-key";
 import { sendNotices } from "./send-notices";
 
 type Row = { id: string; email: string; kind: string; title: string; due_at: string };
+// No new email is started after this long, so the round ends inside its 300 seconds. The rest wait for the next round.
+const STOP_AFTER_MS = 200_000;
 const WHY_NOT = "The email service refused this address";
 
-/** Followed results become notices first, so this round can email them too. If that part breaks, the emails still go out. */
+/** Followed results become notices last, so waiting emails never wait for them. The next round emails the new ones. */
 async function followersTold() {
   try {
     return await tellFollowers();
@@ -22,20 +24,22 @@ async function followersTold() {
 
 /** GET /api/cron/reminders, every 5 minutes (web/vercel.json): emails the reminders and notices that are waiting. */
 export const remindersCronGet = timedJob("emails", async (svc) => {
-  const results = await followersTold();
   const rules = await loadDaysheetRules();
   const { data, error } = await svc.rpc("svc_reminder_emails", { p_limit: rules.cronBatch });
   if (error) throw new Error(`reminder queue not read: ${error.code}`);
   const rows = (data ?? []) as Row[];
-  if (!emailConfigured()) return { due: rows.length, sent: 0, failed: 0, skipped: "no email key", results };
+  const stopAt = Date.now() + STOP_AFTER_MS;
+  if (!emailConfigured()) return { due: rows.length, sent: 0, failed: 0, skipped: "no email key", results: await followersTold() };
 
   const counts = { due: rows.length, sent: 0, failed: 0, later: 0 };
   for (const r of rows) {
+    if (Date.now() > stopAt) { counts.later += 1; continue; }
     const out = await sendNoticeEmail({ to: r.email, title: `Reminder: ${r.title}`, path: "/reminders", asked: r.kind === "care_due" }, reminderKey(r.id, r.due_at));
     if (worthRetrying(out)) { counts.later += 1; continue; }
     counts[out.ok ? "sent" : "failed"] += 1;
     const saved = await svc.rpc("svc_reminder_email_result", { p_id: r.id, p_due_at: r.due_at, p_error: out.ok ? null : WHY_NOT });
     if (saved.error) console.error("reminder email result not saved", saved.error.code);
   }
-  return { ...counts, notices: await sendNotices(svc, rules.cronBatch), results };
+  const notices = await sendNotices(svc, rules.cronBatch, stopAt);
+  return { ...counts, notices, results: await followersTold() };
 });
