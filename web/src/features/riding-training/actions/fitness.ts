@@ -1,6 +1,6 @@
 "use server";
 import { todayIn } from "@/lib/care-dates";
-import { addLog } from "../data/rides";
+import { addLog } from "../data/ride-write";
 import { FITNESS_BY_KEY, fitnessWhat } from "../config/ride-exercises";
 import { getTz } from "@core/config/tz";
 import { NO_SIGNAL, refresh, str, type FormResult } from "../data/action-shared";

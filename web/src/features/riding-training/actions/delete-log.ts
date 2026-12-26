@@ -1,6 +1,6 @@
 "use server";
 import { redirect } from "next/navigation";
-import { deleteLog } from "../data/rides";
+import { deleteLog } from "../data/ride-write";
 import { refresh, str, uuidOrNull } from "../data/action-shared";
 import { ID_CHARS } from "../config/limits";
 

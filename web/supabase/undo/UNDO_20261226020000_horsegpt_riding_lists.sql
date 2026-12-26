@@ -1,0 +1,9 @@
+-- Undoes 20261226020000. Members' own list entries and choices are lost.
+drop function if exists horsegpt.ride_list_save(text, text, text, jsonb, integer, boolean);
+drop table if exists horsegpt.ride_lists;
+drop table if exists horsegpt.ride_prefs;
+delete from core.node_sources where home_table in ('ride_lists', 'ride_prefs');
+drop function if exists horsegpt.ride_lists_limit();
+delete from horsegpt.feature_flags where key in ('ride_tracking', 'ride_voice', 'ride_auto_ask', 'ride_all_day', 'ride_markers', 'ride_sensors', 'ride_live_link', 'ride_trail_reports', 'ride_badges', 'ride_social', 'ride_challenges', 'ride_files', 'ride_sessions', 'ride_summaries');
+delete from horsegpt.setting_definitions where key in ('ride_checkin_max_people', 'ride_checkin_max_hours', 'ride_checkin_usual_min', 'ride_still_alert_seconds', 'ride_help_countdown_seconds', 'ride_ping_seconds', 'ride_live_link_hours', 'ride_gps_good_m', 'ride_gps_poor_m', 'ride_gps_ignore_m', 'ride_marker_samples', 'ride_stop_ask_seconds', 'ride_split_pause_minutes', 'ride_place_radius_m', 'ride_saver_seconds', 'ride_rest_days_week', 'ride_legend_days', 'ride_outlier_mph', 'ride_trail_report_days', 'ride_off_route_m', 'ride_points_each', 'ride_shoe_miles', 'ride_lists_per_member', 'ride_challenge_people_max', 'ride_default_visibility');
+delete from horsegpt.system_settings where key in ('ride_checkin_max_people', 'ride_checkin_max_hours', 'ride_checkin_usual_min', 'ride_still_alert_seconds', 'ride_help_countdown_seconds', 'ride_ping_seconds', 'ride_live_link_hours', 'ride_gps_good_m', 'ride_gps_poor_m', 'ride_gps_ignore_m', 'ride_marker_samples', 'ride_stop_ask_seconds', 'ride_split_pause_minutes', 'ride_place_radius_m', 'ride_saver_seconds', 'ride_rest_days_week', 'ride_legend_days', 'ride_outlier_mph', 'ride_trail_report_days', 'ride_off_route_m', 'ride_points_each', 'ride_shoe_miles', 'ride_lists_per_member', 'ride_challenge_people_max', 'ride_default_visibility');

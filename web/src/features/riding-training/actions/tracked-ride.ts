@@ -1,8 +1,8 @@
 "use server";
 import { isYmd, todayIn, ymdIn } from "@/lib/care-dates";
-import { addLog } from "../data/rides";
+import { addLog } from "../data/ride-write";
 import { getUnits } from "../data/units";
-import { cleanRoute, distWords, rideStats, type Gaits } from "../domain/ride-core";
+import { cleanRoute, distWords, rideStats, type Gaits, type Route } from "../domain/ride-core";
 import { saveLinks } from "@features/uploads-documents/server";
 import { parseLinks } from "@features/uploads-documents";
 import { getTz } from "@core/config/tz";
@@ -17,7 +17,7 @@ const roundTo = (n: number, parts: number) => Math.round(n * parts) / parts;
 // ---- GPS ride -----------------------------------------------------------------
 export type TrackedRide = {
   clientRef: string; startedAt: number; endedAt: number; activeMs: number; breaks: number[];
-  route: { type: "LineString"; coordinates: [number, number, number][] }; accuracyM: number | null;
+  route: Route; accuracyM: number | null;
   horse: string; kind: string; how: string; notes: string;
   links?: string; ridingFor?: string; billable?: boolean; rate?: string; ratePer?: string;
 };

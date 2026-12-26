@@ -1,6 +1,6 @@
 "use server";
 import { longDate } from "@/lib/care-dates";
-import { addLog } from "../data/rides";
+import { addLog } from "../data/ride-write";
 import { KIND_LABEL } from "../domain/ride-core";
 import { saveLinks } from "@features/uploads-documents/server";
 import { parseLinks } from "@features/uploads-documents";

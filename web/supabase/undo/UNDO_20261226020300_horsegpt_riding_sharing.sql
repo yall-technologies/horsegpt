@@ -1,0 +1,20 @@
+-- Undoes 20261226020300. Rides stay; saved routes, trail reports, kudos, comments and challenges are lost.
+drop function if exists horsegpt.ride_route_board(uuid);
+drop function if exists horsegpt.ride_challenge_board(uuid);
+drop function if exists horsegpt.ride_challenge_join(uuid);
+drop function if exists horsegpt.ride_feed(boolean, integer);
+drop function if exists horsegpt.ride_open_card(uuid);
+drop function if exists horsegpt._ride_line(jsonb, double precision, double precision, integer);
+drop policy if exists ride_challenges_select on horsegpt.ride_challenges;
+drop policy if exists ride_challenge_people_select on horsegpt.ride_challenge_people;
+drop function if exists horsegpt.in_ride_challenge(uuid);
+alter table horsegpt.training_logs drop constraint if exists training_logs_route_fkey;
+alter table horsegpt.training_logs drop column if exists route_id;
+drop table if exists horsegpt.ride_challenge_people;
+drop table if exists horsegpt.ride_challenges;
+drop table if exists horsegpt.trail_reports;
+drop table if exists horsegpt.ride_routes;
+drop table if exists horsegpt.ride_comments;
+drop table if exists horsegpt.ride_kudos;
+delete from core.node_sources where home_table in ('ride_challenge_people', 'ride_challenges', 'trail_reports', 'ride_routes', 'ride_comments', 'ride_kudos');
+drop function if exists horsegpt.ride_open(uuid);

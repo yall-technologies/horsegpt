@@ -1,6 +1,7 @@
 import "server-only";
-import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
+import { db, loaded, type Loaded } from "@core/data/db";
 import type { Gaits, Route } from "../domain/ride-core";
+import type { Visibility } from "../domain/ride-rules";
 
 const MAX_LOG_ROWS = 2000;
 
@@ -12,23 +13,28 @@ export type TrainingLog = {
   avg_speed_mps: number | null; max_speed_mps: number | null; gps_accuracy_m: number | null; gaits: Gaits | null;
   source: string; created_at: string; rider_id: string;
   riding_for: string | null; rate_cents: number | null; rate_per: string | null; billable: boolean;
+  day_type: string | null; visibility: Visibility | null; started_at: string | null; climb_m: number | null; weather: RideWeather | null;
+  track_id: string | null; plan_id: string | null; route_id: string | null; gait_edit: Gaits | null;
 };
+/** What it was like at the start: outdoor temperature in C, wind in m/s, and the plain word for the sky. */
+export type RideWeather = { temp_c: number; wind_mps: number; words: string };
 export type TrainingLogFull = TrainingLog & { route: Route | null };
 
-const LOG_COLS = "id,animal_id,kind,on_date,minutes,what,how_it_went,notes,run_time_ms,distance_m,avg_speed_mps,max_speed_mps,gps_accuracy_m,gaits,source,created_at,rider_id,riding_for,rate_cents,rate_per,billable";
+const LOG_COLS = "id,animal_id,kind,on_date,minutes,what,how_it_went,notes,run_time_ms,distance_m,avg_speed_mps,max_speed_mps,gps_accuracy_m,gaits,source,created_at,rider_id,riding_for,rate_cents,rate_per,billable,day_type,visibility,started_at,climb_m,weather,track_id,plan_id,route_id,gait_edit";
 export const num = (v: unknown) => (v == null ? null : Number(v));
 const toLog = (r: TrainingLog): TrainingLog => ({
-  ...r, distance_m: num(r.distance_m), avg_speed_mps: num(r.avg_speed_mps), max_speed_mps: num(r.max_speed_mps), gps_accuracy_m: num(r.gps_accuracy_m),
+  ...r, distance_m: num(r.distance_m), avg_speed_mps: num(r.avg_speed_mps), max_speed_mps: num(r.max_speed_mps), gps_accuracy_m: num(r.gps_accuracy_m), climb_m: num(r.climb_m),
 });
 
 /** My sessions, newest first. */
-export async function listLogs(opts: { horseId?: string | null; from?: string; gpsOnly?: boolean; limit?: number } = {}): Promise<Loaded<TrainingLog>> {
+export async function listLogs(opts: { horseId?: string | null; from?: string; gpsOnly?: boolean; noHorse?: boolean; limit?: number } = {}): Promise<Loaded<TrainingLog>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
   let q = sb.from("training_logs").select(LOG_COLS).eq("rider_id", userId);
   if (opts.horseId) q = q.eq("animal_id", opts.horseId);
   if (opts.from) q = q.gte("on_date", opts.from);
   if (opts.gpsOnly) q = q.eq("source", "gps");
+  if (opts.noHorse) q = q.is("animal_id", null).not("kind", "in", "(rest,fitness)");
   const { data, error } = await q.order("on_date", { ascending: false }).order("created_at", { ascending: false }).limit(Math.min(opts.limit ?? 200, MAX_LOG_ROWS));
   const out = loaded((data ?? []) as TrainingLog[], error, "listLogs");
   return { rows: out.rows.map(toLog), failed: out.failed };
@@ -52,54 +58,6 @@ export async function getLog(id: string): Promise<TrainingLogFull | null> {
   if (error || !data) return null;
   const r = data as TrainingLogFull;
   return { ...toLog(r), route: r.route };
-}
-
-export type NewLog = {
-  animalId: string | null; kind: string; onDate: string; minutes: number | null; what: string | null; howItWent: number | null;
-  notes: string | null; source?: "manual" | "gps"; distanceM?: number | null; avgMps?: number | null; maxMps?: number | null;
-  accuracyM?: number | null; gaits?: Gaits | null; route?: Route | null; clientRef?: string | null; runTimeMs?: number | null;
-  ridingFor?: string | null; rateCents?: number | null; ratePer?: "ride" | "hour" | null; billable?: boolean;
-};
-export type Billing = Pick<NewLog, "ridingFor" | "rateCents" | "ratePer" | "billable">;
-
-export async function addLog(l: NewLog): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return { ok: false, error: "Sign in again to save." };
-  const row = {
-    rider_id: userId, animal_id: l.animalId, kind: l.kind, on_date: l.onDate, minutes: l.minutes, what: l.what, how_it_went: l.howItWent,
-    notes: l.notes, source: l.source ?? "manual", distance_m: l.distanceM ?? null, avg_speed_mps: l.avgMps ?? null, max_speed_mps: l.maxMps ?? null,
-    gps_accuracy_m: l.accuracyM ?? null, gaits: l.gaits ?? null, route: l.route ?? null, client_ref: l.clientRef ?? null, run_time_ms: l.runTimeMs ?? null,
-    riding_for: l.ridingFor ?? null, rate_cents: l.rateCents ?? null, rate_per: l.ratePer ?? null, billable: l.billable ?? false,
-  };
-  const { data, error } = await sb.from("training_logs").insert(row).select("id").single();
-  if (error?.code === "23505" && l.clientRef) {
-    // Sent twice (weak signal, a retry): the first one saved. Hand back that one.
-    const { data: again } = await sb.from("training_logs").select("id").eq("client_ref", l.clientRef).maybeSingle();
-    if (again) return { ok: true, id: (again as { id: string }).id };
-  }
-  if (error || !data) return savedError(error, "addLog");
-  return { ok: true, id: (data as { id: string }).id };
-}
-
-export async function updateLog(id: string, l: Pick<NewLog, "animalId" | "kind" | "onDate" | "minutes" | "what" | "howItWent" | "notes"> & Billing): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return { ok: false, error: "Sign in again to save." };
-  const { data, error } = await sb.from("training_logs").update({
-    animal_id: l.animalId, kind: l.kind, on_date: l.onDate, minutes: l.minutes, what: l.what, how_it_went: l.howItWent, notes: l.notes,
-    riding_for: l.ridingFor ?? null, rate_cents: l.rateCents ?? null, rate_per: l.ratePer ?? null, billable: l.billable ?? false,
-  }).eq("id", id).eq("rider_id", userId).select("id");
-  if (error) return savedError(error, "updateLog");
-  if (!data?.length) return { ok: false, error: "That session isn't yours to change, or it was deleted." };
-  return { ok: true, id };
-}
-
-export async function deleteLog(id: string): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return { ok: false, error: "Sign in again." };
-  const { data, error } = await sb.from("training_logs").delete().eq("id", id).eq("rider_id", userId).select("id");
-  if (error) return savedError(error, "deleteLog");
-  if (!data?.length) return { ok: false, error: "That session was already deleted." };
-  return { ok: true, id };
 }
 
 // ---- weekly summary (database function, row security applies) ------------------

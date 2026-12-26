@@ -1,5 +1,5 @@
 "use server";
-import { updateLog } from "../data/rides";
+import { updateLog } from "../data/ride-write";
 import { saveLinks } from "@features/uploads-documents/server";
 import { parseLinks } from "@features/uploads-documents";
 import { NO_SIGNAL, refresh, str, uuidOrNull, type FormResult } from "../data/action-shared";

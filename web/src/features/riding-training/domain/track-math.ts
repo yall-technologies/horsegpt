@@ -4,11 +4,12 @@ import { DEGREES_PER_HALF_TURN, MAX_LATITUDE, MAX_LONGITUDE, MS_PER_SECOND } fro
 const COORD_PARTS = 1e6;
 const POINT_PARTS = 3;
 const LINK_DECIMALS = 6;
+const MAX_HEIGHT_M = 9000;
 
 // GPS points, distance, gaits and route clean-up. Used by the tracker (browser), the server and unit tests.
 
-/** One GPS point: [longitude, latitude, time in ms since 1970]. GeoJSON order (lng first). */
-export type Pt = [number, number, number];
+/** One GPS point: [longitude, latitude, time in ms since 1970, height in metres when the phone knows it]. GeoJSON order (lng first). */
+export type Pt = [number, number, number] | [number, number, number, number];
 export type Route = { type: "LineString"; coordinates: Pt[] };
 export type Gaits = { walk_s: number; trot_s: number; canter_s: number; gallop_s: number; stand_s?: number };
 
@@ -35,11 +36,13 @@ export const GAP_MS = 30_000;
 //   canter < 7 m/s (about 15.7 mph), gallop at 7 m/s and above.
 export const GAIT_BANDS = { stand: 0.4, walk: 2.2, trot: 4.5, canter: 7 } as const;
 export type Gait = "stand" | "walk" | "trot" | "canter" | "gallop";
-export function gaitFor(mps: number): Gait {
-  if (mps < GAIT_BANDS.stand) return "stand";
-  if (mps < GAIT_BANDS.walk) return "walk";
-  if (mps < GAIT_BANDS.trot) return "trot";
-  if (mps < GAIT_BANDS.canter) return "canter";
+/** The top speed of each gait in metres a second. Admin keeps one set for each type of horse (list gait_band). */
+export type GaitBands = Readonly<Record<Exclude<Gait, "gallop">, number>>;
+export function gaitFor(mps: number, bands: GaitBands = GAIT_BANDS): Gait {
+  if (mps < bands.stand) return "stand";
+  if (mps < bands.walk) return "walk";
+  if (mps < bands.trot) return "trot";
+  if (mps < bands.canter) return "canter";
   return "gallop";
 }
 
@@ -49,7 +52,7 @@ export type RideStats = { distanceM: number; movingMs: number; maxMps: number; a
  * Distance, moving time, top speed and time in each gait from the points.
  * breaks: indexes where a new stretch starts (after a pause), so the gap isn't counted.
  */
-export function rideStats(pts: Pt[], breaks: number[] = []): RideStats {
+export function rideStats(pts: Pt[], breaks: number[] = [], bands: GaitBands = GAIT_BANDS): RideStats {
   const brk = new Set(breaks);
   let distanceM = 0, movingMs = 0, maxMps = 0;
   const g = { stand: 0, walk: 0, trot: 0, canter: 0, gallop: 0 };
@@ -61,7 +64,7 @@ export function rideStats(pts: Pt[], breaks: number[] = []): RideStats {
     const v = d / (dt / MS_PER_SECOND);
     if (v > GLITCH_MPS) continue;
     distanceM += d;
-    const gait = gaitFor(v);
+    const gait = gaitFor(v, bands);
     g[gait] += dt;
     if (gait !== "stand") movingMs += dt;
     if (v > maxMps) maxMps = v;
@@ -76,7 +79,10 @@ export function rideStats(pts: Pt[], breaks: number[] = []): RideStats {
 
 /** Rounds to 6 decimals (about 11 cm) and keeps every nth point so the saved route stays small. */
 export function thinRoute(pts: Pt[], maxPoints = 6000): Pt[] {
-  const round = (p: Pt): Pt => [Math.round(p[0] * COORD_PARTS) / COORD_PARTS, Math.round(p[1] * COORD_PARTS) / COORD_PARTS, Math.round(p[2])];
+  const round = (p: Pt): Pt => {
+    const at: [number, number, number] = [Math.round(p[0] * COORD_PARTS) / COORD_PARTS, Math.round(p[1] * COORD_PARTS) / COORD_PARTS, Math.round(p[2])];
+    return p[3] === undefined ? at : [...at, Math.round(p[3])];
+  };
   if (pts.length <= maxPoints) return pts.map(round);
   const step = pts.length / maxPoints;
   const out: Pt[] = [];
@@ -93,11 +99,11 @@ export function cleanRoute(v: unknown, maxPoints = 6000): Route | null {
   const pts: Pt[] = [];
   for (const p of c) {
     if (!Array.isArray(p) || p.length < POINT_PARTS) continue;
-    const [lng = 0, lat = 0, t = 0] = p.map(Number);
+    const [lng = 0, lat = 0, t = 0, alt] = p.map((x) => (x == null ? undefined : Number(x)));
     if (!Number.isFinite(lng) || !Number.isFinite(lat) || !Number.isFinite(t)) continue;
     if (lng < -MAX_LONGITUDE || lng > MAX_LONGITUDE || lat < -MAX_LATITUDE || lat > MAX_LATITUDE || t < 0) continue;
     if (pts.length && t < need(pts[pts.length - 1], "pts[pts.length - 1]")[2]) continue;
-    pts.push([lng, lat, t]);
+    pts.push(alt !== undefined && Number.isFinite(alt) && Math.abs(alt) < MAX_HEIGHT_M ? [lng, lat, t, alt] : [lng, lat, t]);
   }
   if (pts.length === 0) return null;
   return { type: "LineString", coordinates: thinRoute(pts, maxPoints) };

@@ -1,0 +1,21 @@
+# The Riding and Training app. Five change files, run in this order before the code of this branch.
+bundle: 20261226_riding_app
+branch: claude/project-thread-a4hc3t
+after_live_entry: "20261224223000"
+apply_in_order:
+  - file: migrations/20261226020000_horsegpt_riding_lists.sql
+    does: 24 number settings, 1 text setting, 14 switches, the riding lists with their first entries, and each member's own choices. Changes no saved row.
+    undo: undo/UNDO_20261226020000_horsegpt_riding_lists.sql
+  - file: migrations/20261226020100_horsegpt_riding_tracks.sql
+    does: Rides get who-sees-it, day type, climb and weather (all empty on saved rides), plus tables for long tracks, places, markers, runs, devices and heart rate. Only me now hides a ride from the horse's other people.
+    undo: undo/UNDO_20261226020100_horsegpt_riding_tracks.sql
+  - file: migrations/20261226020200_horsegpt_riding_goals_plans.sql
+    does: Goals get the app and who they are for, plans can be for a rider and shared, check-ins and badges get tables. Saved goals count as riding, for the horse.
+    undo: undo/UNDO_20261226020200_horsegpt_riding_goals_plans.sql
+  - file: migrations/20261226020300_horsegpt_riding_sharing.sql
+    does: Rides, routes, trail reports, kudos, comments and challenges members can share. Changes no saved row.
+    undo: undo/UNDO_20261226020300_horsegpt_riding_sharing.sql
+  - file: migrations/20261226020400_horsegpt_riding_safety.sql
+    does: Check-in limits come from Admin, parents are always told for riders under 18, and live links. Replaces safety_start. Changes no saved row.
+    undo: undo/UNDO_20261226020400_horsegpt_riding_safety.sql
+undo_in_order: [20261226020400, 20261226020300, 20261226020200, 20261226020100, 20261226020000]
