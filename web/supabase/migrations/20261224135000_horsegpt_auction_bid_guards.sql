@@ -44,7 +44,7 @@ grant select on horsegpt.auction_bid_flags to authenticated;
 grant select, insert, update, delete on horsegpt.auction_bid_flags to service_role;
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('auction_card_hold', '"on"'::jsonb, false, true, 'on: a bid needs a hold on the bidder''s card for that sale. off: anyone signed in can bid.', 'text', null, null, 3, false, 'Card hold before a bid', 'Marketplace', null),
+  ('auction_card_hold', '"off"'::jsonb, false, true, 'on: a bid needs a hold on the bidder''s card for that sale. off: anyone signed in can bid. Turn it on once real card payments are on, or nobody can bid.', 'text', null, null, 3, false, 'Card hold before a bid', 'Marketplace', null),
   ('auction_hold_cents', '10000'::jsonb, false, true, 'How much is held on a bidder''s card for one sale. It is let go when the sale ends, never charged.', 'integer', 100, 1000000, null, false, 'Size of the card hold', 'Marketplace', 'cents'),
   ('auction_hold_days', '6'::jsonb, false, true, 'How long a card hold counts before the bidder has to make a new one. Banks let a hold go after 7 days.', 'integer', 1, 6, null, false, 'How long a card hold counts', 'Marketplace', 'days'),
   ('auction_tie_check', '"flag"'::jsonb, false, true, 'flag: staff are shown bids from someone tied to the seller. off: ties are not looked for.', 'text', null, null, 4, false, 'Bidders tied to the seller', 'Marketplace', null)

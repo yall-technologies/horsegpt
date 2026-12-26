@@ -36,6 +36,7 @@ export const OPENED_BY = {
   feature_switches: { members_can_read: [true] },
   format_profiles: { active: [true] },
   groups: { visibility: ["members"] },
+  hauler_records: { proven: [true] },
   help_articles: { published: [true] },
   helper_questions: { active: [true] },
   knowledge_notebooks: { visibility: ["public"] },

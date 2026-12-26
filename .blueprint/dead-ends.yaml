@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 325
+ceiling: 322
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -32,8 +32,6 @@ known:
     - "admin_claims"
     - "admin_data_request_log"
     - "admin_decide_claim"
-    - "admin_decide_event_claim"
-    - "admin_decide_producer"
     - "admin_decide_rider_claim"
     - "admin_directory_invite"
     - "admin_email_changes"
@@ -177,7 +175,6 @@ known:
     - "share_view"
     - "shared_with_me"
     - "stallion_search"
-    - "support_ticket_close"
     - "support_ticket_mark_emailed"
     - "svc_billing_notices_due"
     - "svc_cache_link"

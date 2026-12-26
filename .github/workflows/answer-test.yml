@@ -2,8 +2,7 @@ name: answer-test
 
 # Weekly 100-question answer test against the live app. Results are saved in the database (admins only).
 on:
-  schedule:
-    - cron: "0 14 * * 1" # Mondays 14:00 UTC
+  # Its time is in .github/clock/times.py; the clock workflow starts it.
   workflow_dispatch:
 
 permissions:

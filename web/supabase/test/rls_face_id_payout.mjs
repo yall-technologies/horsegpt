@@ -75,6 +75,19 @@ await check("an old check or someone else's doesn't count", async () => {
   await link(id); await prove(other); await prove(id, "6 minutes");
   assert(/HG_FACE_ID/.test(await release(id)), "old or borrowed check counted");
 });
+await check("a sale under an inviter who was paid before settles with no check, and leaves a waiting check alone", async () => {
+  const inviter = await ready(); const buyer = await member();
+  assert((await keep(inviter)) === "released", "setup: the first release");
+  await asOwner();
+  await db.query(`insert into horsegpt.affiliate_downline (member_identity_id, inviter_identity_id, node_kind) values ($1, $2, 'person')`, [buyer, inviter]);
+  await link(inviter);
+  const accrue = async () => { await asOwner(); return refusal(`select horsegpt.lane4_accrue_tiers($1, $2, 1000)`, [randomUUID(), buyer]); };
+  for (const v of ["member_choice", "always"]) { await asOwner(); await rule(v); const said = await accrue(); assert(said === null, `${v}: ${said}`); }
+  await prove(inviter);
+  await asOwner(); await db.query(`select horsegpt.lane4_accrue_tiers($1, $2, 1000)`, [randomUUID(), buyer]);
+  assert((await keep(inviter)) === "released", "the sale used up the inviter's check");
+  assert(/HG_FACE_ID/.test(await release(inviter)), "a second release needed no check");
+});
 await check("the Admin setting: always asks everyone, never asks nobody, a typo asks", async () => {
   const id = await ready();
   for (const v of ["always", "alwyas"]) { await asOwner(); await rule(v); assert(/HG_FACE_ID/.test(await release(id)), `${v} let it through`); }

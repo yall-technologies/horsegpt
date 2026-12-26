@@ -7,6 +7,7 @@ import { CLAIM_MESSAGES, roleWord } from "@/lib/registry-claims-core";
 import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { Button } from "@core/ui/button";
 import { LinkClaims } from "./link-claims";
+import { ProducerRequests } from "./producer-requests";
 import { OpenDisputes } from "./open-disputes";
 
 export const metadata: Metadata = { title: "Page claims (admin)" };
@@ -74,6 +75,7 @@ export async function AdminClaims({ searchParams }: { searchParams: Promise<{ st
             ))}
           </ul>
         )}
+      <div className="mt-8"><ProducerRequests /></div>
     </>
   );
 }

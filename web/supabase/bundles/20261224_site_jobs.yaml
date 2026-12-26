@@ -1,9 +1,10 @@
 # Reminder and notice emails, the weekly look at rule-book pages, and the reading of waiting papers, all run by the site's scheduler.
-# Not run live. Waits for the owner's go by name. Goes after the alerts batch, whose scheduler list it adds to.
-# Nothing runs until CRON_SECRET is set in Vercel. From then on real reminder and notice emails go out.
+# Not run live. Waits for the owner's go by name. Goes after the last three limits.
+# Nothing runs until web/vercel.json lists the addresses (a change of its own) and CRON_SECRET is set in Vercel.
+# From then on real reminder and notice emails go out.
 bundle: 20261224_site_jobs
 branch: claude/timed-jobs
-after_live_entry: "20261224164000"
+after_live_entry: "20261224199500"
 apply_in_order:
   - file: migrations/20261224219200_horsegpt_site_jobs.sql
     does: Adds seven functions and four Admin settings. One function now skips emails that are too old. Changes no saved row.

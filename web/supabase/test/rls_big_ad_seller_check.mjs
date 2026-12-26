@@ -1,4 +1,4 @@
-// A high-price ad goes live only from a seller with a confirmed cell number (migration 20261224134000).
+// High-price ads: how many go live a day, and the confirmed cell Admin can ask for (migration 20261224134000).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_big_ad_seller_check.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";
@@ -56,16 +56,48 @@ async function confirmCell(id) {
   await db.query(`update auth.users set phone = $2, phone_confirmed_at = now() where id = $1`, [id, phone]);
 }
 
-await check("with no confirmed cell: a draft or an ad at the line is fine, over it or call for price is refused", async () => {
+const askForCell = async () => { await asOwner(); await db.query(`update horsegpt.system_settings set value = '"on"' where key = 'big_ad_needs_cell'`); };
+
+await check("the cell check starts off: with no confirmed cell a high-price ad goes live, up to the day's limit", async () => {
   await as(await member());
+  for (const [price, mode] of [[LINE * 18, "fixed"], [LINE + 1, "obo"], [null, "call"]]) await db.query(POST, ["active", price, mode]);
+  assert(/HG_BIG_AD_LIMIT/.test(await refusal(POST, ["active", LINE + 1, "fixed"]) ?? ""), "a fourth went live");
+});
+
+await check("once Admin asks for a cell, with none confirmed: a draft or an ad at the line is fine, over it or call for price is refused", async () => {
+  const seller = await member();
+  await askForCell();
+  await as(seller);
   await db.query(POST, ["active", LINE, "fixed"]);
   await db.query(POST, ["draft", LINE + 1, "fixed"]);
   assert(/HG_SELLER_CHECK/.test(await refusal(POST, ["active", LINE + 1, "fixed"]) ?? ""), "over the line went live");
   assert(/HG_SELLER_CHECK/.test(await refusal(POST, ["active", null, "call"]) ?? ""), "call for price went live");
+  for (const mode of ["fixed", "obo", "auction", "adoption_fee"])
+    assert(/HG_SELLER_CHECK/.test(await refusal(POST, ["active", null, mode]) ?? ""), `${mode} with no price went live`);
+  await db.query(POST, ["active", null, "free"]);
+});
+
+await check("old drafts count on the day they go live, and a member can't clear or write that day", async () => {
+  const seller = await member();
+  await confirmCell(seller);
+  await as(seller);
+  const drafts = [];
+  for (let i = 0; i < 5; i++) drafts.push((await one(POST, ["draft", LINE * 2, "fixed"])).id);
+  await asOwner();
+  await db.query(`update horsegpt.listings set created_at = now() - interval '3 days' where seller_id = $1`, [seller]);
+  await as(seller);
+  const publish = (id) => refusal(`update horsegpt.listings set status = 'active' where id = $1`, [id]);
+  for (const id of drafts.slice(0, 3)) await db.query(`update horsegpt.listings set status = 'active' where id = $1`, [id]);
+  assert(/HG_BIG_AD_LIMIT/.test(await publish(drafts[3]) ?? ""), "a fourth old draft went live");
+  assert(/permission denied/.test(await refusal(`update horsegpt.listings set big_live_at = null`) ?? ""), "a member cleared the day");
+  await db.query(`update horsegpt.listings set status = 'withdrawn' where id = $1`, [drafts[0]]);
+  assert(/HG_BIG_AD_LIMIT/.test(await publish(drafts[3]) ?? ""), "taking one down made room");
 });
 
 await check("no way around it: publishing a draft or raising a live price is checked too", async () => {
-  await as(await member());
+  const seller = await member();
+  await askForCell();
+  await as(seller);
   const draft = (await one(POST, ["draft", LINE + 1, "fixed"])).id;
   const live = (await one(POST, ["active", LINE, "fixed"])).id;
   assert(/HG_SELLER_CHECK/.test(await refusal(`update horsegpt.listings set status = 'active' where id = $1`, [draft]) ?? ""), "the draft went live");
@@ -76,7 +108,7 @@ await check("no way around it: publishing a draft or raising a live price is che
 await check("with a confirmed cell it goes live, up to the day's limit in Admin; an ad already live can still be edited", async () => {
   const seller = await member();
   await confirmCell(seller);
-  await asOwner();
+  await askForCell();
   await db.query(`update horsegpt.system_settings set value = '2' where key = 'big_ads_per_day'`);
   await as(seller);
   const first = (await one(POST, ["active", LINE * 2, "fixed"])).id;

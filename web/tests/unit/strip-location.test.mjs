@@ -137,11 +137,14 @@ test("every place that sends a file to storage takes the location out first", ()
   assert.ok(senders.length >= 20, `only ${senders.length} found`);
   // A spreadsheet of care dates is made by the app itself, not picked from a phone.
   const missed = senders.filter(([, sent]) => !/withoutLocation\(|stripLocation\(|new TextEncoder\(\)/.test(sent)).map(([f]) => f);
-  assert.deepEqual(missed.sort(), ["src/features/uploads-documents/components/uploads/upload-session.tsx", "src/features/uploads-documents/services/store-file.ts"]);
+  assert.deepEqual(missed.sort(), ["components/health/coggins-scan.tsx", "components/horses/horse-files-upload.tsx",
+    "src/features/uploads-documents/components/uploads/upload-session.tsx", "src/features/uploads-documents/services/store-file.ts"]);
+  // These two save the size and fingerprint too: they must be those of the file that was sent, not of the one that was picked.
+  for (const f of missed.slice(0, 2)) assert.match(readFileSync(new URL(f, web), "utf8"), /upload\(path, clean,[^]*size: clean\.size, sha256: await sha256\(clean\)/, f);
   // Ride videos go up with a progress bar, by hand instead of through the storage helper.
   const byHand = ["app", "components", "lib", "src"].flatMap((top) => readdirSync(new URL(top, web), { recursive: true }).map((f) => `${top}/${f}`))
     .filter((f) => /\.tsx?$/.test(f) && /\.send\(|\/storage\/v1\//.test(readFileSync(new URL(f, web), "utf8")) && /XMLHttpRequest/.test(readFileSync(new URL(f, web), "utf8")));
   assert.deepEqual(byHand.sort(), ["components/coaching/video-upload.ts", "components/video/media.ts"]);
   for (const f of byHand) assert.match(readFileSync(new URL(f, web), "utf8"), /const clean = await withoutLocation\(file\);[^]*xhr\.send\(clean\)/, f);
-  for (const f of missed) assert.match(readFileSync(new URL(f, web), "utf8"), /(?:f|bytes) = (?:await withoutLocation|stripExifGps)\(/, f);
+  for (const f of missed) assert.match(readFileSync(new URL(f, web), "utf8"), /(?:f|bytes|clean) = (?:await withoutLocation|stripExifGps)\(/, f);
 });

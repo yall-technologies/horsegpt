@@ -24,6 +24,7 @@ export const SETTINGS = {
   learn_platform_fee_bps: { table: S, kind: "integer", owner: "legacy:learn", min: 0, max: 10_000 },
   chat_per_minute_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 1000 },
   chat_daily_safety_limit: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
+  empty_search_member_max: { table: S, kind: "integer", owner: "admin-support", min: 0, max: 500 },
   ai_memory_max_chars: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 50_000 },
   // Chat and web-search dials (change file 20261219042200; Kinnon confirmed Dec 19).
   chat_max_steps: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 30 },
@@ -143,6 +144,7 @@ export const SETTINGS = {
   parent_paid_under_age: { table: S, kind: "integer", owner: "plans-billing", min: 13, max: 18 },
   link_claims_per_day: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 100 },
   graph_claim_invite_hours: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 168 },
+  big_ad_needs_cell: { table: S, kind: "text", owner: "marketplace", maxLength: 3 },
   big_ad_over_cents: { table: S, kind: "integer", owner: "marketplace", min: 0, max: 100000000 },
   big_ads_per_day: { table: S, kind: "integer", owner: "marketplace", min: 1, max: 100 },
   sale_needs_buyer_release: { table: S, kind: "boolean", owner: "marketplace" },
@@ -215,4 +217,8 @@ export const SETTINGS = {
   support_replies_per_day: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 1000 },
   upload_rereads_per_day: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 1000 },
   upload_links_per_day: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 1000 },
+  best_fastest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
+  best_highest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
+  best_lowest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
+  best_skip_sources: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
 } as const satisfies Record<string, PolicySpec>;
