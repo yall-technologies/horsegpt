@@ -1,6 +1,8 @@
 -- Undo of 20261225210200_horsegpt_market_deals.sql. Put the older web version back first. What members saved in the new tables goes with them.
+drop trigger if exists tradingpost_quiet_words on horsegpt.tradingpost_orders;
 drop trigger if exists tradingpost_refund_guard on horsegpt.tradingpost_orders;
 drop policy if exists dealpapers_parent on horsegpt.dealpapers;
+drop policy if exists dealpapers_quiet on horsegpt.dealpapers;
 delete from core.node_sources where home_table in ('market_case_notes', 'market_offers', 'market_payments', 'market_saver_prices', 'market_visits');
 CREATE OR REPLACE FUNCTION horsegpt.can_review_listing(p_listing uuid, p_seller uuid)
  RETURNS boolean
@@ -152,13 +154,15 @@ begin
 end $function$;
 drop table if exists horsegpt.market_case_notes, horsegpt.market_offers, horsegpt.market_payments, horsegpt.market_saver_prices, horsegpt.market_visits cascade;
 drop function if exists
-  horsegpt.deal_paper_sign(uuid,text),
+  horsegpt.case_note_quiet(uuid,uuid),
+  horsegpt.deal_paper_sign(uuid,text,text),
   horsegpt.deal_paper_terms(uuid,text,text),
+  horsegpt.guard_quiet_words(),
   horsegpt.guard_refund_due(),
   horsegpt.guardian_teen_market(uuid),
   horsegpt.in_market_deal(uuid),
   horsegpt.listing_first_reply(uuid),
-  horsegpt.market_buy(uuid,uuid),
+  horsegpt.market_buy(uuid,uuid,bigint),
   horsegpt.market_case_close(uuid,text),
   horsegpt.market_case_list(uuid),
   horsegpt.market_case_move(uuid,boolean),
@@ -184,7 +188,7 @@ drop function if exists
   horsegpt.market_special_send(uuid,bigint),
   horsegpt.market_visit_answer(uuid,text,text),
   horsegpt.market_visit_ask(uuid,jsonb),
-  horsegpt.market_visits_list(),
+  horsegpt.market_visits_list(boolean),
   horsegpt.my_ad_numbers(),
   horsegpt.record_market_payment(text,uuid,uuid,integer,text,text),
   horsegpt.refund_market_payment(text),
@@ -196,4 +200,4 @@ drop index if exists horsegpt.tradingpost_orders_listing_idx;
 drop index if exists horsegpt.tradingpost_orders_seller_idx;
 drop index if exists horsegpt.tradingpost_orders_wait_idx;
 alter table horsegpt.dealpapers drop column if exists body, drop column if exists liens, drop column if exists other_signed, drop column if exists other_signed_at, drop column if exists owner_signed, drop column if exists owner_signed_at, drop column if exists terms, drop column if exists title, drop column if exists visit_id;
-alter table horsegpt.tradingpost_orders drop column if exists cancel_reason, drop column if exists cancelled_at, drop column if exists cancelled_by, drop column if exists deposit_at, drop column if exists deposit_cents, drop column if exists done_at, drop column if exists got_item_at, drop column if exists got_money_at, drop column if exists handed_at, drop column if exists kind, drop column if exists lot_id, drop column if exists offer_id, drop column if exists refund_due_at, drop column if exists refund_reason, drop column if exists sent_money_at, drop column if exists staff_asked_at, drop column if exists terms;
+alter table horsegpt.tradingpost_orders drop column if exists cancel_asked_at, drop column if exists cancel_asked_by, drop column if exists cancel_reason, drop column if exists cancelled_by, drop column if exists deposit_at, drop column if exists deposit_cents, drop column if exists got_item_at, drop column if exists got_money_at, drop column if exists handed_at, drop column if exists kind, drop column if exists lot_id, drop column if exists offer_id, drop column if exists refund_due_at, drop column if exists refund_reason, drop column if exists sent_money_at, drop column if exists staff_asked_at, drop column if exists terms;

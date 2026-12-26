@@ -1,6 +1,7 @@
 -- Undo of 20261225210100_horsegpt_market_find.sql. Put the older web version back first. What members saved in the new tables goes with them.
 drop trigger if exists listings_price_note on horsegpt.listings;
 drop trigger if exists zz_guard_minor on horsegpt.listings;
+drop policy if exists listing_inquiries_quiet on horsegpt.listing_inquiries;
 drop policy if exists listing_saves_note on horsegpt.listing_saves;
 delete from core.node_sources where home_table in ('listing_groups', 'listing_price_changes', 'listing_private', 'listing_questions', 'listing_reports', 'market_notices', 'market_wants');
 CREATE OR REPLACE FUNCTION horsegpt.can_view_listing(p_listing uuid)
@@ -60,10 +61,52 @@ begin
   if new.price_mode = 'free' then new.price_cents := null; end if;
   return new;
 end $function$;
+CREATE OR REPLACE FUNCTION horsegpt.listing_shared_records(p_listing uuid)
+ RETURNS TABLE(section text, id uuid, kind text, title text, on_date date)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  with l as (
+    select li.animal_id from horsegpt.listings li
+    where li.id = p_listing and li.share_records and li.animal_id is not null and horsegpt.is_member()
+      and (li.status = 'active' and li.expires_at > now() or li.seller_id = (select auth.uid()))
+  )
+  (select 'health'::text, c.id, c.kind, coalesce(c.title, c.kind), c.occurred_on
+     from horsegpt.care_records c join l on l.animal_id = c.animal_id
+    where c.area_code in ('health', 'vaccines', 'farrier', 'dental', 'breeding')
+    order by c.occurred_on desc nulls last limit 200)
+  union all
+  (select 'file'::text, u.id, coalesce(u.kind_detected, u.kind_hint), coalesce(u.title, u.file_name, 'File'), u.created_at::date
+     from horsegpt.uploads u join l on l.animal_id = u.animal_id
+    where u.status <> 'undone'
+    order by u.created_at desc limit 200);
+$function$;
+CREATE OR REPLACE FUNCTION horsegpt.my_listing_inquiries()
+ RETURNS TABLE(id uuid, listing_id uuid, listing_title text, buyer_label text, kind text, body text, offer_cents bigint, status text, dm_thread_id uuid, created_at timestamp with time zone, lead_id uuid, lead_status text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select i.id, i.listing_id, l.title, horsegpt.member_label(i.buyer_id, null), i.kind, i.body, i.offer_cents, i.status,
+         i.dm_thread_id, i.created_at, ld.id, ld.status
+  from horsegpt.listing_inquiries i join horsegpt.listings l on l.id = i.listing_id
+  left join lateral (select sl.id, sl.status from horsegpt.sales_leads sl
+                     where sl.listing_ref = i.listing_id and sl.buyer_user_id = i.buyer_id
+                     order by sl.created_at desc limit 1) ld on true
+  where horsegpt.is_member() and (l.seller_id = (select auth.uid())
+        or (l.profile_id is not null and horsegpt.is_team_admin(l.profile_id)))
+    and not horsegpt.blocked_by_me(i.buyer_id)
+  order by i.created_at desc
+  limit 500;
+$function$;
 drop table if exists horsegpt.listing_groups, horsegpt.listing_price_changes, horsegpt.listing_private, horsegpt.listing_questions, horsegpt.listing_reports, horsegpt.market_notices, horsegpt.market_wants cascade;
 drop function if exists
+  horsegpt.ad_cleared(uuid,text),
+  horsegpt.ad_content(horsegpt.listings),
   horsegpt.ad_up_days(),
   horsegpt.guard_listing_minor(),
+  horsegpt.inquiry_quiet(uuid,uuid),
   horsegpt.is_my_child(uuid),
   horsegpt.listing_groups_set(uuid,uuid[]),
   horsegpt.listing_open_to(uuid,uuid),
@@ -78,12 +121,16 @@ drop function if exists
   horsegpt.listing_reports_open(),
   horsegpt.listing_section(text,jsonb),
   horsegpt.listing_touch(uuid,text),
+  horsegpt.market_acts_for(uuid,uuid),
   horsegpt.market_ad_fits(horsegpt.listings,jsonb,uuid),
   horsegpt.market_alerts_run(),
   horsegpt.market_find(jsonb),
   horsegpt.market_miles(double precision,double precision,double precision,double precision),
   horsegpt.market_num(text),
-  horsegpt.market_tell_parents(uuid,text,text,uuid),
+  horsegpt.market_quiet(uuid,uuid),
+  horsegpt.market_quiet_line(),
+  horsegpt.market_quiet_me(uuid,uuid),
+  horsegpt.market_tell_parents(uuid,text,text,uuid,text),
   horsegpt.market_usual_price(text,jsonb,text,text,integer),
   horsegpt.note_price_change(),
   horsegpt.want_answer(uuid,uuid,text),
@@ -96,3 +143,4 @@ drop index if exists horsegpt.listings_sold_idx;
 alter table horsegpt.listing_alerts drop column if exists how_often, drop column if exists last_sent_at;
 alter table horsegpt.listing_saves drop column if exists note;
 alter table horsegpt.listings drop column if exists audience, drop column if exists bumped_at, drop column if exists checked_at, drop column if exists drop_from_cents, drop column if exists dropped_at, drop column if exists hidden_at, drop column if exists hide_sold_price, drop column if exists lat, drop column if exists live_at, drop column if exists lng, drop column if exists nudged_at, drop column if exists parent_ok, drop column if exists sold_at, drop column if exists sold_cents;
+alter table horsegpt.tradingpost_orders drop column if exists cancelled_at, drop column if exists done_at;

@@ -15,6 +15,8 @@ alter table horsegpt.tradingpost_orders
   add column if not exists done_at timestamptz,
   add column if not exists cancelled_at timestamptz,
   add column if not exists cancelled_by uuid,
+  add column if not exists cancel_asked_at timestamptz,
+  add column if not exists cancel_asked_by uuid,
   add column if not exists cancel_reason text check (char_length(cancel_reason) <= 500),
   add column if not exists staff_asked_at timestamptz,
   add column if not exists refund_due_at timestamptz,
@@ -131,18 +133,25 @@ alter table horsegpt.market_case_notes force row level security;
 alter table horsegpt.market_payments enable row level security;
 alter table horsegpt.market_payments force row level security;
 
--- True for the buyer, the seller's side and staff of one deal.
+-- True for the buyer, the seller, a linked parent of either, and staff.
 create or replace function horsegpt.in_market_deal(p_order uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from horsegpt.tradingpost_orders o where o.id = p_order and (select auth.uid()) in (o.buyer_id, o.seller_id)) or horsegpt.is_admin();
+  select exists (select 1 from horsegpt.tradingpost_orders o where o.id = p_order and horsegpt.market_acts_for(o.buyer_id, o.seller_id) is not null) or horsegpt.is_admin();
+$$;
+-- True when this note was written by the adult on the other side of a deal and the reader is under 18: their parent reads it.
+create or replace function horsegpt.case_note_quiet(p_order uuid, p_by uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.tradingpost_orders o where o.id = p_order and p_by in (o.buyer_id, o.seller_id) and p_by <> (select auth.uid()) and horsegpt.market_quiet_me(o.buyer_id, o.seller_id));
 $$;
 -- sent_at is when an offer reached the seller. One a parent has not said yes to, or under the seller's own lowest price, is not shown to the seller.
 create policy market_offers_read on horsegpt.market_offers for select to authenticated
   using (buyer_id = (select auth.uid()) or (sent_at is not null and horsegpt.listing_is_mine(listing_id)) or horsegpt.is_my_child(buyer_id) or (sent_at is not null and horsegpt.is_my_child(seller_id)));
+create policy market_offers_quiet on horsegpt.market_offers as restrictive for select to authenticated using (note is null or not horsegpt.market_quiet_me(buyer_id, seller_id));
 create policy market_saver_prices_read on horsegpt.market_saver_prices for select to authenticated
   using (horsegpt.listing_is_mine(listing_id) or (horsegpt.can_view_listing(listing_id) and exists (select 1 from horsegpt.listing_saves s where s.listing_id = market_saver_prices.listing_id and s.user_id = (select auth.uid()) and s.created_at < market_saver_prices.created_at)));
-create policy market_visits_read on horsegpt.market_visits for select to authenticated using (buyer_id = (select auth.uid()) or horsegpt.listing_is_mine(listing_id));
-create policy market_case_notes_read on horsegpt.market_case_notes for select to authenticated using (horsegpt.in_market_deal(order_id));
+create policy market_visits_read on horsegpt.market_visits for select to authenticated using (buyer_id = (select auth.uid()) or horsegpt.listing_is_mine(listing_id) or horsegpt.is_my_child(buyer_id) or horsegpt.is_my_child(seller_id));
+create policy market_visits_quiet on horsegpt.market_visits as restrictive for select to authenticated using (coalesce(who, note, answer) is null or not horsegpt.market_quiet_me(buyer_id, seller_id));
+create policy market_case_notes_read on horsegpt.market_case_notes for select to authenticated using (horsegpt.in_market_deal(order_id) and (staff or not horsegpt.case_note_quiet(order_id, by_user)));
 create policy market_payments_read on horsegpt.market_payments for select to authenticated using (horsegpt.in_market_deal(order_id));
 
 revoke all on horsegpt.market_offers, horsegpt.market_saver_prices, horsegpt.market_visits, horsegpt.market_case_notes, horsegpt.market_payments from public, anon, authenticated;
@@ -152,6 +161,8 @@ grant select (id, order_id, staff, body, created_at) on horsegpt.market_case_not
 grant select (id, order_id, amount_cents, currency, status, refunded_at, created_at) on horsegpt.market_payments to authenticated;
 -- A linked parent reads the papers they are asked to sign.
 create policy dealpapers_parent on horsegpt.dealpapers for select to authenticated using (horsegpt.is_my_child(owner_id) or horsegpt.is_my_child(counterparty_id));
+-- Terms can be changed until both sides sign, so a child reads a paper with an adult once it is signed.
+create policy dealpapers_quiet on horsegpt.dealpapers as restrictive for select to authenticated using (body is null or status = 'signed' or not horsegpt.market_quiet_me(owner_id, counterparty_id));
 grant select, insert, update, delete on horsegpt.market_offers, horsegpt.market_saver_prices, horsegpt.market_visits, horsegpt.market_case_notes, horsegpt.market_payments to service_role;
 
 -- ---------- Papers ----------
@@ -202,28 +213,37 @@ end $$;
 
 create or replace function horsegpt.deal_paper_terms(p_paper uuid, p_terms text, p_liens text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare d horsegpt.dealpapers%rowtype; v_me uuid := (select auth.uid());
+declare d horsegpt.dealpapers%rowtype; v_me uuid := (select auth.uid()); v_side uuid; v_other uuid;
 begin
   select * into d from horsegpt.dealpapers where id = p_paper for update;
-  if d.id is null or v_me is null or v_me not in (d.owner_id, d.counterparty_id) then raise exception 'HG_NOT_FOUND: paper' using errcode = '22023'; end if;
+  v_side := horsegpt.market_acts_for(d.owner_id, d.counterparty_id);
+  if d.id is null or v_side is null then raise exception 'HG_NOT_FOUND: paper' using errcode = '22023'; end if;
+  if horsegpt.market_quiet_me(d.owner_id, d.counterparty_id) then raise exception 'HG_PARENT_WRITES: your parent writes this' using errcode = '42501'; end if;
   if d.status = 'signed' or d.body is null then raise exception 'HG_SIGNED: this paper is finished' using errcode = '22023'; end if;
   update horsegpt.dealpapers set terms = nullif(left(btrim(coalesce(p_terms, '')), 2000), ''), liens = nullif(left(btrim(coalesce(p_liens, '')), 500), ''), owner_signed = null, owner_signed_at = null, other_signed = null, other_signed_at = null where id = p_paper;
   perform horsegpt.market_paper_fill(p_paper);
+  v_other := case when v_side = d.owner_id then d.counterparty_id else d.owner_id end;
+  if horsegpt.market_quiet(d.owner_id, d.counterparty_id) and horsegpt.is_minor_account(v_other) then perform horsegpt.market_tell_parents(v_other, 'The terms of your child''s paper changed. Read them', '/deal-papers/' || p_paper, p_paper); end if;
   if d.owner_signed is not null or d.other_signed is not null then
-    perform horsegpt.notify(case when v_me = d.owner_id then d.counterparty_id else d.owner_id end, 'messages', 'paper_changed', 'The terms changed. Read them and sign again', d.title, '/deal-papers/' || p_paper, v_me, 'dealpaper', p_paper);
+    perform horsegpt.notify(v_other, 'messages', 'paper_changed', 'The terms changed. Read them and sign again', d.title, '/deal-papers/' || p_paper, v_me, 'dealpaper', p_paper);
   end if;
 end $$;
 
 -- Each side types their name. A linked parent signs for a child; a child under 18 can't sign.
-create or replace function horsegpt.deal_paper_sign(p_paper uuid, p_name text)
+create or replace function horsegpt.deal_paper_sign(p_paper uuid, p_name text, p_words text default null)
 returns text language plpgsql security definer set search_path = '' as $$
 declare d horsegpt.dealpapers%rowtype; v_me uuid := (select auth.uid()); v_name text := btrim(coalesce(p_name, '')); v_owner boolean; v_done boolean;
 begin
   select * into d from horsegpt.dealpapers where id = p_paper for update;
-  v_owner := v_me = d.owner_id or horsegpt.guardian_teen_link(d.owner_id) is not null;
+  -- your own side first; then, for a parent who deals with their own child, the child's side
+  v_owner := case when v_me = d.owner_id then d.owner_signed is null or not horsegpt.is_my_child(d.counterparty_id)
+                  when v_me = d.counterparty_id then d.other_signed is not null and horsegpt.is_my_child(d.owner_id)
+                  else horsegpt.is_my_child(d.owner_id) end;
   if d.id is null or not horsegpt.is_member() or not (v_owner or v_me = d.counterparty_id or horsegpt.guardian_teen_link(d.counterparty_id) is not null) then raise exception 'HG_NOT_FOUND: paper' using errcode = '22023'; end if;
   if horsegpt.is_minor_account(v_me) then raise exception 'HG_NEEDS_PARENT: a linked parent signs this' using errcode = '42501'; end if;
   if d.status = 'signed' or d.body is null then raise exception 'HG_SIGNED: this paper is finished' using errcode = '22023'; end if;
+  -- the words that were read are the words that get signed
+  if p_words is distinct from md5(d.body) and p_words is not null then raise exception 'HG_CHANGED: the paper changed since you opened it' using errcode = '22023'; end if;
   if char_length(v_name) not between 3 and 120 or v_name !~ ' ' then raise exception 'HG_BAD_NAME: type your first and last name' using errcode = '22023'; end if;
   if v_owner then update horsegpt.dealpapers set owner_signed = v_name, owner_signed_at = now() where id = p_paper returning other_signed is not null into v_done;
   else update horsegpt.dealpapers set other_signed = v_name, other_signed_at = now() where id = p_paper returning owner_signed is not null into v_done; end if;
@@ -233,28 +253,48 @@ begin
   return case when v_done then 'signed' else 'waiting' end;
 end $$;
 
+-- ---------- Private words between an adult and a member under 18 ----------
+-- The row of a deal is read by both sides, so an adult's own words don't stay on it: a fixed line does, and the words go to the notes, where the parent reads them.
+create or replace function horsegpt.guard_quiet_words()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid()); v_minor uuid; v_words text; v_problem boolean := new.problem_reason is not null and new.problem_reason is distinct from old.problem_reason; v_off boolean := new.cancel_reason is not null and new.cancel_reason is distinct from old.cancel_reason;
+begin
+  if v_me is null or v_me not in (new.buyer_id, new.seller_id) or not horsegpt.market_quiet(new.buyer_id, new.seller_id) then return new; end if;
+  if not (v_problem or v_off) then return new; end if;
+  v_words := concat_ws(chr(10), case when v_problem then new.problem_reason end, case when v_off then new.cancel_reason end);
+  if horsegpt.is_minor_account(v_me) then raise exception 'HG_PARENT_WRITES: your parent writes this' using errcode = '42501'; end if;
+  v_minor := case when v_me = new.buyer_id then new.seller_id else new.buyer_id end;
+  insert into horsegpt.market_case_notes (order_id, by_user, body) values (new.id, v_me, v_words);
+  if v_problem then new.problem_reason := horsegpt.market_quiet_line(); end if;
+  if v_off then new.cancel_reason := horsegpt.market_quiet_line(); end if;
+  perform horsegpt.market_tell_parents(v_minor, 'There is a message about your child''s deal', '/market/deals/' || new.id, new.id, left(v_words, 200));
+  return new;
+end $$;
+create trigger tradingpost_quiet_words before update on horsegpt.tradingpost_orders for each row when (new.problem_reason is distinct from old.problem_reason or new.cancel_reason is distinct from old.cancel_reason) execute function horsegpt.guard_quiet_words();
+
 -- ---------- Opening a deal ----------
 create or replace function horsegpt.market_deal_open(p_listing uuid, p_buyer uuid, p_cents bigint, p_kind text, p_offer uuid, p_lot uuid, p_deposit integer, p_terms text)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare l horsegpt.listings%rowtype; v_id uuid := gen_random_uuid(); v_paper uuid; v_many boolean;
+declare l horsegpt.listings%rowtype; v_id uuid := gen_random_uuid(); v_paper uuid; v_many boolean; v_quiet boolean; v_terms text := nullif(left(btrim(coalesce(p_terms, '')), 1000), '');
 begin
   select * into l from horsegpt.listings where id = p_listing for update;
+  v_quiet := horsegpt.market_quiet(p_buyer, l.seller_id);
   v_many := horsegpt.listing_section(l.kind, l.details) in ('feed', 'stallion_service');
   if p_cents is null or p_cents not between 1 and 2000000000 then raise exception 'HG_BAD_OFFER: price' using errcode = '22023'; end if;
   if not v_many and exists (select 1 from horsegpt.tradingpost_orders o where o.listing_uuid = p_listing and o.cancelled_at is null and o.done_at is null and o.status not in ('refunded', 'settled')) then raise exception 'HG_TAKEN: somebody else has a deal on this ad' using errcode = '22023'; end if;
   insert into horsegpt.tradingpost_orders (id, listing_uuid, horse_uuid, seller_id, buyer_id, amount_cents, status, idempotency_key, kind, offer_id, lot_id, deposit_cents, terms)
-  values (v_id, p_listing, l.animal_id, l.seller_id, p_buyer, p_cents, 'open', 'deal-' || v_id, p_kind, p_offer, p_lot, p_deposit, nullif(left(btrim(coalesce(p_terms, '')), 1000), ''));
+  values (v_id, p_listing, l.animal_id, l.seller_id, p_buyer, p_cents, 'open', 'deal-' || v_id, p_kind, p_offer, p_lot, p_deposit, case when not v_quiet then v_terms end);
   if not v_many then
     perform set_config('horsegpt.allow_listing_system', 'on', true);
     update horsegpt.listings set status = 'pending' where id = p_listing and status in ('active', 'expired');
     perform set_config('horsegpt.allow_listing_system', 'off', true);
   end if;
-  insert into horsegpt.dealpapers (owner_id, counterparty_id, horse_uuid, kind, status, order_id) values (l.seller_id, p_buyer, l.animal_id, 'bill_of_sale', 'draft', v_id) returning id into v_paper;
+  insert into horsegpt.dealpapers (owner_id, counterparty_id, horse_uuid, kind, status, order_id, terms) values (l.seller_id, p_buyer, l.animal_id, 'bill_of_sale', 'draft', v_id, case when v_quiet then v_terms end) returning id into v_paper;
   perform horsegpt.market_paper_fill(v_paper);
   perform horsegpt.notify(l.seller_id, 'messages', 'deal_open', 'You have a deal', l.title, '/market/deals/' || v_id, p_buyer, 'tradingpost_order', v_id);
   perform horsegpt.notify(p_buyer, 'messages', 'deal_open', 'You have a deal', l.title, '/market/deals/' || v_id, l.seller_id, 'tradingpost_order', v_id);
-  if horsegpt.is_minor_account(p_buyer) then perform horsegpt.market_tell_parents(p_buyer, 'Your child has a deal on the Marketplace', '/market/parent', v_id); end if;
-  if horsegpt.is_minor_account(l.seller_id) then perform horsegpt.market_tell_parents(l.seller_id, 'Your child has a deal on the Marketplace', '/market/parent', v_id); end if;
+  if horsegpt.is_minor_account(p_buyer) then perform horsegpt.market_tell_parents(p_buyer, 'Your child has a deal on the Marketplace', '/market/deals/' || v_id, v_id); end if;
+  if horsegpt.is_minor_account(l.seller_id) then perform horsegpt.market_tell_parents(l.seller_id, 'Your child has a deal on the Marketplace', '/market/deals/' || v_id, v_id); end if;
   return v_id;
 end $$;
 
@@ -278,6 +318,7 @@ begin
   if not horsegpt.flag_on('market_offers') then raise exception 'HG_OFF: offers' using errcode = '22023'; end if;
   l := horsegpt.market_may_buy(p_listing);
   if l.price_mode in ('auction', 'free') then raise exception 'HG_NO_OFFERS: this ad takes no offers' using errcode = '22023'; end if;
+  if btrim(coalesce(p_note, '')) <> '' and horsegpt.market_quiet_me(v_me, l.seller_id) then raise exception 'HG_PARENT_WRITES: your parent writes this' using errcode = '42501'; end if;
   if p_cents is null or p_cents not between 1 and 2000000000 or p_deposit >= p_cents then raise exception 'HG_BAD_OFFER: enter your offer' using errcode = '22023'; end if;
   if (select count(*) from horsegpt.market_offers o where o.buyer_id = v_me and o.from_buyer and o.created_at > now() - interval '1 day') >= v_max then raise exception 'HG_RATE_LIMIT: % offers a day', v_max using errcode = '54000'; end if;
   update horsegpt.market_offers set status = 'expired' where listing_id = p_listing and buyer_id = v_me and status in ('open', 'waiting_parent') and expires_at <= now();
@@ -301,6 +342,7 @@ begin
   insert into horsegpt.sales_leads (created_by, barn_id, animal_id, buyer_name, buyer_user_id, source, status, listing_ref, notes)
   values (l.seller_id, null, l.animal_id, left(horsegpt.member_label(o.buyer_id, null), 120), o.buyer_id, 'HorseGPT market', 'offer', l.id, 'Offered $' || to_char(o.amount_cents / 100.0, 'FM999,999,999,990.00'));
   perform horsegpt.notify(l.seller_id, 'messages', 'offer_new', 'You have an offer: $' || to_char(o.amount_cents / 100.0, 'FM999,999,999,990'), l.title, '/market/offers', o.buyer_id, 'market_offer', o.id);
+  if horsegpt.market_quiet(o.buyer_id, l.seller_id) then perform horsegpt.market_tell_parents(l.seller_id, 'An offer on your child''s ad: $' || to_char(o.amount_cents / 100.0, 'FM999,999,999,990'), '/market/parent', o.id, left(o.note, 200)); end if;
 end $$;
 
 create or replace function horsegpt.market_offer_answer(p_offer uuid, p_answer text, p_cents bigint, p_note text)
@@ -332,11 +374,13 @@ begin
   if not horsegpt.listing_open_to(o.listing_id, o.buyer_id) then raise exception 'HG_AD_DOWN: the ad is not open to both of you' using errcode = '22023'; end if;
   if horsegpt.is_minor_account(v_me) and v_me = o.buyer_id and p_answer = 'counter' then raise exception 'HG_COUNTER_MINOR: take this back and send a new offer for a parent to see' using errcode = '42501'; end if;
   if p_answer = 'counter' then
+    if btrim(coalesce(p_note, '')) <> '' and horsegpt.market_quiet_me(o.buyer_id, o.seller_id) then raise exception 'HG_PARENT_WRITES: your parent writes this' using errcode = '42501'; end if;
     if p_cents is null or p_cents not between 1 and 2000000000 or p_cents = o.amount_cents then raise exception 'HG_BAD_OFFER: enter a different price' using errcode = '22023'; end if;
     update horsegpt.market_offers set status = 'countered', answered_at = now() where id = p_offer;
     insert into horsegpt.market_offers (listing_id, buyer_id, seller_id, from_buyer, amount_cents, deposit_cents, note, answers, expires_at, sent_at)
     values (o.listing_id, o.buyer_id, o.seller_id, not o.from_buyer, p_cents, case when o.deposit_cents < p_cents then o.deposit_cents end, nullif(left(btrim(coalesce(p_note, '')), 1000), ''), p_offer, now() + make_interval(hours => horsegpt.setting_int('offer_hours', 48)), now()) returning id into v_id;
     perform horsegpt.notify(v_other, 'messages', 'offer_counter', 'A new price: $' || to_char(p_cents / 100.0, 'FM999,999,999,990'), l.title, '/market/offers', v_me, 'market_offer', v_id);
+    if horsegpt.market_quiet(o.buyer_id, o.seller_id) and horsegpt.is_minor_account(v_other) then perform horsegpt.market_tell_parents(v_other, 'A new price for your child: $' || to_char(p_cents / 100.0, 'FM999,999,999,990'), '/market/parent', v_id, left(p_note, 200)); end if;
     return v_id;
   end if;
   if p_answer <> 'accept' then raise exception 'HG_BAD_KIND: answer' using errcode = '22023'; end if;
@@ -364,7 +408,7 @@ begin
 end $$;
 
 -- Buying at the asking price, or at the special price sent to people who saved the ad.
-create or replace function horsegpt.market_buy(p_listing uuid, p_special uuid)
+create or replace function horsegpt.market_buy(p_listing uuid, p_special uuid, p_seen bigint default null)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); l horsegpt.listings%rowtype; v_cents bigint;
 begin
@@ -377,6 +421,7 @@ begin
     if l.price_mode not in ('fixed', 'obo', 'adoption_fee') or l.price_cents is null then raise exception 'HG_NO_PRICE: ask the seller for the price' using errcode = '22023'; end if;
     v_cents := l.price_cents;
   end if;
+  if p_seen <> v_cents then raise exception 'HG_PRICE_MOVED: the price changed since you opened this' using errcode = '22023'; end if;
   update horsegpt.market_offers set status = 'taken_back', answered_at = now() where listing_id = p_listing and buyer_id = v_me and status in ('open', 'waiting_parent');
   return horsegpt.market_deal_open(p_listing, v_me, v_cents, 'ad', null, null, null, null);
 end $$;
@@ -400,7 +445,7 @@ end $$;
 
 create or replace function horsegpt.market_offers_list(p_listing uuid)
 returns table (id uuid, listing_id uuid, title text, photo_path text, asking_cents bigint, amount_cents integer, deposit_cents integer, note text, status text, mine boolean, from_buyer boolean, my_turn boolean, other_label text, expires_at timestamptz, created_at timestamptz, order_id uuid) language sql stable security definer set search_path = '' as $$
-  select o.id, l.id, l.title, l.photos -> 0 ->> 'path', l.price_cents, o.amount_cents, o.deposit_cents, o.note, case when o.status = 'open' and o.expires_at <= now() then 'expired' else o.status end, o.buyer_id = (select auth.uid()), o.from_buyer,
+  select o.id, l.id, l.title, l.photos -> 0 ->> 'path', l.price_cents, o.amount_cents, o.deposit_cents, case when o.note is not null and horsegpt.market_quiet_me(o.buyer_id, o.seller_id) then horsegpt.market_quiet_line() else o.note end, case when o.status = 'open' and o.expires_at <= now() then 'expired' else o.status end, o.buyer_id = (select auth.uid()), o.from_buyer,
          o.status = 'open' and o.expires_at > now() and l.status = 'active' and (o.from_buyer <> (o.buyer_id = (select auth.uid()))),
          case when o.buyer_id = (select auth.uid()) then horsegpt.member_label(l.seller_id, l.profile_id) else horsegpt.member_label(o.buyer_id, null) end, o.expires_at, o.created_at,
          (select t.id from horsegpt.tradingpost_orders t where t.offer_id = o.id limit 1)
@@ -420,6 +465,8 @@ begin
   if o.cancelled_at is not null or o.status in ('refunded', 'settled') or o.done_at is not null or o.refund_due_at is not null then raise exception 'HG_FINISHED: this deal is over' using errcode = '22023'; end if;
   if o.problem_at is not null and (select r.problem_freezes from horsegpt.sale_rules() r) then raise exception 'HG_FROZEN: a problem is open on this deal' using errcode = '22023'; end if;
   v_buyer := v_me = o.buyer_id;
+  -- the deal goes on, so an open ask to call it off is dropped
+  if o.cancel_asked_at is not null then update horsegpt.tradingpost_orders set cancel_asked_at = null, cancel_asked_by = null, cancel_reason = null where id = p_order; end if;
   if p_step = 'sent_money' and v_buyer and o.status = 'open' then
     update horsegpt.tradingpost_orders set sent_money_at = coalesce(sent_money_at, now()) where id = p_order; v_words := 'The buyer says they paid you. Tell us when you have it';
   elsif p_step = 'got_deposit' and not v_buyer and o.status = 'open' and o.deposit_cents is not null then
@@ -459,21 +506,39 @@ begin
   end loop;
 end $$;
 
+-- Before anything has moved either side can call it off. Once money, a deposit or the item moved, or a problem is open, one side asks and the other agrees, or staff decide.
 create or replace function horsegpt.market_deal_cancel(p_order uuid, p_reason text)
-returns void language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); o horsegpt.tradingpost_orders%rowtype; v_reason text := btrim(coalesce(p_reason, '')); v_title text;
+returns text language plpgsql security definer set search_path = '' as $$
+declare v_me uuid := (select auth.uid()); o horsegpt.tradingpost_orders%rowtype; v_reason text := btrim(coalesce(p_reason, '')); v_title text; v_side uuid; v_agree boolean; v_moved boolean; v_quiet boolean; v_minor uuid;
 begin
   select * into o from horsegpt.tradingpost_orders where id = p_order for update;
-  if o.id is null or v_me is null or not (v_me in (o.buyer_id, o.seller_id) or horsegpt.is_admin()) then raise exception 'HG_NOT_FOUND: deal' using errcode = '22023'; end if;
-  if v_reason = '' or char_length(v_reason) > 500 then raise exception 'HG_REASON: write why' using errcode = '22023'; end if;
+  v_side := horsegpt.market_acts_for(o.buyer_id, o.seller_id);
+  if o.id is null or v_me is null or (v_side is null and not horsegpt.is_admin()) then raise exception 'HG_NOT_FOUND: deal' using errcode = '22023'; end if;
   if o.cancelled_at is not null or o.done_at is not null or o.status <> 'open' then raise exception 'HG_FINISHED: this deal is over' using errcode = '22023'; end if;
-  if (o.got_money_at is not null or o.got_item_at is not null) and not horsegpt.is_admin() then raise exception 'HG_USE_PROBLEM: money or the item already changed hands, so report a problem instead' using errcode = '22023'; end if;
-  update horsegpt.tradingpost_orders set cancelled_at = now(), cancelled_by = v_me, cancel_reason = v_reason where id = p_order;
-  delete from horsegpt.dealpapers d where d.order_id = p_order and d.status = 'draft';
-  perform horsegpt.market_deal_reopen(o.listing_uuid, 'active');
+  v_quiet := horsegpt.market_quiet(o.buyer_id, o.seller_id);
+  v_minor := case when v_quiet then case when horsegpt.is_minor_account(o.buyer_id) then o.buyer_id else o.seller_id end end;
+  v_agree := v_side is not null and o.cancel_asked_by <> v_side;
+  if v_me = v_minor then
+    if v_reason <> '' then raise exception 'HG_PARENT_WRITES: your parent writes this' using errcode = '42501'; end if;
+  elsif char_length(v_reason) > 500 or (v_reason = '' and v_agree is not true) then raise exception 'HG_REASON: write why' using errcode = '22023'; end if;
+  v_moved := coalesce(o.sent_money_at, o.deposit_at, o.got_money_at, o.handed_at, o.got_item_at, o.problem_at) is not null;
   select l.title into v_title from horsegpt.listings l where l.id = o.listing_uuid;
-  perform horsegpt.audit_write('market.deal_cancel', 'tradingpost_order', p_order::text, null, null, v_reason);
-  perform horsegpt.notify(w.who, 'messages', 'deal_off', 'The deal was called off', coalesce(v_title || ': ', '') || v_reason, '/market/deals/' || p_order, v_me, 'tradingpost_order', p_order) from unnest(array[o.buyer_id, o.seller_id]) w(who) where w.who <> v_me;
+  if v_moved and v_side is not null and v_agree is not true then
+    if o.cancel_asked_by = v_side then raise exception 'HG_ASKED: you already asked the other side' using errcode = '22023'; end if;
+    update horsegpt.tradingpost_orders set cancel_asked_at = now(), cancel_asked_by = v_side, cancel_reason = nullif(v_reason, '') where id = p_order;
+    perform horsegpt.audit_write('market.deal_cancel_ask', 'tradingpost_order', p_order::text, null, null, nullif(v_reason, ''));
+    perform horsegpt.notify(case when v_side = o.buyer_id then o.seller_id else o.buyer_id end, 'messages', 'deal_off_ask', 'The other side asks to call off the deal', v_title, '/market/deals/' || p_order, v_me, 'tradingpost_order', p_order);
+    if v_minor <> v_side then perform horsegpt.market_tell_parents(v_minor, 'The other side asks to call off your child''s deal', '/market/deals/' || p_order, p_order); end if;
+    return 'asked';
+  end if;
+  update horsegpt.tradingpost_orders set cancelled_at = now(), cancelled_by = v_me, cancel_reason = coalesce(nullif(v_reason, ''), o.cancel_reason), problem_at = null, problem_by = null, problem_reason = null, staff_asked_at = null where id = p_order;
+  delete from horsegpt.dealpapers d where d.order_id = p_order and d.status = 'draft';
+  -- an item that already left waits with the seller instead of going straight back up for sale
+  perform horsegpt.market_deal_reopen(o.listing_uuid, case when coalesce(o.handed_at, o.got_item_at) is null then 'active' else 'withdrawn' end);
+  perform horsegpt.audit_write('market.deal_cancel', 'tradingpost_order', p_order::text, case when o.problem_at is not null then jsonb_build_object('problem', o.problem_reason) end, null, nullif(v_reason, ''));
+  perform horsegpt.notify(w.who, 'messages', 'deal_off', 'The deal was called off', concat_ws(': ', v_title, case when w.who <> v_minor or v_minor is null or v_side is null then nullif(v_reason, '') end), '/market/deals/' || p_order, v_me, 'tradingpost_order', p_order) from unnest(array[o.buyer_id, o.seller_id]) w(who) where w.who <> v_me;
+  if v_minor is not null then perform horsegpt.market_tell_parents(v_minor, 'Your child''s deal was called off', '/market/deals/' || p_order, p_order); end if;
+  return 'off';
 end $$;
 
 -- Puts an ad back up after a deal falls through. When a rule for live ads refuses it, it waits with the seller instead.
@@ -492,41 +557,49 @@ end $$;
 -- ---------- Problems: talk first, then staff ----------
 create or replace function horsegpt.market_case_say(p_order uuid, p_body text, p_open boolean)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); o horsegpt.tradingpost_orders%rowtype; v_body text := btrim(coalesce(p_body, '')); v_staff boolean;
+declare v_me uuid := (select auth.uid()); o horsegpt.tradingpost_orders%rowtype; v_body text := btrim(coalesce(p_body, '')); v_side uuid; v_staff boolean; v_quiet boolean; v_minor uuid; v_moved boolean;
 begin
   select * into o from horsegpt.tradingpost_orders where id = p_order for update;
   if o.id is null or v_me is null or not horsegpt.in_market_deal(p_order) then raise exception 'HG_NOT_FOUND: deal' using errcode = '22023'; end if;
-  v_staff := v_me not in (o.buyer_id, o.seller_id);
+  v_side := horsegpt.market_acts_for(o.buyer_id, o.seller_id);
+  v_staff := v_side is null;
+  v_quiet := horsegpt.market_quiet(o.buyer_id, o.seller_id);
+  v_minor := case when v_quiet then case when horsegpt.is_minor_account(o.buyer_id) then o.buyer_id else o.seller_id end end;
+  if v_me = v_minor then raise exception 'HG_PARENT_WRITES: your parent writes this' using errcode = '42501'; end if;
   if v_body = '' or char_length(v_body) > (case when p_open then 1000 else 2000 end) then raise exception 'HG_REASON: write what happened' using errcode = '22023'; end if;
   if p_open then
     if v_staff then raise exception 'HG_PARTY_ONLY: only the buyer or seller reports a problem' using errcode = '42501'; end if;
     if o.problem_at is not null then raise exception 'HG_FROZEN: a problem is already open on this deal' using errcode = '22023'; end if;
-    if o.cancelled_at is not null or o.status in ('refunded', 'settled') then raise exception 'HG_FINISHED: this deal is over' using errcode = '22023'; end if;
-    if o.status = 'paid' then perform horsegpt.tradingpost_problem(p_order, v_body);
+    if o.status in ('refunded', 'settled') then raise exception 'HG_FINISHED: this deal is over' using errcode = '22023'; end if;
+    if o.status = 'paid' and v_side = v_me then perform horsegpt.tradingpost_problem(p_order, v_body);
     else
-      update horsegpt.tradingpost_orders set problem_at = now(), problem_by = v_me, problem_reason = v_body where id = p_order;
+      update horsegpt.tradingpost_orders set problem_at = now(), problem_by = v_side, problem_reason = v_body where id = p_order;
       perform horsegpt.audit_write('market.order_problem', 'tradingpost_order', p_order::text, null, null, v_body);
     end if;
   elsif o.problem_at is null then raise exception 'HG_NOT_OPEN: no problem is open on this deal' using errcode = '22023'; end if;
-  insert into horsegpt.market_case_notes (order_id, by_user, staff, body) values (p_order, v_me, v_staff, v_body);
-  if not (p_open and o.status = 'paid') then
-    perform horsegpt.notify(w.who, 'messages', 'deal_problem', case when p_open then 'A problem was reported on your deal' else 'A new note about the problem' end, left(v_body, 200), '/market/deals/' || p_order, v_me, 'tradingpost_order', p_order) from unnest(array[o.buyer_id, o.seller_id]) w(who) where w.who <> v_me;
+  -- the adult's first words about a problem with a child were moved to the notes, and the parent told, by guard_quiet_words
+  v_moved := coalesce(p_open and v_quiet and v_me = v_side, false);
+  if not v_moved then insert into horsegpt.market_case_notes (order_id, by_user, staff, body) values (p_order, v_me, v_staff, v_body); end if;
+  if v_minor is not null and v_side is distinct from v_minor and not v_moved then perform horsegpt.market_tell_parents(v_minor, 'There is a message about your child''s deal', '/market/deals/' || p_order, p_order, left(v_body, 200)); end if;
+  if not (p_open and o.status = 'paid' and v_side = v_me) then
+    perform horsegpt.notify(w.who, 'messages', 'deal_problem', case when p_open then 'A problem was reported on your deal' else 'A new note about the problem' end, case when w.who is distinct from v_minor or v_side is distinct from v_me then left(v_body, 200) end, '/market/deals/' || p_order, v_me, 'tradingpost_order', p_order) from unnest(array[o.buyer_id, o.seller_id]) w(who) where w.who <> v_me;
   end if;
 end $$;
 
 -- "It's sorted" from the person who reported it, or "ask HorseGPT" from either side once they had time to talk.
 create or replace function horsegpt.market_case_move(p_order uuid, p_sorted boolean)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); o horsegpt.tradingpost_orders%rowtype; v_hours integer := horsegpt.setting_int('deal_talk_hours', 72); r record;
+declare v_me uuid := (select auth.uid()); o horsegpt.tradingpost_orders%rowtype; v_hours integer := horsegpt.setting_int('deal_talk_hours', 72); r record; v_side uuid;
 begin
   select * into o from horsegpt.tradingpost_orders where id = p_order for update;
-  if o.id is null or v_me is null or v_me not in (o.buyer_id, o.seller_id) then raise exception 'HG_NOT_FOUND: deal' using errcode = '22023'; end if;
+  v_side := horsegpt.market_acts_for(o.buyer_id, o.seller_id);
+  if o.id is null or v_side is null then raise exception 'HG_NOT_FOUND: deal' using errcode = '22023'; end if;
   if o.problem_at is null then raise exception 'HG_NOT_OPEN: no problem is open on this deal' using errcode = '22023'; end if;
   if p_sorted then
-    if v_me <> o.problem_by then raise exception 'HG_NOT_YOURS: the person who reported it says when it is sorted' using errcode = '42501'; end if;
+    if v_side <> o.problem_by then raise exception 'HG_NOT_YOURS: the person who reported it says when it is sorted' using errcode = '42501'; end if;
     update horsegpt.tradingpost_orders set problem_at = null, problem_by = null, problem_reason = null, staff_asked_at = null where id = p_order;
     perform horsegpt.audit_write('market.problem_sorted', 'tradingpost_order', p_order::text, jsonb_build_object('problem', o.problem_reason), null, null);
-    perform horsegpt.notify(case when v_me = o.buyer_id then o.seller_id else o.buyer_id end, 'messages', 'deal_problem', 'The problem is sorted', null, '/market/deals/' || p_order, v_me, 'tradingpost_order', p_order);
+    perform horsegpt.notify(case when v_side = o.buyer_id then o.seller_id else o.buyer_id end, 'messages', 'deal_problem', 'The problem is sorted', null, '/market/deals/' || p_order, v_me, 'tradingpost_order', p_order);
     return;
   end if;
   if o.problem_at > now() - make_interval(hours => v_hours) then raise exception 'HG_TOO_SOON: % hours to talk it over first', v_hours using errcode = '22023'; end if;
@@ -728,21 +801,25 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); l horsegpt.listings%rowtype; v_id uuid; v_max integer := horsegpt.setting_int('deal_visits_per_day', 20); v_at timestamptz := (p ->> 'starts_at')::timestamptz; v_end timestamptz := nullif(p ->> 'ends_at', '')::timestamptz;
 begin
   l := horsegpt.market_may_buy(p_listing);
+  if btrim(concat(p ->> 'who', p ->> 'note')) <> '' and horsegpt.market_quiet_me(v_me, l.seller_id) then raise exception 'HG_PARENT_WRITES: your parent writes this' using errcode = '42501'; end if;
   if coalesce(p ->> 'kind', '') not in ('visit', 'trial', 'vet_check') or v_at is null or v_at < now() or v_at > now() + interval '1 year' or v_end <= v_at then raise exception 'HG_BAD_TIME: pick a day and time to come' using errcode = '22023'; end if;
   if (select count(*) from horsegpt.market_visits v where v.buyer_id = v_me and v.created_at > now() - interval '1 day') >= v_max then raise exception 'HG_RATE_LIMIT: % a day', v_max using errcode = '54000'; end if;
-  if horsegpt.is_minor_account(v_me) and horsegpt.market_tell_parents(v_me, 'Your child asked to go and see something for sale', '/market/' || p_listing, p_listing) = 0 then raise exception 'HG_NEEDS_PARENT: link a parent to your account first' using errcode = '42501'; end if;
+  if horsegpt.is_minor_account(v_me) and horsegpt.market_tell_parents(v_me, 'Your child asked to go and see something for sale', '/market/parent', p_listing) = 0 then raise exception 'HG_NEEDS_PARENT: link a parent to your account first' using errcode = '42501'; end if;
   insert into horsegpt.market_visits (listing_id, buyer_id, seller_id, kind, starts_at, ends_at, who, note) values (p_listing, v_me, l.seller_id, p ->> 'kind', v_at, v_end, nullif(left(btrim(coalesce(p ->> 'who', '')), 160), ''), nullif(left(btrim(coalesce(p ->> 'note', '')), 1000), '')) returning id into v_id;
   perform horsegpt.notify(l.seller_id, 'messages', 'visit_ask', case p ->> 'kind' when 'trial' then 'A buyer asks for a trial' when 'vet_check' then 'A buyer asks for a vet check' else 'A buyer wants to come and see it' end, l.title, '/market/offers#visits', v_me, 'market_visit', v_id);
+  if horsegpt.is_minor_account(l.seller_id) and horsegpt.market_quiet(v_me, l.seller_id) then perform horsegpt.market_tell_parents(l.seller_id, 'A buyer wants to come and see what your child sells', '/market/parent', v_id, left(concat_ws('. ', nullif(btrim(p ->> 'who'), ''), nullif(btrim(p ->> 'note'), '')), 200)); end if;
   return v_id;
 end $$;
 
 create or replace function horsegpt.market_visit_answer(p_visit uuid, p_answer text, p_note text)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v horsegpt.market_visits%rowtype; v_seller boolean; v_paper uuid; v_title text;
+declare v_me uuid := (select auth.uid()); v horsegpt.market_visits%rowtype; v_seller boolean; v_paper uuid; v_title text; v_side uuid; v_other uuid;
 begin
   select * into v from horsegpt.market_visits where id = p_visit for update;
-  v_seller := horsegpt.listing_is_mine(v.listing_id);
-  if v.id is null or not horsegpt.is_member() or not (v_seller or v.buyer_id = v_me) then raise exception 'HG_NOT_FOUND: visit' using errcode = '22023'; end if;
+  v_side := horsegpt.market_acts_for(v.buyer_id, v.seller_id);
+  v_seller := v_side is distinct from v.buyer_id and (v_side = v.seller_id or horsegpt.listing_is_mine(v.listing_id));
+  if v.id is null or not horsegpt.is_member() or not coalesce(v_seller or v_side = v.buyer_id, false) then raise exception 'HG_NOT_FOUND: visit' using errcode = '22023'; end if;
+  if btrim(coalesce(p_note, '')) <> '' and horsegpt.market_quiet_me(v.buyer_id, v.seller_id) then raise exception 'HG_PARENT_WRITES: your parent writes this' using errcode = '42501'; end if;
   if v.status not in ('asked', 'yes') then raise exception 'HG_ANSWERED: this was already answered' using errcode = '22023'; end if;
   if p_answer in ('yes', 'no') and (not v_seller or v.status <> 'asked') then raise exception 'HG_THEIR_TURN: the seller answers this one' using errcode = '42501'; end if;
   if p_answer not in ('yes', 'no', 'called_off') then raise exception 'HG_BAD_KIND: answer' using errcode = '22023'; end if;
@@ -752,37 +829,42 @@ begin
     insert into horsegpt.dealpapers (owner_id, counterparty_id, kind, status, visit_id) values (v.seller_id, v.buyer_id, 'contract', 'draft', p_visit) returning id into v_paper;
     perform horsegpt.market_paper_fill(v_paper);
   end if;
-  perform horsegpt.notify(case when v_seller then v.buyer_id else v.seller_id end, 'messages', 'visit_answer', case p_answer when 'yes' then 'Your visit is set' when 'no' then 'That time does not work' else 'The visit was called off' end, v_title, coalesce('/deal-papers/' || v_paper, '/market/offers#visits'), v_me, 'market_visit', p_visit);
+  v_other := case when v_seller then v.buyer_id else v.seller_id end;
+  if horsegpt.is_minor_account(v_other) and horsegpt.market_quiet(v.buyer_id, v.seller_id) then perform horsegpt.market_tell_parents(v_other, 'An answer about your child''s visit', '/market/parent', p_visit, left(btrim(p_note), 200)); end if;
+  perform horsegpt.notify(v_other, 'messages', 'visit_answer', case p_answer when 'yes' then 'Your visit is set' when 'no' then 'That time does not work' else 'The visit was called off' end, v_title, coalesce('/deal-papers/' || v_paper, '/market/offers#visits'), v_me, 'market_visit', p_visit);
   return v_paper;
 end $$;
 
-create or replace function horsegpt.market_visits_list()
+-- My visits, or with p_kids those of my linked children.
+create or replace function horsegpt.market_visits_list(p_kids boolean default false)
 returns table (id uuid, listing_id uuid, title text, kind text, starts_at timestamptz, ends_at timestamptz, who text, note text, status text, answer text, mine boolean, other_label text, paper_id uuid) language sql stable security definer set search_path = '' as $$
-  select v.id, l.id, l.title, v.kind, v.starts_at, v.ends_at, v.who, v.note, v.status, v.answer, v.buyer_id = (select auth.uid()), case when v.buyer_id = (select auth.uid()) then horsegpt.member_label(l.seller_id, l.profile_id) else horsegpt.member_label(v.buyer_id, null) end,
-         (select d.id from horsegpt.dealpapers d where d.visit_id = v.id)
+  select v.id, l.id, l.title, v.kind, v.starts_at, v.ends_at, case when not x.quiet then v.who end, case when not x.quiet then v.note when coalesce(v.who, v.note, v.answer) is not null then horsegpt.market_quiet_line() end, v.status, case when not x.quiet then v.answer end, x.buying, case when x.buying then horsegpt.member_label(l.seller_id, l.profile_id) else horsegpt.member_label(v.buyer_id, null) end,
+         (select d.id from horsegpt.dealpapers d where d.visit_id = v.id and (d.status = 'signed' or not x.quiet))
     from horsegpt.market_visits v join horsegpt.listings l on l.id = v.listing_id
-   where horsegpt.is_member() and (v.buyer_id = (select auth.uid()) or horsegpt.listing_is_mine(l.id)) and v.starts_at > now() - interval '60 days' order by v.starts_at desc limit 100;
+    cross join lateral (select horsegpt.market_quiet_me(v.buyer_id, v.seller_id) quiet, case when p_kids then horsegpt.is_my_child(v.buyer_id) else v.buyer_id = (select auth.uid()) end buying) x
+   where horsegpt.is_member() and (x.buying or case when p_kids then horsegpt.is_my_child(v.seller_id) and v.buyer_id <> (select auth.uid()) else horsegpt.listing_is_mine(l.id) end) and v.starts_at > now() - interval '60 days' order by v.starts_at desc limit 100;
 $$;
 
 -- ---------- Reading deals ----------
 create or replace function horsegpt.market_deals_list(p_order uuid, p_cases boolean)
 returns table (id uuid, kind text, listing_id uuid, title text, photo_path text, horse_id uuid, amount_cents integer, deposit_cents integer, terms text, status text, side text, other_id uuid, other_name text, other_minor boolean, created_at timestamptz, deposit_at timestamptz, sent_money_at timestamptz, got_money_at timestamptz,
-               handed_at timestamptz, got_item_at timestamptz, done_at timestamptz, cancelled_at timestamptz, cancel_reason text, released_at timestamptz, problem_at timestamptz, problem_mine boolean, problem_reason text, staff_asked_at timestamptz, refund_due_at timestamptz, refund_reason text, paper_id uuid, paper_status text, reviewed boolean, handover text)
+               handed_at timestamptz, got_item_at timestamptz, done_at timestamptz, cancelled_at timestamptz, cancel_reason text, cancel_asked_at timestamptz, cancel_asked_mine boolean, quiet boolean, released_at timestamptz, problem_at timestamptz, problem_mine boolean, problem_reason text, staff_asked_at timestamptz, refund_due_at timestamptz, refund_reason text, paper_id uuid, paper_status text, reviewed boolean, handover text)
 language sql stable security definer set search_path = '' as $$
-  select o.id, o.kind, o.listing_uuid, coalesce(l.title, 'Shop order'), l.photos -> 0 ->> 'path', o.horse_uuid, o.amount_cents, o.deposit_cents, o.terms, o.status, case x.me when o.buyer_id then 'buyer' when o.seller_id then 'seller' else 'staff' end,
+  select o.id, o.kind, o.listing_uuid, coalesce(l.title, 'Shop order'), l.photos -> 0 ->> 'path', o.horse_uuid, o.amount_cents, o.deposit_cents, coalesce(o.terms, case when not z.quiet and horsegpt.market_quiet(o.buyer_id, o.seller_id) then d.terms end), o.status, case x.me when o.buyer_id then 'buyer' when o.seller_id then 'seller' else case when z.side is not null then 'parent' else 'staff' end end,
          case when x.me = o.buyer_id then o.seller_id else o.buyer_id end, case when x.me in (o.buyer_id, o.seller_id) then horsegpt.safe_name(case when x.me = o.buyer_id then o.seller_id else o.buyer_id end) else horsegpt.safe_name(o.seller_id) || ' to ' || horsegpt.safe_name(o.buyer_id) end,
-         horsegpt.is_minor_account(case when x.me = o.buyer_id then o.seller_id else o.buyer_id end), o.created_at, o.deposit_at, o.sent_money_at, o.got_money_at, o.handed_at, o.got_item_at, o.done_at, o.cancelled_at, o.cancel_reason, o.released_at, o.problem_at, o.problem_by = x.me, o.problem_reason, o.staff_asked_at, o.refund_due_at, o.refund_reason,
-         d.id, d.status, exists (select 1 from horsegpt.seller_reviews r where r.listing_id = o.listing_uuid and r.reviewer_id = x.me),
+         horsegpt.is_minor_account(case when x.me = o.buyer_id then o.seller_id else o.buyer_id end), o.created_at, o.deposit_at, o.sent_money_at, o.got_money_at, o.handed_at, o.got_item_at, o.done_at, o.cancelled_at, o.cancel_reason, o.cancel_asked_at, o.cancel_asked_by = z.side, z.quiet, o.released_at, o.problem_at, o.problem_by = z.side, o.problem_reason, o.staff_asked_at, o.refund_due_at, o.refund_reason,
+         case when d.status = 'signed' or not z.quiet then d.id end, d.status, exists (select 1 from horsegpt.seller_reviews r where r.listing_id = o.listing_uuid and r.reviewer_id = x.me),
          (select t.status from horsegpt.animal_transfers t where t.animal_id = o.horse_uuid and t.to_user = o.buyer_id and t.created_at >= o.created_at order by t.created_at desc limit 1)
     from horsegpt.tradingpost_orders o cross join (select (select auth.uid()) me) x left join horsegpt.listings l on l.id = o.listing_uuid left join horsegpt.dealpapers d on d.order_id = o.id
+    cross join lateral (select horsegpt.market_acts_for(o.buyer_id, o.seller_id) side, horsegpt.market_quiet_me(o.buyer_id, o.seller_id) quiet) z
    where horsegpt.is_member() and (p_order is null or o.id = p_order)
-     and case when coalesce(p_cases, false) then horsegpt.is_admin() and (exists (select 1 from horsegpt.market_payments p where p.order_id = o.id and p.status = 'paid' and o.refund_due_at is not null) or o.problem_at is not null and (o.status = 'paid' or o.staff_asked_at is not null)) else x.me in (o.buyer_id, o.seller_id) or (p_order is not null and horsegpt.is_admin()) end
+     and case when coalesce(p_cases, false) then horsegpt.is_admin() and (exists (select 1 from horsegpt.market_payments p where p.order_id = o.id and p.status = 'paid' and o.refund_due_at is not null) or o.problem_at is not null and (o.status = 'paid' or o.staff_asked_at is not null)) else x.me in (o.buyer_id, o.seller_id) or (p_order is not null and (horsegpt.is_admin() or z.side is not null)) end
    order by o.created_at desc limit 100;
 $$;
 
 create or replace function horsegpt.market_case_list(p_order uuid)
 returns table (id uuid, body text, by_name text, mine boolean, staff boolean, created_at timestamptz) language sql stable security definer set search_path = '' as $$
-  select n.id, n.body, case when n.staff then 'HorseGPT' else horsegpt.safe_name(n.by_user) end, n.by_user = (select auth.uid()), n.staff, n.created_at from horsegpt.market_case_notes n where n.order_id = p_order and horsegpt.in_market_deal(p_order) order by n.created_at limit 200;
+  select n.id, case when not n.staff and horsegpt.case_note_quiet(n.order_id, n.by_user) then horsegpt.market_quiet_line() else n.body end, case when n.staff then 'HorseGPT' else horsegpt.safe_name(n.by_user) end, n.by_user = (select auth.uid()), n.staff, n.created_at from horsegpt.market_case_notes n where n.order_id = p_order and horsegpt.in_market_deal(p_order) order by n.created_at limit 200;
 $$;
 
 -- The horse itself changes hands through My Horses, where co-owners are asked too.
@@ -823,7 +905,7 @@ $$;
 -- The first reply a seller wrote ahead, for a buyer who already got in touch.
 create or replace function horsegpt.listing_first_reply(p_listing uuid)
 returns text language sql stable security definer set search_path = '' as $$
-  select p.auto_reply from horsegpt.listing_private p where p.listing_id = p_listing and exists (select 1 from horsegpt.listing_inquiries i where i.listing_id = p_listing and i.buyer_id = (select auth.uid()));
+  select p.auto_reply from horsegpt.listing_private p where p.listing_id = p_listing and exists (select 1 from horsegpt.listing_inquiries i join horsegpt.listings l on l.id = i.listing_id where i.listing_id = p_listing and i.buyer_id = (select auth.uid()) and not horsegpt.market_quiet(l.seller_id, i.buyer_id));
 $$;
 
 -- Messages about an ad. New here: a child's ad is answered by their parent. The rest is unchanged.
@@ -881,7 +963,7 @@ begin
   insert into horsegpt.sales_leads (created_by, barn_id, animal_id, buyer_name, buyer_user_id, source, status, listing_ref, notes)
   values (v_l.seller_id, null, v_l.animal_id, left(horsegpt.member_label(v_me, null), 120), v_me, 'HorseGPT market',
           case p_kind when 'offer' then 'offer' when 'visit' then 'visit' when 'trial' then 'visit' else 'new' end,
-          p_listing, left(v_body, 2000));
+          p_listing, case when v_to <> v_l.seller_id then horsegpt.market_quiet_line() else left(v_body, 2000) end);
   return v_id;
 end $$;
 
@@ -894,14 +976,14 @@ begin
   return query select x.kind, x.at, x.title, x.link, x.detail from (
     select 'ad' kind, l.created_at at, l.title, '/market/' || l.id link, l.status || coalesce(' · $' || to_char(l.price_cents / 100.0, 'FM999,999,990'), '') detail from horsegpt.listings l where l.seller_id = p_teen
     union all select case when o.buyer_id = p_teen then 'offer' else 'offer_in' end, o.created_at, l.title, '/market/' || l.id, '$' || to_char(o.amount_cents / 100.0, 'FM999,999,990') || ' · ' || replace(o.status, '_', ' ') || coalesce(' · ' || o.note, '') from horsegpt.market_offers o join horsegpt.listings l on l.id = o.listing_id where p_teen in (o.buyer_id, o.seller_id)
-    union all select case when o.buyer_id = p_teen then 'bought' else 'sold' end, o.created_at, coalesce(l.title, 'Shop order'), null, '$' || to_char(o.amount_cents / 100.0, 'FM999,999,990') || ' · with ' || horsegpt.safe_name(case when o.buyer_id = p_teen then o.seller_id else o.buyer_id end) from horsegpt.tradingpost_orders o left join horsegpt.listings l on l.id = o.listing_uuid where p_teen in (o.buyer_id, o.seller_id)
-    union all select 'question', q.created_at, l.title, '/market/' || l.id, q.body from horsegpt.listing_questions q join horsegpt.listings l on l.id = q.listing_id where q.asked_by = p_teen
+    union all select case when o.buyer_id = p_teen then 'bought' else 'sold' end, o.created_at, coalesce(l.title, 'Shop order'), '/market/deals/' || o.id, '$' || to_char(o.amount_cents / 100.0, 'FM999,999,990') || ' · with ' || horsegpt.safe_name(case when o.buyer_id = p_teen then o.seller_id else o.buyer_id end) from horsegpt.tradingpost_orders o left join horsegpt.listings l on l.id = o.listing_uuid where p_teen in (o.buyer_id, o.seller_id)
+    union all select 'question', q.created_at, l.title, '/market/' || l.id, q.body from horsegpt.listing_questions q join horsegpt.listings l on l.id = q.listing_id where p_teen in (q.asked_by, l.seller_id)
     union all select 'wanted', w.created_at, w.title, '/market/wanted', w.body from horsegpt.market_wants w where w.user_id = p_teen
-    union all select 'visit', v.created_at, l.title, '/market/' || l.id, replace(v.kind, '_', ' ') || ' · ' || replace(v.status, '_', ' ') from horsegpt.market_visits v join horsegpt.listings l on l.id = v.listing_id where p_teen in (v.buyer_id, v.seller_id)) x order by x.at desc limit 200;
+    union all select 'visit', v.created_at, l.title, '/market/parent', concat_ws(' · ', replace(v.kind, '_', ' '), replace(v.status, '_', ' '), v.who, v.note, v.answer) from horsegpt.market_visits v join horsegpt.listings l on l.id = v.listing_id where p_teen in (v.buyer_id, v.seller_id)) x order by x.at desc limit 200;
 end $$;
 
-revoke all on function horsegpt.in_market_deal(uuid), horsegpt.market_paper_name(uuid), horsegpt.market_paper_words(text, jsonb), horsegpt.market_paper_fill(uuid), horsegpt.deal_paper_terms(uuid, text, text), horsegpt.deal_paper_sign(uuid, text), horsegpt.market_deal_open(uuid, uuid, bigint, text, uuid, uuid, integer, text), horsegpt.market_may_buy(uuid), horsegpt.market_offer_make(uuid, bigint, text, bigint), horsegpt.market_offer_tell(uuid), horsegpt.market_offer_answer(uuid, text, bigint, text), horsegpt.market_offer_parent(uuid, boolean), horsegpt.market_buy(uuid, uuid), horsegpt.market_special_send(uuid, bigint), horsegpt.market_offers_list(uuid), horsegpt.market_deal_step(uuid, text), horsegpt.market_deal_sold(uuid), horsegpt.market_deal_cancel(uuid, text), horsegpt.market_deal_reopen(uuid, text), horsegpt.market_case_say(uuid, text, boolean), horsegpt.market_case_move(uuid, boolean), horsegpt.market_case_close(uuid, text), horsegpt.record_market_payment(text, uuid, uuid, integer, text, text), horsegpt.tradingpost_refund(uuid, text), horsegpt.market_refund_done(uuid), horsegpt.refund_market_payment(text), horsegpt.guard_refund_due(), horsegpt.market_fee_bps(uuid), horsegpt.market_visit_ask(uuid, jsonb), horsegpt.market_visit_answer(uuid, text, text), horsegpt.market_visits_list(), horsegpt.market_deals_list(uuid, boolean), horsegpt.market_case_list(uuid), horsegpt.market_hand_over(uuid), horsegpt.my_ad_numbers(), horsegpt.listing_first_reply(uuid), horsegpt.guardian_teen_market(uuid) from public, anon, authenticated;
-grant execute on function horsegpt.in_market_deal(uuid), horsegpt.deal_paper_terms(uuid, text, text), horsegpt.deal_paper_sign(uuid, text), horsegpt.market_offer_make(uuid, bigint, text, bigint), horsegpt.market_offer_answer(uuid, text, bigint, text), horsegpt.market_offer_parent(uuid, boolean), horsegpt.market_buy(uuid, uuid), horsegpt.market_special_send(uuid, bigint), horsegpt.market_offers_list(uuid), horsegpt.market_deal_step(uuid, text), horsegpt.market_deal_cancel(uuid, text), horsegpt.market_case_say(uuid, text, boolean), horsegpt.market_case_move(uuid, boolean), horsegpt.market_case_close(uuid, text), horsegpt.tradingpost_refund(uuid, text), horsegpt.market_visit_ask(uuid, jsonb), horsegpt.market_visit_answer(uuid, text, text), horsegpt.market_visits_list(), horsegpt.market_deals_list(uuid, boolean), horsegpt.market_case_list(uuid), horsegpt.market_hand_over(uuid), horsegpt.my_ad_numbers(), horsegpt.listing_first_reply(uuid), horsegpt.guardian_teen_market(uuid) to authenticated;
+revoke all on function horsegpt.case_note_quiet(uuid, uuid), horsegpt.guard_quiet_words(), horsegpt.in_market_deal(uuid), horsegpt.market_paper_name(uuid), horsegpt.market_paper_words(text, jsonb), horsegpt.market_paper_fill(uuid), horsegpt.deal_paper_terms(uuid, text, text), horsegpt.deal_paper_sign(uuid, text, text), horsegpt.market_deal_open(uuid, uuid, bigint, text, uuid, uuid, integer, text), horsegpt.market_may_buy(uuid), horsegpt.market_offer_make(uuid, bigint, text, bigint), horsegpt.market_offer_tell(uuid), horsegpt.market_offer_answer(uuid, text, bigint, text), horsegpt.market_offer_parent(uuid, boolean), horsegpt.market_buy(uuid, uuid, bigint), horsegpt.market_special_send(uuid, bigint), horsegpt.market_offers_list(uuid), horsegpt.market_deal_step(uuid, text), horsegpt.market_deal_sold(uuid), horsegpt.market_deal_cancel(uuid, text), horsegpt.market_deal_reopen(uuid, text), horsegpt.market_case_say(uuid, text, boolean), horsegpt.market_case_move(uuid, boolean), horsegpt.market_case_close(uuid, text), horsegpt.record_market_payment(text, uuid, uuid, integer, text, text), horsegpt.tradingpost_refund(uuid, text), horsegpt.market_refund_done(uuid), horsegpt.refund_market_payment(text), horsegpt.guard_refund_due(), horsegpt.market_fee_bps(uuid), horsegpt.market_visit_ask(uuid, jsonb), horsegpt.market_visit_answer(uuid, text, text), horsegpt.market_visits_list(boolean), horsegpt.market_deals_list(uuid, boolean), horsegpt.market_case_list(uuid), horsegpt.market_hand_over(uuid), horsegpt.my_ad_numbers(), horsegpt.listing_first_reply(uuid), horsegpt.guardian_teen_market(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.case_note_quiet(uuid, uuid), horsegpt.in_market_deal(uuid), horsegpt.deal_paper_terms(uuid, text, text), horsegpt.deal_paper_sign(uuid, text, text), horsegpt.market_offer_make(uuid, bigint, text, bigint), horsegpt.market_offer_answer(uuid, text, bigint, text), horsegpt.market_offer_parent(uuid, boolean), horsegpt.market_buy(uuid, uuid, bigint), horsegpt.market_special_send(uuid, bigint), horsegpt.market_offers_list(uuid), horsegpt.market_deal_step(uuid, text), horsegpt.market_deal_cancel(uuid, text), horsegpt.market_case_say(uuid, text, boolean), horsegpt.market_case_move(uuid, boolean), horsegpt.market_case_close(uuid, text), horsegpt.tradingpost_refund(uuid, text), horsegpt.market_visit_ask(uuid, jsonb), horsegpt.market_visit_answer(uuid, text, text), horsegpt.market_visits_list(boolean), horsegpt.market_deals_list(uuid, boolean), horsegpt.market_case_list(uuid), horsegpt.market_hand_over(uuid), horsegpt.my_ad_numbers(), horsegpt.listing_first_reply(uuid), horsegpt.guardian_teen_market(uuid) to authenticated;
 grant execute on function horsegpt.record_market_payment(text, uuid, uuid, integer, text, text), horsegpt.refund_market_payment(text), horsegpt.market_fee_bps(uuid) to service_role;
 
 insert into core.node_sources

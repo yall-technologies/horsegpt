@@ -21,6 +21,9 @@ create index if not exists listings_live_idx on horsegpt.listings (kind, live_at
 create index if not exists listings_sold_idx on horsegpt.listings (kind, sold_at desc) where status = 'sold';
 create index if not exists listings_nudge_idx on horsegpt.listings (nudged_at) where status = 'active';
 
+-- When a deal finished or was called off, needed here to say how long its buyer keeps seeing the ad.
+alter table horsegpt.tradingpost_orders add column if not exists done_at timestamptz, add column if not exists cancelled_at timestamptz;
+
 alter table horsegpt.listing_alerts
   add column if not exists how_often text not null default 'daily' check (how_often in ('now', 'daily', 'weekly', 'off')),
   add column if not exists last_sent_at timestamptz;
@@ -138,6 +141,28 @@ alter table horsegpt.market_notices force row level security;
 create or replace function horsegpt.is_my_child(p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$ select horsegpt.guardian_teen_link(p_user) is not null; $$;
 
+-- An ad may be shown: a linked parent said yes, or the seller is not under 18.
+create or replace function horsegpt.ad_cleared(p_seller uuid, p_ok text)
+returns boolean language sql stable security definer set search_path = '' as $$ select p_ok = 'yes' or (p_ok is null and not horsegpt.is_minor_account(p_seller)); $$;
+
+-- True when one side is under 18, the other is an adult, and the adult is not their linked parent. Words between these two go through the parent.
+create or replace function horsegpt.market_quiet(p_a uuid, p_b uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_a is not null and p_b is not null and horsegpt.is_minor_account(p_a) <> horsegpt.is_minor_account(p_b) and not horsegpt.is_linked_parent(p_a, p_b) and not horsegpt.is_linked_parent(p_b, p_a);
+$$;
+-- The same, asked by the one under 18: they don't read or write private words here.
+create or replace function horsegpt.market_quiet_me(p_a uuid, p_b uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select auth.uid()) in (p_a, p_b) and horsegpt.is_minor_account((select auth.uid())) and horsegpt.market_quiet(p_a, p_b), false);
+$$;
+-- Which side of a deal the person asking stands on: their own, or that of their linked child.
+create or replace function horsegpt.market_acts_for(p_buyer uuid, p_seller uuid)
+returns uuid language sql stable security definer set search_path = '' as $$
+  select case when (select auth.uid()) in (p_buyer, p_seller) then (select auth.uid()) when horsegpt.is_my_child(p_buyer) then p_buyer when horsegpt.is_my_child(p_seller) then p_seller end;
+$$;
+create or replace function horsegpt.market_quiet_line()
+returns text language sql immutable set search_path = '' as $$ select 'Your parent has this message'::text; $$;
+
 -- True when this member, not counting the seller's own side, can open the ad now. Sold ads stay readable as price history.
 create or replace function horsegpt.listing_open_to(p_listing uuid, p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -145,7 +170,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
     select 1 from horsegpt.listings l
      where l.id = p_listing and p_user is not null and horsegpt.account_active(l.seller_id)
        and (not horsegpt.is_test_account(l.seller_id) or horsegpt.is_test_account(p_user))
-       and l.hidden_at is null and coalesce(l.parent_ok, 'yes') = 'yes'
+       and l.hidden_at is null and horsegpt.ad_cleared(l.seller_id, l.parent_ok)
        and ((l.status = 'active' and l.expires_at > now())
             or (l.status = 'sold' and horsegpt.flag_on('market_sold_prices') and l.sold_at > now() - make_interval(months => horsegpt.setting_int('comps_months', 24))))
        and (l.audience = 'members' or exists (select 1 from horsegpt.follows f where f.follower = p_user and ((f.target_kind = 'member' and f.target_id = l.seller_id) or (f.target_kind = 'profile' and f.target_id = l.profile_id))))
@@ -164,10 +189,33 @@ AS $$
       l.seller_id = (select auth.uid())
       or (l.profile_id is not null and horsegpt.is_team_admin(l.profile_id))
       or horsegpt.is_admin()
-      or (l.parent_ok is not null and horsegpt.guardian_teen_link(l.seller_id) is not null)
+      or ((l.parent_ok is not null or l.status <> 'draft') and horsegpt.guardian_teen_link(l.seller_id) is not null)
       or horsegpt.listing_open_to(l.id, (select auth.uid()))
       -- the buyer in an open deal keeps seeing what they are buying
-      or exists (select 1 from horsegpt.tradingpost_orders o where o.listing_uuid = l.id and o.buyer_id = (select auth.uid()))));
+      or exists (select 1 from horsegpt.tradingpost_orders o where o.listing_uuid = l.id and o.cancelled_at is null and o.done_at is null and o.status in ('open', 'paid') and (o.buyer_id = (select auth.uid()) or horsegpt.is_my_child(o.buyer_id)))));
+$$;
+
+-- The horse's records behind an ad open only to people who can open the ad itself.
+CREATE OR REPLACE FUNCTION horsegpt.listing_shared_records(p_listing uuid)
+ RETURNS TABLE(section text, id uuid, kind text, title text, on_date date)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+  with l as (
+    select li.animal_id from horsegpt.listings li
+    where li.id = p_listing and li.share_records and li.animal_id is not null and horsegpt.is_member() and horsegpt.can_view_listing(li.id)
+      and (li.status = 'active' and li.expires_at > now() or li.seller_id = (select auth.uid()))
+  )
+  (select 'health'::text, c.id, c.kind, coalesce(c.title, c.kind), c.occurred_on
+     from horsegpt.care_records c join l on l.animal_id = c.animal_id
+    where c.area_code in ('health', 'vaccines', 'farrier', 'dental', 'breeding')
+    order by c.occurred_on desc nulls last limit 200)
+  union all
+  (select 'file'::text, u.id, coalesce(u.kind_detected, u.kind_hint), coalesce(u.title, u.file_name, 'File'), u.created_at::date
+     from horsegpt.uploads u join l on l.animal_id = u.animal_id
+    where u.status <> 'undone'
+    order by u.created_at desc limit 200);
 $$;
 
 create policy listing_private_mine on horsegpt.listing_private for select to authenticated using (horsegpt.listing_is_mine(listing_id));
@@ -187,41 +235,51 @@ grant select on horsegpt.listing_private, horsegpt.listing_price_changes, horseg
 grant select, insert, update, delete on horsegpt.listing_private, horsegpt.listing_price_changes, horsegpt.listing_questions, horsegpt.listing_reports, horsegpt.listing_groups, horsegpt.market_wants, horsegpt.market_notices to service_role;
 
 -- ---------- Parents ----------
-create or replace function horsegpt.market_tell_parents(p_minor uuid, p_title text, p_link text, p_ref uuid)
+create or replace function horsegpt.market_tell_parents(p_minor uuid, p_title text, p_link text, p_ref uuid, p_body text default null)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare r record; v_n integer := 0;
 begin
   for r in select a.user_id from horsegpt_lockbox.links m join horsegpt_lockbox.guardian_links g on g.minor_link = m.link_id
              join horsegpt_lockbox.links a on a.link_id = g.guardian_link where m.user_id = p_minor and g.approved_at is not null and g.ended_at is null loop
-    perform horsegpt.notify(r.user_id, 'account', 'market_parent', p_title, null, p_link, p_minor, 'listing', p_ref);
+    perform horsegpt.notify(r.user_id, 'account', 'market_parent', p_title, p_body, p_link, p_minor, 'listing', p_ref);
     v_n := v_n + 1;
   end loop;
   return v_n;
 end $$;
 
--- An ad by a member under 18 waits for a linked parent. A new title, price, description, detail or photo asks again.
+-- What an ad says and shows. The rest of the row is dates, counts and where the ad is in its life.
+create or replace function horsegpt.ad_content(l horsegpt.listings)
+returns jsonb language sql stable set search_path = '' as $$
+  select to_jsonb(l) - array['status', 'created_at', 'updated_at', 'expires_at', 'live_at', 'bumped_at', 'nudged_at', 'checked_at', 'hidden_at', 'parent_ok', 'drop_from_cents', 'dropped_at', 'sold_cents', 'sold_at', 'hide_sold_price', 'featured_until', 'views', 'big_live_at', 'owner_page_slug'];
+$$;
+
+-- An ad by a member under 18 waits for a linked parent. Any change to what it says or shows asks again, whether the ad is up or down.
 create or replace function horsegpt.guard_listing_minor()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare v_same boolean;
+declare v_changed boolean := true; v_up boolean := new.status = 'active';
 begin
-  v_same := tg_op = 'UPDATE' and new.title = old.title and new.price_cents is not distinct from old.price_cents and new.description is not distinct from old.description and new.photos = old.photos and new.details is not distinct from old.details;
-  if new.status <> 'active' or not horsegpt.is_minor_account(new.seller_id) then
-    -- a change made while the ad is down needs a new yes too
-    if new.status = 'active' or (tg_op = 'UPDATE' and not v_same and old.parent_ok = 'yes' and new.status = 'draft') then new.parent_ok := null; end if;
+  if tg_op = 'UPDATE' then
+    if coalesce(current_setting('horsegpt.market_parent', true), 'off') = 'on' then return new; end if;
+    v_changed := horsegpt.ad_content(new) is distinct from horsegpt.ad_content(old);
+    v_up := v_up and old.status <> 'active';
+  end if;
+  if not (v_changed or v_up) then return new; end if;
+  if not horsegpt.is_minor_account(new.seller_id) then
+    if new.status = 'active' then new.parent_ok := null; end if;
     return new;
   end if;
+  if new.status <> 'active' then new.parent_ok := null; return new; end if;
   if not horsegpt.flag_on('market_minors') then
     raise exception 'HG_ADULTS_ONLY: a parent can post this from their own account' using errcode = 'P0001';
   end if;
-  if tg_op = 'UPDATE' and old.parent_ok = 'yes' and v_same then return new; end if;
-  if tg_op = 'UPDATE' and coalesce(current_setting('horsegpt.market_parent', true), 'off') = 'on' then return new; end if;
+  if not v_changed and old.parent_ok = 'yes' then return new; end if;
   if horsegpt.market_tell_parents(new.seller_id, 'Your child wants to post an ad. Say yes or no', '/market/parent', new.id) = 0 then
     raise exception 'HG_NEEDS_PARENT: link a parent to your account first, then post the ad' using errcode = 'P0001';
   end if;
   new.parent_ok := 'waiting';
   return new;
 end $$;
-create trigger zz_guard_minor before insert or update of status, title, price_cents, description, photos, details on horsegpt.listings for each row execute function horsegpt.guard_listing_minor();
+create trigger zz_guard_minor before insert or update on horsegpt.listings for each row execute function horsegpt.guard_listing_minor();
 
 create or replace function horsegpt.listing_parent_answer(p_listing uuid, p_yes boolean)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -290,7 +348,7 @@ language sql stable security definer set search_path = '' as $$
          horsegpt.member_label(l.seller_id, l.profile_id), coalesce(l.live_at, l.created_at), l.details ->> 'category', case when not f.sold then l.drop_from_cents end, l.sold_at,
          l.video_url is not null, l.share_records, case when f.lat is not null and l.lat is not null then round(horsegpt.market_miles(f.lat, f.lng, l.lat, l.lng))::int end, count(*) over ()
     from horsegpt.listings l cross join f
-   where horsegpt.is_member() and l.status = case when f.sold then 'sold' else 'active' end and l.hidden_at is null and coalesce(l.parent_ok, 'yes') = 'yes'
+   where horsegpt.is_member() and l.status = case when f.sold then 'sold' else 'active' end and l.hidden_at is null and horsegpt.ad_cleared(l.seller_id, l.parent_ok)
      and (f.sold or l.expires_at > now()) and (not f.sold or horsegpt.flag_on('market_sold_prices'))
      and horsegpt.listing_open_to(l.id, f.me)
      and (coalesce(p ->> 'group', '') = '' or exists (select 1 from horsegpt.group_members m where m.group_id::text = p ->> 'group' and m.user_id = f.me and m.status = 'active'))
@@ -431,6 +489,7 @@ begin
   end if;
   insert into horsegpt.listing_questions (listing_id, asked_by, body) values (p_listing, v_me, btrim(p_body)) returning id into v_id;
   perform horsegpt.notify(l.seller_id, 'messages', 'market_question', 'A question on your ad', l.title, '/market/' || p_listing || '#questions', v_me, 'listing', p_listing);
+  if horsegpt.market_quiet(v_me, l.seller_id) then perform horsegpt.market_tell_parents(l.seller_id, 'A question on your child''s ad', '/market/' || p_listing || '#questions', p_listing, left(btrim(p_body), 200)); end if;
   return v_id;
 end $$;
 
@@ -647,7 +706,36 @@ begin
   return v_n;
 end $$;
 
-revoke all on function horsegpt.is_my_child(uuid), horsegpt.listing_open_to(uuid, uuid), horsegpt.market_tell_parents(uuid, text, text, uuid), horsegpt.guard_listing_minor(), horsegpt.note_price_change(), horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid),
+-- Questions sent to a parent stay with the parent.
+create or replace function horsegpt.inquiry_quiet(p_listing uuid, p_buyer uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.listings l where l.id = p_listing and horsegpt.market_quiet_me(l.seller_id, p_buyer));
+$$;
+create policy listing_inquiries_quiet on horsegpt.listing_inquiries as restrictive for select to authenticated using (buyer_id = (select auth.uid()) or not horsegpt.inquiry_quiet(listing_id, buyer_id));
+
+CREATE OR REPLACE FUNCTION horsegpt.my_listing_inquiries()
+ RETURNS TABLE(id uuid, listing_id uuid, listing_title text, buyer_label text, kind text, body text, offer_cents bigint, status text, dm_thread_id uuid, created_at timestamp with time zone, lead_id uuid, lead_status text)
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $$
+  select i.id, i.listing_id, l.title, horsegpt.member_label(i.buyer_id, null), i.kind, case when q.quiet then horsegpt.market_quiet_line() else i.body end, i.offer_cents, i.status,
+         case when not q.quiet then i.dm_thread_id end, i.created_at, ld.id, ld.status
+  from horsegpt.listing_inquiries i join horsegpt.listings l on l.id = i.listing_id
+  cross join lateral (select horsegpt.market_quiet_me(l.seller_id, i.buyer_id) quiet) q
+  left join lateral (select sl.id, sl.status from horsegpt.sales_leads sl
+                     where sl.listing_ref = i.listing_id and sl.buyer_user_id = i.buyer_id
+                     order by sl.created_at desc limit 1) ld on true
+  where horsegpt.is_member() and (l.seller_id = (select auth.uid())
+        or (l.profile_id is not null and horsegpt.is_team_admin(l.profile_id)))
+    and not horsegpt.blocked_by_me(i.buyer_id)
+  order by i.created_at desc
+  limit 500;
+$$;
+
+revoke all on function horsegpt.ad_cleared(uuid, text), horsegpt.ad_content(horsegpt.listings), horsegpt.market_quiet(uuid, uuid), horsegpt.market_quiet_me(uuid, uuid), horsegpt.market_acts_for(uuid, uuid), horsegpt.market_quiet_line(), horsegpt.inquiry_quiet(uuid, uuid) from public, anon, authenticated;
+grant execute on function horsegpt.market_quiet_me(uuid, uuid), horsegpt.inquiry_quiet(uuid, uuid) to authenticated;
+revoke all on function horsegpt.is_my_child(uuid), horsegpt.listing_open_to(uuid, uuid), horsegpt.market_tell_parents(uuid, text, text, uuid, text), horsegpt.guard_listing_minor(), horsegpt.note_price_change(), horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid),
   horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
   horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text), horsegpt.listing_question_answer(uuid, text),
   horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid), horsegpt.listing_report(uuid, text, text), horsegpt.listing_reports_open(), horsegpt.listing_report_decide(uuid, boolean, text), horsegpt.listing_groups_set(uuid, uuid[]),

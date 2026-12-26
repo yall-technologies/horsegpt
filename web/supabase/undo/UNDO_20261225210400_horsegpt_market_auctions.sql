@@ -1,4 +1,6 @@
 -- Undo of 20261225210400_horsegpt_market_auctions.sql. Put the older web version back first. What members saved in the new tables goes with them.
+drop trigger if exists auction_lots_ad on horsegpt.auction_lots;
+drop trigger if exists auctions_host_age on horsegpt.auctions;
 CREATE OR REPLACE FUNCTION horsegpt.market_tick()
  RETURNS integer
  LANGUAGE plpgsql
@@ -158,5 +160,8 @@ begin
     v_lot.ends_at, v_reserve is null or v_lot.current_cents >= v_reserve, v_lot.bid_count;
 end $function$;
 drop function if exists
+  horsegpt.guard_lot_ad(),
+  horsegpt.guard_sale_host(),
+  horsegpt.lot_ad_ok(uuid),
   horsegpt.market_minute_run() cascade;
 alter table horsegpt.auctions drop column if exists video_url;

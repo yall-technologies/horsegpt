@@ -38,6 +38,8 @@ create table if not exists horsegpt.shop_products (
 );
 create index if not exists shop_products_shop_idx on horsegpt.shop_products (shop_id, status, created_at desc);
 create index if not exists shop_products_live_idx on horsegpt.shop_products (created_at desc) where status = 'live';
+create index if not exists shop_products_photos_idx on horsegpt.shop_products using gin (photos jsonb_path_ops);
+create index if not exists shops_logo_idx on horsegpt.shops (logo_path) where logo_path is not null;
 create index if not exists shop_products_search_idx on horsegpt.shop_products using gin (search);
 comment on table horsegpt.shop_products is 'What a shop sells.';
 
@@ -155,7 +157,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 create or replace function horsegpt.can_see_shop(p_shop uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select horsegpt.shop_is_mine(p_shop) or horsegpt.is_admin() or exists (select 1 from horsegpt.shops s where s.id = p_shop and s.open and horsegpt.is_member() and horsegpt.flag_on('market_shops') and horsegpt.account_active(s.owner_id) and not horsegpt.blocked_either(s.owner_id));
+  select horsegpt.shop_is_mine(p_shop) or horsegpt.is_admin() or exists (select 1 from horsegpt.shops s where s.id = p_shop and s.open and horsegpt.is_member() and horsegpt.flag_on('market_shops') and horsegpt.account_active(s.owner_id) and horsegpt.test_row_visible(s.owner_id) and not horsegpt.blocked_either(s.owner_id));
 $$;
 create or replace function horsegpt.can_see_shop_order(p_order uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -312,6 +314,8 @@ begin
   if not s.open then raise exception 'HG_CLOSED: the shop is closed' using errcode = '22023'; end if;
   if not v_ship and not s.pickup then raise exception 'HG_NO_PICKUP: this shop only ships' using errcode = '22023'; end if;
   if v_ship and char_length(btrim(coalesce(p ->> 'ship_to', ''))) < 10 then raise exception 'HG_NO_ADDRESS: write the address to send it to' using errcode = '22023'; end if;
+  if horsegpt.market_num(p ->> 'seen_cents') <> b.total_cents then raise exception 'HG_PRICE_MOVED: the price changed since you opened this' using errcode = '22023'; end if;
+  if btrim(coalesce(p ->> 'note', '')) <> '' and horsegpt.market_quiet_me(v_me, s.owner_id) then raise exception 'HG_PARENT_WRITES: your parent writes this' using errcode = '42501'; end if;
   if b.total_cents < 1 then v_card := false; end if;
   if (select count(*) from horsegpt.shop_orders o where o.buyer_id = v_me and o.created_at > now() - interval '1 day') >= v_max then raise exception 'HG_RATE_LIMIT: % orders a day', v_max using errcode = '54000'; end if;
   update horsegpt.shops set next_no = next_no + 1 where id = p_shop returning next_no - 1 into v_no;
@@ -369,6 +373,7 @@ begin
   update horsegpt.tradingpost_orders set handed_at = coalesce(handed_at, now()) where id = o.deal_id and p_to = 'sent';
   select s.name into v_name from horsegpt.shops s where s.id = o.shop_id;
   perform horsegpt.notify(o.buyer_id, 'messages', 'shop_order', case when p_to = 'ready' then 'Your order is ready to pick up' else 'Your order is on its way' end, v_name || ', order ' || o.number || coalesce(': ' || nullif(btrim(p_tracking), ''), ''), '/shop/orders', (select auth.uid()), 'shop_order', p_order);
+  if horsegpt.is_minor_account(o.buyer_id) then perform horsegpt.market_tell_parents(o.buyer_id, case when p_to = 'ready' then 'Your child''s order is ready to pick up' else 'Your child''s order is on its way' end, '/market/deals/' || o.deal_id, p_order, nullif(concat_ws(', ', v_name, nullif(btrim(p_carrier), ''), nullif(btrim(p_tracking), '')), '')); end if;
 end $$;
 
 -- The deal behind an order decides its end: paid, finished, called off or refunded.
@@ -380,7 +385,8 @@ begin
   select * into o from horsegpt.shop_orders where deal_id = new.id for update;
   if o.id is null then return null; end if;
   if (new.cancelled_at is not null or new.status = 'refunded') and o.status <> 'cancelled' then
-    if o.status <> 'done' and new.got_item_at is null then perform horsegpt.shop_put_back(o.id); end if;
+    if o.status <> 'done' and coalesce(new.got_item_at, new.handed_at) is null then perform horsegpt.shop_put_back(o.id); end if;
+    if o.code_id is not null then update horsegpt.shop_codes set uses = greatest(uses - 1, 0) where id = o.code_id; end if;
     update horsegpt.shop_orders set status = 'cancelled', paid = false where id = o.id;
   elsif new.status <> 'refunded' and new.cancelled_at is null then
     update horsegpt.shop_orders set paid = new.got_money_at is not null or new.status in ('paid', 'settled'), status = case when new.done_at is not null or new.status = 'settled' then 'done' else status end where id = o.id;
@@ -389,24 +395,33 @@ begin
 end $$;
 create trigger shop_follow_deal after update on horsegpt.tradingpost_orders for each row execute function horsegpt.shop_follow_deal();
 
--- A sale at the booth. The phone may have been out of signal: the same key is only ever saved once, and stock never goes under zero.
+-- A sale at the booth. The money was already taken, so the sale is always kept, at the price and name the till showed, whatever the shop
+-- sells today. The phone may have been out of signal: the same key is only ever saved once, and stock never goes under zero.
 create or replace function horsegpt.shop_booth_sale(p_shop uuid, p_key text, p_lines jsonb, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_id uuid; b record; v_no integer; v_at timestamptz := least(coalesce(nullif(p ->> 'sold_at', '')::timestamptz, now()), now()); v_how text := coalesce(p ->> 'how', 'cash');
+declare v_id uuid; v_no integer; v_at timestamptz := least(coalesce(nullif(p ->> 'sold_at', '')::timestamptz, now()), now()); v_how text := coalesce(p ->> 'how', 'cash'); v_total bigint;
 begin
   if not horsegpt.shop_is_mine(p_shop) then raise exception 'HG_NOT_YOURS: shop' using errcode = '42501'; end if;
   if not horsegpt.flag_on('market_booth') then raise exception 'HG_OFF: booth sales' using errcode = '22023'; end if;
   if v_how not in ('cash', 'check', 'other') or p_key !~ '^[A-Za-z0-9-]{8,60}$' then raise exception 'HG_BAD_KIND: how they paid' using errcode = '22023'; end if;
+  if jsonb_typeof(p_lines) is distinct from 'array' or jsonb_array_length(p_lines) not between 1 and 100 then raise exception 'HG_EMPTY: the basket is empty' using errcode = '22023'; end if;
+  if exists (select 1 from jsonb_array_elements(p_lines) e where coalesce(horsegpt.market_num(e ->> 'qty'), 0) not between 1 and 9999 or horsegpt.market_num(e ->> 'qty') % 1 <> 0) then raise exception 'HG_EMPTY: how many?' using errcode = '22023'; end if;
   perform 1 from horsegpt.shops where id = p_shop for update;
   select o.id into v_id from horsegpt.shop_orders o where o.shop_id = p_shop and o.offline_key = p_key;
   if v_id is not null then return v_id; end if;
-  select * into b from horsegpt.shop_basket(p_shop, p_lines, p ->> 'code', false);
   update horsegpt.shops set next_no = next_no + 1 where id = p_shop returning next_no - 1 into v_no;
-  insert into horsegpt.shop_orders (shop_id, number, buyer_name, sold_by, kind, status, paid, pay_how, items_cents, off_cents, total_cents, code_id, offline_key, placed_at, sold_at, note)
-  values (p_shop, v_no, nullif(left(btrim(coalesce(p ->> 'buyer', '')), 120), ''), (select auth.uid()), 'booth', 'done', true, v_how, b.items_cents, b.off_cents, b.total_cents, b.code_id, p_key, now(), greatest(v_at, now() - interval '30 days'), nullif(left(btrim(coalesce(p ->> 'note', '')), 500), '')) returning id into v_id;
-  perform horsegpt.shop_add_lines(v_id, p_lines);
+  insert into horsegpt.shop_orders (shop_id, number, buyer_name, sold_by, kind, status, paid, pay_how, items_cents, total_cents, offline_key, placed_at, sold_at, note)
+  values (p_shop, v_no, nullif(left(btrim(coalesce(p ->> 'buyer', '')), 120), ''), (select auth.uid()), 'booth', 'done', true, v_how, 0, 0, p_key, now(), greatest(v_at, now() - interval '30 days'), nullif(left(btrim(coalesce(p ->> 'note', '')), 500), '')) returning id into v_id;
+  insert into horsegpt.shop_order_lines (order_id, product_id, variant_id, title, qty, price_cents)
+  select v_id, x.product_id, x.variant_id, coalesce(nullif(left(btrim(coalesce(e ->> 'title', '')), 200), ''), x.title, 'An item'), horsegpt.market_num(e ->> 'qty')::int,
+         case when horsegpt.market_num(e ->> 'price_cents') between 0 and 100000000 then horsegpt.market_num(e ->> 'price_cents')::int else coalesce(x.price_cents, 0) end
+    from jsonb_array_elements(p_lines) e
+    left join lateral (select y.id product_id, v.id variant_id, v.price_cents, y.title || case when v.label <> '' then ' (' || v.label || ')' else '' end title
+                         from horsegpt.shop_variants v join horsegpt.shop_products y on y.id = v.product_id where v.id::text = lower(e ->> 'variant') and y.shop_id = p_shop) x on true;
+  select sum(l.price_cents::bigint * l.qty) into v_total from horsegpt.shop_order_lines l where l.order_id = v_id;
+  if v_total > 1000000000 then raise exception 'HG_BAD_OFFER: that is too much for one order' using errcode = '22023'; end if;
+  update horsegpt.shop_orders set items_cents = v_total, total_cents = v_total where id = v_id;
   perform horsegpt.shop_take_stock(v_id, false);
-  if b.code_id is not null then update horsegpt.shop_codes set uses = uses + 1 where id = b.code_id; end if;
   return v_id;
 end $$;
 
@@ -419,14 +434,14 @@ begin
 end $$;
 
 -- ---------- Photos ----------
--- Shop photos and logos sit in the seller's own folder, like ad photos, and open to whoever can see the product or shop.
+-- Shop photos and logos sit in the folder of the owner or the page helper who added them (shop_product_save and shop_save check that), and open to whoever can see the product or shop.
 create or replace function horsegpt.listing_photo_visible(p_name text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.is_member() and (
     split_part(coalesce(p_name, ''), '/', 1) = (select auth.uid())::text
     or exists (select 1 from horsegpt.listings l where l.seller_id::text = split_part(p_name, '/', 1) and l.photos @> jsonb_build_array(jsonb_build_object('path', p_name)) and horsegpt.can_view_listing(l.id))
-    or exists (select 1 from horsegpt.shops s where s.owner_id::text = split_part(p_name, '/', 1) and horsegpt.can_see_shop(s.id)
-         and (s.logo_path = p_name or exists (select 1 from horsegpt.shop_products x where x.shop_id = s.id and x.photos @> jsonb_build_array(jsonb_build_object('path', p_name)) and (x.status = 'live' or horsegpt.shop_is_mine(s.id))))));
+    or exists (select 1 from horsegpt.shops s where s.logo_path = p_name and horsegpt.can_see_shop(s.id))
+    or exists (select 1 from horsegpt.shop_products x where x.photos @> jsonb_build_array(jsonb_build_object('path', p_name)) and horsegpt.can_see_shop(x.shop_id) and (x.status = 'live' or horsegpt.shop_is_mine(x.shop_id))));
 $$;
 
 -- ---------- Reading ----------

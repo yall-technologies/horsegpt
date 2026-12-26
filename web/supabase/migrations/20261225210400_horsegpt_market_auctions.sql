@@ -3,6 +3,28 @@
 
 alter table horsegpt.auctions add column if not exists video_url text check (video_url ~ '^https://[^\s]{4,}$' and char_length(video_url) <= 300);
 
+-- A child's ad, one still waiting for a parent, or one staff hid is never sold at an online sale, and a child doesn't run one.
+create or replace function horsegpt.lot_ad_ok(p_listing uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.listings l where l.id = p_listing and l.hidden_at is null and not horsegpt.is_minor_account(l.seller_id) and horsegpt.ad_cleared(l.seller_id, l.parent_ok));
+$$;
+create or replace function horsegpt.guard_lot_ad()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and new.listing_id = old.listing_id and not (new.status = 'open' and old.status <> 'open') then return new; end if;
+  if exists (select 1 from horsegpt.listings l where l.id = new.listing_id and horsegpt.is_minor_account(l.seller_id)) then raise exception 'HG_ADULTS_ONLY: a parent can sell this from their own account' using errcode = '42501'; end if;
+  if not horsegpt.lot_ad_ok(new.listing_id) then raise exception 'HG_AD_DOWN: this ad can''t go in a sale' using errcode = '22023'; end if;
+  return new;
+end $$;
+create trigger auction_lots_ad before insert or update on horsegpt.auction_lots for each row execute function horsegpt.guard_lot_ad();
+create or replace function horsegpt.guard_sale_host()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if (tg_op = 'INSERT' or (new.status = 'live' and old.status <> 'live')) and horsegpt.is_minor_account(new.host_id) then raise exception 'HG_ADULTS_ONLY: a parent can run a sale from their own account' using errcode = '42501'; end if;
+  return new;
+end $$;
+create trigger auctions_host_age before insert or update on horsegpt.auctions for each row execute function horsegpt.guard_sale_host();
+
 -- Everything timed: notices, offers that ran out, sales nobody reported a problem on, and reminders to buy again.
 create or replace function horsegpt.market_minute_run()
 returns integer language plpgsql security definer set search_path = '' as $$
@@ -39,7 +61,7 @@ begin
            from horsegpt.auction_lots l join horsegpt.auctions a on a.id = l.auction_id
            where l.status = 'open' and l.ends_at <= now() and a.status = 'live'
            for update of l skip locked loop
-    v_sold := r.bid_count > 0 and (r.reserve is null or r.current_cents >= r.reserve);
+    v_sold := r.bid_count > 0 and (r.reserve is null or r.current_cents >= r.reserve) and horsegpt.lot_ad_ok(r.listing_id);
     update horsegpt.auction_lots set status = case when v_sold then 'sold' else 'passed' end where id = r.id;
     if v_sold and r.leader is not null then
       -- the winner and the seller finish it as a deal, at the winning price and the sale's buyer fee
@@ -96,6 +118,7 @@ begin
   if horsegpt.blocked_either(v_a.host_id) or horsegpt.blocked_either(v_seller) then
     raise exception 'HG_NOT_FOUND: no such lot' using errcode = '22023';
   end if;
+  if not horsegpt.lot_ad_ok(v_lot.listing_id) then raise exception 'HG_LOT_CLOSED: this lot was taken out of the sale' using errcode = '22023'; end if;
   if v_a.status <> 'live' or now() < v_a.starts_at then
     raise exception 'HG_AUCTION_NOT_OPEN: bidding has not started' using errcode = '22023';
   end if;
@@ -197,5 +220,5 @@ begin
     v_lot.ends_at, v_reserve is null or v_lot.current_cents >= v_reserve, v_lot.bid_count;
 end $$;
 
-revoke all on function horsegpt.market_minute_run() from public, anon, authenticated;
+revoke all on function horsegpt.lot_ad_ok(uuid), horsegpt.guard_lot_ad(), horsegpt.guard_sale_host(), horsegpt.market_minute_run() from public, anon, authenticated;
 grant execute on function horsegpt.market_minute_run() to service_role;
