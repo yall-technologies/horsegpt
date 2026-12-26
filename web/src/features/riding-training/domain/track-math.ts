@@ -46,6 +46,15 @@ export function gaitFor(mps: number, bands: GaitBands = GAIT_BANDS): Gait {
   return "gallop";
 }
 
+/** Speed between the last two points. 0 when there is no fresh pair, or the jump is a GPS glitch. */
+export function speedNow(pts: readonly Pt[]): number {
+  const a = pts[pts.length - 2], b = pts[pts.length - 1];
+  const dt = a && b ? b[2] - a[2] : 0;
+  if (!a || !b || dt <= 0 || dt > GAP_MS) return 0;
+  const mps = haversine(a, b) / (dt / MS_PER_SECOND);
+  return mps > GLITCH_MPS ? 0 : mps;
+}
+
 export type RideStats = { distanceM: number; movingMs: number; maxMps: number; avgMps: number; gaits: Gaits };
 
 /**

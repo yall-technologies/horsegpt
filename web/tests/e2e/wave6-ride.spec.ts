@@ -176,7 +176,7 @@ test("set a goal, see progress, streak and badges, mark it done", async ({ page 
   await addHorse(email, "Tuff");
   await page.goto("/ride/goals");
   await checkA11y(page, "goals-empty");
-  await page.getByLabel("Kind of goal").selectOption("rides_per_week");
+  await page.getByLabel("How should it be counted?").selectOption("rides_per_week");
   await page.getByLabel("Rides a week").fill("3");
   await page.getByRole("button", { name: "Set goal" }).click();
   await expect(page.getByRole("status").filter({ hasText: "Goal set: Ride 3 times a week." })).toBeVisible();

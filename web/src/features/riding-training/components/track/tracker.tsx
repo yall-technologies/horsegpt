@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState, type ReactNode } from "react";
 import { useBrowserValue } from "@core/ui/use-browser-value";
 import { Button } from "@core/ui/button";
 import type { MyLiveLink } from "../../data/live-link";
-import { distWords, haversine, mapsLink, rideStats, type Units } from "../../domain/ride-core";
+import { distWords, mapsLink, rideStats, speedNow, type Units } from "../../domain/ride-core";
 import type { RidePrefs } from "../../domain/ride-prefs";
 import type { RideRules } from "../../domain/ride-rules";
 import type { RideCommand } from "../../domain/ride-voice";
@@ -73,8 +73,7 @@ export function Tracker({ mode: asked, horses, units, checkin, live, rules, pref
   const stats = useMemo(() => rideStats(pts ?? [], breaks ?? []), [pts, breaks]);
   const drawn = useMemo(() => packTrack(pts ?? [], [], DRAWN).pts, [pts]);
   const elapsed = ride ? elapsedMs(ride, Math.max(now, ride.resumedAt ?? 0)) : 0;
-  const last = pts?.[pts.length - 1], before = pts?.[pts.length - 2];
-  const between = last && before ? haversine(before, last) / Math.max(1, (last[2] - before[2]) / MS_PER_SECOND) : 0;
+  const last = pts?.[pts.length - 1];
   const speak = prefs.spoken && status === "tracking";
   useSpokenUpdates(speak, prefs.spokenEveryM, { distanceM: stats.distanceM, elapsedMs: elapsed, avgMps: stats.avgMps }, units);
   const still = ride && rules.on.autoAsk && mode === "ride" && status === "tracking" && now > ride.quietUntil ? stoppedAt(ride, now) : null;
@@ -109,7 +108,7 @@ export function Tracker({ mode: asked, horses, units, checkin, live, rules, pref
       )}
       {active && session && ride?.sessionKey === session.key && <SessionSteps session={session} elapsedMs={elapsed} speak={speak} />}
 
-      <Numbers elapsedMs={elapsed} distanceM={stats.distanceM} nowMps={status === "tracking" ? (gps.speed ?? between) : 0} avgMps={stats.avgMps} bpm={strap.bpm} units={units} />
+      <Numbers elapsedMs={elapsed} distanceM={stats.distanceM} nowMps={status === "tracking" ? (gps.speed ?? speedNow(pts ?? [])) : 0} avgMps={stats.avgMps} bpm={strap.bpm} units={units} />
       <p aria-live="polite" className="font-semibold empty:hidden">{status === "paused" ? "Paused. Tap Resume when you ride on." : ""}</p>
       {active && hasGps && <GpsBadge accuracy={gps.accuracy} trouble={gps.trouble} goodM={rules.gpsGoodM} poorM={rules.gpsPoorM} ignoreM={rules.gpsIgnoreM} units={units} />}
 

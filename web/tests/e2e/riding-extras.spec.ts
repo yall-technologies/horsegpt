@@ -266,6 +266,7 @@ test("Admin: change, add and check riding list entries; members can't open it", 
     await page.getByRole("button", { name: "Show list" }).click();
     await slow(page.getByRole("heading", { name: "Trail report words" })).toBeVisible();
     const add = page.getByRole("region", { name: "Add an entry" });
+    await slow(add.getByRole("button", { name: "Add entry" })).toBeEnabled(); // the form is ready
     await add.getByLabel("Name").fill(name);
     await add.getByLabel("This is a warning").check();
     await add.getByRole("button", { name: "Add entry" }).click();
@@ -287,6 +288,7 @@ test("Admin: change, add and check riding list entries; members can't open it", 
     await page.getByLabel("List", { exact: true }).selectOption("drill");
     await page.getByRole("button", { name: "Show list" }).click();
     await slow(page.getByRole("heading", { name: "Drills" })).toBeVisible();
+    await slow(add.getByRole("button", { name: "Add entry" })).toBeEnabled(); // the form is ready
     await add.getByLabel("Name").fill(`${name} drill`);
     await add.getByLabel("Details (JSON)").fill('{"mach": "circle"}');
     await add.getByRole("button", { name: "Add entry" }).click();

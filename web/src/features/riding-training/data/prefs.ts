@@ -13,9 +13,11 @@ const SPOKEN_EVERY_M = 1609;
 
 export const loadRidePrefs = cache(async (): Promise<RidePrefs> => {
   const [{ sb, userId }, rules] = await Promise.all([db(), loadRideRules()]);
-  const { data } = userId
+  const { data, error } = userId
     ? await sb.from("ride_prefs").select("rest_days,visibility,spoken,spoken_every_m,battery_saver,zone_lat,zone_lng,zone_m,pins").eq("user_id", userId).maybeSingle()
-    : { data: null };
+    : { data: null, error: null };
+  // Never guess here: a missed read would share a private ride, or show the hidden zone.
+  if (error) throw new Error(`ride_prefs: ${error.message}`);
   const r = data as Row | null;
   return {
     restDays: r?.rest_days ?? rules.restDaysWeek, visibility: isVisibility(r?.visibility) ? r.visibility : rules.visibility,

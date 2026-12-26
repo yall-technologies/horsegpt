@@ -11,7 +11,7 @@ const { backChoices } = await import(`${D}checkin-times.ts`);
 const { cleanLegs } = await import(`${D}tracked-form.ts`);
 const { ridesToSave, toSend } = await import(`${D}send-ride.ts`);
 const { fallStep, newFallState } = await import(`${D}fall.ts`);
-const { rideStats } = await import(`${D}track-math.ts`);
+const { rideStats, speedNow } = await import(`${D}track-math.ts`);
 
 const fresh = (horses = ["a"]) => startRide({ clientRef: "r", mode: "ride", horses, now: 1000 });
 const fix = (lat, t, accuracy = 5) => ({ lat, lng: -100, t, accuracy });
@@ -123,6 +123,12 @@ test("what the phone sends is cleaned before it is used", () => {
   const [leg] = cleanLegs([{ horses: ["a", "a", 4, ""], activeMs: -5, points: "x", breaks: [1.5, 2, -1], beats: [[1, 80.4], [2, 900], "x"] }, null]);
   assert.deepEqual(leg, { horses: ["a"], activeMs: 0, points: [], breaks: [2], beats: [[1, 80]] });
   for (const bad of [null, "x", {}, [null]]) assert.deepEqual(cleanLegs(bad), []);
+});
+
+test("speed now leaves out a GPS jump and an old pair of points", () => {
+  const at = (lat, t) => [-100, lat, t];
+  assert.ok(Math.abs(speedNow([at(40, 0), at(40.0001, 5000)]) - 2.2) < 0.1);
+  for (const pts of [[], [at(40, 0)], [at(40, 0), at(40.01, 1000)], [at(40, 0), at(40.0001, 90_000)]]) assert.equal(speedNow(pts), 0);
 });
 
 test("the fall watch uses Admin's time for lying still", () => {
