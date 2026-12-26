@@ -64,12 +64,6 @@
     ],
     "address": "select '/care/' || id || '/report' from horsegpt.animals where owner_id = :member order by created_at limit 1"
   },
-  "/areas/[slug]": {
-    "address": "select '/areas/vaccines'"
-  },
-  "/tools/calculators/[slug]": {
-    "address": "select '/tools/calculators/weight'"
-  },
   "/tools/stall-card/[horseId]": {
     "address": "select '/tools/stall-card/' || id from horsegpt.animals where owner_id = :member order by created_at limit 1"
   },
