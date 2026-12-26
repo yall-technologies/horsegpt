@@ -78,7 +78,7 @@ export default async function BusinessPage({ params, searchParams }: { params: P
   const asOf = shortDate(b.google_as_of);
   const services = (b.services ?? []).filter(Boolean);
   const people = (b.people ?? []).filter((p) => p && p.name).slice(0, 12);
-  const actionCls = "inline-flex min-h-[48px] min-w-[44px] flex-1 items-center justify-center rounded-[12px] border-[1.5px] border-line bg-card px-4 font-semibold text-ink no-underline hover:bg-soft hover:text-ink";
+  const actionCls = "inline-flex min-h-[48px] flex-1 items-center justify-center rounded-[12px] border-[1.5px] border-line bg-card px-4 font-semibold text-ink no-underline hover:bg-soft hover:text-ink";
   const flash = msg ? CLAIM_MESSAGES[msg] : undefined;
   const confirmed = summary.filter((s) => s.confirmed > 0);
   const mine = summary.filter((s) => s.mine_status);

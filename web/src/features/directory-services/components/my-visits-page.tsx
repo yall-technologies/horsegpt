@@ -1,3 +1,4 @@
+import { HorseOptions } from "@/components/horses/horse-options";
 import { Tabs } from "@core/ui/tabs";
 import { LoadFailed } from "@/components/social/states";
 import { keepVisit } from "../actions/keep-visit";
@@ -21,7 +22,7 @@ export async function MyVisitsPage() {
           {list.rows.map((v) => (
             <VisitCard key={v.id} v={v} links={list.links} terms={terms} business={false}>
               {v.kept_at ? <p className="font-semibold text-ok">In your horse&rsquo;s records</p> : horses.length === 0 ? <p className="text-muted">Add your horse first, then you can keep this in its records.</p>
-                : <BizForm action={keepVisit} submit="Add to my horse's records" hidden={{ visit: v.id }} variant="secondary" after="done"><PickField label="Which horse" name="animal" options={horses.map((h) => [h.id, h.name] as const)} defaultValue={v.animal_id ?? horses.find((h) => h.name === v.horse_name)?.id ?? horses[0]?.id} /></BizForm>}
+                : <BizForm action={keepVisit} submit="Add to my horse's records" hidden={{ visit: v.id }} variant="secondary" after="done"><PickField label="Which horse" name="animal" defaultValue={v.animal_id ?? horses.find((h) => h.name === v.horse_name)?.id ?? horses[0]?.id}><HorseOptions horses={horses} /></PickField></BizForm>}
             </VisitCard>
           ))}
         </ul>

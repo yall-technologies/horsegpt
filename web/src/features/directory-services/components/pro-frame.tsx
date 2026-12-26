@@ -6,7 +6,7 @@ import { myBusiness } from "../data/pages";
 import type { MyBusiness } from "../domain/types";
 import { BizFrame } from "./frame";
 
-const TABS = [["", "Home"], ["/page", "Page"], ["/asks", "Requests"], ["/jobs", "Jobs"], ["/clients", "Clients"]] as const;
+const TABS = [["", "Home"], ["/page", "Page"], ["/asks", "Quotes"], ["/jobs", "Jobs"], ["/clients", "Clients"]] as const;
 export type ProTab = "" | "page" | "asks" | "jobs" | "clients";
 
 /** One of my businesses by its id, or "not found" for anybody who doesn't run it. */
