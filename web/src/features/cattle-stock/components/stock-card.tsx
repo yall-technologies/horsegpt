@@ -25,7 +25,7 @@ export function StockCard({ row, today }: { row: BoardRow; today: string }) {
       <span className="num text-[15px]">{ready.today} runs today · {ready.week} this week</span>
       {a.status === "active" && <span className="num text-[15px]">{ready.left} {ready.left === 1 ? "run" : "runs"} left today</span>}
       {ready.holdUntil && (
-        <span className="flex items-start gap-1.5 text-[15px] font-semibold text-gold-ink"><Icon name="alert" size={20} className="mt-0.5 shrink-0" />Hold until {longDate(ready.holdUntil)}</span>
+        <span className="flex items-start gap-1.5 text-[15px] font-semibold text-gold-ink"><Icon name="alert" size={20} className="mt-0.5 shrink-0" />Medicine hold through {longDate(ready.holdUntil)}</span>
       )}
       {ready.warnings.map((w) => (
         <span key={w.text} className={`flex items-start gap-1.5 text-[15px] font-semibold ${w.level === "near" ? "text-gold-ink" : "text-error"}`}>

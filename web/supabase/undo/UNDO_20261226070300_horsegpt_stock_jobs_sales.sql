@@ -8,7 +8,7 @@ update horsegpt.calendar_events set status = 'cancelled' where source_table = 's
 delete from core.node_sources where home_table in ('stock_jobs', 'stock_job_bills', 'stock_job_animals', 'stock_ads');
 alter table horsegpt.stock_use_log drop column if exists job_id;
 drop table if exists horsegpt.stock_ads, horsegpt.stock_job_animals, horsegpt.stock_job_bills, horsegpt.stock_jobs cascade;
-drop function if exists horsegpt.stock_sold(uuid[], date, bigint, text, uuid);
+drop function if exists horsegpt.stock_sold(uuid[], date, bigint, text, uuid, text, text);
 drop function if exists horsegpt.stock_ad_gone();
 drop function if exists horsegpt.stock_ad_follow();
 drop function if exists horsegpt.stock_ad_make(uuid[], uuid, jsonb);

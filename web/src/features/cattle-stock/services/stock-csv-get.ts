@@ -11,7 +11,7 @@ import type { Animal } from "../domain/types";
 import { byTag, kindOf, sexOf, statusOf, usedFor } from "../domain/words";
 
 const HEADINGS = ["Tag", "Name", "Official ID", "Type", "Sex", "Used for", "Breed", "Color", "Born", "Weight (lb)", "Status", "Status date", "Status note", "For sale", "Herds", "Barn",
-  "Sire", "Dam", "Bought on", "Bought from", "Most runs a day", "Notes", "Total spent (dollars)", "Hold until"];
+  "Sire", "Dam", "Bought on", "Bought from", "Most runs a day", "Notes", "Total spent (dollars)", "Hold through"];
 const UNREADABLE = 503;
 
 /** Every animal the member can see, as a file for a spreadsheet. Money and medicine only where they may see them. */

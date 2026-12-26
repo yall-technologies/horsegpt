@@ -12,10 +12,12 @@ import { BAD_DAY, PICK, dayOf, nobody, target } from "../data/log-target";
 /** Each step's own id, worked out from the tap, so a list sent twice still saves once. */
 const stepId = (tap: string, i: number) => (i ? createHash("sha256").update(`${tap}:${i}`).digest("hex").slice(0, HEX).replace(/^(.{8})(.{4})(.{4})(.{4})(.{12})$/, "$1-$2-$3-$4-$5") : tap);
 const HEX = 32;
+/** Twenty steps written out in full still fit. */
+const LONGEST_LIST = 10_000;
 
 /** One kind of care, or every step of a saved list. */
 export async function logCareAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const t = target(f), day = await dayOf(f), tap = tapId(f), steps = readSteps(text(f, "steps", TEXT.notes)), tz = await getTz();
+  const t = target(f), day = await dayOf(f), tap = tapId(f), steps = readSteps(text(f, "steps", LONGEST_LIST)), tz = await getTz();
   if (nobody(t)) return say(false, PICK);
   if (!day) return say(false, BAD_DAY);
   const one = stepFrom(f, WIDE.holdDays);

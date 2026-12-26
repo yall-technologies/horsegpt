@@ -234,11 +234,11 @@ end $$;
 create trigger stock_ads_gone after delete on horsegpt.stock_ads for each row execute function horsegpt.stock_ad_gone();
 
 -- A sale made away from the app: what was paid, for one animal or a lot.
-create or replace function horsegpt.stock_sold(p_ids uuid[], p_on date, p_cents bigint, p_to text, p_ref uuid)
+create or replace function horsegpt.stock_sold(p_ids uuid[], p_on date, p_cents bigint, p_to text, p_ref uuid, p_label text default null, p_note text default null)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare v_ids uuid[] := horsegpt.stock_picked(p_ids, null, 'edit'); v_n integer;
 begin
-  v_n := horsegpt.stock_status_set(v_ids, 'sold', null, p_on, case when nullif(btrim(p_to), '') is not null then 'To ' || btrim(p_to) end);
+  v_n := horsegpt.stock_status_set(v_ids, 'sold', p_label, p_on, nullif(concat_ws('. ', 'To ' || nullif(btrim(p_to), ''), nullif(btrim(p_note), '')), ''));
   if coalesce(p_cents, 0) > 0 then
     if exists (select 1 from horsegpt.stock_animals s where s.id = any (v_ids) and not horsegpt.stock_right(s.owner_id, s.barn_id, 'money')) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
     insert into horsegpt.stock_costs (stock_id, owner_id, money_in, kind, cents, on_date, notes, logged_by, batch_id)
@@ -250,9 +250,9 @@ end $$;
 
 revoke all on function horsegpt.stock_job_can(uuid, text), horsegpt.stock_job_save(uuid, jsonb), horsegpt.stock_job_put(uuid, uuid[], uuid, boolean), horsegpt.stock_job_tick(uuid, uuid[], text, boolean),
   horsegpt.stock_job_use(uuid, uuid[], jsonb, uuid), horsegpt.stock_job_remove(uuid), horsegpt.stock_ad_make(uuid[], uuid, jsonb), horsegpt.stock_ad_follow(), horsegpt.stock_ad_gone(),
-  horsegpt.stock_sold(uuid[], date, bigint, text, uuid) from public, anon, authenticated;
+  horsegpt.stock_sold(uuid[], date, bigint, text, uuid, text, text) from public, anon, authenticated;
 grant execute on function horsegpt.stock_job_can(uuid, text), horsegpt.stock_job_save(uuid, jsonb), horsegpt.stock_job_put(uuid, uuid[], uuid, boolean), horsegpt.stock_job_tick(uuid, uuid[], text, boolean),
-  horsegpt.stock_job_use(uuid, uuid[], jsonb, uuid), horsegpt.stock_job_remove(uuid), horsegpt.stock_ad_make(uuid[], uuid, jsonb), horsegpt.stock_sold(uuid[], date, bigint, text, uuid) to authenticated;
+  horsegpt.stock_job_use(uuid, uuid[], jsonb, uuid), horsegpt.stock_job_remove(uuid), horsegpt.stock_ad_make(uuid[], uuid, jsonb), horsegpt.stock_sold(uuid[], date, bigint, text, uuid, text, text) to authenticated;
 
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)

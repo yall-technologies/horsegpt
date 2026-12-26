@@ -4,6 +4,7 @@ import { dueWords, longDate } from "@/lib/care-dates";
 import type { Carrying } from "../domain/ready";
 import type { Animal, Breeding } from "../domain/types";
 import { animalName } from "../domain/words";
+import { EASE } from "./animal-lines";
 
 const link = "inline-flex min-h-11 items-center font-bold underline long-text";
 function Mother({ animal }: { animal: Animal | undefined }) {
@@ -52,7 +53,7 @@ export function BirthsPast({ rows, animals }: { rows: Breeding[]; animals: Map<s
               return (
                 <li key={r.id} className="border-t border-line pt-2">
                   <Mother animal={animals.get(r.stock_id)} />
-                  <p>{[longDate(r.on_date), r.step === "birth" ? "Born" : "Lost", r.ease].filter(Boolean).join(" · ")}</p>
+                  <p>{[longDate(r.on_date), r.step === "birth" ? "Born" : "Lost", r.ease && (EASE[r.ease as keyof typeof EASE] ?? r.ease)].filter(Boolean).join(" · ")}</p>
                   {calf && <p><Link href={`/stock/${calf.id}`} className={link}>{`Young: ${animalName(calf)}`}</Link></p>}
                   {r.notes && <p className="text-[14.5px] text-muted long-text">{r.notes}</p>}
                 </li>

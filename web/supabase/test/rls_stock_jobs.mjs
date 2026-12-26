@@ -96,9 +96,12 @@ await check("an inspection names only stock and horses the member keeps", async 
   const r = await ranch(); const other = await member(); const [mine, theirs] = [await horse(r.owner), await horse(other)]; await signIn(r.owner);
   const mark = (await one(`select horsegpt.brand_save(null, $1) id`, [{ brand_label: "Bar S", barn_id: r.at }])).id;
   const put = (stock, horses) => one(`select horsegpt.brand_inspection_save(null, $1, $2, $3) id`, [{ inspected_on: "2026-12-01", brand_id: mark, certificate: "S-1", head: "2" }, stock, horses]);
-  const id = (await put([r.a, r.b], [mine, theirs])).id;
+  await mustFail(`select horsegpt.brand_inspection_save(null, $1, $2, $3)`, [{ inspected_on: "2026-12-01", brand_id: mark }, [r.a], [theirs]], /HG_NOT_YOURS/);
+  const id = (await put([r.a, r.b], [mine])).id;
   must((await count("brand_inspection_animals")) === 3, "two head and one horse");
   const b = await one(`select status, inspected_on::text d from horsegpt.brandbook_marks`); must(b.status === "inspected" && b.d.startsWith("2026-12-01"), JSON.stringify(b));
+  await db.query(`select horsegpt.brand_inspection_save($1, $2, $3, $4)`, [id, { inspected_on: "2026-12-01", brand_id: mark }, [r.b], [mine]]);
+  must((await count("brand_inspection_animals")) === 2, "one taken off");
   await signIn(other);
   must((await count("brand_inspections")) + (await count("brand_inspection_animals")) === 0, "none seen");
   await mustFail(`select horsegpt.brand_inspection_save(null, $1, '{}', '{}')`, [{ inspected_on: "2026-12-01", brand_id: mark }], /HG_NOT_FOUND/);
@@ -107,5 +110,21 @@ await check("an inspection names only stock and horses the member keeps", async 
   await db.query(`select horsegpt.brand_inspection_remove($1)`, [id]);
   must((await count("brand_inspection_animals")) === 0, "gone");
   await herd({}, []);
+});
+await check("a brand can sit on one horse, and goes with it when two copies are put together", async () => {
+  const me = await member(); const other = await member(); const [kept, copy, theirs] = [await horse(me), await horse(me), await horse(other)]; await signIn(me);
+  await mustFail(`select horsegpt.brand_save(null, $1)`, [{ brand_label: "Bar S", animal_id: theirs }], /HG_NOT_YOURS/);
+  const mark = (await one(`select horsegpt.brand_save(null, $1) id`, [{ brand_label: "Bar S", animal_id: copy }])).id;
+  await db.query(`select horsegpt.brand_inspection_save(null, $1, '{}', $2)`, [{ inspected_on: "2026-12-01", brand_id: mark }, [copy]]);
+  const merge = (await one(`select horsegpt.horse_merge($1, $2) r`, [kept, copy])).r;
+  must((await one(`select animal_id a from horsegpt.brandbook_marks where id = $1`, [mark])).a === kept && (await one(`select animal_id a from horsegpt.brand_inspection_animals`)).a === kept, "both went along");
+  await db.query(`select horsegpt.horse_unmerge($1)`, [merge.id]);
+  must((await one(`select animal_id a from horsegpt.brandbook_marks where id = $1`, [mark])).a === copy, "and came back");
+});
+await check("a sale keeps the owner's own word and note", async () => {
+  const r = await ranch(); await signIn(r.owner);
+  await db.query(`select horsegpt.stock_sold($1, current_date, 90000, 'Sample Buyer', $2, 'At auction', 'Paid by check')`, [[r.a], ref()]);
+  const a = await one(`select status, status_label l, status_note n from horsegpt.stock_animals where id = $1`, [r.a]);
+  must(a.status === "sold" && a.l === "At auction" && a.n === "To Sample Buyer. Paid by check", JSON.stringify(a));
 });
 await finish();

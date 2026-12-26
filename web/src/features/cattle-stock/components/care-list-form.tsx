@@ -7,7 +7,7 @@ import { TEXT, WIDE } from "../config/limits";
 import { say, type FormResult } from "../domain/form";
 import type { CareStep } from "../domain/types";
 import { OTHER } from "../domain/words";
-import { stepWords } from "./care-list-words";
+import { careStepWords } from "./animal-lines";
 import { StockForm } from "./stock-form";
 
 const LONGEST_DAYS = 3650;
@@ -42,7 +42,7 @@ export function CareListForm({ kinds }: { kinds: string[] }) {
         <ol className="grid gap-1">
           {steps.map((s, i) => (
             <li key={i} className="flex items-center gap-2 rounded-[12px] border border-line px-3 py-1">
-              <span className="min-w-0 flex-1 long-text">{i + 1}. {stepWords(s)}</span>
+              <span className="min-w-0 flex-1 long-text">{i + 1}. {careStepWords(s)}</span>
               <Button size="sm" variant="ghost" onClick={() => setSteps(steps.filter((_s, at) => at !== i))}>Remove<span className="sr-only"> step {i + 1}</span></Button>
             </li>
           ))}

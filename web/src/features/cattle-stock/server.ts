@@ -18,3 +18,5 @@ export { PrintStockPage, printStockMetadata } from "./components/print-page";
 export { stockCsvGet } from "./services/stock-csv-get";
 export { allAnimals } from "./data/stock";
 export { stockBarns } from "./data/barns";
+export { change, readRows } from "./data/call";
+export { rightsTo } from "./data/barns";

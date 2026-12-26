@@ -43,7 +43,6 @@ create table if not exists horsegpt.brand_inspections (
   going_to text check (char_length(going_to) <= 160),
   good_until date,
   head integer check (head between 1 and 100000),
-  upload_id uuid references horsegpt.uploads (id) on delete set null,
   notes text check (char_length(notes) <= 1000),
   logged_by uuid references auth.users (id) on delete set null,
   created_at timestamptz not null default now(),
@@ -52,7 +51,6 @@ create table if not exists horsegpt.brand_inspections (
 create index if not exists brand_inspections_owner_idx on horsegpt.brand_inspections (owner_id, inspected_on desc);
 create index if not exists brand_inspections_barn_idx on horsegpt.brand_inspections (barn_id) where barn_id is not null;
 create index if not exists brand_inspections_brand_idx on horsegpt.brand_inspections (brand_id) where brand_id is not null;
-create index if not exists brand_inspections_upload_idx on horsegpt.brand_inspections (upload_id) where upload_id is not null;
 create index if not exists brand_inspections_by_idx on horsegpt.brand_inspections (logged_by);
 comment on table horsegpt.brand_inspections is 'A brand inspection a state inspector made, written down by the owner with its certificate number and paper.';
 
@@ -83,7 +81,7 @@ grant select, insert, update, delete on horsegpt.brand_inspections, horsegpt.bra
 -- Saves a brand. A renewal date keeps one line on the calendar, a notice ahead of the day.
 create or replace function horsegpt.brand_save(p_id uuid, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_id uuid := p_id; v_owner uuid := v_me; v_barn uuid := nullif(p ->> 'barn_id', '')::uuid; b horsegpt.brandbook_marks%rowtype; v_renews date := nullif(p ->> 'renews_on', '')::date; v_tz text := coalesce(nullif(p ->> 'tz', ''), 'America/Chicago'); v_day date; v_cal uuid;
+declare v_me uuid := (select auth.uid()); v_id uuid := p_id; v_owner uuid := v_me; v_barn uuid := nullif(p ->> 'barn_id', '')::uuid; b horsegpt.brandbook_marks%rowtype; v_renews date := nullif(p ->> 'renews_on', '')::date; v_tz text := coalesce(nullif(p ->> 'tz', ''), 'America/Chicago'); v_day date; v_cal uuid; v_horse uuid := nullif(p ->> 'animal_id', '')::uuid;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if p_id is null then
@@ -99,10 +97,11 @@ begin
     v_cal := b.calendar_event_id;
   end if;
   if nullif(btrim(p ->> 'brand_label'), '') is null then raise exception 'HG_EMPTY' using errcode = '22023'; end if;
+  if v_horse is distinct from b.animal_id and v_horse is not null and not horsegpt.can_edit_animal(v_horse) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   update horsegpt.brandbook_marks x set brand_label = left(btrim(p ->> 'brand_label'), 80), barn_id = v_barn, reads_as = nullif(btrim(p ->> 'reads_as'), ''), sits_on = nullif(btrim(p ->> 'sits_on'), ''), species = nullif(btrim(p ->> 'species'), ''),
          state = nullif(p ->> 'state', ''), reg_number = nullif(btrim(p ->> 'reg_number'), ''), registered_to = nullif(btrim(p ->> 'registered_to'), ''), renews_on = v_renews, notes = nullif(btrim(p ->> 'notes'), ''),
          drawing = case when jsonb_typeof(p -> 'drawing') = 'array' and jsonb_array_length(p -> 'drawing') > 0 then p -> 'drawing' end,
-         status = case when v_renews < current_date then 'expired' when x.status = 'expired' then 'recorded' else x.status end, updated_at = now()
+         animal_id = v_horse, status = case when v_renews < current_date then 'expired' when x.status = 'expired' then 'recorded' else x.status end, updated_at = now()
    where x.id = v_id;
   if v_renews is null or v_renews < current_date then
     update horsegpt.calendar_events c set status = 'cancelled' where c.id = v_cal and c.source_table = 'brandbook_marks' and c.status = 'open';
@@ -130,7 +129,7 @@ end $$;
 -- Writes down an inspection. Only stock and horses the member keeps can be named on it.
 create or replace function horsegpt.brand_inspection_save(p_id uuid, p jsonb, p_stock uuid[], p_horses uuid[])
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_id uuid := p_id; v_owner uuid := v_me; v_brand uuid := nullif(p ->> 'brand_id', '')::uuid; v_barn uuid; i horsegpt.brand_inspections%rowtype; v_upload uuid := nullif(p ->> 'upload_id', '')::uuid;
+declare v_me uuid := (select auth.uid()); v_id uuid := p_id; v_owner uuid := v_me; v_brand uuid := nullif(p ->> 'brand_id', '')::uuid; v_barn uuid; i horsegpt.brand_inspections%rowtype; v_n integer;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if v_brand is not null then
@@ -138,7 +137,6 @@ begin
     if not found or not horsegpt.stock_right(v_owner, v_barn, 'edit') then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   end if;
   if (p ->> 'inspected_on')::date > current_date + 1 then raise exception 'HG_BAD_DAY' using errcode = '22023'; end if;
-  if v_upload is not null and not exists (select 1 from horsegpt.uploads u where u.id = v_upload and u.owner_id = v_me) then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   if p_id is null then
     insert into horsegpt.brand_inspections (owner_id, barn_id, inspected_on, logged_by) values (v_owner, v_barn, (p ->> 'inspected_on')::date, v_me) returning id into v_id;
   else
@@ -147,11 +145,16 @@ begin
     v_owner := i.owner_id;
   end if;
   update horsegpt.brand_inspections x set brand_id = v_brand, inspected_on = (p ->> 'inspected_on')::date, reason = nullif(btrim(p ->> 'reason'), ''), inspector = nullif(btrim(p ->> 'inspector'), ''), certificate = nullif(btrim(p ->> 'certificate'), ''),
-         state = nullif(p ->> 'state', ''), going_to = nullif(btrim(p ->> 'going_to'), ''), good_until = nullif(p ->> 'good_until', '')::date, head = nullif(p ->> 'head', '')::integer, upload_id = coalesce(v_upload, x.upload_id), notes = nullif(btrim(p ->> 'notes'), '')
+         state = nullif(p ->> 'state', ''), going_to = nullif(btrim(p ->> 'going_to'), ''), good_until = nullif(p ->> 'good_until', '')::date, head = nullif(p ->> 'head', '')::integer, notes = nullif(btrim(p ->> 'notes'), '')
    where x.id = v_id;
-  delete from horsegpt.brand_inspection_animals a where a.inspection_id = v_id;
-  insert into horsegpt.brand_inspection_animals (inspection_id, stock_id) select v_id, s.id from horsegpt.stock_animals s where s.id = any (p_stock) and s.owner_id = v_owner and horsegpt.stock_right(s.owner_id, s.barn_id, 'see');
-  insert into horsegpt.brand_inspection_animals (inspection_id, animal_id) select v_id, a.id from horsegpt.animals a where a.id = any (p_horses) and horsegpt.can_edit_animal(a.id);
+  -- What was on it already may stay after it was sold or moved on. Anything new has to be the member's to name.
+  delete from horsegpt.brand_inspection_animals a where a.inspection_id = v_id and not (coalesce(a.stock_id = any (p_stock), false) or coalesce(a.animal_id = any (p_horses), false));
+  insert into horsegpt.brand_inspection_animals (inspection_id, stock_id) select v_id, s.id from horsegpt.stock_animals s
+   where s.id = any (p_stock) and s.owner_id = v_owner and horsegpt.stock_right(s.owner_id, s.barn_id, 'see') and not exists (select 1 from horsegpt.brand_inspection_animals a where a.inspection_id = v_id and a.stock_id = s.id);
+  insert into horsegpt.brand_inspection_animals (inspection_id, animal_id) select v_id, h.id from horsegpt.animals h
+   where h.id = any (p_horses) and horsegpt.can_edit_animal(h.id) and not exists (select 1 from horsegpt.brand_inspection_animals a where a.inspection_id = v_id and a.animal_id = h.id);
+  select count(*) into v_n from horsegpt.brand_inspection_animals a where a.inspection_id = v_id;
+  if v_n <> (select count(distinct x) from unnest(coalesce(p_stock, '{}') || coalesce(p_horses, '{}')) x) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   update horsegpt.brandbook_marks b set status = case when b.renews_on < current_date then 'expired' else 'inspected' end, inspected_on = greatest(b.inspected_on, (p ->> 'inspected_on')::date) where b.id = v_brand;
   return v_id;
 end $$;

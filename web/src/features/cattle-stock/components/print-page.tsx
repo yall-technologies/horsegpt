@@ -14,7 +14,7 @@ import { holdUntil } from "../domain/ready";
 import { byTag, isHere, kindOf, sexOf, statusOf } from "../domain/words";
 
 export const printStockMetadata: Metadata = { title: "Stock list" };
-const HEADS = ["Tag", "Name", "Official ID", "Kind and sex", "Color", "Age", "Weight (lb)", "Status", "Runs this week", "Hold until", "Seen"];
+const HEADS = ["Tag", "Name", "Official ID", "Kind and sex", "Color", "Age", "Weight (lb)", "Status", "Runs this week", "Hold through", "Seen"];
 
 // A paper list for the trailer or the pen, with an empty box to tick. No app frame.
 export async function PrintStockPage({ searchParams }: { searchParams: Promise<{ herd?: string; job?: string; show?: string }> }) {

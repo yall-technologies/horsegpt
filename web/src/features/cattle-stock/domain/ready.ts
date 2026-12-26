@@ -16,13 +16,13 @@ export function readyFor(a: Animal, use: Use[], care: Pick<Care, "hold_until">[]
   const now = runsInLast(log, 1, today);
   return { can: a.status === "active" && !warnings.some((w) => w.level !== "near"), left: Math.max(0, a.max_runs_per_day - now), today: now, week: runsInLast(log, WEEK, today), warnings, holdUntil: holdUntil(care, today) };
 }
-/** Pounds gained a day between the first and last weight, and between the last two. Null until there are two different days. */
+/** Pounds gained a day between the first and last weight, and since the last weight on an earlier day. Null until there are two different days. */
 export function gain(weights: Weight[]): { perDay: number; lately: number; days: number } | null {
   const w = [...weights].sort((a, b) => a.weighed_on.localeCompare(b.weighed_on));
-  const first = w[0], last = w.at(-1), before = w.at(-2);
-  if (!first || !last || !before || first.weighed_on === last.weighed_on) return null;
-  const rate = (a: Weight, b: Weight) => { const d = daysBetween(a.weighed_on, b.weighed_on); return d > 0 ? (b.weight_lb - a.weight_lb) / d : 0; };
-  return { perDay: rate(first, last), lately: rate(before, last) || rate(first, last), days: daysBetween(first.weighed_on, last.weighed_on) };
+  const first = w[0], last = w.at(-1), before = w.findLast((x) => x.weighed_on < (last?.weighed_on ?? ""));
+  if (!first || !last || !before) return null;
+  const rate = (a: Weight, b: Weight) => (b.weight_lb - a.weight_lb) / daysBetween(a.weighed_on, b.weighed_on);
+  return { perDay: rate(first, last), lately: rate(before, last), days: daysBetween(first.weighed_on, last.weighed_on) };
 }
 /** The day an animal should reach a weight at the pace it is gaining lately. Null when it isn't gaining. */
 export function reaches(weights: Weight[], target: number): string | null {

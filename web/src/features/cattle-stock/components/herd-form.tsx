@@ -14,7 +14,7 @@ export function HerdForm({ herd, uses, barns }: { herd?: Herd; uses: string[]; b
   const otherBarn = herd?.barn_id && !open.some((b) => b.id === herd.barn_id) ? herd.barn_id : null;
   return (
     <StockForm action={saveHerdAction} submit={herd ? "Save changes" : "Add herd"} icon={herd ? "check" : "plus"} hidden={herd ? { id: herd.id } : undefined}>
-      <div className="grid gap-3 md:grid-cols-2">
+      <div key={herd ? JSON.stringify(herd) : "new"} className="grid gap-3 md:grid-cols-2">
         <Field label="Name" htmlFor={`${id}-name`}><TextInput id={`${id}-name`} name="name" required maxLength={TEXT.name} defaultValue={herd?.name} placeholder="Practice steers" autoComplete="off" /></Field>
         <Field label="Used for" htmlFor={`${id}-use`}>
           <Select id={`${id}-use`} name="used_for" defaultValue={herd?.used_for ?? ""}><option value="">Not set</option>{words.map((w) => <option key={w} value={w}>{w}</option>)}</Select>

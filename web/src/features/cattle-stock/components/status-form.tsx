@@ -27,8 +27,8 @@ function StatusFields({ today, statuses, current, since, money }: Omit<Props, "t
           <Field label="Who bought it" htmlFor={`${id}-buyer`}><TextInput id={`${id}-buyer`} name="buyer" maxLength={TEXT.line} autoComplete="off" /></Field>
         </div>
       )}
-      <Field label="Note (optional)" htmlFor={`${id}-note`} hint={sold ? "The note is not kept when you fill in a price or a buyer." : undefined}>
-        <TextInput id={`${id}-note`} name="note" maxLength={TEXT.note} autoComplete="off" aria-describedby={sold ? `${id}-note-hint` : undefined} />
+      <Field label="Note (optional)" htmlFor={`${id}-note`}>
+        <TextInput id={`${id}-note`} name="note" maxLength={TEXT.note} autoComplete="off" />
       </Field>
     </>
   );

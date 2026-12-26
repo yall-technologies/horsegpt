@@ -33,7 +33,7 @@ export async function saveAnimalAction(_: FormResult, f: FormData): Promise<Form
   if (typeof p === "string") return say(false, p);
   const r = await change<string>("stock_save", { p_id: stock, p });
   if (!r.ok || stock) return after(r, `Saved ${p.tag}.`);
-  if (herd) await change("stock_herd_put", { p_herd: herd, p_ids: [r.id], p_in: true });
+  const put = herd ? await change("stock_herd_put", { p_herd: herd, p_ids: [r.id], p_in: true }) : null;
   revalidatePath("/stock", "layout");
-  redirect(`/stock/${r.id}?added=1`);
+  redirect(`/stock/${r.id}?added=${put && !put.ok ? "alone" : "1"}`);
 }

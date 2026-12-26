@@ -46,8 +46,9 @@ export async function AnimalPage({ params, searchParams }: { params: Promise<{ i
       <PageHeader title={`Tag ${s.tag}`}
         sub={[s.name, sexOf(s) ?? kindOf(s), s.color, usedFor(s), ageText(s.born_on, today), s.weight_lb ? `${s.weight_lb} lb` : null].filter(Boolean).join(" · ")}
         action={<span className="flex flex-wrap gap-2">{s.status !== "active" && <Badge>{statusOf(s)}{s.status_on ? ` ${longDate(s.status_on)}` : ""}</Badge>}{s.for_sale && <Badge tone="gold">For sale</Badge>}</span>} />
-      {sp.added && <p role="status" className="mb-4 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2">Added. Log its runs below.</p>}
-      {hold && <p role="status" className="mb-4 flex items-start gap-2 rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold text-error"><Icon name="alert" className="mt-0.5 shrink-0" />Medicine hold until {longDate(hold)}. Don&apos;t sell it for meat before then.</p>}
+      {sp.added && <p role="status" className="mb-4 rounded-[12px] border border-ok-line bg-ok-soft px-3 py-2">{sp.added === "alone" ? "Added, but it couldn't be put in the herd. Put it in under Details." : "Added. Log its runs below."}</p>}
+      {hold && <p role="status" className="mb-4 flex items-start gap-2 rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold text-error"><Icon name="alert" className="mt-0.5 shrink-0" />Medicine hold through {longDate(hold)}. Don&apos;t sell it for meat until that day has passed.</p>}
+      {!rights.health && <p className="mb-4 text-muted">Its medicine records aren&apos;t shared with you, so a hold wouldn&apos;t show here. Ask the owner before it is sold.</p>}
       {file.partFailed && <div className="mb-4"><ErrorState title="Some of its records can't be read right now" body="Nothing is lost. Try again in a minute." /></div>}
       <Tabs label="Animal" current={tab} items={shown.map(([key, label]) => ({ key, label, href: key === "use" ? base : `${base}?tab=${key}` }))} />
       {tab === "use" && <AnimalUseTab {...props} />}

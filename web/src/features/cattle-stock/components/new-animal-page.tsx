@@ -1,7 +1,7 @@
 import "server-only";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { brandOptions } from "@features/brandbook/server";
+import { brandOptions } from "../data/brands";
 import { Card } from "@core/ui/card";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";

@@ -76,7 +76,7 @@ export async function JobPage({ params }: { params: Promise<{ id: string }> }) {
             <details>
               <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Remove this job</summary>
               <p className="mb-2 text-muted">This takes the job and its price off your list and off the calendar. Your animals and their runs stay.</p>
-              <StockForm action={removeJobAction} submit="Remove this job" icon="trash" variant="danger" hidden={{ job: job.id }} />
+              <StockForm action={removeJobAction} submit="Remove this job" confirm="Yes, remove it" icon="trash" variant="danger" hidden={{ job: job.id }} />
             </details>
           </Card>
         </Section>

@@ -6,7 +6,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { ownWords, stockNumbers } from "../data/rules";
 import type { ListKey } from "../domain/types";
-import { splitWords } from "../domain/words";
+import { adminStatuses, splitWords } from "../domain/words";
 import { WordList } from "./word-list";
 
 export const wordsMetadata: Metadata = { title: "Your lists" };
@@ -24,7 +24,7 @@ export async function WordsPage() {
       <PageHeader title="Your lists" sub={`Add your own words to the lists you pick from. You can keep up to ${numbers.stock_own_list_max} of your own in each list.`} />
       {own.failed ? <ErrorState title="Your lists can't be read right now" body="Nothing is lost. Try again in a minute." /> : (
         <div className="grid gap-4 lg:grid-cols-2">
-          {LISTS.map(([list, title], i) => <WordList key={list} list={list} title={title} admin={splitWords(admin[i] ?? "")} own={own.rows.filter((w) => w.list === list)} />)}
+          {LISTS.map(([list, title], i) => <WordList key={list} list={list} title={title} admin={list === "status" ? adminStatuses(admin[i] ?? "").map((s) => s.word) : splitWords(admin[i] ?? "")} own={own.rows.filter((w) => w.list === list)} />)}
         </div>
       )}
     </>

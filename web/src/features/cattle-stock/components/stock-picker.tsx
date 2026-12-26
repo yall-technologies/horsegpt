@@ -5,7 +5,7 @@ import { TextInput } from "@/components/care/fields";
 
 export type PickAnimal = { id: string; tag: string; line: string };
 /** Ticks animals by tag. Sends every ticked id in one box called `name`, so a long list posts as one field. Sorted by the caller. */
-export function StockPicker({ rows, name = "ids", label = "Animals", start = [] }: { rows: PickAnimal[]; name?: string; label?: string; start?: string[] }) {
+export function StockPicker({ rows, name = "ids", label = "Animals", find = "Find by tag", start = [] }: { rows: PickAnimal[]; name?: string; label?: string; find?: string; start?: string[] }) {
   const id = useId();
   const [q, setQ] = useState(""), [on, setOn] = useState<ReadonlySet<string>>(() => new Set(start));
   const shown = useMemo(() => { const need = q.trim().toLowerCase(); return need ? rows.filter((r) => `${r.tag} ${r.line}`.toLowerCase().includes(need)) : rows; }, [q, rows]);
@@ -16,8 +16,8 @@ export function StockPicker({ rows, name = "ids", label = "Animals", start = [] 
       <legend className="mb-1 font-semibold">{label} <span className="num font-normal text-muted">({on.size} picked)</span></legend>
       <input type="hidden" name={name} value={[...on].join(",")} />
       <div className="flex flex-wrap items-center gap-2">
-        <label htmlFor={`${id}-q`} className="sr-only">Find by tag</label>
-        <TextInput id={`${id}-q`} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Find by tag" autoComplete="off" className="min-w-0 flex-1" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (shown[0]) { flip([shown[0].id], true); setQ(""); } } }} />
+        <label htmlFor={`${id}-q`} className="sr-only">{find}</label>
+        <TextInput id={`${id}-q`} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={find} autoComplete="off" className="min-w-0 flex-1" onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); if (shown[0]) { flip([shown[0].id], true); setQ(""); } } }} />
         <Button size="sm" onClick={() => flip(shown.map((r) => r.id), !all)} disabled={!shown.length}>{all ? "Clear these" : "Pick all"}</Button>
       </div>
       {shown.length === 0 ? <p className="text-muted">No animal matches that.</p> : (

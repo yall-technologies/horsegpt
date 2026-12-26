@@ -6,7 +6,7 @@ import type { Breeding, Care, CareStep, Cost, Use, Weight } from "../domain/type
 
 export const runsText = (n: number) => `${n} ${n === 1 ? "run" : "runs"}`;
 export const usedText = (u: Use) => [runsText(u.runs), u.what, u.event_name, u.notes].filter(Boolean).join(" · ");
-export const careText = (c: Care) => [c.kind, c.product, c.dose, c.lot_number ? `Lot ${c.lot_number}` : null, c.given_by ? `Given by ${c.given_by}` : null, c.hold_until ? `Medicine hold until ${longDate(c.hold_until)}` : null, c.notes].filter(Boolean).join(" · ");
+export const careText = (c: Care) => [c.kind, c.product, c.dose, c.lot_number ? `Lot ${c.lot_number}` : null, c.given_by ? `Given by ${c.given_by}` : null, c.hold_until ? `Medicine hold through ${longDate(c.hold_until)}` : null, c.notes].filter(Boolean).join(" · ");
 export const weightText = (w: Weight) => [`${w.weight_lb.toLocaleString("en-US")} lb`, w.body_score === null ? null : `Body score ${w.body_score}`].filter(Boolean).join(" · ");
 export const costText = (c: Cost) => [c.money_in ? "Sold for" : c.kind, dollars(c.cents), c.notes].filter(Boolean).join(" · ");
 

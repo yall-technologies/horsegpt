@@ -22,7 +22,8 @@ export async function AnimalWeightTab({ animal, file, today, edit }: { animal: A
   const herd = herds.rows.find((h) => !h.archived_at && h.target_weight_lb && file.herdIds.includes(h.id));
   const target = herd?.target_weight_lb ?? numbers.stock_target_weight;
   const g = gain(file.weights), day = reaches(file.weights, target), last = file.weights[0];
-  const rate = (n: number) => `${n.toLocaleString("en-US", PLACES)} lb a day`;
+  const rate = (n: number) => `${Math.abs(n).toLocaleString("en-US", PLACES)} lb a day`;
+  const way = (n: number) => (n < 0 ? "losing" : "gaining");
   const forecast = last && last.weight_lb >= target ? `It has reached the target of ${target} lb.`
     : day ? `At its latest pace it should reach ${target} lb about ${longDate(day)}. This is an estimate.` : `It isn't gaining lately, so there is no date for reaching ${target} lb.`;
   return (
@@ -34,7 +35,7 @@ export async function AnimalWeightTab({ animal, file, today, edit }: { animal: A
           <h2 id="weights-h" className="text-[17px]">Weights</h2>
           {g ? (
             <div className="grid gap-1">
-              <p>Gaining <span className="num font-semibold">{rate(g.perDay)}</span> over {g.days} days, <span className="num font-semibold">{rate(g.lately)}</span> lately.</p>
+              <p>{g.perDay < 0 ? "Lost" : "Gained"} <span className="num font-semibold">{rate(g.perDay)}</span> over {g.days} days, and {way(g.lately)} <span className="num font-semibold">{rate(g.lately)}</span> lately.</p>
               {!herds.failed && <p>{forecast}</p>}
             </div>
           ) : !file.partFailed && <p className="text-muted">Add a weight on another day to see how fast it is gaining.</p>}

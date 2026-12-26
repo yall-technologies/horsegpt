@@ -35,6 +35,11 @@ export const kindOf = (a: Pick<Animal, "kind" | "kind_other">) => show("kind", a
 export const usedFor = (a: Pick<Animal, "use_for" | "use_other">) => show("use", a.use_for, a.use_other);
 export const sexOf = (a: Pick<Animal, "sex" | "sex_other">) => show("sex", a.sex, a.sex_other);
 export const statusOf = (a: Pick<Animal, "status" | "status_label">) => a.status_label ?? show("status", a.status, null) ?? a.status;
+/** Admin's statuses. One the database doesn't know says what it acts like, "Sick pen=Resting"; without that it is left out. */
+export const adminStatuses = (raw: string): OwnWord[] => splitWords(raw).flatMap((w) => {
+  const [word = "", like = word] = w.split("=").map((x) => x.trim()), known = STOCK_STATUSES.find(([k, label]) => same(label, like) || same(k, like));
+  return word && known ? [{ id: word, list: "status" as const, word, acts_as: known[0] }] : [];
+});
 /** A picked status as the key it acts like, with the member's own word beside it. */
 export function statusFor(word: string, own: OwnWord[]): { status: string; label: string | null } | null {
   const known = STOCK_STATUSES.find(([k, label]) => same(label, word) || same(k, word));

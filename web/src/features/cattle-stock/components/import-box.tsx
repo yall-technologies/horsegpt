@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { Card } from "@core/ui/card";
 import { Field, Select } from "@/components/care/fields";
 import { importStockAction } from "../actions/import-stock";
-import { checkRows, type SheetRecord } from "../domain/sheet";
+import { checkRows, PHOTO_MAX_BYTES, type SheetRecord } from "../domain/sheet";
 import { headWords } from "../domain/form";
 import { ImportTable, type ImportLine } from "./import-table";
 import { SheetSource } from "./sheet-source";
@@ -17,6 +17,7 @@ export function ImportBox({ barns, herds, max, photo }: { barns: ImportBarn[]; h
   const [lines, setLines] = useState<ImportLine[]>([]), [headings, setHeadings] = useState(true), [barn, setBarn] = useState("");
   const checked = useMemo(() => checkRows(lines.map((l) => l.record)), [lines]);
   const good = checked.filter((c) => !c.skip).map((c) => c.row);
+  const body = JSON.stringify(good), tooBig = body.length > PHOTO_MAX_BYTES;
   const skipped = checked.length - good.length;
   const picked = barns.find((b) => b.id === barn);
   const herdChoices = herds.filter((h) => (!picked || picked.mine ? h.mine || (barn !== "" && h.barn === barn) : !h.mine && h.barn === barn));
@@ -32,9 +33,10 @@ export function ImportBox({ barns, herds, max, photo }: { barns: ImportBarn[]; h
           {skipped > 0 && <p className="font-semibold">{`${skipped} ${skipped === 1 ? "line" : "lines"} will be skipped.`}</p>}
           <p className="text-muted">A tag already on your list is left as it is, and not added again.</p>
           {good.length > max && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">{`That's more than ${max} animals at once. Remove some, or split the file.`}</p>}
-          {good.length > 0 && good.length <= max && (
+          {tooBig && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2 font-semibold">That list is too long to send at once. Split the file in two.</p>}
+          {good.length > 0 && good.length <= max && !tooBig && (
             <Card>
-              <StockForm action={importStockAction} submit={`Add ${headWords(good.length)}`} icon="plus" hidden={{ rows: JSON.stringify(good) }} onDone={() => setBarn("")}>
+              <StockForm action={importStockAction} submit={`Add ${headWords(good.length)}`} icon="plus" hidden={{ rows: body }} onDone={() => setBarn("")}>
                 <div className="grid gap-3 md:grid-cols-2">
                   {barns.length > 0 && (
                     <Field label="Barn" htmlFor="import-barn">

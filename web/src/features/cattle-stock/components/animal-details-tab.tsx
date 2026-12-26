@@ -1,6 +1,6 @@
 // Details: status, its facts or the form to change them, herds, ads and removing it.
 import Link from "next/link";
-import { brandOptions } from "@features/brandbook/server";
+import { brandOptions } from "../data/brands";
 import { ButtonLink } from "@core/ui/button";
 import { Card } from "@core/ui/card";
 import { readLiveFlag } from "@core/policy/live-flag";
@@ -38,7 +38,7 @@ export async function AnimalDetailsTab({ animal, file, today, rights, barns }: {
       {rights.mine && (
         <div className="grid gap-2">
           <p className="text-muted">Deleting an animal deletes its records too. This can&apos;t be undone.</p>
-          <StockForm action={deleteAnimalAction} hidden={{ id: animal.id }} variant="danger" icon="trash" submit="Delete this animal" />
+          <StockForm action={deleteAnimalAction} hidden={{ id: animal.id }} variant="danger" icon="trash" submit="Delete this animal" confirm="Yes, delete it" />
         </div>
       )}
     </div>
