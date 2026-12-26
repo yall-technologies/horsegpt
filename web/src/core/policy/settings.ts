@@ -54,6 +54,7 @@ export const SETTINGS = {
   chat_check_review_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 5, max: 90 },
   chat_not_read_line: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_check_remark_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_check_keep_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },
   chat_deep_over_chars: { table: S, kind: "integer", owner: "chat-ai", min: 50, max: 4000 },
   chat_question_max_chars: { table: S, kind: "integer", owner: "chat-ai", min: 200, max: 20_000 },

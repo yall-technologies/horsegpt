@@ -8,8 +8,8 @@ type Pass = { fullStream: AsyncIterable<TextStreamPart<ToolSet>> };
 const ERROR_CHARS = 120;
 
 /** What one try has come to so far: the answer, what the lookups gave back, and one line for the logs without member text. */
-export type Written = { wrote: boolean; outLen: number; cut: boolean; trace: string[]; text: string; looked: boolean; ownNone: boolean; missed: boolean; button: boolean; given: string[] };
-export const nothingYet = (): Written => ({ wrote: false, outLen: 0, cut: false, trace: [], text: "", looked: false, ownNone: false, missed: false, button: false, given: [] });
+export type Written = { wrote: boolean; outLen: number; cut: boolean; trace: string[]; text: string; looked: boolean; ownNone: boolean; missed: boolean; partly: boolean; button: boolean; given: string[] };
+export const nothingYet = (): Written => ({ wrote: false, outLen: 0, cut: false, trace: [], text: "", looked: false, ownNone: false, missed: false, partly: false, button: false, given: [] });
 
 /** A lookup that failed, found nothing or asked for more is not something an answer can rest on. */
 const cameBack = (output: unknown): boolean => {
@@ -25,7 +25,8 @@ const foundNone = (output: unknown): boolean => (Array.isArray(output) ? output.
 
 function noteLookup(so: Written, name: string, output: unknown, beside: readonly string[], ownListings: readonly string[]): void {
   if (beside.includes(name)) return;
-  if (cameBack(output)) so.looked = true;
+  if ((output as { partly?: unknown } | null)?.partly === true) so.partly = true; // it shares some words with the question: no answer to rest on
+  else if (cameBack(output)) so.looked = true;
   else if (ownListings.includes(name) && foundNone(output)) so.ownNone = true;
   else so.missed = true; // a horse or rule we don't hold may still be on the web
 }

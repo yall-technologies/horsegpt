@@ -89,3 +89,8 @@ test("a model's private tags are gone, and what was not checked is said once", (
   assert.equal(plainTags("100 to 101 [general knowledge, not checked]. Gums are wet [general knowledge, not checked].\n\n<<follow-ups>> A?"),
     "100 to 101. Gums are wet.\n\nAnything here without a source number is general knowledge, not checked.\n\n<<follow-ups>> A?");
 });
+
+test("a screen's inside name is shown as the name members see", () => {
+  const screens = { video_saddle: { label: "Saddle fit photos" } };
+  assert.equal(plainTags("Try `video_saddle` or video_saddle, not made_up.", screens), 'Try "Saddle fit photos" or "Saddle fit photos", not made_up.');
+});

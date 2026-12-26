@@ -1,5 +1,5 @@
 import { MARKS, type CheckRules } from "./check-rules.ts";
-import { joinedIn } from "./joined-in.ts";
+import { joinedIn, namesOf } from "./joined-in.ts";
 import { plain } from "./words-in.ts";
 
 // Reads what the AI wrote when it checked its own answer: a worklist, a line of ===, then OK or the corrected answer.
@@ -23,7 +23,7 @@ type Reading = Pick<CheckRules, "rewriteShare" | "remarkWords">;
 function withoutRemark(text: string, shortest: number, remarkWords: string): string {
   const [first = "", ...rest] = text.split(/\n\s*\n/);
   const left = rest.join("\n\n").trim(), opening = ` ${plain(first).join(" ")} `;
-  const remark = remarkWords.split(",").map((w) => plain(w).join(" ")).filter(Boolean).some((w) => opening.includes(` ${w} `));
+  const remark = wordList(remarkWords).some((w) => opening.includes(` ${w} `));
   return remark && left.length >= shortest ? left : text;
 }
 
@@ -52,22 +52,47 @@ export function reviewReply(reply: string, answer: string, rules: Reading): Revi
   return { better: isAnswer && !stray ? verdict : null, lines };
 }
 
+const wordList = (setting: string) => setting.split(",").map((w) => plain(w).join(" ")).filter(Boolean);
 const holdsOne = (text: string, wanted: readonly string[]) => { const t = ` ${plain(text).join(" ")} `; return wanted.some((w) => t.includes(` ${w} `)); };
 
 /** Parents and foals that no source joins: the words the AI copied are not one unbroken piece of a source that holds a word
  *  like "sire" or "by", and no place in the sources names both horses with such a word either. */
 export function unprovenParents(lines: Review["lines"], given: string, asked: string, rules: Pick<CheckRules, "parentWords" | "nearWords">): string[] {
-  const parent = rules.parentWords.split(",").map((w) => plain(w).join(" ")).filter(Boolean);
+  const parent = wordList(rules.parentWords);
   const pages = plain(given), runTogether = pages.join("");
   const joins = new Set([...parent.filter((w) => !w.includes(" ")), "by", "out"]);
   const copied = (words: string | null) => !!words && holdsOne(words, [...parent, "by"]) && runTogether.includes(plain(words).join(""));
-  return lines.filter(({ said }) => holdsOne(said, parent))
+  // "X is a sire", about the horse in the question alone, names nobody's parent.
+  const inQuestion = new Set(plain(asked)), namesAnother = (said: string) => { const names = namesOf(said, joins); return names.length !== 1 || !names[0]!.every((w) => inQuestion.has(w)); };
+  return lines.filter(({ said }) => holdsOne(said, parent) && namesAnother(said))
     .filter(({ said, words }) => !copied(words) && !joinedIn(said, asked, pages, joins, rules.nearWords)).map(({ said }) => said);
 }
 
-/** Does the answer still say it? True when one sentence or line of it holds every name and number of the statement. */
-export function stillSays(answer: string, said: string): boolean {
+/** What the AI found no words for, except the advice Admin says always stays, such as when to call the vet. */
+export const withoutWords = (lines: Review["lines"], keepWords: string): string[] =>
+  lines.filter(({ said, words }) => words === null && !holdsOne(said, wordList(keepWords))).map(({ said }) => said);
+
+const PIECES = /\n+|(?<=[.!?])\s+/;
+const LONG_WORD = 4; // letters: shorter words tell nothing about what a line says
+
+/** Does this piece of an answer say it? It has to hold every name and number of the statement, or, where that is too
+ *  little to go by, every longer word. A list under a heading leaves out the horse it is about, so names from the question don't count. */
+function saysIt(piece: string, said: string, asked: string): boolean {
+  const has = new Set(plain(piece)), inQuestion = new Set(plain(asked));
   const names = plain((said.match(/\p{Lu}[\p{L}'’]*|\d[\d,.]*/gu) ?? []).join(" "));
-  if (names.length < 2) return false;
-  return answer.split(/\n+|(?<=[.!?])\s+/).some((part) => { const has = new Set(plain(part)); return names.every((name) => has.has(name)); });
+  const all = names.filter((name) => !inQuestion.has(name));
+  // "Score 3 is thin": a capital that only starts the sentence is no name, when enough is left without it.
+  const own = all.length > 2 && !/^\W*\p{L}+ \p{Lu}/u.test(said) && all[0] === plain(said)[0] ? all.slice(1) : all;
+  const telling = own.length > 1 ? own : names.length > 1 ? names : plain(said).filter((word) => word.length >= LONG_WORD || /\d/.test(word));
+  return telling.length > 1 && telling.every((word) => has.has(word));
 }
+
+/** Does the answer still say it? */
+export const stillSays = (answer: string, said: string, asked = ""): boolean => answer.split(PIECES).some((piece) => saysIt(piece, said, asked));
+
+/** The answer without the lines that say any of these. For what the AI was told twice to take out and kept. */
+export const withoutSaying = (answer: string, all: readonly string[], asked: string): string =>
+  answer.split("\n").map((line) => {
+    const pieces = line.split(PIECES), kept = pieces.filter((piece) => !all.some((said) => saysIt(piece, said, asked)));
+    return kept.length === pieces.length ? line : kept.filter((piece) => /[\p{L}]/u.test(piece)).length ? kept.join(" ") : null;
+  }).filter((line) => line !== null).join("\n");

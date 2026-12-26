@@ -2,7 +2,7 @@ import type { ModelMessage, TextStreamPart, ToolSet } from "ai";
 import type { AnswerEvent } from "./answer-event.ts";
 import type { CheckRules } from "./check-rules.ts";
 import { lookItUp, readAgain, writeWithout, type Round } from "./checked-again.ts";
-import { reviewReply, stillSays, unprovenParents } from "./review-reply.ts";
+import { reviewReply, stillSays, unprovenParents, withoutSaying, withoutWords } from "./review-reply.ts";
 import { unsupported } from "./unsupported.ts";
 import { onlyPromises } from "./written-answer.ts";
 import { nothingYet, writtenParts, type Written } from "./written-parts.ts";
@@ -31,7 +31,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   yield* writtenParts(so, pass, again(pass), c.stopped, c.lookups, c.beside, c.ownListings);
   if (so.cut) return;
 
-  const memory = !so.button && (onlyPromises(so.text, rules.promiseChars) || (!so.looked && !(so.ownNone && !so.missed) && uncited()));
+  const memory = !so.button && (onlyPromises(so.text, rules.promiseChars) || (!so.looked && !(so.ownNone && !so.missed) && (so.partly || uncited())));
   if (memory && rules.lookUp) {
     so.trace.push("check:unread");
     if (!c.hasTime()) { yield* line(rules.notChecked); return; }
@@ -95,15 +95,20 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const noWords = lines.filter((l) => l.words === null);
   so.trace.push(better ? "review:rewritten" : offered ? "review:no-words" : "review:ok", `quoted:${lines.length - noWords.length}`, `not-found:${noWords.length}`);
   if (better) so.text = better;
-  // No plain words for a parent or a foal, yet the answer still says it: it is written once more without them.
-  const unproven = unprovenParents(lines, given, question, rules).filter((said) => !better || stillSays(better, said));
+  // What the AI itself found no words for, and a parent or foal no source joins, yet the answer still says it: it is
+  // written once more without them, and what is kept even then is taken out here.
+  const doubted = [...new Set([...unprovenParents(lines, given, question, rules), ...withoutWords(lines, rules.keepWords)])];
+  const unproven = doubted.filter((said) => stillSays(so.text, said, question));
   let settled = !unproven.length;
   if (unproven.length) {
     const without = c.hasTime(rules.readMs) ? await quietly(writeWithout(rules, talk, unproven)) : null;
     const fixed = without === null ? null : reviewReply(without, so.text, rules).better;
     if (fixed) so.text = fixed;
-    settled = !!fixed && !unproven.some((said) => stillSays(fixed, said));
-    so.trace.push(`unproven:${unproven.length}`, !fixed ? "parents:kept" : settled ? "parents:rewritten" : "parents:still-said");
+    const cut = withoutSaying(so.text, unproven, question), enough = cut.length >= so.text.length * rules.rewriteShare;
+    const said = cut !== so.text;
+    if (said && enough) so.text = cut;
+    settled = !said || enough;
+    so.trace.push(`unproven:${unproven.length}`, !said ? "doubts:rewritten" : enough ? "doubts:taken-out" : "doubts:kept");
   }
   if (so.text !== first) {
     so.outLen += so.text.length;

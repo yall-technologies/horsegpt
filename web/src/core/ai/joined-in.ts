@@ -5,7 +5,7 @@ const SMALL = new Set(["of", "the", "a", "an", "and", "is", "was", "her", "his",
 const EDGE = 2; // words: "sire" may stand just before the first name, "foaled by" just after the last
 
 /** The names a statement holds, without the words that join a parent to a foal. */
-function namesOf(text: string, joins: ReadonlySet<string>): string[][] {
+export function namesOf(text: string, joins: ReadonlySet<string>): string[][] {
   return (text.match(NAME) ?? []).map((name) => { const all = plain(name.replace(/['’]s$/, "")); while (all.length && (joins.has(all[0]!) || SMALL.has(all[0]!))) all.shift(); return all; }).filter((name) => name.length);
 }
 
