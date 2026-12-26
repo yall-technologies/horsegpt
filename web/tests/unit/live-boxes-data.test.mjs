@@ -11,10 +11,12 @@ test("only jobs that ran on the Mac Studio count, newest first", () => {
     job("backup", "success", "mac-studio-2", "2026-12-24T13:41:57Z"),
     job("drive / Drive sync and separate-copy restore", "failure", "mac-studio-4", "2026-12-24T13:42:05Z"),
     job("drive / backup drive unit tests", "skipped", "", "2026-12-24T13:41:57Z"),
+    job("pull", "success", "mac-studio-1", "2026-12-24T13:40:00Z"),
     job("somebody else's", "success", "GitHub Actions 7", "2026-12-25T00:00:00Z"),
   ]), [
     { name: "Second copy of the backup, to Drive", result: "failing", atIso: "2026-12-24T13:42:05Z" },
     { name: "Database backup", result: "passing", atIso: "2026-12-24T13:41:57Z" },
+    { name: "Results sites that refuse cloud computers", result: "passing", atIso: "2026-12-24T13:40:00Z" },
   ]);
   assert.deepEqual(macJobs([{ name: "backup", status: "in_progress", conclusion: null, started_at: "2026-12-25T06:00:00Z", completed_at: null, runner_name: "mac-studio-1" }]),
     [{ name: "Database backup", result: "pending", atIso: "2026-12-25T06:00:00Z" }]);

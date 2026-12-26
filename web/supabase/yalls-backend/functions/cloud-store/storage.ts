@@ -2,6 +2,10 @@
 
 const PAGE = 1000;
 const LINK_SECONDS = 3600;
+const SAID_NO = { from: 400, to: 500, tooBusy: 429 } as const;
+
+/** The storage understood and refused, such as a file that is already there. Asking again gives the same answer. */
+export class StorageSaidNo extends Error {}
 
 export type File = { name: string; size: number };
 export type Storage = {
@@ -16,7 +20,11 @@ export function storage(url: string, key: string, bucket: string): Storage {
   const call = async (method: string, path: string, body: unknown, more: Record<string, string> = {}): Promise<unknown> => {
     const headers = { apikey: key, authorization: `Bearer ${key}`, "content-type": "application/json", ...more };
     const res = await fetch(`${base}${path}`, { method, headers, body: JSON.stringify(body) });
-    if (!res.ok) throw new Error(`storage ${method}: ${res.status}`);
+    if (!res.ok) {
+      const no = res.status >= SAID_NO.from && res.status < SAID_NO.to && res.status !== SAID_NO.tooBusy;
+      const why = await res.json().catch(() => null) as { error?: string } | null;
+      throw new (no ? StorageSaidNo : Error)(`storage ${method}: ${res.status} ${why?.error ?? ""}`.trim());
+    }
     return res.json();
   };
   return {

@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { FOLDERS, REPOSITORY, tooOld } from "../../supabase/yalls-backend/functions/cloud-store/folders.ts";
 import { handle } from "../../supabase/yalls-backend/functions/cloud-store/handle.ts";
+import { StorageSaidNo, storage as realStorage } from "../../supabase/yalls-backend/functions/cloud-store/storage.ts";
 import { AUDIENCE } from "../../supabase/yalls-backend/functions/cloud-store/token.ts";
 
 const RSA = { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" };
@@ -122,4 +123,18 @@ test("a storage fault is an error, and only POST is answered", async () => {
   assert.equal((await ask({ op: "list", folder: "nightly" }, await pass(backupJob()), broken)).status, 502);
   assert.equal((await handle(new Request("https://x.test/"), { storage: broken, keys })).status, 405);
   assert.ok(Object.values(FOLDERS).every((f) => f.workflows.length > 0));
+});
+
+test("a file that is already there is a no; only a storage that is down is worth another try", async (t) => {
+  const real = globalThis.fetch;
+  t.after(() => { globalThis.fetch = real; });
+  const store = realStorage("https://x.test", "k", "b");
+  const put = async () => ask({ op: "put", folder: "nightly", names: [DUMP] }, await pass(backupJob()), store);
+  globalThis.fetch = async () => Response.json({ error: "Duplicate" }, { status: 400 });
+  await assert.rejects(store.uploadLink("nightly/x", false), StorageSaidNo);
+  assert.deepEqual((await put()).status, 409);
+  for (const status of [429, 500]) {
+    globalThis.fetch = async () => new Response("busy", { status });
+    assert.equal((await put()).status, 502);
+  }
 });

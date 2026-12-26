@@ -1,11 +1,11 @@
 // POST {"op", "folder", "names"?, "keep"?} with GitHub's pass. The files themselves never pass through here: a job gets a
 // link that is good for one file, and what is saved in a backup folder can't be written over.
 import { type Folder, FOLDERS, REPOSITORY, tooOld } from "./folders.ts";
-import type { Storage } from "./storage.ts";
+import { type Storage, StorageSaidNo } from "./storage.ts";
 import { type KeySource, mayUse, readPass, Refused } from "./token.ts";
 
 const MOST_NAMES = 200;
-const HTTP = { ok: 200, badRequest: 400, refused: 403, method: 405, broken: 502 } as const;
+const HTTP = { ok: 200, badRequest: 400, refused: 403, method: 405, conflict: 409, broken: 502 } as const;
 
 export type Parts = {
   storage: Storage;
@@ -69,6 +69,7 @@ export async function handle(req: Request, parts: Parts): Promise<Response> {
   } catch (err) {
     if (err instanceof Refused) return reply(HTTP.refused, { error: err.message });
     if (err instanceof BadAsk) return reply(HTTP.badRequest, { error: err.message });
+    if (err instanceof StorageSaidNo) return reply(HTTP.conflict, { error: err.message });
     return reply(HTTP.broken, { error: err instanceof Error ? err.message : "failed" });
   }
 }

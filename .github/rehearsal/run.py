@@ -26,6 +26,7 @@ def job(name, only=None, **more):
         print(f"##[group]{name}: {step['name']}", flush=True)
         code = subprocess.run(["bash", "-e", "-c", step["run"]], env={**env, **mine}).returncode
         print(f"##[endgroup]\n{name}: {step['name']}: exit {code}", flush=True)
+        env.update(line.split("=", 1) for line in env_file.read_text().splitlines())
         if code:
             return code, env
     return 0, env
@@ -46,8 +47,12 @@ subprocess.run(["docker", "rm", "-f", "hg-open"], capture_output=True)
 subprocess.run(["rm", "-rf", str(tmp / "copy"), str(tmp / "work")])
 code, _ = job("open", STAMP=stamp, BACKUP_ENCRYPTION_KEY="another key")
 must(code != 0, "another key does not open it")
-again = subprocess.run([sys.executable, "scripts/backup_cloud.py", "save", "nightly", str(tmp / "locked"), stamp], env=env)
-must(again.returncode != 0, "a saved backup can't be written over")
+again = subprocess.run([sys.executable, "scripts/backup_cloud.py", "save", "nightly", str(tmp / "locked"), stamp], env=env,
+                       capture_output=True, text=True)
+print(again.stderr[-300:])
+must(again.returncode != 0 and "409" in again.stderr, "a saved backup can't be written over")
+trim = subprocess.run([sys.executable, "scripts/backup_cloud.py", "trim", "nightly", "3"], env=env)
+must(trim.returncode != 0, "nobody can trim below the least number of nights")
 other = subprocess.run([sys.executable, "scripts/pull_state.py", "take", str(tmp / "x")], env=env)
 must(other.returncode != 0, "a folder of another job stays shut")
 gone = KEYS["SUPABASE_DB_URL"].rsplit("/", 1)[0] + "/not_there"
@@ -55,3 +60,8 @@ code, env = job("backup", SUPABASE_DB_URL=gone)
 must(code != 0, "a backup that can't be taken fails")
 code, _ = job("backup", only="notes", **{k: env[k] for k in ("BACKUP_DIR", "STAMP")})
 must(code == 0, "and its notes are kept")
+
+os.environ["CLOUD_STORE_URL"] = base["CLOUD_STORE_URL"]
+print(subprocess.run([sys.executable, "scripts/backup_cloud.py", "fetch", "nightly", str(tmp / "newest")], env=env,
+                     capture_output=True, text=True).stdout)
+must((tmp / "newest" / f"horsegpt_app_{stamp}.dump.enc").exists(), "after a failed night the newest whole backup is still the good one")
