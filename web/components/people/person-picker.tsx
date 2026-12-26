@@ -4,10 +4,12 @@ import { findCoaches, type CoachHit } from "@/app/(app)/coaching/actions";
 
 // Type-to-search member picker. Search by name as you type (two letters or more); tap a person to choose them.
 // The chosen member's public handle goes in a hidden field (default name "person_handle"), never a member number.
-export function PersonPicker({ idPrefix, label, fieldName = "person_handle", hint, required = true, onPick }: {
+export function PersonPicker({ idPrefix, label, fieldName = "person_handle", hint, required = true, onPick, find = findCoaches, startText = "" }: {
   idPrefix: string; label: string; fieldName?: string; hint?: string; required?: boolean; onPick?: (p: CoachHit | null) => void;
+  /** Where to look: members (the default), or members and business pages (findOwners). */
+  find?: (q: string) => Promise<{ hits: CoachHit[]; error?: string }>; startText?: string;
 }) {
-  const [q, setQ] = useState("");
+  const [q, setQ] = useState(startText);
   const [hits, setHits] = useState<CoachHit[] | null>(null);
   const [err, setErr] = useState<string | null>(null);
   const [picked, setPicked] = useState<CoachHit | null>(null);
@@ -21,12 +23,12 @@ export function PersonPicker({ idPrefix, label, fieldName = "person_handle", hin
     const t = setTimeout(async () => {
       if (term.length < 2) { setHits(null); setErr(null); setBusy(false); return; }
       setBusy(true);
-      const r = await findCoaches(term).catch(() => ({ hits: [] as CoachHit[], error: "Search didn't work. Check your signal and try again." }));
+      const r = await find(term).catch(() => ({ hits: [] as CoachHit[], error: "Search didn't work. Check your signal and try again." }));
       if (n !== seq.current) return;
       setHits(r.hits); setErr(r.error ?? null); setBusy(false);
     }, 250);
     return () => clearTimeout(t);
-  }, [q]);
+  }, [q, find]);
 
   const choose = (p: CoachHit | null) => { setPicked(p); onPick?.(p); if (!p) { setQ(""); setHits(null); } };
 

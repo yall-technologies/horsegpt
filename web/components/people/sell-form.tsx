@@ -1,19 +1,20 @@
 "use client";
+import Link from "next/link";
 import { useActionState, useState } from "react";
 import { proposeChange, type ChangeState } from "@/lib/data/people";
+import { findBuyers } from "@/lib/data/find-owners";
 import { pct } from "@/lib/people";
 import { Badge, Button, ButtonLink, Card } from "@core/ui";
 import { PartyMark } from "./party-mark";
+import { PersonPicker } from "./person-picker";
 
 // Sell or hand over (R10, R12, R27, R31, R32): every selling owner and the buyer say yes; nothing changes before.
-export function SellForm({ owners, what, page, back, today, leaseOpen, lien }: {
+export function SellForm({ owners, what, page, back, sharesHref, today, leaseOpen, lien }: {
   owners: { id: string; name: string; kind: "person" | "business"; share: number | null }[];
-  what: string; page: string; back: string; today: string; leaseOpen: boolean; lien: boolean;
+  what: string; page: string; back: string; sharesHref: string; today: string; leaseOpen: boolean; lien: boolean;
 }) {
   const [s, action, pending] = useActionState<ChangeState, FormData>(proposeChange, {});
   const [buyer, setBuyer] = useState("");
-  const [all, setAll] = useState(true);
-  const [kind, setKind] = useState<"person" | "business">("person");
   return (
     <form action={action} className="grid gap-6" noValidate>
       <input type="hidden" name="page_kind" value="animal" />
@@ -24,28 +25,14 @@ export function SellForm({ owners, what, page, back, today, leaseOpen, lien }: {
 
       <fieldset className="grid gap-2">
         <legend className="label mb-1">1. Buyer</legend>
-        <label htmlFor="buyer_who" className="text-[15px] text-muted">Their name on HorseGPT, their business, or their email</label>
-        <input id="buyer_who" name="buyer_who" value={buyer} onChange={(e) => setBuyer(e.target.value)} maxLength={120} className="input min-h-14 md:min-h-12" />
-        <div className="flex flex-wrap gap-x-5">
-          <label className="inline-flex min-h-12 items-center gap-2"><input type="radio" name="party_kind" value="person" checked={kind === "person"} onChange={() => setKind("person")} className="h-5 w-5 accent-teal" />A person</label>
-          <label className="inline-flex min-h-12 items-center gap-2"><input type="radio" name="party_kind" value="business" checked={kind === "business"} onChange={() => setKind("business")} className="h-5 w-5 accent-teal" />A business</label>
-        </div>
+        <PersonPicker idPrefix="buyer" fieldName="buyer" label="Who is buying" find={findBuyers} onPick={(p) => setBuyer(p?.name ?? "")}
+          hint="Type a name, or # and a member number, then tap the person. To sell to a business, pick its owner: they can move the shares to the business after." />
       </fieldset>
 
       <fieldset className="grid gap-2">
         <legend className="label mb-1">2. What&rsquo;s sold</legend>
-        <label className="flex min-h-14 items-center gap-3 rounded-[14px] border-[1.5px] border-line px-3.5 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-          <input type="radio" name="what" checked={all} onChange={() => setAll(true)} className="h-5 w-5 accent-teal" />All of {what} (100%)
-        </label>
-        <label className="flex min-h-14 items-center gap-3 rounded-[14px] border-[1.5px] border-line px-3.5 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
-          <input type="radio" name="what" checked={!all} onChange={() => setAll(false)} className="h-5 w-5 accent-teal" />Part of {what}
-        </label>
-        {all ? <input type="hidden" name="sold" value="100" /> : (
-          <div className="field max-w-xs">
-            <label htmlFor="sold">Share sold, percent</label>
-            <input id="sold" name="sold" inputMode="decimal" className="input min-h-14 tabular-nums md:min-h-12" />
-          </div>
-        )}
+        <p>All of {what} (100%). To sell part of {what}, <Link href={sharesHref}>change the owner shares</Link> instead.</p>
+        <input type="hidden" name="sold" value="100" />
         <div className="field max-w-xs">
           <label htmlFor="date_of_sale">Date the buyer took {what}</label>
           <input id="date_of_sale" name="date_of_sale" type="date" defaultValue={today} className="input min-h-14 md:min-h-12" />
@@ -69,7 +56,7 @@ export function SellForm({ owners, what, page, back, today, leaseOpen, lien }: {
               </li>
             ))}
             <li className="flex min-h-14 items-center gap-3 py-2">
-              <PartyMark name={buyer || "?"} kind={kind} />
+              <PartyMark name={buyer || "?"} kind="person" />
               <span className="grid min-w-0 flex-1"><span className="font-semibold long-text">{buyer || "The buyer"}</span>
                 <span className="text-[14px] text-muted">Buyer accepts</span></span>
               <Badge tone="warn">Accepts</Badge>
@@ -84,7 +71,7 @@ export function SellForm({ owners, what, page, back, today, leaseOpen, lien }: {
         {lien && <p className="notice">A barn lien is on file for {what}. The buyer sees it before they accept.</p>}
       </div>
       <div className="grid gap-2 sm:flex">
-        <Button type="submit" variant="primary" disabled={pending || !buyer.trim()} className="w-full sm:w-auto">{pending ? "Sending…" : "Send to everyone"}</Button>
+        <Button type="submit" variant="primary" disabled={pending || !buyer} className="w-full sm:w-auto">{pending ? "Sending…" : "Send to everyone"}</Button>
         <ButtonLink href={back} className="w-full sm:w-auto">Cancel</ButtonLink>
       </div>
     </form>

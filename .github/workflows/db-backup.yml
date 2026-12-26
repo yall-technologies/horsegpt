@@ -6,8 +6,7 @@ name: db-backup
 # environment db-live (restricted to main); until moved there it is a repo secret and only manual/called runs read it.
 # Member data never leaves Kinnon's machines: nothing is uploaded as a GitHub artifact.
 on:
-  schedule:
-    - cron: "0 6 * * *"   # nightly Mac Studio backup, then Drive offsite copy
+  # Its time is in .github/clock/times.py; the clock workflow starts it.
   workflow_dispatch:
   workflow_call:   # db-apply.yml takes this backup right before any change to live
 permissions:

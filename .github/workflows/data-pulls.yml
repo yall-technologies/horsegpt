@@ -4,8 +4,7 @@ name: data-pulls
 # limits are rows in that database (pipeline.sources, pipeline.settings), not here. Each site's written steps are in
 # scripts/loads/<site>/runbook.yaml. Runs on the Mac Studio runners: the horse sites refuse cloud computers.
 on:
-  schedule:
-    - cron: "17 * * * *"
+  # Its time is in .github/clock/times.py; the clock workflow starts it.
   workflow_dispatch:
 permissions:
   contents: read
