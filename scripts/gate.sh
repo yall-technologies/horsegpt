@@ -58,6 +58,7 @@ run "new-table-guard" python3 "$ROOT/scripts/starter/new_table_guard.py"
 run "guard-rows-test" python3 "$ROOT/scripts/starter/guard_rows_test.py"
 run "proof-open" python3 "$ROOT/scripts/starter/proof_open.py"
 run "hook-block-test" python3 "$ROOT/scripts/hooks/hook_block_test.py"
+run "clock-test" python3 "$ROOT/.github/clock/clock_test.py"
 run "bare-numbers" node scripts/magic-numbers.mjs
 run "line-law-py-sh" python3 "$ROOT/scripts/line_law.py"
 run "bloat-guard" python3 "$ROOT/scripts/bloat_guard.py"
