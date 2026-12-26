@@ -45,7 +45,7 @@ function daysLeft(iso: string | null) {
 }
 
 function copy(it: NeedsItem): { who: string; kind: "person" | "business"; title: ReactNode; sub: string; no: string; yes: string; noAnswer: "no" | "later"; foot?: string } {
-  const page = <Link href={pageHref(it)}>{it.page_name}</Link>;
+  const page = it.name_only ? <strong>{it.page_name}</strong> : <Link href={pageHref(it)}>{it.page_name}</Link>;
   const role = it.role ? roleName(it.role).toLowerCase() : "listed";
   const from = it.from_name ?? "Someone";
   switch (it.kind) {

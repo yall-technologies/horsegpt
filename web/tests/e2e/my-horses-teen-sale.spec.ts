@@ -19,7 +19,7 @@ test("a teen's sale waits for a parent, who signs it on Invites and requests", a
   await makeMinor(teen.email);
   await sql(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
     select gp.link_id, gt.link_id, now() from horsegpt_lockbox.links gp, horsegpt_lockbox.links gt where gp.user_id = $1 and gt.user_id = $2`, [parent.id, teen.id]);
-  const [{ id: horse }] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, visibility) values ($1, 'Sample Teen Pony', 'members') returning id`, [teen.id]);
+  const [{ id: horse }] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, visibility) values ($1, 'Sample Teen Pony', 'private') returning id`, [teen.id]);
   try {
     await setAsk(true);
     await sql(`insert into horsegpt.animal_transfers (animal_id, kind, from_user, to_user, created_by, buyer_yes_at) values ($1, 'offer', $2, $3, $2, now())`, [horse, teen.id, buyer.id]);
@@ -32,6 +32,9 @@ test("a teen's sale waits for a parent, who signs it on Invites and requests", a
 
     await open(parent.page, "/needs-you");
     await expect(parent.page.getByText("asked you to sign the sale of")).toBeVisible();
+    // The horse is private, so the parent reads its name and gets no link to a page they can't open.
+    await expect(parent.page.getByText("Sample Teen Pony")).toBeVisible();
+    await expect(parent.page.getByRole("link", { name: "Sample Teen Pony" })).toHaveCount(0);
     await checkA11y(parent.page, "needs-you-parent-sale");
     await parent.page.screenshot({ path: test.info().outputPath("parent-sign.png"), fullPage: true });
     await parent.page.getByRole("button", { name: "Sign", exact: true }).click();

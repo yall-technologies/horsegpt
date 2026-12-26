@@ -38,6 +38,6 @@ export function paperRefused(message: string): string {
   if (message.includes("HG_OFF")) return "This is switched off right now.";
   if (message.includes("HG_ALREADY")) return "This horse already has a test open.";
   if (message.includes("HG_NOT_FOUND") || message.includes("HG_STEP")) return "That already changed. Reload the page to see where it stands.";
-  if (message.includes("Only an owner")) return "Only an owner can do this.";
+  if (message.includes("Only an owner")) return "Only an owner or someone with full rights to this horse can do this.";
   return "It didn’t save. Check your signal and try again.";
 }

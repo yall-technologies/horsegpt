@@ -84,4 +84,37 @@ await check("on: a yes before the buyer's yes, and a claim the teen agrees to, b
   const claim = (await one(`insert into horsegpt.animal_transfers (animal_id, kind, from_user, to_user, created_by, proof_path) values ($1, 'claim', $2, $3, $3, 'x') returning id`, [c, teen, b])).id;
   expect(await say(teen, claim) === "waiting" && await say(p, claim) === "accepted" && await owner(c) === b, "the claim should wait for the parent");
 });
+await check("on: nothing the buyer can read names the parent, after a yes, after a no and after the horse changed hands", async () => {
+  await set("horse_sale_needs_parent", true);
+  const p = await member(), b = await member(); const teen = await teenOf(p);
+  const reads = async (id, h) => { await as("authenticated", b);
+    const all = [...await rows(`select to_jsonb(t) j from horsegpt.animal_transfers t where id = $1`, [id]), ...await rows(`select to_jsonb(r) j from horsegpt.horse_revisions r where animal_id = $1`, [h]),
+      ...await rows(`select to_jsonb(x) j from horsegpt.notifications x`), ...await rows(`select to_jsonb(s) j from horsegpt.sale_answers($1) s`, [id])];
+    expect(all.length > 0 && !JSON.stringify(all).includes(p), "the buyer reads the parent's account id"); };
+  const yes = await horse(teen); const a = await offer(teen, yes, b); expect(await say(p, a) === "waiting", "the buyer still has to answer"); await reads(a, yes);
+  await say(b, a); await reads(a, yes);
+  const last = await horse(teen); const c = await offer(teen, last, b); await say(b, c); expect(await say(p, c) === "accepted", "the parent answered last"); await reads(c, last);
+  expect((await one(`select auth.uid() u`)).u === b, "the test should still be the buyer");
+  await as("authenticated", b); expect(await n(`select count(*) n from horsegpt.horse_revisions where animal_id = $1 and field = 'owner_id'`, [last]) === 1, "the new owner reads the history");
+  const no = await horse(teen); const d = await offer(teen, no, b); await say(p, d, false); await reads(d, no);
+  await asOwner(); const kept = await horse(teen);
+  const claim = (await one(`insert into horsegpt.animal_transfers (animal_id, kind, from_user, to_user, created_by, proof_path) values ($1, 'claim', $2, $3, $3, 'x') returning id`, [kept, teen, b])).id;
+  await say(teen, claim); await say(p, claim, false); await reads(claim, kept);
+  await as("authenticated", b); await mustFail(`select * from horsegpt_lockbox.sale_parent_answers`, [], /permission denied/);
+  await as("authenticated", p); expect((await one(`select horsegpt.my_data_export() v`)).v.answers_on_my_teens_sales.length === 4, "a parent's own answers are in their download");
+});
+await check("on: after a parent's answer the rest of the request still knows who is signed in", async () => {
+  await set("horse_sale_needs_parent", true);
+  const p = await member(), b = await member(); const teen = await teenOf(p); const id = await offer(teen, await horse(teen), b);
+  await say(p, id); expect((await one(`select auth.uid() u`)).u === p, "signed out half way");
+});
+await check("on: a parent who is asked reads the name of a private horse, and only then", async () => {
+  await set("horse_sale_needs_parent", true);
+  const p = await member(), b = await member(), x = await member(); const teen = await teenOf(p); const h = await horse(teen, "private");
+  const names = async (who) => { await as("authenticated", who); return rows(`select * from horsegpt.sale_horses_asked()`); };
+  expect((await names(p)).length === 0, "nobody asked yet");
+  const id = await offer(teen, h, b); const seen = await names(p); expect(seen.length === 1 && seen[0].animal_id === h && seen[0].name.startsWith("Sample"), JSON.stringify(seen));
+  expect((await names(x)).length === 0 && (await names(b)).length === 0, "only the parent is asked");
+  await say(p, id, false); expect((await names(p)).length === 0, "answered, so no longer asked");
+});
 await finish();

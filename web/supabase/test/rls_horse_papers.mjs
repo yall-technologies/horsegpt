@@ -101,4 +101,45 @@ await check("two copies put together keep the papers and the tests", async () =>
   expect((await one(`select animal_id from horsegpt.horse_papers where code = $1`, [code])).animal_id === kept, "papers stayed on the copy");
   expect(await n(`select count(*) n from horsegpt.stablebook_dna_orders where animal_id = $1`, [kept]) === 1, "the test stayed on the copy");
 });
+await check("a newer test that says no beats an older match, and the papers stop saying checked", async () => {
+  const boss = await admin(), o = await member(); const h = await ready(o); await lab(boss);
+  const first = await ask(o, h); await staff(boss, first, "arranged"); await staff(boss, first, "result", "match"); const code = await make(o, h);
+  expect((await open(code)).dna_checked, "a match should count");
+  await asOwner(); await db.query(`update horsegpt.stablebook_dna_orders set created_at = created_at - interval '1 day'`);
+  const next = await ask(o, h); await staff(boss, next, "arranged"); expect((await open(code)).state === "current", "an open test changes nothing yet");
+  await staff(boss, next, "result", "both_no"); expect((await open(code)).state === "changed", "the old papers still say checked"); await older();
+  expect((await open(await make(o, h))).dna_checked === false, "new papers still say checked");
+});
+await check("a sale stops an open test, the buyer can ask for their own, and nothing goes to the seller", async () => {
+  const boss = await admin(), o = await member(), b = await member(); const h = await ready(o); await lab(boss); const id = await ask(o, h); await staff(boss, id, "arranged");
+  await asOwner(); await db.query(`select horsegpt._animal_do_transfer($1, $2, current_date, 't')`, [h, b]);
+  await as("authenticated", boss); await mustFail(`select horsegpt.admin_dna_order($1, 'result', null, null, 'both_no', 'Testing it')`, [id], /HG_STEP/);
+  await asOwner(); expect(await n(`select count(*) n from horsegpt.notifications where user_id = $1 and title like '%new owner'`, [o]) === 1, "the seller is told it stopped");
+  const mine = await ask(b, h); await staff(boss, mine, "arranged"); await staff(boss, mine, "result", "match");
+  await asOwner(); expect(await n(`select count(*) n from horsegpt.notifications where user_id = $1 and title like 'The DNA result%'`, [o]) === 0, "the seller got the buyer's result");
+  await as("authenticated", b); expect(await n(`select count(*) n from horsegpt.stablebook_dna_orders`) === 1, "the buyer sees their own test only");
+  await as("authenticated", o); expect(await n(`select count(*) n from horsegpt.stablebook_dna_orders`) === 1, "the seller sees their own test only");
+});
+await check("everyone who manages the horse sees its open test, and the owner gets it when whoever asked has left", async () => {
+  const boss = await admin(), o = await member(), t = await member(), x = await member(); const h = await ready(o); await lab(boss); await asOwner();
+  const line = (await one(`insert into horsegpt.animal_ties (animal_id, party_user_id, role, permission, status, source) values ($1, $2, 'trainer', 'manage', 'active', 'admin') returning id`, [h, t])).id;
+  const id = await ask(t, h); const sees = async (who) => { await as("authenticated", who); return n(`select count(*) n from horsegpt.stablebook_dna_orders where id = $1`, [id]); };
+  expect(await sees(o) === 1 && await sees(x) === 0, "the owner sees it and a stranger doesn't");
+  await staff(boss, id, "arranged"); await asOwner(); await db.query(`update horsegpt.animal_ties set status = 'ended', end_date = current_date where id = $1`, [line]);
+  await staff(boss, id, "result", "match"); await asOwner();
+  expect(await n(`select count(*) n from horsegpt.notifications where user_id = $1 and title like 'The DNA result%'`, [o]) === 1 && await n(`select count(*) n from horsegpt.notifications where user_id = $1 and title like 'The DNA result%'`, [t]) === 0, "the result went to the wrong person");
+  expect(await sees(o) === 1 && await sees(t) === 0, "who sees it now is wrong");
+});
+await check("an account with papers and a test can be deleted, and both go with its horse", async () => {
+  const boss = await admin(), o = await member(); const h = await ready(o); await lab(boss); const code = await make(o, h); await ask(o, h);
+  await asOwner(); await db.query(`delete from auth.users where id = $1`, [o]); await db.query("set constraints all immediate");
+  expect(await open(code) === null, "the code still opens"); await asOwner();
+  expect(await n(`select count(*) n from horsegpt.stablebook_dna_orders where animal_id = $1`, [h]) === 0, "the test is left behind");
+});
+await check("my data download holds the papers I made and the tests I asked for, and nobody else's", async () => {
+  const boss = await admin(), o = await member(), x = await member(); const h = await ready(o); await lab(boss); const code = await make(o, h); await ask(o, h);
+  const mine = async (who) => { await as("authenticated", who); return (await one(`select horsegpt.my_data_export() v`)).v; };
+  const v = await mine(o); expect(v.horse_papers[0]?.code === code && v.dna_requests.length === 1, "missing from the owner's download");
+  const w = await mine(x); expect(w.horse_papers.length === 0 && w.dna_requests.length === 0, "in a stranger's download");
+});
 await finish();

@@ -5,7 +5,8 @@
 -- that matched both parents. Asking for a test starts OFF, and nothing here takes money.
 create table if not exists horsegpt.horse_papers (
   id uuid primary key default gen_random_uuid(),
-  animal_id uuid not null references horsegpt.animals (id) on delete cascade,
+  -- Checked at the end: when a member's account is deleted, both their names and the horse go in one step, in no set order.
+  animal_id uuid not null references horsegpt.animals (id) on delete cascade deferrable initially deferred,
   code text not null unique default upper(encode(extensions.gen_random_bytes(8), 'hex')) check (code ~ '^[0-9A-F]{16}$'),
   facts jsonb not null,
   dna_checked boolean not null default false,
@@ -27,6 +28,10 @@ alter table horsegpt.stablebook_dna_orders add column if not exists sent_on date
 alter table horsegpt.stablebook_dna_orders add column if not exists result text;
 alter table horsegpt.stablebook_dna_orders add column if not exists result_on date;
 alter table horsegpt.stablebook_dna_orders add column if not exists stopped_at timestamptz;
+alter table horsegpt.stablebook_dna_orders add column if not exists for_owner uuid references auth.users (id) on delete set null;
+-- A test goes with its horse. The table had no such tie before, so rows from before are not looked at.
+alter table horsegpt.stablebook_dna_orders add constraint stablebook_dna_orders_animal_id_fkey foreign key (animal_id) references horsegpt.animals (id) on delete cascade deferrable initially deferred not valid;
+create index if not exists idx_stablebook_dna_orders_for on horsegpt.stablebook_dna_orders (for_owner);
 create index if not exists idx_stablebook_dna_orders_animal on horsegpt.stablebook_dna_orders (animal_id, created_at desc);
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
@@ -51,19 +56,20 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     from horsegpt.animals a where a.id = p_animal;
 $$;
 
--- A lab matched the horse to the same sire and dam that are on its page now.
+-- The newest finished test for the sire and dam on the horse's page now says both match. A newer "does not match" beats an older match.
 create or replace function horsegpt.horse_dna_matched(p_animal uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (select 1 from horsegpt.stablebook_dna_orders o join horsegpt.animals a on a.id = o.animal_id
-                  where o.animal_id = p_animal and o.result = 'match' and o.stopped_at is null
-                    and lower(btrim(o.sire)) = lower(btrim(a.sire)) and lower(btrim(o.dam)) = lower(btrim(a.dam)));
+  select coalesce((select o.result = 'match' from horsegpt.stablebook_dna_orders o join horsegpt.animals a on a.id = o.animal_id
+                    where o.animal_id = p_animal and o.result is not null and o.stopped_at is null
+                      and lower(btrim(o.sire)) = lower(btrim(a.sire)) and lower(btrim(o.dam)) = lower(btrim(a.dam))
+                    order by o.result_on desc, o.created_at desc, o.id limit 1), false);
 $$;
 
 create or replace function horsegpt.horse_papers_make(p_animal uuid, p_breed_papers text)
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_facts jsonb; v_owner uuid; v_code text; v_need text; v_most int := horsegpt.setting_int('horse_papers_per_day', 20);
 begin
-  if v_me is null or not horsegpt.can_manage_animal(p_animal) then raise exception 'Only an owner can make papers' using errcode = '42501'; end if;
+  if v_me is null or not horsegpt.can_manage_animal(p_animal) then raise exception 'Only an owner or someone with full rights can make papers' using errcode = '42501'; end if;
   if not horsegpt.horse_switch('horse_papers_on') then raise exception 'HG_OFF: papers are switched off' using errcode = '22023'; end if;
   v_facts := horsegpt.horse_papers_facts(p_animal);
   select string_agg(k, ',' order by n) into v_need from unnest(array['sex', 'color', 'foaled']) with ordinality x(k, n)
@@ -105,7 +111,7 @@ create or replace function horsegpt.horse_dna_ask(p_animal uuid, p_lab text)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); a horsegpt.animals%rowtype; v_price int; v_id uuid;
 begin
-  if v_me is null or not horsegpt.can_manage_animal(p_animal) then raise exception 'Only an owner can ask for a test' using errcode = '42501'; end if;
+  if v_me is null or not horsegpt.can_manage_animal(p_animal) then raise exception 'Only an owner or someone with full rights can ask for a test' using errcode = '42501'; end if;
   if not horsegpt.horse_switch('horse_dna_orders_on') then raise exception 'HG_OFF: tests are switched off' using errcode = '22023'; end if;
   select * into a from horsegpt.animals x where x.id = p_animal for update;
   if nullif(btrim(coalesce(a.sire, '')), '') is null or nullif(btrim(coalesce(a.dam, '')), '') is null then raise exception 'HG_NEED: sire and dam' using errcode = '22023'; end if;
@@ -114,16 +120,17 @@ begin
   if exists (select 1 from horsegpt.stablebook_dna_orders o where o.animal_id = p_animal and o.result is null and o.stopped_at is null) then
     raise exception 'HG_ALREADY: a test is already open' using errcode = '23505';
   end if;
-  insert into horsegpt.stablebook_dna_orders (owner_id, animal_id, lab_key, price_cents, sire, dam) values (v_me, p_animal, p_lab, v_price, a.sire, a.dam) returning id into v_id;
+  insert into horsegpt.stablebook_dna_orders (owner_id, animal_id, lab_key, price_cents, sire, dam, for_owner) values (v_me, p_animal, p_lab, v_price, a.sire, a.dam, a.owner_id) returning id into v_id;
   return v_id;
 end $$;
 
--- The member's own two steps: the sample went in the mail, or never mind (only before staff arranged it).
+-- Two steps for whoever asked, or anyone else who manages the horse for the same owner: the sample went in the mail, or never mind (only before staff arranged it).
 create or replace function horsegpt.horse_dna_step(p_order uuid, p_step text, p_day date default null)
 returns void language plpgsql security definer set search_path = '' as $$
 declare o horsegpt.stablebook_dna_orders%rowtype;
 begin
-  select * into o from horsegpt.stablebook_dna_orders x where x.id = p_order and x.owner_id = (select auth.uid()) for update;
+  select * into o from horsegpt.stablebook_dna_orders x where x.id = p_order
+     and (x.owner_id = (select auth.uid()) or (horsegpt.can_manage_animal(x.animal_id) and exists (select 1 from horsegpt.animals a where a.id = x.animal_id and a.owner_id = x.for_owner))) for update;
   if o.id is null then raise exception 'HG_NOT_FOUND: that test is not yours' using errcode = '42501'; end if;
   if p_step = 'sent' and o.status = 'ordered' and o.result is null and o.stopped_at is null and p_day between o.created_at::date - 1 and current_date + 1 then
     update horsegpt.stablebook_dna_orders set sent_on = p_day where id = o.id;
@@ -134,9 +141,10 @@ begin
 end $$;
 
 -- Staff: arrange the test with the lab, write down what the lab found, or stop it. Each step is in the audit log and tells the member.
+-- When whoever asked has no rights to the horse any more, its owner gets the test. Nothing is told to somebody the horse was sold by.
 create or replace function horsegpt.admin_dna_order(p_order uuid, p_step text, p_lab_number text, p_note text, p_result text, p_reason text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare o horsegpt.stablebook_dna_orders%rowtype; n horsegpt.stablebook_dna_orders%rowtype; v_name text;
+declare o horsegpt.stablebook_dna_orders%rowtype; n horsegpt.stablebook_dna_orders%rowtype; v_name text; v_owner uuid; v_to uuid;
 begin
   if not horsegpt.is_admin() then raise exception 'Only an admin can do this' using errcode = '42501'; end if;
   if char_length(coalesce(btrim(p_reason), '')) < 5 then raise exception 'HG_REASON: write a reason of at least 5 letters' using errcode = '22023'; end if;
@@ -146,17 +154,32 @@ begin
      or (p_step = 'result' and coalesce(p_result, '') not in ('match', 'sire_no', 'dam_no', 'both_no', 'unclear')) then
     raise exception 'HG_STEP: that step is not open now' using errcode = '22023';
   end if;
+  select left(coalesce(a.barn_name, a.name), 120), a.owner_id into v_name, v_owner from horsegpt.animals a where a.id = o.animal_id;
+  v_to := case when o.owner_id = v_owner or exists (select 1 from horsegpt.animal_ties t where t.animal_id = o.animal_id and t.party_user_id = o.owner_id and t.status = 'active' and t.permission = 'manage') then o.owner_id
+               when o.for_owner = v_owner then v_owner end;
   update horsegpt.stablebook_dna_orders x set
-         status = case when p_step = 'arranged' then 'ordered' when p_step = 'result' and p_result = 'match' then 'papers_ready' when p_step = 'result' then 'ordered' else x.status end,
+         owner_id = coalesce(v_to, x.owner_id), status = case when p_step = 'arranged' then 'ordered' when p_step = 'result' and p_result = 'match' then 'papers_ready' when p_step = 'result' then 'ordered' else x.status end,
          lab_number = coalesce(nullif(left(btrim(p_lab_number), 80), ''), x.lab_number), note = coalesce(nullif(left(btrim(p_note), 1000), ''), x.note),
          result = case when p_step = 'result' then p_result else x.result end, result_on = case when p_step = 'result' then current_date else x.result_on end,
          stopped_at = case when p_step = 'stop' then now() end
    where x.id = o.id returning * into n;
   perform horsegpt.audit_write('dna_order.' || p_step, 'stablebook_dna_order', o.id::text, jsonb_build_object('status', o.status, 'result', o.result), jsonb_build_object('status', n.status, 'result', n.result, 'lab_number', n.lab_number), p_reason);
-  select left(coalesce(a.barn_name, a.name), 120) into v_name from horsegpt.animals a where a.id = o.animal_id;
-  perform horsegpt.notify(o.owner_id, 'horses', 'dna_order', case p_step when 'arranged' then 'The DNA test for ' || v_name || ' is ready for its sample' when 'result' then 'The DNA result for ' || v_name || ' is in' else 'The DNA test for ' || v_name || ' was stopped' end,
+  if v_to is null then return; end if;
+  perform horsegpt.notify(v_to, 'horses', 'dna_order', case p_step when 'arranged' then 'The DNA test for ' || v_name || ' is ready for its sample' when 'result' then 'The DNA result for ' || v_name || ' is in' else 'The DNA test for ' || v_name || ' was stopped' end,
                           null, '/horses/a-' || o.animal_id::text || '/papers');
 end $$;
+
+-- A horse with a new owner: a test that was still open stops, so the new owner can ask for their own and no result goes to the last one.
+create or replace function horsegpt.dna_orders_over()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_asked uuid;
+begin
+  for v_asked in update horsegpt.stablebook_dna_orders o set stopped_at = now() where o.animal_id = new.id and o.result is null and o.stopped_at is null returning o.owner_id loop
+    perform horsegpt.notify(v_asked, 'horses', 'dna_order', 'The DNA test for ' || left(coalesce(new.barn_name, new.name), 120) || ' was stopped: the horse has a new owner', null, '/horses');
+  end loop;
+  return null;
+end $$;
+create trigger animals_dna_orders_over after update of owner_id on horsegpt.animals for each row when (old.owner_id is distinct from new.owner_id) execute function horsegpt.dna_orders_over();
 
 create or replace function horsegpt.admin_dna_price(p_lab text, p_label text, p_cents int, p_on boolean, p_reason text)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -180,8 +203,11 @@ revoke all on horsegpt.horse_papers from public, anon, authenticated;
 grant select on horsegpt.horse_papers to authenticated;
 grant select, insert, update, delete on horsegpt.horse_papers to service_role;
 revoke insert, update, delete on horsegpt.stablebook_dna_orders from authenticated;
+-- Everyone who manages the horse sees the tests asked for under its owner now, so nobody is told "already open" about a test they can't see.
+create policy stablebook_dna_orders_managers on horsegpt.stablebook_dna_orders for select to authenticated
+  using (horsegpt.can_manage_animal(animal_id) and exists (select 1 from horsegpt.animals a where a.id = animal_id and a.owner_id = for_owner));
 
-revoke all on function horsegpt.horse_papers_facts(uuid), horsegpt.horse_dna_matched(uuid), horsegpt.horse_papers_make(uuid, text), horsegpt.horse_papers_stop(uuid), horsegpt.horse_papers_open(text), horsegpt.horse_dna_ask(uuid, text),
+revoke all on function horsegpt.horse_papers_facts(uuid), horsegpt.horse_dna_matched(uuid), horsegpt.dna_orders_over(), horsegpt.horse_papers_make(uuid, text), horsegpt.horse_papers_stop(uuid), horsegpt.horse_papers_open(text), horsegpt.horse_dna_ask(uuid, text),
   horsegpt.horse_dna_step(uuid, text, date), horsegpt.admin_dna_order(uuid, text, text, text, text, text), horsegpt.admin_dna_price(text, text, int, boolean, text) from public, anon, authenticated;
 grant execute on function horsegpt.horse_papers_make(uuid, text), horsegpt.horse_papers_stop(uuid), horsegpt.horse_dna_ask(uuid, text), horsegpt.horse_dna_step(uuid, text, date),
   horsegpt.admin_dna_order(uuid, text, text, text, text, text), horsegpt.admin_dna_price(text, text, int, boolean, text) to authenticated;

@@ -33,7 +33,7 @@ test("the database's refusals come out in plain words", () => {
   assert.equal(paperRefused("HG_OFF: papers are switched off"), "This is switched off right now.");
   assert.equal(paperRefused("HG_ALREADY: a test is already open"), "This horse already has a test open.");
   assert.match(paperRefused("HG_STEP: that step is not open now"), /already changed/);
-  assert.equal(paperRefused("Only an owner can make papers"), "Only an owner can do this.");
+  assert.equal(paperRefused("Only an owner can make papers"), "Only an owner or someone with full rights to this horse can do this.");
   assert.match(paperRefused("boom"), /didn’t save/);
 });
 

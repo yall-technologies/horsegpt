@@ -5695,7 +5695,8 @@
    "sent_on",
    "result",
    "result_on",
-   "stopped_at"
+   "stopped_at",
+   "for_owner"
   ],
   "stablebook_dna_prices": [
    "id",
@@ -12644,6 +12645,14 @@
      "preview",
      "unread"
     ]
+   }
+  ],
+  "dna_orders_over": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "doc_delete": [
@@ -23294,6 +23303,48 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "sale_horses_asked": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name"
+    ]
+   }
+  ],
+  "sale_parent_said": [
+   {
+    "args": [
+     "p_transfer",
+     "p_yes"
+    ],
+    "required": [
+     "p_transfer",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "sale_parent_yes": [
+   {
+    "args": [
+     "p_transfer",
+     "p_seller",
+     "p_buyer"
+    ],
+    "required": [
+     "p_transfer",
+     "p_seller",
+     "p_buyer"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "sale_parents": [

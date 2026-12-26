@@ -12,7 +12,7 @@ await check("every table the four apps added is in the download", async () => {
   await asOwner();
   const { prosrc } = await one(`select prosrc from pg_proc where oid = 'horsegpt.my_data_export()'::regprocedure`);
   const dir = new URL("../migrations/", import.meta.url);
-  const tables = readdirSync(dir).filter((f) => f >= "20261225100000" && f < "20261225139999")
+  const tables = readdirSync(dir).filter((f) => f >= "20261225100000" && f < "20261226139999")
     .flatMap((f) => [...readFileSync(new URL(f, dir), "utf8").matchAll(/create table if not exists horsegpt\w*\.(\w+)/g)].map((m) => m[1]));
   assert(tables.length > 35, `only ${tables.length} tables looked at`);
   const left = tables.filter((t) => !NOT_A_MEMBERS.includes(t) && !new RegExp(`\\b${t}\\b`).test(prosrc));
