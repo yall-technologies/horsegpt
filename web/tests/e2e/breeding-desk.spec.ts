@@ -44,7 +44,7 @@ test("the desk: a report read in twice adds each mare once, a right is counted, 
 
   await page.goto(`/breeding/stallion/${him}?tab=semen`);
   await openPart(page, "Log a collection");
-  await page.getByLabel("Straws").first().fill("12");
+  await page.locator("form", { has: page.getByRole("button", { name: "Save collection" }) }).getByLabel(/straws|doses/i).first().fill("12");
   await press(page, "Save collection", /saved/i);
   await look(page, "desk-semen");
 });
@@ -56,7 +56,8 @@ test("a mare is matched with reasons, a manager runs the desk, and a parent foll
   const manager = await another(browser, page, "manager");
   const child = await another(browser, page, "child");
   const parent = await another(browser, page, "parent");
-  // Its own name each time, so a run before this one can't stand in for him.
+  // The match checks a dozen stallions, so ones left by earlier runs step aside, and he has his own name each time.
+  await sql("update horsegpt.stallion_details set accepting_bookings = false");
   const stallion = `Sample Maple ${owner.id.slice(0, 6)}`;
   const him = await addHorse(owner.id, stallion, "stallion");
   await standing(him);
