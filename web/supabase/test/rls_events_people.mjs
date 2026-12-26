@@ -80,6 +80,22 @@ await check("a problem report is only for the sender and those who run it", asyn
   await signIn(await admin());
   must((await rows(`select note from horsegpt.event_edits_open()`))[0].note === "no such place", "staff do");
 });
+await check("the note on an open correction, who sent it and who decided it are only for the sender and the office", async () => {
+  const s = await show(); const [a, b] = [await member(), await member()];
+  await signIn(a);
+  await db.query(`select horsegpt.event_edit_send($1, 'city', 'Othertown', 'Sample private note')`, [s.event]);
+  const table = async () => rows(`select note, sent_by from horsegpt.event_edits where event_id = $1`, [s.event]);
+  must((await table())[0].note === "Sample private note", "the sender reads their own");
+  await signIn(b);
+  must((await table()).length === 0, "another member reads nothing from the table");
+  const seen = await rows(`select * from horsegpt.event_edits_open($1)`, [s.event]);
+  must(seen.length === 1 && seen[0].value === "Othertown" && seen[0].note === null && !("sent_by" in seen[0]), "they still see the correction, without the note or the sender");
+  await signIn(s.owner);
+  must((await table())[0].note === "Sample private note", "the office reads it");
+  await db.query(`select horsegpt.event_edit_decide((select id from horsegpt.event_edits_open($1)), true)`, [s.event]);
+  await signIn(b);
+  must((await table()).length === 0, "nor once it is decided");
+});
 await check("only somebody who entered at an arena can review it", async () => {
   const e = await outside(); const a = await member();
   await asOwner(); await db.query(`select set_config('horsegpt.event_intake', 'on', true)`);

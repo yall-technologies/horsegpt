@@ -1,6 +1,6 @@
 # The Events and Entries app. Six change files, run in this order before the code of this branch.
 bundle: 20261225_events_app
-branch: claude/project-thread-ohn7le
+branch: claude/project-thread-3y09dx
 after_live_entry: "20261225139900"
 apply_in_order:
   - file: migrations/20261225180000_horsegpt_events_rules.sql

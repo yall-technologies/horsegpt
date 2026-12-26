@@ -8,6 +8,7 @@ drop function if exists horsegpt.my_event_owed(uuid);
 drop function if exists horsegpt.record_event_payment(text, uuid, uuid, integer, text, text);
 drop function if exists horsegpt.refund_event_payment(text);
 drop function if exists horsegpt.event_search_save(text, jsonb, boolean);
+drop function if exists horsegpt.event_search_ok(jsonb);
 drop function if exists horsegpt.event_fits(horsegpt.events, jsonb);
 drop function if exists horsegpt.event_tell(uuid, text, text, uuid, text, text, text);
 drop function if exists horsegpt.event_notices_run();
