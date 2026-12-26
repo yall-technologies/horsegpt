@@ -17,6 +17,7 @@ export { GEAR_KINDS, GEAR_LABEL, type Gear } from "./gear-shared";
 import type { Gear } from "./gear-shared";
 
 import { need } from "../../src/core/data/need.ts";
+import { stripLocation } from "@core/photos/strip-location";
 type Row = { id: string; name: string; kind: string; serial: string | null; animal_id: string | null; notes: string | null; photo_paths: string[] | null; details: unknown };
 const COLS = "id,name,kind,serial,animal_id,notes,photo_paths,details";
 const toGear = (r: Row): Gear => ({ id: r.id, name: r.name, kind: r.kind, serial: r.serial, animalId: r.animal_id, notes: r.notes, photos: r.photo_paths ?? [], details: readDetails(r.details), raw: r.details });
@@ -101,7 +102,7 @@ export async function addPhoto(id: string, file: File): Promise<Saved> {
   if (have.length >= 6) return { ok: false, error: "Six photos is the most for one item. Remove one first." };
   const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : file.type === "image/heic" ? "heic" : "jpg";
   const path = `user/${userId}/gear-${id.slice(0, 8)}-${Date.now()}.${ext}`;
-  const up = await sb.storage.from("care-files").upload(path, new Uint8Array(await file.arrayBuffer()), { contentType: file.type, upsert: false });
+  const up = await sb.storage.from("care-files").upload(path, stripLocation(new Uint8Array(await file.arrayBuffer())).bytes, { contentType: file.type, upsert: false });
   if (up.error) return { ok: false, error: /not found/i.test(up.error.message) ? "Photo storage isn't switched on yet." : "The photo didn't upload. Check your signal and try again." };
   const { error } = await sb.from("equipment").update({ photo_paths: [...have, path], updated_at: new Date().toISOString() }).eq("id", id);
   if (error) { await sb.storage.from("care-files").remove([path]).catch(() => null); return savedError(error, "addPhoto"); }

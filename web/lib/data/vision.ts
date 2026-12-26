@@ -3,6 +3,7 @@ import { cache } from "react";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { isReviewKind, type ReviewKind } from "@/lib/vision/kinds";
 import type { StoredFrame, StoredResult } from "@/lib/vision/schemas";
+import { stripLocation } from "@core/photos/strip-location";
 
 // Video and photo AI data. Tables (horsegpt schema):
 //   ai_reviews (wave 6): id, user_id, animal_id, training_log_id, kind, media_paths[], question, result jsonb, model, created_at
@@ -86,7 +87,7 @@ export async function storeFrames(reviewId: string, images: { data: Uint8Array; 
   const frames: StoredFrame[] = [];
   const results = await Promise.all(images.map(async (img, i) => {
     const path = `${userId}/vision/${reviewId}/${i + 1}.jpg`;
-    const { error } = await sb.storage.from(BUCKET).upload(path, img.data, { contentType: "image/jpeg", upsert: false });
+    const { error } = await sb.storage.from(BUCKET).upload(path, stripLocation(img.data).bytes, { contentType: "image/jpeg", upsert: false });
     return { path, error, img };
   }));
   for (const r of results) {

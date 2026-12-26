@@ -9,7 +9,8 @@ import { entityHref } from "@/lib/entity-core";
 import { findPeople, type FoundMember, type FoundPage } from "@/lib/data/profiles";
 import { searchEvents, type EventHit } from "@/lib/data/events";
 import { NAV } from "@features/app-shell";
-import { EmptyState, Icon, PageHeader } from "@core/ui";
+import { noteEmptySearch } from "@core/data/note-empty-search";
+import { EmptyState, ErrorState, Icon, PageHeader } from "@core/ui";
 
 // One search box for the whole app (the search button in the top bar on every screen).
 // Searches, as the signed-in member (row security decides what they see): screens in the menu, the member's own
@@ -53,18 +54,18 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?:
   const lower = q.toLowerCase();
   const [mine, records, people, events] = ok
     ? await Promise.all([
-        supabaseServer().then((sb) => findAppHorses(sb, q, BARE_8)).catch((): AppHorse[] => []),
-        searchEntities(q, "all", BARE_8).catch(() => ({ rows: [] as EntityHit[] })),
+        supabaseServer().then((sb) => findAppHorses(sb, q, BARE_8)).catch(() => null),
+        searchEntities(q, "all", BARE_8).catch(() => null),
         findPeople(q).catch(() => null),
-        searchEvents({ q, limit: 8 }).catch(() => ({ rows: [] as EventHit[] })),
+        searchEvents({ q, limit: 8 }).catch(() => null),
       ])
-    : [[] as AppHorse[], { rows: [] as EntityHit[] }, null, { rows: [] as EventHit[] }];
+    : [[] as AppHorse[], null, null, null];
 
   const screens: Hit[] = ok
     ? NAV.filter((n) => n.label.toLowerCase().includes(lower)).slice(0, BARE_8).map((n) => ({ href: n.href, name: n.label, sub: "Screen" }))
     : [];
-  const myHorses: Hit[] = mine.map((h) => ({ href: horsePath(h), name: h.name, sub: join(h.barn_name && `"${h.barn_name}"`, h.breed, h.sex, h.foal_year) }));
-  const recordHits: Hit[] = (records.rows ?? []).map((e) => ({
+  const myHorses: Hit[] = (mine ?? []).map((h: AppHorse) => ({ href: horsePath(h), name: h.name, sub: join(h.barn_name && `"${h.barn_name}"`, h.breed, h.sex, h.foal_year) }));
+  const recordHits: Hit[] = (records?.rows ?? []).map((e: EntityHit) => ({
     href: entityHref(e.kind, e.slug), name: e.name,
     sub: join(kindName(e.kind), e.detail, e.results ? `${e.results} results` : null, money(e.money)),
   }));
@@ -74,8 +75,11 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?:
     ...members.map((m) => ({ href: `/members/${m.handle}`, name: m.display_name, sub: "Member" })),
     ...pages.map((p) => ({ href: `/profiles/${p.slug}`, name: p.name, sub: "Page" })),
   ];
-  const eventHits: Hit[] = (events.rows ?? []).map((e) => ({ href: `/events/${e.slug}`, name: e.name, sub: join(e.starts_on, [e.city, e.state].filter(Boolean).join(", ")) }));
+  const eventHits: Hit[] = (events?.rows ?? []).map((e: EventHit) => ({ href: `/events/${e.slug}`, name: e.name, sub: join(e.starts_on, [e.city, e.state].filter(Boolean).join(", ")) }));
   const total = screens.length + myHorses.length + recordHits.length + peopleHits.length + eventHits.length;
+  // "Nothing found" is only true when every part of the search answered.
+  const allAnswered = Boolean(mine) && records?.state === "ok" && people?.members.state === "ok" && people.pages.state === "ok" && events?.failed === false;
+  if (ok && total === 0 && allAnswered) await noteEmptySearch("search", q);
 
   return (
     <div className="mx-auto grid max-w-[720px] gap-4">
@@ -86,7 +90,8 @@ export async function SearchPage({ searchParams }: { searchParams: Promise<{ q?:
         <button className="btn btn-primary">Search</button>
       </form>
       {!ok && <p className="text-muted">Type at least 2 letters.</p>}
-      {ok && total === 0 && <EmptyState title={`Nothing found for "${q}"`} body="Check the spelling, or try part of the name." />}
+      {ok && total === 0 && !allAnswered && <ErrorState title="Part of the search didn't load" body="Try again in a minute. Nothing is lost." />}
+      {ok && total === 0 && allAnswered && <EmptyState title={`Nothing found for "${q}"`} body="Check the spelling, or try part of the name." />}
       {ok && total > 0 && <p className="text-[15px] text-muted" role="status">{total} found for “{q}”</p>}
       <Group title="Screens" hits={screens} />
       <Group title="My horses" hits={myHorses} more={myHorses.length ? { href: "/horses", label: "All my horses" } : undefined} />

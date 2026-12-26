@@ -122,7 +122,8 @@ export async function prefsAction(_: FormState, form: FormData): Promise<FormSta
     if (!form.has(`seen-${cat}`)) continue;
     const inApp = cat === "safety" ? true : form.get(`app-${cat}`) === "on";
     const email = form.get(`email-${cat}`) === "on";
-    const r = await setPref(cat, inApp, email);
+    const push = form.has("phones") ? form.get(`push-${cat}`) === "on" : undefined;
+    const r = await setPref(cat, inApp, email, push);
     if (!r.ok) errors.push(r.missing ? "missing" : cat);
   }
   if (errors.includes("missing")) return { error: "Notification settings aren't switched on yet. Nothing was saved." };

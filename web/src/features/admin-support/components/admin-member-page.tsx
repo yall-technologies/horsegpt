@@ -5,6 +5,7 @@ import { getMember, inviteChain, invitesMadeBy, memberNames, reportsAbout, repor
 import { REASON_LABEL } from "@features/trust-safety";
 import { Card, ErrorState, PageHeader } from "@core/ui";
 import { Section, StatusBadge, day } from "./bits";
+import { MemberShares } from "./member-shares";
 import { ReasonForm } from "./reason-form";
 import { correctInviterAction } from "../services/correct-inviter-action";
 import { memberStatusAction } from "../services/member-status-action";
@@ -80,6 +81,8 @@ export async function AdminMember({ params }: { params: Promise<{ no: string }> 
               )}
           </Section>
 
+          <MemberShares userId={a.user_id} status={a.status} />
+
           <Section id="reports" title="Reports">
             <div className="grid gap-4 md:grid-cols-2">
               <ReportList title="About their pages, horses or profile" r={about} />
@@ -103,7 +106,7 @@ export async function AdminMember({ params }: { params: Promise<{ no: string }> 
               </>
             ) : (
               <>
-                <p className="text-[15px] text-muted">This account is {a.status === "frozen" ? "on hold" : "banned"}. Restoring lets them sign in again. Hidden pages stay hidden until you show them.</p>
+                <p className="text-[15px] text-muted">This account is {a.status === "frozen" ? "on hold" : a.status}. Restoring lets them sign in again. Hidden pages stay hidden until you show them.</p>
                 <ReasonForm action={memberStatusAction} hidden={{ user_id: a.user_id }} idPrefix="status"
                   buttons={[{ value: "active", label: "Restore account", variant: "primary" }]} />
               </>

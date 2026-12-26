@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { readStructured } from "@core/ai";
 import { livePrompt } from "@core/ai/prompts";
+import { aiReaderStop } from "@core/policy/ai-reader-gate";
 import { addCareRecord, callName, listHorses } from "@/lib/data/care";
 import { db } from "@core/data/db";
 import { todayIn } from "@/lib/care-dates";
@@ -52,6 +53,8 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
   } else {
     content = [{ type: "text", text: "Read this Coggins test." }, { type: "file", data: bytes, mediaType: "image/jpeg" }];
   }
+  const stop = await aiReaderStop();
+  if (stop) return { ok: true, form: blank, read: false, message: `Saved to the horse's files. ${stop} Type the dates below.` };
   try {
     const { output } = await readStructured({
       system: await livePrompt("uploads.coggins", { task: COGGINS_TASK }), schema: CogginsReading, usage: { userId },

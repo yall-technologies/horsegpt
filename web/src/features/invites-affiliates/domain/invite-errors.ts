@@ -11,6 +11,7 @@ const BY_KIND: Record<"email" | "phone", [string, string][]> = {
 
 export function inviteErrorText(message: string, kind: "email" | "phone"): string {
   if (message.includes("HG_INVITE_LIMIT")) return `You've made ${limitIn(message) ?? "all your"} invites today. You can make more tomorrow.`;
+  if (message.includes("HG_INVITE_REPLACED")) return "You already made a newer link for this person. It's in this list.";
   const hit = BY_KIND[kind].find(([code]) => message.includes(code));
   return hit ? hit[1] : "The invite link wasn't made. Try again.";
 }

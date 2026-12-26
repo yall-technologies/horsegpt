@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { supabaseBrowser } from "@core/supabase/client";
 import { setHorsePhoto } from "@/app/(app)/horses/actions";
 import { Photo, Icon } from "@core/ui";
+import { withoutLocation } from "@core/photos/strip-location";
 
 // Phone photos are big: shrink to 1600 px JPEG before sending (the photos bucket takes 5 MB a file).
 async function shrink(f: File): Promise<File> {
@@ -42,7 +43,7 @@ export function HorsePhoto({ url, name, animalId, canEdit }: { url: string | nul
       const { data } = await sb.auth.getUser();
       if (!data.user) { setErr("Sign in again, then try once more."); return; }
       const path = `${data.user.id}/horses/${animalId}-${crypto.randomUUID().slice(0, 8)}.jpg`;
-      const { error } = await sb.storage.from("photos").upload(path, small, { contentType: small.type || "image/jpeg", upsert: false });
+      const { error } = await sb.storage.from("photos").upload(path, await withoutLocation(small), { contentType: small.type || "image/jpeg", upsert: false });
       if (error) { setErr("The photo didn't upload. Check your signal and try again."); return; }
       const res = await setHorsePhoto(animalId, path);
       if (res.error) { setErr(res.error); return; }

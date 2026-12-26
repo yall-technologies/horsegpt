@@ -6,6 +6,7 @@ import { supabaseBrowser } from "@core/supabase/client";
 import { US_STATES } from "@core/config/states";
 import { buttonClass, cx, Icon, type ButtonVariant } from "@core/ui";
 import type { FormResult } from "@/app/(app)/community/actions";
+import { withoutLocation } from "@core/photos/strip-location";
 
 // Small shared pieces for the community forms: a form that shows its result, the submit button, fields, the photo picker.
 
@@ -117,7 +118,7 @@ export function PhotoField({ userId, label = "Photo (optional)", current }: { us
     setBusy(true);
     const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
     const p = `${userId}/community/${Date.now()}.${ext}`;
-    const { error } = await supabaseBrowser().storage.from("photos").upload(p, file, { contentType: file.type, upsert: false });
+    const { error } = await supabaseBrowser().storage.from("photos").upload(p, await withoutLocation(file), { contentType: file.type, upsert: false });
     setBusy(false);
     if (error) return setErr("The photo didn't upload. Check your signal and try again.");
     setPath(p);
