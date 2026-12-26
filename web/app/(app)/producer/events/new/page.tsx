@@ -4,13 +4,13 @@ import { PageHeader } from "@core/ui/page-header";
 import { Card } from "@core/ui/card";
 import { OfficeForm } from "@/components/producer/office-form";
 import { EventFields } from "@/components/producer/event-fields";
-import { myProducerApp } from "@/lib/data/producer";
+import { myProducerApp, ruleChoices } from "@/lib/data/producer";
 import { createEventAction } from "../../office-actions";
 
 export const metadata: Metadata = { title: "Create an event" };
 
 export default async function NewEventPage() {
-  const { isProducer } = await myProducerApp();
+  const [{ isProducer }, { covers, grounds }] = await Promise.all([myProducerApp(), ruleChoices()]);
   return (
     <div className="mx-auto grid max-w-[820px] gap-5">
       <p><Link href="/producer" className="underline">Back to Producer</Link></p>
@@ -22,7 +22,7 @@ export default async function NewEventPage() {
       )}
       <Card>
         <OfficeForm action={createEventAction} submit="Create event" reset={false} label="Create an event">
-          <EventFields />
+          <EventFields covers={covers} grounds={grounds} />
         </OfficeForm>
       </Card>
     </div>

@@ -13,7 +13,7 @@ import { todayIn } from "@/lib/care-dates";
 import { myDrafts } from "@/lib/data/events";
 import { EVENT_KINDS } from "@/lib/events-core";
 import { MAP_MAX, MONTH_CHIPS, VIEWS, YEAR_DIGITS } from "../config/finder";
-import { eventDisciplines, findEvents, finderNumbers } from "../data/find";
+import { eventDisciplines, findEvents, finderNumbers, listSetting } from "../data/find";
 import { homeRows } from "../data/home-rows";
 import { covers, monthName, monthOf, monthSpan, plusMonths } from "../domain/days";
 import { finderHref, isNarrowed, readFilters, readMonth, readView, type Filters, type Params } from "../domain/filters";
@@ -32,9 +32,9 @@ const YEAR = new RegExp(`^\\d{${YEAR_DIGITS}}$`);
 /** The event finder: one search, four ways to look at it (list, map, calendar, past results). */
 export async function FinderPage({ searchParams }: { searchParams: Promise<Params> }) {
   const p = await searchParams;
-  const [tz, disciplines, n] = await Promise.all([getTz(), eventDisciplines(), finderNumbers()]);
+  const [tz, disciplines, covers, grounds, groups, n] = await Promise.all([getTz(), eventDisciplines(), listSetting("event_covers"), listSetting("event_grounds"), listSetting("event_groups"), finderNumbers()]);
   const today = todayIn(tz);
-  const f = readFilters(p, { disciplines, kinds: EVENT_KINDS });
+  const f = readFilters(p, { disciplines, kinds: EVENT_KINDS, covers, grounds, groups });
   const view = readView(p);
   const year = YEAR.test(String(p.year ?? "")) ? Number(p.year) : null;
   return (
@@ -49,7 +49,7 @@ export async function FinderPage({ searchParams }: { searchParams: Promise<Param
       </PageHeader>
       {p.deleted && <p role="status" className="mb-4 rounded-[12px] border border-line bg-card px-4 py-3">Draft deleted.</p>}
       <Tabs label="Event views" current={view} items={VIEWS.map((v) => ({ key: v.key, label: v.label, href: finderHref(f, { view: v.key === "list" ? undefined : v.key }) }))} />
-      <FinderForm f={f} view={view} year={year} disciplines={disciplines} milesUsual={n.events_distance_miles} />
+      <FinderForm f={f} view={view} year={year} disciplines={disciplines} covers={covers} grounds={grounds} groups={groups} milesUsual={n.events_distance_miles} />
       {view === "past" ? <PastResults q={f.q ?? ""} state={f.states?.[0] ?? ""} year={year} />
         : view === "month" ? <Month f={f} month={readMonth(p, today)} day={String(p.day ?? "")} today={today} />
         : view === "map" ? <OnMap f={f} today={today} />

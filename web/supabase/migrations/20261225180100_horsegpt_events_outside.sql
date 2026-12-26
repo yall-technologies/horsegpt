@@ -58,8 +58,10 @@ alter table horsegpt.events
   add column if not exists same_as uuid references horsegpt.events (id) on delete set null,
   add column if not exists corrected boolean not null default false,
   add column if not exists place_looked_at timestamptz,
+  add column if not exists cover text check (char_length(cover) <= 40),
+  add column if not exists ground text check (char_length(ground) <= 60),
   add column if not exists venue_id uuid references horsegpt.event_venues (id) on delete set null;
-grant insert (address, enter_how), update (address, enter_how) on horsegpt.events to authenticated;
+grant insert (address, enter_how, cover, ground), update (address, enter_how, cover, ground) on horsegpt.events to authenticated;
 create unique index if not exists events_outside_ref_idx on horsegpt.events (source_key, source_ref) where source_ref is not null;
 create index if not exists events_dates_idx on horsegpt.events (starts_on, id) where hidden_at is null and status <> 'draft';
 create index if not exists events_venue_idx on horsegpt.events (venue_id, starts_on) where venue_id is not null;
@@ -260,6 +262,14 @@ $$;
 -- The finder. One list for events posted here and events from sources, with every filter in one place.
 -- p: q, from, to, states[], kinds[], disciplines[], lat, lng, miles, added (dollars), open (entries open now), who ('saved', 'mine', 'here', 'outside'),
 -- venue (id), producer, sort ('date', 'near', 'money', 'closing', 'new'), limit, skip.
+-- Is it one of an association's events? Its classes ask for the membership, it is sanctioned by it, or its source is that association.
+create or replace function horsegpt.event_of_group(p_event uuid, p_group text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.event_sanctions s where s.event_id = p_event and s.status in ('submitted', 'approved') and position(' ' || p_group || ' ' in ' ' || horsegpt.event_name_key(s.association) || ' ') > 0)
+      or exists (select 1 from horsegpt.classes c where c.event_id = p_event and c.revoked_at is null and position(' ' || p_group || ' ' in ' ' || horsegpt.event_name_key(to_jsonb(c) ->> 'needs_membership') || ' ') > 0)
+      or exists (select 1 from horsegpt.events e join horsegpt.event_sources s on s.key = e.source_key where e.id = p_event and horsegpt.event_name_key(s.name) = p_group);
+$$;
+
 create or replace function horsegpt.events_find(p jsonb default '{}'::jsonb)
 returns table (id uuid, slug text, name text, kind text, disciplines text[], starts_on date, ends_on date, venue text, city text, state text, lat numeric, lng numeric,
   entries_open_at timestamptz, entries_close_at timestamptz, status text, status_tag text, miles numeric, added_money_cents bigint, producer_name text,
@@ -272,7 +282,7 @@ language sql stable security definer set search_path = '' as $$
       nullif(array(select x from jsonb_array_elements_text(coalesce(p -> 'kinds', '[]')) x), '{}') kinds,
       nullif(array(select lower(x) from jsonb_array_elements_text(coalesce(p -> 'disciplines', '[]')) x), '{}') disciplines,
       (p ->> 'lat')::numeric lat, (p ->> 'lng')::numeric lng, (p ->> 'miles')::numeric miles, coalesce((p ->> 'added')::bigint, 0) * 100 added,
-      coalesce((p ->> 'open')::boolean, false) only_open, p ->> 'who' who, nullif(p ->> 'venue', '')::uuid venue, nullif(horsegpt.event_name_key(p ->> 'producer'), '') producer,
+      coalesce((p ->> 'open')::boolean, false) only_open, p ->> 'who' who, nullif(p ->> 'venue', '')::uuid venue, lower(nullif(p ->> 'cover', '')) cover, lower(nullif(p ->> 'ground', '')) ground, nullif(horsegpt.event_name_key(p ->> 'group'), '') member_of, nullif(horsegpt.event_name_key(p ->> 'producer'), '') producer,
       coalesce(p ->> 'sort', 'date') sort, greatest(1, least(coalesce((p ->> 'limit')::int, horsegpt.setting_int('events_shown')), 1000)) lim, greatest(0, coalesce((p ->> 'skip')::int, 0)) skip),
   hits as (
     select e.*, s.name source_name, coalesce(e.producer_name, pr.name) made_by, me.uid,
@@ -288,6 +298,7 @@ language sql stable security definer set search_path = '' as $$
        and (w.disciplines is null or exists (select 1 from unnest(e.disciplines) d where lower(d) = any (w.disciplines))
             or exists (select 1 from horsegpt.classes c where c.event_id = e.id and lower(c.discipline) = any (w.disciplines)))
        and e.added_money_cents >= w.added and (w.venue is null or e.venue_id = w.venue)
+       and (w.cover is null or lower(e.cover) = w.cover) and (w.ground is null or lower(e.ground) = w.ground) and (w.member_of is null or horsegpt.event_of_group(e.id, w.member_of))
        and (w.producer is null or horsegpt.event_name_key(coalesce(e.producer_name, pr.name)) = w.producer)
        and (w.q is null or position(w.q in horsegpt.event_name_key(e.name || ' ' || coalesce(e.venue, '') || ' ' || coalesce(e.city, '') || ' ' || coalesce(e.producer_name, pr.name, ''))) > 0)
        and (w.who is distinct from 'outside' or e.source_key is not null) and (w.who is distinct from 'here' or e.source_key is null)
@@ -404,7 +415,7 @@ $$;
 
 revoke all on function horsegpt.event_name_key(text), horsegpt.event_name_blocked(text), horsegpt.event_link_venue(), horsegpt.event_names_recheck(), horsegpt.event_source_due(text),
   horsegpt.event_source_done(text, integer, integer, text), horsegpt.events_take_in(text, jsonb), horsegpt.event_places_wanted(integer), horsegpt.event_place_found(text, text, numeric, numeric),
-  horsegpt.event_miles(numeric, numeric, numeric, numeric), horsegpt.events_find(jsonb), horsegpt.event_copies(text, date, text, uuid), horsegpt.admin_event_copies(integer),
+  horsegpt.event_miles(numeric, numeric, numeric, numeric), horsegpt.events_find(jsonb), horsegpt.event_of_group(uuid, text), horsegpt.event_copies(text, date, text, uuid), horsegpt.admin_event_copies(integer),
   horsegpt.admin_event_same(uuid, uuid, boolean), horsegpt.admin_event_source_set(text, boolean), horsegpt.event_moved_to(text) from public, anon, authenticated;
 grant execute on function horsegpt.event_source_due(text), horsegpt.event_source_done(text, integer, integer, text), horsegpt.events_take_in(text, jsonb),
   horsegpt.event_places_wanted(integer), horsegpt.event_place_found(text, text, numeric, numeric) to service_role;

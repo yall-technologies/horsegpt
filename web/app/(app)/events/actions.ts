@@ -78,7 +78,9 @@ export async function stallAction(_: FormResult, f: FormData): Promise<FormResul
   const depart = str(f, "depart", 10);
   if (!isYmd(arrive) || !isYmd(depart)) return { ok: false, message: "Add the day you arrive and the day you leave." };
   if (depart < arrive) return { ok: false, message: "The leave day must be on or after the arrive day." };
-  const r = await bookStall({ eventId, extraId, kind, arrive, depart, qty: int(f, "qty", 1, 20, 1), animalId: uuid(f.get("horse")), note: str(f, "note", 500) || null });
+  const near = str(f, "near", 80);
+  const note = [near && `Near ${near}.`, str(f, "note", 500)].filter(Boolean).join(" ").slice(0, 500);
+  const r = await bookStall({ eventId, extraId, kind, arrive, depart, qty: int(f, "qty", 1, 20, 1), animalId: uuid(f.get("horse")), note: note || null });
   if (!r.ok) return { ok: false, message: r.error };
   return done(slug, "Request sent. The office confirms it and gives you a stall number.");
 }

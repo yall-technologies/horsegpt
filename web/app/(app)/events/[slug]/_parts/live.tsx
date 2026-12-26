@@ -6,13 +6,14 @@ import { Icon } from "@core/ui/icons";
 import { Field, TextInput } from "@/components/care/fields";
 
 import { isMineInDraw, myDraws } from "@features/events-entries";
-import { UpNext } from "@features/events-entries/server";
+import { classRunTimes, Splits, UpNext } from "@features/events-entries/server";
 import { Section } from "./section";
 
-export function LiveSection({ page, tz, follow, classById, run }: { page: EventPage; tz: string; follow: string; run: { seconds: number; soon: number }; classById: Map<string, EventPage["classes"][number]> }) {
+export async function LiveSection({ page, tz, follow, classById, run }: { page: EventPage; tz: string; follow: string; run: { seconds: number; soon: number }; classById: Map<string, EventPage["classes"][number]> }) {
   const e = page.event;
   const f = follow.toLowerCase();
   const hit = (a: string | null, b: string | null) => Boolean(f) && [a, b].some((x) => x?.toLowerCase().includes(f));
+  const times = new Map(await Promise.all(page.live.map(async (l) => [l.classId, await classRunTimes(l.classId)] as const)));
   return (
     <Section id="live" title="Live" sub={e.status === "live" ? "Updates every 30 seconds while the show runs." : "Draws and results posted by the show office."}>
       {e.arena_status && (
@@ -38,6 +39,7 @@ export function LiveSection({ page, tz, follow, classById, run }: { page: EventP
         const c = classById.get(l.classId);
         const results = (l.board ?? []).filter((b) => b.slot === "result");
         const upNext = (l.board ?? []).filter((b) => b.slot !== "result");
+        const run = (position: number | null) => (position == null ? undefined : times.get(l.classId)?.get(position));
         return (
           <Card key={l.classId} className="grid gap-3">
             <h3 className="long-text">{c?.name ?? "Class"}</h3>
@@ -47,6 +49,7 @@ export function LiveSection({ page, tz, follow, classById, run }: { page: EventP
                   <li key={`${b.slot}-${b.draw_position}`} className={`rounded-[12px] border px-3 py-2 ${hit(b.rider_name, b.horse_name) ? "border-gold bg-gold-soft" : "border-line bg-side"}`}>
                     <p className="text-[13.5px] font-semibold uppercase tracking-wide text-muted">{({ up_now: "Up now", on_deck: "On deck", in_the_hole: "In the hole" } as Record<string, string>)[b.slot] ?? b.slot}</p>
                     <p className="font-semibold">#{b.draw_position} {b.rider_name}</p><p className="text-[15px]">{b.horse_name}</p>
+                    {b.slot === "up_now" && <Splits run={run(b.draw_position)} tz={tz} onCourse />}
                     {hit(b.rider_name, b.horse_name) && <p className="text-[13.5px] font-semibold text-gold-ink">Following</p>}
                   </li>
                 ))}
@@ -62,7 +65,7 @@ export function LiveSection({ page, tz, follow, classById, run }: { page: EventP
                       <tr key={i} className={`border-b border-line ${hit(b.rider_name, b.horse_name) ? "bg-gold-soft" : ""}`}>
                         <td className="py-2 pr-3 font-semibold num">{b.place_label ?? "–"}{b.division ? ` (${b.division})` : ""}</td>
                         <td className="pr-3">{b.rider_name} · {b.horse_name}{hit(b.rider_name, b.horse_name) ? <span className="ml-1 text-[13.5px] font-semibold text-gold-ink">Following</span> : null}</td>
-                        <td className="pr-3 num">{b.no_time_code ?? b.time_text ?? (b.time_seconds != null ? b.time_seconds.toFixed(3) : "–")}</td>
+                        <td className="pr-3 num">{b.no_time_code ?? b.time_text ?? (b.time_seconds != null ? b.time_seconds.toFixed(3) : "–")}<Splits run={run(b.draw_position)} tz={tz} /></td>
                         <td className="num">{b.gap_seconds != null && b.gap_seconds > 0 ? `+${b.gap_seconds.toFixed(3)}` : b.gap_seconds === 0 ? "Leader" : "–"}</td>
                       </tr>
                     ))}

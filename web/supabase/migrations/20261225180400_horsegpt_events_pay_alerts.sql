@@ -36,7 +36,7 @@ create table if not exists horsegpt.event_notices (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references auth.users (id) on delete cascade,
   event_id uuid references horsegpt.events (id) on delete cascade,
-  kind text not null check (kind in ('open', 'closing', 'last_call', 'producer', 'match', 'week')),
+  kind text not null check (kind in ('open', 'closing', 'last_call', 'producer', 'match', 'week', 'draw', 'up_next', 'place', 'series')),
   about text not null check (char_length(about) <= 120),
   created_at timestamptz not null default now(),
   unique (user_id, kind, about)
@@ -140,6 +140,8 @@ returns boolean language sql stable security definer set search_path = '' as $$
      and (jsonb_array_length(coalesce(w -> 'kinds', '[]')) = 0 or w -> 'kinds' ? e.kind)
      and (jsonb_array_length(coalesce(w -> 'disciplines', '[]')) = 0 or exists (select 1 from jsonb_array_elements_text(w -> 'disciplines') d where lower(d) in (select lower(x) from unnest(e.disciplines) x)))
      and (nullif(w ->> 'from', '') is null or coalesce(e.ends_on, e.starts_on) >= (w ->> 'from')::date) and (nullif(w ->> 'to', '') is null or e.starts_on <= (w ->> 'to')::date)
+     and (coalesce(w ->> 'cover', '') = '' or lower(e.cover) = lower(w ->> 'cover')) and (coalesce(w ->> 'ground', '') = '' or lower(e.ground) = lower(w ->> 'ground'))
+     and (coalesce(w ->> 'group', '') = '' or horsegpt.event_of_group(e.id, horsegpt.event_name_key(w ->> 'group')))
      and e.added_money_cents >= coalesce(nullif(w ->> 'added', '')::bigint, 0) * 100
      and (nullif(w ->> 'miles', '') is null or nullif(w ->> 'lat', '') is null or nullif(w ->> 'lng', '') is null
           or (e.lat is not null and e.lng is not null and horsegpt.event_miles((w ->> 'lat')::numeric, (w ->> 'lng')::numeric, e.lat, e.lng) <= (w ->> 'miles')::numeric));

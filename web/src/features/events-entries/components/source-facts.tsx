@@ -11,7 +11,7 @@ export function SourceFacts({ more, name, now }: { more: EventMore; name: string
   if (!f) return null;
   const quiet = f.source_seen_at ? Math.floor((now.getTime() - Date.parse(f.source_seen_at)) / DAY_MS) : 0;
   const rows = (f.facts ?? []).filter((x) => Array.isArray(x) && x[0] && x[1]);
-  const shown = f.source_key || rows.length || f.enter_how || f.producer_name || f.address || f.event_venues;
+  const shown = f.source_key || rows.length || f.enter_how || f.producer_name || f.address || f.event_venues || f.cover || f.ground;
   if (!shown) return null;
   return (
     <Section id="facts" title="The details" sub={more.source ? `Listed by ${more.source.name}${f.source_seen_at ? `, last checked ${dateRange(f.source_seen_at.slice(0, "2027-01-09".length), null)}` : ""}.` : undefined}>
@@ -26,6 +26,8 @@ export function SourceFacts({ more, name, now }: { more: EventMore; name: string
         {f.producer_name && <Fact k="Put on by" v={<Link href={`/events?q=${encodeURIComponent(f.producer_name)}`} className={linkClass}>{f.producer_name}</Link>} />}
         {f.address && <Fact k="Address" v={f.address} />}
         {f.event_venues && <Fact k="Arena" v={<Link href={`/events/venues/${f.event_venues.slug}`} className={linkClass}>{f.event_venues.name}: every event and reviews</Link>} />}
+        {f.cover && <Fact k="Arena type" v={f.cover} />}
+        {f.ground && <Fact k="Ground" v={f.ground} />}
         {rows.map(([k, v], i) => <Fact key={`${k}-${i}`} k={k} v={v} />)}
       </dl>
     </Section>

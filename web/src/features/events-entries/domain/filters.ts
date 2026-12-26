@@ -7,7 +7,7 @@ import { isMonth, monthOf } from "./days.ts";
 // back to an address. One shape for all four, so a saved search always opens the same list.
 export type Filters = {
   q?: string; states?: string[]; kinds?: string[]; disciplines?: string[]; from?: string; to?: string; lat?: number; lng?: number; miles?: number;
-  added?: number; open?: boolean; who?: string; sort?: string;
+  added?: number; open?: boolean; who?: string; sort?: string; cover?: string; ground?: string; group?: string;
 };
 export type Params = Record<string, string | string[] | undefined>;
 
@@ -20,7 +20,9 @@ export const readView = (p: Params): View => VIEWS.find((v) => v.key === one(p.v
 export const readMonth = (p: Params, today: string) => { const m = one(p.month); return isMonth(m) ? m : monthOf(today); };
 
 /** Anything not on a list is dropped, so a mistyped address opens a wider search, never an error. */
-export function readFilters(p: Params, lists: { disciplines: readonly string[]; kinds: readonly string[] }): Filters {
+type Lists = { disciplines: readonly string[]; kinds: readonly string[]; covers?: readonly string[]; grounds?: readonly string[]; groups?: readonly string[] };
+const listed = (list: readonly string[] | undefined, v: string) => list?.find((x) => x.toLowerCase() === v.toLowerCase());
+export function readFilters(p: Params, lists: Lists): Filters {
   const lat = inside(one(p.lat), LAT_MAX), lng = inside(one(p.lng), LNG_MAX);
   const near = lat !== undefined && lng !== undefined;
   const known = new Map(lists.disciplines.map((d) => [d.toLowerCase(), d]));
@@ -35,6 +37,7 @@ export function readFilters(p: Params, lists: { disciplines: readonly string[]; 
     open: one(p.open) === "1" || undefined,
     who: WHO.find((w) => w.key && w.key === one(p.who))?.key,
     sort: SORTS.find((s) => s.key === one(p.sort) && (s.key !== "near" || near))?.key,
+    cover: listed(lists.covers, one(p.cover)), ground: listed(lists.grounds, one(p.ground)), group: listed(lists.groups, one(p.group)),
   };
   return Object.fromEntries(Object.entries(f).filter(([, v]) => v !== undefined && !(Array.isArray(v) && v.length === 0)));
 }
@@ -56,7 +59,7 @@ export const isNarrowed = (f: Filters) => Object.keys(f).some((k) => k !== "sort
 
 /** A saved search in words: "Barrel racing · TX, OK · within 100 miles". */
 export function filterWords(f: Filters, kindLabel: (k: string) => string): string {
-  return [f.q && `“${f.q}”`, f.disciplines?.join(", "), f.kinds?.map(kindLabel).join(", "), f.states?.join(", "),
+  return [f.q && `“${f.q}”`, f.disciplines?.join(", "), f.cover, f.ground, f.group, f.kinds?.map(kindLabel).join(", "), f.states?.join(", "),
     f.miles && f.lat !== undefined && `within ${f.miles} miles`, f.added && `$${f.added.toLocaleString("en-US")} added or more`,
     f.from && `from ${f.from}`, f.to && `to ${f.to}`, f.open && "entries open", WHO.find((w) => w.key === f.who)?.label].filter(Boolean).join(" · ") || "Every new event";
 }

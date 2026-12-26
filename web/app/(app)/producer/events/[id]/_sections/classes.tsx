@@ -1,4 +1,4 @@
-import { classPurse, eventClasses, eventEntries, eventExtras } from "@/lib/data/producer";
+import { classPurse, eventClasses, eventEntries, eventExtras, ruleChoices } from "@/lib/data/producer";
 import { CLASS_STATUS, EXTRA_KINDS, label, money, whenIn } from "@/lib/producer-core";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
@@ -12,7 +12,7 @@ import { addClassAction, classStatusAction, updateClassAction } from "../../../o
 import { addExtraAction } from "../../../office-actions-event";
 
 export async function ClassesSection({ eventId, tz }: { eventId: string; tz: string }) {
-  const [classes, extras, entries] = await Promise.all([eventClasses(eventId), eventExtras(eventId), eventEntries(eventId)]);
+  const [classes, extras, entries, { registries }] = await Promise.all([eventClasses(eventId), eventExtras(eventId), eventEntries(eventId), ruleChoices()]);
   if (classes.state === "error") return <ErrorState title="Classes can't be read right now" body="Nothing is lost. Try again in a minute." />;
   const purses = await Promise.all(classes.rows.map((c) => classPurse(c.id)));
   return (
@@ -51,7 +51,7 @@ export async function ClassesSection({ eventId, tz }: { eventId: string; tz: str
                     <details className="rounded-[12px] border border-line px-3 py-2">
                       <summary className="min-h-11 cursor-pointer content-center font-semibold">Change this class<span className="sr-only">: {c.name}</span></summary>
                       <OfficeForm action={updateClassAction} hidden={{ event: eventId, class: c.id }} submit="Save class" reset={false} className="mt-3" label={`Change ${c.name}`}>
-                        <ClassFields k={c} tz={tz} p={`c${c.id.slice(0, 6)}`} />
+                        <ClassFields registries={registries} k={c} tz={tz} p={`c${c.id.slice(0, 6)}`} />
                       </OfficeForm>
                     </details>
                   </article>
@@ -63,7 +63,7 @@ export async function ClassesSection({ eventId, tz }: { eventId: string; tz: str
         <Card>
           <h3 className="mb-3">Add a class</h3>
           <OfficeForm action={addClassAction} hidden={{ event: eventId }} submit="Add class" label="Add a class">
-            <ClassFields tz={tz} p="new" />
+            <ClassFields registries={registries} tz={tz} p="new" />
           </OfficeForm>
         </Card>
       </section>

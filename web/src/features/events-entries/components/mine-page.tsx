@@ -10,7 +10,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { myHorses } from "@/lib/data/events";
 import { horseLabel, money } from "@/lib/events-core";
-import { MAP_MAX } from "../config/finder";
+import { MAP_MAX, YEAR_DIGITS } from "../config/finder";
 import { findEvents } from "../data/find";
 import { myRecord, type OutsideEntry } from "../data/my-entries";
 import { clashes } from "../domain/days";
@@ -18,6 +18,9 @@ import { byShow, isOut, seasons, splitShows, type Show } from "../domain/season"
 import { EventCards } from "./event-card";
 import { MyShow } from "./my-show";
 import { OutsideForm } from "./outside-form";
+import { OwnedEntries } from "./owned-entries";
+import { RunClips } from "./run-clips";
+import { SeasonBudget } from "./season-budget";
 import { VolunteerRecord } from "./volunteer-record";
 
 export const mineMetadata: Metadata = { title: "My entries" };
@@ -35,6 +38,7 @@ export async function MinePage() {
     <section aria-labelledby={id} className="grid gap-3"><h2 id={id}>{title}</h2><ul className="grid gap-3 md:grid-cols-2 md:items-start">{rows.map((s) => <MyShow key={s.key} s={s} tz={tz} outside={r.outside as Map<string, OutsideEntry>} horses={cart} today={today} />)}</ul></section>
   );
   const years = seasons(r.runs);
+  const thisYear = today.slice(0, YEAR_DIGITS);
   return (
     <div className="grid gap-7">
       <PageHeader title="My entries" sub="Every show you've entered, on HorseGPT or anywhere else." action={<Link href="/events" className={buttonClass("primary", "md")}><Icon name="search" />Find a show</Link>} />
@@ -42,8 +46,11 @@ export async function MinePage() {
       {r.runs.length === 0 && <EmptyState icon="ticket" title="No entries yet" body="Enter a show here, or add one you entered somewhere else. They stay together on this page." action={{ label: "Find a show", href: "/events" }} />}
       {list("now-h", "Today", now)}
       {list("ahead-h", "Coming up", ahead)}
+      <OwnedEntries today={today} />
+      <RunClips />
       <EventCards id="saved-h" title="Saved" sub="Shows you're thinking about." rows={saved.rows} now={new Date()} />
       <details className="rounded-[14px] border border-line bg-card px-4 py-1"><summary className="flex min-h-12 cursor-pointer items-center gap-2 font-semibold"><Icon name="plus" className="text-teal" />Add an entry from another site</summary><div className="pb-3"><OutsideForm horses={cart} /></div></details>
+      <SeasonBudget year={Number(thisYear)} spent={years.find((y) => y.year === thisYear)?.fee_cents ?? 0} />
       {years.length > 0 && (
         <section aria-labelledby="season-h" className="grid gap-3">
           <div className="flex flex-wrap items-baseline gap-4"><h2 id="season-h">By year</h2><a href="/events/mine/csv" download className="inline-flex min-h-11 items-center font-semibold text-teal-dark underline underline-offset-4">Download as a spreadsheet</a></div>

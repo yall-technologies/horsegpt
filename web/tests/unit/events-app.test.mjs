@@ -50,7 +50,7 @@ test("calendar file: all-day event, closing reminder, commas kept, no line over 
   assert.match(googleLink(e), /dates=20270108%2F20270111/);
 });
 
-const klass = (o = {}) => ({ id: ID, name: "Open 4D", feeCents: 5000, team: false, spotsLeft: null, offered: false, minAge: null, maxAge: null, membership: null, maxPerRider: null, ...o });
+const klass = (o = {}) => ({ id: ID, name: "Open 4D", feeCents: 5000, team: false, spotsLeft: null, offered: false, minAge: null, maxAge: null, membership: null, maxPerRider: null, registeredOnly: false, registry: null, minHorseAge: null, maxHorseAge: null, showYear: 2027, ...o });
 test("entry cart: full classes can't be picked unless a spot is held", () => {
   assert.equal(canPick(klass({ spotsLeft: 0 })), false);
   assert.equal(canPick(klass({ spotsLeft: 0, offered: true })), true);
@@ -69,14 +69,14 @@ test("entry cart: what was posted is read safely", () => {
   assert.ok("problem" in readLines("[]"));
   assert.ok("problem" in readLines(JSON.stringify([{ classId: ID }])));
   const { lines } = readLines(JSON.stringify([{ classId: ID, horse: ID, horseName: "x", rider: " Sample Rider ", pref: "fast", role: "judge" }]));
-  assert.deepEqual(lines[0], { class_id: ID, animal_id: ID, horse_name: null, rider_name: "Sample Rider", start_pref: "none", team_role: null, notes: null });
+  assert.deepEqual(lines[0], { class_id: ID, animal_id: ID, horse_name: null, rider_name: "Sample Rider", start_pref: "none", team_role: null, notes: null, rider_age: null, horse_reg_number: null });
 });
 test("show office rules: empty means none, and mistakes are named", () => {
   const form = (o) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.set(k, v); return f; };
-  assert.deepEqual(readClassRules(form({})), { row: { entry_limit: null, min_age: null, max_age: null, needs_membership: null, team_event: false } });
+  assert.deepEqual(readClassRules(form({})), { row: { entry_limit: null, min_age: null, max_age: null, needs_membership: null, team_event: false, registered_only: false, registry: null, min_horse_age: null, max_horse_age: null } });
   assert.match(readClassRules(form({ entry_limit: "0" })).error, /1 to 5000/);
   assert.match(readClassRules(form({ min_age: "18", max_age: "10" })).error, /oldest/);
-  assert.deepEqual(readEventRules(form({ address: " 1 Road " })), { address: "1 Road", enter_how: null, entry_terms: null });
+  assert.deepEqual(readEventRules(form({ address: " 1 Road " })), { address: "1 Road", enter_how: null, entry_terms: null, cover: null, ground: null });
 });
 
 const paid = { id: "cs_test_abc", payment_status: "paid", amount_total: 5000, currency: "USD", metadata: { kind: "event_entry", event_id: ID, payer_id: ID }, payment_intent: { id: "pi_1" } };

@@ -45,6 +45,7 @@ drop function if exists horsegpt.event_places_wanted(integer);
 drop function if exists horsegpt.event_place_found(text, text, numeric, numeric);
 drop function if exists horsegpt.event_miles(numeric, numeric, numeric, numeric);
 drop function if exists horsegpt.events_find(jsonb);
+drop function if exists horsegpt.event_of_group(uuid, text);
 drop function if exists horsegpt.event_copies(text, date, text, uuid);
 drop function if exists horsegpt.admin_event_copies(integer);
 drop function if exists horsegpt.admin_event_same(uuid, uuid, boolean);
@@ -56,7 +57,7 @@ delete from horsegpt.events e where e.source_key is not null and e.owner_id is n
 update horsegpt.events set hidden_at = null where (is_test or same_as is not null) and hidden_by is null;
 select set_config('horsegpt.allow_hide', 'off', false);
 drop index if exists horsegpt.events_dates_idx;
-alter table horsegpt.events drop column if exists source_key, drop column if exists source_ref, drop column if exists source_url, drop column if exists source_seen_at, drop column if exists producer_name, drop column if exists address, drop column if exists enter_how, drop column if exists facts, drop column if exists is_test, drop column if exists corrected, drop column if exists same_as, drop column if exists place_looked_at, drop column if exists venue_id;
+alter table horsegpt.events drop column if exists source_key, drop column if exists source_ref, drop column if exists source_url, drop column if exists source_seen_at, drop column if exists producer_name, drop column if exists address, drop column if exists enter_how, drop column if exists facts, drop column if exists is_test, drop column if exists corrected, drop column if exists same_as, drop column if exists place_looked_at, drop column if exists venue_id, drop column if exists cover, drop column if exists ground;
 drop table if exists horsegpt.event_not_same;
 drop table if exists horsegpt.event_venues;
 drop table if exists horsegpt.event_sources;

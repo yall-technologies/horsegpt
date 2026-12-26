@@ -7,13 +7,15 @@ import { EventForm } from "@/components/events/event-form";
 import { cancelStallAction, stallAction } from "../../actions";
 
 import { need } from "@core/data/need";
+import { StableNear, StallFriends } from "@features/events-entries/server";
 import { Section } from "./section";
 
-export function StallSection({ page, horses, open }: { page: EventPage; horses: MyHorse[]; open: boolean }) {
+export function StallSection({ page, horses, open, people }: { page: EventPage; horses: MyHorse[]; open: boolean; people?: { user_id: string; name: string }[] }) {
   const e = page.event;
   const offers = page.extras.filter((x) => x.kind === "stall" || x.kind === "rv");
   return (
     <Section id="stalls" title="Stalls and RV" sub="Ask for a stall or RV spot. The office confirms it and assigns the number.">
+      <StallFriends event={e.id} />
       {offers.length === 0 ? <p className="rounded-[12px] border border-line bg-card px-4 py-3">This event hasn&apos;t posted stalls or RV spots.</p> : (
         <>
           <ul className="grid gap-1">
@@ -36,6 +38,7 @@ export function StallSection({ page, horses, open }: { page: EventPage; horses: 
                       <Select id="st-horse" name="horse" defaultValue=""><option value="">Not set</option>{horses.map((h) => <option key={h.id} value={h.id}>{horseLabel(h)}</option>)}</Select>
                     </Field>
                   )}
+                  <StableNear event={e.id} people={people} />
                   <Field label="Note (optional)" htmlFor="st-note"><TextInput id="st-note" name="note" maxLength={500} placeholder="For example: next to Smith barn" /></Field>
                 </div>
               </EventForm>

@@ -1,6 +1,6 @@
 import { type EventPage } from "@/lib/data/events";
 import { canScratch, ENTRY_STATUS, money, when } from "@/lib/events-core";
-import { EntryCart, Partners, WaitingList, type EventBits } from "@features/events-entries/server";
+import { EntryCart, EntryChange, EntryRequests, Partners, WaitingList, type EventBits } from "@features/events-entries/server";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { Field, Select, TextInput } from "@/components/care/fields";
@@ -23,7 +23,7 @@ export function EnterSection({ page, bits, tz, open, pre }: { page: EventPage; b
         : classes.length === 0 ? <p className="rounded-[12px] border border-line bg-card px-4 py-3">No classes are open for entries right now.</p>
         : (
           <Card>
-            <EntryCart key={`${pre.classId}|${pre.horseId}`} event={{ id: e.id, slug: e.slug, terms: bits.more.facts?.entry_terms ?? null }} classes={bits.classes} horses={bits.horses} rider={pre.rider}
+            <EntryCart key={`${pre.classId}|${pre.horseId}`} event={{ id: e.id, slug: e.slug, terms: bits.more.facts?.entry_terms ?? null }} classes={bits.classes} horses={bits.horses} rider={pre.rider} riders={bits.riders} enterWords={bits.enterWords}
               max={bits.more.numbers.event_enter_many_max} pre={pre} last={bits.last} />
           </Card>
         )}
@@ -32,6 +32,7 @@ export function EnterSection({ page, bits, tz, open, pre }: { page: EventPage; b
       )}
       <Partners slug={e.slug} terms={bits.more.facts?.entry_terms ?? null} asks={bits.more.partners} people={bits.people} horses={bits.horses} rider={pre.rider}
         entries={page.entries.filter((x) => x.status !== "scratched" && x.status !== "cancelled" && bits.more.rules.get(x.class_id)?.team_event).map((x) => ({ id: x.id, label: `${classById.get(x.class_id)?.name ?? "Class"} · ${x.horse_name ?? "Your horse"}` }))} />
+      <EntryRequests eventId={e.id} slug={e.slug} terms={bits.more.facts?.entry_terms ?? null} horses={bits.horses} rider={pre.rider} />
       <div className="grid gap-2">
         <h3>Your entries</h3>
         {page.entries.length === 0 ? <p className="text-[15.5px] text-muted">No entries yet.</p> : (
@@ -46,6 +47,7 @@ export function EnterSection({ page, bits, tz, open, pre }: { page: EventPage; b
                       <p className="font-semibold long-text">{c?.name ?? "Class"} · {x.horse_name ?? "Your horse"}</p>
                       <p className="text-[15px] text-muted">{x.rider_name ? `${x.rider_name} · ` : ""}{money(x.fee_cents)}{x.back_number ? ` · back #${x.back_number}` : ""}{x.draw_position ? ` · draw #${x.draw_position}` : ""}{x.ride_at ? ` · ${when(x.ride_at, tz)}` : ""}</p>
                     </div>
+                    {x.horse_registered === false && <Badge tone="warn">Unregistered</Badge>}
                     <Badge tone={x.status === "scratched" || x.status === "cancelled" ? "danger" : x.status === "pending" ? "warn" : "ok"}>{ENTRY_STATUS[x.status] ?? x.status}</Badge>
                   </div>
                   {myExtras.length > 0 && <p className="text-[15px]">With: {myExtras.map((y) => `${page.extras.find((z) => z.id === y.event_extra_id)?.label ?? "extra"} × ${y.qty}`).join(", ")}</p>}
@@ -69,6 +71,7 @@ export function EnterSection({ page, bits, tz, open, pre }: { page: EventPage; b
                       </details>
                     </div>
                   )}
+                  <EntryChange slug={e.slug} eventId={e.id} entry={x} label={`${c?.name ?? "Class"} with ${x.horse_name ?? "your horse"}`} horses={bits.horses} people={bits.people} />
                 </li>
               );
             })}

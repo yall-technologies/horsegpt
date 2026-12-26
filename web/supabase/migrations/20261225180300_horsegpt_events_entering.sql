@@ -108,7 +108,7 @@ begin
     if c.max_horses_per_rider is not null then
       select count(*) into v_n from horsegpt.entries x
       where x.class_id = new.class_id and x.status not in ('scratched', 'cancelled')
-        and coalesce(x.rider_profile_id::text, x.entrant_id::text) = coalesce(new.rider_profile_id::text, new.entrant_id::text);
+        and coalesce(x.rider_profile_id::text, nullif(lower(btrim(x.rider_name)), ''), x.entrant_id::text) = coalesce(new.rider_profile_id::text, nullif(lower(btrim(new.rider_name)), ''), new.entrant_id::text);
       if v_n >= c.max_horses_per_rider then
         raise exception 'HG_MAX_HORSES: % horses per rider in this class', c.max_horses_per_rider using errcode = '22023';
       end if;
@@ -116,6 +116,7 @@ begin
   else
     if new.event_id is distinct from old.event_id or new.class_id is distinct from old.class_id
        or (new.entrant_id is distinct from old.entrant_id
+           and coalesce(current_setting('horsegpt.event_intake', true), 'off') <> 'on' -- handing an entry over goes through entry_requests
            and not (new.entrant_id is null and not exists (select 1 from auth.users u where u.id = old.entrant_id))) or new.fee_cents is distinct from old.fee_cents then
       raise exception 'That field cannot be changed' using errcode = '42501';
     end if;

@@ -1,4 +1,4 @@
-# The Events and Entries app. Five change files, run in this order before the code of this branch.
+# The Events and Entries app. Ten change files, run in this order before the code of this branch.
 bundle: 20261225_events_app
 branch: claude/project-thread-mw5f9q
 after_live_entry: "20261224199500"
@@ -18,4 +18,19 @@ apply_in_order:
   - file: migrations/20261225180400_horsegpt_events_pay_alerts.sql
     does: Adds test card payments, saved searches with filters and event notices. Both start off. Changes no saved row.
     undo: undo/UNDO_20261225180400_horsegpt_events_pay_alerts.sql
-undo_in_order: [20261225180400, 20261225180300, 20261225180200, 20261225180100, 20261225180000]
+  - file: migrations/20261225180500_horsegpt_events_who_can_enter.sql
+    does: Adds who can enter (registered horses, horse ages, rider ages), indoor or outdoor, ground, and the numbers, lists and switches of the files after it. Changes no saved row.
+    undo: undo/UNDO_20261225180500_horsegpt_events_who_can_enter.sql
+  - file: migrations/20261225180600_horsegpt_events_requests_money.sql
+    does: Adds changing the horse, handing an entry over, credit or a refund after a scratch, the office charge, and part payments taken at the office. Changes no saved row.
+    undo: undo/UNDO_20261225180600_horsegpt_events_requests_money.sql
+  - file: migrations/20261225180700_horsegpt_events_finds.sql
+    does: Adds the list of events the AI read about, for staff to add or turn down. The background search starts off. Changes no saved row.
+    undo: undo/UNDO_20261225180700_horsegpt_events_finds.sql
+  - file: migrations/20261225180800_horsegpt_events_timers_clips.sql
+    does: Adds paired timers with split times, run videos and video partners. Changes no saved row.
+    undo: undo/UNDO_20261225180800_horsegpt_events_timers_clips.sql
+  - file: migrations/20261225180900_horsegpt_events_follow_day.sql
+    does: Adds following an arena or a yearly show, a season budget, friends near your stall, shows in the calendar feed, and draw and up-next notices, which stay off with event_alerts. Changes no saved row.
+    undo: undo/UNDO_20261225180900_horsegpt_events_follow_day.sql
+undo_in_order: [20261225180900, 20261225180800, 20261225180700, 20261225180600, 20261225180500, 20261225180400, 20261225180300, 20261225180200, 20261225180100, 20261225180000]

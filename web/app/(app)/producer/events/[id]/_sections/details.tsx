@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { eventClasses, eventSchedule, eventSponsors, myProducerApp, signedImage, type EventAccess } from "@/lib/data/producer";
+import { eventClasses, eventSchedule, eventSponsors, myProducerApp, ruleChoices, signedImage, type EventAccess } from "@/lib/data/producer";
 import { localInput, whenIn } from "@/lib/producer-core";
 import { Card } from "@core/ui/card";
 import { Field, Select, TextInput } from "@/components/care/fields";
@@ -12,8 +12,8 @@ import { Photo } from "@core/ui";
 
 export async function DetailsSection({ a, tz }: { a: EventAccess; tz: string }) {
   const e = a.event;
-  const [prod, sched, spons, classes, flyer, map] = await Promise.all([
-    myProducerApp(), eventSchedule(e.id), eventSponsors(e.id), eventClasses(e.id), signedImage(e.flyer_path), signedImage(e.venue_map_path),
+  const [prod, sched, spons, classes, flyer, map, choices] = await Promise.all([
+    myProducerApp(), eventSchedule(e.id), eventSponsors(e.id), eventClasses(e.id), signedImage(e.flyer_path), signedImage(e.venue_map_path), ruleChoices(),
   ]);
   return (
     <div className="grid gap-6">
@@ -31,12 +31,12 @@ export async function DetailsSection({ a, tz }: { a: EventAccess; tz: string }) 
         {a.isOwner ? (
           <Card>
             <OfficeForm action={saveEventAction} hidden={{ event: e.id }} submit="Save details" reset={false} label="Event details">
-              <EventFields d={{
+              <EventFields covers={choices.covers} grounds={choices.grounds} d={{
                 name: e.name, kind: e.kind, disciplines: e.disciplines.join(", "), starts_on: e.starts_on, ends_on: e.ends_on ?? "", venue: e.venue ?? "",
                 city: e.city ?? "", state: e.state ?? "", lat: e.lat?.toString() ?? "", lng: e.lng?.toString() ?? "", timezone: e.timezone ?? tz,
                 entries_open_at: localInput(e.entries_open_at, tz), entries_close_at: localInput(e.entries_close_at, tz), payment_link: e.payment_link ?? "",
                 contact: e.contact ?? "", about: e.about ?? "", added_money: e.added_money_cents ? String(e.added_money_cents / 100) : "",
-                terms: e.terms_cover_publishing, flyer: e.flyer_path, venue_map: e.venue_map_path, address: e.address, enter_how: e.enter_how, entry_terms: e.entry_terms,
+                terms: e.terms_cover_publishing, flyer: e.flyer_path, venue_map: e.venue_map_path, address: e.address, enter_how: e.enter_how, entry_terms: e.entry_terms, cover: e.cover, ground: e.ground,
               }} />
             </OfficeForm>
           </Card>

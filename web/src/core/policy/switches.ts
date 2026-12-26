@@ -82,4 +82,10 @@ export const SWITCHES = {
   event_going_names: { table: F, kind: B, owner: "events-entries", whenOff: "Nobody sees who is going" },
   event_minors_going: { table: F, kind: B, owner: "events-entries", whenOff: "Members under 18 never show in who's going" },
   event_card_pay: { table: F, kind: B, owner: "events-entries", whenOff: "No card button for entries" },
+  event_finds_chat: { table: F, kind: B, owner: "events-entries", whenOff: "Events read about in chat searches aren't kept for staff" },
+  event_finds_job: { table: F, kind: B, owner: "events-entries", whenOff: "The background event finder doesn't run" },
+  event_timers: { table: F, kind: B, owner: "events-entries", whenOff: "Offices can't pair timers and their times are refused" },
+  event_timer_saves: { table: F, kind: B, owner: "events-entries", whenOff: "A timer's finish shows on the timer card and doesn't save the run" },
+  event_requests: { table: F, kind: B, owner: "events-entries", whenOff: "Members can't send the office requests about an entry" },
+  event_clips: { table: F, kind: B, owner: "events-entries", whenOff: "Run videos from partners are hidden" },
 } as const satisfies Record<string, PolicySpec>;

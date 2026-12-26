@@ -96,7 +96,7 @@ export async function getEventPage(slug: string): Promise<{ page: EventPage | nu
     sb.from("event_updates").select("id,class_id,kind,message,created_at").eq("event_id", id).order("created_at", { ascending: false }).limit(12),
     sb.from("event_sponsors").select("id,name,website,level,thanks_text").eq("event_id", id).order("sort").limit(60),
     sb.from("volunteer_shifts").select("id,role,starts_at,ends_at,volunteer_id,status,note").eq("event_id", id).order("starts_at").limit(200),
-    sb.from("entries").select("id,class_id,animal_id,horse_name,rider_name,status,fee_cents,back_number,draw_position,ride_at,start_pref,notes,created_at,animals(name)")
+    sb.from("entries").select("id,class_id,animal_id,horse_name,rider_name,status,fee_cents,back_number,draw_position,ride_at,start_pref,notes,created_at,paid_how,horse_registered,animals(name)")
       .eq("event_id", id).eq("entrant_id", userId).order("created_at").limit(200),
     sb.from("entry_extras").select("id,event_extra_id,entry_id,qty,price_cents").eq("event_id", id).eq("entrant_id", userId).limit(100),
     sb.from("stall_bookings").select("id,event_extra_id,kind,arrive_on,depart_on,qty,animal_id,status,stall_label,note").eq("event_id", id).eq("owner_id", userId).order("created_at").limit(50),

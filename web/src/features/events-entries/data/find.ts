@@ -1,6 +1,6 @@
 import "server-only";
 import type { Loaded } from "@core/data/db";
-import { liveNumbers, liveText } from "@core/policy/live";
+import { liveNumbers, liveText, type TextSetting } from "@core/policy/live";
 import type { Filters } from "../domain/filters";
 import { numbers, readRows } from "./call";
 
@@ -17,5 +17,7 @@ export async function findEvents(o: FindOptions): Promise<Loaded<Found> & { tota
   const r = await readRows<Found>("events_find", { p: o });
   return { ...r, total: r.rows[0]?.total ?? 0, rows: r.rows.map((e) => numbers(e, ["lat", "lng", "miles", "added_money_cents"])) };
 }
-export const eventDisciplines = async () => (await liveText("event_disciplines")).split(";").map((x) => x.trim()).filter(Boolean);
+/** An Admin list setting: choices separated by semicolons. */
+export const listSetting = async (key: TextSetting) => (await liveText(key)).split(";").map((x) => x.trim()).filter(Boolean);
+export const eventDisciplines = () => listSetting("event_disciplines");
 export const finderNumbers = () => liveNumbers(["events_shown", "events_distance_miles", "events_big_money_dollars", "events_closing_soon_hours", "events_here_meters"]);
