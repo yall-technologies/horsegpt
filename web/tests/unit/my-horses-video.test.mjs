@@ -8,7 +8,7 @@ const FILE = "22222222-2222-4222-8222-222222222222";
 const read = (over = {}) => { const f = new FormData(); for (const [k, v] of Object.entries({ path: `${ME}/video/${FILE}.mp4`, what: " Finals   run ", day: "2026-05-01", ...over })) f.append(k, v); return readVideo(f, "2026-05-02", ME); };
 
 test("a good video keeps its details and the result it shows", () => {
-  assert.deepEqual(read({ result: FILE }).values, { day: "2026-05-01", what: "Finals run", path: `${ME}/video/${FILE}.mp4`, result: FILE });
+  assert.deepEqual(read({ result: FILE }).values, { day: "2026-05-01", what: "Finals run", path: `${ME}/video/${FILE}.mp4`, result: FILE, link: null });
   assert.equal(read({ result: "nope" }).values.result, null);
 });
 
