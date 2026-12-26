@@ -8,7 +8,7 @@ import { SortRuleDoes } from "./sort-rule-does";
 export function SortRuleForm({ rule, staff }: { rule?: SortRuleRow; staff: Staff[] }) {
   const key = rule?.id ?? "new";
   return (
-    <ReasonForm action={saveSortRuleAction} idPrefix={`rule-${key}`} hidden={{ id: rule?.id ?? "", active: rule && !rule.active ? "0" : "1" }}
+    <ReasonForm key={rule?.active === false ? "off" : "on"} action={saveSortRuleAction} idPrefix={`rule-${key}`} hidden={{ id: rule?.id ?? "", active: rule && !rule.active ? "0" : "1" }}
       reasonHint={rule ? "Every button here saves what is shown above." : undefined}
       buttons={rule
         ? [{ value: "save", label: "Save changes", variant: "primary" }, rule.active ? { value: "off", label: "Turn off" } : { value: "on", label: "Turn on" }]

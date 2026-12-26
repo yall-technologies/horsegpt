@@ -64,7 +64,8 @@ export function SourceCard({ s }: { s: SourceRow }) {
           <ReasonForm action={sourceSetAction} hidden={hidden} buttons={[{ value: "save", label: "Save changes", variant: "primary" }]} idPrefix={`${s.id}-save`}>
             <Fields s={s} />
           </ReasonForm>
-          <ReasonForm action={sourceSetAction} hidden={hidden} idPrefix={`${s.id}-run`}
+          {/* A new key once it stops or starts, so the opposite button shows without a reload. */}
+          <ReasonForm key={s.running ? "stop" : "start"} action={sourceSetAction} hidden={hidden} idPrefix={`${s.id}-run`}
             buttons={[s.running ? { value: "stop", label: "Stop", variant: "danger", confirm: "Tap again to stop" } : { value: "start", label: "Start" }]} />
         </div>
       </details>

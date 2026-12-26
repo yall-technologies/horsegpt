@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Card, EmptyState, ErrorState } from "@core/ui";
-import { watchAmount, watchWords } from "../domain/evening-report";
+import { limitWords, watchAmount, watchWords } from "../domain/evening-report";
 import { ruleHref } from "../domain/rule-desk";
 import type { Loaded } from "@core/data/safe";
 import type { WatchRow } from "../server/watch";
@@ -21,11 +21,9 @@ export function AlertNow({ res }: { res: Loaded<WatchRow> }) {
             <Card>
               <p className="text-[14px] font-semibold text-muted">{label}</p>
               <p className="text-[28px] font-bold leading-tight tabular-nums">{watchAmount(w.rule_key, w.amount)}</p>
-              <p className="text-[14px] text-muted">
-                {!w.enabled ? "Alert is off." : w.amount >= w.threshold ? `At the alert limit of ${w.threshold}.` : `Alerts when it reaches ${w.threshold}.`}
-              </p>
+              <p className="text-[14px] text-muted">{limitWords(w)}</p>
               <div className="flex flex-wrap gap-x-4">
-                <Link href={w.href} className={LINK} aria-label={`Fix: ${label}`}>Go fix it</Link>
+                {w.amount > 0 && <Link href={w.href} className={LINK} aria-label={`Go fix it: ${label}`}>Go fix it</Link>}
                 <Link href={ruleHref({ source: "health", rule_key: `${w.rule_key}.limit` })} className={LINK} aria-label={`Change the limit: ${label}`}>Change the limit</Link>
               </div>
             </Card>

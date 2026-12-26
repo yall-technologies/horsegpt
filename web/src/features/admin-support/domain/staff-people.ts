@@ -5,7 +5,7 @@ export const MAX_REFUND_LIMIT_CENTS = 100_000_000;
 export const NOTE_MIN = 2;
 export const NOTE_MAX = 2000;
 
-export const ROLE_WORD: Record<string, string> = { owner: "Owner", helper: "helper" };
+export const ROLE_WORD: Record<string, string> = { owner: "Owner", helper: "Helper" };
 
 export const dollars = (cents: number) => (cents / CENTS).toLocaleString("en-US", { style: "currency", currency: "USD" });
 

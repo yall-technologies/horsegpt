@@ -1,6 +1,6 @@
 -- Turning an app off in Admin now hides it, in one place the site asks on every page. Adds who a switch is on for (a share of
 -- members, some roles, some plans), a closed-for-repairs note, and makes the payout and import stops really stop.
--- Every app switch keeps the value it has. Undo: supabase/undo/UNDO_20261225200100_horsegpt_app_switches.sql
+-- Every app switch keeps the value it has, but one: Meet. Undo: supabase/undo/UNDO_20261225200100_horsegpt_app_switches.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('maintenance_note', '"HorseGPT is closed for a short repair. Your records are safe. Please come back in a little while."'::jsonb, false, false,
    'What people read while the switch "Closed for repairs" is on.', 'text', null, null, 400, false, 'Note while the site is closed', 'Site', null)
@@ -9,6 +9,10 @@ insert into horsegpt.setting_definitions (key, app_id, category, value_type, bou
 select s.key, 'admin-support', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
   from horsegpt.system_settings s where s.key = 'maintenance_note'
 on conflict (key) do nothing;
+
+-- Meet's switch was seeded off, but nothing read it, so Meet has been open to members 18 and over. Now that a switch really
+-- closes its pages, it is set to on so members see no change. A switch somebody has set by hand is left alone.
+update horsegpt.feature_flags set enabled = true where key = 'app_meet' and not enabled and changed_by is null;
 
 -- Parts nobody can turn off: without them no one could sign in, get help, or turn anything back on.
 insert into horsegpt.rule_facts (source, rule_key, label, about, choices) values

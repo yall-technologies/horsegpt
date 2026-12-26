@@ -47,7 +47,7 @@ test("staff stop one data source and start it again", async ({ browser }) => {
   await checkA11y(page, "data sources");
   await fits(page);
   await same.getByText(`Change ${name}`, { exact: true }).click();
-  await decide(formWith(same, "Stop"), "Stop", "Tap again to stop");
+  await decide(formWith(same, "Stop", "Tap again to stop"), "Stop", "Tap again to stop");
   await expect(same.getByText("Stopped", { exact: true })).toBeVisible();
   await expect(same.getByRole("button", { name: "Start", exact: true })).toBeVisible();
   await decide(formWith(same, "Start"), "Start");

@@ -18,7 +18,14 @@ test("the Owner finds every rule and switch of the results app", async ({ page }
     for (const label of labels) await expect(group.getByLabel(label, { exact: true }), label).toBeVisible();
     await checkA11y(page, "results settings");
     await page.goto("/studio/switches");
-    for (const key of switches) await expect(page.getByText(key, { exact: false }).first(), key).toBeVisible();
+    // The switches are on the same page as the settings now. Each one is there, can be opened, and reads as a name.
+    for (const key of switches) {
+      const row = page.getByRole("listitem", { includeHidden: true }).filter({ has: page.locator(`a[href$="${encodeURIComponent(`switch:${key}`)}"]`) });
+      await expect(row, key).toHaveCount(1);
+      expect(await row.textContent(), key).not.toContain(key);
+    }
+    await page.goto(`/admin/settings?rule=${encodeURIComponent(`switch:${switches[0]}`)}`);
+    await expect(page.getByRole("region", { name: "Change it now", exact: true }).getByRole("combobox")).toBeVisible();
     await page.goto("/studio/tools");
     await expect(page.getByText(/result_records/).first()).toBeVisible();
   } finally {

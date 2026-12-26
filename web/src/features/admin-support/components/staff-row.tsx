@@ -15,7 +15,7 @@ export function StaffPerson({ p, usual, memberNo, canChange, isMe }: {
     <Card className="grid gap-2 text-[15px]">
       <p className="flex flex-wrap items-center gap-2">
         <span className="font-semibold long-text">{p.name}</span>
-        <Badge tone={p.role === "owner" ? "teal" : "neutral"}>{ROLE_WORD[p.role] ?? "helper"}</Badge>
+        <Badge tone={p.role === "owner" ? "teal" : "neutral"}>{ROLE_WORD[p.role] ?? "Helper"}</Badge>
         {isMe && <span className="text-muted">This is you</span>}
       </p>
       {p.email && <p className="text-muted long-text">{p.email}</p>}

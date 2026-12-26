@@ -1,7 +1,7 @@
 # The App Store and the app's menus: the Apps list as data, members' own picks, apps members make, and reviews.
 # 3 change files, run in this order before the code of this branch.
 bundle: 20261226_app_store
-branch: claude/project-thread-k3edy2
+branch: claude/project-thread-7hryhr
 after_live_entry: "20261224205000"
 apply_in_order:
   - file: migrations/20261226080000_horsegpt_app_catalog.sql
