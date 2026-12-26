@@ -6,6 +6,7 @@ import type { Review } from "../data/reviews";
 import type {
   BodyConditionResult, BreedResult, ConformationResult, GaitResult, HoofResult, MarkingsResult, RideResult, SaddleResult, Sure,
 } from "../domain/schemas";
+import { GaitWords } from "./gait-words";
 import { MomentPlayer, type Moment } from "./moment-player";
 import { Photo } from "@core/ui";
 
@@ -98,7 +99,8 @@ export function ReviewResult({ review, urls }: { review: Review; urls: Record<st
       return (
         <div className="grid gap-4">
           <Section title="This is not a diagnosis" tone="gold">
-            <p>Still frames from a phone miss a lot, and only a vet can say what is going on. This never means your horse is fine. <strong>Call your vet if:</strong></p>
+            <GaitWords />
+            <p>This never means your horse is fine. <strong>Call your vet if:</strong></p>
             <Bullets items={[...arr<string>(r.call_vet_if), "you are worried, or anything gets worse"]} />
           </Section>
           {txt(r.summary) && <p className="text-[17px]">{txt(r.summary)}</p>}

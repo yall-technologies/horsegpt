@@ -9,7 +9,6 @@ import { RunCardLink } from "./run-card";
 import { RunList } from "./run-list";
 
 const NEWEST_FOLLOWED = 3;
-const STREAK_FROM = 2;
 
 /** The member's last and best runs, season, this day in other years and streak, then runs from those they follow. */
 export async function HomeRuns({ last, switches, rules, today }: { last: RunCard | undefined; switches: VideoSwitches; rules: VideoRules; today: string }) {
@@ -28,7 +27,7 @@ export async function HomeRuns({ last, switches, rules, today }: { last: RunCard
     <>
       {last && (
         <>
-          {weeks >= STREAK_FROM && <p className="mb-3 font-semibold">{weeks} weeks in a row with a filmed run.</p>}
+          {weeks >= rules.streakFrom && <p className="mb-3 font-semibold">{weeks} {weeks === 1 ? "week" : "weeks"} in a row with a filmed run.</p>}
           <ul className="mb-8 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
             <li className="grid min-w-0 grid-rows-[auto_1fr] gap-1">
               <h2 className="text-[19px]">{best?.run_id === last.run_id ? "Last run, and your best" : "Last run"}</h2>

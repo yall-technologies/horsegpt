@@ -2,7 +2,7 @@ import Link from "next/link";
 import { ButtonLink } from "@core/ui/button";
 
 /** Other films of the same run, and for the rider a way to add one. */
-export function Angles({ logId, angles, mine, canAdd }: { logId: string; angles: string[]; mine: boolean; canAdd: boolean }) {
+export function Angles({ logId, angles, mine }: { logId: string; angles: string[]; mine: boolean }) {
   return (
     <div className="grid gap-2">
       <h3 className="text-[17px]">Other films of this run</h3>
@@ -13,7 +13,7 @@ export function Angles({ logId, angles, mine, canAdd }: { logId: string; angles:
       ) : (
         <p className="text-muted">{mine ? "No other film yet. If someone filmed from another spot, add it here." : "No other film of this run."}</p>
       )}
-      {mine && canAdd && <div><ButtonLink href={`/video/run-clock?angle_of=${logId}`} icon="video">Add another film of this run</ButtonLink></div>}
+      {mine && <div><ButtonLink href={`/video/run-clock?angle_of=${logId}`} icon="video">Add another film of this run</ButtonLink></div>}
     </div>
   );
 }

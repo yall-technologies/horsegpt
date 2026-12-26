@@ -5,6 +5,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { listReviews } from "../data/reviews";
+import { ADD_RUN } from "../domain/kinds";
 import { videoRules, videoSwitches } from "../data/rules";
 import { listRuns } from "../data/runs";
 import { listVideoLogs } from "../data/video-logs";
@@ -33,7 +34,7 @@ export async function VideoHomePage() {
     <>
       <PageHeader title="Video and photo AI" sub="Film your runs, time them from the video, and keep every one." />
       <div className="mb-4 flex flex-wrap gap-2">
-        <ButtonLink href={switches.record ? "/video/record" : "/video/run-clock"} variant="primary" icon="video">{switches.record ? "Film or add a run" : "Add a run"}</ButtonLink>
+        <ButtonLink href={ADD_RUN.href} variant="primary" icon="video">{ADD_RUN.label}</ButtonLink>
         <ButtonLink href="/video/run-clock" icon="clock">Time a run from video</ButtonLink>
       </div>
       <HomeLinks switches={switches} />

@@ -10,13 +10,14 @@ import { Camera } from "./camera";
 import { ClipReview, type Part } from "./clip-review";
 import { HandMark } from "./hand-mark";
 import { PatternPicker } from "./pattern-picker";
+import { PhoneCamera } from "./phone-camera";
 import { useClips, type Clip } from "./use-clips";
 import { useRunDetails, type FormSetup } from "./use-run-details";
 
-type Props = FormSetup & { userId: string; findBarrels: boolean };
+type Props = FormSetup & { userId: string; findBarrels: boolean; inApp: boolean };
 type Open = { id: string; how: "review" | "clock" | "hand"; part: Part | null };
 
-export function RecordStudio({ userId, findBarrels, ...setup }: Props) {
+export function RecordStudio({ userId, findBarrels, inApp, ...setup }: Props) {
   const id = useId();
   const { clips, problems, add, saved, drop } = useClips(setup.rules.maxMb);
   const { details, change, turns } = useRunDetails(setup);
@@ -55,7 +56,8 @@ export function RecordStudio({ userId, findBarrels, ...setup }: Props) {
     <div className="grid gap-5">
       <section aria-label="Film a run" className="grid gap-3">
         <PatternPicker id={id} patterns={setup.patterns} details={details} change={change} />
-        <Camera rules={setup.rules} turns={turns} onRecorded={(r, fps) => review(add([r.file], true, fps)[0])} />
+        {inApp && <Camera rules={setup.rules} turns={turns} onRecorded={(r, fps) => review(add([r.file], true, fps)[0])} />}
+        <PhoneCamera id={`${id}-film`} onFilmed={(file) => review(add([file], true)[0])} />
       </section>
       <Field label="Add from this phone" htmlFor={`${id}-add`} hint="Pick one video or several (MP4, MOV or WebM). They are handled one after another.">
         <input id={`${id}-add`} type="file" multiple accept="video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm" className="input py-2"

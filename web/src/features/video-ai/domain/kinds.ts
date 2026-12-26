@@ -12,6 +12,9 @@ export const PHOTO_MAX_PX = 1024;
 /** One picture after it is made smaller on the phone (a JPEG), in bytes. */
 export const IMAGE_MAX_BYTES = 900_000;
 
+/** Where every "add a run" button goes. */
+export const ADD_RUN = { label: "Film or add a run", href: "/video/record" };
+
 export type ReviewKind = "ride" | "gait" | "hoof" | "saddle" | "conformation" | "body_condition" | "breed" | "markings";
 export const REVIEW_KINDS: ReviewKind[] = ["ride", "gait", "hoof", "saddle", "conformation", "body_condition", "breed", "markings"];
 export const isReviewKind = (s: string): s is ReviewKind => (REVIEW_KINDS as string[]).includes(s);

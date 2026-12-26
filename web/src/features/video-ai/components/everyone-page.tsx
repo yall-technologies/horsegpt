@@ -5,6 +5,7 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { Tabs } from "@core/ui/tabs";
+import { ADD_RUN } from "../domain/kinds";
 import { videoRules, videoSwitches } from "../data/rules";
 import { runPictures } from "../data/run-pictures";
 import { listPatterns, listRuns } from "../data/runs";
@@ -28,7 +29,6 @@ export async function EveryonePage({ searchParams }: { searchParams: Promise<Add
   ]);
   const runs = found.rows.slice(0, PAGE_SIZE);
   const pictures = await runPictures(runs);
-  const add = switches.record ? { label: "Film or add a run", href: "/video/record" } : { label: "Add a run", href: "/video/run-clock" };
   return (
     <>
       <p className="mb-2 text-[15px]"><Link href="/video" className="inline-flex min-h-11 items-center">Video and photo AI</Link></p>
@@ -46,7 +46,7 @@ export async function EveryonePage({ searchParams }: { searchParams: Promise<Add
       ) : following ? (
         <EmptyState icon="user" title="Nothing from people or horses you follow yet" body="Open a run you like and follow the horse. Its new runs will show here." action={{ label: "See everybody's runs", href: PATH }} />
       ) : (
-        <EmptyState icon="video" title="No runs are open to everybody yet" body="Yours can be the first. You choose who sees each run." action={add} />
+        <EmptyState icon="video" title="No runs are open to everybody yet" body="Yours can be the first. You choose who sees each run." action={ADD_RUN} />
       )}
       <Pager newer={f.page > 1 ? addressOf(PATH, { ...f, page: f.page - 1 }, keep) : null} older={found.rows.length > PAGE_SIZE ? addressOf(PATH, { ...f, page: f.page + 1 }, keep) : null} />
     </>

@@ -23,7 +23,7 @@ export async function RunDetails({ run, data, patternName, size }: { run: RunDet
       ) : (
         <FactsList run={run} patternName={patternName} sizeName={size?.name ?? null} />
       )}
-      <Angles logId={run.log_id} angles={run.angles} mine={run.mine} canAdd={data.switches.record} />
+      <Angles logId={run.log_id} angles={run.angles} mine={run.mine} />
     </>
   );
 }

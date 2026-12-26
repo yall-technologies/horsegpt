@@ -8,6 +8,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate } from "@/lib/care-dates";
+import { ADD_RUN } from "../domain/kinds";
 import { videoSwitches } from "../data/rules";
 import { listArenas } from "../data/runs";
 import { parseFilters, type Address } from "../domain/run-filter";
@@ -23,7 +24,6 @@ export async function ArenasPage({ searchParams }: { searchParams: Promise<Addre
   if (!switches.boards) notFound();
   const { q } = parseFilters(address);
   const arenas = await listArenas(q || null, SHOWN);
-  const add = switches.record ? { label: "Film or add a run", href: "/video/record" } : { label: "Add a run", href: "/video/run-clock" };
   return (
     <>
       <p className="mb-2 text-[15px]"><Link href="/video" className="inline-flex min-h-11 items-center">Video and photo AI</Link></p>
@@ -36,7 +36,7 @@ export async function ArenasPage({ searchParams }: { searchParams: Promise<Addre
         <ErrorState title="The arenas didn't load" body="It may be a weak signal. Reload the page to try again." />
       ) : arenas.rows.length === 0 ? (
         q ? <EmptyState icon="search" title="No arena by that name" body="Try part of the name or the town." action={{ label: "Show all arenas", href: "/video/arenas" }} />
-          : <EmptyState icon="pin" title="No arenas yet" body="Add the arena name when you save a run and it will show here." action={add} />
+          : <EmptyState icon="pin" title="No arenas yet" body="Add the arena name when you save a run and it will show here." action={ADD_RUN} />
       ) : (
         <ul className="grid gap-2">
           {arenas.rows.map((a) => (

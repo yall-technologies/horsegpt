@@ -34,7 +34,7 @@ export const SWITCHES = {
   app_riding_training: { table: F, kind: B, owner: "riding-training", whenOff: "Ride log is hidden" },
   app_video_ai: { table: F, kind: B, owner: "video-ai", whenOff: "Video AI is hidden" },
   video_runs_public: { table: F, kind: B, owner: "video-ai", whenOff: "Runs stay with the rider, their team and coaches; the list of everybody's runs is hidden" },
-  video_record: { table: F, kind: B, owner: "video-ai", whenOff: "The record button is hidden; adding a video still works" },
+  video_record: { table: F, kind: B, owner: "video-ai", whenOff: "Filming opens the phone's own camera; adding a video still works" },
   video_points_17: { table: F, kind: B, owner: "video-ai", whenOff: "Only the run time and splits show" },
   video_scorecard: { table: F, kind: B, owner: "video-ai", whenOff: "The scorecard, files, map and figures are hidden" },
   video_compare: { table: F, kind: B, owner: "video-ai", whenOff: "Compare is hidden" },

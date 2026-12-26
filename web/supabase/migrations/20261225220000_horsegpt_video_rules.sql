@@ -35,7 +35,7 @@ select s.key, 'video-ai', s.category, s.value_kind,
 on conflict (key) do nothing;
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
   ('video_runs_public', true, false, 'Lets members share a run with everybody on HorseGPT, and shows the list of everybody''s runs. Off keeps every run to its rider, team and coaches.'),
-  ('video_record', true, false, 'Recording a run inside the app, with the guide for where to stand.'),
+  ('video_record', false, false, 'Filming a run inside the app, with the guide for where to stand. While it is off the button opens the phone''s own camera. Starts off until the site lets its pages use the camera.'),
   ('video_points_17', true, false, 'The 17 crossing points and turn measurements on a run.'),
   ('video_scorecard', true, false, 'The two-page scorecard, the points file, the arena map and the stick figures.'),
   ('video_compare', true, false, 'Two runs side by side or laid over each other.'),

@@ -59,7 +59,7 @@ export type NewRun = {
 };
 /** Admin's live settings this app's screens need. Read on the server by videoRules(), passed down as props. */
 export type VideoRules = {
-  maxSeconds: number; maxMb: number; minFps: number; tagsMax: number; voiceSeconds: number; retryHours: number; reelRunsMax: number;
+  maxSeconds: number; maxMb: number; minFps: number; tagsMax: number; voiceSeconds: number; retryHours: number; reelRunsMax: number; streakFrom: number;
   speeds: number[]; tags: string[]; ground: string[]; points: { part: MarkPart; spots: string[] }[]; audience: Audience; seasonEnds: string; music: { name: string; url: string }[];
 };
 /** Which parts of the app are on. */

@@ -14,9 +14,8 @@ import { WaitingRuns } from "./upload/waiting-runs";
 export const recordMetadata: Metadata = { title: "Film a run" };
 
 export async function RecordPage() {
-  if (!(await videoSwitches()).record) notFound();
-  const [{ rows }, tz, rules, canShare, findBarrels, patterns, { userId }] = await Promise.all([
-    listHorses(), getTz(), videoRules(), mayShare(), modelOk("yolox_tiny"), listPatterns(), db(),
+  const [{ rows }, tz, rules, canShare, findBarrels, patterns, switches, { userId }] = await Promise.all([
+    listHorses(), getTz(), videoRules(), mayShare(), modelOk("yolox_tiny"), listPatterns(), videoSwitches(), db(),
   ]);
   if (!userId) notFound();
   return (
@@ -25,7 +24,7 @@ export async function RecordPage() {
       <PageHeader title="Film a run" sub="Film it here or add a video from this phone, then time it." />
       <div className="grid max-w-[860px] gap-5">
         <WaitingRuns userId={userId} />
-        <RecordStudio userId={userId} horses={rows.map((h) => ({ id: h.id, name: callName(h) }))} today={todayIn(tz)} rules={rules} canShare={canShare} findBarrels={findBarrels} patterns={patterns} />
+        <RecordStudio userId={userId} horses={rows.map((h) => ({ id: h.id, name: callName(h) }))} today={todayIn(tz)} rules={rules} canShare={canShare} findBarrels={findBarrels} inApp={switches.record} patterns={patterns} />
       </div>
     </>
   );

@@ -5,7 +5,8 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
 import { callName, listHorses } from "@/lib/data/care";
-import { videoRules, videoSwitches } from "../data/rules";
+import { ADD_RUN } from "../domain/kinds";
+import { videoRules } from "../data/rules";
 import { runPictures } from "../data/run-pictures";
 import { listPatterns, listRuns } from "../data/runs";
 import { addressOf, hasFilters, NO_FILTERS, PAGE_SIZE, parseFilters, wantOf, type Address } from "../domain/run-filter";
@@ -29,17 +30,16 @@ const arenasIn = (runs: RunCard[]): Choice[] =>
 /** Every run the member filmed, with filters kept in the address. */
 export async function LibraryPage({ searchParams }: { searchParams: Promise<Address> }) {
   const f = parseFilters(await searchParams);
-  const [found, all, horses, patterns, rules, switches] = await Promise.all([
-    listRuns("mine", wantOf(f), PAGE_SIZE + 1, (f.page - 1) * PAGE_SIZE), listRuns("mine", {}, DOWNLOAD_MAX), listHorses(), listPatterns(), videoRules(), videoSwitches(),
+  const [found, all, horses, patterns, rules] = await Promise.all([
+    listRuns("mine", wantOf(f), PAGE_SIZE + 1, (f.page - 1) * PAGE_SIZE), listRuns("mine", {}, DOWNLOAD_MAX), listHorses(), listPatterns(), videoRules(),
   ]);
   const runs = found.rows.slice(0, PAGE_SIZE);
   const pictures = await runPictures(runs);
-  const add = switches.record ? { label: "Film or add a run", href: "/video/record" } : { label: "Add a run", href: "/video/run-clock" };
   const narrowed = hasFilters(f) || f.page > 1;
   return (
     <>
       <p className="mb-2 text-[15px]"><Link href="/video" className="inline-flex min-h-11 items-center">Video and photo AI</Link></p>
-      <PageHeader title="My runs" sub="Every run you filmed or added." action={<ButtonLink href={add.href} variant="primary">{add.label}</ButtonLink>} />
+      <PageHeader title="My runs" sub="Every run you filmed or added." action={<ButtonLink href={ADD_RUN.href} variant="primary">{ADD_RUN.label}</ButtonLink>} />
       {(all.rows.length > 0 || narrowed) && (
         <RunFilters path={PATH} filters={f} dates choices={{
           horses: horses.rows.map((h) => ({ value: h.id, label: callName(h) })), arenas: arenasIn(all.rows),
@@ -53,7 +53,7 @@ export async function LibraryPage({ searchParams }: { searchParams: Promise<Addr
       ) : narrowed ? (
         <EmptyState icon="search" title="No runs match" body="Take a filter off to see more of your runs." action={{ label: "Show all my runs", href: addressOf(PATH, NO_FILTERS) }} />
       ) : (
-        <EmptyState icon="video" title="No runs yet" body="Film a run or add a video you already have. It will be kept here." action={add} />
+        <EmptyState icon="video" title="No runs yet" body="Film a run or add a video you already have. It will be kept here." action={ADD_RUN} />
       )}
       <Pager newer={f.page > 1 ? addressOf(PATH, { ...f, page: f.page - 1 }) : null} older={found.rows.length > PAGE_SIZE ? addressOf(PATH, { ...f, page: f.page + 1 }) : null} />
       {all.rows.length > 0 && (

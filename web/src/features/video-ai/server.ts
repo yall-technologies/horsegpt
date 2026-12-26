@@ -18,4 +18,5 @@ export { ReelsPage, reelsMetadata } from "./components/reels-page";
 export { ScorecardPage, scorecardMetadata } from "./components/scorecard-page";
 export { AdminVideoPage, adminVideoMetadata } from "./components/admin-video-page";
 export { ClipsPage, clipsMetadata } from "./components/clips-page";
+export { HorseRuns } from "./components/horse-runs";
 export { RecordPage, recordMetadata } from "./components/record-page";

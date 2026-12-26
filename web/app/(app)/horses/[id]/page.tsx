@@ -19,6 +19,7 @@ import { horsePage, isBareId } from "@/lib/horse-ref";
 import { FollowHorseButton, JOBS, NO_LIFE, lifeWords, wordFor } from "@features/my-horses";
 import { AlertNotice, PublishedResults, followNow, loadAlert, loadLives, loadPlace, loadTitles, keptHorse, PageGuide, publishedFor, countVisit } from "@features/my-horses/server";
 import { Badge, ButtonLink, EntityShell, Icon, Tabs } from "@core/ui";
+import { HorseRuns } from "@features/video-ai/server";
 import { PostsAbout } from "@features/social-feed/server";
 import { AddRecordSheet } from "@/components/care/add-record-sheet";
 import { CARE_KINDS } from "@/lib/care-kinds";
@@ -180,6 +181,7 @@ export default async function HorsePage({ params, searchParams }: {
       {tab === "story" && <StoryTab animalId={access.animalId} horse={horse} life={life ?? NO_LIFE} canEdit={canEdit} show={show} rows={rows} href={tabHref("story")} />}
       {tab === "photos" && <PhotosTab animalId={access.animalId} name={horse.callName || horse.name} savedOnHorse={access.photoPath} canEdit={canEdit} isMine={isMine} me={me.userId} />}
       {tab === "photos" && access.animalId && <Videos animalId={access.animalId} name={horse.callName || horse.name} canEdit={canEdit} rows={rows} href={tabHref("photos")} />}
+      {tab === "photos" && access.animalId && <HorseRuns animalId={access.animalId} mine={isMine} />}
       {tab === "health" && (
         <>
           {canEdit && access.animalId && (
