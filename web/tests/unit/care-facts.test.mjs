@@ -18,8 +18,16 @@ test("a care question brings up its own topic, however it is asked", () => {
   assert.deepEqual(topics("How often should I deworm my horse?"), ["Deworming a horse"]);
 });
 
+test("the words people really use for a haul, a pulse, a thin horse or a layoff bring up the facts too", () => {
+  for (const q of ["How long can a horse stay in the trailer?", "How many hours can horses stand on a trailer?", "Can I trailer my horse 20 hours straight?", "How long can horses travel without a break?",
+    "How far can I drive my horse in one day?", "How often do I stop when transporting a horse?", "How long can a horse be trailered?", "Shipping my mare 1,200 miles, when do I unload her?"]) assert.deepEqual(topics(q), ["Hauling a horse"], q);
+  assert.deepEqual(topics("What are normal horse vital signs?"), ["Taking a horse's pulse"]);
+  assert.deepEqual(topics("My horse is skinny, what do I feed him?"), ["Horse body condition score"]);
+  assert.deepEqual(topics("When can I ride again after a tendon injury?"), ["Bringing a horse back to work"]);
+});
+
 test("a question about something else brings up nothing", () => {
-  for (const q of ["Who is the sire of Sample Chico?", "Show me trailers for sale in Texas", "What does 4D mean in barrel racing?", "What is the NBHA tie rule?"]) assert.deepEqual(topics(q), [], q);
+  for (const q of ["Who is the sire of Sample Chico?", "Show me trailers for sale in Texas", "Is there a horse trailer for sale near me?", "What did my horse win last year?", "What does 4D mean in barrel racing?", "What is the NBHA tie rule?"]) assert.deepEqual(topics(q), [], q);
 });
 
 test("Admin's list may be empty or half written", () => {
