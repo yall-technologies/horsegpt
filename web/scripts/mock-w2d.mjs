@@ -44,7 +44,7 @@ export function w2dMock(userId, port) {
     const rec = (animalId, by, daysAgo, title, kind, details, extra = {}) => { const id = randomUUID(); t.care_records.push({ id, animal_id: animalId, area_code: "health", kind, occurred_on: addDays(TODAY, -daysAgo), title, details, created_by: by, provider_id: null, created_at: `${addDays(TODAY, -daysAgo)}T15:00:00Z`, ...extra }); return id; };
     const invoice = (barn, client, status, lines, extra = {}) => {
       const id = randomUUID();
-      t.client_invoices.push({ id, barn_id: barn, client_user_id: client, number: status === "draft" ? null : `${TODAY.slice(0, 4)}12-${id.slice(0, 6).toUpperCase()}`, period_start: TODAY.slice(0, 8) + "01", period_end: TODAY, status, issued_on: status === "draft" ? null : addDays(TODAY, -5),
+      t.client_invoices.push({ id, kind: "invoice", barn_id: barn, client_user_id: client, number: status === "draft" ? null : `${TODAY.slice(0, 4)}12-${id.slice(0, 6).toUpperCase()}`, period_start: TODAY.slice(0, 8) + "01", period_end: TODAY, status, issued_on: status === "draft" ? null : addDays(TODAY, -5),
         due_on: addDays(TODAY, 10), paid_on: null, notes: null, created_by: barn === BARN ? OWNER : VET, created_at: new Date().toISOString(), updated_at: new Date().toISOString(), ...extra });
       for (const [description, cents, animal_id, source_kind, care_record_id] of lines) line(id, description, cents, animal_id, source_kind, care_record_id);
       return id;
@@ -134,7 +134,7 @@ export function w2dMock(userId, port) {
         const start = String(b.p_month).slice(0, 8) + "01";
         const live = t.client_invoices.find((i) => i.barn_id === BARN && i.client_user_id === CLIENT && i.period_start === start && i.status !== "void" && i.status !== "paid");
         if (live && live.status !== "draft") return 0;
-        const inv = live ?? (() => { const id = randomUUID(); const i = { id, barn_id: BARN, client_user_id: CLIENT, number: null, period_start: start, period_end: addDays(start, 29), status: "draft", issued_on: null, due_on: addDays(TODAY, Number(b.p_due_days ?? 15)), paid_on: null, notes: null, created_by: userId, created_at: new Date().toISOString() }; t.client_invoices.push(i); return i; })();
+        const inv = live ?? (() => { const id = randomUUID(); const i = { id, kind: "invoice", barn_id: BARN, client_user_id: CLIENT, number: null, period_start: start, period_end: addDays(start, 29), status: "draft", issued_on: null, due_on: addDays(TODAY, Number(b.p_due_days ?? 15)), paid_on: null, notes: null, created_by: userId, created_at: new Date().toISOString() }; t.client_invoices.push(i); return i; })();
         for (const p of t.board_plans) {
           if (t.invoice_lines.some((l) => l.invoice_id === inv.id && l.animal_id === p.animal_id && l.source_kind === "board")) continue;
           seed.line(inv.id, `${p.description} - Sample Rio - ${start.slice(0, 7)}`, Number(p.monthly_cents), p.animal_id, "board");
@@ -266,7 +266,7 @@ export function w2dMock(userId, port) {
         for (const r of added) {
           if (!onTeam(r.client_user_id)) return send(res, 400, { code: "22023", message: "HG_NOT_ON_TEAM: invite the client to the barn first" }), true;
           if (![BARN, PRACTICE].includes(r.barn_id) || (r.barn_id === BARN && as !== "barn") || (r.barn_id === PRACTICE && as !== "vet")) return send(res, 403, { code: "42501", message: "new row violates row-level security policy for table \"client_invoices\"" }), true;
-          Object.assign(r, { status: "draft", number: null, issued_on: null, paid_on: null, updated_at: now });
+          Object.assign(r, { kind: r.kind ?? "invoice", status: "draft", number: null, issued_on: null, paid_on: null, updated_at: now });
         }
       }
       if (table === "invoice_lines") for (const r of added) { r.qty = r.qty ?? 1; r.amount_cents = Math.round(Number(r.qty) * Number(r.unit_cents)); }
