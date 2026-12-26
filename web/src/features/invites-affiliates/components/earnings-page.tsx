@@ -64,11 +64,11 @@ function Lines({ rows }: { rows: InviteEarning[] }) {
       <h2 id="lines-h">Every sale</h2>
       <Card pad={false}><ul className="divide-y divide-line">
         {rows.map((r) => (
-          <li key={r.id} className="flex min-h-14 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-2">
-            <span className="min-w-28">{shortDate(r.at)}</span>
-            <span className="flex-1"><span className="font-semibold">{whatWord(r.what)}</span> <span className="text-[15px] text-muted">{LEVEL_WORDS[r.tier]}</span></span>
-            {r.test_mode && <Badge>Practice</Badge>}<Badge tone={r.state === "taken_back" ? "danger" : r.state === "waiting" ? "warn" : "ok"}>{STATE_WORDS[r.state]}</Badge>
-            <span className="font-bold tabular-nums">{money(r.amount_cents)}</span>
+          <li key={r.id} className="grid min-h-14 grid-cols-[1fr_auto] items-center gap-x-4 gap-y-1 px-4 py-2.5">
+            <span className="font-semibold">{whatWord(r.what)}</span>
+            <span className="text-right font-bold tabular-nums">{money(r.amount_cents)}</span>
+            <span className="flex flex-wrap gap-x-3 text-[15px] text-muted"><span>{LEVEL_WORDS[r.tier]}</span><span>{shortDate(r.at)}</span></span>
+            <span className="flex flex-wrap justify-end gap-2">{r.test_mode && <Badge>Practice</Badge>}<Badge tone={r.state === "taken_back" ? "danger" : r.state === "waiting" ? "warn" : "ok"}>{STATE_WORDS[r.state]}</Badge></span>
           </li>))}
       </ul></Card>
       <ButtonLink href="/invite" icon="invite" className="justify-self-start">Invite someone</ButtonLink>
