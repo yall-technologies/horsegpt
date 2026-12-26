@@ -1,35 +1,30 @@
-// Unit tests for race-pick scoring, the leaderboard and race-card CSV import.   node --test tests/unit
+// Unit tests for which parts of a race pick came in, and race-card CSV import. Points and boards: supabase/test/rls_racing_app.mjs.   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { POINTS, cleanOdds, csvCells, leaderboard, oddsValue, parseRaceCsv, scorePick } from "../../lib/race-picks.ts";
+import { cleanOdds, csvCells, oddsValue, parseRaceCsv } from "../../src/features/racing-fan/domain/race-csv.ts";
+import { hitsOf } from "../../src/features/racing-fan/domain/hits.ts";
 
 const finish = { a: 1, b: 2, c: 3, d: 4 };
+const none = { win: false, place: false, show: false, exacta: false };
 
-test("scoring: win, place, show and exacta", () => {
-  assert.deepEqual(scorePick({ win: "a", place: "b", show: "c", exactaFirst: "a", exactaSecond: "b" }, finish),
-    { points: POINTS.win + POINTS.place + POINTS.show + POINTS.exacta, hits: { win: true, place: true, show: true, exacta: true } });
-  assert.equal(scorePick({ win: "b" }, finish).points, 0, "second is not a win");
-  assert.equal(scorePick({ place: "a" }, finish).points, POINTS.place, "winner counts as placed");
-  assert.equal(scorePick({ show: "c" }, finish).points, POINTS.show);
-  assert.equal(scorePick({ show: "d" }, finish).points, 0, "fourth is out of the money");
-  assert.equal(scorePick({ exactaFirst: "b", exactaSecond: "a" }, finish).points, 0, "exacta must be in order");
-  assert.equal(scorePick({ win: "zzz" }, finish).points, 0, "scratched or unknown horse scores nothing");
-  assert.equal(scorePick({}, {}).points, 0);
+test("hits: winner, first or second, top three and first and second in order", () => {
+  assert.deepEqual(hitsOf({ win: "a", place: "b", show: "c", exactaFirst: "a", exactaSecond: "b" }, finish), { win: true, place: true, show: true, exacta: true });
+  assert.equal(hitsOf({ win: "b" }, finish).win, false, "second is not a win");
+  assert.equal(hitsOf({ place: "a" }, finish).place, true, "winner counts as placed");
+  assert.equal(hitsOf({ show: "c" }, finish).show, true);
+  assert.equal(hitsOf({ show: "d" }, finish).show, false, "fourth is not in the top three");
+  assert.equal(hitsOf({ exactaFirst: "b", exactaSecond: "a" }, finish).exacta, false, "the order counts");
+  assert.deepEqual(hitsOf({ win: "zzz" }, finish), none, "scratched or unknown horse gets nothing");
+  assert.deepEqual(hitsOf({}, {}), none);
 });
 
-test("leaderboard: totals, ties share a rank, my line marked", () => {
-  const rows = [
-    { userId: "u1", who: "A. A.", isMe: false, cardId: "c1", pick: { win: "a" }, finish },
-    { userId: "u1", who: "A. A.", isMe: false, cardId: "c2", pick: { win: "b" }, finish },
-    { userId: "u2", who: "B. B.", isMe: true, cardId: "c1", pick: { place: "a", show: "c" }, finish },
-    { userId: "u3", who: "C. C.", isMe: false, cardId: "c1", pick: { exactaFirst: "a", exactaSecond: "b" }, finish },
-  ];
-  const lb = leaderboard(rows);
-  assert.deepEqual(lb.map((l) => [l.who, l.points, l.rank]), [["C. C.", 10, 1], ["A. A.", 5, 2], ["B. B.", 5, 2]]);
-  assert.equal(lb.find((l) => l.isMe).userId, "u2");
-  assert.equal(lb.find((l) => l.userId === "u1").races, 2);
-  assert.equal(lb[0].exactaHits, 1);
-  assert.deepEqual(leaderboard([]), []);
+test("hits: two horses share first place", () => {
+  const tie = { a: 1, b: 1, c: 3 };
+  assert.equal(hitsOf({ win: "a" }, tie).win, true);
+  assert.equal(hitsOf({ win: "b" }, tie).win, true);
+  assert.equal(hitsOf({ exactaFirst: "a", exactaSecond: "b" }, tie).exacta, true);
+  assert.equal(hitsOf({ exactaFirst: "b", exactaSecond: "a" }, tie).exacta, true);
+  assert.equal(hitsOf({ exactaFirst: "a", exactaSecond: "a" }, tie).exacta, false, "one horse cannot be both");
 });
 
 test("odds: values and cleaning", () => {

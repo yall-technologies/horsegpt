@@ -29,3 +29,15 @@ export const SOON_SHOWN = 6;
 export const PAST_SHOWN = 30;
 export const PERCENT = 100;
 export const PODIUM = 3;
+/** Hours ahead the home list calls "closing soon". */
+export const SOON_HOURS = 6;
+export const HOUR_MS = 3_600_000;
+/** Horses shown before "show all"; a longer list also gets a find box in the pick form. */
+export const FIELD_SHOWN = 30;
+/** Members' picks shown before "show all". */
+export const PICKS_SHOWN = 20;
+/** How often the countdown looks at the clock. */
+export const TICK_MS = 60_000;
+/** A race in a calendar file: how long it takes there, and how long before it the reminder rings. */
+export const ICS_RACE_MIN = 15;
+export const ICS_ALARM_MIN = 15;
