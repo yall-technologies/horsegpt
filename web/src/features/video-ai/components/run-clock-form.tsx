@@ -1,18 +1,22 @@
 "use client";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useId, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Field } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
-import { carry, dropRepeats, frontPoint, lineCrossing, newTrack, trackStep, type Frame, type Pt, type Track } from "../domain/run-clock";
+import { dropRepeats, lineCrossing, newTrack, trackStep, type Pt } from "../domain/run-clock";
 import { canReadFrames, readFrames } from "./read-frames";
 import { barrelGates, type BarrelResult } from "./barrel-detect";
 import { videoProblem } from "./media";
 import { BARRELS, SPLITS_ON, STEP_TEXT, type BarM, type LineM, type NPt, type Result, type Step } from "./run-clock-core";
 import { RunClockResult } from "./run-clock-result";
-import { sendRun } from "./send-run";
 import { marksFrom } from "../domain/run-clock-save";
-import type { Audience } from "../domain/run-types";
+import { ClockOverlay, type ReadVideo } from "./capture/clock-overlay";
+import type { Part } from "./capture/clip-review";
+import { FrameBar } from "./capture/frame-bar";
+import { PatternPicker } from "./capture/pattern-picker";
+import { SaveRunForm } from "./capture/save-run-form";
+import { useRunDetails, type FormSetup, type PatternChoice } from "./capture/use-run-details";
 import { need } from "@core/data/need";
 
 const MS = 1000;
@@ -22,11 +26,21 @@ const MS = 1000;
 // between two real frames by straight-line math. See domain/run-clock.ts for the method.
 
 
-type Props = { horses: { id: string; name: string }[]; today: string; audience: Audience; canShare: boolean; findBarrels: boolean };
+type Props = FormSetup & {
+  userId: string; findBarrels: boolean; angleOf?: string | null;
+  /** A video already in memory, from the filming screen, and the part of it the run is in. */
+  file?: File; part?: Part | null;
+  /** The pattern already picked there, and the ref that keeps that video from being saved twice. */
+  initial?: PatternChoice; clientRef?: string;
+  /** Given by the filming screen, which stays open. It gets the saved run's id, or null when the member wants another video. */
+  onDone?: (logId: string | null) => void;
+};
 
-export function RunClockForm({ horses, today, audience: firstAudience, canShare, findBarrels }: Props) {
+export function RunClockForm({ userId, findBarrels, angleOf = null, file: given, part, initial, clientRef, onDone, ...setup }: Props) {
+  const { rules } = setup;
   const router = useRouter();
   const id = useId();
+  const { details, change, threeTurns } = useRunDetails(setup, initial);
   const [step, setStep] = useState<Step>("pick");
   const [src, setSrc] = useState<string | null>(null);
   const [fileName, setFileName] = useState("");
@@ -38,14 +52,9 @@ export function RunClockForm({ horses, today, audience: firstAudience, canShare,
   const [finish, setFinish] = useState<LineM | null>(null);
   const [barrels, setBarrels] = useState<BarM[]>([null, null, null]);
   const [result, setResult] = useState<Result | null>(null);
-  const [horse, setHorse] = useState(horses[0]?.id ?? "");
-  const [date, setDate] = useState(today);
-  const [audience, setAudience] = useState<Audience>(canShare ? firstAudience : "only_me");
-  const [sent, setSent] = useState<number | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
-  const picked = useRef<{ file: File; ref: string } | null>(null);
-  const splitsOn = SPLITS_ON && findBarrels;
-  const data = useRef<{ frames: Frame[]; w: number; h: number; skipped: number; tr: Track | null }>({ frames: [], w: 0, h: 0, skipped: 0, tr: null });
+  const [video, setVideo] = useState<{ file: File; ref: string } | null>(null);
+  const splitsOn = SPLITS_ON && findBarrels && threeTurns;
+  const [read, setRead] = useState<ReadVideo>({ frames: [], w: 0, h: 0, skipped: 0, tr: null });
   const viewer = useRef<HTMLVideoElement>(null);
   const [aspect, setAspect] = useState(16 / 9);
 
@@ -53,28 +62,30 @@ export function RunClockForm({ horses, today, audience: firstAudience, canShare,
 
   // show frame i in the viewer
   useEffect(() => {
-    const v = viewer.current, f = data.current.frames[i];
+    const v = viewer.current, f = read.frames[i];
     if (!v || !f) return;
     if (Math.abs(v.currentTime - f.t) > 0.0005) v.currentTime = f.t + 0.001;
-  }, [i, step]);
+  }, [i, step, read]);
 
   async function pick(file: File | undefined) {
-    setError(null); setResult(null); setStart(null); setFinish(null); setBarrels([null, null, null]); setSaveError(null);
+    setError(null); setResult(null); setStart(null); setFinish(null); setBarrels([null, null, null]);
     if (!file) return;
-    const problem = videoProblem(file);
+    const problem = videoProblem(file, { maxMb: rules.maxMb });
     if (problem) { setError(problem); return; }
     if (!canReadFrames()) { setError("This browser can't read a video frame by frame. Use Chrome, Safari or Edge from the last two years."); return; }
     const url = URL.createObjectURL(file);
-    picked.current = { file, ref: crypto.randomUUID() };
+    setVideo({ file, ref: file === given && clientRef ? clientRef : crypto.randomUUID() });
     setSrc(url); setFileName(file.name); setStep("reading"); setProgress(0);
     try {
       const r = await readFrames(url, setProgress);
       const frames = dropRepeats(r.frames);
       if (frames.length < 20) throw new Error("That video is too short to time a run.");
-      data.current = { frames, w: r.w, h: r.h, skipped: r.skipped, tr: null };
+      const long = videoProblem(file, { maxSeconds: rules.maxSeconds, seconds: need(frames[frames.length - 1], "last frame").t - need(frames[0], "first frame").t });
+      if (long) throw new Error(long);
+      setRead({ frames, w: r.w, h: r.h, skipped: r.skipped, tr: null });
       setAspect(r.w / r.h);
       setFrameCount(frames.length);
-      setI(Math.min(frames.length - 1, Math.round(frames.length * 0.08)));
+      setI(Math.max(0, part ? frames.findIndex((f) => f.t >= part.from) : Math.min(frames.length - 1, Math.round(frames.length * 0.08))));
       setStep("start");
     } catch (e) {
       setError((e as Error).message);
@@ -82,9 +93,15 @@ export function RunClockForm({ horses, today, audience: firstAudience, canShare,
     }
   }
 
-  const frames = data.current.frames;
+  const openGiven = useEffectEvent(() => void pick(given));
+  useEffect(() => {
+    if (!given) return;
+    const t = setTimeout(openGiven, 0);
+    return () => clearTimeout(t);
+  }, [given]);
+
+  const frames = read.frames;
   const tAt = (k: number) => frames[k]?.t ?? 0;
-  const lineFor = step === "start" ? start : step === "finish" ? finish : null;
   const bIndex = BARRELS.indexOf(step as (typeof BARRELS)[number]);
 
   function tap(e: React.MouseEvent<SVGSVGElement>) {
@@ -101,7 +118,7 @@ export function RunClockForm({ horses, today, audience: firstAudience, canShare,
   }
 
   async function timeIt() {
-    const d = data.current;
+    const d = read;
     if (!start || start.pts.length < 2 || !finish || finish.pts.length < 2) return;
     setStep("timing"); setProgress(0); setError(null);
     const tr = newTrack();
@@ -109,12 +126,12 @@ export function RunClockForm({ horses, today, audience: firstAudience, canShare,
       trackStep(tr, d.frames, k, d.w, d.h);
       if (k % 15 === 0) { setProgress(k / d.frames.length); await new Promise((r) => setTimeout(r, 0)); }
     }
-    d.tr = tr;
+    setRead({ ...d, tr });
     const px = (p: NPt): Pt => ({ x: p.x * d.w, y: p.y * d.h });
     const s = lineCrossing(d.frames, tr, d.w, { frame: start.frame, a: px(need(start.pts[0], "start.pts[0]")), b: px(need(start.pts[1], "start.pts[1]")) });
     const f = lineCrossing(d.frames, tr, d.w, { frame: finish.frame, a: px(need(finish.pts[0], "finish.pts[0]")), b: px(need(finish.pts[1], "finish.pts[1]")) });
     let bs: (BarrelResult | null)[] = [null, null, null];
-    if (findBarrels && barrels.some(Boolean) && src) {
+    if (splitsOn && barrels.some(Boolean) && src) {
       setStep("barrels"); setProgress(0);
       try {
         bs = await barrelGates(src, d.frames, tr, d.w, d.h, barrels.map((b) => (b ? { frame: b.frame, p: px(b.p) } : null)), setProgress);
@@ -134,69 +151,22 @@ export function RunClockForm({ horses, today, audience: firstAudience, canShare,
   const totalPm = ok ? Math.hypot(result!.start.plusMinus, result!.finish.plusMinus) : null;
   const bTimes = result?.barrels ?? [];
   const allBarrels = ok && bTimes.length === 3 && bTimes.every((b) => b?.found) && bTimes.every((b, k) => b!.t > (k ? bTimes[k - 1]!.t : result!.start.t)) && bTimes[2]!.t < result!.finish.t;
-  const splitsS = allBarrels ? [result!.start.t, ...bTimes.map((b) => b!.t), result!.finish.t].slice(1).map((v, k, arr) => v - (k ? (arr[k - 1] ?? 0) : result!.start.t)) : null;
+  const splitsS = splitsOn && allBarrels ? [result!.start.t, ...bTimes.map((b) => b!.t), result!.finish.t].slice(1).map((v, k, arr) => v - (k ? (arr[k - 1] ?? 0) : result!.start.t)) : null;
 
-  async function save() {
-    const run = picked.current;
-    if (!run || !result || !ok) return;
-    setSaveError(null); setSent(0);
-    try {
-      const at = (s: number) => Math.round(s * MS);
-      const logId = await sendRun(run.file, {
-        animal: horse || null, audience, run_on: date, pattern: "barrels", size: "standard", fps: result.fps ? Math.round(result.fps * MS) / MS : null, start_ms: at(result.start.t), finish_ms: at(result.finish.t),
-        video_ms: at(result.finish.t) - at(result.start.t), plus_minus_ms: Math.max(1, at(totalPm ?? 0)), splits: splitsS?.map(at) ?? null, marks: marksFrom(result),
-      }, run.ref, setSent);
-      router.push(`/video/${logId}`);
-    } catch (e) {
-      setSaveError((e as Error).message);
-      setSent(null);
-    }
-  }
-
-  // What to draw on the frame being shown: the line marks (or, once timed, the line carried to this frame) and the nose.
-  function overlay() {
-    const d = data.current;
-    const items: React.ReactNode[] = [];
-    const W = 1000, H = 1000 / aspect;
-    const dot = (p: NPt, key: string, color: string) => <circle key={key} cx={p.x * W} cy={p.y * H} r={10} fill="none" stroke={color} strokeWidth={4} />;
-    const line = (a: NPt, b: NPt, key: string, color: string) => {
-      const dx = b.x - a.x, dy = b.y - a.y;
-      return <line key={key} x1={(a.x - dx * 4) * W} y1={(a.y - dy * 4) * H} x2={(b.x + dx * 4) * W} y2={(b.y + dy * 4) * H} stroke={color} strokeWidth={3} strokeDasharray="14 8" />;
+  // Barrel marks are left off a run whose pattern doesn't have three turns.
+  const timing = () => {
+    if (!result || !ok) return null;
+    const at = (s: number) => Math.round(s * MS);
+    return {
+      fps: result.fps ? Math.round(result.fps * MS) / MS : null, start_ms: at(result.start.t), finish_ms: at(result.finish.t), video_ms: at(result.finish.t) - at(result.start.t),
+      plus_minus_ms: Math.max(1, at(totalPm ?? 0)), splits: splitsS?.map(at) ?? null, marks: marksFrom(splitsOn ? result : { ...result, barrels: [null, null, null] }),
     };
-    if (step === "done" && d.tr && result) {
-      for (const [m, key] of [[start, "s"], [finish, "f"]] as const) {
-        if (!m || m.pts.length < 2) continue;
-        const lo = Math.min(m.frame, i), hi = Math.max(m.frame, i);
-        if (Math.abs(tAt(i) - tAt(m.frame)) > 2.5) continue; // only near where it was marked
-        const A = carry(d.tr.motions, m.frame, { x: need(m.pts[0], "m.pts[0]").x * d.w, y: need(m.pts[0], "m.pts[0]").y * d.h }, lo, hi).get(i)!;
-        const B = carry(d.tr.motions, m.frame, { x: need(m.pts[1], "m.pts[1]").x * d.w, y: need(m.pts[1], "m.pts[1]").y * d.h }, lo, hi).get(i)!;
-        items.push(line({ x: A.x / d.w, y: A.y / d.h }, { x: B.x / d.w, y: B.y / d.h }, key, "#f5c542"));
-        const c = key === "s" ? result.start : result.finish;
-        const blob = d.tr.blobs[i];
-        if (blob && c.dir && Math.abs(tAt(i) - c.t) < 0.5) {
-          const n = frontPoint(blob, d.w, c.dir);
-          items.push(dot({ x: n.x / d.w, y: n.y / d.h }, key + "n", "#3ad6ff"));
-        }
-      }
-      barrels.forEach((b, k) => {
-        const r = result.barrels[k];
-        if (!b || !r || !r.found || !d.tr) return;
-        if (tAt(i) < r.entrance!.t - 0.7 || tAt(i) > r.exit!.t + 0.7) return; // only around the turn
-        const lo = Math.min(b.frame, i), hi = Math.max(b.frame, i);
-        const P = carry(d.tr.motions, b.frame, { x: b.p.x * d.w, y: b.p.y * d.h }, lo, hi).get(i);
-        if (P) items.push(<line key={"bl" + k} x1={(P.x / d.w) * W} y1={0} x2={(P.x / d.w) * W} y2={H} stroke="#ff6b6b" strokeWidth={3} strokeDasharray="14 8" />);
-      });
-    } else if (lineFor) {
-      if (lineFor.frame === i) {
-        lineFor.pts.forEach((p, k) => items.push(dot(p, "p" + k, "#f5c542")));
-        if (lineFor.pts.length === 2) items.push(line(need(lineFor.pts[0], "lineFor.pts[0]"), need(lineFor.pts[1], "lineFor.pts[1]"), "l", "#f5c542"));
-      }
-    } else if (bIndex >= 0) {
-      const b = barrels[bIndex];
-      if (b && b.frame === i) items.push(dot(b.p, "b", "#ff6b6b"));
-    }
-    return <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full touch-manipulation" onClick={tap} role="img" aria-label="Video frame: tap to mark">{items}</svg>;
-  }
+  };
+  const saved = timing();
+  const nextFinishFrame = () => {
+    const end = part ? frames.findLastIndex((f) => f.t <= part.to) : Math.round(frameCount * 0.9);
+    setI(Math.max(0, Math.min(frameCount - 1, end)));
+  };
 
   const canNext = step === "start" ? start?.pts.length === 2 : step === "finish" ? finish?.pts.length === 2 : true;
   const nextStep: Record<string, Step> = { start: "finish", finish: "b1", b1: "b2", b2: "b3" };
@@ -207,8 +177,9 @@ export function RunClockForm({ horses, today, audience: firstAudience, canShare,
 
       {step === "pick" && (
         <div className="grid gap-4">
-          <Field label="Video of the run" htmlFor={`${id}-file`} hint="The original from the phone's camera works best (MP4 or MOV). It is timed on this device; the video is sent only when you save the run.">
-            <input id={`${id}-file`} type="file" accept="video/mp4,video/quicktime,.mov,.mp4" className="input py-2" onChange={(e) => void pick(e.target.files?.[0])} data-testid="run-clock-file" />
+          <PatternPicker id={id} patterns={setup.patterns} details={details} change={change} />
+          <Field label="Video of the run" htmlFor={`${id}-file`} hint="The original from the phone's camera works best (MP4, MOV or WebM). It is timed on this device; the video is sent only when you save the run.">
+            <input id={`${id}-file`} type="file" accept="video/mp4,video/quicktime,video/webm,.mov,.mp4,.webm" className="input py-2" onChange={(e) => void pick(e.target.files?.[0])} data-testid="run-clock-file" />
           </Field>
         </div>
       )}
@@ -216,7 +187,7 @@ export function RunClockForm({ horses, today, audience: firstAudience, canShare,
       {step === "reading" && (
         <div className="grid gap-2" role="status" aria-live="polite">
           <p className="font-semibold">Reading every frame of {fileName || "the video"}…</p>
-          <progress className="w-full" max={1} value={progress} />
+          <progress className="w-full" max={1} value={progress || undefined} aria-label="Reading the video" />
           <p className="text-[15px] text-muted">It plays once, silently, so no frame is skipped. A 20-second run takes about 20 seconds.</p>
         </div>
       )}
@@ -230,28 +201,16 @@ export function RunClockForm({ horses, today, audience: firstAudience, canShare,
             </div>
           )}
           <div className="relative w-full overflow-hidden rounded-[12px] bg-ink" style={{ aspectRatio: String(aspect) }}>
-            <video ref={viewer} src={src} muted playsInline preload="auto" className="absolute inset-0 h-full w-full" onLoadedData={() => { const v = viewer.current; const f = frames[i]; if (v && f) v.currentTime = f.t + 0.001; }} />
-            {step !== "timing" && step !== "barrels" && overlay()}
+            <video ref={viewer} src={src} muted playsInline preload="auto" className="absolute inset-0 h-full w-full" onLoadedData={() => { const v = viewer.current; const f = frames[i]; if (v && f) v.currentTime = f.t + 0.001; }}
+              onLoadedMetadata={(e) => { if (!Number.isFinite(e.currentTarget.duration)) e.currentTarget.currentTime = 1e7; }} />
+            {step !== "timing" && step !== "barrels" && <ClockOverlay read={read} step={step} i={i} aspect={aspect} start={start} finish={finish} barrels={barrels} bIndex={bIndex} result={result} onTap={tap} />}
           </div>
-          {step !== "timing" && step !== "barrels" && (
-            <div className="grid gap-2">
-              <label htmlFor={`${id}-scrub`} className="text-[15px]">
-                Frame {i + 1} of {frameCount} · {tAt(i).toFixed(3)} s in the video
-              </label>
-              <input id={`${id}-scrub`} type="range" min={0} max={Math.max(0, frameCount - 1)} value={i} onChange={(e) => setI(Number(e.target.value))} className="w-full" data-testid="run-clock-scrub" />
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" size="sm" onClick={() => setI((k) => Math.max(0, k - 10))}>−10</Button>
-                <Button type="button" size="sm" onClick={() => setI((k) => Math.max(0, k - 1))} aria-label="Back one frame">− 1 frame</Button>
-                <Button type="button" size="sm" onClick={() => setI((k) => Math.min(frameCount - 1, k + 1))} aria-label="Forward one frame">+ 1 frame</Button>
-                <Button type="button" size="sm" onClick={() => setI((k) => Math.min(frameCount - 1, k + 10))}>+10</Button>
-              </div>
-            </div>
-          )}
+          {step !== "timing" && step !== "barrels" && <FrameBar id={id} i={i} count={frameCount} atS={tAt(i)} setI={setI} />}
           {(step === "start" || step === "finish" || bIndex >= 0) && (
             <div className="flex flex-wrap gap-2">
               {step === "finish" && <Button type="button" variant="ghost" onClick={() => setStep("start")}>Back</Button>}
               {(step === "start" || (splitsOn && (step === "finish" || step === "b1" || step === "b2"))) && (
-                <Button type="button" variant="primary" disabled={!canNext} onClick={() => { setStep(nextStep[step] ?? step); if (step === "start") setI(Math.min(frameCount - 1, Math.round(frameCount * 0.9))); }}>
+                <Button type="button" variant="primary" disabled={!canNext} onClick={() => { setStep(nextStep[step] ?? step); if (step === "start") nextFinishFrame(); }}>
                   {step === "start" ? "Next: the finish" : step === "finish" ? "Next: barrels (optional)" : "Next barrel"}
                 </Button>
               )}
@@ -270,9 +229,13 @@ export function RunClockForm({ horses, today, audience: firstAudience, canShare,
       )}
 
       {step === "done" && result && (
-        <RunClockResult id={id} result={result} ok={Boolean(ok)} totalS={totalS} totalPm={totalPm} bTimes={bTimes} splitsS={splitsS} frameCount={frameCount}
-          today={today} horses={horses} horse={horse} setHorse={setHorse} date={date} setDate={setDate} audience={audience} setAudience={setAudience} canShare={canShare}
-          save={() => void save()} sent={sent} saveError={saveError} setI={setI} setStep={setStep} timeAnother={() => { setStep("pick"); setSrc(null); setResult(null); }} />
+        <RunClockResult id={id} result={result} ok={Boolean(ok)} totalS={totalS} totalPm={totalPm} bTimes={splitsOn ? bTimes : []} splitsS={splitsS} frameCount={frameCount}
+          minFps={rules.minFps} setI={setI} setStep={setStep} timeAnother={() => { if (onDone) onDone(null); else { setStep("pick"); setSrc(null); setResult(null); } }}>
+          {saved && video && (
+            <SaveRunForm id={id} userId={userId} angleOf={angleOf} video={video} timing={saved} details={details} change={change} {...setup}
+              onSaved={(logId) => { if (onDone) onDone(logId); else router.push(`/video/${logId}`); }} />
+          )}
+        </RunClockResult>
       )}
       <p className={cx("text-[14px] text-muted", step === "pick" ? "" : "hidden")}>
         What it does: reads every frame, follows the camera as it pans and zooms, finds the horse, and times the nose across your timer line, between two real frames (no made-up in-between frames). Checked against official times on two real runs: within 0.04 s.

@@ -144,7 +144,15 @@ test("every place that sends a file to storage takes the location out first", ()
   // Ride videos go up with a progress bar, by hand instead of through the storage helper.
   const byHand = ["app", "components", "lib", "src"].flatMap((top) => readdirSync(new URL(top, web), { recursive: true }).map((f) => `${top}/${f}`))
     .filter((f) => /\.tsx?$/.test(f) && /\.send\(|\/storage\/v1\//.test(readFileSync(new URL(f, web), "utf8")) && /XMLHttpRequest/.test(readFileSync(new URL(f, web), "utf8")));
-  assert.deepEqual(byHand.sort(), ["components/coaching/video-upload.ts", "src/features/video-ai/components/media.ts"]);
-  for (const f of byHand) assert.match(readFileSync(new URL(f, web), "utf8"), /const clean = await withoutLocation\(file\);[^]*xhr\.send\(clean\)/, f);
+  const media = "src/features/video-ai/components/media.ts", pieces = "src/features/video-ai/components/upload/resumable.ts";
+  assert.deepEqual(byHand.sort(), ["components/coaching/video-upload.ts", media, pieces]);
+  assert.match(readFileSync(new URL("components/coaching/video-upload.ts", web), "utf8"), /const clean = await withoutLocation\(file\);[^]*xhr\.send\(clean\)/);
+  // The video app cleans the file once, then hands only the clean one to either way of sending. Nothing else calls those two.
+  const app = readFileSync(new URL(media, web), "utf8");
+  assert.match(app, /const clean = await withoutLocation\(file\);[^]*sendInPieces\(path, clean,[^]*sendWhole\(path, clean,/);
+  assert.equal(app.match(/sendInPieces\(|await sendWhole\(/g).length, 2);
+  const callers = ["app", "components", "lib", "src"].flatMap((top) => readdirSync(new URL(top, web), { recursive: true }).map((f) => `${top}/${f}`))
+    .filter((f) => /\.tsx?$/.test(f) && /sendInPieces/.test(readFileSync(new URL(f, web), "utf8")));
+  assert.deepEqual(callers.sort(), [media, pieces]);
   for (const f of missed) assert.match(readFileSync(new URL(f, web), "utf8"), /(?:f|bytes|clean) = (?:await withoutLocation|stripExifGps)\(/, f);
 });

@@ -145,6 +145,7 @@ await check("staff: a report hides a run from everyone but the rider, tells the 
   await as("authenticated", other);
   await db.query(`select horsegpt.video_run_report($1, 'animal_welfare', 'Look at this')`, [row.log]);
   await mustFail(`select * from horsegpt.admin_video_reports()`, [], /HG_ADMIN_ONLY/);
+  await mustFail(`select * from horsegpt.admin_video_runs_hidden()`, [], /HG_ADMIN_ONLY/);
   await as("authenticated", boss);
   const rep = await one(`select * from horsegpt.admin_video_reports()`);
   await mustFail(`select horsegpt.admin_video_report_close($1, true, ' ')`, [rep.id], /HG_REASON_NEEDED/);
@@ -153,7 +154,9 @@ await check("staff: a report hides a run from everyone but the rider, tells the 
   assert(await sees(rider, row.log), "the rider still sees it");
   assert((await count(`select count(*) n from horsegpt.notifications where kind = 'video_hidden'`)) === 1, "and was told");
   await as("authenticated", boss);
+  assert((await one(`select * from horsegpt.admin_video_runs_hidden()`)).log_id === row.log, "on the staff list of runs taken down");
   await db.query(`select horsegpt.admin_video_run_unhide($1, 'Checked again')`, [row.log]);
+  assert((await count(`select count(*) n from horsegpt.admin_video_runs_hidden()`)) === 0, "and off it again");
   assert(await sees(other, row.log), "back up");
 });
 

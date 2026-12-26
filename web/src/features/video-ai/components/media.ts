@@ -1,7 +1,9 @@
 "use client";
 import { withoutLocation } from "@core/photos/strip-location";
-import { supabaseBrowser } from "@core/supabase/client";
+import { limitProblem, VIDEO_MIME, videoExt, type VideoLimits } from "../domain/capture";
 import { FRAME_MAX_PX, IMAGE_MAX_BYTES, PHOTO_MAX_PX } from "../domain/kinds";
+import { NoSignal, sendsInPieces, worthRetrying } from "../domain/upload-plan";
+import { sendInPieces, sendSession } from "./upload/resumable";
 
 // Everything here runs on the phone or laptop: frames are taken from the video IN THE BROWSER (a hidden
 // <video> seeks to each moment and draws it on a canvas, made smaller, as a JPEG), so only small still
@@ -9,15 +11,10 @@ import { FRAME_MAX_PX, IMAGE_MAX_BYTES, PHOTO_MAX_PX } from "../domain/kinds";
 
 export type Picture = { data: string; atMs: number | null }; // data = base64 JPEG (no "data:" prefix)
 
-export const VIDEO_TYPES = ["video/mp4", "video/quicktime"];
-export const VIDEO_MAX_BYTES = 500 * 1024 * 1024; // the "records" bucket's limit
-
-export function videoProblem(f: File): string | null {
-  const ext = f.name.split(".").pop()?.toLowerCase() ?? "";
-  const okType = VIDEO_TYPES.includes(f.type) || (!f.type && (ext === "mp4" || ext === "mov"));
-  if (!okType) return "Use an MP4 or MOV video (what phones record).";
-  if (f.size > VIDEO_MAX_BYTES) return "That video is over 500 MB. Trim it to the part you want feedback on and try again.";
-  return null;
+/** Why a picked video can't be taken, or null. A length is checked when the caller knows it. */
+export function videoProblem(f: File, limits?: VideoLimits): string | null {
+  if (!videoExt(f.type, f.name)) return "Use an MP4, MOV or WebM video (what phones record).";
+  return limitProblem(f.size, limits);
 }
 
 function toJpeg(source: CanvasImageSource, w: number, h: number, maxPx: number): string {
@@ -95,34 +92,38 @@ export async function shrinkPhoto(file: File): Promise<string> {
   }
 }
 
-/** Sends the original video to the member's private folder, reporting progress (0-1). Returns its path. */
-export async function uploadVideo(file: File, onProgress: (p: number) => void, signal?: AbortSignal): Promise<string> {
-  const sb = supabaseBrowser();
-  const { data } = await sb.auth.getSession();
-  const session = data.session;
-  if (!session) throw new Error("Sign in again to send the video.");
-  const ext = (file.type === "video/quicktime" || /\.mov$/i.test(file.name)) ? "mov" : "mp4";
-  const path = `${session.user.id}/video/${crypto.randomUUID()}.${ext}`;
-  const base = process.env.NEXT_PUBLIC_SUPABASE_URL!;
-  const clean = await withoutLocation(file);
+/** Sends the whole video in one go. */
+async function sendWhole(path: string, body: Blob, contentType: string, onProgress: (p: number) => void, signal?: AbortSignal): Promise<void> {
+  const { token, apikey, base } = await sendSession();
   await new Promise<void>((resolve, reject) => {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", `${base}/storage/v1/object/records/${path.split("/").map(encodeURIComponent).join("/")}`);
-    xhr.setRequestHeader("Authorization", `Bearer ${session.access_token}`);
-    xhr.setRequestHeader("apikey", process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!);
+    xhr.setRequestHeader("Authorization", `Bearer ${token}`);
+    xhr.setRequestHeader("apikey", apikey);
     xhr.setRequestHeader("x-upsert", "false");
-    xhr.setRequestHeader("Content-Type", ext === "mov" ? "video/quicktime" : "video/mp4");
+    xhr.setRequestHeader("Content-Type", contentType);
     xhr.setRequestHeader("cache-control", "max-age=3600");
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
     xhr.onload = () => {
       if (xhr.status >= 200 && xhr.status < 300) { onProgress(1); resolve(); return; }
-      reject(new Error(xhr.status === 413 ? "That video is too big to send. Trim it and try again." : /not found/i.test(xhr.responseText) ? "Video storage isn't switched on yet, so nothing was sent." : "The video didn't send. Check your signal and try again."));
+      const words = xhr.status === 413 ? "That video is too big to send. Trim it and try again." : /not found/i.test(xhr.responseText) ? "Video storage isn't switched on yet, so nothing was sent." : "The video didn't send. Check your signal and try again.";
+      reject(worthRetrying(xhr.status) ? new NoSignal(words) : new Error(words));
     };
-    xhr.onerror = () => reject(new Error("The video didn't send. Check your signal and try again."));
+    xhr.onerror = () => reject(new NoSignal("The video didn't send. Check your signal and try again."));
     xhr.onabort = () => reject(new Error("Stopped."));
     signal?.addEventListener("abort", () => xhr.abort(), { once: true });
-    xhr.send(clean);
+    xhr.send(body);
   });
+}
+
+/** Sends the original video to the member's private folder, reporting progress (0-1). Returns its path. */
+export async function uploadVideo(file: File, onProgress: (p: number) => void, signal?: AbortSignal): Promise<string> {
+  const { userId } = await sendSession();
+  const ext = videoExt(file.type, file.name) ?? "mp4";
+  const path = `${userId}/video/${crypto.randomUUID()}.${ext}`;
+  const clean = await withoutLocation(file);
+  const inPieces = sendsInPieces(clean.size) && (await sendInPieces(path, clean, VIDEO_MIME[ext], onProgress, signal));
+  if (!inPieces) await sendWhole(path, clean, VIDEO_MIME[ext], onProgress, signal);
   return path;
 }
 

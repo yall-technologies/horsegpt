@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { callName, getHorse } from "@/lib/data/care";
 import { todayIn, ymdIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { addLookToCare, careRecordForReview } from "../data/care-looks";
+import { addLookToCare, careRecordForReview } from "@/lib/data/care-looks";
 import { getReview } from "../data/reviews";
 import { str, type FormResult } from "../domain/form";
 import { KINDS } from "../domain/kinds";

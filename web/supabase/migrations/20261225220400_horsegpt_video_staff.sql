@@ -36,6 +36,16 @@ begin
   perform horsegpt.audit_write('video_report_close', 'video_run', v_run::text, null, jsonb_build_object('hidden', p_hide), p_reason);
 end $$;
 
+create or replace function horsegpt.admin_video_runs_hidden()
+returns table (log_id uuid, owner_name text, horse_name text, run_on date, hidden_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform horsegpt.video_admin_need();
+  return query
+    select r.log_id, horsegpt.display_name(r.owner_id), a.name, r.run_on, r.hidden_at
+      from horsegpt.video_runs r left join horsegpt.animals a on a.id = r.animal_id where r.hidden_at is not null order by r.hidden_at desc limit 200;
+end $$;
+
 create or replace function horsegpt.admin_video_run_unhide(p_log uuid, p_reason text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_run uuid;
@@ -95,6 +105,16 @@ begin
   perform horsegpt.audit_write('video_pattern_save', 'video_pattern', p_key, v_before, v_after, p_reason);
 end $$;
 
+-- Every pattern, the ones that are off too. Members read only the ones in use.
+create or replace function horsegpt.admin_video_patterns()
+returns table (key text, name text, turn_word text, sizes jsonb, active boolean, sort integer)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  perform horsegpt.video_admin_need();
+  return query select p.key, p.name, p.turn_word, p.sizes, p.active, p.sort from horsegpt.video_patterns p order by p.sort, p.key;
+end $$;
+
+-- An event's own fee and ad parts. Empty means the app's setting is used.
 create or replace function horsegpt.admin_video_sources()
 returns table (id uuid, event_name text, stream_url text, association text, filming_rule text, permission_proof text, claim_fee_cents integer, ad_fee_percent integer,
   ad_member_percent integer, enabled boolean, clips bigint, waiting bigint, created_at timestamptz)
@@ -102,8 +122,8 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   perform horsegpt.video_admin_need();
   return query
-    select s.id, s.event_name, s.stream_url, s.association, s.filming_rule, s.permission_proof, coalesce(s.claim_fee_cents, horsegpt.setting_int('video_clip_fee_cents', 0)),
-           coalesce(s.ad_fee_percent, horsegpt.setting_int('video_ad_fee_percent', 8)), coalesce(s.ad_member_percent, horsegpt.setting_int('video_ad_member_percent', 50)), s.enabled,
+    select s.id, s.event_name, s.stream_url, s.association, s.filming_rule, s.permission_proof, s.claim_fee_cents,
+           s.ad_fee_percent, s.ad_member_percent, s.enabled,
            (select count(*) from horsegpt.video_clips c where c.source_id = s.id), (select count(*) from horsegpt.video_clips c where c.source_id = s.id and c.claim_state = 'waiting'), s.created_at
       from horsegpt.video_event_sources s order by s.created_at desc limit 200;
 end $$;
@@ -190,11 +210,11 @@ begin
   return v_id;
 end $$;
 
-revoke all on function horsegpt.video_admin_need(), horsegpt.admin_video_reports(), horsegpt.admin_video_report_close(uuid, boolean, text), horsegpt.admin_video_run_unhide(uuid, text),
+revoke all on function horsegpt.video_admin_need(), horsegpt.admin_video_reports(), horsegpt.admin_video_report_close(uuid, boolean, text), horsegpt.admin_video_run_unhide(uuid, text), horsegpt.admin_video_runs_hidden(), horsegpt.admin_video_patterns(),
   horsegpt.admin_video_models(), horsegpt.admin_video_model_set(uuid, text, text, boolean, boolean, text), horsegpt.admin_video_pattern_save(text, text, text, jsonb, boolean, integer, text),
   horsegpt.admin_video_sources(), horsegpt.admin_video_source_save(uuid, jsonb, text), horsegpt.admin_video_clips_cut(uuid, jsonb, text), horsegpt.admin_video_claims(),
   horsegpt.admin_video_claim_answer(uuid, boolean, text), horsegpt.video_note_save(uuid, text, integer, text, jsonb, text) from public, anon, authenticated;
-grant execute on function horsegpt.admin_video_reports(), horsegpt.admin_video_report_close(uuid, boolean, text), horsegpt.admin_video_run_unhide(uuid, text),
+grant execute on function horsegpt.admin_video_reports(), horsegpt.admin_video_report_close(uuid, boolean, text), horsegpt.admin_video_run_unhide(uuid, text), horsegpt.admin_video_runs_hidden(), horsegpt.admin_video_patterns(),
   horsegpt.admin_video_models(), horsegpt.admin_video_model_set(uuid, text, text, boolean, boolean, text), horsegpt.admin_video_pattern_save(text, text, text, jsonb, boolean, integer, text),
   horsegpt.admin_video_sources(), horsegpt.admin_video_source_save(uuid, jsonb, text), horsegpt.admin_video_clips_cut(uuid, jsonb, text), horsegpt.admin_video_claims(),
   horsegpt.admin_video_claim_answer(uuid, boolean, text), horsegpt.video_note_save(uuid, text, integer, text, jsonb, text) to authenticated;

@@ -41,3 +41,17 @@ export function degreesAt([a, corner, b]: [number, number][], aspect: number): n
   const d = Math.abs(ray(a) - ray(b)) * (HALF_TURN / Math.PI);
   return Math.round(d > HALF_TURN ? HALF_TURN * 2 - d : d);
 }
+
+const unit = (n: number) => Math.min(1, Math.max(0, n));
+/** Where on the picture a tap landed. box is the picture as it shows on screen (zoomed and moved); a flipped picture is turned back. */
+export function toPicture(clientX: number, clientY: number, box: { left: number; top: number; width: number; height: number }, mirrored: boolean): [number, number] {
+  const x = unit((clientX - box.left) / (box.width || 1));
+  return [mirrored ? 1 - x : x, unit((clientY - box.top) / (box.height || 1))];
+}
+
+/** How far a zoomed picture may be moved before its edge shows, as a share of the frame. */
+export function clampPan(pan: { x: number; y: number }, zoom: number): { x: number; y: number } {
+  const most = Math.max(0, zoom - 1) / 2;
+  const keep = (n: number) => Math.min(most, Math.max(-most, n));
+  return { x: keep(pan.x), y: keep(pan.y) };
+}

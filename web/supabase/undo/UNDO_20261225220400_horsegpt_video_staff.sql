@@ -11,4 +11,6 @@ drop function if exists horsegpt.admin_video_models();
 drop function if exists horsegpt.admin_video_run_unhide(uuid, text);
 drop function if exists horsegpt.admin_video_report_close(uuid, boolean, text);
 drop function if exists horsegpt.admin_video_reports();
+drop function if exists horsegpt.admin_video_runs_hidden();
+drop function if exists horsegpt.admin_video_patterns();
 drop function if exists horsegpt.video_admin_need();

@@ -6,7 +6,7 @@ import { ButtonLink } from "@core/ui/button";
 import { PageHeader } from "@core/ui/page-header";
 import { ReviewResult } from "./review-result";
 import { SaveCareForm } from "./save-care-form";
-import { careRecordForReview } from "../data/care-looks";
+import { careRecordForReview } from "@/lib/data/care-looks";
 import { getReview } from "../data/reviews";
 import { signedUrls } from "../data/signed-urls";
 import { longDate, ymdIn } from "@/lib/care-dates";

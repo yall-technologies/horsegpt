@@ -1,24 +1,17 @@
 "use client";
-import type { Dispatch, SetStateAction } from "react";
-import { Field, Select, TextInput } from "@/components/care/fields";
+import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Button } from "@core/ui/button";
 import type { BarrelResult } from "./barrel-detect";
 import type { Result, Step } from "./run-clock-core";
-import { HorseOptions } from "@/components/horses/horse-options";
-import { AudienceField } from "./audience-field";
-import type { Audience } from "../domain/run-types";
-
-const PERCENT = 100;
 
 type Props = {
   id: string; result: Result; ok: boolean; totalS: number | null; totalPm: number | null; bTimes: (BarrelResult | null)[]; splitsS: number[] | null;
-  frameCount: number; today: string; horses: { id: string; name: string }[];
-  horse: string; setHorse: (v: string) => void; date: string; setDate: (v: string) => void;
-  audience: Audience; setAudience: (v: Audience) => void; canShare: boolean; save: () => void; sent: number | null; saveError: string | null;
-  setI: Dispatch<SetStateAction<number>>; setStep: (s: Step) => void; timeAnother: () => void;
+  frameCount: number; minFps: number; setI: Dispatch<SetStateAction<number>>; setStep: (s: Step) => void; timeAnother: () => void;
+  /** The save form, shown when the run timed. */
+  children: ReactNode;
 };
 
-export function RunClockResult({ id, result, ok, totalS, totalPm, bTimes, splitsS, frameCount, today, horses, horse, setHorse, date, setDate, audience, setAudience, canShare, save, sent, saveError, setI, setStep, timeAnother }: Props) {
+export function RunClockResult({ id, result, ok, totalS, totalPm, bTimes, splitsS, frameCount, minFps, setI, setStep, timeAnother, children }: Props) {
   return (
               <section aria-labelledby={`${id}-res`} className="grid gap-4 rounded-[16px] border border-line bg-card p-4">
           <h2 id={`${id}-res`} className="text-[19px]">Run time from the video</h2>
@@ -55,25 +48,8 @@ export function RunClockResult({ id, result, ok, totalS, totalPm, bTimes, splits
           <p className="text-[14px] text-muted">
             How: {frameCount} real frames ({result.fps.toFixed(2)} per second){result.skipped ? `, ${result.skipped} skipped by this device while reading (the ± is wider there)` : ""}. Tap Start or Finish to see the frame: the yellow line is your timer line, carried with the camera; the blue ring is the nose it found; near a barrel the red line is the line through the barrel that the horse goes in and out across. The ± is the frame-to-frame math only; if your line marks are off, both ends shift the same way, so the run time changes much less than each end.
           </p>
-          {ok && (
-            <form onSubmit={(e) => { e.preventDefault(); save(); }} className="grid gap-3 sm:grid-cols-2">
-              <Field label="Horse" htmlFor={`${id}-horse`}>
-                <Select id={`${id}-horse`} name="horse" value={horse} onChange={(e) => setHorse(e.target.value)}>
-                  <option value="">No horse</option>
-                  <HorseOptions horses={horses} />
-                </Select>
-              </Field>
-              <Field label="Date of the run" htmlFor={`${id}-date`}>
-                <TextInput id={`${id}-date`} name="date" type="date" value={date} max={today} onChange={(e) => setDate(e.target.value)} />
-              </Field>
-              <div className="sm:col-span-2"><AudienceField id={`${id}-who`} value={audience} onChange={setAudience} canShare={canShare} hasHorse={Boolean(horse)} /></div>
-              <div className="grid gap-2 sm:col-span-2">
-                <Button type="submit" variant="primary" disabled={sent !== null}>{sent === null ? "Save the run and its video" : `Sending the video… ${Math.round(sent * PERCENT)}%`}</Button>
-                {sent !== null && <progress className="w-full" max={1} value={sent} aria-label="Sending the video" />}
-                {saveError && <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2">{saveError} Your times are still here.</p>}
-              </div>
-            </form>
-          )}
+          {ok && result.fps < minFps && <p className="rounded-[12px] border border-line bg-soft px-3 py-2">This video has fewer than {minFps} pictures a second, so treat the time as a rough estimate.</p>}
+          {children}
           <div className="flex flex-wrap gap-2">
             <Button type="button" onClick={() => setStep("start")}>Change the marks</Button>
             <Button type="button" variant="ghost" onClick={timeAnother}>Time another video</Button>

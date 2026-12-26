@@ -128,6 +128,8 @@ await check("event clips: off for members until the switch; permission proof fir
   const facts = { event_name: "Sample Classic", stream_url: "https://video.example.test/a.mp4", enabled: true };
   await mustFail(SAVE, [JSON.stringify(facts)], /HG_PROOF_NEEDED/);
   const { id } = await one(SAVE, [JSON.stringify({ ...facts, permission_proof: "Email from the event office" })]);
+  const source = await one(`select * from horsegpt.admin_video_sources() where id = $1`, [id]);
+  assert(source.claim_fee_cents === null && source.ad_fee_percent === null, "an empty fee reads back empty, so saving again keeps the app's setting");
   await db.query(`select horsegpt.admin_video_clips_cut($1, $2::jsonb, 'Draw order')`, [id, JSON.stringify([
     { draw_no: 1, horse: "Sample Rocket", rider: name, start_s: 10 }, { draw_no: 2, horse: "Somebody Else", rider: "Pat Sample", start_s: 70 }])]);
   await as("authenticated", rider);
@@ -161,6 +163,18 @@ await check("staff: a video model runs only with its licence cleared and a writt
   await mustFail(SET, [shut.id, shut.licence, "x", true, true], /HG_ADMIN_ONLY/);
   assert((await one(`select horsegpt.video_model_ok($1) ok`, [shut.key])).ok === false, "stays off");
   assert((await one(`select horsegpt.video_model_ok('yolox_tiny') ok`)).ok === true, "the cleared one runs");
+});
+
+await check("staff: a pattern turned off leaves the members' list and stays on the staff list", async () => {
+  await asOwner();
+  const [boss, rider] = [await admin(), await grown()];
+  await as("authenticated", boss);
+  const p = await one(`select * from horsegpt.admin_video_patterns() where key = 'barrels'`);
+  await db.query(`select horsegpt.admin_video_pattern_save($1, $2, $3, $4::jsonb, false, $5, 'Test')`, [p.key, p.name, p.turn_word, JSON.stringify(p.sizes), p.sort]);
+  assert((await one(`select active from horsegpt.admin_video_patterns() where key = 'barrels'`)).active === false, "staff still see it");
+  await as("authenticated", rider);
+  assert((await db.query(`select 1 from horsegpt.video_patterns where key = 'barrels'`)).rowCount === 0, "members don't");
+  await mustFail(`select * from horsegpt.admin_video_patterns()`, [], /HG_ADMIN_ONLY/);
 });
 
 await check("AI notes are saved only when the switch is on, and only on a run of yours", async () => {
