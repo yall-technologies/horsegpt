@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { amountInWords } from "../../src/features/producer-office/domain/amount-words.ts";
 import { csvFile, dollarsCell } from "../../src/features/producer-office/domain/csv-lists.ts";
-import { checkState, waitingTooLong, wonFor } from "../../src/features/producer-office/domain/pay-lines.ts";
+import { checkState, classesToRework, maybeTwoPeople, waitingTooLong, wonFor } from "../../src/features/producer-office/domain/pay-lines.ts";
 import { settlement } from "../../src/features/producer-office/domain/settle-groups.ts";
+import { withoutRuns } from "../../src/features/producer-office/domain/no-runs.ts";
 import { pickYear } from "../../src/features/producer-office/domain/tax-year.ts";
 
 test("check amounts are written out", () => {
@@ -38,4 +39,18 @@ test("check states, old checks, memo words and tax years", () => {
   assert.equal(wonFor({ class: "Sample Open", division: "1D", place: 2 }), "Sample Open 1D, place 2");
   assert.equal(pickYear("2025", 2026), 2025);
   assert.equal(pickYear("12", 2026), 2026);
+});
+
+test("the pay list says which classes to work out again, and when one name may be two people", () => {
+  const line = (cls, horse, rework = false) => ({ payout: cls + horse, role: "rider", class: cls, division: "1D", place: 1, horse, cents: 100, rework });
+  const d = (lines, payee_profile_id = null) => ({ payee_name: "Sample Lee", payee_profile_id, lines });
+  assert.deepEqual(classesToRework(d([line("Open", "A", true), line("Open", "B", true), line("Youth", "A")])), ["Open"]);
+  assert.equal(maybeTwoPeople(d([line("Open", "Sample One"), line("Youth", "sample one ")])), false);
+  assert.equal(maybeTwoPeople(d([line("Open", "Sample One"), line("Open", "Sample Two")])), true);
+  assert.equal(maybeTwoPeople(d([line("Open", "Sample One"), line("Open", "Sample Two")], "page")), false);
+});
+
+test("entries of a side pot with no run are named, and scratched ones are not", () => {
+  const e = (id, status = "entered", class_id = "pot") => ({ id, class_id, status, rider_name: `Sample ${id}`, horse_name: "Sample Horse" });
+  assert.deepEqual(withoutRuns("pot", [e("1"), e("2"), e("3", "scratched"), e("4", "entered", "open")], [{ entry_id: "1" }]), ["Sample 2 on Sample Horse"]);
 });

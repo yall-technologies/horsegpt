@@ -1,5 +1,7 @@
 -- Undo of 20261226010100_horsegpt_payout_rules.sql. Put the older web version back first.
 -- Extra rounds and side pots made with this app stay as ordinary classes.
+drop trigger if exists classes_rework on horsegpt.classes;
+drop trigger if exists entries_runs_follow on horsegpt.entries;
 CREATE OR REPLACE FUNCTION horsegpt.class_purse(p_class uuid)
  RETURNS TABLE(entries integer, gross_cents bigint, office_cents bigint, added_cents bigint, purse_cents bigint, nbha_rule_ok boolean)
  LANGUAGE plpgsql
@@ -97,12 +99,17 @@ delete from core.node_sources where home_table in ('payout_rules', 'class_payees
 drop table if exists horsegpt.class_payees;
 alter table horsegpt.classes drop column if exists payout_rule_id;
 drop table if exists horsegpt.payout_rules;
-alter table horsegpt.classes drop column if exists payout_by, drop column if exists gaps, drop column if exists added_split, drop column if exists unfilled, drop column if exists rides_on, drop column if exists rides_as, drop column if exists parent_share_pct, drop column if exists round_no;
+alter table horsegpt.classes drop column if exists payout_by, drop column if exists gaps, drop column if exists added_split, drop column if exists unfilled, drop column if exists rides_on, drop column if exists rides_as, drop column if exists parent_share_pct, drop column if exists round_no, drop column if exists needs_rework;
+alter table horsegpt.entries drop column if exists from_entry_id;
 alter table horsegpt.results drop column if exists prize_rank;
 drop function if exists horsegpt.payout_rule_save(uuid,jsonb,text);
 drop function if exists horsegpt.entry_rider_key(uuid,text,uuid);
 drop function if exists horsegpt.entry_horse_key(uuid,text,text);
 drop function if exists horsegpt.class_live_entries(uuid);
+drop function if exists horsegpt.class_flag_rework(uuid,boolean);
+drop function if exists horsegpt.class_change_rework();
+drop function if exists horsegpt.entry_runs_follow();
+drop function if exists horsegpt.class_payouts_sync(uuid,uuid);
 drop function if exists horsegpt.class_own_purse(uuid);
 drop function if exists horsegpt.class_pays(uuid);
 drop function if exists horsegpt.class_payout_plan(uuid,uuid);

@@ -19,9 +19,11 @@ test("a division that differs from the times is a problem", () => {
 });
 
 test("a fix sends only what was typed, and a no-time code clears the time", () => {
-  const empty = { time: null, code: null, place: null, moneyCents: null, rider: "", horse: "" };
+  const empty = { time: null, code: null, place: null, moneyCents: null, rider: "", sameRider: true, horse: "" };
   assert.deepEqual(resultChanges(empty), {});
   assert.deepEqual(resultChanges({ ...empty, moneyCents: 0 }), { money_cents: 0 });
+  assert.deepEqual(resultChanges({ ...empty, rider: "Sample Right" }), { rider_name: "Sample Right", same_rider: true });
+  assert.deepEqual(resultChanges({ ...empty, rider: "Sample Other", sameRider: false }), { rider_name: "Sample Other", same_rider: false });
   assert.deepEqual(resultChanges({ ...empty, code: "DQ", place: 3 }), { no_time_code: "DQ", time_seconds: null, time_text: "DQ", place: null });
 });
 

@@ -241,6 +241,7 @@ begin
     select r.id into v_id from horsegpt.results r where r.client_uuid = p_client_uuid;
     if v_id is not null then return v_id; end if;
   end if;
+  if en.status in ('scratched', 'cancelled') then raise exception 'HG_SCRATCHED: that entry is out. Put it back in first' using errcode = '22023'; end if;
   select * into c from horsegpt.classes where id = en.class_id;
   if c.rides_as in ('average', 'sidepot', 'carryover') then raise exception 'HG_RIDES: this class takes its runs from another one. Score that one' using errcode = '22023'; end if;
   select * into ev from horsegpt.events where id = en.event_id;
@@ -256,6 +257,7 @@ begin
            score = p_score, points = p_points, recorded_by = (select auth.uid()), recorded_device = left(p_device, 80),
            recorded_by_scorer = v_scorer, status = 'unofficial'
      where id = v_prev.id;
+    perform horsegpt.class_flag_rework(en.class_id);
     return v_prev.id;
   end if;
   insert into horsegpt.results (event_id, class_id, entry_id, data_source_id, back_number, run_order, horse_name, animal_id,
@@ -267,6 +269,7 @@ begin
     p_time_seconds, coalesce(p_time_text, p_time_seconds::text), p_no_time_code, p_score, p_points, 'unofficial',
     (select auth.uid()), left(p_device, 80), v_scorer, p_client_uuid, c.round_no)
   returning id into v_id;
+  perform horsegpt.class_flag_rework(en.class_id);
   update horsegpt.classes set status = 'running' where id = en.class_id and status in ('open', 'closed', 'drawn');
   update horsegpt.events set status = 'live' where id = en.event_id and status = 'published';
   if horsegpt.flag_on('producer_on_deck_notices') then
@@ -289,6 +292,7 @@ declare c horsegpt.classes%rowtype; v_total numeric; v_n int;
 begin
   select k.* into c from horsegpt.classes k join horsegpt.entries n on n.class_id = k.id where n.id = p_entry;
   if not found or not horsegpt.can_run_event(c.event_id) then raise exception 'HG_NOT_ALLOWED: show office only' using errcode = '42501'; end if;
+  if exists (select 1 from horsegpt.entries n where n.id = p_entry and n.status in ('scratched', 'cancelled')) then raise exception 'HG_SCRATCHED: that entry is out. Put it back in first' using errcode = '22023'; end if;
   if p_judge not between 1 and c.judges or p_score is null then raise exception 'HG_BAD_VALUE' using errcode = '22023'; end if;
   insert into horsegpt.run_scores (entry_id, judge_no, score, saved_by) values (p_entry, p_judge, p_score, (select auth.uid()))
   on conflict (entry_id, judge_no) do update set score = excluded.score, saved_by = excluded.saved_by, updated_at = now();

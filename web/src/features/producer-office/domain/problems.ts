@@ -11,6 +11,8 @@ const WORDS: [RegExp, string][] = [
   [/HG_BUDDIES/, "Pick at least two entries, and no more than {n}."],
   [/HG_ONE_CLASS/, "Pick entries of one class."],
   [/HG_SCRATCHED/, "That entry is out. Put it back in first."],
+  [/HG_RAN/, "This run is already saved, so only the show office can scratch it."],
+  [/HG_REWORK/, "Something changed in a class this person won money in. Work out its placings again under Scoring, then pay."],
   [/HG_NO_TIE/, "Nobody is tied for that place."],
   [/HG_NO_NAME/, "Type who gets this money first."],
   [/HG_TOO_MUCH/, "That's more than is left to pay this person."],

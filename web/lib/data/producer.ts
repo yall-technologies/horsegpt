@@ -137,7 +137,7 @@ export type ResultRow = {
 };
 export type ReportRow = { class_id: string; class_name: string; entries: number; scratched: number; riders: number; fees_cents: number; purse_cents: number; paid_out_cents: number };
 
-const CLASS_COLS = "id,event_id,name,discipline,kind,division_count,d_split,entry_fee_cents,office_fee_cents,added_money_cents,payback_pct,places_paid,sort,starts_at,status,show_on_horsegpt,max_horses_per_rider,entry_limit,min_age,max_age,needs_membership,team_event,payout_by,payout_rule_id,gaps,added_split,unfilled,rides_on,rides_as,parent_share_pct,round_no,draw_gap,pace_seconds,drag_every,drag_minutes,score_rule,judges";
+const CLASS_COLS = "id,event_id,name,discipline,kind,division_count,d_split,entry_fee_cents,office_fee_cents,added_money_cents,payback_pct,places_paid,sort,starts_at,status,show_on_horsegpt,max_horses_per_rider,entry_limit,min_age,max_age,needs_membership,team_event,payout_by,payout_rule_id,gaps,added_split,unfilled,rides_on,rides_as,parent_share_pct,round_no,needs_rework,draw_gap,pace_seconds,drag_every,drag_minutes,score_rule,judges";
 const ENTRY_COLS = "id,class_id,entrant_id,rider_name,horse_name,status,fee_cents,back_number,draw_position,ride_at,drag_before,checked_in_at,division_pick,start_pref,notes,created_at,buddy_group";
 const RESULT_COLS = "id,entry_id,class_id,division,place,tie_count,time_seconds,time_text,score,no_time_code,money_cents,back_number,run_order,rider_name,horse_name,status,client_uuid,recorded_by_scorer,prize_rank";
 

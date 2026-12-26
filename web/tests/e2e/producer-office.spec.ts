@@ -126,6 +126,26 @@ test("the day: numbers, scratch, friends, draw, side pot, runs, announcer, big s
   await shot(page, "taxes");
   const csv = await page.request.get("/producer/taxes/csv");
   expect(csv.headers()["content-type"]).toContain("text/csv");
+
+  // A winner is disqualified after everything was worked out: nobody is paid from the class until it is worked out again.
+  await page.goto(`${o.url}?tab=scoring`);
+  await page.locator("summary", { hasText: "Fix a result: Open 4D" }).first().click();
+  const winner = page.locator("summary", { hasText: /^Fix this result/ }).first();
+  await winner.click();
+  await page.getByLabel("No-time reason").first().selectOption("DQ");
+  await shot(page, "fix-result");
+  await page.getByRole("button", { name: /^Save the fix/ }).first().click();
+  await expect(page.getByText(/Something changed after this class was worked out/)).toBeVisible();
+  await page.goto(`${o.url}?tab=money`);
+  await expect(page.getByRole("link", { name: "Work out placings again" }).first()).toBeVisible();
+  await shot(page, "money-changed");
+  await page.goto(`${o.url}?tab=scoring`);
+  await press(page, "Work out placings and money Open 4D");
+  await expect(page.getByText(/Placings and payouts worked out for 5 runs/)).toBeVisible();
+  await expect(page.getByText(/Something changed after this class was worked out/)).toHaveCount(0);
+  const [again] = await sql<{ won: number; owed: number; purse: number }>(`select (select sum(money_cents)::int from horsegpt.results where class_id = $1 and status in ('official', 'corrected')) won,
+    (select sum(rp.amount_cents)::int from horsegpt.result_payouts rp join horsegpt.results r on r.id = rp.result_id where r.class_id = $1 and r.status in ('official', 'corrected')) owed, (select sum(purse_cents)::int from horsegpt.class_divisions where class_id = $1) purse`, [o.cls]);
+  expect([again.won, again.owed]).toEqual([again.purse, again.purse]);
 });
 
 test("around the show: copy, class list, series, award, sponsor, offer, notice, thank-you", async ({ page, browser }) => {

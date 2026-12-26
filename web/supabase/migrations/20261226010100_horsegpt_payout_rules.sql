@@ -36,11 +36,16 @@ alter table horsegpt.classes add column if not exists rides_on uuid references h
 alter table horsegpt.classes add column if not exists rides_as text check (rides_as in ('next_go', 'short_go', 'average', 'sidepot', 'carryover'));
 alter table horsegpt.classes add column if not exists parent_share_pct numeric not null default 0 check (parent_share_pct between 0 and 100);
 alter table horsegpt.classes add column if not exists round_no integer not null default 1 check (round_no between 1 and 10);
+alter table horsegpt.classes add column if not exists needs_rework boolean not null default false;
+alter table horsegpt.entries add column if not exists from_entry_id uuid;
+create index if not exists entries_from_entry_idx on horsegpt.entries (from_entry_id) where from_entry_id is not null;
 create index if not exists classes_payout_rule_idx on horsegpt.classes (payout_rule_id) where payout_rule_id is not null;
 create index if not exists classes_rides_on_idx on horsegpt.classes (rides_on) where rides_on is not null;
-grant select (payout_rule_id, payout_by, gaps, added_split, unfilled, rides_on, rides_as, parent_share_pct, round_no) on horsegpt.classes to authenticated;
+grant select (payout_rule_id, payout_by, gaps, added_split, unfilled, rides_on, rides_as, parent_share_pct, round_no, needs_rework) on horsegpt.classes to authenticated;
 grant insert (payout_rule_id, payout_by, gaps, added_split, unfilled), update (payout_rule_id, payout_by, gaps, added_split, unfilled) on horsegpt.classes to authenticated;
 comment on column horsegpt.classes.rides_on is 'The class whose runs this one uses: a later round, the short go, the average, a side pot or a carryover.';
+comment on column horsegpt.classes.needs_rework is 'Something changed after the placings and money were worked out. Nobody is paid from this class until they are worked out again.';
+comment on column horsegpt.entries.from_entry_id is 'The entry of the first class this one was made from: a later go or a side pot. Not a foreign key, so a class can be deleted with its rounds.';
 comment on column horsegpt.classes.parent_share_pct is 'How much of the first class purse this round pays.';
 
 alter table horsegpt.results add column if not exists prize_rank integer check (prize_rank between 1 and 100);
@@ -140,6 +145,71 @@ returns integer language sql stable security definer set search_path = '' as $$
    where n.class_id = case when c.rides_as = 'average' then c.rides_on else c.id end and n.status not in ('scratched', 'cancelled');
 $$;
 
+-- A change after a class was worked out: say so on the class, and on every class that rides on it.
+create or replace function horsegpt.class_flag_rework(p_class uuid, p_self boolean default true)
+returns void language sql security definer set search_path = '' as $$
+  update horsegpt.classes c set needs_rework = true
+   where ((p_self and c.id = p_class) or c.rides_on = p_class) and c.status in ('results_in', 'final') and not c.needs_rework
+     and exists (select 1 from horsegpt.results r where r.class_id = c.id and r.upload_id is null);
+$$;
+create or replace function horsegpt.class_change_rework()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  new.needs_rework := new.needs_rework or exists (select 1 from horsegpt.results r where r.class_id = new.id and r.upload_id is null);
+  return new;
+end $$;
+create trigger classes_rework before update on horsegpt.classes for each row
+  when ((old.needs_rework and not new.needs_rework and current_user = 'authenticated') or old.status in ('results_in', 'final') and (old.division_count, old.d_split, old.gaps, old.payout_by, old.payout_rule_id, old.places_paid, old.payback_pct, old.added_split, old.unfilled, old.entry_fee_cents, old.office_fee_cents, old.added_money_cents, old.parent_share_pct)
+    is distinct from (new.division_count, new.d_split, new.gaps, new.payout_by, new.payout_rule_id, new.places_paid, new.payback_pct, new.added_split, new.unfilled, new.entry_fee_cents, new.office_fee_cents, new.added_money_cents, new.parent_share_pct))
+  execute function horsegpt.class_change_rework();
+
+-- A scratched entry can't place or be paid: its run is set aside, and comes back if the entry does. Once it ran, only the show office can scratch it.
+create or replace function horsegpt.entry_runs_follow()
+returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_out boolean := new.status in ('scratched', 'cancelled');
+begin
+  if tg_op = 'INSERT' then
+    perform horsegpt.class_flag_rework(new.class_id);
+    return null;
+  end if;
+  if v_out = (old.status in ('scratched', 'cancelled')) then return null; end if;
+  if v_out then
+    if (select auth.uid()) is not null and not horsegpt.can_run_event(new.event_id)
+       and exists (select 1 from horsegpt.results r where r.entry_id = new.id and r.status in ('unofficial', 'official', 'corrected')) then
+      raise exception 'HG_RAN: this run is already saved. Ask the show office' using errcode = '42501';
+    end if;
+    update horsegpt.results r set status = 'superseded' where r.entry_id = new.id and r.upload_id is null and r.status in ('unofficial', 'official', 'corrected');
+  else
+    update horsegpt.results r set status = 'unofficial', place = null, division = null, tie_count = 1
+     where r.id = (select x.id from horsegpt.results x where x.entry_id = new.id and x.upload_id is null order by x.created_at desc limit 1) and r.status = 'superseded';
+  end if;
+  perform horsegpt.class_flag_rework(new.class_id);
+  return null;
+end $$;
+create trigger entries_runs_follow after insert or update of status on horsegpt.entries for each row execute function horsegpt.entry_runs_follow();
+
+-- One payout row per person paid, made from what each result pays now. Rows stay the same rows, so names typed in are kept.
+-- Shares that came in a results file stay with who the file named.
+create or replace function horsegpt.class_payouts_sync(p_class uuid, p_result uuid default null)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  update horsegpt.result_payouts rp set amount_cents = coalesce(
+      (select floor(r.money_cents * k.pct / 100) from horsegpt.class_payees k where k.class_id = p_class and k.payee_role = rp.payee_role),
+      case when r.upload_id is null then 0 else least(rp.amount_cents, r.money_cents) end)
+    from horsegpt.results r where rp.result_id = r.id and r.class_id = p_class and (p_result is null or r.id = p_result) and r.status in ('unofficial', 'official', 'corrected') and rp.payee_role <> 'rider';
+  insert into horsegpt.result_payouts (result_id, payee_role, payee_name, amount_cents)
+  select r.id, k.payee_role, case when k.payee_role = 'owner' then r.owner_name end, floor(r.money_cents * k.pct / 100)
+    from horsegpt.results r join horsegpt.class_payees k on k.class_id = p_class
+   where r.class_id = p_class and (p_result is null or r.id = p_result) and r.status in ('unofficial', 'official', 'corrected') and r.money_cents > 0
+     and not exists (select 1 from horsegpt.result_payouts x where x.result_id = r.id and x.payee_role = k.payee_role);
+  delete from horsegpt.result_payouts rp using horsegpt.results r
+   where rp.result_id = r.id and r.class_id = p_class and (p_result is null or r.id = p_result) and rp.payee_role = 'rider' and r.status in ('unofficial', 'official', 'corrected');
+  insert into horsegpt.result_payouts (result_id, payee_role, payee_name, payee_profile_id, amount_cents)
+  select r.id, 'rider', r.rider_name, r.rider_profile_id, r.money_cents - o.others
+    from horsegpt.results r cross join lateral (select coalesce(sum(x.amount_cents), 0)::bigint others from horsegpt.result_payouts x where x.result_id = r.id) o
+   where r.class_id = p_class and (p_result is null or r.id = p_result) and r.status in ('unofficial', 'official', 'corrected') and r.money_cents > o.others;
+end $$;
+
 -- What a class pays: its own fees and added money, less what its later rounds take, plus its share of the class it rides on.
 create or replace function horsegpt.class_own_purse(p_class uuid)
 returns bigint language sql stable security definer set search_path = '' as $$
@@ -223,9 +293,10 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 -- Bring the runs over for a class that rides on another: a side pot or carryover takes the same run, an average adds up every round.
+-- An entry made from the first class finds its runs by that link; one typed in finds them by rider and horse.
 create or replace function horsegpt.class_pull_runs(p_class uuid)
 returns integer language plpgsql security definer set search_path = '' as $$
-declare c horsegpt.classes%rowtype; v_src uuid; r record; v_id uuid; v_n int := 0;
+declare c horsegpt.classes%rowtype; v_src uuid; r record; v_id uuid; v_ids uuid[] := '{}';
 begin
   select * into c from horsegpt.classes where id = p_class;
   if not found or not horsegpt.can_run_event(c.event_id) then raise exception 'HG_NOT_ALLOWED: show office only' using errcode = '42501'; end if;
@@ -233,31 +304,38 @@ begin
   select e.data_source_id into v_src from horsegpt.events e where e.id = c.event_id;
   for r in
     with rounds as (select k.id from horsegpt.classes k where k.id = c.rides_on or (c.rides_as = 'average' and k.rides_on = c.rides_on and k.rides_as in ('next_go', 'short_go'))),
-    runs as (
-      select distinct on (x.class_id, rk, hk) x.*, horsegpt.entry_rider_key(x.rider_profile_id, x.rider_name, null) rk, horsegpt.entry_horse_key(x.animal_id, x.registry_horse_id, x.horse_name) hk
-        from horsegpt.results x join rounds on rounds.id = x.class_id where x.status in ('unofficial', 'official', 'corrected') order by x.class_id, rk, hk, x.created_at desc),
+    found as (
+      select x.*, case when x.class_id = c.rides_on then x.entry_id else n.from_entry_id end src, horsegpt.entry_rider_key(x.rider_profile_id, x.rider_name, null) rk, horsegpt.entry_horse_key(x.animal_id, x.registry_horse_id, x.horse_name) hk
+        from horsegpt.results x join rounds on rounds.id = x.class_id left join horsegpt.entries n on n.id = x.entry_id
+       where x.status in ('unofficial', 'official', 'corrected') and (n.id is null or n.status not in ('scratched', 'cancelled'))),
+    runs as (select distinct on (f.class_id, coalesce(f.src::text, f.rk || '|' || f.hk)) f.* from found f order by f.class_id, coalesce(f.src::text, f.rk || '|' || f.hk), f.created_at desc),
     who as (
-      select case when c.rides_as = 'average' then null else n.id end entry_id, horsegpt.entry_rider_key(n.rider_profile_id, coalesce(n.rider_name, (select p.name from horsegpt.profiles p where p.id = n.rider_profile_id)), null) rk,
+      select case when c.rides_as = 'average' then null else n.id end entry_id, case when c.rides_as = 'average' then n.id else n.from_entry_id end src,
+             horsegpt.entry_rider_key(n.rider_profile_id, coalesce(n.rider_name, (select p.name from horsegpt.profiles p where p.id = n.rider_profile_id)), null) rk,
              horsegpt.entry_horse_key(n.animal_id, n.registry_horse_id, coalesce(n.horse_name, (select a.name from horsegpt.animals a where a.id = n.animal_id))) hk
         from horsegpt.entries n where n.class_id = case when c.rides_as = 'average' then c.rides_on else c.id end and n.status not in ('scratched', 'cancelled'))
-    select w.entry_id, w.rk, w.hk, count(s.id) runs, (select count(*) from rounds) need, bool_or(s.no_time_code is not null) missed,
+    select w.entry_id, w.src, w.rk, w.hk, count(s.id) runs, (select count(*) from rounds) need, bool_or(s.no_time_code is not null) missed,
            sum(s.time_seconds) secs, sum(s.score) score, min(s.no_time_code) code, (array_agg(s.id order by s.created_at))[1] first_run
-      from who w join runs s on s.rk = w.rk and s.hk = w.hk group by w.entry_id, w.rk, w.hk
+      from who w join runs s on case when w.src is not null and s.src is not null then s.src = w.src else s.rk = w.rk and s.hk = w.hk end group by w.entry_id, w.src, w.rk, w.hk
   loop
-    select x.id into v_id from horsegpt.results x where x.class_id = p_class and x.status in ('unofficial', 'official', 'corrected')
-       and horsegpt.entry_rider_key(x.rider_profile_id, x.rider_name, null) = r.rk and horsegpt.entry_horse_key(x.animal_id, x.registry_horse_id, x.horse_name) = r.hk limit 1;
+    select x.id into v_id from horsegpt.results x where x.class_id = p_class and x.status in ('unofficial', 'official', 'corrected') and not (x.id = any (v_ids))
+       and (x.entry_id = r.entry_id or ((x.entry_id is null or r.entry_id is null) and horsegpt.entry_rider_key(x.rider_profile_id, x.rider_name, null) = r.rk and horsegpt.entry_horse_key(x.animal_id, x.registry_horse_id, x.horse_name) = r.hk))
+     order by (x.entry_id is not distinct from r.entry_id) desc, x.created_at desc limit 1;
     if v_id is null then
-      insert into horsegpt.results (event_id, class_id, entry_id, data_source_id, back_number, run_order, horse_name, animal_id, registry_horse_id, rider_name, rider_profile_id, owner_name, status, recorded_by, recorded_device)
-      select x.event_id, p_class, r.entry_id, v_src, x.back_number, x.run_order, x.horse_name, x.animal_id, x.registry_horse_id, x.rider_name, x.rider_profile_id, x.owner_name, 'unofficial', (select auth.uid()), 'round'
-        from horsegpt.results x where x.id = r.first_run returning id into v_id;
+      insert into horsegpt.results (event_id, class_id, entry_id, data_source_id, status, recorded_by, recorded_device)
+      values (c.event_id, p_class, r.entry_id, v_src, 'unofficial', (select auth.uid()), 'round') returning id into v_id;
     end if;
     update horsegpt.results x set
+      back_number = f.back_number, run_order = f.run_order, horse_name = f.horse_name, animal_id = f.animal_id, registry_horse_id = f.registry_horse_id, rider_name = f.rider_name, rider_profile_id = f.rider_profile_id, owner_name = f.owner_name,
       time_seconds = case when r.missed or r.runs < r.need then null else r.secs end, time_text = case when r.missed or r.runs < r.need then null else r.secs::text end,
       score = case when r.missed or r.runs < r.need then null else r.score end, no_time_code = case when r.missed then coalesce(r.code, 'NT') when r.runs < r.need then 'NT' end
-     where x.id = v_id;
-    v_n := v_n + 1;
+      from horsegpt.results f where f.id = r.first_run and x.id = v_id;
+    v_ids := v_ids || v_id;
   end loop;
-  return v_n;
+  -- a run brought over before, for an entry that is out now
+  update horsegpt.results x set status = 'superseded'
+   where x.class_id = p_class and x.status in ('unofficial', 'official', 'corrected') and x.upload_id is null and (x.recorded_device = 'round' or x.corrected_from is not null) and not (x.id = any (v_ids));
+  return cardinality(v_ids);
 end $$;
 
 -- Work out divisions, places and money. Every dollar of the purse is paid, ties share to the cent, and nothing is lost to rounding.
@@ -268,6 +346,10 @@ begin
   select * into c from horsegpt.classes where id = p_class for update;
   if not found or not horsegpt.can_run_event(c.event_id) then raise exception 'HG_NOT_ALLOWED: show office only' using errcode = '42501'; end if;
   perform horsegpt.class_pull_runs(p_class);
+  update horsegpt.results r set status = 'superseded' from horsegpt.entries n
+   where r.class_id = p_class and n.id = r.entry_id and n.status in ('scratched', 'cancelled') and r.upload_id is null and r.status in ('unofficial', 'official', 'corrected');
+  -- divisions the class no longer has take their old purses with them
+  delete from horsegpt.class_divisions d where d.class_id = p_class and d.division not in (select g || 'D' from generate_series(1, c.division_count) g);
   -- money typed in by hand is paid just as typed, unless the office picks what happens to empty places
   select coalesce(c.unfilled, u.unfilled, case c.payout_by when 'hand' then 'keep' else 'even' end) into v_unfilled from (select 1) one left join horsegpt.payout_rules u on u.id = c.payout_rule_id;
   select min(r.time_seconds) into v_fast from horsegpt.results r
@@ -325,24 +407,11 @@ begin
       select l.id, l.k, l.m, coalesce(sum(x.amt) over (partition by l.division, l.place), 0)::bigint pot from line l left join cents x on x.division = l.division and x.pos = l.pos)
     update horsegpt.results r set money_cents = pay.pot / pay.m + case when pay.k <= pay.pot % pay.m then 1 else 0 end from pay where pay.id = r.id;
   end if;
-  -- One payout row per person paid. Rows stay the same rows when a class is worked out again, so names typed in are kept.
-  update horsegpt.result_payouts rp set amount_cents = floor(r.money_cents * coalesce((select k.pct from horsegpt.class_payees k where k.class_id = p_class and k.payee_role = rp.payee_role), 0) / 100)
-    from horsegpt.results r where rp.result_id = r.id and r.class_id = p_class and r.status in ('unofficial', 'official', 'corrected')
-     and rp.payee_role in (select k.payee_role from horsegpt.class_payees k where k.class_id = p_class);
-  insert into horsegpt.result_payouts (result_id, payee_role, payee_name, amount_cents)
-  select r.id, k.payee_role, case when k.payee_role = 'owner' then r.owner_name end, floor(r.money_cents * k.pct / 100)
-    from horsegpt.results r join horsegpt.class_payees k on k.class_id = p_class
-   where r.class_id = p_class and r.status in ('unofficial', 'official', 'corrected') and r.money_cents > 0
-     and not exists (select 1 from horsegpt.result_payouts x where x.result_id = r.id and x.payee_role = k.payee_role);
-  delete from horsegpt.result_payouts rp using horsegpt.results r where rp.result_id = r.id and r.class_id = p_class and rp.payee_role = 'rider' and r.status in ('unofficial', 'official', 'corrected');
-  insert into horsegpt.result_payouts (result_id, payee_role, payee_name, payee_profile_id, amount_cents)
-  select r.id, 'rider', r.rider_name, r.rider_profile_id,
-         r.money_cents - coalesce((select sum(x.amount_cents) from horsegpt.result_payouts x where x.result_id = r.id and x.payee_role in (select k.payee_role from horsegpt.class_payees k where k.class_id = p_class)), 0)
-    from horsegpt.results r where r.class_id = p_class and r.status in ('unofficial', 'official', 'corrected') and r.money_cents > 0;
+  perform horsegpt.class_payouts_sync(p_class);
   if p_official then
     update horsegpt.results r set status = 'official', as_of = current_date where r.class_id = p_class and r.status = 'unofficial';
   end if;
-  update horsegpt.classes set status = case when p_official then 'final' else 'results_in' end where id = p_class;
+  update horsegpt.classes set status = case when p_official then 'final' else 'results_in' end, needs_rework = false where id = p_class;
   select count(*) into v_n from horsegpt.results r where r.class_id = p_class and r.status in ('unofficial', 'official', 'corrected');
   return v_n;
 end $$;
@@ -376,6 +445,7 @@ begin
   delete from horsegpt.class_payees k where k.class_id = p_class;
   insert into horsegpt.class_payees (class_id, payee_role, pct) select p_class, x.key, x.value::numeric from jsonb_each_text(p) x where x.value::numeric > 0;
   get diagnostics v_n = row_count;
+  perform horsegpt.class_payouts_sync(p_class) where exists (select 1 from horsegpt.classes c where c.id = p_class and c.status in ('results_in', 'final'));
   return v_n;
 end $$;
 create or replace function horsegpt.payout_name_save(p_payout uuid, p_name text)
@@ -412,12 +482,13 @@ begin
       c.payout_rule_id, c.payout_by, c.gaps, c.added_split, c.unfilled, p_class, v_as, v_share, least(case when v_as in ('next_go', 'short_go') then v_round + 1 else 1 end, 10), nullif(p ->> 'starts_at', '')::timestamptz)
   returning id into v_id;
   if v_as in ('next_go', 'short_go') then
-    insert into horsegpt.entries (event_id, class_id, entrant_id, rider_profile_id, rider_name, animal_id, registry_horse_id, horse_name, status, back_number, team_role, notes)
-    select n.event_id, v_id, n.entrant_id, n.rider_profile_id, n.rider_name, n.animal_id, n.registry_horse_id, n.horse_name, n.status, n.back_number, n.team_role, n.notes
+    insert into horsegpt.entries (event_id, class_id, entrant_id, rider_profile_id, rider_name, animal_id, registry_horse_id, horse_name, status, back_number, team_role, notes, from_entry_id)
+    select n.event_id, v_id, n.entrant_id, n.rider_profile_id, n.rider_name, n.animal_id, n.registry_horse_id, n.horse_name, n.status, n.back_number, n.team_role, n.notes, n.id
       from horsegpt.entries n
       left join lateral (select rank() over (order by r.time_seconds nulls last, r.score desc nulls last) k, r.entry_id from horsegpt.results r where r.class_id = p_class and r.status in ('unofficial', 'official', 'corrected') and r.no_time_code is null) f on f.entry_id = n.id
      where n.class_id = p_class and n.status not in ('scratched', 'cancelled') and (v_as = 'next_go' or f.k <= coalesce(v_top, horsegpt.setting_int('producer_short_go_top')));
   end if;
+  if v_share > 0 then perform horsegpt.class_flag_rework(p_class); end if;
   return v_id;
 end $$;
 -- Put entries of a class into one that rides on it, such as a side pot.
@@ -427,8 +498,8 @@ declare c horsegpt.classes%rowtype; v_n int;
 begin
   select * into c from horsegpt.classes where id = p_class;
   if not found or c.rides_on is null or not horsegpt.can_run_event(c.event_id) then raise exception 'HG_NOT_ALLOWED: show office only' using errcode = '42501'; end if;
-  insert into horsegpt.entries (event_id, class_id, entrant_id, rider_profile_id, rider_name, animal_id, registry_horse_id, horse_name, status, back_number)
-  select n.event_id, p_class, n.entrant_id, n.rider_profile_id, n.rider_name, n.animal_id, n.registry_horse_id, n.horse_name, 'entered', n.back_number
+  insert into horsegpt.entries (event_id, class_id, entrant_id, rider_profile_id, rider_name, animal_id, registry_horse_id, horse_name, status, back_number, from_entry_id)
+  select n.event_id, p_class, n.entrant_id, n.rider_profile_id, n.rider_name, n.animal_id, n.registry_horse_id, n.horse_name, 'entered', n.back_number, n.id
     from horsegpt.entries n where n.id = any (p_entries) and n.class_id = c.rides_on and n.status not in ('scratched', 'cancelled')
      and not exists (select 1 from horsegpt.entries x where x.class_id = p_class and x.status not in ('scratched', 'cancelled')
                        and horsegpt.entry_rider_key(x.rider_profile_id, x.rider_name, x.entrant_id) = horsegpt.entry_rider_key(n.rider_profile_id, n.rider_name, n.entrant_id)
@@ -437,7 +508,7 @@ begin
   return v_n;
 end $$;
 
-revoke all on function horsegpt.payout_rule_save(uuid, jsonb, text), horsegpt.entry_rider_key(uuid, text, uuid), horsegpt.entry_horse_key(uuid, text, text), horsegpt.class_live_entries(uuid), horsegpt.class_own_purse(uuid), horsegpt.class_pays(uuid),
+revoke all on function horsegpt.payout_rule_save(uuid, jsonb, text), horsegpt.entry_rider_key(uuid, text, uuid), horsegpt.entry_horse_key(uuid, text, text), horsegpt.class_live_entries(uuid), horsegpt.class_flag_rework(uuid, boolean), horsegpt.class_change_rework(), horsegpt.entry_runs_follow(), horsegpt.class_payouts_sync(uuid, uuid), horsegpt.class_own_purse(uuid), horsegpt.class_pays(uuid),
   horsegpt.class_payout_plan(uuid, uuid), horsegpt.class_cutoffs(uuid, numeric), horsegpt.class_pull_runs(uuid), horsegpt.class_tie_roll(uuid, text, integer), horsegpt.class_payees_save(uuid, jsonb),
   horsegpt.payout_name_save(uuid, text), horsegpt.class_add_round(uuid, jsonb), horsegpt.class_ride_enter(uuid, uuid[]) from public, anon, authenticated;
 grant execute on function horsegpt.payout_rule_save(uuid, jsonb, text), horsegpt.class_payout_plan(uuid, uuid), horsegpt.class_pull_runs(uuid), horsegpt.class_tie_roll(uuid, text, integer), horsegpt.class_payees_save(uuid, jsonb),

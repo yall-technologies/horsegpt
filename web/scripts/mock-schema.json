@@ -1408,6 +1408,7 @@
    "rides_as",
    "parent_share_pct",
    "round_no",
+   "needs_rework",
    "draw_gap",
    "pace_seconds",
    "drag_every",
@@ -1800,6 +1801,7 @@
    "updated_at",
    "terms_agreed_at",
    "paid_how",
+   "from_entry_id",
    "buddy_group",
    "scratch_reason"
   ],
@@ -12188,6 +12190,14 @@
     "type": "uuid"
    }
   ],
+  "class_change_rework": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "class_cutoffs": [
    {
     "args": [
@@ -12236,6 +12246,19 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "class_flag_rework": [
+   {
+    "args": [
+     "p_class",
+     "p_self"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "class_limit_raised": [
@@ -12314,6 +12337,19 @@
      "pcts",
      "entries"
     ]
+   }
+  ],
+  "class_payouts_sync": [
+   {
+    "args": [
+     "p_class",
+     "p_result"
+    ],
+    "required": [
+     "p_class"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "class_pays": [
@@ -13696,6 +13732,14 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "entry_runs_follow": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "entry_scratch": [

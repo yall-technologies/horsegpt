@@ -29,6 +29,12 @@ export function CorrectResult({ resultId, eventId, rider, horse, time, place, mo
           <Field label="Place" htmlFor={f("place")} hint={`Now: ${place ?? "none"}`}><TextInput id={f("place")} name="place" inputMode="numeric" aria-describedby={`${f("place")}-hint`} /></Field>
           <Field label="Money won, in dollars" htmlFor={f("money")} hint={`Now: ${money(moneyCents)}`}><TextInput id={f("money")} name="money" inputMode="decimal" aria-describedby={`${f("money")}-hint`} /></Field>
           <Field label="Rider name" htmlFor={f("rider")} hint={`Now: ${rider ?? "none"}`}><TextInput id={f("rider")} name="rider" maxLength={120} aria-describedby={`${f("rider")}-hint`} /></Field>
+          <Field label="If you change the rider name" htmlFor={f("who")} hint="A spelling fix is made in every class of this show.">
+            <Select id={f("who")} name="who" defaultValue="same" aria-describedby={`${f("who")}-hint`}>
+              <option value="same">Same person, spelled right</option>
+              <option value="other">Someone else rode</option>
+            </Select>
+          </Field>
           <Field label="Horse name" htmlFor={f("horse")} hint={`Now: ${horse ?? "none"}`}><TextInput id={f("horse")} name="horse" maxLength={120} aria-describedby={`${f("horse")}-hint`} /></Field>
         </div>
       </OfficeForm>

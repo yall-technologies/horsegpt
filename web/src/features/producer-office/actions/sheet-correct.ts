@@ -18,7 +18,7 @@ export async function correctResult(_: OfficeResult, f: FormData): Promise<Offic
   if (text(f, "place") && (place === null || !Number.isInteger(place) || place < 1)) return said(false, "Type the place as a number, like 2.");
   const money = cents(f, "money");
   if (text(f, "money") && (money === null || money < 0)) return said(false, "Type the money in dollars, like 125 or 125.50.");
-  const changes = resultChanges({ time: seconds === null ? null : { seconds, text: timeText }, code, place, moneyCents: money, rider: text(f, "rider"), horse: text(f, "horse") });
+  const changes = resultChanges({ time: seconds === null ? null : { seconds, text: timeText }, code, place, moneyCents: money, rider: text(f, "rider"), sameRider: text(f, "who") !== "other", horse: text(f, "horse") });
   if (!Object.keys(changes).length) return said(false, "Change at least one box first.");
   return after(await change("result_correct", { p_result: result, p_changes: changes }),
     "The result is fixed. The old one is kept as history.", id(f, "event"), "/producer/sheets");

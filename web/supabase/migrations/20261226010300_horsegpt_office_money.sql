@@ -42,7 +42,7 @@ begin
   return query
     with won as (
       select coalesce(horsegpt.payee_key(rp.payee_profile_id, rp.payee_name), 'unnamed:' || rp.id::text) k, rp.payee_name nm, rp.payee_profile_id pid, rp.amount_cents amt,
-             jsonb_build_object('payout', rp.id, 'role', rp.payee_role, 'class', c.name, 'division', r.division, 'place', r.place, 'horse', r.horse_name, 'cents', rp.amount_cents) line
+             jsonb_build_object('payout', rp.id, 'role', rp.payee_role, 'class', c.name, 'division', r.division, 'place', r.place, 'horse', r.horse_name, 'cents', rp.amount_cents, 'rework', c.needs_rework) line
         from horsegpt.result_payouts rp join horsegpt.results r on r.id = rp.result_id join horsegpt.classes c on c.id = r.class_id
        where r.event_id = p_event and r.status in ('official', 'corrected') and rp.amount_cents > 0),
     w as (select k, max(nm) nm, min(pid::text)::uuid pid, sum(amt) amt, jsonb_agg(line order by line ->> 'class', line ->> 'place') lines from won group by k),
@@ -63,6 +63,7 @@ begin
   end if;
   select * into d from horsegpt.payouts_due(p_event) x where x.payee_key = p_payee;
   if not found or d.payee_name is null then raise exception 'HG_NO_NAME: type who gets this money first' using errcode = '22023'; end if;
+  if d.lines @> '[{"rework": true}]' then raise exception 'HG_REWORK: a class changed. Work out its placings again first' using errcode = '22023'; end if;
   if p_cents is null or p_cents <= 0 or p_cents > d.due_cents then raise exception 'HG_TOO_MUCH: % cents are left to pay', d.due_cents using errcode = '22023'; end if;
   insert into horsegpt.payout_checks (event_id, payee_key, payee_name, payee_profile_id, amount_cents, method, check_no, status, claimed_at, client_uuid)
   values (p_event, p_payee, d.payee_name, d.payee_profile_id, p_cents, p_method, nullif(btrim(p_check_no), ''), case when p_method = 'cash' then 'claimed' else 'paid' end, case when p_method = 'cash' then now() end, p_client) returning id into v_id;
@@ -84,6 +85,66 @@ begin
   end if;
 end $$;
 
+-- Fix one saved result. The old row stays as history, and who is paid follows the fix.
+-- A new rider name is a spelling fix, made everywhere in this show, with what they were already paid. "same_rider" false: someone else rode, so the old rider's page is not tied to it.
+create or replace function horsegpt.result_correct(p_result uuid, p_changes jsonb)
+returns uuid language plpgsql security definer set search_path = '' as $$
+declare r horsegpt.results%rowtype; v_id uuid; v_out boolean; v_other boolean; v_money bigint; v_old text; v_new text;
+begin
+  select * into r from horsegpt.results where id = p_result for update;
+  if not found or not horsegpt.can_run_event(r.event_id) then raise exception 'HG_NOT_ALLOWED' using errcode = '42501'; end if;
+  if r.status not in ('unofficial', 'official', 'corrected') then raise exception 'HG_BAD_STATUS: this row is closed' using errcode = '22023'; end if;
+  v_out := p_changes ->> 'no_time_code' is not null;
+  v_new := nullif(btrim(p_changes ->> 'rider_name'), '');
+  v_other := v_new is not null and p_changes ->> 'same_rider' = 'false';
+  v_money := case when p_changes ? 'money_cents' then (p_changes ->> 'money_cents')::bigint when v_out then 0 else r.money_cents end;
+  update horsegpt.results set status = 'superseded', client_uuid = null where id = p_result;
+  insert into horsegpt.results (event_id, class_id, upload_id, data_source_id, entry_id, division, go_round, place, tie_count, time_seconds,
+    time_text, score, points, money_cents, no_time_code, back_number, run_order, horse_name, animal_id, registry_horse_id, rider_name,
+    rider_profile_id, owner_name, status, rider_opt_in, corrected_from, recorded_by)
+  values (r.event_id, r.class_id, r.upload_id, r.data_source_id, r.entry_id,
+    case when p_changes ? 'division' then p_changes ->> 'division' when v_out then null else r.division end,
+    r.go_round,
+    case when p_changes ? 'place' then (p_changes ->> 'place')::int when v_out then null else r.place end,
+    case when p_changes ? 'tie_count' then (p_changes ->> 'tie_count')::int when v_out then 1 else r.tie_count end,
+    case when p_changes ? 'time_seconds' then (p_changes ->> 'time_seconds')::numeric else r.time_seconds end,
+    case when p_changes ? 'time_text' then p_changes ->> 'time_text' else r.time_text end,
+    case when p_changes ? 'score' then (p_changes ->> 'score')::numeric else r.score end,
+    case when p_changes ? 'points' then (p_changes ->> 'points')::numeric else r.points end,
+    v_money,
+    case when p_changes ? 'no_time_code' then p_changes ->> 'no_time_code' else r.no_time_code end,
+    r.back_number, r.run_order,
+    case when p_changes ? 'horse_name' then p_changes ->> 'horse_name' else r.horse_name end,
+    r.animal_id, r.registry_horse_id, coalesce(v_new, r.rider_name),
+    case when not v_other then r.rider_profile_id end, r.owner_name, 'corrected', case when not v_other then r.rider_opt_in else false end, r.id, (select auth.uid()))
+  returning id into v_id;
+  insert into horsegpt.result_payouts (result_id, payee_role, payee_name, payee_profile_id, amount_cents)
+  select v_id, rp.payee_role, rp.payee_name, rp.payee_profile_id, case when r.money_cents > 0 then floor(rp.amount_cents * v_money / r.money_cents) else 0 end
+    from horsegpt.result_payouts rp where rp.result_id = p_result and rp.payee_role <> 'rider';
+  if v_new is not null and not v_other then
+    v_old := horsegpt.payee_key(null, r.rider_name);
+    update horsegpt.entries n set rider_name = v_new where n.event_id = r.event_id
+       and case when r.rider_profile_id is null then n.rider_profile_id is null and horsegpt.payee_key(null, n.rider_name) = v_old else n.rider_profile_id = r.rider_profile_id end;
+    update horsegpt.result_payouts rp set payee_name = v_new from horsegpt.results x where x.id = rp.result_id and x.event_id = r.event_id and x.status in ('unofficial', 'official', 'corrected')
+       and case when r.rider_profile_id is null then rp.payee_profile_id is null and horsegpt.payee_key(null, rp.payee_name) = v_old else rp.payee_profile_id = r.rider_profile_id end;
+    update horsegpt.payout_checks k set payee_name = v_new, payee_key = horsegpt.payee_key(r.rider_profile_id, v_new)
+     where k.event_id = r.event_id and k.payee_key = coalesce(r.rider_profile_id::text, v_old);
+    update horsegpt.results x set rider_name = v_new where x.event_id = r.event_id and x.status in ('unofficial', 'official', 'corrected')
+       and case when r.rider_profile_id is null then x.rider_profile_id is null and horsegpt.payee_key(null, x.rider_name) = v_old else x.rider_profile_id = r.rider_profile_id end;
+    perform horsegpt.audit_write('rider_name_fix', 'result', v_id::text, jsonb_build_object('rider_name', r.rider_name), jsonb_build_object('rider_name', v_new), null);
+  elsif v_new is not null and r.entry_id is not null then
+    update horsegpt.entries n set rider_name = v_new, rider_profile_id = null where n.id = r.entry_id;
+    perform horsegpt.class_flag_rework(r.class_id, false);
+  end if;
+  if p_changes ? 'horse_name' and r.entry_id is not null then
+    update horsegpt.entries n set horse_name = p_changes ->> 'horse_name' where n.id = r.entry_id;
+    perform horsegpt.class_flag_rework(r.class_id, false);
+  end if;
+  perform horsegpt.class_payouts_sync(r.class_id, v_id);
+  if r.upload_id is null and p_changes ?| array['time_seconds', 'no_time_code', 'score'] then perform horsegpt.class_flag_rework(r.class_id); end if;
+  return v_id;
+end $$;
+
 -- The settlement: what came in, what went out, what is still open. Every line is a sum of saved rows.
 create or replace function horsegpt.event_settlement(p_event uuid)
 returns table (line text, amount_cents bigint)
@@ -95,7 +156,7 @@ begin
   select coalesce(sum(n.fee_cents), 0) into v_fees from horsegpt.entries n where n.event_id = p_event and n.status not in ('scratched', 'cancelled');
   select coalesce((select sum(x.qty * x.price_cents) from horsegpt.entry_extras x where x.event_id = p_event), 0)
        + coalesce((select sum(b.qty * x.price_cents * case when x.per_night then greatest(1, b.depart_on - b.arrive_on) else 1 end) from horsegpt.stall_bookings b join horsegpt.event_extras x on x.id = b.event_extra_id where b.event_id = p_event and b.status <> 'cancelled'), 0) into v_extras;
-  select coalesce(sum(c.added_money_cents), 0), coalesce(sum(horsegpt.class_pays(c.id)), 0), count(*) filter (where c.status <> 'final') into v_added, v_purses, v_open from horsegpt.classes c where c.event_id = p_event;
+  select coalesce(sum(c.added_money_cents), 0), coalesce(sum(horsegpt.class_pays(c.id)), 0), count(*) filter (where c.status <> 'final' or c.needs_rework) into v_added, v_purses, v_open from horsegpt.classes c where c.event_id = p_event;
   select coalesce(sum(rp.amount_cents), 0) into v_won from horsegpt.result_payouts rp join horsegpt.results r on r.id = rp.result_id where r.event_id = p_event and r.status in ('official', 'corrected');
   select coalesce(sum(l.amount_cents) filter (where l.kind in ('cash_in', 'check_in', 'card_external')), 0), coalesce(sum(- l.amount_cents) filter (where l.kind = 'payout'), 0), coalesce(sum(- l.amount_cents) filter (where l.kind = 'refund'), 0),
          coalesce(sum(- l.amount_cents) filter (where l.kind = 'expense'), 0), coalesce(sum(l.amount_cents) filter (where l.kind in ('correction', 'other')), 0) into v_in, v_paid, v_refunds, v_expenses, v_fixes from horsegpt.office_ledger l where l.event_id = p_event;
@@ -104,7 +165,7 @@ begin
   return query select * from (values
     ('fees', v_fees), ('extras', v_extras), ('added', v_added), ('purses', v_purses), ('won', v_won), ('purse_gap', v_purses - v_won), ('open_classes', v_open::bigint),
     ('taken', v_in), ('card', v_card), ('refunds', v_refunds), ('expenses', v_expenses), ('corrections', v_fixes), ('paid', v_paid),
-    ('left_to_collect', v_fees + v_extras - v_in - v_card), ('left_to_pay', v_won - coalesce((select sum(k.amount_cents) from horsegpt.payout_checks k where k.event_id = p_event and k.status <> 'void'), 0)::bigint), ('unclaimed', v_unclaimed),
+    ('left_to_collect', v_fees + v_extras - (v_in + v_card - v_refunds)), ('left_to_pay', v_won - coalesce((select sum(k.amount_cents) from horsegpt.payout_checks k where k.event_id = p_event and k.status <> 'void'), 0)::bigint), ('unclaimed', v_unclaimed),
     ('in_hand', v_in + v_card - v_paid - v_refunds - v_expenses + v_fixes), ('office_keeps', v_fees + v_extras - (v_purses - v_added) - v_expenses)) t(line, amount_cents);
 end $$;
 
