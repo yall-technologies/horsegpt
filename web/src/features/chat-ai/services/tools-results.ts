@@ -6,6 +6,8 @@ import { countsForRows } from "@/lib/data/run-counts";
 import { divisionLabel } from "@/lib/division-words";
 import { countParts } from "@/lib/run-words";
 import { money } from "../domain/chat-tools-shared";
+import { ASSOCIATIONS } from "@/lib/rules/associations";
+import { onlyNamedBooks } from "../domain/named-books";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { ToolCtx } from "../domain/tool-ctx";
 
@@ -22,19 +24,24 @@ const BARE_160 = 160;
 const BARE_1950 = 1950;
 const BARE_2100 = 2100;
 export function toolsResults({ sb, cite, keep }: ToolCtx): ToolSet {
+  const read = new Set<string>(); // rulebook passages this answer already has
   return {
   search_rules_and_results: tool({
-    description: "Search loaded rulebooks and event results (barrel racing, NBHA, WPRA, PRCA and others) by plain words. Use for any question about rules, divisions, penalties, standings or results.",
+    description: "Search loaded rulebooks and event results (barrel racing, NBHA, WPRA, PRCA and others) by plain words. Look here first for any question about rules, race formats, divisions, ties, payouts, gear, penalties, standings or results. Name the association in the query when the question does; when it doesn't and the books differ, say each one's rule. What a rulebook says here is the rule itself: it wins over any web page. If nothing fits, search once more with the words a rulebook would use before you search the web.",
     inputSchema: z.object({ query: z.string().min(2).max(200) }),
     execute: async ({ query }) => {
       const { data, error } = await sb.rpc("knowledge_search", { p_q: query, p_limit: 8 });
       if (error) return { error: "Rulebooks and results could not be read right now." };
-      const rows = (data ?? []) as { heading: string | null; body: string; title: string; publisher: string | null; year: number | null; url: string }[];
-      if (rows.length === 0) return { found: 0, note: "Nothing on this in the loaded rulebooks and results." };
-      return rows.map((r) => ({
+      const { rows, missing } = onlyNamedBooks(query, (data ?? []) as { chunk_id: string; heading: string | null; body: string; title: string; publisher: string | null; year: number | null; url: string }[], ASSOCIATIONS);
+      const notes = missing.map((a) => ({ found: 0, note: `Nothing on this from ${a.short} (${a.name}) in our rulebooks. Another association's rule is not theirs. Their rulebook is linked as this source.`, source: cite(a.rulebook.label, a.rulebook.url) }));
+      if (rows.length === 0) return notes.length ? notes : { found: 0, note: "Nothing on this in the loaded rulebooks and results." };
+      const fresh = rows.filter((r) => !read.has(r.chunk_id));
+      if (!fresh.length) return { found: 0, note: "Only passages you already have. Don't search the rulebooks for this again: answer from what they say, or say they don't cover it." };
+      for (const r of fresh) read.add(r.chunk_id);
+      return [...fresh.map((r) => ({
         title: r.title, publisher: r.publisher, year: r.year, heading: r.heading, text: r.body,
-        source: cite([r.title, r.year, r.heading].filter(Boolean).join(", "), r.url),
-      }));
+        source: cite([r.title, r.year && !r.title.includes(String(r.year)) ? r.year : null, r.heading].filter(Boolean).join(", "), r.url),
+      })), ...notes];
     },
   }),
   search_published_results: tool({

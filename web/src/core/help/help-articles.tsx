@@ -31,6 +31,10 @@ export const HELP_ARTICLES: HelpArticle[] = [
     body: <p>Open <strong>Horses</strong>, type the registered name (or the first few words of it) and search. Tap a horse to see its pedigree. Blank spots mean that ancestor isn&rsquo;t in our records yet.</p> },
   { id: "add-horse", group: "Horses and records", title: "Add your horse", words: "add horse barn name breed farm page",
     body: <p>Open <strong>Horses</strong> and add a horse, or open your farm page and tap <strong>Add horse</strong>. Type the registered or show name and anything you know: barn name, breed, sex, color, year foaled, sire and dam.</p> },
+  { id: "make-page", group: "Horses and records", title: "Make a page for your farm, riding or event", words: "make create new page farm ranch business barn rider trainer event profile",
+    body: <>
+      <p>Open <Link href="/profiles/new">Make a page</Link> and pick what kind of page it is. Type the name, and the town, state, disciplines, website and a few words about it if you like.</p>
+      <p>Choose who can see it, all HorseGPT members or only you, then tap <strong>Make page</strong>.</p></> },
   { id: "uploads", group: "Horses and records", title: "Add papers, reports and photos", words: "upload paper pdf photo video equistat results registration",
     body: <>
       <p>In chat, tap <strong>+</strong> and pick papers, a PDF, photos or a video. HorseGPT reads them and asks you one question at a time before saving anything.</p>

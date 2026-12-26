@@ -1,8 +1,10 @@
 "use client";
 import { useActionState, useState } from "react";
 import { proposeChange, type ChangeState } from "@/lib/data/people";
+import { findOwners } from "@/lib/data/find-owners";
 import { pct } from "@/lib/people";
 import { Button, ButtonLink, Card } from "@core/ui";
+import { PersonPicker } from "./person-picker";
 
 export type OwnerNow = { id: string; name: string; share: number };
 
@@ -13,11 +15,10 @@ export function OwnerChangeForm({ owners, what, pageKind, page, back, preset, to
   preset?: { newWho: string; newPct: number; fromId: string | null };
 }) {
   const [s, action, pending] = useActionState<ChangeState, FormData>(proposeChange, {});
-  const [editing, setEditing] = useState(!preset);
   const [after, setAfter] = useState<Record<string, string>>(() => Object.fromEntries(owners.map((o) => [
     o.id, String(preset && preset.fromId === o.id ? Math.max(0, o.share - preset.newPct) : o.share),
   ])));
-  const [newWho, setNewWho] = useState(preset?.newWho ?? "");
+  const [newWho, setNewWho] = useState("");
   const [newPct, setNewPct] = useState(preset ? String(preset.newPct) : "");
   const n = (v: string) => (v.trim() === "" || Number.isNaN(Number(v)) ? 0 : Number(v));
   const totalNow = owners.reduce((t, o) => t + o.share, 0);
@@ -35,6 +36,9 @@ export function OwnerChangeForm({ owners, what, pageKind, page, back, preset, to
         {owners.map((o) => <input key={o.id} type="hidden" name="line" value={o.id} />)}
         <h2 className="text-[18px]">Owner change for {what}</h2>
         {s.error && <p role="alert" className="error-box">{s.error}</p>}
+        <PersonPicker idPrefix="new-owner" fieldName="new_party" label="New owner" required={false} startText={preset?.newWho}
+          hint="A person or a business page. Type a name, or # and a member number, then tap it. Leave it empty to change the shares above only."
+          find={findOwners} onPick={(p) => setNewWho(p?.name ?? "")} />
         <div className="overflow-x-auto">
           <table className="w-full border-collapse text-[15px]">
             <caption className="sr-only">Owner shares now and after the change</caption>
@@ -51,32 +55,19 @@ export function OwnerChangeForm({ owners, what, pageKind, page, back, preset, to
                   <th scope="row" className="py-2 pr-2 text-left font-normal long-text">{o.name}</th>
                   <td className="px-2 text-right tabular-nums">{pct(o.share)}</td>
                   <td className="pl-2 text-right tabular-nums">
-                    {editing ? (
-                      <input name={`after_${o.id}`} value={after[o.id]} onChange={(e) => setAfter({ ...after, [o.id]: e.target.value })}
-                        inputMode="decimal" aria-label={`${o.name} after, percent`} className="input min-h-12 w-24 text-right tabular-nums" />
-                    ) : (
-                      <><input type="hidden" name={`after_${o.id}`} value={after[o.id]} />{pct(n((after[o.id] ?? "")))}</>
-                    )}
+                    <input name={`after_${o.id}`} value={after[o.id]} onChange={(e) => setAfter({ ...after, [o.id]: e.target.value })}
+                      inputMode="decimal" aria-label={`${o.name} after, percent`} className="input min-h-12 w-24 text-right tabular-nums" />
                   </td>
                 </tr>
               ))}
               <tr className="border-b border-line">
                 <th scope="row" className="py-2 pr-2 text-left font-normal">
-                  {editing ? (
-                    <input name="new_who" value={newWho} onChange={(e) => setNewWho(e.target.value)} maxLength={120}
-                      aria-label="New owner: name or email" placeholder="New owner: name or email" className="input min-h-12" />
-                  ) : (
-                    <><input type="hidden" name="new_who" value={newWho} /><span className="long-text">{newWho}</span> <span className="text-muted">(new)</span></>
-                  )}
+                  {newWho ? <><span className="long-text">{newWho}</span> <span className="text-muted">(new)</span></> : <span className="text-muted">New owner</span>}
                 </th>
                 <td className="px-2 text-right tabular-nums">0%</td>
                 <td className="pl-2 text-right tabular-nums">
-                  {editing ? (
-                    <input name="new_pct" value={newPct} onChange={(e) => setNewPct(e.target.value)} inputMode="decimal"
-                      aria-label="New owner after, percent" className="input min-h-12 w-24 text-right tabular-nums" />
-                  ) : (
-                    <><input type="hidden" name="new_pct" value={newPct} />{pct(n(newPct))}</>
-                  )}
+                  <input name="new_pct" value={newPct} onChange={(e) => setNewPct(e.target.value)} inputMode="decimal"
+                    aria-label="New owner after, percent" className="input min-h-12 w-24 text-right tabular-nums" />
                 </td>
               </tr>
             </tbody>
@@ -102,10 +93,9 @@ export function OwnerChangeForm({ owners, what, pageKind, page, back, preset, to
           </div>
         </div>
 
-        <p className="text-[15px] text-muted">Every owner whose share changes approves, and {buyer} accepts. Shares move only when {buyer} says yes. Open owner invites are cancelled when this goes through.</p>
+        <p className="text-[15px] text-muted">Shares move only when every other owner on this horse and {buyer} have said yes. For a business page, its owner says yes.</p>
         <div className="grid gap-2 sm:flex sm:flex-wrap">
-          {!editing && <Button onClick={() => setEditing(true)} className="w-full sm:w-auto">Change it</Button>}
-          {editing && <ButtonLink href={back} className="w-full sm:w-auto">Cancel</ButtonLink>}
+          <ButtonLink href={back} className="w-full sm:w-auto">Cancel</ButtonLink>
           <Button type="submit" variant="primary" disabled={pending || !ok} className="w-full sm:w-auto">{pending ? "Sending…" : "Send for approval"}</Button>
         </div>
       </form>

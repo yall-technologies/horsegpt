@@ -3,6 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { matchesForYou, markAlertSeen, myAlerts, searchListings } from "@/lib/data/market";
 import { activeFilterCount, describeFilters, filtersToQuery, isUuid, KIND_LABEL, marketHref, NO_PAYMENT_NOTE, PAGE_SIZE, parseFilters, TABS, tabOf } from "@/lib/market/core";
+import { noteEmptySearch } from "@core/data/note-empty-search";
 import { ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { CardGrid, Failed, ListingCard, MarketNav, NotOn } from "@/components/market/bits";
 import { intentAction, parseIntent } from "@/lib/market/intent";
@@ -42,6 +43,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
     && (f.minPrice == null || (s.fee_cents != null && s.fee_cents >= f.minPrice * 100)) && (f.maxPrice == null || (s.fee_cents != null && s.fee_cents <= f.maxPrice * 100))
     && (!ship || (s.methods ?? []).includes(ship)));
   const extras = standingRows.length + stations.length;
+  if (f.q && !f.kind && f.page === 1 && activeFilterCount(f) === 1 && r.state === "ok" && r.rows.length === 0) await noteEmptySearch("market", f.q);
   const matches = alerts && alerts.rows.length && r.state === "ok" ? await matchesForYou(alerts.rows) : [];
   const total = r.rows[0]?.total_count ?? r.rows.length;
   const from = (f.page - 1) * PAGE_SIZE + 1;

@@ -6,6 +6,7 @@ import { recordUsage } from "./usage";
 import { NoModelAvailable, charsIn } from "./models";
 import { routeOf, stepTools, type AnswerOpts } from "./answer-opts";
 import { askAgain, isWritten, withoutLookupCode } from "./written-answer";
+import { answeredBeside, besideOnly, fullest } from "./kept-answer";
 import { sumTokens } from "./sum-tokens";
 import { trySlots } from "./try-slots";
 import { liveDials } from "./live-dials";
@@ -25,11 +26,12 @@ export async function answer(opts: AnswerOpts) {
     if (failedProvider && nextProvider(failedProvider) && otherProvider && kind === failedProvider) continue;
     const t0 = Date.now();
     try {
-      const lookups = Object.keys(opts.tools ?? {});
+      const lookups = Object.keys(opts.tools ?? {}), beside = opts.beside ?? [];
       const base = { model: slot.model, system: opts.system, maxRetries: 0, timeout: ANSWER_TIMEOUT_MS };
-      const first = await generateText({ ...base, messages: opts.messages, tools: opts.tools, stopWhen: isStepCount(dials.maxSteps), prepareStep: stepTools(dials) });
-      const again = isWritten(first.text, lookups) ? null : await generateText({ ...base, messages: askAgain(opts.messages, first.responseMessages) });
-      const said = (again ?? first).text;
+      const first = await generateText({ ...base, messages: opts.messages, tools: opts.tools, stopWhen: [isStepCount(dials.maxSteps), answeredBeside(beside)], prepareStep: stepTools(dials) });
+      const wrote = first.steps.filter((s) => besideOnly({ text: s.text, tools: s.toolCalls.map((c) => c.toolName) }, beside)).reduce((kept, s) => fullest(kept, s.text), first.text);
+      const again = isWritten(wrote, lookups) ? null : await generateText({ ...base, messages: askAgain(opts.messages, first.responseMessages, dials.writeNow) });
+      const said = again?.text ?? wrote;
       const text = isWritten(said, lookups) ? withoutLookupCode(said, lookups) : "";
       const tokens = sumTokens([first.totalUsage, again?.totalUsage]);
       const backup = errors.length > 0;

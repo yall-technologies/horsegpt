@@ -9,7 +9,7 @@ import { FILE } from "../config/limits";
 
 // Reads an event flyer, prize list or show bill (the 'flyer' kind): a photo goes in as a picture, a PDF as its text
 // when it has a text layer. The answer only fills a draft event the member checks before saving.
-export async function readFlyer(file: { name: string; type: string }, bytes: Uint8Array): Promise<{ read: FlyerRead | null; error: string | null }> {
+export async function readFlyer(file: { name: string; type: string }, bytes: Uint8Array, userId: string): Promise<{ read: FlyerRead | null; error: string | null }> {
   const intro = { type: "text" as const, text: `File name: ${file.name}. This is an event flyer. Read it and fill the schema.` };
   const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
   const isPdf = file.type === "application/pdf" || ext === "pdf";
@@ -23,7 +23,7 @@ export async function readFlyer(file: { name: string; type: string }, bytes: Uin
     content = [intro, { type: "file", data: bytes, mediaType: file.type.startsWith("image/") ? file.type : IMAGE_TYPES[ext] ?? "image/jpeg" }];
   }
   try {
-    const { output } = await readStructured({ system: await livePrompt("uploads.flyer"), messages: [{ role: "user", content }], schema: FlyerReadSchema });
+    const { output } = await readStructured({ system: await livePrompt("uploads.flyer"), messages: [{ role: "user", content }], schema: FlyerReadSchema, usage: { userId } });
     const parsed = FlyerReadSchema.safeParse(output);
     return parsed.success ? { read: parsed.data, error: null } : { read: null, error: "The model's answer didn't fit the form" };
   } catch (e) {

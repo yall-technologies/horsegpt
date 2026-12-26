@@ -32,13 +32,14 @@ const TOOL_STATUS: Record<string, string> = {
   horse_pedigree: "Reading the pedigree",
   horse_foals: "Finding foals",
   search_member_pages: "Searching member pages",
+  check_answer: "Checking the answer against its sources",
   search_rules_and_results: "Checking rulebooks and results",
 };
 
 
 export function ChatView({ conversationId, title, initial, labels, draft, switches, paused, maxChars }: {
   conversationId: string | null; title?: string; initial: Msg[]; labels: PresetLabels;
-  switches?: ComposerSwitches; paused?: boolean; maxChars: number;
+  switches?: ComposerSwitches; paused?: string | null; maxChars: number;
   /** Text to start the box with, for example an area helper's context ("/chat?q=..."). */
   draft?: string;
 }) {
@@ -176,7 +177,7 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
   const composer = (
     <Composer value={text} onChange={setText} onSend={() => (files.length ? sendFiles() : send(text))} onStop={stop} busy={busy}
       model={model} onModel={setModel} labels={labels} autoFocus big={empty}
-      files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} maxChars={maxChars} disabledNote={paused ? t("chat.aiStopped") : null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
+      files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} maxChars={maxChars} disabledNote={paused ?? null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
   );
 
   return (
@@ -224,7 +225,7 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
                 ? <UploadSession key={m.upload.key} files={m.upload.files} note={m.upload.note} onReady={onReady} onState={onReviewState} saveRef={saveRef} />
                 : m.role === "user"
                 ? <UserBubble key={i} text={m.content} />
-                : <Answer key={i} msg={m} last={i === lastAssistant && !busy}
+                : <Answer key={i} msg={m} chat={convId} last={i === lastAssistant && !busy}
                     onAsk={send} onRetry={i === lastAssistant ? () => { const q = [...messages.slice(0, i)].reverse().find((x) => x.role === "user" && !x.upload); if (q) send(q.content); } : undefined} />)}
               {live && <LiveAnswer live={live} />}
             </ol>

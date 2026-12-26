@@ -1,14 +1,16 @@
+import { memberLine } from "@core/policy/member-lines";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
-import { getSwitches } from "@core/switches/get-switches";
 import { supabaseService } from "@core/supabase/service";
 import { chatRoute } from "@features/chat-ai/server";
-import { meterOk, PUBLIC_CHAT_ROUTE } from "@features/open-ag";
+import { cutWhenStopped, meterOk, PUBLIC_CHAT_ROUTE } from "@features/open-ag";
+import { partnerStop } from "@features/open-ag/server";
 
 const UNAUTH = 401;
 const RATE_LIMIT = 429;
 const UNAVAIL = 503;
 const BEARER_PREFIX_LEN = 7;
+const MS = 1000;
 
 function apiKeyOf(req: Request): string {
   const header = req.headers.get("authorization") ?? "";
@@ -17,9 +19,11 @@ function apiKeyOf(req: Request): string {
 }
 
 export async function POST(req: Request) {
-  if ((await getSwitches()).stopAi) {
-    return NextResponse.json({ error: "HorseGPT's AI is paused right now. Your chats and records are still here." }, { status: UNAVAIL });
+  const stop = await partnerStop();
+  if (stop === "ai") {
+    return NextResponse.json({ error: await memberLine("chat_line_ai_paused") }, { status: UNAVAIL });
   }
+  if (stop) return NextResponse.json({ error: "Partner access is switched off right now." }, { status: UNAVAIL });
   const raw = apiKeyOf(req);
   if (!raw) return NextResponse.json({ error: "API key required." }, { status: UNAUTH });
   const sb = supabaseService();
@@ -27,9 +31,11 @@ export async function POST(req: Request) {
   const keyHash = createHash("sha256").update(raw).digest("hex");
   const { data: key } = await sb.from("public_api_keys").select("id, owner_user_id, enabled").eq("key_hash", keyHash).maybeSingle();
   if (!key?.enabled) return NextResponse.json({ error: "API key is missing or invalid." }, { status: UNAUTH });
-  const { data: capRow } = await sb.from("ai_runtime_settings").select("value_int").eq("key", "public_api_daily_cap").maybeSingle();
-  const cap = typeof capRow?.value_int === "number" ? capRow.value_int : 0;
-  if (cap <= 0) {
+  const { data: dials } = await sb.from("ai_runtime_settings").select("key, value_int").in("key", ["public_api_daily_cap", "public_api_stop_check_seconds"]);
+  const dial = (name: string) => Number(dials?.find((d) => d.key === name)?.value_int ?? 0);
+  const cap = dial("public_api_daily_cap");
+  const checkEvery = dial("public_api_stop_check_seconds");
+  if (cap <= 0 || checkEvery <= 0) {
     return NextResponse.json({ error: "Public API daily cap is not configured." }, { status: UNAVAIL });
   }
   const todayStart = new Date();
@@ -80,5 +86,6 @@ export async function POST(req: Request) {
   } else {
     await sb.from("public_api_keys").update({ daily_used: afterCount }).eq("id", key.id);
   }
-  return reply;
+  if (!reply.ok || !reply.body) return reply;
+  return new Response(cutWhenStopped(reply.body, async () => (await partnerStop(key.id)) !== null, checkEvery * MS), reply);
 }

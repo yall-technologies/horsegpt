@@ -2,9 +2,10 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import type { Proposal } from "../domain/extract-core";
 import { MyUpload, Result, ReviewRow, UploadRow, batchOf, fail, ok } from "../domain/uploads-data-shared";
+import { uploadsWithLines } from "./uploads-with-lines";
 import { LIST } from "../config/limits";
 
-export async function listUploads(limit = 30): Promise<Result<Pick<UploadRow, "id" | "files" | "status" | "created_at" | "record_id">[]>> {
+export async function listUploads(limit = 30): Promise<Result<Pick<UploadRow, "id" | "files" | "status" | "created_at" | "record_id" | "lines_waiting">[]>> {
   const sb = await supabaseServer();
   const { data, error } = await sb.rpc("my_uploads", { p_status: null, p_batch: null });
   if (error) return fail(error, "Uploads");
@@ -21,5 +22,6 @@ export async function listUploads(limit = 30): Promise<Result<Pick<UploadRow, "i
     for (const r of (rev.data ?? []) as { id: string; batch_id: string; note: string | null; member_status: string | null; has: string | null }[])
       reviews.set(r.batch_id, [...(reviews.get(r.batch_id) ?? []), { id: r.id, note: r.note, member_status: r.member_status, review: r.has ? { proposal: {} as Proposal } : null }]);
   }
-  return ok([...groups.entries()].map(([k, rows]) => batchOf(k, rows, reviews.get(k) ?? [])).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit));
+  const waiting = await uploadsWithLines((data ?? []) as MyUpload[]);
+  return ok([...groups.entries()].map(([k, rows]) => ({ ...batchOf(k, rows, reviews.get(k) ?? []), lines_waiting: rows.some((r) => waiting.has(r.id)) })).sort((a, b) => b.created_at.localeCompare(a.created_at)).slice(0, limit));
 }

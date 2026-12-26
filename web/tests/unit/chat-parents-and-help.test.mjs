@@ -2,8 +2,9 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { parentLines, PARENT_RULE } from "../../src/features/chat-ai/domain/parents.ts";
+import { parentLines } from "../../src/features/chat-ai/domain/parents.ts";
 import { adminLimitNote } from "../../src/features/chat-ai/domain/plan-note.ts";
+import { prompts } from "./chat-check-rules.mjs";
 import { matchArticles } from "../../src/core/help/match-articles.ts";
 
 const read = (p) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
@@ -23,8 +24,9 @@ test("each horse in a pedigree is written with its own two parents", () => {
 });
 
 test("the parent rule goes with every question, whatever words it uses", () => {
-  assert.match(PARENT_RULE, /Never name one from memory/);
-  assert.match(read("src/features/chat-ai/services/chat-route.ts"), /appHelpFor\(message\) \+ PARENT_RULE \+/);
+  assert.match(prompts["chat.parents"], /Never name one from memory/);
+  assert.match(read("src/features/chat-ai/services/system-prompt.ts"), /livePrompt\("chat\.parents"\)[\s\S]*return main .* \+ parents;/);
+  assert.match(read("src/features/chat-ai/services/chat-route.ts"), /instructions\(\[await systemPrompt\(/);
 });
 
 test("the other parent is looked up when a saved fact holds only one", () => {
@@ -56,3 +58,7 @@ test("every screen the AI can open exists", () => {
 });
 
 test("an admin is told the real limit", () => assert.match(adminLimitNote(200), /200 questions/));
+
+test("how to make a farm page is answered from the Help page, not guessed", () => {
+  assert.equal(matchArticles("How do I make a page for my farm?", ARTICLES)[0].id, "make-page");
+});

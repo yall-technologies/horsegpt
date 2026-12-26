@@ -1,16 +1,17 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import { SETTINGS } from "./settings";
-import { SettingMissing, liveValues, textIn, type Live } from "./live-values";
+import { SettingMissing, liveValues, switchIn, textIn, type Live } from "./live-values";
 
-// Live values of number and text settings, read from horsegpt.system_settings (the admin panel writes them, logged to
+// Live values of settings, read from horsegpt.system_settings (the admin panel writes them, logged to
 // audit_log). Code holds no copy of the values: a missing row or a value outside the registry's outer bounds
 // stops the caller with SettingMissing, never a silent default. Cached briefly; an admin save clears it here.
 type Settings = typeof SETTINGS;
 export type NumberSetting = { [K in keyof Settings]: Settings[K]["kind"] extends "integer" | "number" ? K : never }[keyof Settings];
 
 export type TextSetting = { [K in keyof Settings]: Settings[K]["kind"] extends "text" ? K : never }[keyof Settings];
-const LIVE_KINDS: ReadonlySet<string> = new Set(["integer", "number", "text"]);
+export type SwitchSetting = { [K in keyof Settings]: Settings[K]["kind"] extends "boolean" ? K : never }[keyof Settings];
+export type TableSetting = { [K in keyof Settings]: Settings[K]["kind"] extends "json" ? K : never }[keyof Settings];
 
 const CACHE_MS = 30_000;
 let cache: { at: number; values: Live } | null = null;
@@ -21,8 +22,7 @@ async function load(): Promise<Live> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.values;
   const sb = supabaseService();
   if (!sb) throw new SettingMissing("settings: no server key");
-  const keys = (Object.keys(SETTINGS) as (keyof Settings)[]).filter((k) => LIVE_KINDS.has(SETTINGS[k].kind));
-  const { data, error } = await sb.from("system_settings").select("key, value").in("key", keys);
+  const { data, error } = await sb.from("system_settings").select("key, value").in("key", Object.keys(SETTINGS));
   if (error) throw new SettingMissing(`settings: ${error.message}`);
   const values = liveValues((data ?? []) as { key: string; value: unknown }[]);
   cache = { at: Date.now(), values };
@@ -46,6 +46,16 @@ export async function liveNumbers<K extends NumberSetting>(keys: readonly K[]): 
 /** One text setting. Empty when Admin cleared it; a missing row stops the caller. */
 export async function liveText(key: TextSetting): Promise<string> {
   return textIn(await load(), key);
+}
+
+/** One on/off setting. */
+export async function liveSwitch(key: SwitchSetting): Promise<boolean> {
+  return switchIn(await load(), key);
+}
+
+/** One table setting, as saved. The caller checks its shape. */
+export async function liveTable(key: TableSetting): Promise<unknown> {
+  return (await load()).get(key) ?? null;
 }
 
 export function forgetLiveSettings() { cache = null; }
