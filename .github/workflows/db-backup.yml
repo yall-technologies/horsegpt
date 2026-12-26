@@ -25,31 +25,33 @@ jobs:
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
+          test -n "$SUPABASE_DB_URL" || { echo "Secret SUPABASE_DB_URL is not set"; exit 1; }
+          stamp=$(date -u +%Y%m%dT%H%M%SZ)
+          dir="$HOME/horsegpt-backups"; mkdir -p "$dir"; chmod 700 "$dir"
+          if [ "${HOME#*/_temp/}" != "$HOME" ]; then dir="$(getent passwd "$(id -un)" | cut -d: -f6)/horsegpt-backups"; mkdir -p "$dir"; chmod 700 "$dir"; fi
+          echo "BACKUP_DIR=$dir" >> "$GITHUB_ENV"; echo "STAMP=$stamp" >> "$GITHUB_ENV"
+          errors="$dir/horsegpt_app_$stamp.errors.txt"; echo "ERRORS=$errors" >> "$GITHUB_ENV"  # what a step below complains about is kept here, not printed
           cat > /tmp/counts.sql <<'SQL'
           select n.nspname||'.'||c.relname||'='||(xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', n.nspname, c.relname), false, true, '')))[1]::text
           from pg_class c join pg_namespace n on n.oid=c.relnamespace
           where c.relkind in ('r','p') and n.nspname in ('horsegpt','horsegpt_lockbox','yalls_id','mail','fleet_ops','auth','storage','supabase_migrations','public')
           order by 1;
           SQL
-          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_before.txt
+          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_before.txt 2>> "$errors" || { echo "COUNTING FAILED (exit $?): the reason is in the errors file beside the backups"; exit 1; }
           wc -l < /tmp/live_before.txt
       - name: Take the backup (read only)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
         run: |
-          test -n "$SUPABASE_DB_URL" || { echo "Secret SUPABASE_DB_URL is not set"; exit 1; }
-          stamp=$(date -u +%Y%m%dT%H%M%SZ)
-          dir="$HOME/horsegpt-backups"; mkdir -p "$dir"; chmod 700 "$dir"
-          if [ "${HOME#*/_temp/}" != "$HOME" ]; then dir="$(getent passwd "$(id -un)" | cut -d: -f6)/horsegpt-backups"; mkdir -p "$dir"; chmod 700 "$dir"; fi
-          echo "BACKUP_DIR=$dir" >> "$GITHUB_ENV"; echo "STAMP=$stamp" >> "$GITHUB_ENV"
-          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v "$dir":/out "$PGIMG" \
-            sh -c 'pg_dump "$PGURL" -Fc -Z 6 -f /out/horsegpt_app_'"$stamp"'.dump'
-          ls -la "$dir"/horsegpt_app_"$stamp".dump
-          (cd "$dir" && sha256sum horsegpt_app_"$stamp".dump > horsegpt_app_"$stamp".dump.sha256 && cat horsegpt_app_"$stamp".dump.sha256)
+          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v "$BACKUP_DIR":/out "$PGIMG" \
+            sh -c 'pg_dump "$PGURL" -Fc -Z 6 -f /out/horsegpt_app_'"$STAMP"'.dump' 2>> "$ERRORS" || { echo "THE BACKUP FAILED (exit $?): the reason is in the errors file beside the backups"; exit 1; }
+          ls -la "$BACKUP_DIR"/horsegpt_app_"$STAMP".dump
+          (cd "$BACKUP_DIR" && sha256sum horsegpt_app_"$STAMP".dump > horsegpt_app_"$STAMP".dump.sha256 && cat horsegpt_app_"$STAMP".dump.sha256)
       - name: Count every table on live again (after the backup)
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
-        run: docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_after.txt
+        run: |
+          docker run --rm --network host -e PGURL="$SUPABASE_DB_URL" -v /tmp:/q "$PGIMG" sh -c 'psql "$PGURL" -X -A -t -v ON_ERROR_STOP=1 -f /q/counts.sql' > /tmp/live_after.txt 2>> "$ERRORS" || { echo "COUNTING FAILED (exit $?): the reason is in the errors file beside the backups"; exit 1; }
       - name: Restore into a throwaway database and compare
         run: |
           docker rm -f hg-restore-check >/dev/null 2>&1 || true
