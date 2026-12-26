@@ -42,7 +42,7 @@ test("add a horse, then fill its page", async ({ browser }) => {
 
   // The same horse again is refused.
   await page.goto("/horses/new");
-  await page.getByLabel("Registered or show name").fill("sample dusty echo");
+  await page.getByLabel("Registered or show name").fill("sample copper reed");
   await page.getByRole("button", { name: "Add horse" }).click();
   await expect(pageAlert(page)).toContainText("already have a horse called Dusty");
 

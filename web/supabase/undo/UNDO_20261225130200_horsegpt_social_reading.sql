@@ -130,6 +130,7 @@ drop function if exists horsegpt.my_watch_history(timestamp with time zone, inte
 drop function if exists horsegpt.topics_trending();
 drop function if exists horsegpt.story_cards(uuid, text);
 drop function if exists horsegpt.speaks_for_page(uuid);
+drop function if exists horsegpt.page_voice(uuid, uuid);
 drop function if exists horsegpt.may_comment(uuid);
 drop function if exists horsegpt.comment_open(horsegpt.post_comments);
 drop function if exists horsegpt.feed_ids(text, text, uuid, timestamp with time zone, integer, integer);

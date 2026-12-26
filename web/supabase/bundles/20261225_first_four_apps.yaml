@@ -1,5 +1,6 @@
-# The first four apps in one release: Cash wallet, My Horses, Results and Standings, Social feed, and how they join.
-# 29 change files, run in this order before the code of this branch. Not run live. Waits for Kinnon's go by name.
+# The first four apps in one release: the Yalls Cash wallet (sending stays off), My Horses, Results and Standings, and the social feed.
+# 29 change files, run in this order before the code of this branch. The last one ties My Horses and Results together.
+# Kinnon picked all four together on 2026-12-26 at 07:26 UTC, once every check passes. No saved data is removed.
 bundle: 20261225_first_four_apps
 branch: claude/first-four-apps
 after_live_entry: "20261224205000"
@@ -17,19 +18,19 @@ apply_in_order:
     does: An owner who empties the barn name box gets an empty barn name. Before this, the old name was put back without a word. The registry number stays locked exactly as before. Changes no saved row.
     undo: undo/UNDO_20261225110000_horsegpt_clear_barn_name.sql
   - file: migrations/20261225111000_horsegpt_horse_life_story.sql
-    does: A horse's life story, milestones with a date, a short "about" text, and whether it is active, retired or has died. Additive.
+    does: "A horse's life story: milestones with a date, a short \"about\" text, and whether it is active, retired or has died. Additive."
     undo: undo/UNDO_20261225111000_horsegpt_horse_life_story.sql
   - file: migrations/20261225112000_horsegpt_horse_tag_and_alert.sql
-    does: A QR tag for a horse's halter that opens a page anyone can read, notes from whoever finds the horse, and missing or stolen alerts. When a member under 18 has phone numbers on a tag, their linked parent is told. An alert posted by someone who can't change the tag shows the horse only. Notes, numbers and alerts stay with the owner they were for. Additive.
+    does: A QR tag for a horse's halter that opens a page anyone can read, notes from whoever finds the horse, and missing or stolen alerts. When a member under 18 has phone numbers on a tag, their linked parent is told. An alert posted by someone who can't change the tag shows the horse only. Additive.
     undo: undo/UNDO_20261225112000_horsegpt_horse_tag_and_alert.sql
   - file: migrations/20261225113000_horsegpt_horse_identity.sql
-    does: What proves a horse is that horse, its height, ID photos by side with marks on them, and finding a horse by its chip. Additive.
+    does: "What proves a horse is that horse: its height, ID photos by side with marks on them, and finding a horse by its chip. Additive."
     undo: undo/UNDO_20261225113000_horsegpt_horse_identity.sql
   - file: migrations/20261225114000_horsegpt_horse_lists.sql
-    does: A member's own ways of finding horses, stars kept on the account, named groups, and saved searches. Additive.
+    does: "A member's own ways of finding horses: stars kept on the account, named groups, and saved searches. Additive."
     undo: undo/UNDO_20261225114000_horsegpt_horse_lists.sql
   - file: migrations/20261225115000_horsegpt_horse_pedigree_settings.sql
-    does: The pedigree screen's numbers, set in Admin. Settings only, no table or rule changes.
+    does: "The pedigree screen's numbers, set in Admin. Settings only: no table or rule changes."
     undo: undo/UNDO_20261225115000_horsegpt_horse_pedigree_settings.sql
   - file: migrations/20261225116000_horsegpt_horse_cards_and_contacts.sql
     does: A card for one horse that opens from a link until a day the owner picks, how to reach people who have no account, who follows a horse, and how often its page is opened. When a member under 18 puts phone numbers on a card, their linked parent is told. Additive.
@@ -38,7 +39,7 @@ apply_in_order:
     does: DNA tests kept on the horse, and a member's answers to "is this registry record your horse?". Additive.
     undo: undo/UNDO_20261225117000_horsegpt_horse_dna_and_records.sql
   - file: migrations/20261225118000_horsegpt_horse_ai_tools.sql
-    does: The AI's lookups and actions for one horse, as one row Admin can switch on or change (Admin > AI tools). It starts off. One new row only, no table, rule or existing row changes.
+    does: "The AI's lookups and actions for one horse, as one row Admin can switch off or change (Admin > AI tools). One new row only: no table, rule or existing row changes. It starts off, so the AI is sent what it is sent today, until its real answer test passes."
     undo: undo/UNDO_20261225118000_horsegpt_horse_ai_tools.sql
   - file: migrations/20261225119000_horsegpt_horse_result_videos.sql
     does: Which result a ride video shows. The videos stay where they are (training_logs); this only ties one to a result on the same horse.
@@ -47,7 +48,7 @@ apply_in_order:
     does: When a horse is marked died, its open calendar items and waiting reminders stop. If that mark is taken back, the same items open again. Additive.
     undo: undo/UNDO_20261225119100_horsegpt_horse_quiet_reminders.sql
   - file: migrations/20261225119200_horsegpt_horse_merges.sql
-    does: The same horse added twice, its owner folds one copy into the other. Nothing is deleted, and the owner can take it apart again. Additive.
+    does: "The same horse added twice: its owner folds one copy into the other. Nothing is deleted, and the owner can take it apart again. Additive."
     undo: undo/UNDO_20261225119200_horsegpt_horse_merges.sql
   - file: migrations/20261225119300_horsegpt_horse_locked_facts.sql
     does: Facts an owner can't quietly change once their horse is tied to its registry record. Which facts lock is one Admin list, and it starts empty, so nothing locks until the Owner picks.
@@ -89,6 +90,6 @@ apply_in_order:
     does: Sharing contact with a page and taking it back, group rules, questions and approval, numbers for posts and groups, and the new kinds in the parent view, My data and reports.
     undo: undo/UNDO_20261225130400_horsegpt_social_contacts_groups.sql
   - file: migrations/20261225139900_horsegpt_apps_joined.sql
-    does: My Horses and Results and Standings together, when an owner puts two copies of a horse together, a member's notes on a run that name the copy go with the horse, and come back if it is taken apart. The rest of both functions is unchanged. Additive.
+    does: "My Horses and Results and Standings together: when an owner puts two copies of a horse together, a member's notes on a run that name the copy go with the horse, and come back if it is taken apart. The rest of both functions is unchanged. Additive."
     undo: undo/UNDO_20261225139900_horsegpt_apps_joined.sql
 undo_in_order: [20261225139900, 20261225130400, 20261225130300, 20261225130200, 20261225130100, 20261225130000, 20261225129900, 20261225120500, 20261225120400, 20261225120300, 20261225120200, 20261225120100, 20261225120000, 20261225119300, 20261225119200, 20261225119100, 20261225119000, 20261225118000, 20261225117000, 20261225116000, 20261225115000, 20261225114000, 20261225113000, 20261225112000, 20261225111000, 20261225110000, 20261225102000, 20261225101000, 20261225100000]

@@ -95,6 +95,7 @@ test("a card gives a picture for a website, without counting a visit, and stops 
   const outside = await (await browser.newContext(test.info().project.use)).newPage();
   const open = await outside.goto(`/card/${token}/picture`);
   expect(open?.headers()["content-type"]).toContain("image/png");
+  expect(open!.headers()["cache-control"]).toContain("no-store");
   const picture = await open!.body();
   await test.info().attach("card-picture", { body: picture, contentType: "image/png" });
   expect((await sql<{ opens: number }>("select opens from horsegpt.horse_cards where token = $1", [token]))[0].opens).toBe(0);
