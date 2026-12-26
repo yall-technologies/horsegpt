@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { CLAIM_FIELDS, CLAIM_STATUS, REASON_MAX, canAppeal, isOpenClaim } from "@/lib/community-core";
+import { claimHistoryNote, claimHistoryWords } from "@/lib/claim-history-words";
 import { appealDays } from "@/lib/data/appeal-days";
 import { getClaim } from "@/lib/data/community";
 import { Badge } from "@core/ui/badge";
@@ -18,10 +19,6 @@ import { appealAction, withdrawAction } from "../actions";
 export const metadata: Metadata = { title: "Claim" };
 
 const when = (iso: string) => new Date(iso).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric", timeZone: "UTC" });
-const EVENT_WORDS: Record<string, string> = {
-  filed: "Claim filed", question: "Sent as a question to whoever added it", in_review: "Reviewers started checking", vote: "A reviewer voted",
-  producer_reply: "The producer replied", decided: "Decided", appealed: "Appeal filed", withdrawn: "Withdrawn",
-};
 
 // One claim: what was reported, the proof, the progress so far, and Withdraw or Appeal when they apply.
 export default async function ClaimPage({ params }: { params: Promise<{ id: string }> }) {
@@ -61,8 +58,8 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
           <ol className="grid gap-2 border-l-2 border-line pl-4">
             {r.events.map((e, i) => (
               <li key={i}>
-                <p className="font-semibold">{EVENT_WORDS[e.kind] ?? e.kind}{e.by_label ? ` · ${e.by_label}` : ""}</p>
-                <p className="text-[15px] text-muted">{when(e.at)}{e.note ? ` · ${e.note}` : ""}</p>
+                <p className="font-semibold">{claimHistoryWords(e.kind)}{e.by_label ? ` · ${e.by_label}` : ""}</p>
+                <p className="text-[15px] text-muted">{when(e.at)}{claimHistoryNote(e.kind, e.note) ? ` · ${e.note}` : ""}</p>
               </li>
             ))}
           </ol>

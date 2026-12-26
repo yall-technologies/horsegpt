@@ -72,6 +72,16 @@
     "address": "select '/paper/' || code from horsegpt.horse_papers order by created_at limit 1"
   },
   "/horses/named/[name]": {
-    "address": "select '/horses/named/Sample%20Sire'"
+    "make": [
+      "insert into horsegpt.animals (owner_id, name, sire, foal_year, visibility) select :member, 'Sample Named Foal', 'Sample Known Sire', 2020, 'members' where not exists (select 1 from horsegpt.animals where owner_id = :member and name = 'Sample Named Foal')"
+    ],
+    "address": "select '/horses/named/Sample%20Known%20Sire'"
+  },
+  "/claims/[id]": {
+    "make": [
+      "insert into horsegpt.data_fixes (reporter, target_kind, target_id, kind, field, current_value, suggested_value, reason, link, label) select :member, 'registry_horse', 'sample-claimed-horse', 'fix', 'sire', 'Sample Old Sire', 'Sample Right Sire', 'Sample: the papers name another sire', 'https://example.com/sample-papers', 'Sample Claimed Horse' where not exists (select 1 from horsegpt.data_fixes where reporter = :member and target_id = 'sample-claimed-horse')",
+      "update horsegpt.data_fixes set status = 'rejected', reviewed_at = now() - interval '1 day', review_note = 'Sample: the photo was too blurry to read' where reporter = :member and target_id = 'sample-claimed-horse'"
+    ],
+    "address": "select '/claims/' || id from horsegpt.data_fixes where reporter = :member and target_id = 'sample-claimed-horse' limit 1"
   }
 }
