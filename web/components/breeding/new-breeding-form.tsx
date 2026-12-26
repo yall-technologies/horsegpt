@@ -6,6 +6,7 @@ import { findAnyHorseAction, findStallionsAction, type StallionHit } from "@/app
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
+import { SeasonSelect } from "@features/breeding-stallions";
 import { Field, FormNote, Select, TextArea, TextInput } from "@/components/care/fields";
 
 export type Option = { id: string; label: string };
@@ -29,7 +30,7 @@ export function NewBreedingForm({ mares, stallions, defaultMare, defaultMareName
     }
   }, null);
   const [mare, setMare] = useState(defaultMare && mares.some((m) => m.id === defaultMare) ? defaultMare : defaultMareName ? "" : mares[0]?.id ?? "");
-  const [picked, setPicked] = useState<PickedStallion | null>(preset ?? (stallions.length === 0 ? null : null));
+  const [picked, setPicked] = useState<PickedStallion | null>(preset ?? null);
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<StallionHit[] | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
@@ -85,7 +86,7 @@ export function NewBreedingForm({ mares, stallions, defaultMare, defaultMareName
                 ))}
               </div>
             </div>
-            <Field label="Mare's name" htmlFor={`${id}-mare-name`} hint={request ? "For a booking request she can be any mare." : "Pick from the search above or type it. Not in My horses yet? We add her for you (only you see her)."}>
+            <Field label="Mare's name" htmlFor={`${id}-mare-name`} hint="Pick from the search above or type it. Not in My horses yet? We add her for you (only you see her).">
               <TextInput id={`${id}-mare-name`} name="mare_name" value={mareTyped} onChange={(e) => setMareTyped(e.target.value)} maxLength={120} autoComplete="off" aria-describedby={`${id}-mare-name-hint`} />
             </Field>
           </>
@@ -144,6 +145,7 @@ export function NewBreedingForm({ mares, stallions, defaultMare, defaultMareName
             </Field>
           </>
         )}
+        {request && <SeasonSelect id={`${id}-season`} stallion={picked.ref.slice(2)} year={thisYear} />}
         {request && <p className="rounded-[12px] border border-line bg-side px-3 py-2 text-[15px]">This stallion stands with a member. Saving sends them a booking request; you keep tracking her here.</p>}
       </fieldset>
 
@@ -169,16 +171,16 @@ export function NewBreedingForm({ mares, stallions, defaultMare, defaultMareName
       </fieldset>
 
       <details className="rounded-[16px] border border-line bg-card">
-        <summary className="flex min-h-14 cursor-pointer items-center px-4 font-semibold md:px-5">More: season, stud fee, recipient mare, notes</summary>
+        <summary className="flex min-h-14 cursor-pointer items-center px-4 font-semibold md:px-5">{request ? "More: recipient mare, notes" : "More: season, stud fee, recipient mare, notes"}</summary>
         <div className="grid gap-4 border-t border-line px-4 py-4 md:grid-cols-2 md:px-5">
-          <Field label="Season" htmlFor={`${id}-season`}>
-            <Select id={`${id}-season`} name="season" defaultValue={String(thisYear)}>
-              {[thisYear + 1, thisYear, thisYear - 1].map((y) => <option key={y} value={y}>{y}</option>)}
-            </Select>
-          </Field>
-          <Field label="Stud fee (optional)" htmlFor={`${id}-fee`} hint="In dollars. Your own record: HorseGPT doesn't take payment.">
-            <TextInput id={`${id}-fee`} name="fee" inputMode="decimal" maxLength={12} aria-describedby={`${id}-fee-hint`} />
-          </Field>
+          {!request && (
+            <>
+              <SeasonSelect id={`${id}-season`} stallion={null} year={thisYear} />
+              <Field label="Stud fee (optional)" htmlFor={`${id}-fee`} hint="In dollars. Your own record: HorseGPT doesn't take payment.">
+                <TextInput id={`${id}-fee`} name="fee" inputMode="decimal" maxLength={12} aria-describedby={`${id}-fee-hint`} />
+              </Field>
+            </>
+          )}
           <Field label="Recipient mare (embryo transfer)" htmlFor={`${id}-rec`} className={cx(method !== "embryo_transfer" && "md:col-span-1")}>
             <TextInput id={`${id}-rec`} name="recipient_name" maxLength={120} autoComplete="off" />
           </Field>

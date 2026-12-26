@@ -7,13 +7,14 @@ import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure, GuidanceNote, Section } from "@/components/breeding/bits";
 import { addBredDateAction, addCheckAction, addHeatAction } from "../../actions";
 import { recordFoalingAction } from "../../actions-foal";
+import { FoalPick, type FoalOption } from "@features/breeding-stallions/server";
 
 type Props = {
   b: Breeding; today: string; isMare: boolean; live: boolean; hidden: Record<string, string>; heats: BreedingRecord[];
-  own: number | null; cycle: number; count: Countdown | null; rules: BreedingRules;
+  own: number | null; cycle: number; count: Countdown | null; rules: BreedingRules; foals: FoalOption[];
 };
 
-export function AddSection({ b, today, isMare, live, hidden, heats, own, cycle, count, rules }: Props) {
+export function AddSection({ b, today, isMare, live, hidden, heats, own, cycle, count, rules, foals }: Props) {
   return (
     <Section id="add-h" title="Add to this breeding">
       <div className="grid gap-2">
@@ -57,7 +58,7 @@ export function AddSection({ b, today, isMare, live, hidden, heats, own, cycle, 
                 <Field label="Outcome" htmlFor="f-out"><Select id="f-out" name="outcome" defaultValue="live"><option value="live">Live foal</option><option value="lost">Foal lost</option></Select></Field>
                 <Field label="Filly or colt" htmlFor="f-sex"><Select id="f-sex" name="sex" defaultValue="unknown"><option value="filly">Filly</option><option value="colt">Colt</option><option value="unknown">Not sure yet</option></Select></Field>
                 <Field label="Color (optional)" htmlFor="f-col"><TextInput id="f-col" name="color" maxLength={40} autoComplete="off" /></Field>
-                <Field label="Foal's name (optional)" htmlFor="f-name" hint="Adds the foal to My horses with the sire and dam." className="md:col-span-2"><TextInput id="f-name" name="foal_name" maxLength={120} autoComplete="off" aria-describedby="f-name-hint" /></Field>
+                <FoalPick uid="f" foals={foals} optional />
               </div>
               <Field label="Notes" htmlFor="f-notes"><TextArea id="f-notes" name="notes" maxLength={1000} /></Field>
               <GuidanceNote>{firstHours(rules)} Call your vet if any is late.</GuidanceNote>

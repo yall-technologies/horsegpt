@@ -5,8 +5,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { followNow } from "@features/my-horses/server";
 import { todayIn } from "@/lib/care-dates";
 import { appSettings } from "@/lib/breeding/settings";
-import { loadSeasons } from "./load-seasons";
-import { placesLeft } from "./places-left";
+import { loadPosted } from "./load-posted";
 import type { Season } from "../domain/bookings-types";
 import { stallionDesk } from "./stallion-desk";
 
@@ -22,15 +21,13 @@ export async function loadStallionExtras(animalId: string): Promise<StallionExtr
   const sb = await supabaseServer();
   const year = Number(todayIn(await getTz()).slice(0, 4));
   const years = [year, year + 1];
-  const [details, seasons, desk, settings, who] = await Promise.all([
+  const [details, posted, desk, settings, who] = await Promise.all([
     loadRows<StallionAbout>(sb.from("stallion_details").select("about,mare_needs,shipping_note,collection_days,order_cutoff_hour,instant_booking").eq("animal_id", animalId).limit(1)),
-    loadSeasons(animalId), stallionDesk(animalId), appSettings(), sb.auth.getUser(),
+    loadPosted(animalId, years), stallionDesk(animalId), appSettings(), sb.auth.getUser(),
   ]);
-  const posted = await Promise.all(seasons.rows.filter((s) => years.includes(s.season_year)).sort((a, b) => a.season_year - b.season_year)
-    .map(async (s) => ({ ...s, places_left: await placesLeft(animalId, s.season_year) })));
   const me = who.data.user?.id;
   return {
-    details: details.rows[0] ?? null, detailsState: details.state, seasons: posted, seasonsState: seasons.state, years, keeper: desk !== null,
+    details: details.rows[0] ?? null, detailsState: details.state, seasons: posted.rows, seasonsState: posted.state, years, keeper: desk !== null,
     follow: me && !desk ? await followNow(animalId, me) : null, instant: settings.on("booking_instant_on") && Boolean(details.rows[0]?.instant_booking),
     cutoffHour: details.rows[0]?.order_cutoff_hour ?? settings.number("semen_cutoff_hour", CUTOFF_HOUR),
   };

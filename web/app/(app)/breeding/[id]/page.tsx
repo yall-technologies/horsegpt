@@ -8,7 +8,7 @@ import {
   ageMonths, averageCycle, bredDayFor, checkPlan, countdown, dayDiff, dueFrom, lastBred, nextCheck,
 } from "@/lib/breeding/dates";
 import {
-  getBreeding, isMareLike, listBreedingContracts, listBreedingRecords, methodLabel, myHorses, recordsFor,
+  getBreeding, horseLabel, isMareLike, listBreedingContracts, listBreedingRecords, methodLabel, myHorses, recordsFor,
 } from "@/lib/data/breeding";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -73,6 +73,9 @@ export default async function BreedingTimeline({ params, searchParams }: { param
     .sort((a, c) => a.months - c.months) : [];
   const timeline = buildTimeline(b, mine);
   const recipients = horses.rows.filter((h) => isMareLike(h) && h.id !== b.mare_animal_id);
+  // Horses of mine young enough to be this foal and not a parent.
+  const foalYear = Number((b.foaled_on ?? today).slice(0, 4));
+  const foals = horses.rows.filter((h) => h.id !== b.mare_animal_id && h.id !== b.stallion_animal_id && h.foal_year === foalYear).map((h) => ({ id: h.id, label: horseLabel(h) }));
   const semen = mine.filter((x) => x.kind === "semen_order" || x.kind === "semen_shipment");
   const payments = mine.filter((x) => x.kind === "stallion_booking" && typeof x.details.payment_cents === "number");
   const hidden = { breeding: b.id };
@@ -106,9 +109,9 @@ export default async function BreedingTimeline({ params, searchParams }: { param
 
       <TimelineSection timeline={timeline} />
 
-      {keeps && <AddSection b={b} today={today} isMare={isMare} live={live} hidden={hidden} heats={heats} own={own} cycle={cycle} count={count} rules={rules} />}
+      {keeps && <AddSection b={b} today={today} isMare={isMare} live={live} hidden={hidden} heats={heats} own={own} cycle={cycle} count={count} rules={rules} foals={foals} />}
 
-      {keeps && b.status === "foaled" && b.foaled_on && <FoalSection foaledOn={b.foaled_on} today={today} rules={rules} foalRecs={foalRecs} growth={growth} hidden={hidden} />}
+      {keeps && b.status === "foaled" && b.foaled_on && <FoalSection foaledOn={b.foaled_on} today={today} rules={rules} foalRecs={foalRecs} growth={growth} hidden={hidden} tie={b.foal_animal_id ? null : { breedingId: b.id, foals }} />}
 
       {keeps && <MoreSection b={b} hidden={hidden} today={today} mareName={mareName} semen={semen} payments={payments} recipients={recipients} contracts={contracts.rows} side={side} />}
       {b.notes && <Section id="notes-h" title="Notes"><p className="whitespace-pre-line long-text">{b.notes}</p></Section>}

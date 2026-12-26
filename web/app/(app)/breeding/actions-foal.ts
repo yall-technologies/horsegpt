@@ -6,7 +6,8 @@ import { getTz } from "@core/config/tz";
 import { breedingRules } from "@/lib/breeding/settings";
 import { foalMilestones, isDay, plusDays } from "@/lib/breeding/dates";
 import { cleanCameraUrl, isCheckHours, signWords, typedNumber, hasAnySign, type Signs } from "@/lib/breeding/foal-watch";
-import { addBreedingEvent, addBreedingRecord, addFoalAnimal, closeBreedingEvents, updateBreeding } from "@/lib/data/breeding";
+import { addBreedingEvent, addBreedingRecord, closeBreedingEvents, isUuid, updateBreeding } from "@/lib/data/breeding";
+import { keepFoal } from "@features/breeding-stallions/server";
 import { OFFLINE, isRedirect, mine, num, refresh, str, type BreedingResult } from "./actions-shared";
 
 // ---------- Foaling and foal ----------
@@ -32,13 +33,15 @@ export async function recordFoalingAction(_: BreedingResult, f: FormData): Promi
       refresh(b.id);
       return { ok: true, message: "Saved. We're sorry. Nothing more will be scheduled for this foal." };
     }
-    let foalId: string | null = null;
-    if (name) {
-      const a = await addFoalAnimal({ name, sex, color, foalYear: Number(on.slice(0, 4)), sire: b.stallion_name, dam: b.mare_name, breed: null });
-      if (a.ok) foalId = a.id;
-    }
-    const u = await updateBreeding(b.id, { status: "foaled", foaled_on: on, foal_sex: sex, foal_color: color, ...(foalId ? { foal_animal_id: foalId } : {}) });
+    // The foaling is saved first, so a second try after a lost signal can't add the foal twice.
+    const u = await updateBreeding(b.id, { status: "foaled", foaled_on: on, foal_sex: sex, foal_color: color });
     if (!u.ok) return { ok: false, message: u.error };
+    let foalId = b.foal_animal_id;
+    const picked = str(f, "foal", 40), existing = isUuid(picked) ? picked : null;
+    if (!foalId && (existing || name)) {
+      const kept = await keepFoal(b, { existing, name, sex, color, year: Number(on.slice(0, 4)) });
+      if (kept.ok && (await updateBreeding(b.id, { foal_animal_id: kept.id })).ok) foalId = kept.id;
+    }
     if (b.mare_animal_id) {
       await addBreedingRecord({ animalId: b.mare_animal_id, kind: "foaling", on, tz, title: `Foaled: ${sex === "unknown" ? "foal" : sex}${color ? `, ${color.toLowerCase()}` : ""}`,
         details: { breeding_id: b.id, sex, color, foal_name: name || null, findings: str(f, "notes", 1000) || null } }).catch(() => null);

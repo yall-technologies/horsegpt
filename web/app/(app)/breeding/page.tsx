@@ -113,7 +113,7 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
               </div>
               {!items.length ? (
                 <EmptyState icon="heart" title={season ? `Nothing tracked for ${season}` : "No breedings tracked yet"}
-                  body={anyMare ? "Track a breeding and HorseGPT counts down to the due date, plans the 14, 30 and 60-day checks and puts them on the calendar." : "Add your mare to My horses first, then track her breeding here."}
+                  body={anyMare ? "Track a breeding and HorseGPT counts down to the due date, plans her pregnancy checks and puts them on the calendar." : "Add your mare to My horses first, then track her breeding here."}
                   action={anyMare ? { label: "Track a breeding", href: "/breeding/new" } : { label: "Add a horse", href: "/horses" }} />
               ) : (
                 <ul className="grid gap-3">

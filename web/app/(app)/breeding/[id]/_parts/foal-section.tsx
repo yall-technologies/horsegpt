@@ -8,15 +8,19 @@ import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure, Section } from "@/components/breeding/bits";
 import { GrowthChart } from "@/components/breeding/growth-chart";
 import { addFoalMilestoneAction } from "../../actions-foal";
+import { FoalTie, type FoalOption } from "@features/breeding-stallions/server";
 
 type Props = {
   foaledOn: string; today: string; rules: BreedingRules; foalRecs: BreedingRecord[];
   growth: { months: number; lb: number; on: string }[]; hidden: Record<string, string>;
+  /** Set until the breeding has its foal. */
+  tie: { breedingId: string; foals: FoalOption[] } | null;
 };
 
-export function FoalSection({ foaledOn, today, rules, foalRecs, growth, hidden }: Props) {
+export function FoalSection({ foaledOn, today, rules, foalRecs, growth, hidden, tie }: Props) {
   return (
     <Section id="foal-h" title="Foal milestones and growth">
+      {tie && <FoalTie {...tie} />}
       <ul className="grid gap-2 md:grid-cols-2">
         {foalMilestones(foaledOn, rules).filter((m) => m.key !== "stand").map((m) => {
           const done = foalRecs.find((x) => x.details.milestone === m.key || (m.key === "register" && x.kind === "foal_registration"));

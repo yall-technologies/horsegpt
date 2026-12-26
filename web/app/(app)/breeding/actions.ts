@@ -4,7 +4,8 @@ import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { breedingRules } from "@/lib/breeding/settings";
 import { averageCycle, checkPlan, dayDiff, dueFrom, isDay, lastBred, nextHeat, plusDays } from "@/lib/breeding/dates";
-import { addBreedingRecord, addMareAnimal, closeBreedingEvents, createBreeding, isMethod, isUuid, listBreedingRecords, myHorses, parseDollars, planEvents, requestBooking, updateBreeding, type Breeding, type BreedingStatus, type Method } from "@/lib/data/breeding";
+import { addBreedingRecord, addMareAnimal, closeBreedingEvents, createBreeding, isMareLike, isMethod, isUuid, listBreedingRecords, myHorses, parseDollars, planEvents, requestBooking, updateBreeding, type Breeding, type BreedingStatus, type Method } from "@/lib/data/breeding";
+import { loadMyStallions } from "@features/breeding-stallions/server";
 import { OFFLINE, isRedirect, mine, num, refresh, str, type BreedingResult } from "./actions-shared";
 
 // Every write from the breeding screens. Each returns a plain-words result the form shows (and reads out).
@@ -18,8 +19,10 @@ export async function createBreedingAction(_: BreedingResult, f: FormData): Prom
   const today = todayIn(tz);
   const horses = await myHorses();
   const mareId = str(f, "mare", 40);
-  const mareHorse = horses.rows.find((h) => h.id === mareId) ?? null;
   const mareTyped = str(f, "mare_name", 120);
+  const sameName = (h: { name: string; barn_name: string | null }) => [h.name, h.barn_name].some((n) => n?.trim().toLowerCase() === mareTyped.toLowerCase());
+  // A typed name that is already one of my mares is that mare, so a second try can't add her twice.
+  const mareHorse = horses.rows.find((h) => h.id === mareId) ?? (mareTyped ? horses.rows.find((h) => isMareLike(h) && sameName(h)) : null) ?? null;
   const stallionPick = str(f, "stallion", 160); // "a:<uuid>|name", "d:<uuid>|name", "r:<registry id>|name", or "" (typed)
   const stallionTyped = str(f, "stallion_name", 120);
   const method = str(f, "method", 20);
@@ -44,30 +47,34 @@ export async function createBreedingAction(_: BreedingResult, f: FormData): Prom
   const season = Number(str(f, "season", 4)) || Number((dates[0] ?? today).slice(0, 4));
   const recipient = str(f, "recipient_name", 120) || null;
 
-  // A member's directory stallion (not mine): send a booking request through the stallion side.
-  if ((booking === "request" || kind === "d") && stallion_animal_id && !horses.rows.some((h) => h.id === stallion_animal_id)) {
-    let r;
-    try {
-      r = await requestBooking({ stallion: stallion_animal_id, mareAnimal: mareHorse?.id ?? null, mareName: mareHorse?.name ?? mareTyped, mareRegistryId: mareHorse?.registry_ref ?? null,
-        method: (method || null) as Method | null, season, note });
-    } catch { return { ok: false, message: OFFLINE }; }
-    if (!r.ok) return { ok: false, message: r.error };
-    if (isUuid(r.id) && dates.length) {
-      await updateBreeding(r.id, { bred_dates: dates.sort(), status: "bred" }).catch(() => null);
-      await planEvents({ id: r.id, mare_animal_id: mareHorse?.id ?? null, mare_name: mareHorse ? (mareHorse.barn_name?.trim() || mareHorse.name) : mareTyped, bred_dates: dates, due_on: null, status: "bred" }, tz, today).catch(() => null);
-    }
-    refresh();
-    redirect(isUuid(r.id) ? `/breeding/${r.id}?requested=1` : "/breeding?requested=1");
-  }
+  // Stallions I own, manage or stand: a booking I add myself, never a request.
+  const works = Boolean(stallion_animal_id) && (await loadMyStallions()).rows.some((h) => h.id === stallion_animal_id);
 
-  // A typed mare with no horse of mine on either side: add her to My horses (private) so checks and the due date have a home.
+  // A typed mare with no stallion of mine: add her to My horses (private) so checks and the due date have a home.
   let mareAnimalId: string | null = mareHorse?.id ?? null;
-  if (!mareHorse && !(stallion_animal_id && horses.rows.some((h) => h.id === stallion_animal_id))) {
+  if (!mareHorse && !works) {
     let added;
     try { added = await addMareAnimal(mareTyped); } catch { return { ok: false, message: OFFLINE }; }
     if (!added.ok) return { ok: false, message: added.error };
     mareAnimalId = added.id;
   }
+
+  // A member's directory stallion (not mine): send a booking request through the stallion side.
+  if ((booking === "request" || kind === "d") && stallion_animal_id && !works) {
+    let r;
+    try {
+      r = await requestBooking({ stallion: stallion_animal_id, mareAnimal: mareAnimalId, mareName: mareHorse?.name ?? mareTyped, mareRegistryId: mareHorse?.registry_ref ?? null,
+        method: (method || null) as Method | null, season, note });
+    } catch { return { ok: false, message: OFFLINE }; }
+    if (!r.ok) return { ok: false, message: r.error };
+    if (isUuid(r.id) && dates.length) {
+      await updateBreeding(r.id, { bred_dates: dates.sort(), status: "bred" }).catch(() => null);
+      await planEvents({ id: r.id, mare_animal_id: mareAnimalId, mare_name: mareHorse ? (mareHorse.barn_name?.trim() || mareHorse.name) : mareTyped, bred_dates: dates, due_on: null, status: "bred" }, tz, today).catch(() => null);
+    }
+    refresh();
+    redirect(isUuid(r.id) ? `/breeding/${r.id}?requested=1` : "/breeding?requested=1");
+  }
+
   const status: BreedingStatus = dates.length ? "bred" : "booked";
   let r;
   try {
