@@ -88,6 +88,10 @@ export function weatherRoute(url, base) {
   if (!url.pathname.startsWith("/weather/")) return undefined;
   if (weatherMode === "down") return [503, { title: "Service Unavailable" }];
   const path = url.pathname.slice("/weather".length);
+  if (path === "/alerts/active") {
+    if (url.searchParams.get("area") !== "TX") return [200, { features: [] }];
+    return [200, { features: [{ id: "mock-alert", properties: { status: "Actual", event: "Wind Advisory", severity: "Moderate", headline: "Wind Advisory until this evening", areaDesc: "Sample County", ends: iso(TODAY, 20), instruction: "Tie down loose tin and tarps." } }] }];
+  }
   const m = /^\/points\/(-?[\d.]+),(-?[\d.]+)$/.exec(path);
   if (m) {
     const lat = Number(m[1]), lon = Number(m[2]);
