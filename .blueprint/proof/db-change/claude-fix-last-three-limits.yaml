@@ -19,7 +19,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160457245695"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160457246032"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160457245695"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51901057134/job/160464396433"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160457246032"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160457245695"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-last-three-limits-looks.txt"}
@@ -114,7 +114,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-last-three-limits-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-last-three-limits-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-last-three-limits-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51901057134/job/160464396433"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-last-three-limits-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-last-three-limits-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160457245695"}
@@ -243,7 +243,7 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-last-three-limits-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-last-three-limits-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160457245695", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160457246032", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160458305391", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160458305441", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830262/job/160457245896", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830261/job/160457245830", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830269/job/160457246009"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160457245695", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160457246032", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160458305391", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160458305441", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830262/job/160457245896", "https://github.com/yall-technologies/horsegpt/actions/runs/51901057134/job/160464396433", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830261/job/160457245830", "https://github.com/yall-technologies/horsegpt/actions/runs/51898830269/job/160457246009"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-fix-last-three-limits-looks.txt"}
 screens:
   phone: https://github.com/yall-technologies/horsegpt/actions/runs/51898830228/job/160458305391
