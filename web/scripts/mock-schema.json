@@ -19214,7 +19214,9 @@
      "name",
      "phone",
      "email",
-     "since"
+     "since",
+     "texts",
+     "emails"
     ]
    }
   ],
