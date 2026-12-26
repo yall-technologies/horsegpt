@@ -2,23 +2,30 @@ import { getT } from "@core/i18n/server";
 import { ErrorState } from "@core/ui/error-state";
 import { Badge } from "@core/ui/badge";
 import { lineLabel } from "../domain/paper-lines";
+import { cogginsDates } from "../services/coggins-dates";
 import { paperFacts, type PaperFact } from "../services/paper-facts";
+import { isLabLine, labPapers } from "../domain/lab-papers";
+import { LabPaperList } from "./lab-paper-list";
 import { PickFactButton } from "./pick-fact-button";
 
 const SHOWN = ["current", "disputed"];
 
-// "From the papers" on a horse's Files tab: each detail with the paper it came from. When two papers disagree, the owner says which is right.
+// Lab test lines stay with their own paper. "From the papers" on a horse's Files tab: each detail with the paper it came from. When two papers disagree, the owner says which is right.
 export async function PaperFacts({ horseId, canPick }: { horseId: string; canPick: boolean }) {
   const [t, r] = await Promise.all([getT(), paperFacts(horseId)]);
   if (r.state === "error") return <ErrorState title={t("facts.loadFail")} body={t("facts.loadFailBody")} />;
   const byField = new Map<string, PaperFact[]>();
-  for (const f of r.rows.filter((x) => SHOWN.includes(x.status))) byField.set(f.field, [...(byField.get(f.field) ?? []), f]);
-  if (!byField.size) return null;
+  const shown = r.rows.filter((x) => SHOWN.includes(x.status));
+  const papers = labPapers(shown);
+  for (const f of shown.filter((x) => !isLabLine(x.field))) byField.set(f.field, [...(byField.get(f.field) ?? []), f]);
+  if (!byField.size && !papers.length) return null;
+  const recorded = papers.some((p) => p.coggins) ? await cogginsDates(horseId) : null;
   return (
     <section id="from-papers" aria-labelledby="from-papers-h" className="grid gap-2 scroll-mt-20">
       <h2 id="from-papers-h">{t("facts.title")}</h2>
       <p className="text-[15px] text-muted">{t("facts.sub")}</p>
-      <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
+      {papers.length > 0 && <LabPaperList papers={papers} horseId={horseId} recorded={recorded} />}
+      {byField.size > 0 && <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
         {[...byField.entries()].map(([field, facts]) => {
           const disputed = facts.some((f) => f.status === "disputed");
           return (
@@ -33,7 +40,7 @@ export async function PaperFacts({ horseId, canPick }: { horseId: string; canPic
             </li>
           );
         })}
-      </ul>
+      </ul>}
     </section>
   );
 }

@@ -1,8 +1,8 @@
 # How much of a Coggins PDF is read, as Admin settings. Goes on before the web version that reads them.
 # Not run live. Waits for the owner's go by name.
 bundle: 20261226_coggins_pdf_limits
-branch: claude/fix-coggins-reading
-after_live_entry: "20261225139995"
+branch: claude/coggins-reading
+after_live_entry: "20261225139920"
 apply_in_order:
   - file: migrations/20261226090000_horsegpt_coggins_pdf_limits.sql
     does: Adds three Admin settings for how much of a Coggins PDF is read, at the numbers the code had, and stops next year's Coggins from being marked as disagreeing with last year's. Changes no saved row.

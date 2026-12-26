@@ -8,6 +8,9 @@ const LINES = [
   ["care", "care.accession_no", "Lab number", "accessionNo"], ["care", "care.vet_name", "Vet", "vetName"],
 ] as const;
 
+/** On the label of a good-until date that was worked out, not read. */
+export const WORKED_OUT = "12 months after the test";
+
 /** One line for each, so the member sees what is on the paper and what still has to be typed. */
 export function cogginsLines(reading: CogginsReading | null): ReadField[] {
   const form = formFromReading(reading);
@@ -16,6 +19,6 @@ export function cogginsLines(reading: CogginsReading | null): ReadField[] {
     const value = form[key] || null;
     // Worked out, not read: the label says so, and no quote is made up for the paper.
     const workedOut = field === "care.expires_on" && value && !printedEnd;
-    return { grp, field, label: workedOut ? `${label} (12 months after the test)` : label, value, unknown: !value, confidence: null };
+    return { grp, field, label: workedOut ? `${label} (${WORKED_OUT})` : label, value, unknown: !value, confidence: null };
   });
 }

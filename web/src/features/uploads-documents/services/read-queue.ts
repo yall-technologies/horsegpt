@@ -42,12 +42,12 @@ type Finished = "read" | "failed" | "ai_down";
 
 async function finishJob(sb: Service, job: Job, known: KnownReads): Promise<Finished> {
   const out = await readJob(sb, job, known).catch((e: Error): Outcome => ({ error: e.message, retry: true }));
-  const aiDown = "error" in out && out.aiDown === true;
   const own = "read" in out && out.read.readable && recordKind(out.read) === "coggins" ? await cogginsLinesFor(sb, job.file_path, job.mime_type) : [];
-  const { error } = "read" in out
+  const aiDown = own === null || ("error" in out && out.aiDown === true);
+  const { error } = "read" in out && own
     ? await sb.rpc("extraction_complete", { p_job: job.job_id, p_result: readResult(out.read, out.model, out.ms, own) })
     : aiDown ? await sb.rpc("extraction_put_back", { p_job: job.job_id })
-    : await sb.rpc("extraction_fail", { p_job: job.job_id, p_error: out.error, p_retry: out.retry });
+    : await sb.rpc("extraction_fail", { p_job: job.job_id, p_error: "error" in out ? out.error : "not read", p_retry: "error" in out && out.retry });
   if (error) console.error("[uploads] reading queue:", error.message);
   if (aiDown) return "ai_down";
   return "read" in out && !error ? "read" : "failed";

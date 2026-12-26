@@ -2,7 +2,7 @@ import "server-only";
 import { loadRows, type Loaded } from "@core/data/safe";
 import { supabaseServer } from "@core/supabase/server";
 
-export type PaperFact = { fact_id: string; field: string; value: string; status: "current" | "disputed" | "not_chosen" | "replaced"; source_kind: string; file_name: string | null; quote: string | null; report_date: string | null };
+export type PaperFact = { fact_id: string; upload_id: string | null; field: string; value: string; status: "current" | "disputed" | "not_chosen" | "replaced"; source_kind: string; file_name: string | null; quote: string | null; report_date: string | null };
 
 /** What the member's papers say about one horse, with the file each line came from. Row security decides what they see. */
 export async function paperFacts(horseId: string): Promise<Loaded<PaperFact>> {
