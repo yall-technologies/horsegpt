@@ -1,7 +1,7 @@
 "use client";
 import { useActionState } from "react";
 import { fmtDay } from "@/lib/care-dates";
-import { Button } from "@core/ui";
+import { Button, ConfirmButton, buttonClass } from "@core/ui";
 import { keepTyped } from "@core/ui/keep-typed";
 import { removeDna } from "../actions/remove-dna";
 import { saveDna } from "../actions/save-dna";
@@ -46,7 +46,7 @@ export function DnaTests({ animalId, tests, canEdit, lists, today, shownFirst }:
             <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3">
               <div className="min-w-0"><p className="font-semibold long-text">{t.test}{t.result && `: ${t.result}`}</p>
                 <p className="text-[15px] text-muted">{[dnaState(t), t.lab, t.back_on ? `back ${fmtDay(t.back_on)}` : t.sent_on && `sent ${fmtDay(t.sent_on)}`, canEdit && (t.is_shown ? "shown to others" : "only your horse's people see it")].filter(Boolean).join(" · ")}</p></div>
-              {canEdit && <form action={remove}><input type="hidden" name="id" value={t.id} /><Button type="submit" disabled={removing} aria-label={`Remove ${t.test}`}>Remove</Button></form>}
+              {canEdit && <form action={remove}><input type="hidden" name="id" value={t.id} /><ConfirmButton className={buttonClass("secondary")} label="Remove" confirmLabel="Tap again to remove" aria={`Remove ${t.test}`} disabled={removing} /></form>}
             </div>
             {canEdit && <details className="border-t border-line"><summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold" aria-label={`Change ${t.test}`}>Change</summary><TestForm key={JSON.stringify(t)} t={t} {...form} /></details>}
           </li>

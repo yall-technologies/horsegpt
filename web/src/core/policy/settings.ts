@@ -116,7 +116,7 @@ export const SETTINGS = {
   cash_split_people: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 100 },
   cash_request_days: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 365 },
   cash_remind_hours: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 720 },
-  cash_note_letters: { table: S, kind: "integer", owner: "plans-billing", min: 10, max: 280 },
+  cash_note_letters: { table: S, kind: "integer", owner: "plans-billing", min: 20, max: 280 },
   cash_send_max_cents: { table: S, kind: "integer", owner: "plans-billing", min: 100, max: 10_000_000 },
   cash_send_day_max_cents: { table: S, kind: "integer", owner: "plans-billing", min: 100, max: 10_000_000 },
   cash_send_age: { table: S, kind: "integer", owner: "plans-billing", min: 13, max: 18 },

@@ -1,6 +1,6 @@
 "use client";
 import { useActionState } from "react";
-import { Button } from "@core/ui";
+import { Button, ConfirmButton, buttonClass } from "@core/ui";
 import { keepTyped } from "@core/ui/keep-typed";
 import { fmtDay } from "@/lib/care-dates";
 import { addPedigreeNote, type NoteState } from "../actions/add-pedigree-note";
@@ -21,7 +21,7 @@ export function PedigreeNotes({ horseRef, notes, failed }: { horseRef: string; n
               <p className="long-text whitespace-pre-wrap">{n.body}</p>
               <div className="flex flex-wrap items-center justify-between gap-2 text-[15px] text-muted">
                 <span>{[n.mine ? "You" : n.who ?? "A member", fmtDay(n.at.slice(0, "2000-01-01".length)), n.shared ? "Shared with members" : "Only you"].join(" · ")}</span>
-                {n.mine && <form action={removePedigreeNote}><input type="hidden" name="id" value={n.id} /><Button type="submit" variant="secondary" aria-label="Remove this note">Remove</Button></form>}
+                {n.mine && <form action={removePedigreeNote}><input type="hidden" name="id" value={n.id} /><ConfirmButton className={buttonClass("secondary")} label="Remove" confirmLabel="Tap again to remove" aria="Remove this note" /></form>}
               </div>
             </li>
           ))}

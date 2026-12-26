@@ -69,6 +69,7 @@ test("add many, star, group, move and save a search", async ({ browser }) => {
   await expect(page).toHaveURL(/q=Dusty/);
   await open(page, "/horses");
   await page.getByRole("button", { name: "Remove the search Dusty" }).click();
+  await page.getByRole("button", { name: "Remove the search Dusty" }).click();
   await expect(page.getByRole("link", { name: "Dusty", exact: true })).toHaveCount(0, { timeout: 20_000 });
   await expect(pageAlert(page)).toHaveCount(0);
 });

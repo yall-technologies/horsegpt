@@ -9,7 +9,7 @@ import type { StoryState } from "../domain/milestone";
 import { Said } from "./said";
 
 type Pick = { id: string; label: string };
-type Tag = { is_on: boolean; note: string | null; contact_ids: string[]; vet_ids: string[] };
+type Tag = { is_on: boolean; picks_hidden: boolean; note: string | null; contact_ids: string[]; vet_ids: string[] };
 const row = "flex min-h-12 items-center gap-3 rounded-[12px] border border-line bg-card px-3";
 const box = "h-5 w-5 shrink-0 accent-teal";
 
@@ -26,6 +26,7 @@ export function TagForm({ animalId, tag, contacts, vets }: { animalId: string; t
   return (
     <form action={save} onSubmit={keepTyped(save)} className="grid gap-4">
       <input type="hidden" name="animal" value={animalId} />
+      {tag?.is_on && tag.picks_hidden && <p role="status" className="notice">An alert switched this tag on. It shows the horse, not your note or numbers. Save the tag to show them.</p>}
       <label className={row}><input type="checkbox" name="on" defaultChecked={tag?.is_on ?? true} className={box} /><span className="font-semibold">Tag is on</span></label>
       {list("contact", "People to call", contacts, tag?.contact_ids ?? [], <>No emergency contacts yet. <Link href="/tools/emergency">Add some</Link> first.</>)}
       {contacts.length > 0 && <p className="text-muted">Under 18? Your linked parent is told and gets the link.</p>}
