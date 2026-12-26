@@ -3,6 +3,7 @@ import { childTrainingYes } from "../services/child-training-yes";
 import { myChildren } from "../services/my-children";
 import { setTrainingAction } from "../actions/set-training-action";
 import { AddChildForm } from "./add-child-form";
+import { ChildSettings } from "./child-settings";
 import { Card, ErrorState, PageHeader } from "@core/ui";
 import { buttonClass } from "@core/ui/button";
 
@@ -30,6 +31,7 @@ export async function KidsPage() {
                       <input type="hidden" name="yes" value={on ? "no" : "yes"} />
                       <button className={buttonClass("secondary", "md")}>{on ? "Turn AI training off" : "Turn AI training on"}</button>
                     </form>
+                    <ChildSettings child={k} />
                   </li>
                 );
               })}

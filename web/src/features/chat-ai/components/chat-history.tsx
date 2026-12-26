@@ -4,6 +4,8 @@ import { usePathname } from "next/navigation";
 import { useActionState, useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { deleteChat } from "../actions/delete-chat";
 import { renameChat, type RenameState } from "../actions/rename-chat";
+import { ChatSearch } from "./chat-search";
+import type { ChatSummary } from "../domain/chat-summary";
 import { ConfirmButton } from "@core/ui/confirm-button";
 import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
@@ -13,7 +15,7 @@ const BARE_3 = 3;
 const BARE_4 = 4;
 const BARE_7 = 7;
 const BARE_30 = 30;
-export type ChatSummary = { id: string; title: string; updated_at: string };
+export type { ChatSummary };
 
 const noop = () => () => {};
 // Date groups use the phone's own clock, so they are worked out only in the browser.
@@ -44,6 +46,7 @@ export function ChatHistory({ chats, onNavigate, limit }: { chats: ChatSummary[]
   }
   return (
     <div>
+      <ChatSearch chats={chats} onNavigate={onNavigate} />
       {groups.map((g) => (
         <section key={g.label} aria-label={g.label}>
           <h2 className="px-3 pb-1.5 pt-3 text-[12.5px] font-semibold tracking-[.02em] text-muted">{g.label}</h2>

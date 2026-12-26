@@ -60,6 +60,9 @@ function copy(it: NeedsItem): { who: string; kind: "person" | "business"; title:
     case "business_invite":
       return { who: it.for_name ?? "?", kind: "business", title: <>Invite for {it.for_name}</>,
         sub: `${roleName(it.role ?? "")} of ${it.page_name} · any ${it.for_name} admin can accept`, no: "Decline", yes: `Accept for ${it.for_name}`, noAnswer: "no" };
+    case "business_link":
+      return { who: from, kind: "person", title: <>{from} says {it.message} {page}</>,
+        sub: "It counts on your page once you say yes.", no: "Decline", yes: "Yes, that's right", noAnswer: "no" };
     case "share_change":
       return { who: from, kind: "person", title: <>{from} sent an owner change for {page}</>,
         sub: it.message ?? (it.share_pct != null ? `Your share after: ${pct(it.share_pct)}` : "Your share changes"), no: "Decline", yes: "Approve", noAnswer: "no" };
@@ -68,7 +71,7 @@ function copy(it: NeedsItem): { who: string; kind: "person" | "business"; title:
         sub: it.message ?? `To ${it.subject_name ?? "the buyer"}. Nothing changes until every owner and the buyer say yes.`, no: "Decline", yes: "Sign", noAnswer: "no" };
     default:
       return { who: from, kind: "person", title: <>{from} added you as {it.role === "owner" ? "an owner" : `the ${role}`} of {page}</>,
-        sub: [it.share_pct != null ? pct(it.share_pct) : null, it.access ? `You'd be ${it.access}` : null, it.message].filter(Boolean).join(" · "),
+        sub: [it.share_pct != null ? pct(it.share_pct) : null, it.access ? `If you accept: ${it.access}` : null, it.message].filter(Boolean).join(" · "),
         no: "Decline", yes: "Accept", noAnswer: "no" };
   }
 }

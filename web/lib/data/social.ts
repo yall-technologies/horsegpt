@@ -4,6 +4,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { memberHandles } from "./handles";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 import { mediaKind, mediaName, parseAudience, type Audience, type MediaKind, type Reaction } from "@/lib/social-core";
+import { stripLocation } from "@core/photos/strip-location";
 
 // Feed, posts, comments, reactions, notifications, follows, mutes and private notes on the live social backend
 // (migration 20261216140000_horsegpt_profiles_social.sql + 20261217010000_horsegpt_wave5_social.sql).
@@ -181,10 +182,18 @@ export async function getNote(kind: "member" | "profile" | "animal", id: string)
   const sb = await supabaseServer();
   return loadRows<{ note: string; updated_at: string }>(sb.rpc("note_list", { p_kind: kind, p_id: id }));
 }
-export type Pref = { category: string; in_app: boolean; email: boolean };
-export async function listPrefs(): Promise<Loaded<Pref>> {
+export type Pref = { category: string; in_app: boolean; email: boolean; push?: boolean };
+export async function listPrefs(withPhones: boolean): Promise<Loaded<Pref>> {
   const sb = await supabaseServer();
-  return loadRows<Pref>(sb.rpc("my_notification_prefs"));
+  if (!withPhones) return loadRows<Pref>(sb.rpc("my_notification_prefs"));
+  const [prefs, phones] = await Promise.all([
+    loadRows<Pref>(sb.rpc("my_notification_prefs")),
+    loadRows<{ category: string; push: boolean }>(sb.from("notification_prefs").select("category, push")),
+  ]);
+  // No phone column yet: leave it out, and the form shows only the app and email.
+  if (phones.state !== "ok") return prefs;
+  const chosen = new Map(phones.rows.map((p) => [p.category, p.push]));
+  return { ...prefs, rows: prefs.rows.map((p) => ({ ...p, push: chosen.get(p.category) ?? true })) };
 }
 export type Holder = { source: "team" | "barn"; page_id: string; page_name: string; page_slug: string | null; role: string; since: string; opted_out: boolean };
 export async function whoHasMe(): Promise<Loaded<Holder> & { optedOut: boolean }> {
@@ -221,7 +230,7 @@ export async function storePostMedia(userId: string, postId: string, n: number, 
   const sb = await supabaseServer();
   const name = file.name.replace(/[^\w.-]+/g, "_").slice(-80) || "file";
   const path = `${userId}/${postId}/${n}-${name}`;
-  const { error } = await sb.storage.from(SOCIAL_BUCKET).upload(path, new Uint8Array(await file.arrayBuffer()), { contentType: file.type || "application/octet-stream", upsert: false });
+  const { error } = await sb.storage.from(SOCIAL_BUCKET).upload(path, stripLocation(new Uint8Array(await file.arrayBuffer())).bytes, { contentType: file.type || "application/octet-stream", upsert: false });
   if (error) {
     const missing = /bucket not found/i.test(error.message);
     const badType = /mime|type/i.test(error.message);
@@ -289,9 +298,10 @@ export function setMute(kind: "member" | "profile", id: string, on: boolean): Pr
 export const setNote = (kind: "member" | "profile" | "animal", id: string, note: string) =>
   run((sb) => sb.rpc("note_set", { p_kind: kind, p_id: id, p_note: note }));
 // Members may update only in_app and email on a saved row, so: update, and insert when there was no row yet.
-export async function setPref(category: string, inApp: boolean, email: boolean): Promise<Done> {
-  const upd = await run<{ category: string }[]>((sb) => sb.from("notification_prefs").update({ in_app: inApp, email }).eq("category", category).select("category"));
+export async function setPref(category: string, inApp: boolean, email: boolean, push?: boolean): Promise<Done> {
+  const set = { in_app: inApp, email, ...(push === undefined ? {} : { push }) };
+  const upd = await run<{ category: string }[]>((sb) => sb.from("notification_prefs").update(set).eq("category", category).select("category"));
   if (!upd.ok || upd.data?.length) return upd.ok ? { ok: true, data: null } : upd;
-  return run((sb) => sb.from("notification_prefs").insert({ category, in_app: inApp, email }));
+  return run((sb) => sb.from("notification_prefs").insert(push === undefined ? { category, in_app: inApp, email } : { category, in_app: inApp, email, push }));
 }
 export const setContactOptOut = (on: boolean) => run<number>((sb) => sb.rpc("contact_optout_set", { p_on: on }));
