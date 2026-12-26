@@ -81,7 +81,3 @@ export const STOCK_SEXES = [
 export const STOCK_STATUSES = [["active", "In use"], ["resting", "Resting"], ["sold", "Sold"], ["retired", "Retired"], ["died", "Died"]] as const;
 
 export const labelOf = (list: readonly (readonly [string, string])[], v: string | null | undefined) => list.find(([k]) => k === v)?.[1] ?? null;
-export const isOneOf = (list: readonly (readonly [string, string])[], v: string) => list.some(([k]) => k === v);
-
-/** What to show for an animal's type: the typed name for "Other", else the list label. */
-export const kindText = (kind: string, other?: string | null) => (kind === "other" && other?.trim() ? other.trim() : labelOf(STOCK_KINDS, kind) ?? kind);

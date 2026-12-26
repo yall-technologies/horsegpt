@@ -1,7 +1,10 @@
 import { heicToJpeg } from "@features/uploads-documents";
 import { PHOTO_MAX_BYTES } from "../domain/sheet";
 
-const SIDES = [2400, 1800, 1200];
+const BIG = 2400;
+const MIDDLE = 1800;
+const SMALL = 1200;
+const SIDES = [BIG, MIDDLE, SMALL];
 const QUALITY = 0.8;
 
 /** Makes a phone photo small enough to send. A photo the browser can't open is left as it is. */

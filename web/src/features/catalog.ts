@@ -57,7 +57,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   {"id": "ingestion", "kind": "platform", "phase": "5 Business and sport", "built": true, "status": "built Dec 21, 2026: Lane 5 ingestion", "why": "Continuous ingestion and 3-way match workers.", "notes": []},
   {"id": "tools", "kind": "member", "phase": "6 Helpers", "built": false, "status": "not refactored", "why": "Calculators, arena designer, print pages.", "notes": []},
   {"id": "travel-hauling", "kind": "member", "phase": "6 Helpers", "built": false, "status": "not refactored", "why": "Hauling plans, load board, weather, travel stops.", "notes": []},
-  {"id": "cattle-stock", "kind": "member", "phase": "6 Helpers", "built": false, "status": "not refactored", "why": "Cattle and stock for roping and ranch work.", "notes": []},
+  {"id": "cattle-stock", "kind": "member", "phase": "6 Helpers", "built": true, "status": "not refactored", "why": "Cattle and stock for roping and ranch work.", "notes": []},
   {"id": "test-tooling", "kind": "shared", "phase": "6 Helpers", "built": false, "status": "not refactored", "why": "", "notes": []},
   {"id": "open-ag", "kind": "member", "phase": "6 Helpers", "built": true, "status": "built Dec 21, 2026: Lane 5 Open Ag", "why": "MCP tools, circles, public chat API.", "notes": []},
   {"id": "stablebook", "kind": "member", "phase": "6 Helpers", "built": true, "status": "not refactored", "why": "Lane 3.", "notes": []},
