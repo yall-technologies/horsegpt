@@ -2,6 +2,7 @@
 import { useState, useTransition, type FormEvent } from "react";
 import { money } from "@/lib/events-core";
 import { Field, Select, TextInput } from "@/components/care/fields";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
@@ -78,7 +79,7 @@ function LineFields({ l, first, title, classes, horses, edit, drop }: { l: Line;
         </Field>
         {horses.length > 0 && (
           <Field label="Horse" htmlFor={id("horse")} hint="Or pick Another horse and type its name.">
-            <Select id={id("horse")} value={l.horse} onChange={(e) => edit({ horse: e.target.value })}>{horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)}<option value="">Another horse (type the name)</option></Select>
+            <Select id={id("horse")} value={l.horse} onChange={(e) => edit({ horse: e.target.value })}><HorseOptions horses={horses.map((h) => ({ id: h.id, name: h.label }))} /><option value="">Another horse (type the name)</option></Select>
           </Field>
         )}
         {!l.horse && <Field label={horses.length ? "Another horse's name" : "Horse's name"} htmlFor={id("horse-name")} hint="As it should show on the draw."><TextInput id={id("horse-name")} maxLength={120} autoComplete="off" required={!horses.length} value={l.horseName} onChange={(e) => edit({ horseName: e.target.value })} /></Field>}

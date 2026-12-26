@@ -4,22 +4,21 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { resolveMemberRef } from "@/lib/data/handles";
-import { getMemberProfile, getNote, getRelation, listMemberPosts, type MemberProfile } from "@/lib/data/social";
+import { getMemberProfile, getNote, getRelation, type MemberProfile } from "@/lib/data/social";
 import { messageBlockedReason } from "@/lib/social-core";
 import { KIND_LABEL, type Kind } from "@/lib/profiles";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
-import { ButtonLink, DynamicFields, EmptyState, Icon } from "@core/ui";
-import { PostCard } from "@/components/social/post-card";
+import { ButtonLink, DynamicFields, Icon } from "@core/ui";
+import { MemberPosts } from "@features/social-feed/server";
 import { NoteForm } from "@/components/social/note-form";
 import { FollowMemberButton, MuteButton } from "@/components/social/toggle-forms";
-import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Member" };
 
 type Card = { user_id: string; display_name: string; roles: string[]; city: string | null; residence_state: string | null; photo_path: string | null };
 
-export default async function MemberPage({ params }: { params: Promise<{ handle: string }> }) {
+export default async function MemberPage({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ before?: string }> }) {
   const { handle } = await params;
   const sb = await supabaseServer();
   const userId = await resolveMemberRef(handle);
@@ -36,13 +35,11 @@ export default async function MemberPage({ params }: { params: Promise<{ handle:
   if (!p) notFound();
   const blocked = Boolean(rel?.blocked);
   const back = `/members/${handle}`;
-  const [photo, pages, posts] = await Promise.all([
+  const [photo, pages] = await Promise.all([
     p.photo_path ? sb.storage.from("photos").createSignedUrl(p.photo_path, 3600).then((r) => r.data?.signedUrl ?? null) : Promise.resolve(null),
     sb.from("profiles").select("slug,name,kind").eq("owner_id", userId).order("name").then((r) => r.data ?? []),
-    blocked ? Promise.resolve(null) : listMemberPosts(userId),
   ]);
   const stop = rel ? messageBlockedReason(rel.can_message, p.display_name) : null;
-  const now = new Date();
   return (
     <article className="mx-auto grid max-w-[680px] gap-5">
       <header className="grid gap-4">
@@ -95,15 +92,7 @@ export default async function MemberPage({ params }: { params: Promise<{ handle:
         )}
       </section>
 
-      {posts && (
-        <section className="grid gap-3" aria-labelledby="posts-h">
-          <h2 id="posts-h">Posts</h2>
-          {posts.state === "error" ? <LoadFailed what="their posts" href={back} />
-            : posts.state === "missing" ? <p className="text-muted">Posts aren&rsquo;t switched on yet.</p>
-            : posts.rows.length === 0 ? <EmptyState icon="newsfeed" title="No posts you can see" body={self ? "Share a ride, a result or barn news." : "They haven't shared anything with you yet."} action={self ? { label: "Write a post", href: "/feed/new" } : undefined} />
-            : <ul className="grid gap-4">{posts.rows.map((x) => <li key={x.id}><PostCard post={x} now={now} /></li>)}</ul>}
-        </section>
-      )}
+      {!blocked && <MemberPosts userId={userId} base={back} self={self} q={await searchParams} />}
 
       {!self && (
         <section className="grid items-start gap-2 border-t border-line pt-4 sm:grid-cols-2" aria-label="Safety">

@@ -4,7 +4,9 @@ import type { SourceTag } from "./source.ts";
 export type ResultRow = {
   id: string; date: string | null; event: string; city?: string | null; producer?: string | null; className?: string | null;
   place: number | null; tie?: boolean; money: number | null; rider: string | null; time?: string | null; division?: string | null;
-  source: SourceTag; status: "official" | "unofficial" | "from-upload" | "added-by-rider" | "confirmed"; note?: string | null;
+  source: SourceTag; status: "official" | "corrected" | "unofficial" | "from-upload" | "added-by-rider" | "confirmed"; note?: string | null;
+  /** The day the show posted or corrected it. */
+  statusOn?: string | null;
 };
 
 export type ExistingResult = {

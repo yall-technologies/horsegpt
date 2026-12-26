@@ -5,7 +5,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { ApiError } from "./errors.mjs";
 import { sendFile, send } from "./send.mjs";
 import { callerOf, asCaller } from "./db-access.mjs";
-import { mkdirSync, writeFileSync, rmSync } from "node:fs";
+import { copyFileSync, mkdirSync, writeFileSync, rmSync } from "node:fs";
 
 // ---------------------------------------------------------------- storage (files on disk, rows in storage.objects)
 export const signedTokens = new Map();
@@ -40,6 +40,14 @@ export async function storage(req, res, url, body) {
   if ((m = /^\/object\/(?:authenticated\/|public\/)?([^/]+)\/(.+)$/.exec(path)) && req.method === "GET") {
     if (!(await canSee(m[1], m[2]))) throw new ApiError(400, "not_found", "Object not found");
     return sendFile(res, fileOf(m[1], m[2]), req);
+  }
+  if (path === "/object/copy" && req.method === "POST") {
+    const { bucketId, sourceKey, destinationKey } = JSON.parse(body.toString());
+    if (!(await canSee(bucketId, sourceKey))) throw new ApiError(400, "not_found", "Object not found");
+    await asCaller(caller, (c) => c.query(`insert into storage.objects (bucket_id, name, owner) values ($1, $2, $3)`, [bucketId, destinationKey, caller.claims.sub ?? null]));
+    mkdirSync(dirname(fileOf(bucketId, destinationKey)), { recursive: true });
+    copyFileSync(fileOf(bucketId, sourceKey), fileOf(bucketId, destinationKey));
+    return send(res, 200, { Key: `${bucketId}/${destinationKey}`, Id: randomUUID() });
   }
   if ((m = /^\/object\/([^/]+)\/(.+)$/.exec(path)) && (req.method === "POST" || req.method === "PUT")) {
     const [, bucket, name] = m;

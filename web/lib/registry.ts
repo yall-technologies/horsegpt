@@ -37,9 +37,4 @@ export const searchHorses = (q: string) => rpc<HorseHit[]>("horsegpt_horse_searc
 export const getPedigree = (horseId: string) => rpc<Ancestor[]>("horsegpt_horse_pedigree", { p_horse_id: horseId.slice(0, 40) });
 export const getFoals = (parent: string) => rpc<Foal[]>("horsegpt_horse_offspring", { p_parent_name: parent.slice(0, 120) });
 
-export function pathLabel(path: string): string {
-  // "S" sire, "D" dam, "SD" sire's dam, etc.
-  const words = path.split("").map((c) => (c === "S" ? "sire" : "dam"));
-  if (words.length === 1) return words[0] === "sire" ? "Sire" : "Dam";
-  return words.map((w, i) => (i === words.length - 1 ? w : `${w}'s`)).join(" ").replace(/^./, (m) => m.toUpperCase());
-}
+export { pathLabel } from "./registry-words";

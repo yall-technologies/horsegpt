@@ -7,6 +7,7 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { Button, Icon } from "@core/ui";
 import { Note, Submit, useKeepForm } from "@/components/travel/ui";
 import type { CameraKind } from "../../domain/connect-data-shared";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 const REFRESH_MS = 10_000;
 
@@ -48,7 +49,7 @@ export function CameraForm({ barns, horses }: { barns: { id: string; name: strin
         )}
         {horses.length > 0 && (
           <Field label="Horse (optional)" htmlFor="cam-horse">
-            <Select id="cam-horse" name="horse" defaultValue=""><option value="">No horse</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select>
+            <Select id="cam-horse" name="horse" defaultValue=""><option value="">No horse</option><HorseOptions horses={horses} /></Select>
           </Field>
         )}
       </div>
