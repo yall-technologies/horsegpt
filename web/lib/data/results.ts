@@ -24,10 +24,13 @@ import { myHorsesRpc } from "./horses";
 type Ev = { name: string; starts_on: string | null; city: string | null; state: string | null; profiles: { name: string } | null } | null;
 type SharedRow = {
   id: string; place: number | null; tie_count: number | null; money_cents: number | null; time_text: string | null; no_time_code: string | null;
-  horse_name: string | null; animal_id: string | null; registry_horse_id: string | null; rider_name: string | null; division: string | null; status: string;
+  horse_name: string | null; animal_id: string | null; registry_horse_id: string | null; rider_name: string | null; division: string | null; status: string; updated_at: string;
   events: Ev; classes: { name: string } | null; data_sources: { name: string } | null;
 };
-const SHARED = "id,place,tie_count,money_cents,time_text,no_time_code,horse_name,animal_id,registry_horse_id,rider_name,division,status,events(name,starts_on,city,state,profiles(name)),classes(name),data_sources(name)";
+// A corrected row stands in for the one before it, which its show still sees as superseded: counting both would double the money.
+const POSTED = ["unofficial", "official", "corrected"];
+const DAY_CHARS = 10;
+const SHARED = "id,place,tie_count,money_cents,time_text,no_time_code,horse_name,animal_id,registry_horse_id,rider_name,division,status,updated_at,events(name,starts_on,city,state,profiles(name)),classes(name),data_sources(name)";
 type RunRow = {
   id: string; animal_id: string | null; horse_name: string | null; rider_name: string | null; event_name: string | null; class_name: string | null;
   division: string | null; run_on: string; time_text: string | null; place: number | null; money_cents: number; source: string; matched_result_id: string | null; notes: string | null;
@@ -46,7 +49,7 @@ function fromShared(r: SharedRow): ResultRow & { horse: string; recordId: string
     id: r.id, horse: r.horse_name ?? "Horse not named", recordId: r.animal_id, date: r.events?.starts_on ?? null, event: r.events?.name ?? "Event",
     city: [r.events?.city, r.events?.state].filter(Boolean).join(", ") || null, producer: r.events?.profiles?.name ?? null, className: r.classes?.name ?? null,
     division: r.division, place: r.place, tie: (r.tie_count ?? 1) > 1, money: money(r.money_cents), rider: r.rider_name, time: r.time_text ?? r.no_time_code,
-    source: sharedSource(r), status: r.status === "unofficial" ? "unofficial" : "official",
+    source: sharedSource(r), status: r.status === "unofficial" || r.status === "corrected" ? r.status : "official", statusOn: r.updated_at.slice(0, DAY_CHARS),
   };
 }
 const RUN_SOURCE: Record<string, SourceTag> = {
@@ -100,7 +103,7 @@ export async function myResultsByHorse(): Promise<Result<HorseResults[]>> {
   if (mine.error) return failed(mine.error, "Results");
   if (runs.error) return failed(runs.error, "Results");
   const ids = ((mine.data ?? []) as { id: string }[]).map((h) => h.id).slice(0, 300);
-  const shared = ids.length ? await sb.from("results").select(SHARED).in("animal_id", ids).limit(1000) : { data: [], error: null };
+  const shared = ids.length ? await sb.from("results").select(SHARED).in("animal_id", ids).in("status", POSTED).limit(1000) : { data: [], error: null };
   if (shared.error) return failed(shared.error, "Results");
   return { ok: true, data: groupByHorse(merge((shared.data ?? []) as unknown as SharedRow[], (runs.data ?? []) as RunRow[])) };
 }
@@ -110,7 +113,7 @@ export async function resultsForRecord(recordId: string): Promise<Result<ResultR
   if (!/^[0-9a-f-]{36}$/i.test(recordId)) return { ok: true, data: [] };
   const sb = await supabaseServer();
   const [shared, runs] = await Promise.all([
-    sb.from("results").select(SHARED).eq("animal_id", recordId).limit(500),
+    sb.from("results").select(SHARED).eq("animal_id", recordId).in("status", POSTED).limit(500),
     sb.from("app_runs").select(RUN).eq("animal_id", recordId).order("run_on", { ascending: false }).limit(500),
   ]);
   if (shared.error) return failed(shared.error, "Results");

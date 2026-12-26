@@ -91,5 +91,15 @@ test("leaders and its tab stay hidden until an admin turns them on, then a leade
     await expect(page.getByTestId("leaders").getByRole("listitem").first()).toContainText("Sample horse 1");
     await fits(page);
     await checkA11y(page, "leaders");
+    await page.goto("/results/leaders?who=sire&years=5");
+    await expect(page.getByTestId("leaders-cover")).toContainText("65%"); // most lines name no sire, and the page says so
+    await expect(page.getByLabel("When")).toHaveValue("5");
+    await page.goto("/results/events/venue/Sample%20Arena");
+    await expect(page.getByRole("heading", { name: "Riders who run here most" })).toBeVisible();
+    await expect(page.getByTestId("arena-most").getByRole("listitem")).toHaveCount(6);
+    await page.getByRole("button", { name: "Follow", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Stop following" })).toBeVisible();
+    await fits(page);
+    await checkA11y(page, "an arena");
   } finally { await on(false); }
 });

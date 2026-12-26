@@ -232,4 +232,10 @@ export const SETTINGS = {
   results_badges: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
   results_leaders_shown: { table: S, kind: "integer", owner: "results-standings", min: 10, max: 200 },
   results_leaders_skip: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
+  challenge_points_run: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 100 },
+  challenge_points_check: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 100 },
+  challenge_points_win: { table: S, kind: "integer", owner: "results-standings", min: 0, max: 100 },
+  challenges_max: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 200 },
+  challenge_people_max: { table: S, kind: "integer", owner: "results-standings", min: 2, max: 200 },
+  challenge_days_max: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 1000 },
 } as const satisfies Record<string, PolicySpec>;

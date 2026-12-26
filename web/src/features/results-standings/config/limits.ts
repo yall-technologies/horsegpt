@@ -6,3 +6,7 @@ export const SHOWN_NEW = 5;
 export const FASTEST_SHOWN = 5;
 /** Upcoming shows looked at for a chance of a check, the soonest first. Each one reads several past shows. */
 export const UPCOMING_LOOKED = 6;
+/** Riders and horses listed under "run here most" on an arena's page. */
+export const MOST_AT_ARENA = 5;
+/** Results read for one name in a challenge. */
+export const CHALLENGE_LINES = 1000;

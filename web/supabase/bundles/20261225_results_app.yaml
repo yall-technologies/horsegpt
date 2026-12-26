@@ -1,5 +1,5 @@
 # The Results and Standings app: run pages, member checks, my season, follows, finals line and moves, chance of a check, badges, the
-# question of the day, leaders, pages without an account, and three AI lookups. Four change files, run in this order before the code.
+# question of the day, leaders, pages without an account, three AI lookups, runs riders added and challenges. Five change files, run in this order before the code.
 # None changes a saved row. Its turn is after the six batches and My Horses.
 bundle: 20261225_results_app
 branch: claude/project-thread-55k0bu
@@ -16,3 +16,6 @@ apply_in_order:
   - file: migrations/20261225120300_horsegpt_results_leaders.sql
     does: Two Admin settings and the switch of the leaders page. It starts off until yalls-backend/20261226_statbook_1_leaders.sql is on the results database.
     undo: undo/UNDO_20261225120300_horsegpt_results_leaders.sql
+  - file: migrations/20261225120400_horsegpt_results_added_challenges.sql
+    does: Six Admin settings and one switch for challenges, two new tables (who started and joined one), and the functions for marks on runs a rider added. One new trigger on app_runs makes a checked run unchecked when its facts change. The undo deletes members' challenges.
+    undo: undo/UNDO_20261225120400_horsegpt_results_added_challenges.sql

@@ -8,7 +8,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, Select } from "@/components/care/fields";
-import { StandingExtra, StandingNote, standingFacts } from "@features/results-standings/server";
+import { FollowButton, StandingExtra, StandingNote, standingFacts } from "@features/results-standings/server";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { count, historyHref, usd } from "@/components/results/format";
 
@@ -68,6 +68,7 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
           <h2 id="board-h">{board.label.title}{season ? `, ${season}` : ""}</h2>
           <p className="text-[14.5px] text-muted">{board.label.group}</p>
         </div>
+        <FollowButton side={{ kind: "board", src: "any", ref: board.board }} name={board.label.title} />
         <Card tone="cream" className="text-[15.5px]"><span className="font-semibold">What money counts: </span>{board.label.note || "Money as published by the source."}</Card>
         {facts && <StandingNote facts={facts} />}
         {!rows ? (

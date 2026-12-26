@@ -1,6 +1,5 @@
 import "server-only";
 
-export { StatBookPage, statBookMetadata } from "./components/statbook-page";
 export { recordView } from "./data/record-view";
 export type { ViewQuery } from "./domain/line-view";
 export { HeldNote } from "./components/held-note";
@@ -28,3 +27,7 @@ export { ShowFavorites } from "./components/show-favorites";
 export { OpenResultsPage } from "./components/open-page";
 export { resultRecordTools } from "./services/ai-tools";
 export { LeadersPage } from "./components/leaders-page";
+export { ArenaMost } from "./components/arena-most";
+export { AddedPage } from "./components/added-page";
+export { ChallengesPage } from "./components/challenges-page";
+export { ChallengePage } from "./components/challenge-page";

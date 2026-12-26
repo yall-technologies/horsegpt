@@ -1,9 +1,8 @@
 import "server-only";
-import type { Kind, Src } from "@/lib/data/results-read";
-import { historyHref } from "@/components/results/format";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { supabaseService } from "@core/supabase/service";
-import { latestKeys } from "../data/member-forms";
+import { newsKeys } from "../data/follow-news";
+import { followHref, type FollowTarget } from "../domain/follow";
 import { resultNumbers } from "../data/numbers";
 
 /** The timed job's part for results: looks at the follows that waited longest and tells each member once about a new run. Off with its switch. */
@@ -14,10 +13,10 @@ export async function tellFollowers(): Promise<{ looked: number; told: number }>
   if (!svc || !n) return out;
   const due = await svc.rpc("svc_result_follow_due", { p_limit: n.results_follow_batch });
   if (due.error) { console.error("follows due", due.error.message); return out; }
-  for (const t of (due.data ?? []) as { kind: Kind; src: Src; ref: string }[]) {
-    const keys = await latestKeys(t);
+  for (const t of (due.data ?? []) as FollowTarget[]) {
+    const keys = await newsKeys(t);
     if (!keys) continue; // the results didn't answer: the same name is first next time
-    const told = await svc.rpc("svc_result_follow_tell", { p_kind: t.kind, p_src: t.src, p_ref: t.ref, p_keys: keys, p_link: historyHref(t.kind, t.src, t.ref) });
+    const told = await svc.rpc("svc_result_follow_tell", { p_kind: t.kind, p_src: t.src, p_ref: t.ref, p_keys: keys, p_link: followHref(t) });
     if (told.error) { console.error("tell followers", told.error.message); continue; }
     out.looked += 1;
     out.told += Number(told.data) || 0;

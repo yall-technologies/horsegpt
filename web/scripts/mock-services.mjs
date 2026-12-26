@@ -90,7 +90,8 @@ function resultsRead(fn, b) {
     case "horsegpt_event_get": return [...RR.events, ...LONG_SHOWS].filter((e) => e.src === b.p_src && e.ref === b.p_ref).map((e) => ({ ...e, venue: null }));
     case "horsegpt_event_details": return b.p_src === "barrel" && b.p_ref === "962" ? NAMES.event_details : [];
     case "horsegpt_events_at": return NAMES.events_at.filter((e) => [e.producer, e.venue, `${e.city}, ${e.state}`].includes(b.p_name));
-    case "horsegpt_result_leaders": return b.p_skip.includes("non member") ? Array.from({ length: 12 }, (_, i) => ({ ref: `sample ${b.p_kind} ${i + 1}`, name: `Sample ${b.p_kind} ${i + 1}`, runs: 900 - 10 * i, class_results: 950 - 10 * i, money: 120000 - 5000 * Math.min(i, 9), first_date: "2008-03-03", last_date: "2024-06-01" })).slice(0, b.p_limit) : [];
+    case "horsegpt_result_leaders": return b.p_skip.includes("non member") ? Array.from({ length: 12 }, (_, i) => ({ ref: `sample ${b.p_kind} ${i + 1}`, name: `Sample ${b.p_kind} ${i + 1}`, runs: 900 - 10 * i, class_results: 950 - 10 * i, money: 120000 - 5000 * Math.min(i, 9), first_date: "2008-03-03", last_date: "2024-06-01", covered: ["rider", "horse"].includes(b.p_kind) ? 1 : 0.653 })).slice(0, b.p_limit) : [];
+    case "horsegpt_arena_leaders": return [1, 2, 3].map((i) => ({ ref: `sample ${b.p_kind} ${i}`, name: `Sample ${b.p_kind} ${i}`, runs: 40 - i, last_date: "2024-06-01" }));
     case "horsegpt_source_latest": return [{ src: "barrel", latest: new Date().toISOString().slice(0, 10), events: 24000 }, { src: "prca", latest: "2024-07-20", events: 9000 }];
     case "horsegpt_standings_boards": return RR.boards;
     case "horsegpt_standings": return b.p_board === "barrel_horses" ? RR.standings : b.p_board === "wpra_barrels" ? WPRA_BOARD : [];

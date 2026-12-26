@@ -4670,6 +4670,28 @@
    "created_at",
    "row_uuid"
   ],
+  "result_challenge_entries": [
+   "id",
+   "challenge_id",
+   "user_id",
+   "kind",
+   "src",
+   "ref",
+   "name",
+   "joined_at"
+  ],
+  "result_challenges": [
+   "id",
+   "owner_id",
+   "name",
+   "starts_on",
+   "ends_on",
+   "points_run",
+   "points_check",
+   "points_win",
+   "code",
+   "created_at"
+  ],
   "result_column_maps": [
    "id",
    "owner_id",
@@ -8868,6 +8890,45 @@
     "type": "void"
    }
   ],
+  "app_run_checks": [
+   {
+    "args": [
+     "p_runs"
+    ],
+    "required": [
+     "p_runs"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_id",
+     "said_right",
+     "said_wrong",
+     "mine",
+     "for_me"
+    ]
+   }
+  ],
+  "app_run_key": [
+   {
+    "args": [
+     "r"
+    ],
+    "required": [
+     "r"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "app_run_recheck": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "app_run_request_verify": [
    {
     "args": [
@@ -8875,6 +8936,20 @@
     ],
     "required": [
      "p_run"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "app_run_say": [
+   {
+    "args": [
+     "p_run",
+     "p_says"
+    ],
+    "required": [
+     "p_run",
+     "p_says"
     ],
     "returns": "void",
     "type": "void"
@@ -14303,6 +14378,18 @@
      "entries",
      "hours"
     ]
+   }
+  ],
+  "in_challenge": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "in_group": [
@@ -20562,6 +20649,77 @@
      "canonical_slug",
      "merged_into"
     ]
+   }
+  ],
+  "result_challenge_join": [
+   {
+    "args": [
+     "p_code",
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_name"
+    ],
+    "required": [
+     "p_code",
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "result_challenge_leave": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_challenge_peek": [
+   {
+    "args": [
+     "p_code"
+    ],
+    "required": [
+     "p_code"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "starts_on",
+     "ends_on",
+     "points_run",
+     "points_check",
+     "points_win",
+     "people",
+     "joined"
+    ]
+   }
+  ],
+  "result_challenge_start": [
+   {
+    "args": [
+     "p_name",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_name",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "result_correct": [

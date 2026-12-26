@@ -13,7 +13,7 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
-import { EventDepth, SharePage, ShowFavorites, runHref, runName } from "@features/results-standings/server";
+import { EventDepth, FollowButton, SharePage, ShowFavorites, runHref, runName } from "@features/results-standings/server";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { MoneyCell } from "@/components/results/money-cell";
 import { SRC_LABEL, count, day, eventHref, historyHref, param, timeOrScore, usd } from "@/components/results/format";
@@ -99,7 +99,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
         sub={<>{[when, where || null, head?.discipline ?? null, SRC_LABEL[src]].filter(Boolean).join(" · ")}
           {head?.source_url && <> · <a href={head.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a></>}</>} />
       <ResultsTabs current="find" />
-      <SharePage path={eventHref(src, ref)} what={title} />
+      <div className="flex flex-wrap items-start gap-2"><FollowButton side={{ kind: "event", src, ref }} name={title} /><SharePage path={eventHref(src, ref)} what={title} /></div>
       {pl.data.length > 0 && (
         <section aria-labelledby="ev-sum" className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
           <h2 id="ev-sum" className="text-[19px]">About this event</h2>

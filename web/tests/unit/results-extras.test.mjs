@@ -73,5 +73,33 @@ test("leaders: equal amounts share a place, and the Admin list of words that are
   const { placesOf, readPick, skipWords } = await import("../../src/features/results-standings/domain/leaders.ts");
   assert.deepEqual(placesOf([9, 7, 7, 3]), [1, 2, 2, 4]);
   assert.deepEqual(skipWords(" Non Member; horse ;; TBA"), ["non member", "horse", "tba"]);
-  assert.deepEqual(readPick({ who: "horse", by: "toString" }), { kind: "horse", by: "money" });
+  assert.deepEqual(readPick({ who: "horse", by: "toString" }), { kind: "horse", by: "money", years: "1" });
+  assert.deepEqual(readPick({ who: "sire", by: "runs", years: "all" }), { kind: "sire", by: "runs", years: "all" });
+});
+
+test("a challenge counts a run once whatever its classes, only between its days, and leaves scratches out", async () => {
+  const { scoreOf, phaseOf } = await import(`${D}/challenge.ts`);
+  const line = (o) => ({ event_date: "2026-01-10", event_ref: "1", event_src: "barrel", event_name: "Show", class_name: "Open", rider: "Ann", horse: "Dash", time_sec: 15.5, place: "2", money: 0, ...o });
+  const p = { points_run: 1, points_check: 3, points_win: 5 };
+  const lines = [line({ place: "1", money: 100 }), line({ class_name: "Youth", money: 50 }), line({ time_sec: 16 }), line({ time_sec: null, place: "Out" }), line({ event_date: "2026-02-01", time_sec: 15.1, place: "1" })];
+  assert.deepEqual(scoreOf(lines, "2026-01-01", "2026-01-31", p), { runs: 2, checks: 1, wins: 1, points: 10 });
+  assert.deepEqual(["2025-12-31", "2026-01-01", "2026-01-31", "2026-02-01"].map((d) => phaseOf({ starts_on: "2026-01-01", ends_on: "2026-01-31" }, d)), ["soon", "on", "on", "over"]);
+});
+
+test("a follow is only read when its kind and source go together, and opens its own page", async () => {
+  const { followHref, readTarget } = await import(`${D}/follow.ts`);
+  assert.equal(readTarget("horse", "any", "x"), null);
+  assert.equal(readTarget("sire", "barrel", "x"), null);
+  assert.equal(readTarget("toString", "any", "x"), null);
+  assert.equal(followHref(readTarget("venue", "any", "Sample Arena")), "/results/events/venue/Sample%20Arena");
+  assert.equal(followHref(readTarget("sire", "any", "a b")), "/sires/a%20b");
+  assert.equal(followHref(readTarget("board", "any", "prca_gb")), "/standings?board=prca_gb");
+  assert.equal(followHref(readTarget("event", "barrel", "9")), "/results/event/barrel/9");
+});
+
+test("a run without one of my horses can't be shared with a team, and only a run at a show here can be sent to the show", async () => {
+  const { canAsk, readSeen, seenChoices } = await import(`${D}/added.ts`);
+  assert.deepEqual(seenChoices(false), ["private", "members"]);
+  assert.equal(readSeen("everyone"), null);
+  assert.deepEqual([["e", "unverified"], ["e", "pending"], [null, "unverified"], ["e", "rejected"]].map(([event_id, verification]) => canAsk({ event_id, verification })), [true, false, false, true]);
 });

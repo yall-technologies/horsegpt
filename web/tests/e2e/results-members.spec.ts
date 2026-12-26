@@ -77,11 +77,11 @@ test("my season adds up my claimed page's runs and sets my fees against them", a
 test("follow a horse: nothing is new at first, a run that comes in later is, until I mark it seen", async ({ page }) => {
   const email = await signUpMember(page, "run-follow");
   await page.goto(HORSE);
-  await page.getByRole("button", { name: "Follow results" }).click();
+  await page.getByRole("button", { name: "Follow", exact: true }).click();
   await expect(page.getByRole("button", { name: "Stop following" })).toBeVisible();
   await page.goto("/results/following");
   const row = page.getByTestId("followed").getByRole("listitem").first();
-  await expect(row).toContainText("Last result:");
+  await expect(row).toContainText("Latest:");
   await expect(row.getByText(/\d new/)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Stop alerts" })).toHaveCount(0); // hidden until alerts really go out
   await sql(`update horsegpt.result_follows set seen_keys = seen_keys[2:] where user_id = $1`, [await idOf(email)]);

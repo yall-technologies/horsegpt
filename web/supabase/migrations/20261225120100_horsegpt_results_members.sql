@@ -54,8 +54,8 @@ comment on table horsegpt.result_favorites is 'Run of the show: one favorite per
 create table if not exists horsegpt.result_follows (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  kind text not null check (kind in ('horse', 'rider')),
-  src text not null check (src in ('equine', 'barrel', 'prca')),
+  kind text not null check (kind in ('horse', 'rider', 'event', 'venue', 'producer', 'town', 'sire', 'board')),
+  src text not null check (src in ('equine', 'barrel', 'prca', 'any')) /* any: an arena, producer, town, sire or board goes across sources */,
   ref text not null check (char_length(ref) between 1 and 120),
   name text not null check (char_length(name) between 1 and 120),
   alerts boolean not null default true,
@@ -198,7 +198,7 @@ returns void language sql security definer set search_path = '' as $$
    where f.id = p_id and f.user_id = (select auth.uid());
 $$;
 
--- For the timed job: every member who follows this horse or rider with alerts on and wasn't told about these runs yet gets one notice.
+-- For the timed job: every member who follows this with alerts on and wasn't told about these yet gets one notice.
 create or replace function horsegpt.svc_result_follow_tell(p_kind text, p_src text, p_ref text, p_keys text[], p_link text)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare f record; v_new integer; v_told integer := 0;
@@ -207,8 +207,8 @@ begin
             where r.alerts and r.kind = p_kind and r.src = p_src and r.ref = p_ref for update loop
     select count(*) into v_new from unnest(p_keys) k where not (k = any (f.told_keys));
     if v_new > 0 then
-      perform horsegpt.notify(f.user_id, 'results_alerts', 'result_follow', f.name || ': ' || v_new || case when v_new = 1 then ' new result' else ' new results' end,
-        'See the place, time and money.', p_link);
+      perform horsegpt.notify(f.user_id, 'results_alerts', 'result_follow', f.name || ': ' || v_new || case when v_new = 1 then ' new thing' else ' new things' end,
+        'Open it to see what is new.', p_link);
       v_told := v_told + 1;
     end if;
     update horsegpt.result_follows set told_keys = p_keys, looked_at = now() where id = f.id;
@@ -216,7 +216,7 @@ begin
   return v_told;
 end $$;
 
--- The next horses and riders to look at: the ones looked at longest ago first.
+-- The next followed things to look at: the ones looked at longest ago first.
 create or replace function horsegpt.svc_result_follow_due(p_limit integer)
 returns table (kind text, src text, ref text) language sql stable security definer set search_path = '' as $$
   select f.kind, f.src, f.ref from horsegpt.result_follows f where f.alerts group by f.kind, f.src, f.ref
@@ -250,7 +250,7 @@ values
   ('result_marks', 'id', '{id}', 'entry_run_result', 'result_mark', null, null, 'user_id', 'belongs_to', true, true, 'A member''s own notes on a published run, made a node when first looked up'),
   ('result_votes', 'id', '{id}', 'entry_run_result', 'result_vote', null, null, 'user_id', 'belongs_to', true, true, 'Right or wrong on a published run, made a node when first looked up'),
   ('result_favorites', 'id', '{id}', 'entry_run_result', 'result_favorite', null, null, 'user_id', 'belongs_to', true, true, 'Run of the show, made a node when first looked up'),
-  ('result_follows', 'id', '{id}', 'entry_run_result', 'result_follow', null, null, 'user_id', 'belongs_to', true, true, 'Followed horses and riders, made a node when first looked up'),
+  ('result_follows', 'id', '{id}', 'entry_run_result', 'result_follow', null, null, 'user_id', 'belongs_to', true, true, 'Followed horses, riders, shows, places, sires and boards, made a node when first looked up'),
   ('result_guesses', 'id', '{id}', 'entry_run_result', 'result_guess', null, null, 'user_id', 'belongs_to', true, true, 'Answers to the question of the day, made a node when first looked up'),
   ('result_questions', 'id', '{id}', 'document_artifact', 'result_question', null, null, null, 'belongs_to', true, true, 'The question of the day, made a node when first looked up'),
   ('standing_days', 'id', '{id}', 'document_artifact', 'standing_day', null, null, null, 'belongs_to', true, true, 'A standings board on one day, made a node when first looked up')

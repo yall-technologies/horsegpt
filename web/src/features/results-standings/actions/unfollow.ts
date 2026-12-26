@@ -12,5 +12,5 @@ export async function unfollow(_: ActionResult, f: FormData): Promise<ActionResu
   const { error } = await sb.rpc("result_follow_drop", { p_kind: t.kind, p_src: t.src, p_ref: t.ref });
   if (error) return sorry("result unfollow", error);
   revalidatePath("/results", "layout");
-  return { ok: true, message: "You don't follow these results any more." };
+  return { ok: true, message: "You don't follow this any more." };
 }

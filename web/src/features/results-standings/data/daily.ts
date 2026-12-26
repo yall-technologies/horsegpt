@@ -9,9 +9,9 @@ type Row = { question: Question; answer: number };
 const TRIES = 6;
 const SPORT = "barrel_racing";
 
-const saved = async (day: string): Promise<Row | null> => {
-  const { data } = (await supabaseService()?.from("result_questions").select("question, answer").eq("asked_on", day).maybeSingle()) ?? { data: null };
-  return data as Row | null;
+const saved = async (day: string, columns = "question, answer"): Promise<Row | null> => {
+  const { data } = (await supabaseService()?.from("result_questions").select(columns).eq("asked_on", day).maybeSingle()) ?? { data: null };
+  return data as unknown as Row | null;
 };
 
 /** The day's question. The first member to open it makes it, and the database keeps one per day, so everybody gets the same. */
@@ -29,7 +29,8 @@ export const questionOf = cache(async (day: string): Promise<Row | null> => {
     if (!made) continue;
     const { error } = await svc.from("result_questions").upsert({ asked_on: day, ...made }, { onConflict: "asked_on", ignoreDuplicates: true });
     if (error) { console.error("daily question", error.message); return null; }
-    return saved(day);
+    // React answers the same read twice in one page from memory, and that answer was "none yet". Another column makes it a new read.
+    return saved(day, "question, answer, asked_on");
   }
   return null;
 });
