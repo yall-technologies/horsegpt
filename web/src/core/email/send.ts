@@ -39,7 +39,7 @@ export async function sendReceiptEmail(r: Receipt, invoiceId: string): Promise<S
 }
 
 // Reminders and notices. The key makes a second try of the same one safe.
-export async function sendNoticeEmail(p: { to: string; title: string; body?: string | null; path?: string | null }, key: string): Promise<SendResult> {
+export async function sendNoticeEmail(p: { to: string; title: string; body?: string | null; path?: string | null; asked?: boolean }, key: string): Promise<SendResult> {
   const e = noticeEmail({ ...p, siteUrl: await siteUrl() });
   if (!e) return { ok: false, reason: "bad_address" };
   return sendWith(fetch, config(), e, key);

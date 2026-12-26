@@ -15,6 +15,12 @@ test("a notice email has the app's own words, opens the right screen and says ho
   assert.ok(e.text.includes("See you & the mare") && e.text.includes(`${SITE}/notifications/settings`));
 });
 
+test("a date's reminder email says where to stop that reminder", () => {
+  const e = noticeEmail({ to: "pat@example.com", title: "Reminder: Farrier", path: "/reminders", siteUrl: SITE, asked: true });
+  assert.ok(e.text.includes(`Change that here: ${SITE}/reminders`) && e.html.includes("Stop or change this reminder"));
+  assert.ok(!e.html.includes("/notifications/settings"));
+});
+
 test("a link to another site never gets into a notice email", () => {
   for (const path of ["https://evil.example/x", "//evil.example/x", "@evil.example/x"]) {
     assert.ok(!noticeEmail({ to: "pat@example.com", title: "Hi", path, siteUrl: SITE }).html.includes("Open in HorseGPT"), path);

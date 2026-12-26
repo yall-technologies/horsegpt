@@ -47,6 +47,24 @@ await check("one switch stops every reminder and notice email, and a closed acco
   assert((await waiting(uid)).length === 0, "a closed account is still emailed");
 });
 
+await check("a safety email follows the member's own choice, and the member can stop a date's email", async () => {
+  const uid = await member();
+  const id = await one(`insert into horsegpt.care_notifications (user_id, kind, channel, ref_id, title, due_at, status)
+    values ($1, 'safety', 'email', gen_random_uuid(), 'Not back yet', now(), 'due') returning id`, [uid]);
+  const queued = async () => (await db.query("select id from horsegpt.reminders_email_batch(1000)")).rows.some((r) => r.id === id);
+  assert(await queued(), "a watcher with the standard settings gets no email");
+  await db.query("insert into horsegpt.notification_prefs (user_id, category, in_app, email) values ($1, 'safety', true, false)", [uid]);
+  assert(!(await queued()), "a watcher who turned safety emails off still gets one");
+  const event = await one("insert into horsegpt.calendar_events (created_by, area_code, title, starts_at) values ($1, 'calendar', 'Farrier', now() + interval '3 days') returning id", [uid]);
+  await as("authenticated", uid);
+  const left = async () => Number(await one("select count(*) from horsegpt.event_reminders where event_id = $1", [event]));
+  await db.query("select horsegpt.calendar_set_reminders($1, '{60}', 'email')", [event]);
+  assert((await left()) === 1, "the reminder was not saved");
+  await db.query("select horsegpt.calendar_set_reminders($1, '{}', 'email')", [event]);
+  assert((await left()) === 0, "the reminder did not stop");
+  await asOwner();
+});
+
 await check("a rule page: first look is quiet, a change or a missing page tells every admin once", async () => {
   const boss = await admin();
   const url = "https://rules.example.test/book";

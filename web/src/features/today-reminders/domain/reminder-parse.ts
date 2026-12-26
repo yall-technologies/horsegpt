@@ -35,8 +35,10 @@ export function parseDismiss(id: string): ParseOk<{ id: string }> | ParseFail {
 export function parseSetReminder(input: { event: string; when: string; channel: string }, rules: DaysheetRules = DAYSHEET_DEFAULTS): ParseOk<{ event: string; minutes: number[]; channel: "app" | "email" }> | ParseFail {
   const event = clip(input.event, ID_MAX);
   if (!isUuid(event)) return { ok: false, message: "Pick a date to be reminded about." };
-  const minutes = reminderLeadMinutes(clip(input.when, WHEN_MAX), rules);
-  if (!minutes || minutes.length === 0) return { ok: false, message: "Pick when to remind you." };
+  const when = clip(input.when, WHEN_MAX);
+  // "none" stops the reminders set for this date that way.
+  const minutes = when === "none" ? [] : reminderLeadMinutes(when, rules);
+  if (!minutes || (minutes.length === 0 && when !== "none")) return { ok: false, message: "Pick when to remind you." };
   return { ok: true, value: { event, minutes, channel: clip(input.channel, CHANNEL_MAX) === "email" ? "email" : "app" } };
 }
 

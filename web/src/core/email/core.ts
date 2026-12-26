@@ -98,15 +98,16 @@ export function receiptEmail(r: Receipt): Email | null {
 }
 
 /** A reminder or a notice, with the same words the app shows. The path opens the right screen on the site; anything else is left out. */
-export function noticeEmail(p: { to: string; title: string; body?: string | null; path?: string | null; siteUrl: string }): Email | null {
+export function noticeEmail(p: { to: string; title: string; body?: string | null; path?: string | null; siteUrl: string; asked?: boolean }): Email | null {
   const title = p.title.replace(/\s+/g, " ").trim();
   if (!ADDRESS.test(p.to) || !title) return null;
   const link = p.path && /^\/(?!\/)/.test(p.path) ? safeLink(p.siteUrl + p.path, p.siteUrl) : null;
-  const settings = `${p.siteUrl}/notifications/settings`;
-  const why = "You're getting this because email is on for this kind of notice.";
+  // A date's reminder is turned off where the member set it; everything else on the notice settings.
+  const settings = `${p.siteUrl}${p.asked ? "/reminders" : "/notifications/settings"}`;
+  const why = p.asked ? "You're getting this because you asked for an email about this date." : "You're getting this because email is on for this kind of notice.";
   const text = [title, p.body, link && `Open it: ${link}`, `${why} Change that here: ${settings}`, "Questions? Write to support@horsegpt.com."].filter(Boolean).join("\n\n");
   const body = `${p.body ? `<p>${escapeHtml(p.body)}</p>` : ""}`;
-  const change = `<p style="font-size:13px"><a href="${escapeHtml(settings)}" style="color:#095751">Choose what gets emailed</a></p>`;
+  const change = `<p style="font-size:13px"><a href="${escapeHtml(settings)}" style="color:#095751">${p.asked ? "Stop or change this reminder" : "Choose what gets emailed"}</a></p>`;
   const html = layout(title, body, link ? "Open in HorseGPT" : null, link, why).replace("</div></body>", `${change}\n</div></body>`);
   return { to: p.to, subject: title.slice(0, SUBJECT_MAX), html, text, tag: "notice" };
 }

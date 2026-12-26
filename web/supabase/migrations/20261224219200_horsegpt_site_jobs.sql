@@ -32,6 +32,8 @@ language sql stable security definer set search_path = '' as $$
   from horsegpt.care_notifications n join auth.users u on u.id = n.user_id
   join horsegpt.accounts a on a.user_id = n.user_id and a.status = 'active'
   where n.status = 'due' and n.channel = 'email' and n.due_at > horsegpt.email_cutoff() and horsegpt.member_emails_on()
+    -- A safety email follows the member's own choice on the notification settings. The alert always shows in the app.
+    and (n.kind <> 'safety' or (select p.email from horsegpt.notification_pref(n.user_id, 'safety') p))
   order by n.due_at limit greatest(1, least(coalesce(p_limit, 100), 1000));
 $$;
 
