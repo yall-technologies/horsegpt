@@ -1,10 +1,10 @@
+import type { ComponentType } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { myTeens } from "../services/my-teens";
 import { EVERYTHING_MAX, NEWEST_OF_EACH } from "../config/teen-activity";
 import { teenActivity, type TeenActivity } from "../services/teen-activity";
 import { EmptyState, ErrorState, PageHeader } from "@core/ui";
-import { ChildChats } from "@features/messages/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -13,7 +13,10 @@ const KIND: Record<TeenActivity["kind"], string> = {
 };
 const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["group_message", "Group messages"]] as const;
 
-export async function MyTeenPage({ params, searchParams }: { params: Promise<{ teen: string }>; searchParams: Promise<{ show?: string }> }) {
+type Props = { params: Promise<{ teen: string }>; searchParams: Promise<{ show?: string }>; Chats: ComponentType<{ teen: string; name: string }> };
+
+/** Chats is handed in by the address, so this app never reaches into Messages, which reads the list of kids from here. */
+export async function MyTeenPage({ params, searchParams, Chats }: Props) {
   const { teen } = await params;
   const { show = "all" } = await searchParams;
   if (!UUID.test(teen)) notFound();
@@ -29,7 +32,7 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
       <p className="mb-2"><Link href="/parent" className="inline-flex min-h-11 items-center">Back to my kids</Link></p>
       <PageHeader title={t.display_name} sub="Messages, follows, followers, posts and group messages. This look is recorded." />
 
-      <ChildChats teen={teen} name={t.display_name} />
+      <Chats teen={teen} name={t.display_name} />
 
       <section aria-labelledby="act" className="grid gap-3">
         <h2 id="act">Activity</h2>

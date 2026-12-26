@@ -12,7 +12,6 @@ export { MessageSettingsPage } from "./components/mine/settings-page";
 export { PageToolsPage } from "./components/pages/page-tools-page";
 export { MessagePageButton } from "./components/pages/message-page-button";
 export { ChildChats } from "./components/parent/child-chats";
-export { ChildChat } from "./components/parent/child-chat";
-export { childChats } from "./services/child-chats";
+export { ChildChatPage } from "./components/parent/child-chat-page";
 export { chatCounts } from "./services/chat-counts";
 export { getChatUpdate } from "./services/get-chat-update";

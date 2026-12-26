@@ -11,8 +11,8 @@
   "/parent/[teen]/messages/[thread]": {
     "as": "parent",
     "make": [
-      "insert into horsegpt.groups (owner_id, name, slug, kind) select id, 'Sample youth team', 'sample-youth-team', 'other' from auth.users where email = 'e2e.teen@example.test' on conflict do nothing"
+      "with t as (insert into horsegpt_lockbox.dm_threads default values returning id), m as (insert into horsegpt_lockbox.dm_members (thread_id, link_id) select t.id, l.link_id from t, horsegpt_lockbox.links l join auth.users u on u.id = l.user_id where u.email in ('e2e.teen@example.test', 'e2e.parent@example.test') returning thread_id) insert into horsegpt_lockbox.dm_messages (thread_id, sender_link, body) select t.id, l.link_id, 'Practice moved to four today.' from t, horsegpt_lockbox.links l join auth.users u on u.id = l.user_id where u.email = 'e2e.teen@example.test'"
     ],
-    "address": "select '/parent/' || u.id || '/messages/' || g.id from horsegpt.groups g join auth.users u on u.id = g.owner_id where g.slug = 'sample-youth-team'"
+    "address": "select '/parent/' || l.user_id || '/messages/' || m.thread_id from horsegpt_lockbox.dm_members m join horsegpt_lockbox.links l on l.link_id = m.link_id join auth.users u on u.id = l.user_id join horsegpt_lockbox.dm_threads t on t.id = m.thread_id where u.email = 'e2e.teen@example.test' order by t.created_at desc limit 1"
   }
 }

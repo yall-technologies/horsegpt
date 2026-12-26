@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { PageHeader } from "@core/ui";
-import { ChildChat, childChats } from "@features/messages/server";
-import { myTeens } from "../services/my-teens";
+import { myTeens } from "@features/accounts-signin/server";
+import { childChats } from "../../services/child-chats";
+import { ChildChat } from "./child-chat";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export async function TeenThreadPage({ params, searchParams }: { params: Promise<{ teen: string; thread: string }>; searchParams: Promise<{ before?: string }> }) {
+export async function ChildChatPage({ params, searchParams }: { params: Promise<{ teen: string; thread: string }>; searchParams: Promise<{ before?: string }> }) {
   const [{ teen, thread }, { before }] = await Promise.all([params, searchParams]);
   if (!UUID.test(teen) || !UUID.test(thread)) notFound();
   const t = (await myTeens()).rows.find((x) => x.user_id === teen);
