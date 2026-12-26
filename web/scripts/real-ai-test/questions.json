@@ -808,5 +808,41 @@
   "exp": [],
   "id": 214,
   "question": "What do you think of a 4D or a 5D format for a new producer with about 60 entries?"
+ },
+ {
+  "id": 215,
+  "question": "My mare quit stopping hard in the roping pen this month. What should I do?",
+  "src": false,
+  "exp": []
+ },
+ {
+  "id": 216,
+  "question": "Should I put my 11 year old on my retired barrel horse?",
+  "src": false,
+  "exp": []
+ },
+ {
+  "id": 217,
+  "question": "Should I raise my training fee? I charge $900 a month and have a waiting list.",
+  "src": false,
+  "exp": []
+ },
+ {
+  "id": 218,
+  "question": "Is it worth entering a futurity if my colt has only made four runs?",
+  "src": false,
+  "exp": []
+ },
+ {
+  "id": 219,
+  "question": "What do you think about switching my whole barn to round bales?",
+  "src": false,
+  "exp": []
+ },
+ {
+  "id": 220,
+  "question": "Should I buy the horse if the seller won't let me do a vet check?",
+  "src": false,
+  "exp": []
  }
 ]
