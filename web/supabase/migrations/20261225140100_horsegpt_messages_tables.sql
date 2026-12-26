@@ -147,6 +147,21 @@ create table if not exists horsegpt_lockbox.minor_message_rules (
 );
 create index if not exists minor_message_rules_by_idx on horsegpt_lockbox.minor_message_rules (set_by);
 
+-- A child who leaves a group or barn chat, or is taken out: when that was, so the parent keeps reading what was said until then.
+create table if not exists horsegpt_lockbox.minor_chats_left (
+  id uuid primary key default gen_random_uuid(),
+  minor_link uuid not null references horsegpt_lockbox.links (link_id) on delete cascade,
+  chat uuid not null,
+  kind text not null check (kind in ('group', 'barn')),
+  title text not null,
+  left_at timestamptz not null default now(),
+  unique (minor_link, chat)
+);
+create index if not exists minor_chats_left_chat_idx on horsegpt_lockbox.minor_chats_left (chat);
+alter table horsegpt_lockbox.minor_chats_left enable row level security;
+alter table horsegpt_lockbox.minor_chats_left force row level security;
+revoke all on horsegpt_lockbox.minor_chats_left from public, anon, authenticated;
+
 create table if not exists horsegpt_lockbox.page_reply_setup (
   page_id uuid primary key references horsegpt.profiles (id) on delete cascade,
   hello text check (char_length(hello) between 1 and 1000),

@@ -23,6 +23,7 @@ drop function if exists horsegpt._msg_link(uuid);
 drop table if exists horsegpt_lockbox.page_message_updates;
 drop table if exists horsegpt_lockbox.page_replies;
 drop table if exists horsegpt_lockbox.page_reply_setup;
+drop table if exists horsegpt_lockbox.minor_chats_left;
 drop table if exists horsegpt_lockbox.minor_message_rules;
 drop table if exists horsegpt_lockbox.msg_beat;
 drop table if exists horsegpt_lockbox.msg_prefs;

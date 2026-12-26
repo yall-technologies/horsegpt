@@ -87,4 +87,3 @@ drop function if exists horsegpt.guardian_msg_chats(uuid);
 drop function if exists horsegpt._parent_chats(uuid);
 drop function if exists horsegpt.keep_left_chat();
 drop function if exists horsegpt._in_team_chat(text, jsonb);
-drop table if exists horsegpt_lockbox.minor_chats_left;

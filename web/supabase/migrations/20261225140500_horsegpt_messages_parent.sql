@@ -1,20 +1,7 @@
 -- A linked parent sees every kind of chat a child is in, deleted messages included, and can turn private messages or group chats off. Every look is written down.
 -- Changes no saved row.
 -- Undo: web/supabase/undo/UNDO_20261225140500_horsegpt_messages_parent.sql
--- A child who leaves a group or barn chat, or is taken out: when that was, so the parent keeps reading what was said until then.
-create table if not exists horsegpt_lockbox.minor_chats_left (
-  minor_link uuid not null references horsegpt_lockbox.links (link_id) on delete cascade,
-  chat uuid not null,
-  kind text not null check (kind in ('group', 'barn')),
-  title text not null,
-  left_at timestamptz not null default now(),
-  primary key (minor_link, chat)
-);
-create index if not exists minor_chats_left_chat_idx on horsegpt_lockbox.minor_chats_left (chat);
-alter table horsegpt_lockbox.minor_chats_left enable row level security;
-alter table horsegpt_lockbox.minor_chats_left force row level security;
-revoke all on horsegpt_lockbox.minor_chats_left from public, anon, authenticated;
-
+-- A child leaves a group or barn chat, or is taken out: the moment is noted, so the parent keeps reading what was said until then.
 create or replace function horsegpt.keep_left_chat() returns trigger language plpgsql security definer set search_path = '' as $$
 declare o jsonb := to_jsonb(old); n jsonb := case when tg_op = 'UPDATE' then to_jsonb(new) end; v_kind text := tg_argv[0]; v_chat uuid := coalesce(o ->> 'group_id', o ->> 'barn_id')::uuid;
 begin
