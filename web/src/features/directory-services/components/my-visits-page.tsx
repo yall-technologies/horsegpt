@@ -1,6 +1,6 @@
 import { Tabs } from "@core/ui/tabs";
 import { LoadFailed } from "@/components/social/states";
-import { keepVisit } from "../actions/work-actions";
+import { keepVisit } from "../actions/keep-visit";
 import { myHorseNames } from "../data/pages";
 import { bizTerms } from "../data/terms";
 import { visitsOf } from "../data/work";

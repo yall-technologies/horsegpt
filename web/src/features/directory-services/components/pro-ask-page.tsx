@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ButtonLink } from "@core/ui/button";
-import { sendQuote } from "../actions/work-actions";
+import { sendQuote } from "../actions/send-quote";
 import { isId } from "../data/form";
 import { bizPage } from "../data/pages";
 import { bizTerms } from "../data/terms";

@@ -1,6 +1,6 @@
 "use client";
 import type { ReactNode } from "react";
-import { countTap } from "../actions/visitor-actions";
+import { countTap } from "../actions/count-tap";
 import { buttonClass } from "@core/ui/button";
 
 /** A call, text, email or website link that also adds one to the business's own numbers. It never says who tapped. */

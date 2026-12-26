@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ButtonLink } from "@core/ui/button";
 import { myListablePages } from "@/lib/data/directory";
-import { answerFix, saveGoal, saveReplies } from "../actions/page-actions";
+import { answerFix } from "../actions/answer-fix";
+import { saveGoal } from "../actions/save-goal";
+import { saveReplies } from "../actions/save-replies";
 import { bizPage } from "../data/pages";
 import { bizSwitches } from "../data/switches";
 import { bizTerms } from "../data/terms";

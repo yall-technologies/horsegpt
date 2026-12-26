@@ -2,7 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { SERVICE_KINDS, SERVICE_LABEL } from "@/components/directory/kinds";
 import { LoadFailed } from "@/components/social/states";
-import { addSponsor } from "../actions/staff-actions";
+import { addSponsor } from "../actions/add-sponsor";
 import { staffList } from "../data/people";
 import { bizSwitches } from "../data/switches";
 import { bizTerms } from "../data/terms";

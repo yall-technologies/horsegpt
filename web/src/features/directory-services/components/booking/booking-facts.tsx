@@ -1,7 +1,7 @@
 import { Badge } from "@core/ui/badge";
 import { ButtonLink } from "@core/ui/button";
 import type { BookingStatus } from "@/lib/booking-core";
-import { sayOutcome } from "../../actions/booking-actions";
+import { sayOutcome } from "../../actions/say-outcome";
 import type { BookingExtra } from "../../domain/types";
 import { canMove } from "../../domain/booking";
 import { BizForm } from "../biz-form";

@@ -1,4 +1,4 @@
-import { saveWord } from "../actions/staff-actions";
+import { saveWord } from "../actions/save-word";
 import type { BizTerms } from "../data/terms";
 import type { Term, TermList } from "../domain/types";
 import { BizForm } from "./biz-form";

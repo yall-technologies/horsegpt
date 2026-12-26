@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@core/ui/badge";
 import { ButtonLink } from "@core/ui/button";
-import { answerAsk } from "../actions/work-actions";
+import { answerAsk } from "../actions/answer-ask";
 import { isId } from "../data/form";
 import { bizTerms } from "../data/terms";
 import { myAsks } from "../data/work";

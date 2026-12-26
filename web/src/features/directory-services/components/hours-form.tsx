@@ -1,7 +1,7 @@
 "use client";
 import { useState } from "react";
 import { DAY_SHORT, ZONES, zoneName, type OpenTime } from "@/lib/booking-core";
-import { saveHours } from "../actions/page-actions";
+import { saveHours } from "../actions/save-hours";
 import { BizForm } from "./biz-form";
 import { PickField, TextField } from "./fields";
 

@@ -4,7 +4,7 @@ import { Button } from "@core/ui/button";
 import { SERVICE_KINDS, SERVICE_LABEL } from "@/components/directory/kinds";
 import { isState } from "@core/config/states";
 import { LoadFailed } from "@/components/social/states";
-import { askAround } from "../actions/work-actions";
+import { askAround } from "../actions/ask-around";
 import { wants } from "../data/people";
 import { bizSwitches } from "../data/switches";
 import { dayText, placeText } from "../domain/words";

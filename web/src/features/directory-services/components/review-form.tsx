@@ -1,4 +1,5 @@
-import { saveReview, dropReview } from "../actions/visitor-actions";
+import { saveReview } from "../actions/save-review";
+import { dropReview } from "../actions/drop-review";
 import type { BizTerms } from "../data/terms";
 import type { Review } from "../domain/types";
 import { BizForm } from "./biz-form";

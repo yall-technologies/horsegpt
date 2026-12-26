@@ -1,5 +1,4 @@
 import "server-only";
-import { directoryData } from "@features/directory-services/server";
 import { supabaseServer } from "@core/supabase/server";
 import { isMissing, loadRows } from "@core/data/safe";
 import { FEEDBACK_PREFIX, feedbackBody, feedbackSubject } from "../domain/feedback-core";
@@ -227,20 +226,19 @@ export async function exportMyData() {
   const { data: auth } = await sb.auth.getUser();
   const uid = auth.user?.id;
   if (!uid) return null;
-  const [all, blocks, reports, tickets, requests, directory] = await Promise.all([
+  const [all, blocks, reports, tickets, requests] = await Promise.all([
     loadRows<Record<string, unknown>>(sb.rpc("my_data_export")),
     loadRows(sb.rpc("my_blocks")),
     loadRows(sb.from("reports").select("target_kind,reason,note,status,created_at,resolved_at").eq("reporter", uid)),
     loadRows(sb.from("support_tickets").select("id,ticket_no,topic,subject,status,created_at").eq("user_id", uid)),
     loadRows(sb.from("data_requests").select("kind,details,status,created_at,done_at").eq("user_id", uid)),
-    directoryData(),
   ]);
   return {
     made_by: "HorseGPT (Yall Technologies LLC), support@horsegpt.com",
     made_at: new Date().toISOString(),
     email: auth.user?.email ?? null,
     ...(all.rows[0] ?? {}),
-    blocked_members: blocks.rows, reports_you_sent: reports.rows, support_tickets: tickets.rows, data_requests: requests.rows, directory,
+    blocked_members: blocks.rows, reports_you_sent: reports.rows, support_tickets: tickets.rows, data_requests: requests.rows,
     note: all.state === "ok" ? "Health records, uploads and results you added are listed on their own pages."
       : "Part of your data could not be read just now. Try again in a minute, or ask for a full copy below.",
   };

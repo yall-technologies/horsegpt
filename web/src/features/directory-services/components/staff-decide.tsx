@@ -1,4 +1,4 @@
-import { decide } from "../actions/staff-actions";
+import { decide } from "../actions/decide";
 import { BizForm } from "./biz-form";
 import { TextField } from "./fields";
 

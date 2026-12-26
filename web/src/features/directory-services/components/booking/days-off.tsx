@@ -1,4 +1,5 @@
-import { addDayOff, dropDayOff } from "../../actions/booking-actions";
+import { addDayOff } from "../../actions/add-day-off";
+import { dropDayOff } from "../../actions/drop-day-off";
 import { myDaysOff } from "../../data/booking";
 import { dayText, today } from "../../domain/words";
 import { BizForm } from "../biz-form";

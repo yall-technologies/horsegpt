@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button } from "@core/ui/button";
 import { SERVICE_KINDS } from "@/components/directory/kinds";
-import { sendAsk } from "../actions/work-actions";
+import { sendAsk } from "../actions/send-ask";
 import { bizPage, myHorseNames } from "../data/pages";
 import { bizSwitches } from "../data/switches";
 import { bizTerms } from "../data/terms";

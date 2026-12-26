@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@core/ui/badge";
 import { ButtonLink } from "@core/ui/button";
 import { priceText, whenText } from "@/lib/booking-core";
-import { moveJob } from "../actions/work-actions";
+import { moveJob } from "../actions/move-job";
 import type { Job } from "../domain/types";
 import { dayText, STAGE } from "../domain/words";
 import { BizForm } from "./biz-form";

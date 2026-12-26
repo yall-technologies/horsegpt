@@ -4,7 +4,7 @@ import { ButtonLink } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
 import { Photo } from "@core/ui/photo";
 import { SERVICE_LABEL } from "@/components/directory/kinds";
-import { saveToMyPros } from "../actions/visitor-actions";
+import { saveToMyPros } from "../actions/save-to-my-pros";
 import type { BizCard, Found } from "../domain/types";
 import { placeText } from "../domain/words";
 import { BizBadges } from "./biz-badges";

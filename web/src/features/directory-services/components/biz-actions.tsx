@@ -1,7 +1,8 @@
 import { ButtonLink } from "@core/ui/button";
 import { bizSwitches } from "../data/switches";
 import { votedFor } from "../data/people";
-import { saveToMyPros, vote } from "../actions/visitor-actions";
+import { saveToMyPros } from "../actions/save-to-my-pros";
+import { vote } from "../actions/vote";
 import type { BizPage } from "../domain/types";
 import { BizForm } from "./biz-form";
 import { SharePage } from "./share-page";

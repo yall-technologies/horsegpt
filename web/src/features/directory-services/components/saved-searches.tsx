@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { dropSearch, saveSearch } from "../actions/visitor-actions";
+import { dropSearch } from "../actions/drop-search";
+import { saveSearch } from "../actions/save-search";
 import { mySearches } from "../data/pages";
 import { searchQuery, type ProSearch } from "../domain/search";
 import { BizForm } from "./biz-form";

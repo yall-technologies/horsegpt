@@ -1,4 +1,4 @@
-import { waitForDay } from "../../actions/booking-actions";
+import { waitForDay } from "../../actions/wait-for-day";
 import { dayText, today } from "../../domain/words";
 import { BizForm } from "../biz-form";
 import { TextField } from "../fields";

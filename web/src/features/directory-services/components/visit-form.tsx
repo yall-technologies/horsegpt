@@ -1,4 +1,4 @@
-import { saveVisit } from "../actions/work-actions";
+import { saveVisit } from "../actions/save-visit";
 import type { Client, Term, Visit } from "../domain/types";
 import { today } from "../domain/words";
 import { BizForm } from "./biz-form";

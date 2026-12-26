@@ -1,4 +1,5 @@
-import { givePass, saveRules } from "../../actions/booking-actions";
+import { givePass } from "../../actions/give-pass";
+import { saveRules } from "../../actions/save-rules";
 import { bookingRules } from "../../data/booking";
 import type { MyBusiness } from "../../domain/types";
 import { dayText } from "../../domain/words";

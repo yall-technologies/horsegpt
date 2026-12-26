@@ -1,5 +1,11 @@
 import { Photo } from "@core/ui/photo";
-import { addPhotos, saveDay, saveDeal, savePaper, savePlace, saveService, takeOff } from "../actions/page-actions";
+import { addPhotos } from "../actions/add-photos";
+import { saveDay } from "../actions/save-day";
+import { saveDeal } from "../actions/save-deal";
+import { savePaper } from "../actions/save-paper";
+import { savePlace } from "../actions/save-place";
+import { saveService } from "../actions/save-service";
+import { takeOff } from "../actions/take-off";
 import type { BizTerms } from "../data/terms";
 import type { BizDeal, BizPage, BizPaper, BizPlace, BizService } from "../domain/types";
 import { dayText, placeText, rateText } from "../domain/words";

@@ -30,7 +30,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   {"id": "horse-health", "kind": "member", "phase": "4 Daily use", "built": false, "status": "not refactored", "why": "Vaccines, Coggins, farrier, meds, vet log; Coggins reader spends AI without the cap.", "notes": []},
   {"id": "barn-manager", "kind": "member", "phase": "4 Daily use", "built": false, "status": "not refactored", "why": "Ranch and barn operations, many locations in one operation, workers, gloves-on phone use.", "notes": []},
   {"id": "events-entries", "kind": "member", "phase": "4 Daily use", "built": true, "status": "not refactored", "why": "Find and enter events, show-day planner, tickets, stalls.", "notes": []},
-  {"id": "directory-services", "kind": "member", "phase": "4 Daily use", "built": false, "status": "not refactored", "why": "Business directory on day one with claim this business; find a pro; jobs; booking.", "notes": []},
+  {"id": "directory-services", "kind": "member", "phase": "4 Daily use", "built": true, "status": "not refactored", "why": "Business directory on day one with claim this business; find a pro; jobs; booking.", "notes": []},
   {"id": "horsepages", "kind": "member", "phase": "4 Daily use", "built": true, "status": "not refactored", "why": "Lane 1 pages.", "notes": []},
   {"id": "academy", "kind": "member", "phase": "4 Daily use", "built": true, "status": "not refactored", "why": "Lane 1 academy.", "notes": []},
   {"id": "proactive-ai", "kind": "member", "phase": "4 Daily use", "built": true, "status": "built Dec 21, 2026: Lane 5 proactive cards", "why": "Paid convenience cards from claimed graphs.", "notes": []},

@@ -28,7 +28,8 @@ export { MyBookingMore, PastBookingMore, ClientBookingMore } from "./components/
 export { WaitPart } from "./components/booking/wait-part";
 export { OfferRules } from "./components/booking/rules-form";
 export { DaysOff } from "./components/booking/days-off";
-export { ruleLines } from "./domain/booking";
+export { dayOrNone, laterDay, ruleLines } from "./domain/booking";
+export { remindDirectory } from "./services/remind-directory";
 export { directoryData } from "./data/my-data";
 export { bookingExtras, bookingRules } from "./data/booking";
 export { ListingExtras } from "./components/listing-extras";

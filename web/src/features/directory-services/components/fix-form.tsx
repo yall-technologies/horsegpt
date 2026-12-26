@@ -1,4 +1,4 @@
-import { suggestFix } from "../actions/visitor-actions";
+import { suggestFix } from "../actions/suggest-fix";
 import { FIXES } from "../domain/words";
 import { BizForm } from "./biz-form";
 import { PickField, TextField } from "./fields";

@@ -1,6 +1,8 @@
 import type { ListablePage } from "@/lib/data/directory";
 import { ListingForm } from "@/components/directory/listing-form";
-import { proposeWord, saveBasics, saveContact } from "../actions/page-actions";
+import { proposeWord } from "../actions/propose-word";
+import { saveBasics } from "../actions/save-basics";
+import { saveContact } from "../actions/save-contact";
 import type { BizTerms } from "../data/terms";
 import type { BizPage } from "../domain/types";
 import { ACCEPTING, FACTS } from "../domain/words";

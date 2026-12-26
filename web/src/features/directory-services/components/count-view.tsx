@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef } from "react";
-import { countTap, seenAsk } from "../actions/visitor-actions";
+import { countTap } from "../actions/count-tap";
+import { seenAsk } from "../actions/seen-ask";
 
 /** Counts a visit, or marks a request as read, once somebody really has the page open. A page loaded ahead of time isn't a visit. */
 export function CountView({ page, ask }: { page: string; ask?: string }) {
