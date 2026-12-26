@@ -4,7 +4,7 @@ import { myBookings, openOffers } from "@/lib/data/bookings";
 import { KIND_LABEL, STATUS_LABEL, lengthText, priceText, whenText, type BookingKind } from "@/lib/booking-core";
 import { Badge, ButtonLink, Card, Icon, PageHeader, Tabs } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
-import { bookingExtras, MyBookingMore, PastBookingMore } from "@features/directory-services/server";
+import { bookingExtras, ChildBookings, MyBookingMore, PastBookingMore } from "@features/directory-services/server";
 import { setBookingStatus } from "./actions";
 
 const PAST_SHOWN = 10;
@@ -52,6 +52,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           )}
         <p className="text-[14.5px] text-muted">You get an alert here when it&rsquo;s confirmed and again the day before. The calendar file adds a phone alarm 1 hour ahead. Text reminders are coming once texting is switched on.</p>
       </section>
+      <ChildBookings />
       {past.length > 0 && (
         <section aria-labelledby="past-h" className="grid gap-3">
           <h2 id="past-h">Past bookings</h2>

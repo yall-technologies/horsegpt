@@ -100,6 +100,8 @@ drop function if exists horsegpt.booking_move(uuid,timestamp with time zone);
 drop function if exists horsegpt.biz_wait(uuid,date,boolean);
 drop function if exists horsegpt.biz_tell_waiting(uuid,timestamp with time zone);
 drop function if exists horsegpt.biz_book(uuid,timestamp with time zone,jsonb);
+drop function if exists horsegpt.child_bookings();
+drop function if exists horsegpt.biz_tell_parents(uuid);
 drop function if exists horsegpt.booking_rules(uuid);
 drop function if exists horsegpt.booking_rules_set(uuid,jsonb);
 commit;

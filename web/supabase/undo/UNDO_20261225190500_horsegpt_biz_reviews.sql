@@ -19,6 +19,7 @@ drop function if exists horsegpt.biz_reviews_of(uuid,integer);
 drop function if exists horsegpt.biz_review_flag(uuid,text,text);
 drop function if exists horsegpt.biz_review_reply(uuid,text);
 drop function if exists horsegpt.biz_review_drop(uuid);
+drop function if exists horsegpt.biz_review_clear(uuid);
 drop function if exists horsegpt.biz_review_save(uuid,jsonb);
 drop function if exists horsegpt.biz_used(uuid,uuid);
 commit;

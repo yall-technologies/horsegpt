@@ -1,4 +1,5 @@
 // What the directory's database functions hand back (migrations 20261225190000 to 190500).
+import type { BookingStatus } from "@/lib/booking-core";
 import type { OpenTime } from "@/lib/booking-core";
 
 export type TermList = "category" | "tag" | "service" | "review_point" | "credential" | "readiness" | "pay" | "unit" | "workbook";
@@ -47,7 +48,7 @@ export type Client = {
   id: string; name: string; phone: string | null; email: string | null; place: string | null; gate_note: string | null; note: string | null; every_weeks: number | null; gone_at: string | null; member: boolean; handle: string | null;
   last_on: string | null; next_on: string | null; visits: number; horses: string[]; named: { id: string; name: string }[];
 };
-export type Visit = { id: string; client_id: string; client: string; business: string; slug: string; kind: string; animal_id: string | null; horse_name: string; visit_on: string; answers: Record<string, string>; photos: string[]; next_on: string | null; shared_at: string | null; kept_at: string | null };
+export type Visit = { id: string; business: string; slug: string; kind: string; animal_id: string | null; horse_name: string; visit_on: string; answers: Record<string, string>; photos: string[]; next_on: string | null; shared_at: string | null; kept_at: string | null };
 
 export type Review = {
   id: string; who: string; handle: string | null; mine: boolean; stars: number; points: Record<string, number>; recommends: boolean; body: string | null; what: string | null; photos: string[]; reply: string | null; replied_at: string | null;
@@ -69,6 +70,7 @@ export type BookingRules = {
   yes_at_once: boolean; gap_minutes: number; notice_hours: number; ahead_days: number; cancel_hours: number; again_weeks: number | null; needs_address: boolean; page: string | null; pass_left: number | null; waiting: string[];
   passes?: { id: string; who: string; total: number; used: number; note: string | null; good_until: string | null }[]; clients?: { id: string; name: string }[];
 };
+export type ChildBooking = { id: string; child: string; title: string; pro: string; starts_at: string; tz: string; status: BookingStatus; address: string | null };
 export type BookingExtra = { id: string; address: string | null; late_cancel: boolean; outcome: string | null; by_pass: boolean; page_slug: string | null; page_name: string | null; cancel_hours: number; again_weeks: number | null; reviewed: boolean; handle: string | null };
 export type DayOff = { id: string; from_on: string; to_on: string; why: string | null };
 

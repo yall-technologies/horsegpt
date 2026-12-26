@@ -47,6 +47,29 @@ language sql stable security definer set search_path = '' as $$
    where n.starts_at > now() + make_interval(hours => n.notice_hours) and n.starts_at < now() + make_interval(days => n.ahead_days) and n.capacity > n.taken order by 1;
 $$;
 
+-- A child's booking is told to every parent linked to them: what, when, with whom and where.
+create or replace function horsegpt.biz_tell_parents(p_booking uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare b horsegpt.offer_bookings%rowtype; o horsegpt.booking_offers%rowtype;
+begin
+  select * into b from horsegpt.offer_bookings x where x.id = p_booking;
+  if b.id is null or not horsegpt.is_minor_account(b.booker_id) then return; end if;
+  select * into o from horsegpt.booking_offers x where x.id = b.offer_id;
+  perform horsegpt.notify(g.user_id, 'safety', 'child_booking', left(horsegpt.display_name(b.booker_id), 80) || case when b.status = 'confirmed' then ' booked: ' else ' asked to book: ' end || o.title,
+      concat_ws(' · ', to_char(b.starts_at at time zone o.tz, 'Dy Mon DD, HH12:MI AM'), 'with ' || horsegpt.display_name(o.owner_id), 'at ' || b.address), '/book', b.booker_id, 'booking', b.id)
+    from (select distinct lp.user_id from horsegpt_lockbox.links lm join horsegpt_lockbox.guardian_links gl on gl.minor_link = lm.link_id join horsegpt_lockbox.links lp on lp.link_id = gl.guardian_link
+           where lm.user_id = b.booker_id and gl.approved_at is not null and gl.ended_at is null) g;
+end $$;
+
+-- What the children linked to me have booked, for the parent's own booking screen.
+create or replace function horsegpt.child_bookings()
+returns table (id uuid, child text, title text, pro text, starts_at timestamptz, tz text, status text, address text)
+language sql stable security definer set search_path = '' as $$
+  select b.id, horsegpt.display_name(b.booker_id), o.title, horsegpt.display_name(o.owner_id), b.starts_at, o.tz, b.status, b.address
+    from horsegpt_lockbox.guardian_links g join horsegpt_lockbox.links l on l.link_id = g.minor_link join horsegpt.offer_bookings b on b.booker_id = l.user_id join horsegpt.booking_offers o on o.id = b.offer_id
+   where g.guardian_link = horsegpt_lockbox.my_link() and g.approved_at is not null and g.ended_at is null and horsegpt.is_minor_account(b.booker_id) and b.starts_at > now() - interval '30 days' order by b.starts_at desc limit 100;
+$$;
+
 -- Books a time. A pro who says yes at once gets a confirmed booking; otherwise it waits for their yes. A pack somebody already paid for pays for it.
 create or replace function horsegpt.biz_book(p_offer uuid, p_starts_at timestamptz, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -81,6 +104,7 @@ begin
   end if;
   v_when := to_char(p_starts_at at time zone o.tz, 'Dy Mon DD, HH12:MI AM');
   perform horsegpt.notify(o.owner_id, 'reminders', case when o.yes_at_once then 'booking_made' else 'booking_request' end, case when o.yes_at_once then 'New booking: ' else 'New booking request: ' end || o.title, v_when || coalesce(' · ' || v_horse, ''), '/book/manage', v_me, 'booking', v_id);
+  perform horsegpt.biz_tell_parents(v_id);
   return v_id;
 end $$;
 
@@ -162,7 +186,7 @@ begin
   return v_status;
 end $$;
 
--- After the time: it happened, or somebody didn't come. Each side can only say it about the other.
+-- After the time: it happened, or somebody didn't come. Each side can only say it about the other, and a pro who was there can say so.
 create or replace function horsegpt.booking_outcome(p_id uuid, p_outcome text)
 returns void language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); b horsegpt.offer_bookings%rowtype; o horsegpt.booking_offers%rowtype;
@@ -170,14 +194,21 @@ begin
   select * into b from horsegpt.offer_bookings where id = p_id for update;
   select * into o from horsegpt.booking_offers where id = b.offer_id;
   perform horsegpt.biz_need(b.id is not null and ((p_outcome in ('done', 'client_no_show') and o.owner_id = v_me) or (p_outcome = 'pro_no_show' and b.booker_id = v_me)), 'HG_NOT_FOUND');
-  perform horsegpt.biz_need(b.status = 'confirmed' and b.outcome is null, 'HG_CLOSED');
+  perform horsegpt.biz_need(b.status = 'confirmed' and (b.outcome is null or (b.outcome = 'pro_no_show' and p_outcome = 'done')), 'HG_CLOSED');
   perform horsegpt.biz_need(b.starts_at < now(), 'HG_TOO_SOON');
+  -- The two disagree: both answers stay on the booking, and a pack visit that was given back is taken again.
+  if b.outcome = 'pro_no_show' then
+    update horsegpt.offer_bookings set outcome = 'disputed', updated_at = now() where id = p_id;
+    if b.pass_id is not null then update horsegpt.biz_passes x set used = least(x.total, x.used + 1) where x.id = b.pass_id; end if;
+    perform horsegpt.notify(b.booker_id, 'reminders', 'booking_disputed', 'They say they were there: ' || o.title, 'Message them to sort it out.', '/book', v_me, 'booking', b.id);
+    return;
+  end if;
   update horsegpt.offer_bookings set outcome = p_outcome, updated_at = now() where id = p_id;
   if p_outcome = 'pro_no_show' and b.pass_id is not null then update horsegpt.biz_passes x set used = greatest(0, x.used - 1) where x.id = b.pass_id; end if;
   if v_me = o.owner_id then
     perform horsegpt.notify(b.booker_id, 'reminders', 'booking_' || p_outcome, case p_outcome when 'done' then 'How did it go? ' else 'Marked as missed: ' end || o.title, case when p_outcome = 'done' then 'Leave a review.' end, coalesce((select '/profiles/' || p.slug || '#reviews' from horsegpt.profiles p where p.id = o.profile_id), '/book'), v_me, 'booking', b.id);
   else
-    perform horsegpt.notify(o.owner_id, 'reminders', 'booking_pro_no_show', 'A client says you didn''t come: ' || o.title, null, '/book/manage', v_me, 'booking', b.id);
+    perform horsegpt.notify(o.owner_id, 'reminders', 'booking_pro_no_show', 'A client says you didn''t come: ' || o.title, 'If you were there, say so on the booking.', '/book/manage', v_me, 'booking', b.id);
   end if;
 end $$;
 
@@ -185,8 +216,8 @@ end $$;
 create or replace function horsegpt.booking_extras()
 returns table (id uuid, address text, late_cancel boolean, outcome text, by_pass boolean, page_slug text, page_name text, cancel_hours integer, again_weeks integer, reviewed boolean, handle text)
 language sql stable security definer set search_path = '' as $$
-  select b.id, b.address, b.late_cancel, b.outcome, b.pass_id is not null, p.slug, p.name, o.cancel_hours, o.again_weeks, exists (select 1 from horsegpt.biz_reviews r where r.profile_id = p.id and r.reviewer_id = b.booker_id),
-         case when o.owner_id = (select auth.uid()) then (select h.handle from horsegpt.handles h where h.target_kind = 'member' and h.target_id = b.booker_id) end
+  select b.id, b.address, b.late_cancel, b.outcome, b.pass_id is not null, p.slug, p.name, o.cancel_hours, o.again_weeks, exists (select 1 from horsegpt.biz_reviews r where r.profile_id = p.id and r.reviewer_id = b.booker_id and r.dropped_at is null),
+         case when o.owner_id = (select auth.uid()) and not horsegpt.is_minor_account(b.booker_id) then (select h.handle from horsegpt.handles h where h.target_kind = 'member' and h.target_id = b.booker_id) end
     from horsegpt.offer_bookings b join horsegpt.booking_offers o on o.id = b.offer_id left join horsegpt.profiles p on p.id = o.profile_id
    where (b.booker_id = (select auth.uid()) or o.owner_id = (select auth.uid())) and b.starts_at > now() - interval '120 days' order by b.starts_at desc limit 500;
 $$;
@@ -238,7 +269,7 @@ begin
 end $$;
 
 revoke all on function horsegpt.booking_rules_set(uuid, jsonb), horsegpt.booking_rules(uuid), horsegpt.biz_book(uuid, timestamptz, jsonb), horsegpt.biz_tell_waiting(uuid, timestamptz), horsegpt.biz_wait(uuid, date, boolean), horsegpt.booking_move(uuid, timestamptz), horsegpt.booking_outcome(uuid, text),
-  horsegpt.booking_extras(), horsegpt.biz_day_off_set(date, date, text), horsegpt.biz_day_off_drop(uuid), horsegpt.biz_pass_give(uuid, uuid, integer, text, date), horsegpt.run_directory_reminders() from public, anon, authenticated;
+  horsegpt.booking_extras(), horsegpt.biz_day_off_set(date, date, text), horsegpt.biz_day_off_drop(uuid), horsegpt.biz_pass_give(uuid, uuid, integer, text, date), horsegpt.run_directory_reminders(), horsegpt.biz_tell_parents(uuid), horsegpt.child_bookings() from public, anon, authenticated;
 grant execute on function horsegpt.booking_rules_set(uuid, jsonb), horsegpt.booking_rules(uuid), horsegpt.biz_book(uuid, timestamptz, jsonb), horsegpt.biz_wait(uuid, date, boolean), horsegpt.booking_move(uuid, timestamptz), horsegpt.booking_outcome(uuid, text), horsegpt.booking_extras(),
-  horsegpt.biz_day_off_set(date, date, text), horsegpt.biz_day_off_drop(uuid), horsegpt.biz_pass_give(uuid, uuid, integer, text, date) to authenticated;
+  horsegpt.biz_day_off_set(date, date, text), horsegpt.biz_day_off_drop(uuid), horsegpt.biz_pass_give(uuid, uuid, integer, text, date), horsegpt.child_bookings() to authenticated;
 grant execute on function horsegpt.run_directory_reminders() to service_role;

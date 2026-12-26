@@ -25,6 +25,7 @@ export { ClientsPage } from "./components/clients-page";
 export { ClientPage } from "./components/client-page";
 export { StaffPage } from "./components/staff-page";
 export { MyBookingMore, PastBookingMore, ClientBookingMore } from "./components/booking/booking-facts";
+export { ChildBookings } from "./components/booking/child-bookings";
 export { WaitPart } from "./components/booking/wait-part";
 export { OfferRules } from "./components/booking/rules-form";
 export { DaysOff } from "./components/booking/days-off";

@@ -2,7 +2,7 @@
 import { getMe } from "@core/supabase/server";
 import { bizPage } from "../data/pages";
 import { bizChanged, isId, no, STALE, type BizAction } from "../data/form";
-import { dropPhoto, storePhotos } from "../data/photos";
+import { dropPhotos, storePhotos } from "../data/photos";
 import { text } from "../domain/form-parts";
 import { putOnPage } from "../data/save-page";
 
@@ -17,7 +17,7 @@ export const addPhotos: BizAction = async (_, f) => {
   for (const [i, path] of stored.data.entries()) {
     const r = await putOnPage(page, "photo", { path, caption: text(f, "caption") });
     if (!r.ok) {
-      await Promise.all(stored.data.slice(i).map(dropPhoto));
+      await dropPhotos(stored.data.slice(i));
       bizChanged();
       return no(i ? `${i} saved, then it stopped: ${r.error}` : r.error);
     }

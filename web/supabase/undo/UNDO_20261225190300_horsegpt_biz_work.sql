@@ -1,6 +1,8 @@
 -- Undo for 20261225190300_horsegpt_biz_work: puts back the functions that were there before and takes away the new ones.
 begin;
+drop policy if exists horsegpt_records_directory_select on storage.objects;
 drop function if exists horsegpt.biz_visit_keep(uuid,uuid);
+drop function if exists horsegpt.biz_file_can(text);
 drop function if exists horsegpt.biz_workbooks_of(uuid,uuid);
 drop function if exists horsegpt.biz_workbook_save(uuid,jsonb);
 drop function if exists horsegpt.biz_clients_of(uuid,uuid);

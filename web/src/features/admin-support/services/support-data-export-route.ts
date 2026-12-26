@@ -11,7 +11,7 @@ export async function supportDataExport() {
   const [data, directory] = await Promise.all([exportMyData(), directoryData()]);
   if (!data) return new Response("Sign in first", { status: 401 });
   const day = new Date().toISOString().slice(0, BARE_10);
-  return new Response(JSON.stringify(data, null, 2), {
+  return new Response(JSON.stringify({ ...data, directory }, null, 2), {
     headers: {
       "Content-Type": "application/json; charset=utf-8",
       "Content-Disposition": `attachment; filename="horsegpt-my-data-${day}.json"`,

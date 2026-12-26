@@ -3,9 +3,10 @@ import { supabaseServer } from "@core/supabase/server";
 import { loadRows } from "@core/data/safe";
 import { ask } from "./call";
 import { today } from "../domain/words";
-import type { BookingExtra, BookingRules, DayOff } from "../domain/types";
+import type { BookingExtra, BookingRules, ChildBooking, DayOff } from "../domain/types";
 
 export const bookingRules = async (offer: string): Promise<BookingRules | null> => (await ask<BookingRules>("booking_rules", { p_offer: offer })).rows[0] ?? null;
+export const childBookings = () => ask<ChildBooking>("child_bookings");
 /** What the booking lists add to each booking, by its id. */
 export async function bookingExtras(): Promise<Map<string, BookingExtra>> {
   return new Map((await ask<BookingExtra>("booking_extras")).rows.map((r) => [r.id, r]));

@@ -10,7 +10,7 @@ import { placeText } from "../domain/words";
 import { BizBadges } from "./biz-badges";
 import { BizForm } from "./biz-form";
 
-const milesAway = (m: number) => (m < 1 ? "Under 1 mile away" : `${Math.round(m)} miles away`);
+const milesAway = (m: number) => (m < 1 ? "Under 1 mile away" : m === 1 ? "1 mile away" : `${m} miles away`);
 
 /** One business that runs its own page: what people pick by, and the three things to do. */
 export function ProCard({ e, card }: { e: Found; card?: BizCard }) {

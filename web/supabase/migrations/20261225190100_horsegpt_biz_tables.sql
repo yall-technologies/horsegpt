@@ -70,7 +70,7 @@ comment on table horsegpt.biz_services is 'Services and rates on a business page
 create table if not exists horsegpt.biz_photos (
   id uuid primary key default gen_random_uuid(),
   profile_id uuid not null references horsegpt.profiles (id) on delete cascade,
-  added_by uuid not null references auth.users (id) on delete cascade,
+  added_by uuid references auth.users (id) on delete set null,
   path text not null check (char_length(path) between 3 and 300),
   caption text check (char_length(caption) <= 200),
   sort integer not null default 100,
@@ -247,6 +247,7 @@ create index if not exists biz_asks_3_idx on horsegpt.biz_asks (travel_day_id) w
 alter table horsegpt.biz_asks enable row level security;
 alter table horsegpt.biz_asks force row level security;
 create policy biz_asks_read on horsegpt.biz_asks for select to authenticated using (asker_id = (select auth.uid()));
+create index if not exists biz_asks_photos_idx on horsegpt.biz_asks using gin (photos);
 comment on table horsegpt.biz_asks is 'A member asking one or more businesses for a price.';
 
 create table if not exists horsegpt.biz_ask_pros (
@@ -290,7 +291,7 @@ create table if not exists horsegpt.biz_jobs (
   ask_id uuid references horsegpt.biz_asks (id) on delete set null,
   quote_id uuid unique references horsegpt.biz_quotes (id) on delete set null,
   profile_id uuid not null references horsegpt.profiles (id) on delete cascade,
-  client_id uuid not null references auth.users (id) on delete cascade,
+  client_id uuid references auth.users (id) on delete set null,
   what text not null check (char_length(what) between 1 and 120),
   total_cents bigint check (total_cents >= 0),
   stage text not null default 'yes' check (stage in ('yes', 'set', 'doing', 'done', 'paid', 'off')),
@@ -337,7 +338,7 @@ create table if not exists horsegpt.biz_workbooks (
   id uuid primary key default gen_random_uuid(),
   profile_id uuid not null references horsegpt.profiles (id) on delete cascade,
   client_id uuid references horsegpt.biz_clients (id) on delete set null,
-  written_by uuid not null references auth.users (id) on delete cascade,
+  written_by uuid references auth.users (id) on delete set null,
   kind text not null check (char_length(kind) <= 60),
   animal_id uuid references horsegpt.animals (id) on delete set null,
   horse_name text not null check (char_length(btrim(horse_name)) between 1 and 120),
@@ -353,6 +354,7 @@ create table if not exists horsegpt.biz_workbooks (
 create index if not exists biz_workbooks_1_idx on horsegpt.biz_workbooks (profile_id, visit_on desc);
 create index if not exists biz_workbooks_2_idx on horsegpt.biz_workbooks (client_id) where client_id is not null;
 create index if not exists biz_workbooks_3_idx on horsegpt.biz_workbooks (written_by);
+create index if not exists biz_workbooks_5_idx on horsegpt.biz_workbooks using gin (photos);
 create index if not exists biz_workbooks_4_idx on horsegpt.biz_workbooks (animal_id) where animal_id is not null;
 alter table horsegpt.biz_workbooks enable row level security;
 alter table horsegpt.biz_workbooks force row level security;
@@ -373,6 +375,7 @@ create table if not exists horsegpt.biz_reviews (
   replied_at timestamptz,
   hidden_at timestamptz,
   hidden_by uuid references auth.users (id) on delete set null,
+  dropped_at timestamptz,
   created_at timestamptz not null default now(),
   edited_at timestamptz,
   unique (profile_id, reviewer_id)
@@ -576,7 +579,7 @@ alter table horsegpt.offer_bookings
   add column if not exists animal_id uuid references horsegpt.animals (id) on delete set null,
   add column if not exists pass_id uuid references horsegpt.biz_passes (id) on delete set null,
   add column if not exists late_cancel boolean not null default false,
-  add column if not exists outcome text check (outcome in ('done', 'client_no_show', 'pro_no_show')),
+  add column if not exists outcome text check (outcome in ('done', 'client_no_show', 'pro_no_show', 'disputed')),
   add column if not exists nudged_at timestamptz;
 create index if not exists offer_bookings_animal_idx on horsegpt.offer_bookings (animal_id) where animal_id is not null;
 create index if not exists offer_bookings_pass_idx on horsegpt.offer_bookings (pass_id) where pass_id is not null;

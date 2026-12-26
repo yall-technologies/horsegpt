@@ -1111,6 +1111,7 @@
    "replied_at",
    "hidden_at",
    "hidden_by",
+   "dropped_at",
    "created_at",
    "edited_at"
   ],
@@ -10519,6 +10520,18 @@
     ]
    }
   ],
+  "biz_file_can": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "biz_find": [
    {
     "args": [
@@ -10730,6 +10743,18 @@
     "type": "text"
    }
   ],
+  "biz_review_clear": [
+   {
+    "args": [
+     "p_review"
+    ],
+    "required": [
+     "p_review"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "biz_review_drop": [
    {
     "args": [
@@ -10914,6 +10939,18 @@
      "reviews",
      "recommends"
     ]
+   }
+  ],
+  "biz_tell_parents": [
+   {
+    "args": [
+     "p_booking"
+    ],
+    "required": [
+     "p_booking"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "biz_tell_searches": [
@@ -12904,6 +12941,24 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "child_bookings": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "child",
+     "title",
+     "pro",
+     "starts_at",
+     "tz",
+     "status",
+     "address"
+    ]
    }
   ],
   "claim_link_page": [

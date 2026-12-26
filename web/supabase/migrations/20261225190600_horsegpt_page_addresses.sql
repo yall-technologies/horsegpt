@@ -12,13 +12,13 @@ select s.key, 'horsepages', s.category, s.value_kind, jsonb_build_object('min', 
   from horsegpt.system_settings s where s.key in ('page_addresses_per_day', 'page_addresses_kept')
 on conflict (key) do nothing;
 
--- The register's row for a page or horse I run, or nothing. A child's page keeps the random address it was given.
+-- The register's row for a page or horse I run, or nothing. A child picks no address, for a page or for a horse: a name in an address points at them.
 create or replace function horsegpt.horsepage_mine(p_kind text, p_id uuid)
 returns uuid language sql stable security definer set search_path = '' as $$
   select t.thing_uuid from ident.things t
    where t.home_key = p_id::text and t.merged_into is null and (select auth.uid()) is not null
      and ((p_kind = 'horse' and t.home_table = 'horsegpt.animals'
-           and exists (select 1 from horsegpt.animals a where a.id = p_id and a.owner_id = (select auth.uid())))
+           and exists (select 1 from horsegpt.animals a where a.id = p_id and a.owner_id = (select auth.uid()) and not horsegpt.is_minor_account(a.owner_id)))
        or (p_kind = 'page' and t.home_table = 'horsegpt.profiles'
            and exists (select 1 from horsegpt.profiles p where p.id = p_id and not p.is_minor and horsegpt.runs_business(p.id))));
 $$;
@@ -60,7 +60,7 @@ language sql stable security definer set search_path = '' as $$
     select 'page' as kind, p.id, p.name, p.kind::text as sort_of, nullif(concat_ws(', ', p.city, p.state), '') as place, p.audience as seen_by, p.slug, p.is_minor as fixed, 'horsegpt.profiles' as home
       from horsegpt.profiles p where (p.owner_id = (select auth.uid()) or horsegpt.can_act_for(p.owner_id) or horsegpt.is_team_admin(p.id)) and p.hidden_at is null and p.claim_status <> 'unclaimed'
     union all
-    select 'horse', a.id, coalesce(nullif(a.barn_name, ''), a.name), 'horse', case when a.barn_name <> a.name then a.name end, a.audience, null, false, 'horsegpt.animals'
+    select 'horse', a.id, coalesce(nullif(a.barn_name, ''), a.name), 'horse', case when a.barn_name <> a.name then a.name end, a.audience, null, horsegpt.is_minor_account(a.owner_id), 'horsegpt.animals'
       from horsegpt.animals a where a.owner_id = (select auth.uid()) and a.hidden_at is null and a.id <> all (horsegpt.my_merged_copies()))
   select m.kind, m.id, m.name, m.sort_of, m.place, m.seen_by, m.slug,
          (select h.slug from core.slug_history h where h.thing_uuid = t.thing_uuid and h.namespace = m.kind and h.is_current),

@@ -50,7 +50,7 @@ $$;
 create or replace function horsegpt.biz_stars(p_page uuid)
 returns table (stars numeric, reviews integer, recommends integer) language sql stable security definer set search_path = '' as $$
   select round(avg(r.stars), 1), count(*)::int, (count(*) filter (where r.recommends))::int from horsegpt.biz_reviews r
-   where r.profile_id = p_page and r.hidden_at is null and horsegpt.account_active(r.reviewer_id) and horsegpt.flag_on('directory_reviews');
+   where r.profile_id = p_page and r.hidden_at is null and r.dropped_at is null and horsegpt.account_active(r.reviewer_id) and horsegpt.flag_on('directory_reviews');
 $$;
 
 -- Only the lists' own words can go on a page: live ones, or one this member proposed.
@@ -115,6 +115,10 @@ declare v_me uuid := (select auth.uid()); v_id uuid := nullif(p->>'id', '')::uui
 begin
   perform horsegpt.biz_need(horsegpt.runs_business(p_page), 'HG_NOT_YOURS');
   perform horsegpt.biz_need(p_kind in ('service', 'photo', 'place', 'paper', 'day', 'deal'), 'HG_BAD_WORD');
+  -- A number the app never gave out is refused, so it can't be used to get past a limit.
+  perform horsegpt.biz_need(v_id is null or case p_kind when 'service' then exists (select 1 from horsegpt.biz_services x where x.id = v_id and x.profile_id = p_page) when 'photo' then exists (select 1 from horsegpt.biz_photos x where x.id = v_id and x.profile_id = p_page)
+    when 'place' then exists (select 1 from horsegpt.biz_places x where x.id = v_id and x.profile_id = p_page) when 'paper' then exists (select 1 from horsegpt.biz_papers x where x.id = v_id and x.profile_id = p_page)
+    when 'day' then exists (select 1 from horsegpt.biz_travel_days x where x.id = v_id and x.profile_id = p_page) else exists (select 1 from horsegpt.biz_deals x where x.id = v_id and x.profile_id = p_page) end, 'HG_NOT_FOUND');
   if v_id is null then
     perform pg_advisory_xact_lock(hashtext('biz_put' || p_page::text));
     select case p_kind when 'service' then (select count(*) from horsegpt.biz_services x where x.profile_id = p_page) when 'photo' then (select count(*) from horsegpt.biz_photos x where x.profile_id = p_page)
@@ -190,7 +194,9 @@ begin
         'offer_id', (select o.id from horsegpt.booking_offers o where o.id = s.offer_id and o.active)) order by s.sort, s.created_at) from horsegpt.biz_services s where s.profile_id = p_page), '[]'),
     'offers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'title', o.title, 'minutes', o.minutes, 'price_cents', o.price_cents) order by o.created_at) from horsegpt.booking_offers o where o.profile_id = p_page and o.active), '[]'),
     'photos', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'path', h.path, 'caption', h.caption) order by h.sort, h.created_at desc) from horsegpt.biz_photos h where h.profile_id = p_page), '[]'),
-    'places', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'label', l.label, 'address', l.address, 'city', l.city, 'state', l.state, 'phone', l.phone) order by l.created_at) from horsegpt.biz_places l where l.profile_id = p_page), '[]'),
+    'places', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'label', l.label, 'city', l.city, 'state', l.state,
+        -- A place keeps the page's own rules: a mobile pro's address never shows, and neither does a fact the business keeps off.
+        'address', case when v_runs or not (coalesce('address' = any (d.hidden_facts), false) or coalesce(d.comes_to_you, false)) then l.address end, 'phone', case when v_runs or not coalesce('phone' = any (d.hidden_facts), false) then l.phone end) order by l.created_at) from horsegpt.biz_places l where l.profile_id = p_page), '[]'),
     'papers', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'name', c.name, 'issuer', c.issuer, 'number', case when v_runs then c.number end, 'runs_out', c.runs_out, 'checked', c.checked_at is not null) order by c.created_at)
         from horsegpt.biz_papers c where c.profile_id = p_page and (v_runs or c.runs_out is null or c.runs_out >= current_date)), '[]'),
     'days', case when horsegpt.flag_on('directory_travel_days') then coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'day', t.day, 'area', t.area, 'state', t.state, 'spots', t.spots, 'note', t.note,
@@ -221,7 +227,8 @@ language sql stable security definer set search_path = '' as $$
       coalesce((p->>'accepting')::boolean, false) as accepting, coalesce((p->>'comes')::boolean, false) as comes, coalesce((p->>'open')::boolean, false) as open_only, coalesce((p->>'verified')::boolean, false) as verified,
       coalesce((p->>'stars')::numeric, 0) as stars, coalesce(p->>'sort', '') as sort),
   hit as (select x.id, x.slug, x.name, x.kind::text as page_kind, x.service_kind, x.city, x.state, x.photo_path, x.verified_at is not null as verified, left(x.about, 200) as about,
-      horsegpt.biz_miles(f.lat, f.lng, x.lat, x.lng) as miles, d.comes_to_you, d.area_miles, f.lat, f.reach, f.sort, t.stars as got, t.reviews
+      -- A mobile pro, or one keeping the map off, is measured from the middle of an area about 7 miles wide, so nobody can work out a home from it.
+      case when coalesce(d.comes_to_you, false) or coalesce('map' = any (d.hidden_facts), false) then horsegpt.biz_miles(f.lat, f.lng, round(x.lat, 1), round(x.lng, 1)) else horsegpt.biz_miles(f.lat, f.lng, x.lat, x.lng) end as miles, d.comes_to_you, d.area_miles, f.lat, f.reach, f.sort, t.stars as got, t.reviews
     from horsegpt.profiles x cross join f left join horsegpt.biz_details d on d.profile_id = x.id cross join lateral horsegpt.biz_stars(x.id) t
    where x.service_kind is not null and x.hidden_at is null and x.visibility = 'members' and (f.kind is null or x.service_kind = f.kind) and (f.state is null or x.state = f.state) and (f.city is null or lower(x.city) = f.city)
      and (f.q is null or position(lower(f.q) in lower(x.name)) > 0 or position(lower(f.q) in lower(coalesce(x.about, ''))) > 0
@@ -229,10 +236,10 @@ language sql stable security definer set search_path = '' as $$
        or exists (select 1 from horsegpt.biz_terms w where w.list = 'tag' and w.key = any (d.tags) and position(lower(f.q) in lower(w.label)) > 0))
      and (f.tag is null or f.tag = any (d.tags)) and (f.category is null or f.category = any (d.categories)) and (not f.accepting or d.accepting = 'yes') and (not f.comes or d.comes_to_you)
      and (not f.open_only or horsegpt.biz_open_now(d.hours, d.tz)) and (not f.verified or x.verified_at is not null) and coalesce(d.closed, false) = false and (f.stars = 0 or t.stars >= f.stars) and horsegpt.biz_shown(x.id))
-  select h.id, h.slug, h.name, h.page_kind, h.service_kind, h.city, h.state, h.photo_path, h.verified, h.about, round(h.miles, 1),
+  select h.id, h.slug, h.name, h.page_kind, h.service_kind, h.city, h.state, h.photo_path, h.verified, h.about, round(h.miles),
          exists (select 1 from horsegpt.providers v where v.source_profile_id = h.id and v.created_by = (select auth.uid())), (count(*) over ())::int
     from hit h where h.lat is null or h.miles <= greatest(h.reach, case when h.comes_to_you then h.area_miles else 0 end)
-   order by case when h.sort = 'rating' then h.got end desc nulls last, case when h.sort = 'rating' then h.reviews end desc nulls last, h.miles nulls last, not h.verified, h.name, h.id
+   order by case when h.sort = 'rating' then h.got end desc nulls last, case when h.sort = 'rating' then h.reviews end desc nulls last, round(h.miles) nulls last, not h.verified, h.name, h.id
    limit greatest(1, least(coalesce((p->>'limit')::int, 40), 100)) offset greatest(0, coalesce((p->>'skip')::int, 0));
 $$;
 

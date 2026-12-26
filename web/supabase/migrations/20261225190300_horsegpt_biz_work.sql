@@ -165,7 +165,7 @@ begin
   if p_page is not null then perform horsegpt.biz_need(horsegpt.runs_business(p_page), 'HG_NOT_YOURS'); end if;
   return query select to_jsonb(j) - 'client_id' || jsonb_build_object('who', horsegpt.biz_name(j.client_id), 'handle', (select m.handle from horsegpt.handles m where m.target_kind = 'member' and m.target_id = j.client_id), 'business', p.name, 'slug', p.slug, 'runs', horsegpt.runs_business(p.id),
       'client_ref', (select c.id from horsegpt.biz_clients c where c.profile_id = p.id and c.user_id = j.client_id and horsegpt.runs_business(p.id)), 'lines', (select q.lines from horsegpt.biz_quotes q where q.id = j.quote_id),
-      'reviewed', exists (select 1 from horsegpt.biz_reviews r where r.profile_id = p.id and r.reviewer_id = j.client_id))
+      'reviewed', exists (select 1 from horsegpt.biz_reviews r where r.profile_id = p.id and r.reviewer_id = j.client_id and r.dropped_at is null))
     from horsegpt.biz_jobs j join horsegpt.profiles p on p.id = j.profile_id
    where (p_job is null or j.id = p_job) and case when p_page is not null then j.profile_id = p_page when p_job is not null then j.client_id = (select auth.uid()) or horsegpt.runs_business(p.id) else j.client_id = (select auth.uid()) end
    order by (j.stage in ('paid', 'off')), j.set_for nulls first, j.created_at desc limit 200;
@@ -202,7 +202,9 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_id uuid := nullif(p->>'id', '')::uuid;
 begin
   perform horsegpt.biz_need(horsegpt.runs_business(p_page), 'HG_NOT_YOURS');
+  perform horsegpt.biz_need(v_id is null or exists (select 1 from horsegpt.biz_clients x where x.id = v_id and x.profile_id = p_page), 'HG_NOT_FOUND');
   if v_id is null then
+    perform pg_advisory_xact_lock(hashtext('biz_client' || p_page::text));
     if (select count(*) from horsegpt.biz_clients c where c.profile_id = p_page) >= horsegpt.setting_int('business_clients_max', 2000) then raise exception 'HG_LIMIT: % at most', horsegpt.setting_int('business_clients_max', 2000) using errcode = '54000'; end if;
     v_id := gen_random_uuid();
   end if;
@@ -218,7 +220,7 @@ create or replace function horsegpt.biz_clients_of(p_page uuid, p_client uuid de
 returns setof jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   perform horsegpt.biz_need(horsegpt.runs_business(p_page), 'HG_NOT_YOURS');
-  return query select to_jsonb(c) - 'user_id' - 'profile_id' || jsonb_build_object('member', c.user_id is not null, 'handle', (select m.handle from horsegpt.handles m where m.target_kind = 'member' and m.target_id = c.user_id),
+  return query select to_jsonb(c) - 'user_id' - 'profile_id' || jsonb_build_object('member', c.user_id is not null, 'handle', case when not horsegpt.is_minor_account(c.user_id) then (select m.handle from horsegpt.handles m where m.target_kind = 'member' and m.target_id = c.user_id) end,
       'last_on', v.last_on, 'next_on', coalesce(v.next_on, v.last_on + c.every_weeks * 7), 'visits', v.n, 'horses', coalesce((select jsonb_agg(distinct w.horse_name) from horsegpt.biz_workbooks w where w.client_id = c.id), '[]'),
       'named', coalesce((select jsonb_agg(distinct jsonb_build_object('id', an.id, 'name', coalesce(an.barn_name, an.name))) from horsegpt.biz_asks a join horsegpt.biz_ask_pros x on x.ask_id = a.id and x.profile_id = p_page join horsegpt.animals an on an.id = any (a.horse_ids) where a.asker_id = c.user_id), '[]'))
     from horsegpt.biz_clients c left join lateral (select max(w.visit_on) as last_on, min(w.next_on) filter (where w.next_on >= current_date) as next_on, count(*)::int as n from horsegpt.biz_workbooks w where w.client_id = c.id) v on true
@@ -228,12 +230,19 @@ end $$;
 -- A visit. It stays with the business until it is shared, and a horse is linked only when its owner named it in a request to this business.
 create or replace function horsegpt.biz_workbook_save(p_page uuid, p jsonb)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_id uuid := coalesce(nullif(p->>'id', '')::uuid, gen_random_uuid()); c horsegpt.biz_clients%rowtype; v_animal uuid := nullif(p->>'animal', '')::uuid; v_share boolean := coalesce((p->>'share')::boolean, false); v_name text; v_was timestamptz;
+declare v_me uuid := (select auth.uid()); v_id uuid := nullif(p->>'id', '')::uuid; c horsegpt.biz_clients%rowtype; v_animal uuid := nullif(p->>'animal', '')::uuid; v_share boolean := coalesce((p->>'share')::boolean, false); v_name text; v_was timestamptz;
 begin
   perform horsegpt.biz_need(horsegpt.runs_business(p_page), 'HG_NOT_YOURS');
   perform horsegpt.biz_need(horsegpt.flag_on('directory_workbooks'), 'HG_OFF');
   select * into c from horsegpt.biz_clients x where x.id = nullif(p->>'client', '')::uuid and x.profile_id = p_page;
   perform horsegpt.biz_need(c.id is not null, 'HG_NOT_FOUND');
+  -- A visit stays with the client it was written for.
+  perform horsegpt.biz_need(v_id is null or exists (select 1 from horsegpt.biz_workbooks x where x.id = v_id and x.profile_id = p_page and x.client_id = c.id), 'HG_NOT_FOUND');
+  if v_id is null then
+    perform pg_advisory_xact_lock(hashtext('biz_visit' || p_page::text));
+    if (select count(*) from horsegpt.biz_workbooks x where x.profile_id = p_page and x.created_at > now() - interval '1 day') >= horsegpt.setting_int('business_visits_per_day', 200) then raise exception 'HG_DAY_LIMIT' using errcode = '54000'; end if;
+    v_id := gen_random_uuid();
+  end if;
   perform horsegpt.biz_need(not v_share or c.user_id is not null, 'HG_NOT_A_MEMBER');
   if v_animal is not null then
     select coalesce(an.barn_name, an.name) into v_name from horsegpt.animals an where an.id = v_animal and exists (select 1 from horsegpt.biz_asks a join horsegpt.biz_ask_pros x on x.ask_id = a.id and x.profile_id = p_page where a.asker_id = c.user_id and an.id = any (a.horse_ids));
@@ -256,10 +265,21 @@ create or replace function horsegpt.biz_workbooks_of(p_page uuid default null, p
 returns setof jsonb language plpgsql stable security definer set search_path = '' as $$
 begin
   if p_page is not null then perform horsegpt.biz_need(horsegpt.runs_business(p_page), 'HG_NOT_YOURS'); end if;
-  return query select to_jsonb(w) - 'written_by' - 'profile_id' || jsonb_build_object('client', c.name, 'business', p.name, 'slug', p.slug)
+  -- What the business calls a client is its own note, so the client's side leaves it out.
+  return query select to_jsonb(w) - 'written_by' - 'profile_id' - 'client_id' || jsonb_build_object('business', p.name, 'slug', p.slug) || case when p_page is not null then jsonb_build_object('client', c.name, 'client_id', w.client_id) else '{}' end
     from horsegpt.biz_workbooks w join horsegpt.profiles p on p.id = w.profile_id left join horsegpt.biz_clients c on c.id = w.client_id
    where case when p_page is not null then w.profile_id = p_page and (p_client is null or w.client_id = p_client) else w.shared_at is not null and c.user_id = (select auth.uid()) end order by w.visit_on desc, w.created_at desc limit 300;
 end $$;
+
+-- Who may open a photo of a visit or a quote request: the ones who can read the visit or the request, nobody else.
+create or replace function horsegpt.biz_file_can(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.is_member() and (
+    exists (select 1 from horsegpt.biz_workbooks w left join horsegpt.biz_clients c on c.id = w.client_id where w.photos @> array[p_name] and (horsegpt.runs_business(w.profile_id) or (w.shared_at is not null and c.user_id = (select auth.uid()))))
+    or exists (select 1 from horsegpt.biz_asks a where a.photos @> array[p_name] and horsegpt.account_active(a.asker_id) and (exists (select 1 from horsegpt.biz_ask_pros x where x.ask_id = a.id and horsegpt.runs_business(x.profile_id))
+      or (a.open_to_all and exists (select 1 from horsegpt.my_businesses() b where horsegpt.biz_ask_fits(a.id, b.id))))));
+$$;
+create policy horsegpt_records_directory_select on storage.objects for select to authenticated using (bucket_id = 'records' and horsegpt.biz_file_can(name));
 
 -- The owner puts a shared visit into their own horse's records. It goes in as theirs, once.
 create or replace function horsegpt.biz_visit_keep(p_visit uuid, p_animal uuid)
@@ -279,6 +299,6 @@ begin
 end $$;
 
 revoke all on function horsegpt.biz_ask_card(uuid, uuid), horsegpt.biz_ask_fits(uuid, uuid), horsegpt.biz_ask_send(jsonb), horsegpt.my_asks(uuid), horsegpt.biz_asks_for(uuid, uuid), horsegpt.biz_ask_seen(uuid, uuid), horsegpt.biz_client_from(uuid, uuid), horsegpt.biz_quote_send(uuid, uuid, jsonb),
-  horsegpt.biz_ask_answer(uuid, text, uuid), horsegpt.biz_jobs_of(uuid, uuid), horsegpt.biz_job_move(uuid, text, timestamptz, text), horsegpt.biz_client_save(uuid, jsonb), horsegpt.biz_clients_of(uuid, uuid), horsegpt.biz_workbook_save(uuid, jsonb), horsegpt.biz_workbooks_of(uuid, uuid), horsegpt.biz_visit_keep(uuid, uuid) from public, anon, authenticated;
+  horsegpt.biz_ask_answer(uuid, text, uuid), horsegpt.biz_jobs_of(uuid, uuid), horsegpt.biz_job_move(uuid, text, timestamptz, text), horsegpt.biz_client_save(uuid, jsonb), horsegpt.biz_clients_of(uuid, uuid), horsegpt.biz_workbook_save(uuid, jsonb), horsegpt.biz_workbooks_of(uuid, uuid), horsegpt.biz_visit_keep(uuid, uuid), horsegpt.biz_file_can(text) from public, anon, authenticated;
 grant execute on function horsegpt.biz_ask_send(jsonb), horsegpt.my_asks(uuid), horsegpt.biz_asks_for(uuid, uuid), horsegpt.biz_ask_seen(uuid, uuid), horsegpt.biz_quote_send(uuid, uuid, jsonb), horsegpt.biz_ask_answer(uuid, text, uuid), horsegpt.biz_jobs_of(uuid, uuid),
-  horsegpt.biz_job_move(uuid, text, timestamptz, text), horsegpt.biz_client_save(uuid, jsonb), horsegpt.biz_clients_of(uuid, uuid), horsegpt.biz_workbook_save(uuid, jsonb), horsegpt.biz_workbooks_of(uuid, uuid), horsegpt.biz_visit_keep(uuid, uuid) to authenticated;
+  horsegpt.biz_job_move(uuid, text, timestamptz, text), horsegpt.biz_client_save(uuid, jsonb), horsegpt.biz_clients_of(uuid, uuid), horsegpt.biz_workbook_save(uuid, jsonb), horsegpt.biz_workbooks_of(uuid, uuid), horsegpt.biz_visit_keep(uuid, uuid), horsegpt.biz_file_can(text) to authenticated;

@@ -7,7 +7,7 @@ import { canMove } from "../../domain/booking";
 import { BizForm } from "../biz-form";
 
 type B = { id: string; offer_id: string; starts_at: string; status: BookingStatus };
-const OUTCOME: Record<string, string> = { done: "Done", client_no_show: "You were marked as missing it", pro_no_show: "You said they didn't come" };
+const OUTCOME: Record<string, string> = { done: "Done", client_no_show: "You were marked as missing it", pro_no_show: "You said they didn't come", disputed: "You two don't agree on this one" };
 
 /** Under one of my own bookings: the address given, moving it, and the rule for calling it off late. */
 export function MyBookingMore({ b, x }: { b: B; x: BookingExtra | undefined }) {
@@ -39,7 +39,7 @@ export function PastBookingMore({ b, x }: { b: B; x: BookingExtra | undefined })
     </>
   );
 }
-const SAID: Record<string, string> = { done: "Done", client_no_show: "They didn't come", pro_no_show: "They say you didn't come" };
+const SAID: Record<string, string> = { done: "Done", client_no_show: "They didn't come", pro_no_show: "They say you didn't come", disputed: "You two don't agree on this one" };
 /** Under a booking somebody made with me: their address, moving it, and what happened. */
 export function ClientBookingMore({ b, x }: { b: B; x: BookingExtra | undefined }) {
   if (!x) return null;
@@ -52,6 +52,7 @@ export function ClientBookingMore({ b, x }: { b: B; x: BookingExtra | undefined 
         {live && !past && <ButtonLink href={`/book/${b.offer_id}?move=${b.id}`} size="sm">Move it</ButtonLink>}
         {x.handle && <ButtonLink href={`/members/${x.handle}`} size="sm" icon="envelope">Message them</ButtonLink>}
         {past && b.status === "confirmed" && !x.outcome && <><BizForm action={sayOutcome} submit="It's done" hidden={{ id: b.id, outcome: "done" }} size="sm" after="done" /><BizForm action={sayOutcome} submit="They didn't come" sure="Tap again: they didn't come" hidden={{ id: b.id, outcome: "client_no_show" }} variant="ghost" size="sm" after="done" /></>}
+        {x.outcome === "pro_no_show" && <BizForm action={sayOutcome} submit="I was there" sure="Tap again: I was there" hidden={{ id: b.id, outcome: "done" }} size="sm" after="done" />}
       </div>
     </>
   );

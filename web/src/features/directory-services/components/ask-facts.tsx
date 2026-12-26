@@ -7,7 +7,7 @@ import { dayText, placeText } from "../domain/words";
 
 /** What was asked, the same words for the member and the business. */
 export async function AskFacts({ a, terms }: { a: Ask; terms: BizTerms }) {
-  const links = await photoLinks(a.photos);
+  const links = await photoLinks(a.photos, "records");
   const facts = [a.readiness && terms.label("readiness", a.readiness), a.when_text, placeText(a), a.horse_names ?? (a.horses ? `${a.horses} horses` : null), a.travel_day && `For ${dayText(a.travel_day.day)}, ${a.travel_day.area}`].filter(Boolean);
   return (
     <div className="grid gap-2">

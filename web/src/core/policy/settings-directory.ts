@@ -32,6 +32,7 @@ export const DIRECTORY_SETTINGS = {
   review_photos_max: { table: S, kind: "integer", owner: "directory-services", min: 0, max: 20 },
   pro_wants_per_day: { table: S, kind: "integer", owner: "directory-services", min: 1, max: 100 },
   fave_min_votes: { table: S, kind: "integer", owner: "directory-services", min: 1, max: 1000 },
+  business_visits_per_day: { table: S, kind: "integer", owner: "directory-services", min: 1, max: 5000 },
   business_clients_max: { table: S, kind: "integer", owner: "directory-services", min: 10, max: 50000 },
   booking_wait_tell: { table: S, kind: "integer", owner: "directory-services", min: 1, max: 50 },
   search_alerts_max: { table: S, kind: "integer", owner: "directory-services", min: 1, max: 200 },

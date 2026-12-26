@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { getMe } from "@core/supabase/server";
 import { bizChanged, isId, no, STALE, type BizAction } from "../data/form";
 import { send } from "../data/call";
-import { dropPhoto, storePhotos } from "../data/photos";
+import { dropPhotos, storePhotos } from "../data/photos";
 import { boxes, list, text } from "../domain/form-parts";
 
 const ASK_PHOTOS = 8;
@@ -11,7 +11,7 @@ export const sendAsk: BizAction = async (_, f) => {
   const me = await getMe();
   if (!me) return STALE;
   if (!text(f, "what_for")) return no("Say what you need first, like \"Reset two horses\".");
-  const stored = await storePhotos(me.userId, f, "photos", ASK_PHOTOS);
+  const stored = await storePhotos(me.userId, f, "photos", ASK_PHOTOS, "records");
   if (!stored.ok) return no(stored.error);
   const r = await send<string>("biz_ask_send", {
     p: {
@@ -20,7 +20,7 @@ export const sendAsk: BizAction = async (_, f) => {
     },
   });
   if (!r.ok) {
-    await Promise.all(stored.data.map(dropPhoto));
+    await dropPhotos(stored.data, "records");
     return no(r.error);
   }
   bizChanged();

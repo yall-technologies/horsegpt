@@ -23,15 +23,34 @@ begin
   insert into horsegpt.biz_reviews as r (profile_id, reviewer_id, stars, points, recommends, body, what, photos)
   values (p_page, v_me, (p->>'stars')::int, v_points, coalesce((p->>'recommends')::boolean, (p->>'stars')::int >= 3), nullif(left(btrim(coalesce(p->>'body', '')), 2000), ''), nullif(left(btrim(coalesce(p->>'what', '')), 80), ''), v_photos)
   -- A changed review keeps the reply and stays hidden if staff hid it.
-  on conflict (profile_id, reviewer_id) do update set stars = excluded.stars, points = excluded.points, recommends = excluded.recommends, body = excluded.body, what = excluded.what, photos = case when cardinality(excluded.photos) > 0 then excluded.photos else r.photos end, edited_at = now()
+  on conflict (profile_id, reviewer_id) do update set stars = excluded.stars, points = excluded.points, recommends = excluded.recommends, body = excluded.body, what = excluded.what,
+    photos = case when cardinality(excluded.photos) > 0 or r.dropped_at is not null then excluded.photos else r.photos end, reply = case when r.dropped_at is null then r.reply end, dropped_at = null, edited_at = now()
   returning r.id into v_id;
   if v_new then perform horsegpt.notify(p.owner_id, 'reminders', 'business_review', 'New review of ' || p.name || ': ' || (p_page_stars.n) || ' stars', null, '/profiles/' || p.slug || '#reviews', v_me, 'profile', p.id)
     from horsegpt.profiles p, (select (p->>'stars')::int as n) p_page_stars where p.id = p_page and p.claim_status in ('claimed', 'verified'); end if;
   return v_id;
 end $$;
 
+-- Finishes taking a review down once staff are done with it: a hidden one loses its words and keeps the mark, any other goes.
+create or replace function horsegpt.biz_review_clear(p_review uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from horsegpt.biz_review_flags f where f.review_id = p_review and f.state = 'new') then return; end if;
+  delete from horsegpt.biz_reviews r where r.id = p_review and r.dropped_at is not null and r.hidden_at is null;
+  update horsegpt.biz_reviews r set body = null, what = null, points = '{}', photos = '{}', reply = null, replied_at = null where r.id = p_review and r.dropped_at is not null;
+end $$;
+
 create or replace function horsegpt.biz_review_drop(p_page uuid)
-returns void language sql security definer set search_path = '' as $$ delete from horsegpt.biz_reviews r where r.profile_id = p_page and r.reviewer_id = (select auth.uid()); $$;
+returns void language plpgsql security definer set search_path = '' as $$
+declare r horsegpt.biz_reviews%rowtype;
+begin
+  select * into r from horsegpt.biz_reviews x where x.profile_id = p_page and x.reviewer_id = (select auth.uid()) for update;
+  if r.id is null then return; end if;
+  -- One staff hid, or are still looking at, leaves every screen but keeps its mark and its reports, so posting it again can't wash them off.
+  if r.hidden_at is null and not exists (select 1 from horsegpt.biz_review_flags f where f.review_id = r.id and f.state = 'new') then delete from horsegpt.biz_reviews x where x.id = r.id; return; end if;
+  update horsegpt.biz_reviews x set dropped_at = now() where x.id = r.id;
+  perform horsegpt.biz_review_clear(r.id);
+end $$;
 
 -- The business answers a review once. It can fix its own words, never the review.
 create or replace function horsegpt.biz_review_reply(p_review uuid, p_reply text)
@@ -39,7 +58,7 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare r horsegpt.biz_reviews%rowtype; v text := nullif(left(btrim(coalesce(p_reply, '')), 1000), '');
 begin
   select * into r from horsegpt.biz_reviews x where x.id = p_review for update;
-  perform horsegpt.biz_need(r.id is not null and horsegpt.runs_business(r.profile_id), 'HG_NOT_YOURS');
+  perform horsegpt.biz_need(r.id is not null and r.dropped_at is null and horsegpt.runs_business(r.profile_id), 'HG_NOT_YOURS');
   update horsegpt.biz_reviews set reply = v, replied_at = case when v is null then null else now() end where id = r.id;
   if r.reply is null and v is not null then perform horsegpt.notify(r.reviewer_id, 'reminders', 'review_reply', p.name || ' answered your review', null, '/profiles/' || p.slug || '#reviews', (select auth.uid()), 'profile', p.id) from horsegpt.profiles p where p.id = r.profile_id; end if;
 end $$;
@@ -48,7 +67,7 @@ create or replace function horsegpt.biz_review_flag(p_review uuid, p_reason text
 returns void language plpgsql security definer set search_path = '' as $$
 declare r horsegpt.biz_reviews%rowtype;
 begin
-  select * into r from horsegpt.biz_reviews x where x.id = p_review and x.hidden_at is null;
+  select * into r from horsegpt.biz_reviews x where x.id = p_review and x.hidden_at is null and x.dropped_at is null;
   perform horsegpt.biz_need(r.id is not null and (horsegpt.biz_shown(r.profile_id) or horsegpt.runs_business(r.profile_id)) and r.reviewer_id <> (select auth.uid()), 'HG_NOT_FOUND');
   perform horsegpt.biz_need((select count(*) from horsegpt.biz_review_flags f where f.user_id = (select auth.uid()) and f.created_at > now() - interval '1 day') < horsegpt.setting_int('reports_per_day', 10), 'HG_DAY_LIMIT');
   insert into horsegpt.biz_review_flags (review_id, user_id, reason, note) values (p_review, (select auth.uid()), p_reason, nullif(left(btrim(coalesce(p_note, '')), 500), '')) on conflict (review_id, user_id) do nothing;
@@ -62,14 +81,14 @@ returns setof jsonb language sql stable security definer set search_path = '' as
     from horsegpt.biz_reviews r cross join lateral (select horsegpt.biz_used(p_page, r.reviewer_id) as used) u
     cross join lateral (select exists (select 1 from horsegpt.follows w where w.follower = (select auth.uid()) and w.target_kind = 'member' and w.target_id = r.reviewer_id) as known) f
    where r.profile_id = p_page and (horsegpt.biz_shown(p_page) or horsegpt.runs_business(p_page)) and horsegpt.flag_on('directory_reviews') and horsegpt.account_active(r.reviewer_id) and not horsegpt.blocked_either(r.reviewer_id) and horsegpt.test_row_visible(r.reviewer_id)
-     and (r.hidden_at is null or r.reviewer_id = (select auth.uid()))
+     and r.dropped_at is null and (r.hidden_at is null or r.reviewer_id = (select auth.uid()))
    order by r.reviewer_id = (select auth.uid()) desc, f.known desc, u.used desc, r.created_at desc limit 20 offset greatest(0, coalesce(p_skip, 0));
 $$;
 
 -- The average of each review point, and the spread of stars.
 create or replace function horsegpt.biz_review_points(p_page uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
-  with r as (select x.* from horsegpt.biz_reviews x where x.profile_id = p_page and x.hidden_at is null and horsegpt.account_active(x.reviewer_id) and horsegpt.flag_on('directory_reviews') and (horsegpt.biz_shown(p_page) or horsegpt.runs_business(p_page)))
+  with r as (select x.* from horsegpt.biz_reviews x where x.profile_id = p_page and x.hidden_at is null and x.dropped_at is null and horsegpt.account_active(x.reviewer_id) and horsegpt.flag_on('directory_reviews') and (horsegpt.biz_shown(p_page) or horsegpt.runs_business(p_page)))
   select jsonb_build_object('points', coalesce((select jsonb_object_agg(y.key, y.v) from (select e.key, round(avg(e.value::numeric), 1) as v from r, jsonb_each_text(r.points) e group by 1) y), '{}'), 'spread', coalesce((select jsonb_object_agg(z.stars, z.n) from (select r.stars, count(*) as n from r group by 1) z), '{}'),
     'friends', (select count(distinct w.target_id) from horsegpt.follows w where w.follower = (select auth.uid()) and w.target_kind = 'member' and (w.target_id in (select r.reviewer_id from r where r.recommends) or horsegpt.biz_used(p_page, w.target_id))));
 $$;
@@ -100,7 +119,7 @@ end $$;
 
 create or replace function horsegpt.biz_wants_list(p_want uuid default null, p_state text default null)
 returns setof jsonb language sql stable security definer set search_path = '' as $$
-  select jsonb_build_object('id', w.id, 'what', w.what, 'details', w.details, 'fits', w.fits, 'city', w.city, 'state', w.state, 'at', w.created_at, 'closed', w.closed_at is not null, 'mine', w.user_id = (select auth.uid()), 'who', horsegpt.biz_name(w.user_id),
+  select jsonb_build_object('id', w.id, 'what', w.what, 'details', w.details, 'fits', w.fits, 'city', case when w.user_id = (select auth.uid()) or not horsegpt.is_minor_account(w.user_id) then w.city end, 'state', w.state, 'at', w.created_at, 'closed', w.closed_at is not null, 'mine', w.user_id = (select auth.uid()), 'who', horsegpt.biz_name(w.user_id),
       'answers', coalesce((select jsonb_agg(x.j order by x.n desc, x.name) from (select p.name, count(*) as n, jsonb_build_object('id', p.id, 'name', p.name, 'slug', p.slug, 'city', p.city, 'state', p.state, 'votes', count(*), 'owner_said', bool_or(a.user_id = p.owner_id and p.claim_status in ('claimed', 'verified')),
           'notes', coalesce(jsonb_agg(jsonb_build_object('who', horsegpt.biz_name(a.user_id), 'note', a.note) order by a.created_at) filter (where a.note is not null), '[]'), 'stars', (select s.stars from horsegpt.biz_stars(p.id) s)) as j
         from horsegpt.biz_want_answers a join horsegpt.profiles p on p.id = a.profile_id where a.want_id = w.id and horsegpt.account_active(a.user_id) and not horsegpt.blocked_either(a.user_id) and horsegpt.biz_shown(p.id) group by p.id) x), '[]'))
@@ -208,6 +227,7 @@ begin
       update horsegpt.biz_review_flags f set state = 'hidden', decided_by = v_me, decided_at = now() where f.review_id = v_review and f.state = 'new';
       perform horsegpt.notify(r.reviewer_id, 'safety', 'review_hidden', 'Your review was hidden', left(p_reason, 300), null, v_me, 'review', r.id) from horsegpt.biz_reviews r where r.id = v_review;
     end if;
+    perform horsegpt.biz_review_clear(v_review);
   elsif p_kind = 'sponsor' then update horsegpt.biz_sponsors s set ends_on = greatest(s.starts_on, current_date - 1) where s.id = p_id and not p_yes;
   else perform horsegpt.biz_need(false, 'HG_BAD_WORD'); end if;
   perform horsegpt.audit_write('directory_' || p_kind || case when p_yes then '_yes' else '_no' end, 'biz_' || p_kind, p_id::text, null, null, p_reason);
@@ -226,7 +246,7 @@ begin
   return v_id;
 end $$;
 
--- What this app keeps about me, for My data.
+-- What this app keeps about me, for My data: my own side as a member, and everything the businesses I own wrote down.
 create or replace function horsegpt.my_directory_data()
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object(
@@ -235,13 +255,26 @@ returns jsonb language sql stable security definer set search_path = '' as $$
     'recommendations', coalesce((select jsonb_agg(to_jsonb(a) - 'user_id') from horsegpt.biz_want_answers a where a.user_id = u.me), '[]'), 'favorite_votes', coalesce((select jsonb_agg(to_jsonb(f) - 'user_id') from horsegpt.biz_faves f where f.user_id = u.me), '[]'),
     'saved_searches', coalesce((select jsonb_agg(to_jsonb(s) - 'user_id') from horsegpt.biz_searches s where s.user_id = u.me), '[]'), 'suggested_fixes', coalesce((select jsonb_agg(to_jsonb(e) - 'user_id' - 'decided_by') from horsegpt.biz_edits e where e.user_id = u.me), '[]'),
     'waiting_lists', coalesce((select jsonb_agg(to_jsonb(w) - 'user_id') from horsegpt.biz_waits w where w.user_id = u.me), '[]'), 'packs', coalesce((select jsonb_agg(to_jsonb(p) - 'holder_id') from horsegpt.biz_passes p where p.holder_id = u.me), '[]'),
-    'visits_shared_with_me', coalesce((select jsonb_agg(to_jsonb(w) - 'written_by') from horsegpt.biz_workbooks w join horsegpt.biz_clients c on c.id = w.client_id where c.user_id = u.me and w.shared_at is not null), '[]'))
+    'visits_shared_with_me', coalesce((select jsonb_agg(to_jsonb(w) - 'written_by' - 'client_id') from horsegpt.biz_workbooks w join horsegpt.biz_clients c on c.id = w.client_id where c.user_id = u.me and w.shared_at is not null), '[]'),
+    'days_off', coalesce((select jsonb_agg(to_jsonb(f) - 'owner_id') from horsegpt.biz_days_off f where f.owner_id = u.me), '[]'),
+    'my_businesses', coalesce((select jsonb_agg(jsonb_build_object('name', p.name, 'page', (select to_jsonb(d) - 'profile_id' from horsegpt.biz_details d where d.profile_id = p.id),
+      'services', coalesce((select jsonb_agg(to_jsonb(x) - 'profile_id') from horsegpt.biz_services x where x.profile_id = p.id), '[]'),
+      'places', coalesce((select jsonb_agg(to_jsonb(x) - 'profile_id') from horsegpt.biz_places x where x.profile_id = p.id), '[]'),
+      'photos', coalesce((select jsonb_agg(to_jsonb(x) - 'profile_id' - 'added_by') from horsegpt.biz_photos x where x.profile_id = p.id), '[]'),
+      'papers', coalesce((select jsonb_agg(to_jsonb(x) - 'profile_id' - 'checked_by') from horsegpt.biz_papers x where x.profile_id = p.id), '[]'),
+      'travel_days', coalesce((select jsonb_agg(to_jsonb(x) - 'profile_id') from horsegpt.biz_travel_days x where x.profile_id = p.id), '[]'),
+      'deals', coalesce((select jsonb_agg(to_jsonb(x) - 'profile_id') from horsegpt.biz_deals x where x.profile_id = p.id), '[]'),
+      'clients', coalesce((select jsonb_agg(to_jsonb(x) - 'profile_id' - 'user_id') from horsegpt.biz_clients x where x.profile_id = p.id), '[]'),
+      'visits', coalesce((select jsonb_agg(to_jsonb(x) - 'profile_id' - 'written_by') from horsegpt.biz_workbooks x where x.profile_id = p.id), '[]'),
+      'quotes', coalesce((select jsonb_agg(to_jsonb(x) - 'profile_id') from horsegpt.biz_quotes x where x.profile_id = p.id), '[]'),
+      'jobs', coalesce((select jsonb_agg(to_jsonb(x) - 'profile_id' - 'client_id') from horsegpt.biz_jobs x where x.profile_id = p.id), '[]')) order by p.name)
+      from horsegpt.profiles p where p.owner_id = u.me and p.claim_status in ('claimed', 'verified') and (p.service_kind is not null or exists (select 1 from horsegpt.biz_details d where d.profile_id = p.id))), '[]'))
   from (select (select auth.uid()) as me) u where u.me is not null;
 $$;
 
 revoke all on function horsegpt.biz_used(uuid, uuid), horsegpt.biz_review_save(uuid, jsonb), horsegpt.biz_review_drop(uuid), horsegpt.biz_review_reply(uuid, text), horsegpt.biz_review_flag(uuid, text, text), horsegpt.biz_reviews_of(uuid, integer), horsegpt.biz_review_points(uuid), horsegpt.biz_want_save(jsonb),
   horsegpt.biz_want_answer(uuid, uuid, text), horsegpt.biz_wants_list(uuid, text), horsegpt.biz_fave_vote(uuid), horsegpt.biz_faves_list(integer, text), horsegpt.biz_my_vote(uuid), horsegpt.biz_search_save(text, text, text, text), horsegpt.biz_search_drop(uuid), horsegpt.biz_numbers(uuid, integer),
-  horsegpt.biz_sponsored(text, text), horsegpt.admin_biz_waiting(), horsegpt.admin_biz_decide(text, uuid, boolean, text), horsegpt.admin_sponsor_add(text, text, text, date, text), horsegpt.my_directory_data() from public, anon, authenticated;
+  horsegpt.biz_sponsored(text, text), horsegpt.admin_biz_waiting(), horsegpt.admin_biz_decide(text, uuid, boolean, text), horsegpt.admin_sponsor_add(text, text, text, date, text), horsegpt.my_directory_data(), horsegpt.biz_review_clear(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.biz_review_save(uuid, jsonb), horsegpt.biz_review_drop(uuid), horsegpt.biz_review_reply(uuid, text), horsegpt.biz_review_flag(uuid, text, text), horsegpt.biz_reviews_of(uuid, integer), horsegpt.biz_review_points(uuid), horsegpt.biz_want_save(jsonb),
   horsegpt.biz_want_answer(uuid, uuid, text), horsegpt.biz_wants_list(uuid, text), horsegpt.biz_fave_vote(uuid), horsegpt.biz_faves_list(integer, text), horsegpt.biz_my_vote(uuid), horsegpt.biz_search_save(text, text, text, text), horsegpt.biz_search_drop(uuid), horsegpt.biz_numbers(uuid, integer),
   horsegpt.biz_sponsored(text, text), horsegpt.admin_biz_waiting(), horsegpt.admin_biz_decide(text, uuid, boolean, text), horsegpt.admin_sponsor_add(text, text, text, date, text), horsegpt.my_directory_data() to authenticated;
