@@ -1,7 +1,7 @@
 # Tools: calculators whose numbers Admin can change, and stall cards saved to the account.
 # Not run live. Waits for its turn and the owner's go. Goes before the code that uses it; the live site uses neither file yet.
 bundle: 20261226_tools
-branch: claude/project-thread-rut6a3
+branch: claude/project-thread-k4lvh9
 after_live_entry: "20261225139900"
 apply_in_order:
   - file: migrations/20261226050000_horsegpt_tools_settings.sql
