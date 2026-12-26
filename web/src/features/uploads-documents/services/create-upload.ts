@@ -1,3 +1,4 @@
+import { limitIn } from "@core/policy";
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { BUCKET, Result, UploadFile, fail, ok } from "../domain/uploads-data-shared";
@@ -16,7 +17,7 @@ export async function createUpload(batchId: string, files: UploadFile[], source 
       p_kind_hint: null, p_animal_id: null, p_visibility: "private", p_batch_id: batchId, p_source: source,
     });
     if (error) {
-      if (/HG_UPLOAD_LIMIT/.test(error.message ?? "")) return { ok: false, error: "That's 200 files today, the daily limit. Add the rest tomorrow." };
+      if (/HG_UPLOAD_LIMIT/.test(error.message ?? "")) return { ok: false, error: `That's ${limitIn(error.message) ?? "all your"} files today, the daily limit. Add the rest tomorrow.` };
       return fail(error, "Saving uploads");
     }
     const row = (Array.isArray(data) ? data[0] : data) as { upload_id: string; duplicate: boolean; first_added_at: string };
