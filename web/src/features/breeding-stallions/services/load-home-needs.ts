@@ -7,6 +7,7 @@ import { loadOffspringDeadlines } from "./load-offspring-deadlines";
 import { linkedChildren } from "./linked-children";
 import { loadMyStallions } from "./load-my-stallions";
 import { loadOrders } from "./load-orders";
+import { LIST_SHOWN } from "../domain/list-sizes";
 
 /** Used only when the Admin setting can't be read. */
 const SOON_DAYS = 30;
@@ -17,7 +18,7 @@ export async function loadHomeNeeds(today: string): Promise<{ needs: Need[]; fai
   const sb = await supabaseServer();
   const [stallions, orders, sent, children, who, deadlines, settings] = await Promise.all([
     loadMyStallions(), loadOrders(),
-    loadRows<Sent>(sb.from("breeding_contracts").select("breeding_id,breedings!inner(created_by,mare_name)").eq("state", "sent").order("sent_at").limit(50)),
+    loadRows<Sent>(sb.from("breeding_contracts").select("breeding_id,breedings!inner(created_by,mare_name)").eq("state", "sent").order("sent_at").limit(LIST_SHOWN)),
     linkedChildren(), sb.auth.getUser(), loadOffspringDeadlines(), appSettings(),
   ]);
   // Only the person who asked, or their linked parent, signs for the mare.

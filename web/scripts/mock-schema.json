@@ -980,6 +980,54 @@
    "status",
    "created_at"
   ],
+  "breeding_certificates": [
+   "id",
+   "breeding_id",
+   "facts",
+   "typed_name",
+   "signed_by",
+   "signed_at"
+  ],
+  "breeding_contract_signatures": [
+   "id",
+   "contract_id",
+   "side",
+   "typed_name",
+   "signer",
+   "for_minor",
+   "words_mark",
+   "signed_at"
+  ],
+  "breeding_contract_templates": [
+   "id",
+   "stallion_animal_id",
+   "body",
+   "saved_by",
+   "updated_at"
+  ],
+  "breeding_contracts": [
+   "id",
+   "breeding_id",
+   "terms",
+   "body",
+   "state",
+   "on_paper",
+   "sent_by",
+   "sent_at",
+   "done_at",
+   "done_note"
+  ],
+  "breeding_rights": [
+   "id",
+   "stallion_animal_id",
+   "holder_name",
+   "a_year",
+   "from_year",
+   "to_year",
+   "note",
+   "created_by",
+   "created_at"
+  ],
   "breedings": [
    "id",
    "season_year",
@@ -1006,7 +1054,15 @@
    "recipient_animal_id",
    "contract_id",
    "fee_cents",
-   "fee_paid_cents"
+   "fee_paid_cents",
+   "asked_at",
+   "booking_state",
+   "booking_answer",
+   "answered_at",
+   "answered_by",
+   "mare_reg_number",
+   "rebreed_of",
+   "breeding_right_id"
   ],
   "builder_runs": [
    "id",
@@ -2251,6 +2307,26 @@
    "verified",
    "source_doc_uuid",
    "updated_at"
+  ],
+  "foal_alarms": [
+   "id",
+   "breeding_id",
+   "source",
+   "raised_by",
+   "raised_at",
+   "note",
+   "taken_by",
+   "taken_at",
+   "ended_by",
+   "ended_at",
+   "ended_as"
+  ],
+  "foal_watch_people": [
+   "id",
+   "breeding_id",
+   "user_id",
+   "added_by",
+   "created_at"
   ],
   "follow_contacts": [
    "id",
@@ -3961,6 +4037,15 @@
    "recorded_by",
    "recorded_at"
   ],
+  "offspring_choices": [
+   "id",
+   "parent_animal_id",
+   "foal_animal_id",
+   "post_id",
+   "choice",
+   "decided_by",
+   "decided_at"
+  ],
   "open_ag_circles": [
    "id",
    "owner_user_id",
@@ -5437,6 +5522,28 @@
    "replied_at",
    "created_at"
   ],
+  "semen_orders": [
+   "id",
+   "breeding_id",
+   "kind",
+   "doses",
+   "needed_on",
+   "ship_name",
+   "ship_address",
+   "ship_phone",
+   "note",
+   "state",
+   "answer",
+   "courier",
+   "tracking",
+   "shipped_on",
+   "arrived_on",
+   "container_due_on",
+   "container_back_on",
+   "asked_by",
+   "created_at",
+   "updated_at"
+  ],
   "service_requests": [
    "id",
    "user_id",
@@ -5759,7 +5866,30 @@
    "incentives",
    "accepting_bookings",
    "updated_at",
-   "row_uuid"
+   "row_uuid",
+   "about",
+   "mare_needs",
+   "shipping_note",
+   "collection_days",
+   "order_cutoff_hour",
+   "instant_booking",
+   "needs_contract",
+   "offspring_tag_rule"
+  ],
+  "stallion_seasons": [
+   "id",
+   "animal_id",
+   "season_year",
+   "fee_cents",
+   "booking_fee_cents",
+   "chute_fee_cents",
+   "live_foal",
+   "places",
+   "is_open",
+   "note",
+   "created_by",
+   "created_at",
+   "updated_at"
   ],
   "stallion_semen_log": [
    "id",
@@ -10078,6 +10208,106 @@
     ]
    }
   ],
+  "breeding_booking_answer": [
+   {
+    "args": [
+     "p_breeding",
+     "p_answer",
+     "p_note"
+    ],
+    "required": [
+     "p_breeding",
+     "p_answer"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "breeding_booking_withdraw": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "breeding_bookings": [
+   {
+    "args": [
+     "p_stallion"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "season_year",
+     "stallion_animal_id",
+     "stallion_name",
+     "mare_animal_id",
+     "mare_name",
+     "mare_registry_id",
+     "method",
+     "note",
+     "state",
+     "answer",
+     "asked_at",
+     "answered_at",
+     "asker_id",
+     "asker",
+     "asker_minor",
+     "status",
+     "fee_cents",
+     "fee_paid_cents",
+     "rebreed",
+     "places_left",
+     "late"
+    ]
+   }
+  ],
+  "breeding_certificate_sign": [
+   {
+    "args": [
+     "p_breeding",
+     "p_name"
+    ],
+    "required": [
+     "p_breeding",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "breeding_contract_close": [
+   {
+    "args": [
+     "p_contract",
+     "p_note"
+    ],
+    "required": [
+     "p_contract"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "breeding_contract_done": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "breeding_contract_ok": [
    {
     "args": [
@@ -10088,6 +10318,130 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "breeding_contract_paper": [
+   {
+    "args": [
+     "p_breeding",
+     "p_name"
+    ],
+    "required": [
+     "p_breeding",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "breeding_contract_send": [
+   {
+    "args": [
+     "p_breeding",
+     "p_body",
+     "p_name",
+     "p_keep"
+    ],
+    "required": [
+     "p_breeding",
+     "p_body",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "breeding_contract_sign": [
+   {
+    "args": [
+     "p_contract",
+     "p_name"
+    ],
+    "required": [
+     "p_contract",
+     "p_name"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "breeding_contract_words": [
+   {
+    "args": [
+     "p_stallion"
+    ],
+    "required": [
+     "p_stallion"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "breeding_facts": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "breeding_note_ok": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "breeding_party": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "breeding_rebreed": [
+   {
+    "args": [
+     "p_breeding",
+     "p_year"
+    ],
+    "required": [
+     "p_breeding",
+     "p_year"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "breeding_reg_numbers": [
+   {
+    "args": [
+     "p_breedings"
+    ],
+    "required": [
+     "p_breedings"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "mare",
+     "stallion"
+    ]
    }
   ],
   "breeding_report": [
@@ -10110,6 +10464,20 @@
      "station",
      "details"
     ]
+   }
+  ],
+  "breeding_words_mark": [
+   {
+    "args": [
+     "p_terms",
+     "p_body"
+    ],
+    "required": [
+     "p_terms",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "builder_claim_next": [
@@ -13590,6 +13958,168 @@
     ]
    }
   ],
+  "foal_alarm_end": [
+   {
+    "args": [
+     "p_alarm",
+     "p_as"
+    ],
+    "required": [
+     "p_alarm",
+     "p_as"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "foal_alarm_raise": [
+   {
+    "args": [
+     "p_breeding",
+     "p_note"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "foal_alarm_start": [
+   {
+    "args": [
+     "p_breeding",
+     "p_source",
+     "p_by",
+     "p_note"
+    ],
+    "required": [
+     "p_breeding",
+     "p_source",
+     "p_by",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "foal_alarm_take": [
+   {
+    "args": [
+     "p_alarm"
+    ],
+    "required": [
+     "p_alarm"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "foal_device": [
+   {
+    "args": [
+     "p_breeding",
+     "p_new",
+     "p_on"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "token",
+     "is_on",
+     "heard_at"
+    ]
+   }
+  ],
+  "foal_device_call": [
+   {
+    "args": [
+     "p_token",
+     "p_alarm"
+    ],
+    "required": [
+     "p_token",
+     "p_alarm"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "foal_watch_add": [
+   {
+    "args": [
+     "p_breeding",
+     "p_user"
+    ],
+    "required": [
+     "p_breeding",
+     "p_user"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "foal_watch_level": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "foal_watch_remove": [
+   {
+    "args": [
+     "p_breeding",
+     "p_user"
+    ],
+    "required": [
+     "p_breeding",
+     "p_user"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "foal_watch_tell": [
+   {
+    "args": [
+     "p_breeding",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_actor"
+    ],
+    "required": [
+     "p_breeding",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_actor"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "foal_watch_who": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [
+     "p_breeding"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
   "follow_contact_set": [
    {
     "args": [
@@ -14489,6 +15019,22 @@
    }
   ],
   "guard_big_ad": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_breeding_answer": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_breeding_delete": [
    {
     "args": [],
     "required": [],
@@ -15746,6 +16292,22 @@
     ],
     "returns": "rows",
     "type": "horsegpt.horsepages_listings"
+   }
+  ],
+  "horses_by_reg_number": [
+   {
+    "args": [
+     "p_numbers"
+    ],
+    "required": [
+     "p_numbers"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "number",
+     "name"
+    ]
    }
   ],
   "horses_placed_at": [
@@ -19330,6 +19892,14 @@
     ]
    }
   ],
+  "my_children_horses": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
   "my_client_horses": [
    {
     "args": [],
@@ -19488,6 +20058,38 @@
     ]
    }
   ],
+  "my_foal_watches": [
+   {
+    "args": [
+     "p_breeding"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "breeding_id",
+     "level",
+     "mare_animal_id",
+     "mare_name",
+     "stallion_name",
+     "status",
+     "last_bred",
+     "due_on",
+     "foaled_on",
+     "alarm_id",
+     "alarm_at",
+     "alarm_source",
+     "alarm_note",
+     "alarm_by",
+     "taken_by",
+     "taken_at",
+     "device_on",
+     "device_heard",
+     "device_quiet",
+     "team"
+    ]
+   }
+  ],
   "my_groups": [
    {
     "args": [],
@@ -19581,6 +20183,14 @@
      "expires_at",
      "status"
     ]
+   }
+  ],
+  "my_linked_children": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid[]"
    }
   ],
   "my_listing_alert_count": [
@@ -19787,6 +20397,41 @@
     ]
    }
   ],
+  "my_semen_orders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "breeding_id",
+     "side",
+     "stallion_animal_id",
+     "stallion_name",
+     "mare_name",
+     "kind",
+     "doses",
+     "needed_on",
+     "ship_name",
+     "ship_address",
+     "ship_phone",
+     "note",
+     "state",
+     "answer",
+     "courier",
+     "tracking",
+     "shipped_on",
+     "arrived_on",
+     "container_due_on",
+     "container_back_on",
+     "asker",
+     "created_at",
+     "stock",
+     "note_ok"
+    ]
+   }
+  ],
   "my_service_requests": [
    {
     "args": [],
@@ -19811,6 +20456,23 @@
     "required": [],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "my_stallions": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "barn_name",
+     "is_mine",
+     "can_edit",
+     "waiting",
+     "booked"
+    ]
    }
   ],
   "my_team_invites": [
@@ -20075,6 +20737,138 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "offspring_choose": [
+   {
+    "args": [
+     "p_parent",
+     "p_foal",
+     "p_post",
+     "p_choice"
+    ],
+    "required": [
+     "p_parent",
+     "p_foal",
+     "p_post",
+     "p_choice"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "offspring_deadlines": [
+   {
+    "args": [
+     "p_parent"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "stallion_id",
+     "stallion",
+     "program_id",
+     "program",
+     "label",
+     "due_on",
+     "fee_cents",
+     "applies_year",
+     "foals"
+    ]
+   }
+  ],
+  "offspring_events": [
+   {
+    "args": [
+     "p_parent"
+    ],
+    "required": [
+     "p_parent"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "event_id",
+     "slug",
+     "name",
+     "starts_on",
+     "city",
+     "state",
+     "foals",
+     "miles"
+    ]
+   }
+  ],
+  "offspring_keeper": [
+   {
+    "args": [
+     "p_parent"
+    ],
+    "required": [
+     "p_parent"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "offspring_list": [
+   {
+    "args": [
+     "p_parent"
+    ],
+    "required": [
+     "p_parent"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name",
+     "unnamed",
+     "sex",
+     "color",
+     "foal_year",
+     "dam",
+     "sire",
+     "photo",
+     "for_sale",
+     "how",
+     "state",
+     "programs"
+    ]
+   }
+  ],
+  "offspring_of": [
+   {
+    "args": [
+     "p_parent"
+    ],
+    "required": [
+     "p_parent"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "foal_id",
+     "how",
+     "choice"
+    ]
+   }
+  ],
+  "offspring_wall": [
+   {
+    "args": [
+     "p_parent",
+     "p_before",
+     "p_limit",
+     "p_held"
+    ],
+    "required": [
+     "p_parent"
+    ],
+    "returns": "rows",
+    "type": "jsonb"
    }
   ],
   "on_follow": [
@@ -22004,6 +22798,18 @@
     "type": "integer"
    }
   ],
+  "reg_number": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "registry_decide_claim": [
    {
     "args": [
@@ -23248,6 +24054,57 @@
     "type": "boolean"
    }
   ],
+  "semen_order_ask": [
+   {
+    "args": [
+     "p_breeding",
+     "p_kind",
+     "p_doses",
+     "p_needed",
+     "p_name",
+     "p_address",
+     "p_phone",
+     "p_note"
+    ],
+    "required": [
+     "p_breeding",
+     "p_kind",
+     "p_doses",
+     "p_needed",
+     "p_name",
+     "p_address"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "semen_order_move": [
+   {
+    "args": [
+     "p_order",
+     "p_to",
+     "p_facts"
+    ],
+    "required": [
+     "p_order",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "semen_stock": [
+   {
+    "args": [
+     "p_stallion"
+    ],
+    "required": [
+     "p_stallion"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "service_affiliate_events_since": [
    {
     "args": [
@@ -24409,6 +25266,22 @@
     "type": "uuid"
    }
   ],
+  "stallion_booked": [
+   {
+    "args": [
+     "p_stallion",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_stallion",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "stallion_booking_request": [
    {
     "args": [
@@ -24455,6 +25328,63 @@
     ]
    }
   ],
+  "stallion_finder": [
+   {
+    "args": [
+     "p_q",
+     "p_method",
+     "p_state",
+     "p_breed",
+     "p_max_fee_cents",
+     "p_program",
+     "p_year",
+     "p_open",
+     "p_sort",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name",
+     "breed",
+     "color",
+     "foal_year",
+     "sire",
+     "dam",
+     "registry_ref",
+     "photo",
+     "fee_cents",
+     "fee_year",
+     "methods",
+     "incentives",
+     "station_name",
+     "state",
+     "standing_profile_slug",
+     "season_open",
+     "places_left",
+     "live_foal",
+     "accepting",
+     "foals",
+     "day_pick"
+    ]
+   }
+  ],
+  "stallion_places_left": [
+   {
+    "args": [
+     "p_stallion",
+     "p_year"
+    ],
+    "required": [
+     "p_stallion",
+     "p_year"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "stallion_search": [
    {
     "args": [
@@ -24483,6 +25413,40 @@
      "methods",
      "accepting_bookings"
     ]
+   }
+  ],
+  "stallion_side": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "stallion_side_tell": [
+   {
+    "args": [
+     "p_stallion",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref"
+    ],
+    "required": [
+     "p_stallion",
+     "p_kind",
+     "p_title",
+     "p_body",
+     "p_link",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "stamp_updated_by": [

@@ -18,10 +18,11 @@ import { seasonSum } from "../domain/season-sum";
 import { DeskImportForm } from "./desk-import-form";
 import { DeskReportLines } from "./desk-report-lines";
 import { DeskReportSum } from "./desk-report-sum";
+import { yearOf } from "../domain/year-of";
 
 /** A season in numbers, the registry's breeding report, and reading one in. */
 export async function DeskReportScreen({ animalId, year: asked, layout: wanted }: { animalId: string; year?: string; layout?: string }) {
-  const thisYear = Number(todayIn(await getTz()).slice(0, 4));
+  const thisYear = yearOf(todayIn(await getTz()));
   const s = await getStallion(animalId);
   if (s.state === "error") return <div className="mx-auto mt-4 max-w-[900px]"><ErrorState title="This report didn't load" body="Nothing is lost. Try again in a minute." /></div>;
   if (!s.horse) return <EmptyState className="mx-auto mt-4 max-w-[900px]" icon="horse" title="Not one of your stallions" body="Only his owner, manager or standing farm sees this report." action={{ label: "Back to breeding", href: "/breeding" }} />;

@@ -8,6 +8,7 @@ import { appSettings } from "@/lib/breeding/settings";
 import { loadPosted } from "./load-posted";
 import type { Season } from "../domain/bookings-types";
 import { stallionDesk } from "./stallion-desk";
+import { yearOf } from "../domain/year-of";
 
 type FollowNow = Awaited<ReturnType<typeof followNow>>;
 export type StallionAbout = { about: string | null; mare_needs: string | null; shipping_note: string | null; collection_days: string[] | null; order_cutoff_hour: number | null; instant_booking: boolean };
@@ -19,7 +20,7 @@ const CUTOFF_HOUR = 10;
 /** What a member stallion's page shows beyond the directory row: his words, this and next season, and what I may do. */
 export async function loadStallionExtras(animalId: string): Promise<StallionExtras> {
   const sb = await supabaseServer();
-  const year = Number(todayIn(await getTz()).slice(0, 4));
+  const year = yearOf(todayIn(await getTz()));
   const years = [year, year + 1];
   const [details, posted, desk, settings, who] = await Promise.all([
     loadRows<StallionAbout>(sb.from("stallion_details").select("about,mare_needs,shipping_note,collection_days,order_cutoff_hour,instant_booking").eq("animal_id", animalId).limit(1)),

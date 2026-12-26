@@ -19,6 +19,7 @@ import { DeskNotYours } from "./desk-not-yours";
 import { DeskRules } from "./desk-rules";
 import { DeskSeasons } from "./desk-seasons";
 import { DeskStanding } from "./desk-standing";
+import { yearOf } from "../domain/year-of";
 
 const TABS = [["bookings", "Bookings"], ["seasons", "Seasons"], ["page", "His page"], ["rights", "Rights"], ["semen", "Semen"]] as const;
 
@@ -26,7 +27,7 @@ const TABS = [["bookings", "Bookings"], ["seasons", "Seasons"], ["page", "His pa
 export async function DeskStallionScreen({ animalId, tab }: { animalId: string; tab?: string }) {
   const tz = await getTz();
   const today = todayIn(tz);
-  const year = Number(today.slice(0, 4));
+  const year = yearOf(today);
   const s = await getStallion(animalId);
   if (s.state === "error") return <div className="mx-auto mt-4 max-w-[900px]"><ErrorState title="This stallion didn't load" body="Nothing is lost. Try again in a minute." /></div>;
   if (!s.horse) return <EmptyState className="mx-auto mt-4 max-w-[900px]" icon="horse" title="Not one of your stallions" body="Only his owner, manager or standing farm sees this page." action={{ label: "Back to breeding", href: "/breeding" }} />;

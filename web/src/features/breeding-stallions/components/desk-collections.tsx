@@ -10,11 +10,12 @@ import { ErrorState } from "@core/ui/error-state";
 import { DeskRecordFields } from "./desk-record-fields";
 import { DeskRecordRow } from "./desk-record-row";
 import { DeskStock } from "./desk-stock";
+import { yearOf } from "../domain/year-of";
 
 export async function DeskCollections({ stallion, today, breedings }: { stallion: string; today: string; breedings: Breeding[] }) {
   const [recs, semen] = await Promise.all([listBreedingRecords([stallion]), listSemenLog(stallion)]);
   const rows = recs.rows.filter((r) => ["collection", "semen_shipment", "semen_order"].includes(r.kind)).sort((a, b) => b.occurred_on.localeCompare(a.occurred_on));
-  const year = Number(today.slice(0, 4));
+  const year = yearOf(today);
   return (
     <>
       <DeskStock stallion={stallion} />

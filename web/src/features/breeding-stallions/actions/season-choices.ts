@@ -5,12 +5,12 @@ import { getTz } from "@core/config/tz";
 import { placesWords } from "../domain/directory-query";
 import { loadPosted } from "../services/load-posted";
 import type { SeasonChoice } from "../domain/season-choice";
+import { yearOf } from "../domain/year-of";
 
-const YEAR_DIGITS = 4;
 
 /** The seasons a stallion's side has posted for this year and next, written out for the season box. */
 export async function seasonChoices(stallion: string): Promise<SeasonChoice[]> {
-  const year = Number(todayIn(await getTz()).slice(0, YEAR_DIGITS));
+  const year = yearOf(todayIn(await getTz()));
   const posted = await loadPosted(stallion, [year, year + 1]);
   return posted.rows.map((s) => ({
     year: s.season_year, open: s.is_open,

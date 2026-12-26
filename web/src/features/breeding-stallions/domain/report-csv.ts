@@ -2,6 +2,7 @@
 import { isDay } from "../../../../lib/breeding/dates.ts";
 import { METHODS, STATUS_WORDS, type BreedingStatus, type Method } from "../../../../lib/data/breeding-types.ts";
 import { mareKey } from "./breeding-report.ts";
+import { yearOf } from "./year-of.ts";
 
 export type ImportMare = { line: number; mare: string; registration: string | null; dates: string[]; method: Method | null; status: BreedingStatus; season: number };
 export type ImportProblem = { line: number; mare: string; why: string };
@@ -92,7 +93,7 @@ export function parseReport(text: string, opts: { season: number; maxLines: numb
     const result = get("result") ? readResult(get("result")) : null;
     if (get("result") && !result) { bad(`"${get("result")}" is not a result we know`); continue; }
     const registration = get("registration").slice(0, REG_MOST) || null;
-    const season = dates[0] ? Number(dates[0].slice(0, 4)) : opts.season;
+    const season = dates[0] ? yearOf(dates[0]) : opts.season;
     const key = `${season}|${mareKey(mare, registration)}`;
     const seen = mares.get(key);
     const all = [...new Set([...(seen?.dates ?? []), ...dates])].sort();

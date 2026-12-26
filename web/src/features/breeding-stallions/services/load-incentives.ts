@@ -9,6 +9,7 @@ import { amountLabel, centsLabel, programSlug } from "@/lib/incentives";
 import { plusDays } from "@/lib/breeding/dates";
 import { appSettings } from "@/lib/breeding/settings";
 import { comingDeadlines, type Coming, type Enrolled, type OwnDate } from "../domain/incentive-dates";
+import { LIST_SHOWN } from "../domain/list-sizes";
 
 /** Used only until Admin has values. */
 const AHEAD = 120;
@@ -27,7 +28,7 @@ export async function loadIncentives(animalId: string): Promise<HorseIncentives>
   const sb = await supabaseServer();
   const [animal, enrolled, settings, tz] = await Promise.all([
     loadRows<Horse>(sb.from("animals").select("name,sire,foal_year").eq("id", animalId).limit(1)),
-    loadRows<EnrolledRow>(sb.from("program_enrollments").select("id,program_id,program_name,year,paid_status,programs(name)").eq("animal_id", animalId).limit(50)),
+    loadRows<EnrolledRow>(sb.from("program_enrollments").select("id,program_id,program_name,year,paid_status,programs(name)").eq("animal_id", animalId).limit(LIST_SHOWN)),
     appSettings(),
     getTz(),
   ]);

@@ -16,6 +16,7 @@ import { appSettings } from "@/lib/breeding/settings";
 import { loadContracts } from "../services/load-contracts";
 import { noteOk } from "../services/note-ok";
 import { AskForSemen, type SemenKind } from "./order-ask-form";
+import { yearOf } from "../domain/year-of";
 
 type Ships = { methods: string[] | null; shipping_note: string | null; collection_days: string[] | null; order_cutoff_hour: number | null };
 const SHIPPED_KINDS: SemenKind[] = ["fresh_cooled", "frozen"];
@@ -68,7 +69,7 @@ async function Booking({ b, today, parent }: { b: Breeding; today: string; paren
 
 const SEASONS_ON_FROM_FIRST = 2;
 function RebreedForm({ b, today }: { b: Breeding; today: string }) {
-  const first = Math.max(b.season_year, Number(today.slice(0, 4)));
+  const first = Math.max(b.season_year, yearOf(today));
   const years = [first, first + 1].filter((y) => y <= b.season_year + SEASONS_ON_FROM_FIRST);
   if (!years.length) return null;
   return (
