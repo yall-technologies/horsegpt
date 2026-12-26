@@ -142,15 +142,23 @@ function saysIt(piece: string, said: string, asked: string): boolean {
 /** Does the answer still say it? */
 export const stillSays = (answer: string, said: string, asked = ""): boolean => answer.split(PIECES).some((piece) => saysIt(piece, said, asked));
 
+const LIST_ITEM = /^\s*(?:[-*|]|\d+\.)\s/;
+
 /** The answer without the lines that say any of these, for what the AI was told to take out and kept. The first thing it
- *  says stays, because that is the answer itself: left without it, the rest makes no sense. */
-export function withoutSaying(answer: string, all: readonly string[], asked: string): string {
+ *  says stays, because that is the answer itself: left without it, the rest makes no sense. A list item that loses its
+ *  opening goes as a whole ("Skipping this means..." points at nothing), except advice Admin says always stays. */
+export function withoutSaying(answer: string, all: readonly string[], asked: string, keepWords = ""): string {
   let first = true;
+  const always = wordList(keepWords);
   return answer.split("\n").map((line) => {
-    const pieces = line.split(PIECES), kept = pieces.filter((piece) => {
+    const pieces = line.split(PIECES), isItem = LIST_ITEM.test(line);
+    let opened = true;
+    const kept = pieces.filter((piece, i) => {
       const speaks = first && /[\p{L}]/u.test(piece) && !/^\s*#|:\W*$/.test(piece); // no heading, and no "Here they are:"
       if (speaks) first = false;
-      return (speaks && !/^\s*(?:[-*|]|\d+\.)\s/.test(piece)) || !all.some((said) => saysIt(piece, said, asked));
+      const stays = (speaks && !LIST_ITEM.test(piece)) || !all.some((said) => saysIt(piece, said, asked));
+      if (!stays && !pieces.slice(0, i).some((before) => /[\p{L}]/u.test(before))) opened = false;
+      return stays && (opened || !isItem || holdsOne(piece, always));
     });
     return kept.length === pieces.length ? line : kept.some((piece) => /[\p{L}]/u.test(piece)) ? kept.join(" ") : null;
   }).filter((line) => line !== null).join("\n");

@@ -109,17 +109,19 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   // A year is right or wrong: no source can say it "in other words", as one may a name or an amount.
   const years = missing.filter((item) => YEAR.test(item) && so.text.includes(item));
   const unproven = [...doubted.filter((said) => stillSays(so.text, said, question)), ...years];
+  // What the software named and the AI kept counts as found only when the AI shows a source's words for it.
+  const unshown = () => unmatched(so.text).filter((item) => !shown(item, lines, given));
   let settled = true;
   if (unproven.length) {
     const doubts = (text: string) => years.filter((year) => text.includes(year)).length + doubted.filter((said) => stillSays(text, said, question)).length;
     /** The text without the lines in doubt, or null when that would take too much of it. */
     const trimmed = (text: string) => {
-      const cut = withoutSaying(text, unproven, question);
+      const cut = withoutSaying(text, unproven, question, rules.keepWords);
       return cut !== text && !doubts(cut) && cut.length >= text.length * rules.rewriteShare ? cut : null;
     };
     let how = "kept", cut = trimmed(so.text);
     if ((unproven.length > 1 || cut === null) && c.hasTime(rules.readMs)) {
-      const without = await quietly(writeWithout(rules, talk, unproven));
+      const without = await quietly(writeWithout(rules, talk, [...new Set([...unproven, ...unshown()])]));
       const again = without === null ? null : reviewReply(without, so.text, { ...rules, rewriteShare: 0 }).better; // short is fine: most of the answer could not be shown
       if (again && !onlyPromises(again, rules.promiseChars)) {
         if (!doubts(again)) { so.text = again; how = "rewritten"; }
@@ -136,7 +138,5 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
     yield { type: "step" };
     yield { type: "text", text: so.text };
   }
-  // What the software named and the AI kept counts as found only when the AI shows a source's words for it.
-  const left = unmatched(so.text).filter((item) => !shown(item, lines, given));
-  yield* doubt(!settled || left.length > 0);
+  yield* doubt(!settled || unshown().length > 0);
 }
