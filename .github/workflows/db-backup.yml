@@ -16,6 +16,8 @@ jobs:
     runs-on: [self-hosted, linux, horsegpt]
     environment: db-live   # the write secret lives here (main only), not as a repo secret
     timeout-minutes: 90
+    outputs:
+      stamp: ${{ steps.share.outputs.stamp }}
     env:
       PGIMG: public.ecr.aws/docker/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101  # pinned: it is handed the secret
     steps:
@@ -73,9 +75,30 @@ jobs:
           ls -la "$BACKUP_DIR"
           test -s /tmp/live_before.txt || { echo "no live counts: restore check cannot pass"; exit 1; }
           if [ -s /tmp/count_diff.txt ]; then echo "RESTORE CHECK FAILED: row counts differ"; exit 1; fi
+      # The Drive copy. Each of the four test machines keeps its own backups; the Mac's folder is the one place all four can
+      # see. The backup is locked before it goes there. Only in the nightly run: db-apply needs just the backup above.
+      - name: Get the scripts for the Drive copy
+        if: github.workflow == 'db-backup'
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Lock the backup and put it where the Drive copy finds it (the backup itself is good when only this fails)
+        id: share
+        if: github.workflow == 'db-backup'
+        env:
+          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          BACKUP_RETENTION_KEEP: 3  # locked copies on the Mac, besides each machine's own
+        run: |
+          test -n "$BACKUP_ENCRYPTION_KEY" || { echo "BACKUP_ENCRYPTION_KEY is not set, so there is no Drive copy tonight"; exit 1; }
+          homes=(/Users/*/horsegpt-backups)
+          [ "${#homes[@]}" -eq 1 ] && [ -d "${homes[0]}" ] || { echo "expected one backup folder on the Mac, found: ${homes[*]}"; exit 1; }
+          python3 -c 'import cryptography' || python3 -m pip install -q cryptography
+          BACKUP_DUMP="$BACKUP_DIR/horsegpt_app_$STAMP.dump" HORSEGPT_BACKUP_DRIVE_LOCAL_DIR="${homes[0]}/nightly" python3 scripts/backup_drive.py
+          rm -f "$BACKUP_DIR/horsegpt_app_$STAMP".dump.enc* "$BACKUP_DIR/horsegpt_app_$STAMP".manifest.json*
+          echo "stamp=$STAMP" >> "$GITHUB_OUTPUT"
 
   drive:
     if: github.workflow == 'db-backup'
     needs: backup
     uses: ./.github/workflows/db-backup-drive.yml
+    with:
+      stamp: ${{ needs.backup.outputs.stamp }}
     secrets: inherit
