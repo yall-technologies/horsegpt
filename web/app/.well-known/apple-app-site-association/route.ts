@@ -8,7 +8,7 @@ export async function GET() {
   const details = team && bundle
     ? [{
       appID: `${team}.${bundle}`,
-      paths: ["/join/*", "/claim/*", "/horses/*", "/results/*", "/events/*", "/directory/*", "/corral/*", "/sites/*"],
+      paths: ["/join/*", "/claim/*", "/horses/*", "/results/*", "/events/*", "/directory/*", "/corral/*", "/sites/*", "/tag/*", "/card/*", "/feed", "/feed/*"],
     }]
     : [];
   return NextResponse.json({ applinks: { apps: [], details } }, {

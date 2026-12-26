@@ -5,6 +5,7 @@ import { addPlanAction } from "../../actions/add-plan";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { EXERCISES, EXERCISE_BY_KEY, GROUP_LABEL, WEEKDAYS, type ExerciseGroup } from "../../config/ride-exercises";
 import { MAX_ITEM_MINUTES, PLAN_WEEK_CHOICES } from "../../config/limits";
 
@@ -47,7 +48,7 @@ export function PlanBuilder({ horses, today }: { horses: { id: string; name: str
         </Field>
         <Field label="Horse" htmlFor={`${id}-horse`}>
           <Select id={`${id}-horse`} name="horse" defaultValue={horses[0]?.id ?? ""}>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
             <option value="">No horse</option>
           </Select>
         </Field>

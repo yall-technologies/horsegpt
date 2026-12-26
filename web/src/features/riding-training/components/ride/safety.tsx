@@ -9,6 +9,7 @@ import { safetyStartAction } from "../../actions/safety-start";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { SentNote } from "./note";
 import { Button, ButtonLink } from "@core/ui/button";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { MAX_WATCHERS } from "../../config/limits";
 import { MS_PER_MINUTE } from "@core/config/units";
 
@@ -49,7 +50,7 @@ export function SafetyStart({ people, horses }: { people: Person[]; horses: { id
         <Field label="Horse (optional)" htmlFor={`${id}-horse`} className="max-w-md">
           <Select id={`${id}-horse`} name="horse" defaultValue="">
             <option value="">Not saying</option>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
           </Select>
         </Field>
       )}

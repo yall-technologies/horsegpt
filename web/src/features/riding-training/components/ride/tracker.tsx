@@ -18,6 +18,7 @@ import { RouteSvg } from "./route-svg";
 import { load, store, uuid, type Saved, type Status } from "./tracker-store";
 
 import { need } from "@core/data/need";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { NOTES_CHARS } from "../../config/limits";
 import { MS_PER_SECOND } from "@core/config/units";
 
@@ -275,7 +276,7 @@ export function Tracker({ horses, units, checkin }: { horses: { id: string; name
             <div className="field">
               <label htmlFor={`${id}-horse`}>Main horse</label>
               <Select id={`${id}-horse`} name="horse" defaultValue={horses[0]?.id ?? ""}>
-                {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                <HorseOptions horses={horses} />
                 <option value="">No horse picked</option>
               </Select>
             </div>

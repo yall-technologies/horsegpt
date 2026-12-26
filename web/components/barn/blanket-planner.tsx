@@ -6,6 +6,7 @@ import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { Badge, Button, Icon } from "@core/ui";
 import { barnTonight, DEFAULT_PROFILE, matchBlanket, planWeek, weatherInput, type AgeGroup, type BlanketAdvice, type Clip, type Condition, type ForecastDay, type ForecastLike, type HorseProfile, type OwnBlanket, type Runs } from "@/lib/blanket";
 import { formatTemp, type TempUnit } from "@/lib/units";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export type PlannerHorse = { id: string; name: string; profile: HorseProfile; saved: boolean };
 type Forecast = ForecastLike & { days: (ForecastDay & { date: string; name: string })[] };
@@ -50,7 +51,7 @@ export function BlanketPlanner({ forecast, horses, blankets, tempUnit = "F", own
             {horses.length > 0 && (
               <Field label="Horse" htmlFor={`${id}-h`}>
                 <Select id={`${id}-h`} value={horseId} onChange={(e) => { setHorseId(e.target.value); setNote(null); }}>
-                  {horses.map((h) => <option key={h.id} value={h.id}>{h.name}{h.saved || saved[h.id] ? "" : " (not set up yet)"}</option>)}
+                  <HorseOptions horses={horses.map((h) => ({ id: h.id, name: `${h.name}${h.saved || saved[h.id] ? "" : " (not set up yet)"}` }))} />
                 </Select>
               </Field>
             )}
