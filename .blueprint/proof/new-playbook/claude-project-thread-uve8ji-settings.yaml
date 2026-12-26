@@ -1,0 +1,246 @@
+playbook: new-playbook
+playbook_hash: d3869ff6e31198cc39ec2c8c6c9b8ecb0ac141b9535e30d066ed48c340a5b7b6
+subject:
+  kind: pr
+  ref: claude/project-thread-uve8ji-settings
+roadmap_item: S-3-03-04
+steps:
+  NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "https://github.com/yall-technologies/horsegpt/pull/125 The settings list would pass 300 lines once the next apps join"}]}
+  NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes. policy_check_test.py 3 tests OK, policy check 278 keys and 0 problems, uuid graph guard 0 problems"}]}
+  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "eb38a2c1a2219c4a289e5eb44072d2bc4278c3ab"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DC9BHZGveJimBskAJAYUj1X", "by": "session_01VXTDa1Ti2ksKR22ikjcdn4", "verdict": "VERIFIED for commit eb38a2c1a2219c4a289e5eb44072d2bc4278c3ab", "signs": ["scripts/policy_check.py", "scripts/uuid_graph_guard.py", "scripts/gate.sh"]}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSCp6JPyCyweCtDGUEaqPDpX", "commit": "eb38a2c1a2219c4a289e5eb44072d2bc4278c3ab"}]}
+saas_commit: eb38a2c1a2219c4a289e5eb44072d2bc4278c3ab
+saas_people: { built_by: session_01VXTDZzjPpqnDKr46LYv4PT, reviewed_by: session_01VXTDa1Ti2ksKR22ikjcdn4 }
+saas_checks:
+  SAAS-001: {"status": "tested", "proof": "this job"}
+  SAAS-002: {"status": "tested", "proof": "this job"}
+  SAAS-003: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Member addresses refuse signed-out calls' is edited"}
+  SAAS-004: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Database connection pooling and 5s timeouts' is edited"}
+  SAAS-005: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Safe repeats, outbox and retry queue' is edited"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51925758628/job/160543246012"}
+  SAAS-007: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Barn and business data kept apart' is edited"}
+  SAAS-008: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Rate limits on sign-in, texts, AI, claims, uploads' is edited"}
+  SAAS-009: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Main pages answer in under 200ms' is edited"}
+  SAAS-010: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'API versions and retirement policy' is edited"}
+  SAAS-011: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Phone-first layout, no sideways scroll' is edited"}
+  SAAS-012: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Works offline in barns and arenas' is edited"}
+  SAAS-013: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Readable contrast and screen reader use' is edited"}
+  SAAS-014: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Page speed on 4G' is edited"}
+  SAAS-015: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Spanish matches English everywhere' is edited"}
+  SAAS-016: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Location stripped from uploaded photos' is edited"}
+  SAAS-017: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'App links open the app' is edited"}
+  SAAS-018: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'No broken buttons, dead pages or console errors' is edited"}
+  SAAS-019: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Empty states, loading states and undo' is edited"}
+  SAAS-020: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Installable app and store wrapper' is edited"}
+  SAAS-021: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'AI router, tool loader and failover' is edited"}
+  SAAS-022: {"status": "tested", "proof": "this job", "why": "The job is a word check on 200 questions that never asks the AI. No AI answer was scored for this change."}
+  SAAS-023: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Prompt injection and data leak defense' is edited"}
+  SAAS-024: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Search with sources cited' is edited"}
+  SAAS-025: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Every member action available to the AI' is edited"}
+  SAAS-026: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'AI quotas and daily spend stop' is edited"}
+  SAAS-027: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'PDFs read correctly' is edited"}
+  SAAS-028: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Barn voice logging on a real phone' is edited"}
+  SAAS-029: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Private chat and scrubbing before training' is edited"}
+  SAAS-030: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'AI account health and failover' is edited"}
+  SAAS-031: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'November data sets loaded' is edited"}
+  SAAS-032: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'No double-counted winnings' is edited"}
+  SAAS-033: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Horse and rider matching, no false merges' is edited"}
+  SAAS-034: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Horse data cleaning rules' is edited"}
+  SAAS-035: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Results database changes tracked' is edited"}
+  SAAS-036: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Sign-up to retention tracking' is edited"}
+  SAAS-037: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Every shown fact has a source and date' is edited"}
+  SAAS-038: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Data loaders with limits and stop switches' is edited"}
+  SAAS-039: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Daily and weekly founder report' is edited"}
+  SAAS-040: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Results database backup and restore' is edited"}
+  SAAS-041: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Stripe for subscriptions only' is edited"}
+  SAAS-042: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Double-entry ledger, daily match' is edited"}
+  SAAS-043: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'No double payouts' is edited"}
+  SAAS-044: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Signed payment messages, no repeats' is edited"}
+  SAAS-045: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Payout holds, limits and freeze' is edited"}
+  SAAS-046: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Refunds and disputes reverse the ledger' is edited"}
+  SAAS-047: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Failed payout recovery' is edited"}
+  SAAS-048: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Failed renewal grace period' is edited"}
+  SAAS-049: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Seller paid only after delivery' is edited"}
+  SAAS-050: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Exact cents in all money math' is edited"}
+  SAAS-051: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'One verified W-9 across payers' is edited"}
+  SAAS-052: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for '1099 creation and tax ID match' is edited"}
+  SAAS-053: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'CPA ruling on 1099 timing' is edited"}
+  SAAS-054: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Automatic tax deductions summary' is edited"}
+  SAAS-055: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Marketplace sales tax' is edited"}
+  SAAS-056: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Under-13 payouts go to the parent' is edited"}
+  SAAS-057: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Company books kept separate' is edited"}
+  SAAS-058: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Profit per member' is edited"}
+  SAAS-059: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Cash reserve policy' is edited"}
+  SAAS-060: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for '7-year financial log' is edited"}
+  SAAS-061: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Row security on private tables' is edited"}
+  SAAS-062: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Shared Yalls identity' is edited"}
+  SAAS-063: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Real text code sign-in live' is edited"}
+  SAAS-064: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'No claim takeovers' is edited"}
+  SAAS-065: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for '2-step sign-in on every owner account' is edited"}
+  SAAS-066: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Outside security test' is edited"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51920656641/job/160526852834"}
+  SAAS-068: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Child safety locks' is edited"}
+  SAAS-069: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Account closing and data export' is edited"}
+  SAAS-070: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Breach and key-change runbook' is edited"}
+  SAAS-071: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Text messaging registration and review' is edited"}
+  SAAS-072: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Legal sign-off on contact export' is edited"}
+  SAAS-073: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Legal sign-off on under-13 AI training' is edited"}
+  SAAS-074: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Affiliate terms review' is edited"}
+  SAAS-075: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Legal company name on terms' is edited"}
+  SAAS-076: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Horse auction licensing' is edited"}
+  SAAS-077: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Content ownership and takedown agent' is edited"}
+  SAAS-078: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Money transmitter memo' is edited"}
+  SAAS-079: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Vet and liability wording' is edited"}
+  SAAS-080: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Trademark filings' is edited"}
+  SAAS-081: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Uptime monitoring' is edited"}
+  SAAS-082: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Error alerts to Slack' is edited"}
+  SAAS-083: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Offsite backups and recovery' is edited"}
+  SAAS-084: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Fast GitHub checks' is edited"}
+  SAAS-085: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Show-day load test' is edited"}
+  SAAS-086: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Spending alerts' is edited"}
+  SAAS-087: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Cloudflare protection' is edited"}
+  SAAS-088: {"status": "tested", "proof": "this job"}
+  SAAS-089: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Alerts when a scheduled job stops' is edited"}
+  SAAS-090: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Settings match across environments' is edited"}
+  SAAS-091: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Phone and laptop tests on every pull request' is edited"}
+  SAAS-092: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Every database change tested apply, undo, apply' is edited"}
+  SAAS-093: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Unit and contract tests' is edited"}
+  SAAS-094: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Negative tests for bad input' is edited"}
+  SAAS-095: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Switches turn features off cleanly' is edited"}
+  SAAS-096: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'No overlapping text or broken images' is edited"}
+  SAAS-097: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'No sample data shown to members' is edited"}
+  SAAS-098: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Works on Safari and Android' is edited"}
+  SAAS-099: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'No duplicate pages' is edited"}
+  SAAS-100: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Live site test after every release' is edited"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51925758628/job/160543246012"}
+  SAAS-102: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Consistent look across apps' is edited"}
+  SAAS-103: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'First win in under 60 seconds' is edited"}
+  SAAS-104: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Clear pricing, no surprise paywalls' is edited"}
+  SAAS-105: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Listing to sale to review' is edited"}
+  SAAS-106: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Competitor gaps tracked' is edited"}
+  SAAS-107: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Feedback items closed' is edited"}
+  SAAS-108: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Every screen has a plan row' is edited"}
+  SAAS-109: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Ready for other Yalls brands' is edited"}
+  SAAS-110: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Kinnon's full phone walkthrough' is edited"}
+  SAAS-111: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Invite tracking' is edited"}
+  SAAS-112: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'One-tap text invite' is edited"}
+  SAAS-113: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Public pages search engines can read' is edited"}
+  SAAS-114: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Opt-in alerts by text, push and email' is edited"}
+  SAAS-115: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'New members never see an empty feed' is edited"}
+  SAAS-116: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Referral cheating blocked' is edited"}
+  SAAS-117: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Followers become contacts with consent' is edited"}
+  SAAS-118: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Day 1, 7 and 30 retention' is edited"}
+  SAAS-119: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'HorseGPT and Yalls wording' is edited"}
+  SAAS-120: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'App store listing ready' is edited"}
+  SAAS-121: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Commission split exact to the penny' is edited"}
+  SAAS-122: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'W-9 lock before earning payouts' is edited"}
+  SAAS-123: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Free producer tools' is edited"}
+  SAAS-124: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Association rulebooks verified' is edited"}
+  SAAS-125: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Horses tied to incentives' is edited"}
+  SAAS-126: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Verified service directory' is edited"}
+  SAAS-127: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Listing moderation' is edited"}
+  SAAS-128: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Partner API' is edited"}
+  SAAS-129: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Sponsor and video revenue rules' is edited"}
+  SAAS-130: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Pay subscription from commissions' is edited"}
+  SAAS-131: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Report, block and mute' is edited"}
+  SAAS-132: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Adult to minor message block' is edited"}
+  SAAS-133: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Moderation desk' is edited"}
+  SAAS-134: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Ownership and result disputes' is edited"}
+  SAAS-135: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Support tickets' is edited"}
+  SAAS-136: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Scam and impersonation detection' is edited"}
+  SAAS-137: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Help guides' is edited"}
+  SAAS-138: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Public status page' is edited"}
+  SAAS-139: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Cancel and pause' is edited"}
+  SAAS-140: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Law enforcement requests' is edited"}
+  SAAS-141: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'One tracker' is edited"}
+  SAAS-142: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Drive kept clean' is edited"}
+  SAAS-143: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Decision log kept current' is edited"}
+  SAAS-144: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Subscriptions and trials tracked' is edited"}
+  SAAS-145: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Ownership history and names' is edited"}
+  SAAS-146: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Private vet records' is edited"}
+  SAAS-147: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Breeding and stallions' is edited"}
+  SAAS-148: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Payout splits and gate check-in' is edited"}
+  SAAS-149: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Ranch tools' is edited"}
+  SAAS-150: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Path from HorseGPT to Yalls' is edited"}
+  SAAS-151: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Uploads can't redirect the AI' is edited"}
+  SAAS-152: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'AI tools limited to what they need' is edited"}
+  SAAS-153: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'AI never exceeds the member's access' is edited"}
+  SAAS-154: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Members' AI memory kept apart' is edited"}
+  SAAS-155: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Private data scrubbed both ways' is edited"}
+  SAAS-156: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'AI decisions logged' is edited"}
+  SAAS-157: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Vet and legal advice limits' is edited"}
+  SAAS-158: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Prompt versions and rollback' is edited"}
+  SAAS-159: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Payment steps can't be skipped' is edited"}
+  SAAS-160: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Timeouts never charge twice' is edited"}
+  SAAS-161: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Who holds which money record' is edited"}
+  SAAS-162: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Money problems fixed without code' is edited"}
+  SAAS-163: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Sponsor bank papers' is edited"}
+  SAAS-164: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Stripe settings confirmed live' is edited"}
+  SAAS-165: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Speed, traffic, errors and load measured' is edited"}
+  SAAS-166: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Uptime targets and alerts' is edited"}
+  SAAS-167: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Outside services fail safely' is edited"}
+  SAAS-168: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Failure drill' is edited"}
+  SAAS-169: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Traceable logs with no private data' is edited"}
+  SAAS-170: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Recovery time proven' is edited"}
+  SAAS-171: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Pinned build tools and vulnerability alerts' is edited"}
+  SAAS-172: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'No real member data in test systems' is edited"}
+  SAAS-173: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Access reviews and view-as log' is edited"}
+  SAAS-174: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Colorado AI law review' is edited"}
+  SAAS-175: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Published list of data vendors' is edited"}
+  SAAS-176: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Sensor alerts survive lost signal' is edited"}
+  SAAS-177: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Stolen device shut off' is edited"}
+  SAAS-178: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Low battery and dead sensor alerts' is edited"}
+  SAAS-179: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Two people editing offline' is edited"}
+  SAAS-180: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Video uploads resume' is edited"}
+  SAAS-181: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Partner apps kept in their lane' is edited"}
+  SAAS-182: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Partner app stop switch' is edited"}
+  SAAS-183: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Apple review checklist' is edited"}
+  SAAS-184: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Partner API speed limits' is edited"}
+  SAAS-185: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'AI spend caps per member' is edited"}
+  SAAS-186: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Horse sale escrow' is edited"}
+  SAAS-187: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Dispute evidence pack' is edited"}
+  SAAS-188: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Seller verification over $2,500' is edited"}
+  SAAS-189: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'No double draw positions' is edited"}
+  SAAS-190: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Text delivery alerts' is edited"}
+  SAAS-191: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Source label on every record' is edited"}
+  SAAS-192: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Shut off one data source' is edited"}
+  SAAS-193: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'One horse across associations' is edited"}
+  SAAS-194: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'AI training opt-out proven' is edited"}
+  SAAS-195: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'One barn can't see another' is edited"}
+  SAAS-196: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Failed searches become fixes' is edited"}
+  SAAS-197: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Error spikes become tasks' is edited"}
+  SAAS-198: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Live screens catch up after a drop' is edited"}
+  SAAS-199: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Light checks on GitHub's computers' is edited"}
+  SAAS-200: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Weekly red team loop' is edited"}
+  SAAS-201: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Backup AI key and model' is edited"}
+  SAAS-202: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Camera allowed, clean phone top bar' is edited"}
+  SAAS-203: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'One admin site' is edited"}
+  SAAS-204: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Clean web addresses' is edited"}
+  SAAS-205: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Links walk both ways' is edited"}
+  SAAS-206: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Minor and quiet-hour rules' is edited"}
+  SAAS-207: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Native look, no AI slop' is edited"}
+  SAAS-208: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Rich feed posts' is edited"}
+  SAAS-209: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Horse ownership proof on listings' is edited"}
+  SAAS-210: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Buyer-approved release of money' is edited"}
+  SAAS-211: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Live auction protections' is edited"}
+  SAAS-212: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Apple payment rules' is edited"}
+  SAAS-213: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Face ID and push' is edited"}
+  SAAS-214: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Offline double-dose warning' is edited"}
+  SAAS-215: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Sitemap and search data' is edited"}
+  SAAS-216: {"status": "untouched", "why": "Only two code checks, the gate script and one test of a check change here. Nothing the app shows, stores or runs for 'Typo-proof search and plan picker' is edited"}
+  STEP-01: {"status": "looked", "why": "see the line for STEP-01 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
+  STEP-02: {"status": "looked", "why": "see the line for STEP-02 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
+  STEP-03: {"status": "looked", "why": "see the line for STEP-03 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
+  STEP-04: {"status": "looked", "why": "see the line for STEP-04 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
+  STEP-05: {"status": "looked", "why": "see the line for STEP-05 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
+  STEP-06: {"status": "looked", "why": "see the line for STEP-06 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
+  STEP-07: {"status": "tested", "proof": "this job"}
+  STEP-08: {"status": "looked", "why": "see the line for STEP-08 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
+  STEP-09: {"status": "tested", "proof": "this job"}
+  STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
+  STEP-11: {"status": "tested", "proof": "this job"}
+  STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
+  STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51920656694/job/160526956321", "https://github.com/yall-technologies/horsegpt/actions/runs/51920656694/job/160526955981", "https://github.com/yall-technologies/horsegpt/actions/runs/51920656694/job/160528076904", "https://github.com/yall-technologies/horsegpt/actions/runs/51920656694/job/160528076861", "https://github.com/yall-technologies/horsegpt/actions/runs/51920656641/job/160526852834", "https://github.com/yall-technologies/horsegpt/actions/runs/51925758628/job/160543246012", "https://github.com/yall-technologies/horsegpt/actions/runs/51920656619/job/160526852919", "https://github.com/yall-technologies/horsegpt/actions/runs/51920656631/job/160526853297"]}
+  STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/new-playbook/claude-project-thread-uve8ji-settings-looks.txt"}
