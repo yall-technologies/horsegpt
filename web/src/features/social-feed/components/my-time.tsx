@@ -5,7 +5,8 @@ import { LocalDay } from "./local-day";
 import { QuickForm } from "./quick-form";
 
 const MINUTE = 60;
-const CHOICES = [0, 15, 30, 45, 60, 120];
+const QUARTER_HOUR = 15;
+const CHOICES = [0, 1, 2, 3, 4, 8].map((n) => n * QUARTER_HOUR);
 
 /** How long I had the feed open each day this week, and a reminder to take a break. Only I see it. */
 export async function MyTime({ minutes }: { minutes: number }) {

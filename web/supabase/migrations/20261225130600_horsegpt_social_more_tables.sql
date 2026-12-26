@@ -251,7 +251,7 @@ create trigger social_days_node after delete on horsegpt.social_days for each ro
 -- Long videos, sound and documents on a post. A file opens for whoever may see the post or the comment it is on.
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types) values ('post-files', 'post-files', false, 524288000,
   array['video/mp4', 'video/quicktime', 'video/webm', 'audio/mpeg', 'audio/mp4', 'audio/x-m4a', 'audio/aac', 'audio/webm', 'audio/ogg', 'audio/wav', 'audio/x-wav', 'application/pdf', 'text/csv', 'text/plain',
-    'application/msword', 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'])
+    'application/msword', 'application/vnd.ms-excel', 'application/vnd.ms-powerpoint'])
 on conflict (id) do nothing;
 create or replace function horsegpt.post_file_ok(p_name text)
 returns boolean language sql stable security definer set search_path = '' as $$

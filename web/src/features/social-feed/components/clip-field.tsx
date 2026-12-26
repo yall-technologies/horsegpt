@@ -7,7 +7,8 @@ import { RecordButton } from "./record-button";
 import type { useAttachment } from "./use-attachment";
 import { Tick } from "./tick";
 
-const SPEEDS = [0.25, 0.5, 1, 1.5, 2];
+const QUARTER = 0.25;
+const SPEEDS = [1, 2, 4, 6, 8].map((n) => n * QUARTER);
 const VOICE_MOST = 600, WORD_SECONDS = 3, LABEL_MAX = 80, WORDS_MAX = 200, TENTH = 10;
 const round = (n: number) => Math.round(n * TENTH) / TENTH;
 type Props = { url: string; clip: Clip; onChange: (c: Clip) => void; sound: ReturnType<typeof useAttachment>; soundOf: string | null; most: number };

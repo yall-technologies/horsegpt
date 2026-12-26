@@ -7,7 +7,7 @@ import type { Spot } from "../data/places";
 
 // Free map tiles from OpenFreeMap (OpenStreetMap data), as on the business map.
 const STYLE = "https://tiles.openfreemap.org/styles/liberty";
-const MIDDLE: [number, number] = [-98.35, 39.5];
+const WEST = -98.35, NORTH = 39.5, MIDDLE: [number, number] = [WEST, NORTH], WORLD_EDGE = 180;
 const FAR = 3.3, NEAR = 11, EDGE = 48, WAIT_MS = 300, PIN = 26;
 type Ml = typeof MapLibre;
 type Shown = Omit<Spot, "slug" | "posts"> & Partial<Pick<Spot, "slug" | "posts">>;
@@ -39,7 +39,7 @@ export function SpotMap({ mine }: { mine: boolean }) {
       m.addControl(new ml.NavigationControl({ showCompass: false }), "top-right");
       m.addControl(new ml.GeolocateControl({ fitBoundsOptions: { maxZoom: NEAR } }), "top-right");
       const load = async () => {
-        const b = m.getBounds(), q = new URLSearchParams(mine ? { mine: "1" } : { s: `${b.getSouth()}`, w: `${Math.max(-180, b.getWest())}`, n: `${b.getNorth()}`, e: `${Math.min(180, b.getEast())}` });
+        const b = m.getBounds(), q = new URLSearchParams(mine ? { mine: "1" } : { s: `${b.getSouth()}`, w: `${Math.max(-WORLD_EDGE, b.getWest())}`, n: `${b.getNorth()}`, e: `${Math.min(WORLD_EDGE, b.getEast())}` });
         try {
           const r = await fetch(`/api/posts/map?${q}`), { spots = [], error } = (await r.json()) as { spots?: Shown[]; error?: string };
           if (gone) return;
