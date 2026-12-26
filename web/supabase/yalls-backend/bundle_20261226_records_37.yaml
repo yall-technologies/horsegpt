@@ -33,3 +33,4 @@ known_limits:
   - ABCRA's 2023_5 list is a copy of its 2023 one; this file does not take it out
   - one numbered horse at ebr-10835 stays, because its number is not its place
   - about 9,700 eBarrelRacing lines printed "LAST, FIRST" stay, because joining them to "First Last" pages is not proven for each person
+  - the 27 towns at ebr-1498 show as the rider's home town on the event page; until now they stood in the horse's name, as the office printed them
