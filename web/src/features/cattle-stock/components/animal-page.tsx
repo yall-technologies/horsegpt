@@ -55,7 +55,7 @@ export async function AnimalPage({ params, searchParams }: { params: Promise<{ i
       {tab === "health" && <AnimalCareTab {...props} />}
       {tab === "weight" && <AnimalWeightTab {...props} />}
       {tab === "family" && <AnimalFamilyTab {...props} />}
-      {tab === "costs" && <AnimalMoneyTab animal={s} file={file} today={today} />}
+      {tab === "costs" && <AnimalMoneyTab {...props} />}
       {tab === "details" && <AnimalDetailsTab animal={s} file={file} today={today} rights={rights} barns={barns} />}
       {tab === "story" && <AnimalStory animal={s} file={file} rights={rights} />}
     </>

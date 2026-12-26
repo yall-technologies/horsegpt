@@ -14,6 +14,8 @@ export async function stockNumbers() {
 export const ownWords = () => readRows<OwnWord>("stock_words", (sb, a, b) => sb.from("stock_words").select("id,list,word,acts_as").order("word").order("id").range(a, b));
 /** Every status word that isn't built in: Admin's and the member's own, each with what it acts like. */
 export const statusWords = async (): Promise<OwnWord[]> => { const [own, raw] = await Promise.all([ownWords(), liveText("stock_statuses")]); return [...adminStatuses(raw), ...own.rows]; };
+/** The status words that mean sold, whatever they are called. */
+export const soldWords = async (): Promise<string[]> => ["Sold", ...(await statusWords()).filter((w) => w.acts_as === "sold").map((w) => w.word)];
 export async function stockLists(): Promise<{ lists: StockLists; own: OwnWord[] }> {
   const [own, kind, use, status, sex, care, cost] = await Promise.all([ownWords(), liveText("stock_kinds"), liveText("stock_uses"), liveText("stock_statuses"), liveText("stock_sexes"), liveText("stock_care_kinds"), liveText("stock_cost_kinds")]);
   const raw = { kind, use, status, sex, care, cost };

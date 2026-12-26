@@ -8,7 +8,7 @@ export { AnimalPage, animalMetadata } from "./components/animal-page";
 export { HerdsPage, herdsMetadata } from "./components/herds-page";
 export { HerdPage, herdMetadata } from "./components/herd-page";
 export { LogPage, logMetadata } from "./components/log-page";
-export { OutboxBar } from "./components/outbox-bar";
+export { StockFrame } from "./components/stock-frame";
 export { JobsPage, jobsMetadata } from "./components/jobs-page";
 export { JobPage, jobMetadata } from "./components/job-page";
 export { BirthsPage, birthsMetadata } from "./components/births-page";

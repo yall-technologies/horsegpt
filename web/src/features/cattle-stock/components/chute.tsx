@@ -6,36 +6,40 @@ import { Field, TextInput } from "@/components/care/fields";
 import { logWeightAction } from "../actions/log-weight";
 import { WIDE } from "../config/limits";
 import { say, type FormResult } from "../domain/form";
+import { usePhoneMember } from "./phone-member";
 import { StockForm } from "./stock-form";
 
 type Beast = { id: string; tag: string; name: string | null; official: string | null };
 type Line = { id: string; tag: string; lb: number; score: string };
-const KEY = "horsegpt-stock-chute";
+const keyFor = (who: string) => `horsegpt-stock-chute:${who}`;
 const CHANGED = "stock-chute";
 const BIG = "w-full !min-h-16 !text-[28px] num";
 const NONE = "No animal has the tag";
 const plain = (s: string) => s.replace(/\s/g, "").toLowerCase();
 
-let memory: string | null = null;
-const read = () => { try { return memory ?? sessionStorage.getItem(KEY) ?? ""; } catch { return memory ?? ""; } };
+// Each member has their own list, so the next one signed in on this phone never sees or saves it.
+const memory = new Map<string, string>();
+const read = (who: string) => { try { return memory.get(who) ?? sessionStorage.getItem(keyFor(who)) ?? ""; } catch { return memory.get(who) ?? ""; } };
 const subscribe = (fn: () => void) => { window.addEventListener(CHANGED, fn); return () => window.removeEventListener(CHANGED, fn); };
 const parse = (raw: string): Line[] => { try { const v: unknown = JSON.parse(raw || "[]"); return Array.isArray(v) ? (v as Line[]) : []; } catch { return []; } };
 const isEnter = (e: KeyboardEvent) => { if (e.key !== "Enter") return false; e.preventDefault(); return true; };
-function write(list: Line[]) {
-  memory = list.length ? JSON.stringify(list) : "";
-  try { if (memory) sessionStorage.setItem(KEY, memory); else sessionStorage.removeItem(KEY); } catch { /* No room: the list stays while this page is open. */ }
+function write(who: string, list: Line[]) {
+  const raw = list.length ? JSON.stringify(list) : "";
+  memory.set(who, raw);
+  try { if (raw) sessionStorage.setItem(keyFor(who), raw); else sessionStorage.removeItem(keyFor(who)); } catch { /* No room: the list stays while this page is open. */ }
   window.dispatchEvent(new Event(CHANGED));
 }
 /** The animals weighed and not saved yet. It survives a reload of the page. */
-function useChuteList() {
-  const raw = useSyncExternalStore(subscribe, read, () => "");
+function useChuteList(who: string) {
+  const raw = useSyncExternalStore(subscribe, () => read(who), () => "");
   return useMemo(() => parse(raw), [raw]);
 }
 
 /** One animal at a time: tag, weight, Enter. An ear tag wand types into the tag box and presses Enter. */
 export function Chute({ animals, today, offline }: { animals: Beast[]; today: string; offline: boolean }) {
   const id = useId();
-  const list = useChuteList();
+  const who = usePhoneMember() ?? "";
+  const list = useChuteList(who);
   const tagBox = useRef<HTMLInputElement>(null), lbBox = useRef<HTMLInputElement>(null), sent = useRef<Line[]>([]);
   const [tag, setTag] = useState(""), [lb, setLb] = useState(""), [score, setScore] = useState(""), [problem, setProblem] = useState("");
   const [found, setFound] = useState<Beast[]>([]);
@@ -55,7 +59,7 @@ export function Chute({ animals, today, offline }: { animals: Beast[]; today: st
     if (!one) return setProblem("Type the tag first and press Enter.");
     if (!(pounds >= 1 && pounds <= WIDE.weight)) return setProblem(`Weight is in pounds, 1 to ${WIDE.weight.toLocaleString("en-US")}.`);
     if (score && !(s >= WIDE.scoreLow && s <= WIDE.scoreHigh)) return setProblem(`Body score runs from ${WIDE.scoreLow} to ${WIDE.scoreHigh}.`);
-    write([{ id: one.id, tag: one.tag, lb: pounds, score }, ...list.filter((l) => l.id !== one.id)]);
+    write(who, [{ id: one.id, tag: one.tag, lb: pounds, score }, ...list.filter((l) => l.id !== one.id)]);
     setTag(""); setLb(""); setScore(""); setFound([]); setProblem("");
     tagBox.current?.focus();
   };
@@ -64,7 +68,7 @@ export function Chute({ animals, today, offline }: { animals: Beast[]; today: st
     sent.current = list;
     return logWeightAction(prev, f);
   };
-  const done = () => write(parse(read()).filter((l) => !sent.current.some((s) => s.id === l.id && s.lb === l.lb && s.score === l.score)));
+  const done = () => write(who, parse(read(who)).filter((l) => !sent.current.some((s) => s.id === l.id && s.lb === l.lb && s.score === l.score)));
   return (
     <div className="grid gap-4">
       <Field label="Tag or ear tag number" htmlFor={`${id}-tag`}>
@@ -87,7 +91,7 @@ export function Chute({ animals, today, offline }: { animals: Beast[]; today: st
             {list.map((l) => (
               <li key={l.id} className="flex items-center gap-3 rounded-[12px] border border-line bg-card px-3 py-1">
                 <span className="num min-w-0 flex-1 long-text"><span className="font-semibold">Tag {l.tag}</span> · {l.lb} lb{l.score ? ` · score ${l.score}` : ""}</span>
-                <Button size="sm" variant="ghost" onClick={() => write(list.filter((x) => x.id !== l.id))}>Remove<span className="sr-only"> tag {l.tag}</span></Button>
+                <Button size="sm" variant="ghost" onClick={() => write(who, list.filter((x) => x.id !== l.id))}>Remove<span className="sr-only"> tag {l.tag}</span></Button>
               </li>
             ))}
           </ul>

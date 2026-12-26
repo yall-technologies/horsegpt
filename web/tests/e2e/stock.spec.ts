@@ -151,6 +151,58 @@ test("a log made with no signal waits on the phone and goes in by itself", async
   await expect(page.getByText(/4 runs/).first()).toBeVisible();
 });
 
+test("a log kept on the phone is never read or sent by the next member signed in on it", async ({ page, context }, info) => {
+  await bringIn(page, `mine-${info.project.name}`);
+  await page.goto("/stock/log?what=use");
+  await context.setOffline(true);
+  await page.getByRole("button", { name: "Pick all" }).click();
+  await page.getByLabel("Runs", { exact: true }).fill("4");
+  await page.getByRole("button", { name: "Log use" }).click();
+  await expect(page.getByText("1 log is waiting for a signal")).toBeVisible();
+  await context.clearCookies();
+  await context.setOffline(false);
+  await signUpMember(page, `next-${info.project.name}`);
+  await page.goto("/stock/log");
+  await expect(page.getByRole("heading", { name: "No animals to log for" })).toBeVisible();
+  await expect(page.getByText(/waiting for a signal|Not saved:/)).toHaveCount(0);
+  const kept = await page.evaluate(() => Object.keys(localStorage).filter((k) => k.startsWith("horsegpt-stock-kept")).length);
+  expect(kept).toBe(1);
+});
+
+test("sold while medicine is in it asks first, and a wrong price is put right", async ({ page }, info) => {
+  await bringIn(page, `price-${info.project.name}`);
+  await page.goto("/stock?q=S1");
+  await page.getByRole("link", { name: /Tag S1/ }).click();
+  await expect(page).toHaveURL(/\/stock\/[0-9a-f-]{36}$/);
+  const at = page.url();
+  await page.goto(`${at}?tab=health`);
+  await page.getByLabel("Kind of care").first().selectOption("Medicine");
+  await page.getByLabel("Days before it can be sold").first().fill("10");
+  await page.getByRole("button", { name: "Save care" }).click();
+  await expect(page.getByText(/Medicine hold through/).first()).toBeVisible();
+  const sell = async (price: string) => {
+    await page.goto(`${at}?tab=details`);
+    await page.getByLabel("Status", { exact: true }).selectOption("Sold");
+    await page.getByLabel("What it sold for").fill(price);
+  };
+  const saved = page.getByRole("status").filter({ hasText: "1 animal marked sold." });
+  await sell("900");
+  await page.getByRole("button", { name: "Save status" }).click();
+  await expect(page.getByRole("alert").filter({ hasText: "still have medicine in them" })).toBeVisible();
+  await page.getByLabel("Sell anyway").check();
+  await checkA11y(page, "stock-sold");
+  await page.getByRole("button", { name: "Save status" }).click();
+  await expect(saved).toBeVisible();
+  await sell("850");
+  await page.getByRole("button", { name: "Save status" }).click();
+  await expect(saved).toBeVisible();
+  await page.goto(`${at}?tab=costs`);
+  await expect(page.getByText(/Sold for · \$850/)).toBeVisible();
+  await expect(page.getByText(/\$900/)).toHaveCount(0);
+  await page.getByRole("button", { name: /Delete the sale from/ }).click();
+  await expect(page.getByText("No costs yet")).toBeVisible();
+});
+
 test("a brand is drawn, registered, inspected and deleted", async ({ page }, info) => {
   await bringIn(page, `brand-${info.project.name}`);
   await page.goto("/brands");

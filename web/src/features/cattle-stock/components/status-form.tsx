@@ -3,16 +3,20 @@ import { useId, useState } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { statusAction } from "../actions/set-status";
 import { TEXT } from "../config/limits";
+import type { Held } from "../domain/hold";
+import { HeldNotice } from "./held-notice";
+import { HoldNotShared } from "./hold-not-shared";
 import { StockForm } from "./stock-form";
 import { TargetFields, type Target } from "./target-fields";
 
-type Props = { target: Target; today: string; statuses: string[]; current?: string; since?: string | null; money: boolean };
+type Props = { target: Target; today: string; statuses: string[]; sells: string[]; current?: string; since?: string | null; money: boolean; held: Held[]; unshared: number };
 
-function StatusFields({ today, statuses, current, since, money }: Omit<Props, "target">) {
+function StatusFields({ today, statuses, sells, current, since, money, held, unshared }: Omit<Props, "target">) {
   const id = useId();
   const [status, setStatus] = useState(current ?? statuses[0] ?? "");
   const list = current && !statuses.includes(current) ? [current, ...statuses] : statuses;
-  const sold = money && status.trim().toLowerCase() === "sold";
+  // Sold, or a word of their own that acts as sold.
+  const sold = sells.includes(status), wasSold = current !== undefined && sells.includes(current);
   return (
     <>
       <div className="grid gap-3 sm:grid-cols-2">
@@ -21,9 +25,10 @@ function StatusFields({ today, statuses, current, since, money }: Omit<Props, "t
         </Field>
         <Field label="Since" htmlFor={`${id}-on`}><TextInput id={`${id}-on`} name="on" type="date" defaultValue={since ?? today} max={today} /></Field>
       </div>
-      {sold && (
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Field label="What it sold for" htmlFor={`${id}-paid`} hint="In dollars. Leave empty if you don't want it kept."><TextInput id={`${id}-paid`} name="paid" inputMode="decimal" maxLength={TEXT.tag} autoComplete="off" aria-describedby={`${id}-paid-hint`} /></Field>
+      {sold && !wasSold && <><HeldNotice held={held} /><HoldNotShared count={unshared} /></>}
+      {sold && money && (
+        <div className="grid items-start gap-3 sm:grid-cols-2">
+          <Field label="What it sold for" htmlFor={`${id}-paid`} hint="In dollars. Leave it empty if you don't want it kept. A new price replaces the old one."><TextInput id={`${id}-paid`} name="paid" inputMode="decimal" maxLength={TEXT.tag} autoComplete="off" aria-describedby={`${id}-paid-hint`} /></Field>
           <Field label="Who bought it" htmlFor={`${id}-buyer`}><TextInput id={`${id}-buyer`} name="buyer" maxLength={TEXT.line} autoComplete="off" /></Field>
         </div>
       )}

@@ -32,7 +32,7 @@ export async function stockCsvGet(): Promise<Response> {
       members.rows.filter((m) => m.stock_id === a.id).map((m) => herdName.get(m.herd_id)).filter(Boolean).join("; "), barns.find((b) => b.id === a.barn_id)?.name,
       parent(a.sire_id, a.sire_name), parent(a.dam_id, a.dam_name), a.bought_on, a.bought_from, a.max_runs_per_day, a.notes,
       may?.money ? total(costs.rows.filter((c) => c.stock_id === a.id)).spent / CENTS : null,
-      may?.health ? holdUntil(care.rows.filter((c) => c.stock_id === a.id), today) : null,
+      may?.health ? holdUntil(care.rows.filter((c) => c.stock_id === a.id), today) : "Not shared",
     ];
   });
   return new Response(`\uFEFF${toCsv([HEADINGS, ...rows])}`, {

@@ -9,7 +9,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { todayIn } from "@/lib/care-dates";
 import { allAnimals, herdMembers, onHold } from "../data/stock";
 import { isUuid } from "../domain/form";
-import { holdUntil } from "../domain/ready";
+import { heldOf } from "../domain/hold";
 import { byTag, isHere } from "../domain/words";
 import { sellAbout, sellTitle } from "../domain/sell-facts";
 import { SellForm } from "./sell-form";
@@ -27,7 +27,7 @@ export async function SellPage({ searchParams }: { searchParams: Promise<{ ids?:
   const wanted = new Set(isUuid(sp.herd) ? members.rows.filter((m) => m.herd_id === sp.herd).map((m) => m.stock_id) : (sp.ids ?? "").split(",").filter(isUuid));
   const rows = animals.rows.filter((a) => wanted.has(a.id) && a.owner_id === userId && isHere(a)).sort(byTag);
   if (!rows.length) return <>{head}<EmptyState title="There is nothing here to sell" body="Pick animals of your own that are still in use or resting." action={{ label: "Pick from your stock", href: "/stock" }} /></>;
-  const held = rows.flatMap((a) => { const until = holdUntil(care.rows.filter((c) => c.stock_id === a.id), today); return until ? [{ id: a.id, tag: a.tag, until }] : []; });
+  const held = heldOf(rows, care.rows, today);
   return (
     <>
       {head}

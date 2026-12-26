@@ -2,45 +2,39 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@core/ui/button";
-import { logCareAction } from "../actions/log-care";
-import { logCheckAction } from "../actions/log-check";
-import { logNoteAction } from "../actions/log-note";
-import { logUseAction } from "../actions/log-use";
-import { logWeightAction } from "../actions/log-weight";
-import type { FormResult } from "../domain/form";
-import { formOf, KEPT_EVENT, readKept, sendKept, writeKept, type Kept, type KeepKind } from "../domain/outbox";
+import { sendKeptAction } from "../actions/send-kept";
+import { KEPT_EVENT, readKept, sendKept, writeKept, type Kept } from "../domain/outbox";
 import { keptWords } from "./outbox-words";
 
-const ACTIONS: Record<KeepKind, (prev: FormResult, f: FormData) => Promise<FormResult>> = { use: logUseAction, care: logCareAction, weight: logWeightAction, note: logNoteAction, check: logCheckAction };
 const CHANGED = "stock-kept-changed";
 const changed = () => window.dispatchEvent(new Event(CHANGED));
-const snapshot = () => { try { return JSON.stringify(readKept(localStorage)); } catch { return "[]"; } };
+const snapshot = (who: string) => { try { return JSON.stringify(readKept(localStorage, who)); } catch { return "[]"; } };
 const subscribe = (fn: () => void) => {
   window.addEventListener(KEPT_EVENT, fn); window.addEventListener(CHANGED, fn); window.addEventListener("storage", fn);
   return () => { window.removeEventListener(KEPT_EVENT, fn); window.removeEventListener(CHANGED, fn); window.removeEventListener("storage", fn); };
 };
 const same = (a: Kept, b: Kept) => a.at === b.at && a.kind === b.kind;
 
-/** Logs waiting on this phone. They go in by themselves when the signal is back. */
-export function OutboxBar() {
+/** This member's logs waiting on this phone. They go in by themselves when the signal is back. */
+export function OutboxBar({ who }: { who: string }) {
   const router = useRouter();
-  const raw = useSyncExternalStore(subscribe, snapshot, () => "[]");
+  const raw = useSyncExternalStore(subscribe, () => snapshot(who), () => "[]");
   const lines = useMemo(() => JSON.parse(raw) as Kept[], [raw]);
   const sending = useRef(false);
   const [busy, setBusy] = useState(false);
   const send = useCallback(async () => {
-    if (sending.current || !JSON.parse(snapshot()).some((l: Kept) => !l.why)) return;
+    if (sending.current || !JSON.parse(snapshot(who)).some((l: Kept) => !l.why)) return;
     sending.current = true;
     setBusy(true);
     try {
-      const { sent } = await sendKept(localStorage, (line) => ACTIONS[line.kind](null, formOf(line.fields)));
+      const { sent } = await sendKept(localStorage, who, (line) => sendKeptAction(who, line.kind, line.fields));
       if (sent) router.refresh();
     } finally {
       sending.current = false;
       setBusy(false);
       changed();
     }
-  }, [router]);
+  }, [router, who]);
   useEffect(() => {
     const now = () => { void send(); };
     const kept = () => { if (navigator.onLine) now(); };
@@ -49,7 +43,7 @@ export function OutboxBar() {
     return () => { clearTimeout(first); window.removeEventListener("online", now); window.removeEventListener(KEPT_EVENT, kept); };
   }, [send]);
   const change = (line: Kept, to: Kept | null) => {
-    writeKept(localStorage, readKept(localStorage).flatMap((l) => (same(l, line) ? (to ? [to] : []) : [l])));
+    writeKept(localStorage, who, readKept(localStorage, who).flatMap((l) => (same(l, line) ? (to ? [to] : []) : [l])));
     changed();
   };
   if (!lines.length) return null;

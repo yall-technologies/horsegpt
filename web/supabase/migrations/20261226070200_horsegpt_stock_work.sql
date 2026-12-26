@@ -31,10 +31,11 @@ create table if not exists horsegpt.stock_care (
   hold_until date,
   notes text check (char_length(notes) <= 1000),
   closed_at timestamptz,
+  settled_at timestamptz,
   calendar_event_id uuid references horsegpt.calendar_events (id) on delete set null,
   logged_by uuid references auth.users (id) on delete set null,
   batch_id uuid not null,
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default clock_timestamp(),
   unique (batch_id, stock_id),
   check (next_due_on is null or next_due_on > given_on),
   check (hold_until is null or hold_until >= given_on)
@@ -44,7 +45,7 @@ create index if not exists stock_care_owner_idx on horsegpt.stock_care (owner_id
 create index if not exists stock_care_hold_idx on horsegpt.stock_care (stock_id, hold_until) where hold_until is not null;
 create index if not exists stock_care_calendar_idx on horsegpt.stock_care (calendar_event_id) where calendar_event_id is not null;
 create index if not exists stock_care_by_idx on horsegpt.stock_care (logged_by);
-comment on table horsegpt.stock_care is 'Shots, worming, vet visits and other care for stock, with the next due date and the day the animal is clear to sell.';
+comment on table horsegpt.stock_care is 'Shots, worming, vet visits and other care for stock, with the next due date and the day the animal is clear to sell. closed_at: the same care was given again since. settled_at: when that ticked its reminder off, so taking the newer care back can open it again.';
 
 create table if not exists horsegpt.stock_care_lists (
   id uuid primary key default gen_random_uuid(),
@@ -63,15 +64,16 @@ create table if not exists horsegpt.stock_weights (
   weighed_on date not null,
   weight_lb integer not null check (weight_lb between 1 and 4000),
   body_score numeric(2,1) check (body_score between 1 and 9),
+  was_lb integer,
   logged_by uuid references auth.users (id) on delete set null,
   batch_id uuid not null,
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default clock_timestamp(),
   unique (batch_id, stock_id)
 );
 create index if not exists stock_weights_stock_idx on horsegpt.stock_weights (stock_id, weighed_on desc);
 create index if not exists stock_weights_owner_idx on horsegpt.stock_weights (owner_id);
 create index if not exists stock_weights_by_idx on horsegpt.stock_weights (logged_by);
-comment on table horsegpt.stock_weights is 'Each time an animal was weighed, so its gain a day can be worked out.';
+comment on table horsegpt.stock_weights is 'Each time an animal was weighed, so its gain a day can be worked out. was_lb: what the animal showed before, to put back if this weight is taken off.';
 
 create table if not exists horsegpt.stock_breeding (
   id uuid primary key default gen_random_uuid(),
@@ -206,43 +208,60 @@ begin
   return v_n;
 end $$;
 
--- Closes a calendar reminder once no animal in it is still waiting.
-create or replace function horsegpt.stock_reminder_settle(p_events uuid[])
-returns void language sql security definer set search_path = '' as $$
-  update horsegpt.calendar_events e set status = 'done', done_at = now(), done_by = (select auth.uid())
-   where e.id = any (p_events) and e.status = 'open' and e.source_table = 'stock_care'
-     and not exists (select 1 from horsegpt.stock_care c where c.calendar_event_id = e.id and c.closed_at is null);
-$$;
+-- Puts care and its reminders right for these animals. Care is closed while the same kind was given again after it, and open otherwise. A reminder with no care left
+-- is cancelled, one with nobody waiting is ticked off, and one ticked off here opens again when somebody waits again. One a person ticked off stays ticked off.
+create or replace function horsegpt.stock_care_settle(p_stock uuid[], p_events uuid[])
+returns void language plpgsql security definer set search_path = '' as $$
+declare v uuid[];
+begin
+  with want as (
+    select c.id, exists (select 1 from horsegpt.stock_care d where d.stock_id = c.stock_id and lower(btrim(d.kind)) = lower(btrim(c.kind)) and (d.given_on, d.created_at) > (c.given_on, c.created_at)) again
+      from horsegpt.stock_care c where c.stock_id = any (p_stock)
+  ), moved as (
+    update horsegpt.stock_care c set closed_at = case when w.again then now() end from want w where w.id = c.id and (c.closed_at is not null) <> w.again returning c.calendar_event_id)
+  select array_agg(distinct m.calendar_event_id) into v from moved m where m.calendar_event_id is not null;
+  v := coalesce(v, '{}') || coalesce(p_events, '{}');
+  update horsegpt.calendar_events e set status = 'cancelled'
+   where e.id = any (v) and e.source_table = 'stock_care' and e.status = 'open' and not exists (select 1 from horsegpt.stock_care c where c.calendar_event_id = e.id);
+  with done as (
+    update horsegpt.calendar_events e set status = 'done', done_at = now(), done_by = (select auth.uid())
+     where e.id = any (v) and e.source_table = 'stock_care' and e.status = 'open' and not exists (select 1 from horsegpt.stock_care c where c.calendar_event_id = e.id and c.closed_at is null) returning e.id, e.done_at)
+  update horsegpt.stock_care c set settled_at = d.done_at from done d where c.calendar_event_id = d.id;
+  with back as (
+    update horsegpt.calendar_events e set status = 'open', done_at = null, done_by = null
+     where e.id = any (v) and e.source_table = 'stock_care' and e.status = 'done' and exists (select 1 from horsegpt.stock_care c where c.calendar_event_id = e.id and c.closed_at is null and c.settled_at = e.done_at) returning e.id)
+  update horsegpt.stock_care c set settled_at = null from back b where c.calendar_event_id = b.id;
+end $$;
 
--- Logs one kind of care for the animals. A next due date puts one line on the calendar for all of them; the same kind logged again closes the older one.
+-- Logs one kind of care for the animals. A next due date puts one line on the calendar for all of them at one barn, under health, so only those who may see health read it.
+-- The same kind given again closes the older one.
 create or replace function horsegpt.stock_care_add(p_ids uuid[], p_herd uuid, p jsonb, p_ref uuid)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare
   v_ids uuid[] := horsegpt.stock_picked(p_ids, p_herd, 'log'); v_me uuid := (select auth.uid()); v_n integer; v_kind text := btrim(p ->> 'kind');
-  v_on date := (p ->> 'given_on')::date; v_due date := nullif(p ->> 'next_due_on', '')::date; v_event uuid; v_old uuid[]; v_barn uuid; v_barns integer; v_title text; v_first uuid;
+  v_on date := (p ->> 'given_on')::date; v_due date := nullif(p ->> 'next_due_on', '')::date; v_tz text := coalesce(nullif(p ->> 'tz', ''), 'America/Chicago'); v_event uuid; g record;
 begin
   if exists (select 1 from horsegpt.stock_care c where c.batch_id = p_ref) then return 0; end if;
   if v_on > current_date + 1 then raise exception 'HG_BAD_DAY' using errcode = '22023'; end if;
-  with closed as (
-    update horsegpt.stock_care c set closed_at = now()
-     where c.stock_id = any (v_ids) and lower(btrim(c.kind)) = lower(v_kind) and c.closed_at is null and c.next_due_on is not null and c.given_on <= v_on returning c.calendar_event_id)
-  select array_agg(distinct x.calendar_event_id) into v_old from closed x where x.calendar_event_id is not null;
   insert into horsegpt.stock_care (stock_id, owner_id, kind, product, dose, lot_number, given_by, given_on, next_due_on, hold_until, notes, logged_by, batch_id)
   select s.id, s.owner_id, v_kind, nullif(btrim(p ->> 'product'), ''), nullif(btrim(p ->> 'dose'), ''), nullif(btrim(p ->> 'lot_number'), ''), nullif(btrim(p ->> 'given_by'), ''), v_on, v_due,
          v_on + nullif(p ->> 'hold_days', '')::integer, nullif(btrim(p ->> 'notes'), ''), v_me, p_ref
     from horsegpt.stock_animals s where s.id = any (v_ids);
   get diagnostics v_n = row_count;
-  if v_due is not null then
-    select (array_agg(s.barn_id))[1], count(distinct coalesce(s.barn_id::text, ''))::integer, (array_agg(s.id order by s.tag))[1] into v_barn, v_barns, v_first from horsegpt.stock_animals s where s.id = any (v_ids);
-    if v_barns > 1 or not horsegpt.barn_can(v_barn, 'edit') then v_barn := null; end if;
-    v_title := left(v_kind || ': ' || case when v_n = 1 then (select 'tag ' || s.tag from horsegpt.stock_animals s where s.id = v_first)
-                    else coalesce((select h.name from horsegpt.stock_herds h where h.id = p_herd), 'stock') || ', ' || v_n || ' head' end, 200);
+  perform horsegpt.stock_care_settle(v_ids, null);
+  if v_due is null then return v_n; end if;
+  -- The barn's calendar, whoever logged it. An owner who may not see health there gets it on their own.
+  for g in
+    select x.barn, count(*)::integer n, array_agg(x.id) ids, (array_agg(x.id order by x.tag))[1] first_id, min(x.tag) tag from (
+      select s.id, s.tag, case when horsegpt.flag_on('stock_team') and (s.owner_id <> v_me or horsegpt.barn_can(s.barn_id, 'health')) then s.barn_id end barn
+        from horsegpt.stock_animals s join horsegpt.stock_care c on c.stock_id = s.id and c.batch_id = p_ref and c.closed_at is null) x group by x.barn
+  loop
     insert into horsegpt.calendar_events (created_by, barn_id, area_code, kind, title, notes, starts_at, all_day, tz, source_table, source_id)
-    values (v_me, v_barn, 'barn', 'stock_care', v_title, nullif(btrim(p ->> 'product'), ''), v_due::timestamp at time zone coalesce(nullif(p ->> 'tz', ''), 'America/Chicago'), true,
-            coalesce(nullif(p ->> 'tz', ''), 'America/Chicago'), 'stock_care', coalesce(p_herd, v_first)) returning id into v_event;
-    update horsegpt.stock_care c set calendar_event_id = v_event where c.batch_id = p_ref;
-  end if;
-  perform horsegpt.stock_reminder_settle(v_old);
+    values (v_me, g.barn, 'health', 'stock_care',
+            left(v_kind || ': ' || case when g.n = 1 then 'tag ' || g.tag else coalesce((select h.name from horsegpt.stock_herds h where h.id = p_herd), 'stock') || ', ' || g.n || ' head' end, 200),
+            nullif(btrim(p ->> 'product'), ''), v_due::timestamp at time zone v_tz, true, v_tz, 'stock_care', coalesce(p_herd, g.first_id)) returning id into v_event;
+    update horsegpt.stock_care c set calendar_event_id = v_event where c.batch_id = p_ref and c.stock_id = any (g.ids);
+  end loop;
   return v_n;
 end $$;
 
@@ -272,15 +291,32 @@ begin
   select array_agg((x ->> 'id')::uuid) into v_ids from jsonb_array_elements(p_rows) x;
   if v_ids is null then raise exception 'HG_EMPTY' using errcode = '22023'; end if;
   v_ids := horsegpt.stock_picked(v_ids, null, 'log');
-  insert into horsegpt.stock_weights (stock_id, owner_id, weighed_on, weight_lb, body_score, logged_by, batch_id)
-  select s.id, s.owner_id, p_on, (x ->> 'lb')::integer, nullif(x ->> 'score', '')::numeric, (select auth.uid()), p_ref
+  insert into horsegpt.stock_weights (stock_id, owner_id, weighed_on, weight_lb, body_score, was_lb, logged_by, batch_id)
+  select s.id, s.owner_id, p_on, (x ->> 'lb')::integer, nullif(x ->> 'score', '')::numeric, s.weight_lb, (select auth.uid()), p_ref
     from jsonb_array_elements(p_rows) x join horsegpt.stock_animals s on s.id = (x ->> 'id')::uuid where s.id = any (v_ids)
   on conflict (batch_id, stock_id) do nothing;
   get diagnostics v_n = row_count;
-  update horsegpt.stock_animals s set weight_lb = w.weight_lb
-    from (select distinct on (k.stock_id) k.stock_id, k.weight_lb from horsegpt.stock_weights k where k.stock_id = any (v_ids) order by k.stock_id, k.weighed_on desc, k.created_at desc) w
-   where s.id = w.stock_id;
+  if v_n > 0 then
+    update horsegpt.stock_animals s set weight_lb = w.weight_lb
+      from (select distinct on (k.stock_id) k.stock_id, k.weight_lb, k.batch_id from horsegpt.stock_weights k where k.stock_id = any (v_ids) order by k.stock_id, k.weighed_on desc, k.created_at desc) w
+     where s.id = w.stock_id and w.batch_id = p_ref;
+  end if;
   return v_n;
+end $$;
+-- Takes one weight off and puts back what the animal showed without it. A weight typed on the animal since then is left alone.
+create or replace function horsegpt.stock_weight_drop(p_id uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare g horsegpt.stock_weights%rowtype; m horsegpt.stock_weights%rowtype; v_top uuid;
+begin
+  select * into g from horsegpt.stock_weights w where w.id = p_id;
+  if not found then return; end if;
+  select w.id into v_top from horsegpt.stock_weights w where w.stock_id = g.stock_id order by w.weighed_on desc, w.created_at desc limit 1;
+  delete from horsegpt.stock_weights w where w.id = p_id;
+  update horsegpt.stock_weights w set was_lb = g.was_lb
+   where w.was_lb = g.weight_lb and w.id = (select n.id from horsegpt.stock_weights n where n.stock_id = g.stock_id and n.created_at > g.created_at order by n.created_at limit 1);
+  if v_top <> p_id then return; end if;
+  select * into m from horsegpt.stock_weights w where w.stock_id = g.stock_id order by w.weighed_on desc, w.created_at desc limit 1;
+  update horsegpt.stock_animals s set weight_lb = case when m.created_at > g.created_at then m.weight_lb else g.was_lb end where s.id = g.stock_id and s.weight_lb = g.weight_lb;
 end $$;
 
 -- ---------- Breeding ----------
@@ -361,20 +397,19 @@ begin
 end $$;
 
 -- ---------- Undo ----------
--- Takes back one tap: everything logged with that p_ref, by the person who logged it or someone who can edit the stock.
+-- Takes back one tap: everything logged with that p_ref, by the person who logged it while they are still on the team, or someone who can edit the stock.
 create or replace function horsegpt.stock_undo(p_ref uuid)
 returns integer language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_n integer := 0; k integer; v_events uuid[]; v_stock uuid[];
+declare v_me uuid := (select auth.uid()); v_n integer := 0; k integer; v_events uuid[]; v_stock uuid[]; v_weights uuid[]; w uuid;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
-  delete from horsegpt.stock_use_log u where u.batch_id = p_ref and (u.logged_by = v_me or horsegpt.stock_can(u.stock_id, 'edit')); get diagnostics k = row_count; v_n := v_n + k;
-  delete from horsegpt.stock_health_notes u where u.batch_id = p_ref and (u.logged_by = v_me or horsegpt.stock_can(u.stock_id, 'edit')); get diagnostics k = row_count; v_n := v_n + k;
-  with gone as (delete from horsegpt.stock_care c where c.batch_id = p_ref and (c.logged_by = v_me or horsegpt.stock_can(c.stock_id, 'edit')) returning c.calendar_event_id)
-  select array_agg(distinct g.calendar_event_id), count(*)::integer into v_events, k from gone g; v_n := v_n + k;
-  update horsegpt.calendar_events e set status = 'cancelled' where e.id = any (v_events) and e.source_table = 'stock_care' and e.status = 'open' and not exists (select 1 from horsegpt.stock_care c where c.calendar_event_id = e.id);
-  with gone as (delete from horsegpt.stock_weights w where w.batch_id = p_ref and (w.logged_by = v_me or horsegpt.stock_can(w.stock_id, 'edit')) returning w.stock_id)
-  select array_agg(g.stock_id), count(*)::integer into v_stock, k from gone g; v_n := v_n + k;
-  update horsegpt.stock_animals s set weight_lb = (select w.weight_lb from horsegpt.stock_weights w where w.stock_id = s.id order by w.weighed_on desc, w.created_at desc limit 1) where s.id = any (v_stock);
+  delete from horsegpt.stock_use_log u where u.batch_id = p_ref and ((u.logged_by = v_me and horsegpt.stock_can(u.stock_id, 'log')) or horsegpt.stock_can(u.stock_id, 'edit')); get diagnostics k = row_count; v_n := v_n + k;
+  delete from horsegpt.stock_health_notes u where u.batch_id = p_ref and ((u.logged_by = v_me and horsegpt.stock_can(u.stock_id, 'log')) or horsegpt.stock_can(u.stock_id, 'edit')); get diagnostics k = row_count; v_n := v_n + k;
+  with gone as (delete from horsegpt.stock_care u where u.batch_id = p_ref and ((u.logged_by = v_me and horsegpt.stock_can(u.stock_id, 'log')) or horsegpt.stock_can(u.stock_id, 'edit')) returning u.stock_id, u.calendar_event_id)
+  select array_agg(g.stock_id), array_agg(distinct g.calendar_event_id) filter (where g.calendar_event_id is not null), count(*)::integer into v_stock, v_events, k from gone g; v_n := v_n + k;
+  perform horsegpt.stock_care_settle(v_stock, v_events);
+  select array_agg(u.id) into v_weights from horsegpt.stock_weights u where u.batch_id = p_ref and ((u.logged_by = v_me and horsegpt.stock_can(u.stock_id, 'log')) or horsegpt.stock_can(u.stock_id, 'edit'));
+  foreach w in array coalesce(v_weights, '{}') loop perform horsegpt.stock_weight_drop(w); v_n := v_n + 1; end loop;
   delete from horsegpt.expenses e where e.id in (select c.expense_id from horsegpt.stock_costs c where c.batch_id = p_ref and horsegpt.stock_can(c.stock_id, 'money') and (c.logged_by = v_me or horsegpt.stock_can(c.stock_id, 'edit'))); get diagnostics k = row_count; v_n := v_n + k;
   delete from horsegpt.stock_animals s where s.import_ref = p_ref and horsegpt.stock_right(s.owner_id, s.barn_id, 'edit')
      and not exists (select 1 from horsegpt.stock_use_log u where u.stock_id = s.id) and not exists (select 1 from horsegpt.stock_care c where c.stock_id = s.id)
@@ -382,24 +417,24 @@ begin
   return v_n;
 end $$;
 
--- Takes one line off one animal's record.
+-- Takes one line off one animal's record. A sale price needs the money right too.
 create or replace function horsegpt.stock_line_remove(p_table text, p_id uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_event uuid; v_stock uuid; v_n integer := 0;
 begin
-  if p_table = 'use' then delete from horsegpt.stock_use_log u where u.id = p_id and (u.logged_by = v_me or horsegpt.stock_can(u.stock_id, 'edit'));
-  elsif p_table = 'health' then delete from horsegpt.stock_health_notes u where u.id = p_id and (u.logged_by = v_me or horsegpt.stock_can(u.stock_id, 'edit'));
-  elsif p_table = 'breeding' then delete from horsegpt.stock_breeding u where u.id = p_id and (u.logged_by = v_me or horsegpt.stock_can(u.stock_id, 'edit'));
+  if p_table = 'use' then delete from horsegpt.stock_use_log u where u.id = p_id and ((u.logged_by = v_me and horsegpt.stock_can(u.stock_id, 'log')) or horsegpt.stock_can(u.stock_id, 'edit'));
+  elsif p_table = 'health' then delete from horsegpt.stock_health_notes u where u.id = p_id and ((u.logged_by = v_me and horsegpt.stock_can(u.stock_id, 'log')) or horsegpt.stock_can(u.stock_id, 'edit'));
+  elsif p_table = 'breeding' then delete from horsegpt.stock_breeding u where u.id = p_id and ((u.logged_by = v_me and horsegpt.stock_can(u.stock_id, 'log')) or horsegpt.stock_can(u.stock_id, 'edit'));
+  elsif p_table = 'sale' then delete from horsegpt.stock_costs u where u.id = p_id and u.money_in and horsegpt.stock_can(u.stock_id, 'money') and horsegpt.stock_can(u.stock_id, 'edit');
   elsif p_table = 'care' then
-    delete from horsegpt.stock_care u where u.id = p_id and (u.logged_by = v_me or horsegpt.stock_can(u.stock_id, 'edit')) returning u.calendar_event_id into v_event;
+    delete from horsegpt.stock_care u where u.id = p_id and ((u.logged_by = v_me and horsegpt.stock_can(u.stock_id, 'log')) or horsegpt.stock_can(u.stock_id, 'edit')) returning u.stock_id, u.calendar_event_id into v_stock, v_event;
     get diagnostics v_n = row_count;
-    update horsegpt.calendar_events e set status = 'cancelled' where e.id = v_event and e.source_table = 'stock_care' and e.status = 'open' and not exists (select 1 from horsegpt.stock_care c where c.calendar_event_id = e.id);
+    perform horsegpt.stock_care_settle(array[v_stock], array[v_event]);
     return v_n > 0;
   elsif p_table = 'weight' then
-    delete from horsegpt.stock_weights u where u.id = p_id and (u.logged_by = v_me or horsegpt.stock_can(u.stock_id, 'edit')) returning u.stock_id into v_stock;
-    get diagnostics v_n = row_count;
-    update horsegpt.stock_animals s set weight_lb = (select w.weight_lb from horsegpt.stock_weights w where w.stock_id = s.id order by w.weighed_on desc, w.created_at desc limit 1) where s.id = v_stock;
-    return v_n > 0;
+    if not exists (select 1 from horsegpt.stock_weights u where u.id = p_id and ((u.logged_by = v_me and horsegpt.stock_can(u.stock_id, 'log')) or horsegpt.stock_can(u.stock_id, 'edit'))) then return false; end if;
+    perform horsegpt.stock_weight_drop(p_id);
+    return true;
   else raise exception 'HG_BAD_VALUE' using errcode = '22023'; end if;
   get diagnostics v_n = row_count;
   return v_n > 0;
@@ -410,10 +445,10 @@ create or replace function horsegpt.stock_delete(p_id uuid)
 returns boolean language plpgsql security definer set search_path = '' as $$
 declare v_events uuid[];
 begin
-  select array_agg(distinct c.calendar_event_id) into v_events from horsegpt.stock_care c join horsegpt.stock_animals s on s.id = c.stock_id where s.id = p_id and s.owner_id = (select auth.uid()) and c.closed_at is null and c.calendar_event_id is not null;
+  select array_agg(distinct c.calendar_event_id) into v_events from horsegpt.stock_care c join horsegpt.stock_animals s on s.id = c.stock_id where s.id = p_id and s.owner_id = (select auth.uid()) and c.calendar_event_id is not null;
   delete from horsegpt.stock_animals s where s.id = p_id and s.owner_id = (select auth.uid());
   if not found then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
-  update horsegpt.calendar_events e set status = 'cancelled' where e.id = any (v_events) and e.source_table = 'stock_care' and e.status = 'open' and not exists (select 1 from horsegpt.stock_care c where c.calendar_event_id = e.id);
+  perform horsegpt.stock_care_settle(null, v_events);
   return true;
 end $$;
 
@@ -428,7 +463,7 @@ returns table (id uuid, stock_id uuid, tag text, kind text, product text, next_d
    order by c.next_due_on, s.tag limit 2000;
 $$;
 
-revoke all on function horsegpt.stock_picked(uuid[], uuid, text), horsegpt.stock_use_add(uuid[], uuid, jsonb, uuid), horsegpt.stock_note_add(uuid[], date, text, uuid), horsegpt.stock_reminder_settle(uuid[]),
+revoke all on function horsegpt.stock_picked(uuid[], uuid, text), horsegpt.stock_use_add(uuid[], uuid, jsonb, uuid), horsegpt.stock_note_add(uuid[], date, text, uuid), horsegpt.stock_care_settle(uuid[], uuid[]), horsegpt.stock_weight_drop(uuid),
   horsegpt.stock_care_add(uuid[], uuid, jsonb, uuid), horsegpt.stock_care_list_save(text, jsonb), horsegpt.stock_care_list_remove(uuid), horsegpt.stock_weight_add(jsonb, date, uuid),
   horsegpt.stock_due_date(text, date), horsegpt.stock_breeding_add(uuid, jsonb), horsegpt.stock_check_add(uuid, uuid[], jsonb, date, text, uuid), horsegpt.stock_cost_add(uuid[], uuid, jsonb, uuid),
   horsegpt.stock_undo(uuid), horsegpt.stock_delete(uuid), horsegpt.stock_line_remove(text, uuid), horsegpt.stock_care_due(integer) from public, anon, authenticated;

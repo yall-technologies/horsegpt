@@ -18,7 +18,7 @@ drop function if exists horsegpt.stock_herd_put(uuid, uuid[], boolean);
 drop function if exists horsegpt.stock_herd_save(uuid, jsonb);
 drop function if exists horsegpt.stock_word_remove(uuid);
 drop function if exists horsegpt.stock_word_add(text, text, text);
-drop function if exists horsegpt.stock_status_set(uuid[], text, text, date, text);
+drop function if exists horsegpt.stock_status_set(uuid[], text, text, date, text, boolean);
 drop function if exists horsegpt.stock_save(uuid, jsonb);
 drop function if exists horsegpt.stock_animals_guard();
 drop function if exists horsegpt.stock_can(uuid, text);

@@ -24,6 +24,8 @@ import { HerdForm } from "./herd-form";
 import { HerdHistory } from "./herd-history";
 import { HerdSection } from "./herd-section";
 import { HerdWeights } from "./herd-weights";
+import { HoldNotShared } from "./hold-not-shared";
+import { withRight } from "./log-rights";
 
 export const herdMetadata: Metadata = { title: "Herd" };
 
@@ -46,6 +48,7 @@ export async function HerdPage({ params }: { params: Promise<{ id: string }> }) 
   const inIt = new Set(members.rows.filter((m) => m.herd_id === herd.id).map((m) => m.stock_id));
   const listed = animals.rows.filter((a) => inIt.has(a.id)).sort(byTag), here = listed.filter(isHere);
   const rows = here.map((a) => ({ animal: a, ready: readyFor(a, use.rows.filter((u) => u.stock_id === a.id), holds.rows.filter((h) => h.stock_id === a.id), today, numbers.rest) }));
+  const unshared = here.length - (await withRight(here, barns, "health")).length;
   const head = headIn([herd], members.rows, animals.rows).get(herd.id) ?? 0;
   const others = pickRows(animals.rows.filter((a) => !inIt.has(a.id) && a.owner_id === herd.owner_id), today);
   return (
@@ -62,6 +65,7 @@ export async function HerdPage({ params }: { params: Promise<{ id: string }> }) 
           <ButtonLink href={`/print/stock?herd=${herd.id}`} size="sm">Print this herd</ButtonLink>
         </div>
         {(use.failed || holds.failed) && <ErrorState title="Rest and medicine records can't be read right now" body="Check an animal's own page before you use it." />}
+        <HoldNotShared count={unshared} />
         {listed.length === 0 ? (
           <Card><p>{herd.head_only ? `This herd is kept as a count of ${herd.head_only.toLocaleString("en-US")} head. No animals are listed one by one, so there is nothing to log for each of them.` : "No animals are in this herd yet."}</p></Card>
         ) : <HerdAnimals herd={herd.id} rows={rows} gone={listed.filter((a) => !isHere(a))} edit={rights.edit} />}

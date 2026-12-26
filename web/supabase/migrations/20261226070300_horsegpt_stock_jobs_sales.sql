@@ -54,12 +54,15 @@ create table if not exists horsegpt.stock_ads (
   listing_id uuid not null references horsegpt.listings (id) on delete cascade,
   stock_id uuid not null references horsegpt.stock_animals (id) on delete cascade,
   owner_id uuid not null references auth.users (id) on delete cascade,
+  was_status text,
+  was_label text,
+  was_on date,
   created_at timestamptz not null default now(),
   unique (listing_id, stock_id)
 );
 create index if not exists stock_ads_stock_idx on horsegpt.stock_ads (stock_id);
 create index if not exists stock_ads_owner_idx on horsegpt.stock_ads (owner_id);
-comment on table horsegpt.stock_ads is 'Which animals a Marketplace ad sells. When the ad is sold, those animals are marked sold.';
+comment on table horsegpt.stock_ads is 'Which animals a Marketplace ad sells. When the ad is sold, those animals are marked sold. was_status, was_label and was_on: how each stood before, to put back if the sale falls through.';
 
 alter table horsegpt.stock_use_log add column if not exists job_id uuid references horsegpt.stock_jobs (id) on delete set null;
 create index if not exists stock_use_log_job_idx on horsegpt.stock_use_log (job_id) where job_id is not null;
@@ -204,27 +207,39 @@ begin
   return v_id;
 end $$;
 
--- Follows the ad: sold marks the animals sold and writes each one's share of the price; withdrawn or expired takes For sale off.
+-- Follows the ad: sold marks the animals still here sold and splits the price between them. One that died or was sold on its own gets no share. Withdrawn or expired takes For sale off.
 create or replace function horsegpt.stock_ad_follow()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if new.status = 'sold' and old.status <> 'sold' then
+    update horsegpt.stock_ads a set was_status = s.status, was_label = s.status_label, was_on = s.status_on from horsegpt.stock_animals s where a.listing_id = new.id and s.id = a.stock_id and s.status in ('active', 'resting');
     update horsegpt.stock_animals s set status = 'sold', status_label = null, status_on = current_date, for_sale = false from horsegpt.stock_ads a where a.listing_id = new.id and s.id = a.stock_id and s.status in ('active', 'resting');
     if new.price_cents > 0 then
       insert into horsegpt.stock_costs (stock_id, owner_id, listing_id, money_in, kind, cents, on_date, notes, batch_id)
-      select a.stock_id, a.owner_id, new.id, true, 'Sale', new.price_cents / x.n + case when row_number() over (order by a.id) <= new.price_cents % x.n then 1 else 0 end, current_date, left('Sold on the Marketplace: ' || new.title, 300), new.id
-        from horsegpt.stock_ads a, (select count(*) n from horsegpt.stock_ads b where b.listing_id = new.id) x where a.listing_id = new.id
+      select x.stock_id, x.owner_id, new.id, true, 'Sale', new.price_cents / x.n + case when x.i <= new.price_cents % x.n then 1 else 0 end, current_date, left('Sold on the Marketplace: ' || new.title, 300), new.id
+        from (select a.stock_id, a.owner_id, count(*) over () n, row_number() over (order by a.id) i from horsegpt.stock_ads a join horsegpt.stock_animals s on s.id = a.stock_id
+               where a.listing_id = new.id and s.status = 'sold' and not exists (select 1 from horsegpt.stock_costs c where c.stock_id = s.id and c.money_in)) x
       on conflict (batch_id, stock_id) do nothing;
     end if;
   elsif new.status in ('withdrawn', 'expired') and old.status not in ('withdrawn', 'expired') then
     update horsegpt.stock_animals s set for_sale = false from horsegpt.stock_ads a where a.listing_id = new.id and s.id = a.stock_id;
   elsif new.status in ('draft', 'active', 'pending') and old.status not in ('draft', 'active', 'pending') then
     delete from horsegpt.stock_costs c where c.listing_id = new.id and c.money_in;
-    update horsegpt.stock_animals s set for_sale = true, status = case when s.status = 'sold' then 'active' else s.status end from horsegpt.stock_ads a where a.listing_id = new.id and s.id = a.stock_id;
+    update horsegpt.stock_animals s set status = a.was_status, status_label = a.was_label, status_on = a.was_on from horsegpt.stock_ads a where a.listing_id = new.id and s.id = a.stock_id and s.status = 'sold' and a.was_status is not null;
+    update horsegpt.stock_animals s set for_sale = true from horsegpt.stock_ads a where a.listing_id = new.id and s.id = a.stock_id and s.status in ('active', 'resting');
   end if;
   return null;
 end $$;
 create trigger listings_stock_follow after update of status on horsegpt.listings for each row when (old.status is distinct from new.status) execute function horsegpt.stock_ad_follow();
+-- An animal that is no longer sold keeps no sale money.
+create or replace function horsegpt.stock_unsold()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  delete from horsegpt.stock_costs c where c.stock_id = new.id and c.money_in;
+  update horsegpt.stock_ads a set was_status = null, was_label = null, was_on = null where a.stock_id = new.id and a.was_status is not null;
+  return null;
+end $$;
+create trigger stock_animals_unsold after update of status on horsegpt.stock_animals for each row when (old.status = 'sold' and new.status <> 'sold') execute function horsegpt.stock_unsold();
 create or replace function horsegpt.stock_ad_gone()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -233,14 +248,15 @@ begin
 end $$;
 create trigger stock_ads_gone after delete on horsegpt.stock_ads for each row execute function horsegpt.stock_ad_gone();
 
--- A sale made away from the app: what was paid, for one animal or a lot.
-create or replace function horsegpt.stock_sold(p_ids uuid[], p_on date, p_cents bigint, p_to text, p_ref uuid, p_label text default null, p_note text default null)
+-- A sale made away from the app: what was paid, for one animal or a lot. A price given again takes the place of the old one; no price leaves it as it was.
+create or replace function horsegpt.stock_sold(p_ids uuid[], p_on date, p_cents bigint, p_to text, p_ref uuid, p_label text default null, p_note text default null, p_anyway boolean default false)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare v_ids uuid[] := horsegpt.stock_picked(p_ids, null, 'edit'); v_n integer;
 begin
-  v_n := horsegpt.stock_status_set(v_ids, 'sold', p_label, p_on, nullif(concat_ws('. ', 'To ' || nullif(btrim(p_to), ''), nullif(btrim(p_note), '')), ''));
+  v_n := horsegpt.stock_status_set(v_ids, 'sold', p_label, p_on, nullif(concat_ws('. ', 'To ' || nullif(btrim(p_to), ''), nullif(btrim(p_note), '')), ''), p_anyway);
   if coalesce(p_cents, 0) > 0 then
     if exists (select 1 from horsegpt.stock_animals s where s.id = any (v_ids) and not horsegpt.stock_right(s.owner_id, s.barn_id, 'money')) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
+    delete from horsegpt.stock_costs c where c.stock_id = any (v_ids) and c.money_in and c.batch_id <> p_ref;
     insert into horsegpt.stock_costs (stock_id, owner_id, money_in, kind, cents, on_date, notes, logged_by, batch_id)
     select s.id, s.owner_id, true, 'Sale', p_cents / v_n + case when row_number() over (order by s.tag, s.id) <= p_cents % v_n then 1 else 0 end, coalesce(p_on, current_date), nullif(btrim(p_to), ''), (select auth.uid()), p_ref
       from horsegpt.stock_animals s where s.id = any (v_ids) on conflict (batch_id, stock_id) do nothing;
@@ -249,10 +265,10 @@ begin
 end $$;
 
 revoke all on function horsegpt.stock_job_can(uuid, text), horsegpt.stock_job_save(uuid, jsonb), horsegpt.stock_job_put(uuid, uuid[], uuid, boolean), horsegpt.stock_job_tick(uuid, uuid[], text, boolean),
-  horsegpt.stock_job_use(uuid, uuid[], jsonb, uuid), horsegpt.stock_job_remove(uuid), horsegpt.stock_ad_make(uuid[], uuid, jsonb), horsegpt.stock_ad_follow(), horsegpt.stock_ad_gone(),
-  horsegpt.stock_sold(uuid[], date, bigint, text, uuid, text, text) from public, anon, authenticated;
+  horsegpt.stock_job_use(uuid, uuid[], jsonb, uuid), horsegpt.stock_job_remove(uuid), horsegpt.stock_ad_make(uuid[], uuid, jsonb), horsegpt.stock_ad_follow(), horsegpt.stock_ad_gone(), horsegpt.stock_unsold(),
+  horsegpt.stock_sold(uuid[], date, bigint, text, uuid, text, text, boolean) from public, anon, authenticated;
 grant execute on function horsegpt.stock_job_can(uuid, text), horsegpt.stock_job_save(uuid, jsonb), horsegpt.stock_job_put(uuid, uuid[], uuid, boolean), horsegpt.stock_job_tick(uuid, uuid[], text, boolean),
-  horsegpt.stock_job_use(uuid, uuid[], jsonb, uuid), horsegpt.stock_job_remove(uuid), horsegpt.stock_ad_make(uuid[], uuid, jsonb), horsegpt.stock_sold(uuid[], date, bigint, text, uuid, text, text) to authenticated;
+  horsegpt.stock_job_use(uuid, uuid[], jsonb, uuid), horsegpt.stock_job_remove(uuid), horsegpt.stock_ad_make(uuid[], uuid, jsonb), horsegpt.stock_sold(uuid[], date, bigint, text, uuid, text, text, boolean) to authenticated;
 
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)

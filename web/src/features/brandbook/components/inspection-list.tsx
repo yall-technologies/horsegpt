@@ -34,6 +34,7 @@ export function InspectionList({ rows, choices, today }: { rows: InspectionRow[]
                 {edit && (
                   <>
                     <details><summary className="flex min-h-11 cursor-pointer items-center font-semibold">Change this inspection</summary><div className="pt-2"><InspectionForm inspection={i} {...choices} /></div></details>
+                    <p className="text-muted">Deleting an inspection deletes its papers too.</p>
                     <StockForm action={removeInspectionAction} hidden={{ id: i.id }} variant="danger" size="sm" icon="trash" confirm="Yes, delete it" submit={<>Delete<span className="sr-only"> the inspection of {longDate(i.inspected_on)}</span></>} />
                   </>
                 )}

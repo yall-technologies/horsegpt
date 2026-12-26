@@ -9,9 +9,10 @@ import { Tabs } from "@core/ui/tabs";
 import { todayIn } from "@/lib/care-dates";
 import { stockBarns } from "../data/barns";
 import { nearEvents } from "../data/jobs";
-import { stockLists, stockNumbers } from "../data/rules";
-import { allAnimals, allHerds, careLists, herdMembers } from "../data/stock";
+import { soldWords, stockLists, stockNumbers } from "../data/rules";
+import { allAnimals, allHerds, careLists, herdMembers, onHold } from "../data/stock";
 import { herdOptions } from "../domain/counts";
+import { heldOf } from "../domain/hold";
 import { pickRows } from "../domain/pick";
 import { byTag, isHere } from "../domain/words";
 import { CareForm } from "./care-form";
@@ -42,6 +43,7 @@ export async function LogPage({ searchParams }: { searchParams: Promise<{ what?:
   const rows = pickRows(allowed, today);
   const target = { rows, herds: herdOptions(herds.rows, members.rows, allowed).filter((h) => h.head > 0) };
   const money = what === "status" && (await withRight(allowed, barns, "money")).length === allowed.length;
+  const status = what === "status" && { money, sells: await soldWords(), holds: await onHold(today), unshared: allowed.filter(isHere).length - (await withRight(allowed.filter(isHere), barns, "health")).length };
   return (
     <>
       <PageHeader title="Log" sub="Write it down once for one animal, a few, or a whole herd." />
@@ -58,7 +60,8 @@ export async function LogPage({ searchParams }: { searchParams: Promise<{ what?:
               {what === "care" && <CareForm target={target} today={today} kinds={words.lists.care} saved={saved.rows} offline={offline} />}
               {what === "weight" && <Chute animals={animals.rows.filter(isHere).sort(byTag).map((a) => ({ id: a.id, tag: a.tag, name: a.name, official: a.official_id }))} today={today} offline={offline} />}
               {what === "cost" && <CostForm target={target} today={today} kinds={words.lists.cost} />}
-              {what === "status" && <StatusForm target={target} today={today} statuses={words.lists.status} money={money} />}
+              {status && (status.holds.failed ? <ErrorState title="Medicine holds can't be read right now" body="Nothing is lost. Try again in a minute." />
+                : <StatusForm target={target} today={today} statuses={words.lists.status} sells={status.sells} money={status.money} held={heldOf(allowed.filter(isHere), status.holds.rows, today)} unshared={status.unshared} />)}
             </Card>
             {what === "care" && (saved.failed ? <ErrorState title="Your saved care lists can't be read right now" body="Nothing is lost. Try again in a minute." /> : <CareLists saved={saved.rows} kinds={words.lists.care} />)}
           </div>

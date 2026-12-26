@@ -6,11 +6,13 @@ import { stockLists } from "../data/rules";
 import type { AnimalFile } from "../data/stock";
 import { byKind, dollars, total } from "../domain/money";
 import type { Animal } from "../domain/types";
+import { longDate } from "@/lib/care-dates";
 import { costText } from "./animal-lines";
 import { CostForm } from "./cost-form";
 import { RecordList } from "./record-list";
+import { RemoveLine } from "./remove-line";
 
-export async function AnimalMoneyTab({ animal, file, today }: { animal: Animal; file: AnimalFile; today: string }) {
+export async function AnimalMoneyTab({ animal, file, today, edit }: { animal: Animal; file: AnimalFile; today: string; edit: boolean }) {
   const { lists } = await stockLists();
   const sum = total(file.costs), kinds = byKind(file.costs);
   // What is left only means something once it has brought money in.
@@ -33,7 +35,7 @@ export async function AnimalMoneyTab({ animal, file, today }: { animal: Animal; 
           )}
           <section aria-labelledby="lines-h" className="grid gap-2">
             <h2 id="lines-h" className="text-[17px]">Every line</h2>
-            <RecordList lines={file.costs.map((c) => ({ id: c.id, day: c.on_date, text: costText(c) }))} />
+            <RecordList lines={file.costs.map((c) => ({ id: c.id, day: c.on_date, text: costText(c), action: edit && c.money_in ? <RemoveLine row={c.id} table="sale" label={`Delete the sale from ${longDate(c.on_date)}`} /> : undefined }))} />
           </section>
         </>
       )}

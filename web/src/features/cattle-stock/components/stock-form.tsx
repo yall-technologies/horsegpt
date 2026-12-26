@@ -6,6 +6,7 @@ import { Icon, type IconName } from "@core/ui/icons";
 import { undoAction } from "../actions/undo";
 import type { FormResult } from "../domain/form";
 import { fieldsOf, keep, KEPT_EVENT, type KeepKind } from "../domain/outbox";
+import { usePhoneMember } from "./phone-member";
 
 const LOST: FormResult = { ok: false, message: "No signal, or the server didn't answer. Nothing was saved: try again." };
 const FULL: FormResult = { ok: false, message: "No signal, and this phone has no room to keep it. Write it down and try again." };
@@ -20,6 +21,7 @@ export function StockForm({ action, submit, icon, variant = "primary", size = "m
   action: (prev: FormResult, f: FormData) => Promise<FormResult>; submit: ReactNode; icon?: IconName; variant?: ButtonVariant; size?: ButtonSize; hidden?: Record<string, string>;
   children?: ReactNode; className?: string; inline?: boolean; keepAs?: KeepKind; onDone?: () => void; confirm?: string;
 }) {
+  const who = usePhoneMember();
   const form = useRef<HTMLFormElement>(null), tap = useRef<string | null>(null);
   const [undone, setUndone] = useState<FormResult>(null);
   const [result, run, pending] = useActionState<FormResult, FormData>(async (prev, f) => {
@@ -28,8 +30,8 @@ export function StockForm({ action, submit, icon, variant = "primary", size = "m
     let r: FormResult;
     try { r = await action(prev, f); } catch (e) {
       if (isRedirect(e)) throw e;
-      if (!keepAs) return LOST;
-      if (!keep(localStorage, { kind: keepAs, at: new Date().toISOString(), fields: fieldsOf(f) })) return FULL;
+      if (!keepAs || !who) return LOST;
+      if (!keep(localStorage, who, { kind: keepAs, at: new Date().toISOString(), fields: fieldsOf(f) })) return FULL;
       window.dispatchEvent(new Event(KEPT_EVENT));
       r = KEPT;
     }

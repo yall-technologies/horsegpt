@@ -26,11 +26,13 @@ create index if not exists stock_animals_import_idx on horsegpt.stock_animals (i
 create unique index if not exists stock_animals_official_idx on horsegpt.stock_animals (owner_id, lower(btrim(official_id))) where official_id is not null;
 
 -- Who may do what with something kept by p_owner at p_barn. see and log: the barn's team. edit, money and health: those with that right at the barn.
+-- Once the owner leaves the barn, the barn's team sees none of it any more.
 create or replace function horsegpt.stock_right(p_owner uuid, p_barn uuid, p_need text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select (select auth.uid()) is not null and (p_owner = (select auth.uid())
       or (p_barn is not null and horsegpt.flag_on('stock_team')
-          and horsegpt.barn_can(p_barn, case when p_need in ('edit', 'money', 'health') then p_need else 'team' end)));
+          and horsegpt.barn_can(p_barn, case when p_need in ('edit', 'money', 'health') then p_need else 'team' end)
+          and horsegpt._barn_access(p_owner, p_barn, 'team')));
 $$;
 create or replace function horsegpt.stock_can(p_stock uuid, p_need text)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -184,11 +186,17 @@ begin
   return v_id;
 end $$;
 
-create or replace function horsegpt.stock_status_set(p_ids uuid[], p_status text, p_label text, p_on date, p_note text)
+-- Marking an animal sold while medicine is still in it needs p_anyway. Someone who may not see health isn't told about a hold: their screen says it isn't shared.
+create or replace function horsegpt.stock_status_set(p_ids uuid[], p_status text, p_label text, p_on date, p_note text, p_anyway boolean default false)
 returns integer language plpgsql security definer set search_path = '' as $$
 declare v_n integer;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if p_status = 'sold' and p_anyway is not true then
+    select count(distinct s.id)::integer into v_n from horsegpt.stock_animals s join horsegpt.stock_care c on c.stock_id = s.id
+     where s.id = any (p_ids) and s.status in ('active', 'resting') and c.hold_until >= current_date and horsegpt.stock_right(s.owner_id, s.barn_id, 'edit') and horsegpt.stock_right(s.owner_id, s.barn_id, 'health');
+    if v_n > 0 then raise exception 'HG_ON_HOLD: % animals', v_n using errcode = '22023'; end if;
+  end if;
   update horsegpt.stock_animals s set status = p_status, status_label = nullif(btrim(p_label), ''), status_on = coalesce(p_on, current_date), status_note = nullif(btrim(p_note), ''),
          for_sale = s.for_sale and p_status in ('active', 'resting')
    where s.id = any (p_ids) and horsegpt.stock_right(s.owner_id, s.barn_id, 'edit');
@@ -317,10 +325,10 @@ begin
   insert into horsegpt.stock_sheet_reads (owner_id) values (v_me);
 end $$;
 
-revoke all on function horsegpt.stock_sheet_read_take(), horsegpt.stock_animals_guard(), horsegpt.stock_right(uuid, uuid, text), horsegpt.stock_can(uuid, text), horsegpt.stock_save(uuid, jsonb), horsegpt.stock_status_set(uuid[], text, text, date, text),
+revoke all on function horsegpt.stock_sheet_read_take(), horsegpt.stock_animals_guard(), horsegpt.stock_right(uuid, uuid, text), horsegpt.stock_can(uuid, text), horsegpt.stock_save(uuid, jsonb), horsegpt.stock_status_set(uuid[], text, text, date, text, boolean),
   horsegpt.stock_word_add(text, text, text), horsegpt.stock_word_remove(uuid), horsegpt.stock_herd_save(uuid, jsonb), horsegpt.stock_herd_put(uuid, uuid[], boolean),
   horsegpt.stock_herd_move(uuid, text, date), horsegpt.stock_import(jsonb, uuid, uuid, uuid) from public, anon, authenticated;
-grant execute on function horsegpt.stock_sheet_read_take(), horsegpt.stock_right(uuid, uuid, text), horsegpt.stock_can(uuid, text), horsegpt.stock_save(uuid, jsonb), horsegpt.stock_status_set(uuid[], text, text, date, text),
+grant execute on function horsegpt.stock_sheet_read_take(), horsegpt.stock_right(uuid, uuid, text), horsegpt.stock_can(uuid, text), horsegpt.stock_save(uuid, jsonb), horsegpt.stock_status_set(uuid[], text, text, date, text, boolean),
   horsegpt.stock_word_add(text, text, text), horsegpt.stock_word_remove(uuid), horsegpt.stock_herd_save(uuid, jsonb), horsegpt.stock_herd_put(uuid, uuid[], boolean),
   horsegpt.stock_herd_move(uuid, text, date), horsegpt.stock_import(jsonb, uuid, uuid, uuid) to authenticated;
 

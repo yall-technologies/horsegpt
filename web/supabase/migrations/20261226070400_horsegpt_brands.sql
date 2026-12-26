@@ -158,11 +158,13 @@ begin
   update horsegpt.brandbook_marks b set status = case when b.renews_on < current_date then 'expired' else 'inspected' end, inspected_on = greatest(b.inspected_on, (p ->> 'inspected_on')::date) where b.id = v_brand;
   return v_id;
 end $$;
+-- Deletes an inspection and the papers kept with it.
 create or replace function horsegpt.brand_inspection_remove(p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   delete from horsegpt.brand_inspections i where i.id = p_id and horsegpt.stock_right(i.owner_id, i.barn_id, 'edit');
   if not found then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
+  delete from horsegpt.record_files f where f.source_kind = 'other' and f.source_id = p_id;
 end $$;
 
 revoke all on function horsegpt.brand_guard(), horsegpt.brand_save(uuid, jsonb), horsegpt.brand_remove(uuid), horsegpt.brand_inspection_save(uuid, jsonb, uuid[], uuid[]), horsegpt.brand_inspection_remove(uuid) from public, anon, authenticated;
