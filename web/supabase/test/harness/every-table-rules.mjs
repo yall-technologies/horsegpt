@@ -13,12 +13,12 @@ export const MEMBERS_READ = [
   "learn_creator_plans", "learn_prices", "plan_features", "plan_limits", "plan_quotas", "plans",
   "stablebook_dna_prices",
   // Public horse, show and money records, with their sources.
-  "ancestor_stubs", "data_sources", "horse_name_aliases", "knowledge_chunks", "knowledge_sources",
+  "ancestor_stubs", "data_sources", "event_venues", "horse_name_aliases", "knowledge_chunks", "knowledge_sources",
   "known_fact_sources", "known_facts", "lane2_money_once", "lane2_run_dedupe", "lane2_unclaimed_producers",
   "outbreak_alerts", "owner_of_record", "program_deadlines", "programs", "result_conflict_flags",
   "result_money_fingerprints", "web_sources",
   // Boards and pages members post on for each other.
-  "area_suggestions", "club_barns", "corral_groups", "corral_live_rooms", "corral_posts", "follows",
+  "area_suggestions", "club_barns", "corral_groups", "corral_live_rooms", "corral_posts", "event_edits", "event_questions", "event_venue_reviews", "follows",
   "fundraisers", "handles", "haul_posts", "horsepages_listings", "job_posts", "race_cards", "race_entries",
   "race_picks", "rehoming_listings", "seller_reviews", "sponsors",
 ];

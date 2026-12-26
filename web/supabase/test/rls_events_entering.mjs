@@ -1,0 +1,120 @@
+// Class limits, waiting lists, several entries at once, team partners, paying and notices (migrations 20261225180300 and 180400).
+// Usage: DATABASE_URL=postgres://... node supabase/test/rls_events_entering.mjs
+import { as, asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
+import { member } from "./harness/screen_gaps-helpers.mjs";
+import { enter, flag, follow, must, one, rows, setting, show, signIn, takeIn } from "./harness/events-helpers.mjs";
+
+const line = (s, horse, more = {}) => ({ class_id: s.cls, horse_name: horse, rider_name: "Sample Rider", ...more });
+await check("a full class refuses the next entry, and the waiting list gets the spot that opens, in order", async () => {
+  const s = await show({ cls: { entry_limit: 1 } }); const [a, b, c] = [await member(), await member(), await member()];
+  await signIn(b);
+  await mustFail(`select horsegpt.waitlist_join($1, null, 'Sample B', null)`, [s.cls], /HG_NOT_FULL/);
+  await signIn(a);
+  const id = (await one(...enter(s.event, [line(s, "Sample A")]))).ids[0];
+  await signIn(b);
+  await mustFail(...enter(s.event, [line(s, "Sample B")]), /HG_CLASS_FULL/);
+  must((await one(`select horsegpt.waitlist_join($1, null, 'Sample B', null) n`, [s.cls])).n === 1, "first in line");
+  await signIn(c);
+  await db.query(`select horsegpt.waitlist_join($1, null, 'Sample C', null)`, [s.cls]);
+  must((await rows(`select 1 from horsegpt.event_waitlist`)).length === 1, "members see only their own place");
+  await signIn(a);
+  await db.query(`update horsegpt.entries set status = 'scratched' where id = $1`, [id]);
+  await mustFail(...enter(s.event, [line(s, "Sample A2")]), /HG_CLASS_FULL/);
+  await signIn(b);
+  must((await one(`select my_offer_until u from horsegpt.event_spots($1)`, [s.event])).u, "offered to the first in line");
+  await db.query(...enter(s.event, [line(s, "Sample B")]));
+  await asOwner();
+  must((await one(`select status from horsegpt.event_waitlist where user_id = $1`, [b])).status === "taken", "taken");
+});
+await check("an offer nobody takes goes to the next in line when the job runs", async () => {
+  const s = await show({ cls: { entry_limit: 1 } }); const [a, b, c] = [await member(), await member(), await member()];
+  await signIn(a);
+  const id = (await one(...enter(s.event, [line(s, "Sample A")]))).ids[0];
+  for (const m of [b, c]) { await signIn(m); await db.query(`select horsegpt.waitlist_join($1, null, 'Sample', null)`, [s.cls]); }
+  await asOwner();
+  await db.query(`update horsegpt.event_waitlist set created_at = now() + interval '1 second' where user_id = $1`, [c]);
+  await signIn(a);
+  await db.query(`update horsegpt.entries set status = 'scratched' where id = $1`, [id]);
+  await asOwner();
+  await db.query(`update horsegpt.event_waitlist set offered_until = now() - interval '1 minute' where user_id = $1`, [b]);
+  await as("service_role");
+  await db.query(`select horsegpt.event_notices_run()`);
+  await asOwner();
+  const st = await rows(`select user_id, status from horsegpt.event_waitlist order by created_at`);
+  must(st[0].status === "missed" && st[1].status === "offered", JSON.stringify(st));
+});
+await check("several entries go in together or not at all, and the same horse can't go in twice", async () => {
+  const s = await show(); const a = await member();
+  await signIn(a);
+  must((await one(...enter(s.event, [line(s, "One"), line(s, "Two")]))).ids.length === 2, "both in");
+  await mustFail(...enter(s.event, [line(s, "Three"), line(s, "one")]), /HG_ALREADY_IN/);
+  must((await one(`select count(*)::int n from horsegpt.entries`)).n === 2, "Three isn't in either");
+  await setting("event_enter_many_max", 1);
+  await signIn(a);
+  await mustFail(...enter(s.event, [line(s, "Four"), line(s, "Five")]), /HG_TOO_MANY: 1/);
+});
+await check("an event with entry rules takes no entry without a yes, and the yes is timed by us", async () => {
+  const s = await show({ ev: { entry_terms: "Helmets for under 18s." } }); const a = await member();
+  await signIn(a);
+  await mustFail(...enter(s.event, [line(s, "One")]), /HG_AGREE/);
+  await db.query(...enter(s.event, [line(s, "One")], true));
+  must((await one(`select terms_agreed_at t from horsegpt.entries`)).t, "kept");
+});
+await check("a partner counts only after they say yes, and only someone I know can be asked", async () => {
+  const s = await show({ cls: { team_event: true } }); const [a, b, stranger] = [await member(), await member(), await member()];
+  await follow(a, b);
+  await signIn(a);
+  const id = (await one(...enter(s.event, [line(s, "Head", { team_role: "header" })]))).ids[0];
+  await mustFail(`select horsegpt.partner_ask($1, $2)`, [id, stranger], /HG_NOT_FOUND/);
+  await db.query(`select horsegpt.partner_ask($1, $2)`, [id, b]);
+  await signIn(b);
+  const ask = (await rows(`select * from horsegpt.partner_asks($1)`, [s.event]))[0];
+  must(ask.to_me && ask.team_role === "heeler", JSON.stringify(ask));
+  await signIn(stranger);
+  await mustFail(`select horsegpt.partner_answer($1, true, null, 'Heel')`, [ask.id], /HG_NOT_FOUND/);
+  await signIn(b);
+  const mine = (await one(`select horsegpt.partner_answer($1, true, null, 'Heel', 'Sample B') id`, [ask.id])).id;
+  await signIn(a);
+  must((await one(`select partner_entry_id p from horsegpt.entries where id = $1`, [id])).p === mine, "linked both ways");
+});
+await check("a test card payment is saved once, a real card is refused, and paid in full marks the entries paid", async () => {
+  const s = await show(); const a = await member();
+  await signIn(a);
+  await db.query(...enter(s.event, [line(s, "One")]));
+  await mustFail(`select horsegpt.record_event_payment('cs_test_a1', $1, $2, 5000, 'usd', null)`, [s.event, a], /permission denied/);
+  await as("service_role");
+  const pay = (id, cents) => one(`select horsegpt.record_event_payment($1, $2, $3, $4, 'usd', 'pi_' || $1) r`, [id, s.event, a, cents]);
+  await mustFail(`select horsegpt.record_event_payment('cs_live_a1', $1, $2, 5000, 'usd', null)`, [s.event, a], /check constraint/);
+  must((await pay("cs_test_a1", 2000)).r && !(await pay("cs_test_a1", 2000)).r, "once");
+  const status = async () => { await asOwner(); return (await one(`select status from horsegpt.entries where entrant_id = $1`, [a])).status; };
+  must((await status()) === "pending", "part paid is not paid");
+  await as("service_role"); await pay("cs_test_a2", 3000);
+  must((await status()) === "paid", "all paid");
+  await signIn(await member());
+  must((await rows(`select 1 from horsegpt.event_payments`)).length === 0, "payments are private");
+  await signIn(s.owner);
+  must((await rows(`select 1 from horsegpt.event_payments`)).length === 2, "the office sees them");
+});
+await check("notices start off; once on, each goes out once: last call to those not entered, and new matches to a saved search", async () => {
+  const s = await show(); const [a, b] = [await member(), await member()];
+  await signIn(s.owner);
+  await db.query(`update horsegpt.events set entries_close_at = now() + interval '5 hours' where id = $1`, [s.event]);
+  await signIn(b);
+  await db.query(...enter(s.event, [line(s, "In already")]));
+  for (const m of [a, b]) { await signIn(m); await db.query(`insert into horsegpt.event_saves (event_id) values ($1)`, [s.event]); }
+  await signIn(a);
+  await db.query(`select horsegpt.event_search_save('Breakaway in Oklahoma', '{"states":["OK"],"disciplines":["Breakaway roping"]}', false)`);
+  await asOwner();
+  await db.query(`update horsegpt.saved_alerts set last_checked_at = now() - interval '1 hour'`);
+  await takeIn([{ ref: "1", name: "Sample Sooner Breakaway", starts_on: "2099-01-01", state: "OK", disciplines: ["Breakaway roping"] }, { ref: "2", name: "Sample Texas", starts_on: "2099-01-01", state: "TX", disciplines: ["Breakaway roping"] }]);
+  await as("service_role");
+  must((await one(`select horsegpt.event_notices_run() n`)).n === 0, "off");
+  await flag("event_alerts", true);
+  await as("service_role");
+  must((await one(`select horsegpt.event_notices_run() n`)).n === 2, "two notices");
+  must((await one(`select horsegpt.event_notices_run() n`)).n === 0, "never twice");
+  await asOwner();
+  const got = (await rows(`select user_id, title from horsegpt.notifications where kind in ('event_last_call', 'event_match') order by title`)).map((r) => r.title);
+  must(got[0].startsWith('1 new event for "Breakaway in Oklahoma"') && got[1].startsWith("Last call for entries: Sample Creek"), JSON.stringify(got));
+});
+await finish();

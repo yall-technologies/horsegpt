@@ -1,0 +1,21 @@
+# The Events and Entries app. Five change files, run in this order before the code of this branch.
+bundle: 20261225_events_app
+branch: claude/project-thread-mw5f9q
+after_live_entry: "20261224199500"
+apply_in_order:
+  - file: migrations/20261225180000_horsegpt_events_rules.sql
+    does: Adds the app's numbers, lists and switches as Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261225180000_horsegpt_events_rules.sql
+  - file: migrations/20261225180100_horsegpt_events_outside.sql
+    does: Lets events from outside sources stand in the same list, each with its source named; gives every arena a page; hides events with made-up names, which takes the one test event on live out of sight.
+    undo: undo/UNDO_20261225180100_horsegpt_events_outside.sql
+  - file: migrations/20261225180200_horsegpt_events_people.sql
+    does: Adds questions, corrections, arena reviews, invites, who is going and entries made elsewhere. Changes no saved row.
+    undo: undo/UNDO_20261225180200_horsegpt_events_people.sql
+  - file: migrations/20261225180300_horsegpt_events_entering.sql
+    does: Adds class limits with a waiting list, ages, entry rules to agree to, several entries at once and team partners who say yes first. Changes no saved row.
+    undo: undo/UNDO_20261225180300_horsegpt_events_entering.sql
+  - file: migrations/20261225180400_horsegpt_events_pay_alerts.sql
+    does: Adds test card payments, saved searches with filters and event notices. Both start off. Changes no saved row.
+    undo: undo/UNDO_20261225180400_horsegpt_events_pay_alerts.sql
+undo_in_order: [20261225180400, 20261225180300, 20261225180200, 20261225180100, 20261225180000]
