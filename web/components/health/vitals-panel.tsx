@@ -7,15 +7,15 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Button } from "@core/ui/button";
 import { longDate } from "@/lib/care-dates";
-import { AGE_GROUPS, ATTITUDE_WORDS, DP_WORDS, FEET, examFlags, GUM_WORDS, GUT_WORDS, QUADS, vitalSpec, type AgeGroup, type Reading } from "@/lib/vitals";
+import { AGE_GROUPS, ATTITUDE_WORDS, DP_WORDS, FEET, examFlags, GUM_WORDS, GUT_WORDS, QUADS, vitalSpec, type AgeGroup, type Reading, type VitalRanges } from "@/lib/vitals";
 import type { TempUnit, WeightUnit } from "@/lib/units";
 
 // Log vitals and weight (any of the five numbers), and the list of readings with remove.
-export function VitalsForm({ horseId, today, temp, weight, age = "adult", onDone }: { horseId: string; today: string; temp: TempUnit; weight: WeightUnit; age?: AgeGroup; onDone?: (message: string) => void }) {
+export function VitalsForm({ horseId, today, temp, weight, age = "adult", ranges, onDone }: { horseId: string; today: string; temp: TempUnit; weight: WeightUnit; age?: AgeGroup; ranges?: VitalRanges; onDone?: (message: string) => void }) {
   const { result, pending, onSubmit } = useSubmit((fd) => saveVitalsAction(null, fd), onDone ? (r) => onDone(r.message) : undefined);
   const id = useId();
   const [ageNow, setAgeNow] = useState<AgeGroup>(age);
-  const t = vitalSpec("temp", ageNow), p = vitalSpec("pulse", ageNow), r = vitalSpec("resp", ageNow);
+  const t = vitalSpec("temp", ageNow, ranges), p = vitalSpec("pulse", ageNow, ranges), r = vitalSpec("resp", ageNow, ranges), b = vitalSpec("bcs", ageNow, ranges);
   return (
     <form onSubmit={onSubmit} className="grid gap-4" aria-label="Log vitals and weight">
       <input type="hidden" name="horse" value={horseId} />
@@ -45,7 +45,7 @@ export function VitalsForm({ horseId, today, temp, weight, age = "adult", onDone
             <Select name="weightUnit" defaultValue={weight} aria-label="Weight unit" className="w-24"><option value="lb">lb</option><option value="kg">kg</option></Select>
           </div>
         </Field>
-        <Field label="Body score" htmlFor={`${id}-bcs`} hint="1 (very thin) to 9 (very heavy). Usual: 4 to 6">
+        <Field label="Body score" htmlFor={`${id}-bcs`} hint={`1 (very thin) to 9 (very heavy). Usual: ${b.low} to ${b.high}`}>
           <TextInput id={`${id}-bcs`} name="bcs" inputMode="decimal" autoComplete="off" aria-describedby={`${id}-bcs-hint`} />
         </Field>
       </div>

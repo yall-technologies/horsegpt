@@ -1,0 +1,61 @@
+// Unit tests for the papers check.   node --test tests/unit/horse-health-papers.test.mjs
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { cogginsStatus } from "../../lib/vaccines.ts";
+import { checkPapers, newestPapers, overall, ruleIsStale } from "../../src/features/horse-health/domain/papers.ts";
+
+const N = { daysheet_coggins_months: 12, health_certificate_days: 30, health_passport_months: 6, health_paper_last_days: 14, health_rule_stale_days: 180 };
+const paper = (kind, date, o = {}) => ({ id: `${kind}${date}`, animalId: "h", kind, date, expiresOn: null, result: "Negative", lab: null, number: null, filePaths: [], ...o });
+const rule = (state, o = {}) => ({ state, name: state, cogginsMonths: null, certificateDays: null, permit: false, note: null, source: null, ...o });
+const states = (lines) => Object.fromEntries(lines.map((l) => [l.key, l.state]));
+const trip = (o) => ({ on: "2026-12-26", from: "TX", to: ["TX"], ...o });
+
+test("the newest paper of each kind is the one that counts", () =>
+  assert.equal(newestPapers([paper("coggins", "2026-06-01"), paper("coggins", "2025-06-01")]).get("h").coggins.date, "2026-06-01"));
+test("staying in the state needs no health certificate; crossing a line does", () => {
+  const mine = { coggins: paper("coggins", "2026-06-01") };
+  assert.deepEqual(states(checkPapers(mine, trip(), [], N)), { coggins: "ok" });
+  assert.deepEqual(states(checkPapers(mine, trip({ to: ["OK"] }), [], N)), { coggins: "ok", certificate: "missing" });
+});
+test("the day of the trip decides, not today", () => {
+  const mine = { coggins: paper("coggins", "2026-01-10") };
+  assert.equal(checkPapers(mine, trip(), [], N)[0].state, "ok");
+  assert.equal(checkPapers(mine, trip({ on: "2027-01-05" }), [], N)[0].state, "soon");
+  assert.equal(checkPapers(mine, trip({ on: "2027-01-10" }), [], N)[0].state, "soon");
+  assert.equal(checkPapers(mine, trip({ on: "2027-01-11" }), [], N)[0].state, "expired");
+});
+test("the strictest state on the way wins, and never makes a paper last longer", () => {
+  const mine = { coggins: paper("coggins", "2026-05-01"), health_certificate: paper("health_certificate", "2026-12-20") };
+  assert.deepEqual(states(checkPapers(mine, trip({ to: ["OK", "FL"] }), [rule("FL", { cogginsMonths: 6 }), rule("OK", { cogginsMonths: 24, certificateDays: 5 })], N)), { coggins: "expired", certificate: "expired" });
+  assert.equal(checkPapers({ coggins: paper("coggins", "2025-06-01") }, trip({ to: ["OK"] }), [rule("OK", { cogginsMonths: 24 })], N)[0].state, "expired");
+});
+test("a positive test is said first, whatever else is in order", () => {
+  const lines = checkPapers({ coggins: paper("coggins", "2026-12-20", { result: "Positive" }) }, trip({ to: ["OK"] }), [rule("OK", { permit: true })], N);
+  assert.equal(overall(lines), "positive");
+  assert.match(lines[0].words, /can't travel/);
+});
+test("a permit is something to ask about, not something missing", () => {
+  const mine = { coggins: paper("coggins", "2026-12-01"), health_certificate: paper("health_certificate", "2026-12-20") };
+  assert.equal(overall(checkPapers(mine, trip({ on: "2026-12-22", to: ["OK"] }), [rule("OK", { permit: true })], N)), "check");
+});
+test("a rule nobody looked at lately says so", () => {
+  assert.equal(ruleIsStale("2026-12-01", "2026-12-26", 180), false);
+  assert.equal(ruleIsStale("2026-01-01", "2026-12-26", 180), true);
+  assert.equal(ruleIsStale(null, "2026-12-26", 180), true);
+});
+test("a test still at the lab is not a good paper, and never hides the last answer", () => {
+  const waiting = paper("coggins", "2026-12-20", { result: "Waiting on the lab" }), good = paper("coggins", "2026-02-01", { result: "Negative" });
+  assert.equal(overall(checkPapers(newestPapers([waiting]).get("h"), trip(), [], N)), "waiting");
+  assert.equal(overall(checkPapers(newestPapers([waiting, good]).get("h"), trip(), [], N)), "ok");
+  assert.equal(overall(checkPapers(newestPapers([waiting, paper("coggins", "2026-02-01", { result: "Positive" })]).get("h"), trip(), [], N)), "positive");
+});
+test("only a result that says negative makes a good Coggins, and a newer unclear one is never skipped", () => {
+  const good = paper("coggins", "2026-02-01"), on = (result) => checkPapers(newestPapers([paper("coggins", "2026-12-20", { result }), good]).get("h"), trip(), [], N)[0];
+  for (const result of [null, "", "Rejected", "Suspect", "Inconclusive", "Not negative", "Not reactive", "Negative, retest", "Possibly negative", "Presumed negative"]) assert.equal(on(result).state, "unclear", String(result));
+  assert.match(on(null).words, /No result written down\. Check the paper\.$/);
+  assert.match(on("Suspect").words, /isn't a clear negative/);
+  for (const result of ["Negative", "negative", "NEG", "EIA negative", "Non-reactive", "Non reactive", "Unreactive"]) assert.equal(on(result).state, "ok", result);
+  for (const result of ["Reactive", "Negative, reactive"]) assert.equal(on(result).state, "positive", result);
+  assert.equal(checkPapers({ coggins: paper("coggins", "2025-06-01", { result: null }) }, trip(), [], N)[0].state, "expired");
+  assert.equal(cogginsStatus("2026-12-20", "2026-12-26", 45, {}).state, "unclear");
+});

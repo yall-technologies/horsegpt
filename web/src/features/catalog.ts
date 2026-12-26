@@ -27,7 +27,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   {"id": "corral", "kind": "member", "phase": "3 Horses, results and people", "built": true, "status": "not refactored", "why": "Lane 1 Corral.", "notes": []},
   {"id": "clubs", "kind": "member", "phase": "3 Horses, results and people", "built": true, "status": "not refactored", "why": "Lane 1 clubs.", "notes": []},
   {"id": "today-reminders", "kind": "member", "phase": "4 Daily use", "built": true, "status": "not refactored", "why": "Most common feature in the whole market; the daily home screen.", "notes": []},
-  {"id": "horse-health", "kind": "member", "phase": "4 Daily use", "built": false, "status": "not refactored", "why": "Vaccines, Coggins, farrier, meds, vet log; Coggins reader spends AI without the cap.", "notes": []},
+  {"id": "horse-health", "kind": "member", "phase": "4 Daily use", "built": true, "status": "not refactored", "why": "Vaccines, Coggins, farrier, meds, vet log; Coggins reader spends AI without the cap.", "notes": []},
   {"id": "barn-manager", "kind": "member", "phase": "4 Daily use", "built": false, "status": "not refactored", "why": "Ranch and barn operations, many locations in one operation, workers, gloves-on phone use.", "notes": []},
   {"id": "events-entries", "kind": "member", "phase": "4 Daily use", "built": true, "status": "not refactored", "why": "Find and enter events, show-day planner, tickets, stalls.", "notes": []},
   {"id": "directory-services", "kind": "member", "phase": "4 Daily use", "built": false, "status": "not refactored", "why": "Business directory on day one with claim this business; find a pro; jobs; booking.", "notes": []},

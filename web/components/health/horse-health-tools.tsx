@@ -1,8 +1,6 @@
 import Link from "next/link";
 import { VitalsCharts } from "@/components/health/vitals-charts";
-import { PlanForm, Plans, WithdrawalNote } from "@/components/health/meds-panel";
 import { ReadingList, VitalsSheet } from "@/components/health/vitals-panel";
-import { Sheet } from "@/components/care/sheet";
 import { Badge } from "@core/ui/badge";
 import { ButtonLink } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
@@ -11,9 +9,8 @@ import { NotSwitchedOn } from "@/components/riding/dialog";
 import { dayShort, todayIn } from "@/lib/care-dates";
 import { callName, type Horse } from "@/lib/data/care";
 import { listReadings } from "@/lib/data/health";
-import { myName } from "@/lib/data/medicine";
-import { planViews } from "@/lib/data/medicine-view";
 import { getUnits } from "@/lib/data/riding";
+import { HorsePlans, healthLists } from "@features/horse-health/server";
 import { getTz } from "@core/config/tz";
 import { AGE_GROUPS, VITALS, VITAL_KEYS, VITAL_SOURCES, ageGroupFor, baselineFlags, callVetNow, checkVital, examFlags, series, trendAlerts } from "@/lib/vitals";
 
@@ -25,11 +22,10 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
   const tz = await getTz();
   const today = todayIn(tz);
   const name = callName(horse);
-  const [read, medicine, units, me] = await Promise.all([listReadings(horse.id), planViews(horse.id), getUnits(), myName()]);
-  const plans = medicine.plans;
+  const [read, units, { vitals: ranges }] = await Promise.all([listReadings(horse.id), getUnits(), healthLists()]);
   const age = ageGroupFor(horse.foalYear, Number(today.slice(0, 4)), read.rows[0]?.ageGroup && read.rows[0].ageGroup === "newborn" ? "newborn" : undefined);
   const newest = read.rows.length ? [...read.rows].sort((a, b) => b.date.localeCompare(a.date))[0] : null;
-  const vetNow = newest ? callVetNow({ age: newest.ageGroup ?? age, temp: newest.temp, pulse: newest.pulse, resp: newest.resp, exam: newest.exam }) : null;
+  const vetNow = newest ? callVetNow({ age: newest.ageGroup ?? age, temp: newest.temp, pulse: newest.pulse, resp: newest.resp, exam: newest.exam, ranges }) : null;
   const trends = trendAlerts(read.rows);
   const personal = baselineFlags(read.rows);
   const ageLabel = AGE_GROUPS.find((a) => a.key === age)?.label ?? "Adult";
@@ -40,7 +36,7 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
         <div className="mb-3 flex flex-wrap items-center gap-3">
           <h2 id="h-vitals" className="flex-1">Vitals and weight</h2>
           <VitalsSheet label="Log vitals or weight" title={`Log vitals or weight for ${name}`}
-            form={{ horseId: horse.id, today, temp: units.temp, weight: units.weight, age }} />
+            form={{ horseId: horse.id, today, temp: units.temp, weight: units.weight, age, ranges }} />
         </div>
         {read.state === "missing" ? <NotSwitchedOn what="Vitals and weight" />
           : read.state === "error" ? <ErrorState title="Vitals didn't load." body="It may be a weak signal. Reload the page to try again." />
@@ -71,7 +67,7 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
                   const pts = series(read.rows, k);
                   const last = pts[pts.length - 1];
                   if (!last) return [];
-                  const c = checkVital(k, last.value, age);
+                  const c = checkVital(k, last.value, age, ranges);
                   return [(
                     <li key={k} className="rounded-[16px] border border-line bg-card p-3">
                       <p className="text-[14.5px] text-muted">{VITALS[k].label}</p>
@@ -87,7 +83,7 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
                   <ul className="grid list-disc gap-1 pl-5">{examFlags(newest.exam).map((f) => <li key={f.text}>{f.text}</li>)}</ul>
                 </section>
               )}
-              <VitalsCharts readings={read.rows} today={today} age={age} name={name} />
+              <VitalsCharts readings={read.rows} today={today} age={age} name={name} ranges={ranges} />
               <div>
                 <h3 className="mb-2 text-[18px]">Readings</h3>
                 <ReadingList readings={read.rows} horseId={horse.id} />
@@ -100,25 +96,7 @@ export async function HorseHealthTools({ horse }: { horse: Horse }) {
           )}
       </section>
 
-      <section id="medications" aria-labelledby="h-meds" className="min-w-0 scroll-mt-4">
-        <div className="mb-3 flex flex-wrap items-center gap-3">
-          <h2 id="h-meds" className="flex-1">Medicine plans</h2>
-          <Sheet label="Start a medicine plan" title={`Start a medicine plan for ${name}`} variant="primary">
-            <PlanForm horses={medicine.horses} defaultHorseId={horse.id} today={today} />
-          </Sheet>
-        </div>
-        {medicine.state === "missing" ? <NotSwitchedOn what="Medicine plans" />
-          : medicine.state === "error" ? <ErrorState title="Medicine plans didn't load." body="It may be a weak signal. Reload the page to try again." />
-          : plans.length === 0 ? (
-            <EmptyState icon="bell" title={`No medicine plans for ${name}`} body="Start a plan with the medicine, how many doses and how far apart. Each dose goes on the calendar and shows here to tick off." />
-          ) : (
-            <>
-              {medicine.failed && <p role="alert" className="mb-3 rounded-[12px] border border-[#E7B8B1] bg-error-soft p-3">Some doses didn&apos;t load. Reload the page to try again.</p>}
-              <Plans plans={plans} myName={me} />
-              <div className="mt-3 grid gap-2"><WithdrawalNote /><p><Link href="/health/medicine">All horses: medicine, competition clearance and series</Link> · <Link href="/health/shots">Vaccines, deworming and Coggins</Link></p></div>
-            </>
-          )}
-      </section>
+      <HorsePlans horse={{ id: horse.id, name }} />
 
       <section aria-labelledby="h-report" className="min-w-0">
         <h2 id="h-report" className="mb-2">Reports</h2>

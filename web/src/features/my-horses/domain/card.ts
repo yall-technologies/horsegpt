@@ -10,7 +10,7 @@ export type CardResult = { starts_on: string | null; event: string; class: strin
 export type CardView = Omit<TagView, "vets" | "alert"> & {
   label: string; ends_on: string; sire: string | null; dam: string | null;
   milestones: { happened_on: string; kind: string; title: string }[] | null; results: CardResult[] | null;
-  papers: { kind: "coggins" | "cvi"; occurred_on: string; expires_on: string | null }[] | null; numbers: { value: string; registry: string | null }[] | null;
+  papers: { kind: "coggins" | "health_certificate"; occurred_on: string; expires_on: string | null }[] | null; numbers: { value: string; registry: string | null }[] | null;
 };
 type Values = { label: string; parts: Part[]; note: string | null; ends_on: string };
 export type ReadCard = { ok: true; values: Values } | { ok: false; message: string };

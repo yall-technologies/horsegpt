@@ -1,4 +1,5 @@
 // horsegpt.system_settings keys. Bounds match each row's min/max (change file 20261219042000); the row wins live.
+import { HORSE_HEALTH_SETTINGS } from "./settings-horse-health";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SOCIAL_SETTINGS } from "./settings-social";
 import type { PolicySpec } from "./types";
@@ -6,6 +7,7 @@ import type { PolicySpec } from "./types";
 const S = "system_settings" as const;
 
 export const SETTINGS = {
+  ...HORSE_HEALTH_SETTINGS,
   ...MY_HORSES_SETTINGS,
   ...SOCIAL_SETTINGS,
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
