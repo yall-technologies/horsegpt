@@ -1,0 +1,20 @@
+# Business and club apps: Owner Studio, the contact list, ProDesk, ClubBarn and ranch websites. Five change files, run in this order
+# before the code. They need the social feed's files (follow_contacts, speaks_for_page) in place first. No existing row changes.
+bundle: 20261226_business_pages
+branch: claude/project-thread-09y3kj
+apply_in_order:
+  - file: migrations/20261226100000_horsegpt_business_studio.sql
+    does: Offers and passes, questions to a page with answers, printed kits with a counted code. Six Admin settings and four switches. The undo deletes offers, passes and answers.
+    undo: undo/UNDO_20261226100000_horsegpt_business_studio.sql
+  - file: migrations/20261226100100_horsegpt_crm.sql
+    does: A page's own contact list with notes, follow-ups, import, merge and one in-app message to followers. A member's phone and email are looked up while shared and never copied. The undo deletes the lists and notes.
+    undo: undo/UNDO_20261226100100_horsegpt_crm.sql
+  - file: migrations/20261226100200_horsegpt_prodesk.sql
+    does: A horse professional's horses, day, visits, papers, stock and a drug log that can only grow, and records that reach the owner's horse after their yes. The undo deletes all of it and leaves records already on owners' horses.
+    undo: undo/UNDO_20261226100200_horsegpt_prodesk.sql
+  - file: migrations/20261226100300_horsegpt_clubs.sql
+    does: The office of a club that already has a group, with riders tied to a parent, meetings, dues, record books, service hours and camps. The undo deletes all of it and leaves the group.
+    undo: undo/UNDO_20261226100300_horsegpt_clubs.sql
+  - file: migrations/20261226100400_horsegpt_sites.sql
+    does: Public ranch websites, their contact form, news and visit counts. One added stricter rule on the older site table. The undo deletes messages, news and counts and leaves the older site rows.
+    undo: undo/UNDO_20261226100400_horsegpt_sites.sql

@@ -1,0 +1,22 @@
+-- Undo of 20261226100100_horsegpt_crm.sql.
+drop policy if exists crm_broadcasts_desk on horsegpt.crm_broadcasts;
+delete from core.node_sources where home_table in ('crm_people', 'crm_notes');
+drop table if exists horsegpt.crm_notes cascade;
+drop table if exists horsegpt.crm_people cascade;
+drop function if exists horsegpt.crm_board(uuid);
+drop function if exists horsegpt.crm_broadcast(uuid, text, text, text);
+drop function if exists horsegpt.crm_import(uuid, jsonb);
+drop function if exists horsegpt.crm_merge(uuid, uuid);
+drop function if exists horsegpt.crm_drop(uuid);
+drop function if exists horsegpt.crm_note_add(uuid, text, text, date, text);
+drop function if exists horsegpt.crm_save(uuid, uuid, jsonb);
+drop function if exists horsegpt.crm_knows(uuid, uuid);
+drop function if exists horsegpt.crm_list(uuid, text, text, text, boolean, integer, integer);
+drop function if exists horsegpt.crm_digits(text);
+alter table horsegpt.crm_broadcasts drop column if exists title;
+alter table horsegpt.crm_broadcasts drop column if exists link;
+alter table horsegpt.crm_broadcasts drop column if exists reached;
+alter table horsegpt.crm_broadcasts drop column if exists sent_at;
+delete from horsegpt.setting_definitions where app_id = 'crm' and key in ('crm_people_max', 'crm_import_rows', 'crm_broadcasts_per_day', 'crm_broadcast_people_max', 'crm_rows_shown');
+delete from horsegpt.system_settings where key in ('crm_people_max', 'crm_import_rows', 'crm_broadcasts_per_day', 'crm_broadcast_people_max', 'crm_rows_shown');
+delete from horsegpt.feature_flags where key in ('crm_broadcasts', 'crm_import');

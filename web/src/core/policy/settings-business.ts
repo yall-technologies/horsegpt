@@ -1,0 +1,37 @@
+import type { PolicySpec } from "./types";
+
+const S = "system_settings";
+
+export const BUSINESS_SETTINGS = {
+  page_offers_max: { table: S, kind: "integer", owner: "business-studio", min: 1, max: 1000 },
+  page_offer_saves_per_day: { table: S, kind: "integer", owner: "business-studio", min: 1, max: 500 },
+  page_questions_per_day: { table: S, kind: "integer", owner: "business-studio", min: 1, max: 500 },
+  page_answers_shown: { table: S, kind: "integer", owner: "business-studio", min: 0, max: 200 },
+  promo_kits_max: { table: S, kind: "integer", owner: "business-studio", min: 1, max: 500 },
+  studio_look_back_days: { table: S, kind: "integer", owner: "business-studio", min: 1, max: 365 },
+  crm_people_max: { table: S, kind: "integer", owner: "crm", min: 10, max: 200000 },
+  crm_import_rows: { table: S, kind: "integer", owner: "crm", min: 10, max: 20000 },
+  crm_broadcasts_per_day: { table: S, kind: "integer", owner: "crm", min: 0, max: 50 },
+  crm_broadcast_people_max: { table: S, kind: "integer", owner: "crm", min: 10, max: 1000000 },
+  crm_rows_shown: { table: S, kind: "integer", owner: "crm", min: 10, max: 500 },
+  owner_consent_reask_days: { table: S, kind: "integer", owner: "prodesk", min: 30, max: 3650 },
+  pro_horses_max: { table: S, kind: "integer", owner: "prodesk", min: 10, max: 100000 },
+  pro_stops_day_max: { table: S, kind: "integer", owner: "prodesk", min: 1, max: 500 },
+  pro_cycle_days: { table: S, kind: "integer", owner: "prodesk", min: 7, max: 365 },
+  pro_visit_minutes: { table: S, kind: "integer", owner: "prodesk", min: 5, max: 600 },
+  pro_due_ahead_days: { table: S, kind: "integer", owner: "prodesk", min: 1, max: 120 },
+  pro_trades: { table: S, kind: "text", owner: "prodesk", maxLength: 2000 },
+  pro_work_list: { table: S, kind: "text", owner: "prodesk", maxLength: 4000 },
+  club_kinds: { table: S, kind: "text", owner: "clubs", maxLength: 2000 },
+  club_project_kinds: { table: S, kind: "text", owner: "clubs", maxLength: 2000 },
+  club_riders_max: { table: S, kind: "integer", owner: "clubs", min: 1, max: 10000 },
+  club_project_entries_max: { table: S, kind: "integer", owner: "clubs", min: 10, max: 20000 },
+  club_camp_riders_max: { table: S, kind: "integer", owner: "clubs", min: 1, max: 5000 },
+  club_service_goal_hours: { table: S, kind: "integer", owner: "clubs", min: 0, max: 1000 },
+  sites_max: { table: S, kind: "integer", owner: "yallsify", min: 1, max: 100 },
+  site_blocks_max: { table: S, kind: "integer", owner: "yallsify", min: 1, max: 100 },
+  site_news_max: { table: S, kind: "integer", owner: "yallsify", min: 1, max: 5000 },
+  site_leads_visitor_day: { table: S, kind: "integer", owner: "yallsify", min: 1, max: 100 },
+  site_leads_site_day: { table: S, kind: "integer", owner: "yallsify", min: 1, max: 10000 },
+  site_items_shown: { table: S, kind: "integer", owner: "yallsify", min: 1, max: 100 },
+} as const satisfies Record<string, PolicySpec>;

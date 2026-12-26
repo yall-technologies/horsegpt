@@ -1,0 +1,90 @@
+// ClubBarn: riders with a parent, meetings, dues, record books, service hours and camps (20261226100300). Made-up people.
+// Usage: DATABASE_URL=postgres://... node supabase/test/rls_clubs.mjs
+import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
+import { birthDate, linkParent, member } from "./harness/profiles_social-helpers.mjs";
+import { enter, same, setting, val } from "./harness/social-helpers.mjs";
+
+const rows = async (sql, args = []) => (await db.query(sql, args)).rows;
+const KID_AGE = 9, TEEN_AGE = 15;
+async function club({ people = [] } = {}) {
+  await asOwner(); const lead = await member({ first_name: "Sample", last_name: "Leader" }); await enter(lead);
+  const g = (await rows("select * from horsegpt.group_create('Sample riders club', 'club', null, 'open')"))[0].id;
+  await db.query("select horsegpt.club_office_save($1, 'fourh', 'Sample County', 'Sample', current_date - 100, current_date + 200)", [g]);
+  for (const p of people) { await enter(p); await db.query("select horsegpt.group_join($1)", [g]); }
+  return { lead, g };
+}
+const kidOf = async (parent, name = "Jamie") => { await enter(parent); return (await rows("select * from horsegpt.guardian_add_child($1, 'Doe', $2::date, 'v1')", [name, birthDate(KID_AGE)]))[0]; };
+async function family() {
+  await asOwner(); const mom = await member(), other = await member(); const made = await kidOf(mom); await enter(mom);
+  const child = (await rows("select child_id from horsegpt.my_children()"))[0].child_id; const { lead, g } = await club({ people: [mom, other] });
+  await enter(mom); const rider = await val("select horsegpt.club_rider_join($1, $2)", [g, child]); await enter(lead); await db.query("select horsegpt.club_rider_set($1, 'in')", [rider]);
+  return { mom, other, lead, g, rider, child, made };
+}
+const FAMILY_TABLES = ["club_riders", "club_dues", "club_projects", "club_entries", "club_marks", "club_camp_riders", "club_health", "club_pickups"];
+
+await check("a child is added only by their own parent, waits for a leader, and another family sees nothing of them", async () => {
+  const { mom, other, lead, g, rider, child } = await family();
+  await enter(other); await mustFail("select horsegpt.club_rider_join($1, $2)", [g, child], /HG_NOT_YOURS/);
+  await enter(mom);
+  await db.query("select horsegpt.club_health_save($1, $2)", [rider, { allergies: "Bees", call_first: "Sample Parent 555 010 0100" }]); await db.query("select horsegpt.club_pickup_set($1, 'Sample Aunt', 'Aunt', '555 010 0101')", [rider]);
+  const p = await val("select horsegpt.club_project_save($1, null, $2)", [rider, { kind: "horse", title: "My horse year" }]); await db.query("select horsegpt.club_entry_add($1, $2, $3)", [rider, p, { kind: "hours", day: "2026-01-01", what: "Brushed", minutes: 30 }]);
+  await enter(lead); await db.query("select horsegpt.club_dues_add($1, null, 'Season dues', 2500, current_date)", [g]); const m = await val("select horsegpt.club_meeting_save($1, null, $2)", [g, { title: "First meeting", starts_at: "2026-02-01T18:00:00Z" }]); await db.query("select horsegpt.club_came($1, $2)", [m, [rider]]);
+  const camp = await val("select horsegpt.club_camp_save($1, null, $2)", [g, { title: "Summer camp", from_on: "2099-06-01", to_on: "2099-06-05", places: 2 }]); await enter(mom); await db.query("select horsegpt.club_camp_join($1, $2)", [camp, rider]);
+  for (const t of FAMILY_TABLES) {
+    await enter(mom); same(Number(await val(`select count(*) from horsegpt.${t}`)), 1, `parent ${t}`); await enter(lead); same(Number(await val(`select count(*) from horsegpt.${t}`)), 1, `leader ${t}`); await enter(other); same(Number(await val(`select count(*) from horsegpt.${t}`)), 0, `other family ${t}`);
+  }
+  same(await rows("select * from horsegpt.club_roster($1)", [g]), [], "no names for others"); same(await rows("select * from horsegpt.club_camp_list($1)", [camp]), [], "nor at camp"); same(Number(await val("select count(*) from horsegpt.club_meetings")), 1, "but the meeting shows");
+  await enter(lead); same((await rows("select name, child, mine from horsegpt.club_roster($1)", [g])), [{ name: "Jamie D.", child: true, mine: false }], "leader's roster shows a first name and a letter");
+  await mustFail("select horsegpt.club_health_save($1, $2)", [rider, { call_first: "Somebody" }], /HG_NOT_YOURS/); await mustFail("select horsegpt.club_pickup_set($1, 'Somebody')", [rider], /HG_NOT_YOURS/); await mustFail("select horsegpt.club_entry_add($1, $2, $3)", [rider, p, { kind: "done", day: "2026-01-01", what: "X" }], /HG_NOT_YOURS/);
+  await db.query("select horsegpt.club_rider_set($1, 'left')", [rider]); same(Number(await val("select count(*) from horsegpt.club_health")), 0, "once they leave, leaders can't open the form");
+});
+
+await check("a stranger to the club reads and writes nothing", async () => {
+  const { g, rider } = await family(); await asOwner(); const x = await member(); await enter(x);
+  for (const t of [...FAMILY_TABLES, "club_officers", "club_meetings", "club_camps", "club_updates"]) same(Number(await val(`select count(*) from horsegpt.${t}`)), 0, t);
+  for (const [sql, args, want] of [["select horsegpt.club_rider_join($1)", [g], /HG_JOIN_FIRST/], ["select horsegpt.club_meeting_save($1, null, '{\"title\":\"X\"}')", [g], /HG_NOT_YOURS/], ["select horsegpt.club_dues_add($1, null, 'Dues', 100, current_date)", [g], /HG_NOT_YOURS/], ["select * from horsegpt.club_export($1)", [g], /HG_NOT_YOURS/], ["select horsegpt.club_rider_set($1, 'left')", [rider], /HG_NOT_YOURS/], ["select horsegpt.club_update_send($1, null, 'Hi')", [g], /HG_NOT_YOURS/]]) await mustFail(sql, args, want);
+  same(await val("select horsegpt.club_board($1)", [g]), null, "no numbers"); await mustFail("insert into horsegpt.club_updates (group_id, body) values ($1, 'x')", [g], /permission denied/);
+});
+
+await check("a teen's linked parent sees what the teen's club holds and fills the health form; an unlinked adult doesn't", async () => {
+  await asOwner(); const teen = await member({ is_18_plus: false, birth_date: birthDate(TEEN_AGE) }), dad = await member(), other = await member();
+  const { lead, g } = await club({ people: [other] }); await asOwner(); await db.query("insert into horsegpt.group_members (group_id, user_id, role, status, joined_at) values ($1, $2, 'member', 'active', now())", [g, teen]);
+  await enter(teen); const r = await val("select horsegpt.club_rider_join($1)", [g]); await enter(lead); await db.query("select horsegpt.club_rider_set($1, 'in')", [r]);
+  await enter(dad); same(Number(await val("select count(*) from horsegpt.club_riders")), 0, "before the link");
+  await asOwner(); await linkParent(dad, teen); await enter(dad); same(Number(await val("select count(*) from horsegpt.club_riders")), 1, "after the link");
+  await enter(teen); await mustFail("select horsegpt.club_health_save($1, $2)", [r, { call_first: "Me myself" }], /HG_ASK_PARENT/); await enter(dad); await db.query("select horsegpt.club_health_save($1, $2)", [r, { call_first: "Sample Dad" }]);
+  await enter(lead); await db.query("select horsegpt.club_update_send($1, null, 'Bring boots')", [g]); for (const [u, n] of [[dad, 1], [teen, 1]]) { await enter(u); same(Number(await val("select count(*) from horsegpt.notifications where kind = 'club_update'")), n, "both told"); }
+  await enter(other); same(Number(await val("select count(*) from horsegpt.club_riders")), 0, "another adult in the club");
+});
+
+await check("a book is handed in, signed by a leader who isn't family, and can't be changed after", async () => {
+  const { mom, lead, g, rider } = await family(); await enter(mom);
+  const p = await val("select horsegpt.club_project_save($1, null, $2)", [rider, { kind: "horse", title: "My horse year" }]);
+  const e = await val("select horsegpt.club_entry_add($1, $2, $3)", [rider, p, { kind: "spent", day: "2026-01-01", what: "Hay", cents: 5000 }]); await mustFail("select horsegpt.club_entry_add($1, $2, $3)", [rider, p, { kind: "done", day: "2099-01-01", what: "Later" }], /HG_BAD_TIME/);
+  await enter(lead); await mustFail("select horsegpt.club_project_step($1, 'sign')", [p], /HG_NOT_HANDED_IN/); await enter(mom); await db.query("select horsegpt.club_project_step($1, 'hand_in')", [p]); await mustFail("select horsegpt.club_project_step($1, 'sign')", [p], /HG_NOT_YOURS/);
+  await asOwner(); await db.query("update horsegpt.group_members set role = 'admin' where user_id = $1 and group_id = $2", [mom, g]); await enter(mom); await mustFail("select horsegpt.club_project_step($1, 'sign')", [p], /HG_NOT_YOUR_OWN/);
+  await enter(lead); await db.query("select horsegpt.club_project_step($1, 'back', 'Add your goals')", [p]); await enter(mom); await db.query("select horsegpt.club_project_step($1, 'hand_in')", [p]); await enter(lead); await db.query("select horsegpt.club_project_step($1, 'sign', 'Well done')", [p]);
+  await enter(mom); await mustFail("select horsegpt.club_project_save($1, $2, $3)", [rider, p, { kind: "horse", title: "Changed" }], /HG_SIGNED/); await mustFail("select horsegpt.club_entry_drop($1)", [e], /HG_SIGNED/); await mustFail("select horsegpt.club_entry_add($1, $2, $3)", [rider, p, { kind: "done", day: "2026-01-01", what: "X" }], /HG_SIGNED/);
+  const s = await val("select horsegpt.club_entry_add($1, null, $2)", [rider, { kind: "service", day: new Date().toISOString().slice(0, 10), what: "Cleaned the arena", minutes: 90 }]); await mustFail("select horsegpt.club_service_check($1, true)", [s], /HG_NOT_YOUR_OWN/);
+  await enter(lead); await db.query("select horsegpt.club_service_check($1, true)", [s]); const x = (await rows("select * from horsegpt.club_export($1)", [g]))[0]; same([x.rider, x.status, Number(x.spent_cents), Number(x.service_hours)], ["Jamie D.", "signed", 5000, 1.5], "the county line");
+});
+
+await check("a book brings in what the rider already logged, each record once and nobody else's", async () => {
+  await asOwner(); const me = await member(), other = await member(); const { g, lead } = await club({ people: [me, other] }); await enter(me); const r = await val("select horsegpt.club_rider_join($1)", [g]);
+  const p = await val("select horsegpt.club_project_save($1, null, $2)", [r, { kind: "sae", title: "My placement" }]); await db.query("insert into horsegpt.training_logs (kind, minutes, on_date) values ('fitness', 20, current_date), ('fitness', 25, current_date - 900)");
+  await enter(other); await db.query("insert into horsegpt.training_logs (kind, minutes, on_date) values ('fitness', 45, current_date)"); await mustFail("select horsegpt.club_autofill($1)", [p], /HG_NOT_YOURS/);
+  await enter(lead); await mustFail("select horsegpt.club_autofill($1)", [p], /HG_NOT_YOURS/);
+  await enter(me); same(await val("select horsegpt.club_autofill($1)", [p]), 1, "one in the season"); same(await val("select horsegpt.club_autofill($1)", [p]), 0, "once"); same(await val("select sum(minutes)::int from horsegpt.club_entries"), 20, "mine only");
+});
+
+await check("a camp needs a health form for a minor, fills in turn, and a place that opens goes to the next one waiting", async () => {
+  const { mom, lead, g, rider } = await family(); await asOwner(); const b = await member(); await enter(b); await db.query("select horsegpt.group_join($1)", [g]); const rb = await val("select horsegpt.club_rider_join($1)", [g]);
+  await enter(lead); await db.query("select horsegpt.club_rider_set($1, 'in')", [rb]); const camp = await val("select horsegpt.club_camp_save($1, null, $2)", [g, { title: "Summer camp", from_on: "2099-06-01", to_on: "2099-06-05", places: 1 }]);
+  await enter(mom); await mustFail("select horsegpt.club_camp_join($1, $2)", [camp, rider], /HG_HEALTH_FIRST/); await enter(b); same(await val("select horsegpt.club_camp_join($1, $2)", [camp, rb]), "in", "a grown rider"); await mustFail("select horsegpt.club_camp_join($1, $2)", [camp, rider], /HG_NOT_YOURS/);
+  await enter(mom); await db.query("select horsegpt.club_health_save($1, $2)", [rider, { call_first: "Sample Parent" }]); same(await val("select horsegpt.club_camp_join($1, $2)", [camp, rider]), "waiting", "full");
+  await enter(b); await db.query("select horsegpt.club_camp_join($1, $2, null, null, true)", [camp, rb]); await enter(mom); same((await rows("select status from horsegpt.club_camp_riders")), [{ status: "in" }], "moved up"); same(Number(await val("select count(*) from horsegpt.notifications where kind = 'club_camp'")), 1, "told");
+  await enter(lead); await db.query("select horsegpt.club_update_send($1, $2, 'Bring a hat')", [g, camp]); await enter(b); same(Number(await val("select count(*) from horsegpt.club_updates")), 0, "camp news stays with the camp's families"); await enter(mom); same(Number(await val("select count(*) from horsegpt.club_updates")), 1, "family");
+  await setting("club_camp_riders_max", 5); await enter(lead); await mustFail("select horsegpt.club_camp_save($1, null, $2)", [g, { title: "Big camp", from_on: "2099-06-01", to_on: "2099-06-05", places: 9 }], /HG_RATE_LIMIT: 5/);
+});
+
+await finish();
