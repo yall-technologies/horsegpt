@@ -64,6 +64,7 @@ returns table (place int, home text, line uuid) language sql stable security def
   union all select 31, 'watches', x.id from horsegpt.watches x where x.animal_id = p_animal
   union all select 32, 'animal_identifiers', x.id from horsegpt_lockbox.animal_identifiers x where x.animal_id = p_animal
   union all select 33, 'chat_documents', x.id from horsegpt_lockbox.chat_documents x where x.animal_id = p_animal
+  union all select 34, 'horse_video_links', x.id from horsegpt.horse_video_links x where x.animal_id = p_animal
   order by 1;
 $$;
 
@@ -132,6 +133,7 @@ begin
     when 'horse_milestones' then update horsegpt.horse_milestones x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
     when 'horse_quiet_events' then update horsegpt.horse_quiet_events x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
     when 'horse_result_videos' then update horsegpt.horse_result_videos x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
+    when 'horse_video_links' then update horsegpt.horse_video_links x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
     when 'known_facts' then update horsegpt.known_facts x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
     when 'medication_plans' then update horsegpt.medication_plans x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
     when 'pedigree_notes' then update horsegpt.pedigree_notes x set animal_id = p_to where x.id = p_row and x.animal_id = p_from returning x.animal_id into v_now;
@@ -202,7 +204,6 @@ begin
   for r in select e.value from jsonb_array_elements(m.moved) e loop
     if horsegpt.horse_merge_move(r ->> 0, (r ->> 1)::uuid, m.kept_id, m.copy_id) then v_back := v_back + 1; end if;
   end loop;
-  perform set_config('horsegpt.merging', '', true);
   -- A blank that was filled goes blank again, unless somebody changed it since.
   update horsegpt.animals a set
     barn_name = case when a.barn_name::text = m.filled ->> 'barn_name' then null else a.barn_name end,
@@ -217,6 +218,7 @@ begin
     photo_path = case when a.photo_path::text = m.filled ->> 'photo_path' then null else a.photo_path end,
     registry_ref = case when a.registry_ref::text = m.filled ->> 'registry_ref' then null else a.registry_ref end
    where a.id = m.kept_id and m.filled <> '{}'::jsonb;
+  perform set_config('horsegpt.merging', '', true);
   update horsegpt.animals a set audience = m.was ->> 'audience' where a.id = m.copy_id;
   update horsegpt.horse_merges x set undone_at = now() where x.id = m.id;
   return v_back;

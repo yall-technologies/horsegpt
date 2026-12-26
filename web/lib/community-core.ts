@@ -66,7 +66,7 @@ export function statusLabel(s: RecordStatus, o: { officialOn?: string | null; wa
 
 // ---------- "This is wrong" claims (plan sections 6 to 8) ----------
 
-export type ClaimField = "placing" | "time" | "money" | "horse" | "rider" | "owner" | "sire" | "dam" | "date" | "not_real" | "not_me";
+export type ClaimField = "placing" | "time" | "money" | "horse" | "rider" | "owner" | "sire" | "dam" | "date" | "not_real" | "not_me" | "registered_name" | "foaled" | "breed" | "color" | "sex" | "record";
 export type ClaimType = "result" | "identity" | "existence";
 
 export const CLAIM_FIELDS: { key: ClaimField; label: string; type: ClaimType; hint: string; answer?: string }[] = [
@@ -81,6 +81,13 @@ export const CLAIM_FIELDS: { key: ClaimField; label: string; type: ClaimType; hi
   { key: "dam", label: "Dam", type: "existence", hint: "The dam's registered name" },
   { key: "not_real", label: "This horse or result doesn't exist", type: "existence", hint: "Tell us what you know", answer: "Does not exist" },
   { key: "not_me", label: "This name is a different person", type: "existence", hint: "Tell us what you know", answer: "Take this name off the page" },
+  // Facts that can lock once a horse is tied to its registry record. Only that screen offers these.
+  { key: "registered_name", label: "Registered name", type: "existence", hint: "As printed on the papers" },
+  { key: "foaled", label: "Foaling date", type: "existence", hint: "A day like 2019-04-02, or just the year" },
+  { key: "breed", label: "Breed", type: "existence", hint: "As printed on the papers" },
+  { key: "color", label: "Color", type: "existence", hint: "As printed on the papers" },
+  { key: "sex", label: "Sex", type: "existence", hint: "Mare, gelding, stallion, filly or colt" },
+  { key: "record", label: "Registry record", type: "existence", hint: "Tell us what you know", answer: "This is not this horse's record" },
 ];
 
 export const REASON_MAX = 280;

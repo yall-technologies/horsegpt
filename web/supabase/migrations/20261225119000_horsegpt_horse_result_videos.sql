@@ -53,3 +53,54 @@ select 'horse_result_videos__about', p.source_app, p.source_event, 'document_art
   from core.graph_pathways p where p.pathway_key = 'animal_photos__about'
 on conflict (pathway_key) do nothing;
 create trigger horse_result_videos_node after insert or delete or update of animal_id, tied_by on horsegpt.horse_result_videos for each row execute function core.sync_node_trigger();
+
+-- A video kept on YouTube or Vimeo: only its link is saved, on the horse. Seen by anyone who may open the horse, like its photos.
+create table if not exists horsegpt.horse_video_links (
+  id uuid primary key default gen_random_uuid(),
+  animal_id uuid not null references horsegpt.animals (id) on delete cascade,
+  provider text not null check (provider in ('youtube', 'vimeo')),
+  video_key text not null check (video_key ~ '^[A-Za-z0-9_-]{6,12}$'),
+  what text not null check (char_length(btrim(what)) between 1 and 200),
+  filmed_on date not null,
+  result_id uuid references horsegpt.results (id) on delete set null,
+  added_by uuid default auth.uid() references auth.users (id) on delete set null,
+  created_at timestamptz not null default now(),
+  unique (animal_id, provider, video_key)
+);
+create index if not exists idx_horse_video_links_result on horsegpt.horse_video_links (result_id);
+create index if not exists idx_horse_video_links_by on horsegpt.horse_video_links (added_by);
+
+create or replace function horsegpt.guard_horse_video_link()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if tg_op = 'UPDATE' and new.animal_id is distinct from old.animal_id and coalesce(current_setting('horsegpt.merging', true), '') <> 'on' then
+    raise exception 'HG_NOT_ALLOWED: a link stays with its horse' using errcode = '42501';
+  end if;
+  if new.result_id is not null and coalesce(current_setting('horsegpt.merging', true), '') <> 'on'
+     and not exists (select 1 from horsegpt.results r where r.id = new.result_id and r.animal_id = new.animal_id) then
+    raise exception 'HG_OTHER_HORSE' using errcode = '22023';
+  end if;
+  return new;
+end $$;
+revoke all on function horsegpt.guard_horse_video_link() from public, anon, authenticated;
+create trigger horse_video_links_guard before insert or update on horsegpt.horse_video_links for each row execute function horsegpt.guard_horse_video_link();
+
+alter table horsegpt.horse_video_links enable row level security;
+alter table horsegpt.horse_video_links force row level security;
+create policy horse_video_links_select on horsegpt.horse_video_links for select to authenticated using (horsegpt.can_view_animal(animal_id));
+create policy horse_video_links_insert on horsegpt.horse_video_links for insert to authenticated with check (added_by = (select auth.uid()) and horsegpt.is_member() and horsegpt.can_edit_animal(animal_id));
+create policy horse_video_links_update on horsegpt.horse_video_links for update to authenticated using (horsegpt.can_edit_animal(animal_id)) with check (horsegpt.can_edit_animal(animal_id));
+create policy horse_video_links_delete on horsegpt.horse_video_links for delete to authenticated using (horsegpt.can_edit_animal(animal_id));
+revoke all on horsegpt.horse_video_links from public, anon, authenticated;
+grant select, delete on horsegpt.horse_video_links to authenticated;
+grant insert (animal_id, provider, video_key, what, filmed_on, result_id), update (result_id) on horsegpt.horse_video_links to authenticated;
+grant select, insert, update, delete on horsegpt.horse_video_links to service_role;
+
+insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)
+values ('horse_video_links', 'id', '{id}', 'document_artifact', 'horse_video_link', null, null, 'added_by', 'created_by', true, false, 'A video of a horse kept on another site')
+on conflict (home_table) do nothing;
+insert into core.graph_pathways (pathway_key, source_app, source_event, source_node_type, target_app, target_node_type, relation_type, enabled, min_confidence, privacy_gate, description, source_table, from_column, to_columns, to_table)
+select 'horse_video_links__about', p.source_app, p.source_event, 'document_artifact', p.target_app, p.target_node_type, p.relation_type, p.enabled, p.min_confidence, p.privacy_gate, 'A linked video is about a horse', 'horse_video_links', 'id', '{animal_id}', p.to_table
+  from core.graph_pathways p where p.pathway_key = 'animal_photos__about'
+on conflict (pathway_key) do nothing;
+create trigger horse_video_links_node after insert or delete or update of animal_id, added_by on horsegpt.horse_video_links for each row execute function core.sync_node_trigger();

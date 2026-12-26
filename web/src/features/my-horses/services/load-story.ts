@@ -26,13 +26,13 @@ export async function loadStory(animalId: string, horse: Horse): Promise<Story> 
     loadRows<{ id: string; taken_on: string | null; created_at: string }>(sb.from("animal_photos").select("id,taken_on,created_at").eq("animal_id", animalId).limit(LIST.photos)),
     loadVideos(animalId),
   ]);
-  const shown = new Map(videos.rows.flatMap((v) => (v.result_id ? [[v.result_id, v.id] as const] : [])));
+  const shown = new Map(videos.rows.flatMap((v) => (v.result_id ? [[v.result_id, videoPage(v)] as const] : [])));
   const items: StoryItem[] = [
     ...marks.rows.map((m): StoryItem => ({ id: m.id, day: m.day, kind: "milestone", label: m.kind, title: m.title, note: m.note })),
-    ...runs.rows.flatMap((r): StoryItem[] => (r.day ? [{ id: r.id, day: r.day, kind: "result", label: "Result", title: r.event, note: r.text || null, ...(shown.has(r.id) ? { video: videoPage(shown.get(r.id)!) } : {}) }] : [])),
+    ...runs.rows.flatMap((r): StoryItem[] => (r.day ? [{ id: r.id, day: r.day, kind: "result", label: "Result", title: r.event, note: r.text || null, ...(shown.has(r.id) ? { video: shown.get(r.id)! } : {}) }] : [])),
     ...care.rows.flatMap((c): StoryItem[] => (c.done_on ? [{ id: c.id, day: c.done_on, kind: "care", label: c.kind === "note" ? "Journal" : "Health", title: c.title.replace(/^./, (x) => x.toUpperCase()), note: c.note ?? null }] : [])),
     ...people.rows.filter((h) => CHANGED.has(h.action)).map((h): StoryItem => ({ id: h.id, day: h.at.slice(0, DAY), kind: "people", label: "People", title: historyTitle(h, horse.name), note: null })),
-    ...videos.rows.filter((v) => !runs.rows.some((r) => r.id === v.result_id && r.day)).map((v): StoryItem => ({ id: v.id, day: v.day, kind: "photo", label: "Video", title: v.what, note: null, video: videoPage(v.id) })),
+    ...videos.rows.filter((v) => !runs.rows.some((r) => r.id === v.result_id && r.day)).map((v): StoryItem => ({ id: v.id, day: v.day, kind: "photo", label: "Video", title: v.what, note: null, video: videoPage(v) })),
     ...photoDays(photos.rows.map((p) => ({ id: p.id, day: p.taken_on ?? p.created_at.slice(0, DAY) }))),
   ];
   if (horse.foaled) items.push({ id: "foaled", day: horse.foaled.length === DAY ? horse.foaled : `${horse.foaled}-01-01`, kind: "life", label: "Life", title: "Foaled", note: null, yearOnly: horse.foaled.length !== DAY });

@@ -2715,6 +2715,17 @@
    "note",
    "created_at"
   ],
+  "horse_video_links": [
+   "id",
+   "animal_id",
+   "provider",
+   "video_key",
+   "what",
+   "filmed_on",
+   "result_id",
+   "added_by",
+   "created_at"
+  ],
   "horse_views": [
    "id",
    "animal_id",
@@ -13747,6 +13758,30 @@
     "type": "trigger"
    }
   ],
+  "guard_horse_locked": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_horse_locked_parent": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_horse_video_link": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_job_posts": [
    {
     "args": [],
@@ -14265,7 +14300,8 @@
   "horse_card_open": [
    {
     "args": [
-     "p_token"
+     "p_token",
+     "p_count"
     ],
     "required": [
      "p_token"
@@ -14284,6 +14320,14 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "horse_claim_applied": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "horse_dna_guard": [
@@ -14403,6 +14447,26 @@
     "required": [],
     "returns": "value",
     "type": "trigger"
+   }
+  ],
+  "horse_lock_passes": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "horse_locked": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text[]"
    }
   ],
   "horse_merge": [

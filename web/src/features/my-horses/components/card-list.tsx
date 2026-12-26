@@ -6,6 +6,7 @@ import { fmtDay } from "@/lib/care-dates";
 import { Button } from "@core/ui";
 import { stopCard } from "../actions/stop-card";
 import { PARTS, cardPage, type HorseCard } from "../domain/card";
+import { cardCode } from "../domain/card-code";
 import type { StoryState } from "../domain/milestone";
 import { Said } from "./said";
 
@@ -22,8 +23,11 @@ export function CardList({ cards, site }: { cards: HorseCard[]; site: string }) 
             <div><p className="font-semibold long-text">{c.label}</p>
               <p className="text-muted">Opens through {fmtDay(c.ends_on)}. Opened {c.opens} {c.opens === 1 ? "time" : "times"}. Shows {["photo and looks", ...PARTS.filter(([k]) => c.parts.includes(k)).map(([, w]) => w.toLowerCase())].join(", ")}.</p></div>
             <CopyField label={`Link for ${c.label}`} value={`${site}${cardPage(c.token)}`} />
+            <details><summary className="flex min-h-12 cursor-pointer items-center font-semibold">Show it on your website</summary>
+              <p className="mb-2">Paste this code into your page. It shows the horse as a picture that opens the card, and stops when the card closes.</p>
+              <CopyField label={`Website code for ${c.label}`} value={cardCode(`${site}${cardPage(c.token)}`, `Horse card for ${c.label}`)} /></details>
             <div className="flex flex-wrap items-center gap-3">
-              <Link href={cardPage(c.token)} className="inline-flex min-h-12 items-center font-semibold underline">Open it</Link>
+              <Link href={cardPage(c.token)} prefetch={false} className="inline-flex min-h-12 items-center font-semibold underline">Open it</Link>
               <form action={stop}><input type="hidden" name="card" value={c.id} /><Button type="submit" disabled={stopping} aria-label={`Close the card for ${c.label}`}>Close</Button></form>
             </div>
           </li>

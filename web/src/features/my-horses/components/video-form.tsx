@@ -8,7 +8,7 @@ import type { StoryState } from "../domain/milestone";
 import { ResultPicker, type ResultChoice } from "./result-picker";
 import { Said } from "./said";
 
-/** Add a video to a horse. The file goes straight from the phone to the member's own folder, then it is saved on the horse. */
+/** Add a video to a horse, from the phone or by link. A file goes straight from the phone to the member's own folder, then it is saved on the horse. */
 export function VideoForm({ animalId, results, today }: { animalId: string; results: ResultChoice[]; today: string }) {
   const [s, save, saving] = useActionState<StoryState, FormData>(addVideo, null);
   const [problem, setProblem] = useState("");
@@ -20,7 +20,10 @@ export function VideoForm({ animalId, results, today }: { animalId: string; resu
     const file = typed.get("file");
     typed.delete("file");
     setProblem("");
-    if (!(file instanceof File) || !file.size) return setProblem("Pick a video first.");
+    const picked = file instanceof File && file.size > 0;
+    if (!picked && String(typed.get("link") ?? "").trim()) return startTransition(() => save(typed));
+    if (!picked) return setProblem("Pick a video first, or paste a link.");
+    typed.delete("link");
     const wrong = videoProblem(file);
     if (wrong) return setProblem(wrong);
     try {
@@ -35,6 +38,7 @@ export function VideoForm({ animalId, results, today }: { animalId: string; resu
     <form onSubmit={submit} className="grid gap-3 p-4 pt-1 sm:grid-cols-2">
       <input type="hidden" name="animal" value={animalId} />
       <div className="field sm:col-span-2"><label htmlFor="video-file">Video</label><input id="video-file" name="file" type="file" accept="video/mp4,video/quicktime" className="input py-3" /></div>
+      <div className="field sm:col-span-2"><label htmlFor="video-link">Or paste a link <span className="font-normal text-muted">YouTube or Vimeo</span></label><input id="video-link" name="link" type="url" inputMode="url" autoComplete="off" placeholder="https://" className="input min-h-12" /></div>
       <div className="field sm:col-span-2"><label htmlFor="video-what">What it shows</label><input id="video-what" name="what" maxLength={TEXT.video} autoComplete="off" placeholder="For example: Finals run" className="input min-h-12" /></div>
       <div className="field"><label htmlFor="video-day">Day it was filmed</label><input id="video-day" name="day" type="date" max={today} defaultValue={today} className="input min-h-12" /></div>
       <ResultPicker id="video-result" results={results} />

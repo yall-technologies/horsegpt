@@ -79,7 +79,7 @@ end $$;
 
 -- What the link shows, signed in or not. Closed, ended, switched-off and unknown links all show nothing.
 -- A card stops with its maker: once they no longer manage the horse, it doesn't open.
-create or replace function horsegpt.horse_card_open(p_token text)
+create or replace function horsegpt.horse_card_open(p_token text, p_count boolean default true)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare v_card horsegpt.horse_cards; v_out jsonb; v_lines int := horsegpt.setting_int('horse_card_lines', 10);
 begin
@@ -89,7 +89,7 @@ begin
      and (a.owner_id = c.created_by or exists (select 1 from horsegpt.animal_ties t where t.animal_id = a.id and t.party_user_id = c.created_by
            and t.permission = 'manage' and t.status = 'active' and (t.end_date is null or t.end_date >= current_date)));
   if v_card.id is null then return null; end if;
-  update horsegpt.horse_cards set opens = opens + 1 where id = v_card.id;
+  if p_count then update horsegpt.horse_cards set opens = opens + 1 where id = v_card.id; end if;
   select jsonb_build_object(
       'name', a.name, 'barn_name', a.barn_name, 'breed', a.breed, 'sex', a.sex, 'color', a.color, 'foal_year', a.foal_year, 'markings', a.markings,
       'label', v_card.label, 'note', v_card.note, 'ends_on', v_card.ends_on, 'parts', to_jsonb(v_card.parts),
@@ -165,12 +165,12 @@ revoke all on horsegpt.horse_cards, horsegpt.horse_views, horsegpt_lockbox.horse
 grant select on horsegpt.horse_cards, horsegpt.horse_views to authenticated;
 grant select, insert, update, delete on horsegpt.horse_cards, horsegpt.horse_views to service_role;
 
-revoke all on function horsegpt.horse_card_make(uuid, text, text[], uuid[], text, date), horsegpt.horse_card_stop(uuid), horsegpt.horse_card_open(text), horsegpt.horse_viewed(uuid),
+revoke all on function horsegpt.horse_card_make(uuid, text, text[], uuid[], text, date), horsegpt.horse_card_stop(uuid), horsegpt.horse_card_open(text, boolean), horsegpt.horse_viewed(uuid),
   horsegpt.horse_followers(uuid), horsegpt.horse_follower_remove(uuid, uuid), horsegpt.horse_person_contacts(uuid), horsegpt.horse_person_contact_save(uuid, text, text) from public, anon, authenticated;
 grant execute on function horsegpt.horse_card_make(uuid, text, text[], uuid[], text, date), horsegpt.horse_card_stop(uuid), horsegpt.horse_viewed(uuid),
   horsegpt.horse_followers(uuid), horsegpt.horse_follower_remove(uuid, uuid), horsegpt.horse_person_contacts(uuid), horsegpt.horse_person_contact_save(uuid, text, text) to authenticated;
 -- The server opens the page: it makes the photo link.
-grant execute on function horsegpt.horse_card_open(text) to service_role;
+grant execute on function horsegpt.horse_card_open(text, boolean) to service_role;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)
 values ('horse_cards', 'id', '{id}', 'document_artifact', 'horse_card', null, 'label', 'created_by', 'created_by', true, false, 'A horse''s card shared by link')

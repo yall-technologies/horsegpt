@@ -5,7 +5,9 @@ import { getTz } from "@core/config/tz";
 import { getMe } from "@core/supabase/server";
 import { todayIn } from "@/lib/care-dates";
 import { readHorse, secondCopy } from "../domain/horse-form";
+import { lockedWords, unlocked } from "../domain/lock-words";
 import { editable } from "../services/editable";
+import { loadLocked } from "../services/load-locked";
 import { matchParents } from "../services/match-parents";
 import { ownedNames } from "../services/owned-names";
 
@@ -26,9 +28,14 @@ export async function editHorse(_: EditState, form: FormData): Promise<EditState
   const owned = await ownedNames(me.userId);
   const dup = owned.some((h) => h.id === id) ? secondCopy(owned, read.values, id) : null;
   if (dup) return { error: dup };
-  const { data, error } = await sb.from("animals").update(read.values).eq("id", id).select("barn_name");
+  // A locked box is shown but never sent, so the rest of the form still saves.
+  const locked = await loadLocked(id);
+  const values = unlocked(read.values, locked);
+  const { data, error } = await sb.from("animals").update(values).eq("id", id).select("barn_name");
+  const refused = error && lockedWords(error.message);
+  if (refused) return { error: refused };
   if (error || !data?.length) return { error: "That didn't save. Check your signal and try again." };
-  await matchParents(sb, id, read.values);
+  await matchParents(sb, id, values);
   revalidatePath("/horses", "layout");
   // The saved row is the truth: say so when the database kept the old barn name.
   const kept = (data[0] as { barn_name: string | null }).barn_name;

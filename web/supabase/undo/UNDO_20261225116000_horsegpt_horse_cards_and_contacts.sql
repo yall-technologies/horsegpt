@@ -2,7 +2,7 @@
 -- Shared cards stop opening. The phones and emails saved for people without an account are kept: their table stays, locked, and nothing is deleted from it.
 drop function if exists horsegpt.horse_card_make(uuid, text, text[], uuid[], text, date);
 drop function if exists horsegpt.horse_card_stop(uuid);
-drop function if exists horsegpt.horse_card_open(text);
+drop function if exists horsegpt.horse_card_open(text, boolean);
 drop function if exists horsegpt.horse_viewed(uuid);
 drop function if exists horsegpt.horse_followers(uuid);
 drop function if exists horsegpt.horse_follower_remove(uuid, uuid);

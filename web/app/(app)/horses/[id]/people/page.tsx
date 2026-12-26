@@ -5,7 +5,7 @@ import { PeopleLists } from "@/components/people/people-lists";
 import { Flash } from "@/components/people/flash";
 import { SubPage } from "@/components/people/sub-page";
 import { PersonContacts } from "@features/my-horses";
-import { loadPersonContacts } from "@features/my-horses/server";
+import { RanchTeams, loadPersonContacts, loadRanchTeams } from "@features/my-horses/server";
 import { getHorseAccess } from "@/lib/data/horses";
 import { horseCtx } from "./ctx";
 
@@ -18,11 +18,12 @@ export default async function HorsePeople({ params, searchParams }: { params: Pr
   const c = await horseCtx(params, searchParams);
   const { msg } = await searchParams;
   const access = await getHorseAccess(c.ref);
-  const [lines, st, reach] = await Promise.all([getLines(c.page), getPageState(c.page), access.animalId && access.canEdit ? loadPersonContacts(access.animalId) : null]);
+  const [lines, st, reach, teams] = await Promise.all([getLines(c.page), getPageState(c.page), access.animalId && access.canEdit ? loadPersonContacts(access.animalId) : null, access.animalId ? loadRanchTeams(access.animalId) : []]);
   return (
     <SubPage back={c.back} backLabel={`Back to ${c.short}`} title={`${c.short} · People and roles`} sub="Who owns this horse and who works with it, and what each person may do.">
       <Flash msg={msg} />
       <PeopleLists lines={lines.rows} state={st.state} load={lines.state} what={c.short} base={c.base} q={c.q} isHorse dispute={{ page: c.page.ref, back: `${c.base}${c.q}` }} />
+      <RanchTeams teams={teams} />
       {reach && (reach.rows.length > 0 || reach.state === "error") && (
         <section aria-labelledby="reach" className="grid gap-3"><h2 id="reach">Reach people with no account</h2>
           <p>Only this horse&rsquo;s owners and editors see these.</p>

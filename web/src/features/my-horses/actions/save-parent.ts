@@ -6,6 +6,7 @@ import { cannotBe, cleanName, readPick } from "../domain/parent-choice";
 import { isPath, sideOf } from "../domain/pedigree";
 import { PEDIGREE } from "../config/limits";
 import { editable } from "../services/editable";
+import { lockedWords } from "../domain/lock-words";
 
 const FACTS = "id,name,sex,foal_year";
 const FAILED = "It didn't save. Check your signal and try again.";
@@ -35,10 +36,10 @@ export async function saveParent(_: StoryState, form: FormData): Promise<StorySt
   const tie = { parent_animal_id: pick.animal, parent_registry_id: pick.registry, parent_name: name, source: "user", source_ref: null };
   const side = sideOf(path);
   const { data: had, error: failed } = await sb.from("animal_parentage").update(tie).eq("animal_id", id).eq("side", side).select("side");
-  if (failed) return { ok: false, message: FAILED };
+  if (failed) return { ok: false, message: lockedWords(failed.message) ?? FAILED };
   if (!had?.length) {
     const { error } = await sb.from("animal_parentage").insert({ animal_id: id, side, ...tie });
-    if (error) return { ok: false, message: FAILED };
+    if (error) return { ok: false, message: lockedWords(error.message) ?? FAILED };
   }
   // The sire and dam boxes on the horse itself say the same thing, and the horse's history keeps what was there.
   if (side === "sire" || side === "dam") {

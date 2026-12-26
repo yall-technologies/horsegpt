@@ -255,6 +255,7 @@ export const SETTINGS = {
   horse_died_stops_reminders: { table: S, kind: "boolean", owner: "my-horses" },
   horse_title_kinds: { table: S, kind: "text", owner: "my-horses", maxLength: 600 },
   horse_titles_shown: { table: S, kind: "integer", owner: "my-horses", min: 0, max: 50 },
+  horse_locked_facts: { table: S, kind: "text", owner: "my-horses", maxLength: 200 },
   horse_merge_on: { table: S, kind: "boolean", owner: "my-horses" },
   horse_page_guide_on: { table: S, kind: "boolean", owner: "my-horses" },
 } as const satisfies Record<string, PolicySpec>;

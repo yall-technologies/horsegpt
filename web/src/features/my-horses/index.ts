@@ -11,6 +11,7 @@ export { PersonContacts } from "./components/person-contacts";
 export { recordFile } from "./domain/record-file";
 export { ChipForm } from "./components/chip-form";
 export { VideoForm } from "./components/video-form";
+export { LockNotice } from "./components/lock-notice";
 export { VideoList } from "./components/video-list";
 export { DnaTests } from "./components/dna-form";
 export { RecordHint } from "./components/record-hint";
