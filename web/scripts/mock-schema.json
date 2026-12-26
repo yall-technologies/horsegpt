@@ -4339,6 +4339,9 @@
    "id",
    "post_id",
    "body",
+   "circle",
+   "circle_ref",
+   "group_id",
    "replaced_at"
   ],
   "post_reactions": [
@@ -20185,6 +20188,18 @@
     ]
    }
   ],
+  "page_file_mine": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "page_link": [
    {
     "args": [
@@ -20697,6 +20712,30 @@
     "type": "text"
    }
   ],
+  "post_edit_open": [
+   {
+    "args": [
+     "p_edit"
+    ],
+    "required": [
+     "p_edit"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "post_file_free": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "post_go_live": [
    {
     "args": [
@@ -20758,6 +20797,28 @@
     "required": [
      "p_post",
      "p_state"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "post_tell": [
+   {
+    "args": [
+     "p",
+     "p_user",
+     "p_category",
+     "p_kind",
+     "p_title",
+     "p_body"
+    ],
+    "required": [
+     "p",
+     "p_user",
+     "p_category",
+     "p_kind",
+     "p_title",
+     "p_body"
     ],
     "returns": "void",
     "type": "void"
