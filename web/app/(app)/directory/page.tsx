@@ -4,6 +4,7 @@ import { Suspense } from "react";
 import { searchDirectory } from "@/lib/data/directory";
 import { US_STATES, isState } from "@core/config/states";
 import { Button, ButtonLink, EmptyState, PageHeader } from "@core/ui";
+import { noteEmptySearch } from "@core/data/note-empty-search";
 import { LoadFailed } from "@/components/social/states";
 import { DirCard } from "@/components/directory/dir-card";
 import { NearMeButton } from "@/components/directory/near-me";
@@ -48,6 +49,7 @@ export default async function DirectoryPage({ searchParams }: { searchParams: Pr
     type && !proKind ? Promise.resolve<Awaited<ReturnType<typeof searchDirectory>>>({ rows: [], state: "ok" }) : searchDirectory({ q, kind: proKind, state, city, lat: near ? lat : null, lng: near ? lng : null }),
     directoryMatches({ q, type, discipline, state, city, lat: near ? lat : null, lng: near ? lng : null }),
   ]);
+  if (q && !kind && !discipline && !state && !city && !near && r.state === "ok" && !biz.failed && r.rows.length + biz.rows.length === 0) await noteEmptySearch("directory", q);
   const bizMore = directoryHref({ q: q || city, state: state || null, type: type || null, discipline: discipline || null, group: "equine", open: true, lat: near ? lat : null, lng: near ? lng : null, mi: near ? 100 : null });
   const filtered = Boolean(q || kind || discipline || state || city);
   const self = `/directory?${new URLSearchParams(Object.entries({ q, kind, discipline, state, city }).filter(([, v]) => v) as [string, string][])}`;

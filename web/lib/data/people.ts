@@ -7,6 +7,7 @@ import { isAccess, isRole, roleName, type Access, type Role } from "@/lib/people
 import { isMissing } from "@core/data/safe";
 
 import { PERMISSION, TEAM_ACCESS_ROLE, TIE_ROLE, UUID, animalId, call, day, done, joinRole, pageKind, partyOf, safeBack, teamLine, teamRole, text, withMsg, type Code } from "./people-helpers";
+import { withoutLocation } from "@core/photos/strip-location";
 // Writes for the People screens (shared ownership and roles). Reads are in lib/data/page-people.ts, with the tables
 // and how the screens' words map to the backend's. Every write is a request: nothing changes until the other side says yes.
 //
@@ -114,6 +115,7 @@ export async function answerItem(f: FormData) {
   else if (kind === "tr" && UUID.test(id)) ({ code } = await call("animal_transfer_respond", { p_transfer: id, p_accept: a === "yes", p_note: null }));
   else if (kind === "oc" && UUID.test(id)) ({ code } = await call("ownership_change_answer", { p_change: id, p_yes: a === "yes" }));
   else if (kind === "treq" && UUID.test(id)) ({ code } = await call("team_answer_request", { p_request: id, p_accept: a === "yes" }));
+  else if (kind === "blink" && UUID.test(id)) ({ code } = await call("business_link_respond", { p_link: id, p_accept: a === "yes" }));
   else if (kind === "lease" && UUID.test(id)) ({ code } = await call("lease_respond", { p_lease: id, p_accept: a === "yes" }));
   else if (kind === "team" && UUID.test(id)) {
     const me = await getMe();
@@ -173,7 +175,7 @@ async function uploadProof(file: FormDataEntryValue | null): Promise<string | nu
   const sb = await supabaseServer();
   const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-80) || "proof";
   const path = `${me.userId}/ownership/${randomUUID()}/${safeName}`;
-  const { error } = await sb.storage.from("records").upload(path, file, { contentType: file.type || "application/octet-stream" });
+  const { error } = await sb.storage.from("records").upload(path, await withoutLocation(file), { contentType: file.type || "application/octet-stream" });
   return error ? null : path;
 }
 
@@ -342,5 +344,5 @@ export async function openDispute(f: FormData) {
   const animal = await animalId(text(f, "page", 80));
   if (!animal) return done(back, "failed", "");
   const { code } = await call("people_dispute_open", { p_animal: animal, p_reason: text(f, "reason", 1000) });
-  done(back, code, "sent");
+  done(back, code === "already" ? "frozen" : code, "dispute_sent");
 }

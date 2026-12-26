@@ -41,7 +41,7 @@ export type UploadFile = FileInfo & { type: string; sha256: string };
 
 export type UploadRow = {
   id: string; files: UploadFile[]; note: string | null; status: "reading" | "needs_review" | "saved" | "failed" | "cancelled";
-  proposal: Proposal | null; extractions: Extraction[] | null; decisions: Decisions | null; record_id: string | null; created_at: string;
+  proposal: Proposal | null; extractions: Extraction[] | null; decisions: Decisions | null; record_id: string | null; created_at: string; lines_waiting?: boolean;
 };
 
 

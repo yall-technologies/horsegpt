@@ -25,8 +25,8 @@ await check("settle cascade posts ledger, barn book, bill of sale, and outbox on
   const order = randomUUID();
   const amount = 2500;
   await db.query(
-    `insert into horsegpt.tradingpost_orders (id, seller_id, buyer_id, amount_cents, status, idempotency_key)
-     values ($1, $2, $3, $4, 'paid', $5)`,
+    `insert into horsegpt.tradingpost_orders (id, seller_id, buyer_id, amount_cents, status, idempotency_key, released_at)
+     values ($1, $2, $3, $4, 'paid', $5, now())`,
     [order, seller, buyer, amount, `cascade-${order}`],
   );
   const first = await one(`select horsegpt.lane4_settle_marketplace_sale($1) as result`, [order]);

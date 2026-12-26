@@ -3,6 +3,7 @@ import { memberNames, requireAdmin } from "../server/admin";
 import { listKnowledge } from "../server/admin-quality";
 import { Badge, Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
 import { NotOnYet, day } from "./bits";
+import { EmptySearches } from "./empty-searches";
 import { ConfirmButton } from "@core/ui/confirm-button";
 import { buttonClass } from "@core/ui/button";
 import { removeKnowledgeAction } from "../services/remove-knowledge-action";
@@ -46,6 +47,7 @@ export async function Knowledge() {
             })}
           </ul>
         )}
+      <div className="mt-8"><EmptySearches /></div>
     </>
   );
 }

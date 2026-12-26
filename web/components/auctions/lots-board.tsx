@@ -1,22 +1,25 @@
 "use client";
 import { useEffect, useId, useRef, useState, useTransition } from "react";
 import Link from "next/link";
-import { bidAction, refreshLots, type BidState } from "@/app/(app)/auctions/actions";
-import type { Lot } from "@/lib/data/auctions";
+import { bidAction, holdCardAction, refreshLots, type BidState } from "@/app/(app)/auctions/actions";
+import type { CardHold, Lot } from "@/lib/data/auctions";
 import { ANTI_SNIPE_TEXT, NO_PAYMENT_TEXT, countdown, inSnipeWindow, isOpen, nextMinimum, standingOf } from "@/lib/sales/auction";
 import { Badge } from "@core/ui/badge";
 import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
 import { Photo } from "@core/ui";
+import { useAuctionLive, type LotChange } from "./use-auction-live";
 
 const usd = (c: number | null) => (c == null ? "–" : (c / 100).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }));
 const dollars = (c: number) => String(Math.round(c / 100));
 
-// The lots of one online sale. Countdowns tick every second on the phone; the lots refresh every 5 seconds
-// while the page is open and visible, and right after a bid. Bidding opens a confirm sheet.
-export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow, openLot = null, presetBid = null }: {
-  auctionId: string; initial: Lot[]; canBid: boolean; whyNot: string | null; serverNow: number; openLot?: number | null; presetBid?: string | null;
+const POLL_MS = 5000;
+
+// The lots of one online sale. Countdowns tick every second on the phone. A new price arrives the moment it is bid; the page
+// also asks every 5 seconds while it is open and visible, in case the live line drops, and right after a bid. Bidding opens a confirm sheet.
+export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow, openLot = null, presetBid = null, presetTop = null, cardHold = null, holdMissed = false }: {
+  auctionId: string; initial: Lot[]; canBid: boolean; whyNot: string | null; serverNow: number; openLot?: number | null; presetBid?: string | null; presetTop?: string | null; cardHold?: CardHold | null; holdMissed?: boolean;
 }) {
   const [lots, setLots] = useState(initial);
   const [skew] = useState(() => serverNow - Date.now()); // trust the server clock for countdowns
@@ -28,6 +31,8 @@ export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow, openL
     return l && canBid && l.status === "open" ? l : null;
   });
   const [preset, setPreset] = useState<string | null>(presetBid);
+  const [presetMax, setPresetMax] = useState(presetTop ?? "");
+  const [hold, setHold] = useState(cardHold);
   const anyOpen = lots.some((l) => l.status === "open");
 
   useEffect(() => {
@@ -46,7 +51,7 @@ export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow, openL
         if (r.ok) { setLots(r.lots); setStale(false); } else setStale(true);
       } catch { setStale(true); } finally { busy = false; }
     };
-    const t = setInterval(pull, 5000);
+    const t = setInterval(pull, POLL_MS);
     document.addEventListener("visibilitychange", pull);
     return () => { clearInterval(t); document.removeEventListener("visibilitychange", pull); };
   }, [auctionId, anyOpen]);
@@ -56,13 +61,20 @@ export function LotsBoard({ auctionId, initial, canBid, whyNot, serverNow, openL
     if (r.ok) setLots(r.lots);
   };
 
+  // The change itself shows at once; who leads is only known to this member's own request, so that follows.
+  useAuctionLive(auctionId, anyOpen, (c: LotChange) => {
+    setLots((all) => all.map((l) => (l.lot_id === c.lot_id && c.bid_count >= l.bid_count ? { ...l, ...c } : l)));
+    void afterBid();
+  });
+
   return (
     <>
       {stale && <p role="status" className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2 text-[15px]">Lost touch with the sale for a moment. Prices may be a few seconds old; it keeps trying.</p>}
       <ol className="grid gap-3 md:grid-cols-2" aria-label="Lots">
         {lots.map((l) => <LotCard key={l.lot_id} lot={l} now={now} canBid={canBid} whyNot={whyNot} onBid={() => setBidding(l)} />)}
       </ol>
-      <BidSheet lot={bidding ? lots.find((l) => l.lot_id === bidding.lot_id) ?? bidding : null} now={now} preset={preset} onClose={() => { setBidding(null); setPreset(null); }} onDone={afterBid} />
+      <BidSheet lot={bidding ? lots.find((l) => l.lot_id === bidding.lot_id) ?? bidding : null} now={now} preset={preset} presetMax={presetMax} holdMissed={holdMissed} auctionId={auctionId} hold={hold}
+        onHold={(held) => setHold((h) => (h ? { ...h, held } : h))} onClose={() => { setBidding(null); setPreset(null); setPresetMax(""); }} onDone={afterBid} />
     </>
   );
 }
@@ -114,12 +126,15 @@ function LotCard({ lot: l, now, canBid, whyNot, onBid }: { lot: Lot; now: number
   );
 }
 
-function BidSheet({ lot, now, preset, onClose, onDone }: { lot: Lot | null; now: number; preset: string | null; onClose: () => void; onDone: () => Promise<void> }) {
+function BidSheet({ lot, now, preset, presetMax, holdMissed, auctionId, hold, onHold, onClose, onDone }: {
+  lot: Lot | null; now: number; preset: string | null; presetMax: string; holdMissed: boolean; auctionId: string; hold: CardHold | null; onHold: (held: boolean) => void; onClose: () => void; onDone: () => Promise<void>;
+}) {
   const ref = useRef<HTMLDialogElement>(null);
   const id = useId();
   const [typed, setTyped] = useState<string | null>(null);
-  const [max, setMax] = useState("");
-  const [result, setResult] = useState<BidState>(null);
+  const [max, setMax] = useState(presetMax);
+  const needsHold = hold != null && !hold.held;
+  const [result, setResult] = useState<BidState>(holdMissed ? { ok: false, message: "Your card wasn't held, so nothing was bid. Try again or use another card." } : null);
   const [pending, start] = useTransition();
   const lotId = lot?.lot_id ?? null;
   const min = lot ? nextMinimum(lot) : 0;
@@ -136,7 +151,15 @@ function BidSheet({ lot, now, preset, onClose, onDone }: { lot: Lot | null; now:
     if (!lot) return;
     const r = await bidAction(lot.lot_id, amount, max, min);
     setResult(r);
+    if (r?.needsHold) onHold(false);
     if (r?.ok) { setMax(""); await onDone(); }
+  });
+  const holdCard = () => start(async () => {
+    if (!lot) return;
+    const r = await holdCardAction(auctionId, lot.lot_no, amount, max);
+    if (r.url) { window.location.assign(r.url); return; }
+    if (r.held) onHold(true);
+    setResult(r.message ? { ok: false, message: r.message } : null);
   });
   const open = lot ? isOpen(lot, now) : false;
   const cents = Math.round(Number(String(amount).replace(/[$,\s]/g, "")) * 100);
@@ -172,7 +195,7 @@ function BidSheet({ lot, now, preset, onClose, onDone }: { lot: Lot | null; now:
             </div>
             );
           })() : (
-            <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); submit(); }}>
+            <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); if (needsHold) holdCard(); else submit(); }}>
               <div className="field">
                 <label htmlFor={`${id}-a`}>Your bid in dollars</label>
                 <input id={`${id}-a`} className="input min-h-14 text-[18px] num md:min-h-12" inputMode="decimal" autoComplete="off" value={amount}
@@ -190,10 +213,17 @@ function BidSheet({ lot, now, preset, onClose, onDone }: { lot: Lot | null; now:
                 <p>If you win, you agree to buy this horse at your winning bid under the sale&apos;s terms. {NO_PAYMENT_TEXT}</p>
                 <p>{ANTI_SNIPE_TEXT}</p>
               </div>
+              {needsHold && (
+                <div className="grid gap-1 rounded-[12px] border border-line bg-soft px-3 py-2.5 text-[15px]">
+                  <p className="font-semibold">First, a {usd(hold.cents)} hold on your card.</p>
+                  <p>It shows us you&apos;re a real bidder. It isn&apos;t a charge, it covers every lot in this sale, and it is let go when the sale ends. You come back here to place your bid.</p>
+                </div>
+              )}
+              {hold?.held && <p className="flex items-center gap-2 text-[15px] font-semibold"><Icon name="check" size={18} className="shrink-0 text-ok" />Your card hold is in place.</p>}
               {result && !result.ok && <p role="alert" className="rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2 font-semibold">{result.message}</p>}
               <div className="flex flex-wrap gap-2">
                 <Button type="submit" variant="primary" disabled={pending || !open} aria-busy={pending} className="flex-1 md:flex-none">
-                  {pending ? "Placing bid…" : !open ? "Bidding closed" : (Number.isFinite(cents) && cents > 0 ? `Place bid ${usd(cents)}` : "Place bid")}
+                  {pending ? (needsHold ? "Opening card page…" : "Placing bid…") : needsHold && open ? `Hold ${usd(hold.cents)} on my card` : !open ? "Bidding closed" : (Number.isFinite(cents) && cents > 0 ? `Place bid ${usd(cents)}` : "Place bid")}
                 </Button>
                 <Button variant="ghost" onClick={close}>Cancel</Button>
               </div>
