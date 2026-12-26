@@ -254,7 +254,7 @@ await check("an owner's alert switches their tag back on as they left it, and th
 await check("a new owner's alert doesn't tell the last owner's parent, because the last owner's numbers don't show", async () => {
   const { teen, parent } = await teenAndParent(); const next = await member(); const id = await horse(teen);
   await as(teen); const { token } = await save(id, { on: false, contacts: [await contact()] });
-  await asOwner(); await db.query(`update horsegpt.animals set owner_id = $2 where id = $1`, [id, next]);
+  await sell(id, next);
   await as(next); await alertFor(id);
   const t = await openTag(token); assert(t.alert && t.contacts.length === 0 && t.note === null, `the tag shows ${JSON.stringify(t)}`);
   assert((await told(parent)).length === 0, "the parent was told about numbers nobody sees");

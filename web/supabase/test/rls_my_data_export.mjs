@@ -57,7 +57,10 @@ await check("after a sale the new owner's download has the horse, not what the l
   for (const k of ["horse_tags", "horse_tag_notes", "horse_cards", "horse_alerts"]) assert(before[k].length === 1, `the owner's own download is missing ${k}`);
   assert(before.horse_tags[0].note === "Gate code is on the barn door", "the owner's own tag note is missing");
   await asOwner();
+  await db.query("set local session_replication_role = replica");
   await db.query(`update horsegpt.animals set owner_id = $2 where id = $1`, [horse, buyer]);
+  await db.query(`update horsegpt.animal_ties set status = 'ended' where animal_id = $1`, [horse]);
+  await db.query("set local session_replication_role = origin");
   const after = await mine(buyer);
   assert(after.horses.length === 1 && after.horse_tags.length === 1 && after.horse_tags[0].token === token, "the new owner's horse or its tag is missing");
   for (const k of ["note", "contact_ids", "vet_ids", "saved_by"]) assert(!(k in after.horse_tags[0]), `the new owner gets the last owner's ${k}`);

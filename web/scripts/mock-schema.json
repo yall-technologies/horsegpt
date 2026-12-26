@@ -4408,6 +4408,7 @@
    "publish_at",
    "expires_at",
    "state_at",
+   "state_before",
    "pinned_at",
    "edited_at",
    "highlight",
@@ -15587,6 +15588,7 @@
     "columns": [
      "token",
      "is_on",
+     "picks_hidden",
      "note",
      "contact_ids",
      "vet_ids"
@@ -20309,6 +20311,20 @@
     ]
    }
   ],
+  "page_voice": [
+   {
+    "args": [
+     "p_page",
+     "p_user"
+    ],
+    "required": [
+     "p_page",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "pair_chat_rule": [
    {
     "args": [
@@ -20736,6 +20752,18 @@
     "type": "void"
    }
   ],
+  "post_ask_group": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "post_author": [
    {
     "args": [
@@ -20850,6 +20878,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "post_next": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "post_open": [
