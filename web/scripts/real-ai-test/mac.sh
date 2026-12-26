@@ -4,6 +4,7 @@
 # app. Usage: [IDS=1,2,3] [LIMIT=100] bash scripts/real-ai-test/mac.sh <folder for the answers>
 set -u; cd "$(dirname "$0")/../.."; OUT=${1:?folder for the answers}; mkdir -p "$OUT"
 P=${TEST_PG_PORT:-55434}; BOX=horsegpt-ai-test-pg; DB=postgresql://postgres@127.0.0.1:$P/horsegpt_test; DOOR=http://127.0.0.1:8020/v1
+export CRON_SECRET="$(openssl rand -hex 24)" APP=http://127.0.0.1:3100 # made up for this run only
 export NEXT_TELEMETRY_DISABLED=1 LOCAL_DB_URL=$DB TEST_DATABASE_URL=$DB LOCAL_STACK_PORT=54391 LOCAL_STORAGE_DIR=$OUT/storage \
   NEXT_PUBLIC_SUPABASE_URL=http://127.0.0.1:54391 NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY=local-anon-key SUPABASE_SECRET_KEY=local-service-key
 S=; A=; R=
@@ -22,4 +23,5 @@ M=ornith-1.5-122b # the key goes from its file straight to the app and is never 
 OLLAMA_API_KEY="$(cat "$HOME/.horsegpt-mac-ai/key")" OLLAMA_BASE_URL=$DOOR MOCK_AI_BASE_URL=$DOOR OLLAMA_MODEL_FAST=$M OLLAMA_MODEL_TOOLS=$M \
   OLLAMA_MODEL_DEEP=$M OLLAMA_MODEL_VISION=$M REGISTRY_SUPABASE_URL=http://127.0.0.1:54392 REGISTRY_PUBLISHABLE_KEY=test HORSE_LOOKUP_KEY=test \
   npx next dev -H 127.0.0.1 -p 3100 >"$OUT/app.log" 2>&1 & A=$!
-APP=http://127.0.0.1:3100 OUT=$OUT LIMIT=${LIMIT:-100} IDS=${IDS-} node scripts/real-ai-test/ask.mjs
+[ -n "${ONLY_PAPER-}" ] || APP=http://127.0.0.1:3100 OUT=$OUT LIMIT=${LIMIT:-100} IDS=${IDS-} node scripts/real-ai-test/ask.mjs
+[ -z "${PAPER-}" ] || node scripts/real-ai-test/paper.mjs # PAPER=1: reads one made-up paper through the timed job as well
