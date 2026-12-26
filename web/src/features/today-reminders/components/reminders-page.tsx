@@ -19,7 +19,7 @@ import { myReminders } from "../data/reminders-data";
 import { listCalendar } from "../data/calendar-read";
 import { callName, listHorses } from "@/lib/data/care";
 import { dueList } from "../data/due-data";
-import { intervalsOf, SOURCES } from "../domain/due-rules";
+import { intervalsOf, midSentence, SOURCES } from "../domain/due-rules";
 import { loadDaysheetRules } from "../data/load-daysheet-rules";
 import { getTz } from "@core/config/tz";
 
@@ -49,7 +49,7 @@ export async function RemindersPage() {
           {due.failed && due.items.length === 0 ? <ErrorState title="Your due list didn't load." body={<>It may be a weak signal. <Link href="/reminders">Reload the page</Link> to try again.</>} />
             : <DueSoon items={due.items} horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={today} rules={rules} />}
           <p className="text-[15px] text-muted long-text">
-            Dates that are not booked yet are worked out from the last record: farrier {intervals.farrier?.words.toLowerCase()}, dental {intervals.dental?.words.toLowerCase()}, Coggins {intervals.coggins?.words.toLowerCase()}.{" "}
+            Dates that are not booked yet are worked out from the last record: farrier {midSentence(intervals.farrier?.words)}, dental {midSentence(intervals.dental?.words)}, Coggins {midSentence(intervals.coggins?.words)}.{" "}
             {SOURCES.slice(0, SOURCE_PREVIEW).map((s, i) => <span key={s.id}>{i > 0 && "; "}<a href={s.url} target="_blank" rel="noopener noreferrer">{s.label}</a></span>)}.
           </p>
         </section>

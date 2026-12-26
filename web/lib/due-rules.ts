@@ -1,7 +1,7 @@
 // One "Due soon" list: what the calendar says is due, plus dates worked out from the last record when nothing is booked
 // (farrier, dental, Coggins, deworming, vaccines). Also how a due date rolls forward when it is marked done.
 // Pure functions, unit-tested in tests/unit/due-rules.test.mjs.
-import { addDays, addMonths, daysBetween } from "./care-dates.ts";
+import { addDays, addMonths, daysBetween, shortDate } from "./care-dates.ts";
 import { cogginsExpiry } from "./vaccines.ts";
 import { DAYSHEET_DEFAULTS, type DaysheetRules } from "./daysheet-defaults.ts";
 
@@ -38,6 +38,9 @@ export function intervalsOf(rules: DaysheetRules = DAYSHEET_DEFAULTS): Partial<R
     vaccine: { months: rules.vaccineMonths, words: monthWords(rules.vaccineMonths, "Yearly, some every 6 months (AAEP)") },
   };
 }
+
+/** A rule's words in the middle of a sentence: only the first letter goes small, so names like AAEP keep their capitals. */
+export const midSentence = (words = "") => words.charAt(0).toLowerCase() + words.slice(1);
 
 export const INTERVALS: Partial<Record<Category, IntervalRule>> = intervalsOf();
 
@@ -98,7 +101,7 @@ export function workedOutDue(last: LastRecord[], today: string, haveOpen: Set<st
     const soon = r.category === "farrier" && !r.nextDueOn ? addDays(r.on, (rule.softWeeks ?? rules.farrierSoftWeeks) * DAYS_IN_WEEK) : dueOn;
     const flagOn = today >= soon && today < dueOn ? today : dueOn;
     out.push({ key: `w:${k}`, horseId: r.horseId, horseName: r.horseName, category: r.category, title: `${CATEGORY_WORDS[r.category]} due`, dueOn: flagOn,
-      bucket: bucketOf(flagOn, today, rules.dueWeekDays), source: "worked-out", eventId: null, occursAt: null, why: `Last done ${r.on}. ${rule.words}.`, days: daysBetween(today, flagOn) });
+      bucket: bucketOf(flagOn, today, rules.dueWeekDays), source: "worked-out", eventId: null, occursAt: null, why: `Last done ${shortDate(r.on, today)}. ${rule.words}.`, days: daysBetween(today, flagOn) });
   }
   return out;
 }

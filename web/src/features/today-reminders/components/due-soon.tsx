@@ -6,7 +6,7 @@ import { snoozeAction } from "../actions/snooze-due";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Badge, Button, EmptyState } from "@core/ui";
-import { addDays, dayShort, dueWords, longDate } from "@/lib/care-dates";
+import { addDays, dayShortFull, dueWords, longDate } from "@/lib/care-dates";
 import { BUCKET_WORDS, CATEGORY_WORDS, groupDue, intervalsOf, rollNext, type Category, type DueItem } from "../domain/due-rules";
 import { itemHref } from "../domain/item-href";
 import { DAYSHEET_DEFAULTS, type DaysheetRules } from "../config/daysheet-defaults";
@@ -70,7 +70,7 @@ function Row({ i, today, rules }: { i: DueRow; today: string; rules: DaysheetRul
     <li className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
       <div className="flex flex-wrap items-center gap-2">
         <Badge tone="teal">{CATEGORY_WORDS[i.category]}</Badge>
-        <span className={`text-[16px] ${i.bucket === "overdue" ? "font-semibold text-error" : "text-muted"}`}>{i.bucket === "overdue" || i.bucket === "today" ? dueWords(i.dueOn, today) : `${dayShort(i.dueOn)}`}</span>
+        <span className={`text-[16px] ${i.bucket === "overdue" ? "font-semibold text-error" : "text-muted"}`}>{i.bucket === "overdue" || i.bucket === "today" ? dueWords(i.dueOn, today) : dayShortFull(i.dueOn, today)}</span>
       </div>
       <p className="font-semibold long-text">{i.eventId ? <Link href={itemHref(i.eventId, i.occursAt)}>{i.title}</Link> : i.title}{i.horseName ? <span className="font-normal text-muted"> · {i.horseName}</span> : <span className="font-normal text-muted"> · {i.personal ? "just you" : "whole barn"}</span>}</p>
       {i.why && <p className="text-[15.5px] text-muted long-text">{i.why}</p>}

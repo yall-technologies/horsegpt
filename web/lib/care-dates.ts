@@ -63,6 +63,10 @@ export function longDate(ymd: string) { return F({ month: "short", day: "numeric
 export function dayTitle(ymd: string, locale?: string) { return F({ weekday: "long", month: "long", day: "numeric" }, locale).format(parse(ymd)); }
 /** "Wed, Dec 16" */
 export function dayShort(ymd: string, locale?: string) { return F({ weekday: "short", month: "short", day: "numeric" }, locale).format(parse(ymd)); }
+/** "Sun, Dec 19, 2027" when it is not this year, "Sun, Dec 19" when it is. */
+export function dayShortFull(ymd: string, today: string, locale?: string) {
+  return ymd.slice(0, 4) === today.slice(0, 4) ? dayShort(ymd, locale) : F({ weekday: "short", month: "short", day: "numeric", year: "numeric" }, locale).format(parse(ymd));
+}
 export function monthTitle(ymd: string) { return F({ month: "long", year: "numeric" }).format(parse(ymd)); }
 export function weekdayShort(ymd: string) { return F({ weekday: "short" }).format(parse(ymd)); }
 
