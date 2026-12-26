@@ -1,6 +1,7 @@
 -- Undo of 20261225112000_horsegpt_horse_tag_and_alert.sql. Take the screens back first: they call these functions.
 -- Printed tags stop opening. Finders' notes hold how to reach people, so they are kept: their table stays, locked, and nothing is deleted from it.
 drop function if exists horsegpt.horse_tag_save(uuid, boolean, text, uuid[], uuid[], boolean);
+drop function if exists horsegpt.tell_parent_of_numbers(uuid, text, text);
 drop function if exists horsegpt.horse_tag_open(text);
 drop function if exists horsegpt.horse_tag_tell(text, text, text, text, text);
 drop function if exists horsegpt.horse_tag_inbox(uuid);

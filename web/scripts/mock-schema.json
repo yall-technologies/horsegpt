@@ -25666,6 +25666,22 @@
     "type": "trigger"
    }
   ],
+  "tell_parent_of_numbers": [
+   {
+    "args": [
+     "p_animal",
+     "p_what",
+     "p_link"
+    ],
+    "required": [
+     "p_animal",
+     "p_what",
+     "p_link"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "tell_tie_waiting": [
    {
     "args": [],

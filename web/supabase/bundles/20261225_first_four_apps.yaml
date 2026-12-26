@@ -20,7 +20,7 @@ apply_in_order:
     does: A horse's life story, milestones with a date, a short "about" text, and whether it is active, retired or has died. Additive.
     undo: undo/UNDO_20261225111000_horsegpt_horse_life_story.sql
   - file: migrations/20261225112000_horsegpt_horse_tag_and_alert.sql
-    does: A QR tag for a horse's halter that opens a page anyone can read, notes from whoever finds the horse, and missing or stolen alerts. Additive.
+    does: A QR tag for a horse's halter that opens a page anyone can read, notes from whoever finds the horse, and missing or stolen alerts. When a member under 18 puts phone numbers on a tag, their linked parent is told. Additive.
     undo: undo/UNDO_20261225112000_horsegpt_horse_tag_and_alert.sql
   - file: migrations/20261225113000_horsegpt_horse_identity.sql
     does: What proves a horse is that horse, its height, ID photos by side with marks on them, and finding a horse by its chip. Additive.
@@ -32,7 +32,7 @@ apply_in_order:
     does: The pedigree screen's numbers, set in Admin. Settings only, no table or rule changes.
     undo: undo/UNDO_20261225115000_horsegpt_horse_pedigree_settings.sql
   - file: migrations/20261225116000_horsegpt_horse_cards_and_contacts.sql
-    does: A card for one horse that opens from a link until a day the owner picks, how to reach people who have no account, who follows a horse, and how often its page is opened. Additive.
+    does: A card for one horse that opens from a link until a day the owner picks, how to reach people who have no account, who follows a horse, and how often its page is opened. When a member under 18 puts phone numbers on a card, their linked parent is told. Additive.
     undo: undo/UNDO_20261225116000_horsegpt_horse_cards_and_contacts.sql
   - file: migrations/20261225117000_horsegpt_horse_dna_and_records.sql
     does: DNA tests kept on the horse, and a member's answers to "is this registry record your horse?". Additive.
