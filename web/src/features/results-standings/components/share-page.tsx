@@ -1,7 +1,7 @@
 import { readLiveFlag } from "@core/policy/live-flag";
 import { openResultsPath } from "../domain/open-pages";
 import { SharePicture } from "./share-picture";
-import { ShareWithCode } from "./share-with-code";
+import { ShareWithCode } from "@/components/social/share-with-code";
 
 /** Share a results page, and say who can open the link right now. */
 export async function SharePage({ path, what }: { path: string; what: string }) {

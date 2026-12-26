@@ -3,25 +3,14 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { REASON_LABEL, REPORT_REASONS, safeBack } from "@features/trust-safety";
-import { COMMENT_MAX, MESSAGE_MAX, NOTE_MAX, NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "@/lib/social-core";
+import { MESSAGE_MAX, NOTE_MAX, NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "@/lib/social-core";
 import {
-  addComment, deleteComment, deletePost, reactToPost, readAllNotifications, setContactOptOut, setFollowRow, setMute, setNote, setPref,
+  reactToPost, readAllNotifications, setContactOptOut, setFollowRow, setMute, setNote, setPref,
 } from "./social";
 import { deleteMessage, sendMessage, startThread } from "./messages";
 
 // Server actions for the feed, messages, notifications, member pages, safety and reporting.
 export type FormState = { error?: string; done?: boolean; text?: string };
-
-export async function commentAction(_: FormState, form: FormData): Promise<FormState> {
-  const post = String(form.get("post") ?? "");
-  const body = String(form.get("body") ?? "").trim().slice(0, COMMENT_MAX);
-  if (!isUuid(post)) return { error: "Reload the page and try again." };
-  if (!body) return { error: "Write a comment first." };
-  const r = await addComment(post, body);
-  if (!r.ok) return { error: r.error, text: body };
-  revalidatePath(`/feed/${post}`);
-  return { done: true };
-}
 
 export async function reactAction(form: FormData) {
   const post = String(form.get("post") ?? "");
@@ -30,21 +19,7 @@ export async function reactAction(form: FormData) {
   if (!isUuid(post) || !isReaction(reaction)) return;
   await reactToPost(post, off ? null : reaction);
   revalidatePath("/feed", "layout");
-  revalidatePath("/members", "layout");
-}
-
-export async function deletePostAction(form: FormData) {
-  const post = String(form.get("post") ?? "");
-  if (isUuid(post)) await deletePost(post);
-  revalidatePath("/feed", "layout");
-  redirect("/feed");
-}
-
-export async function deleteCommentAction(form: FormData) {
-  const id = String(form.get("comment") ?? "");
-  const post = String(form.get("post") ?? "");
-  if (isUuid(id)) await deleteComment(id);
-  revalidatePath(`/feed/${isUuid(post) ? post : ""}`);
+  for (const path of ["/members", "/profiles", "/groups"]) revalidatePath(path, "layout");
 }
 
 export async function readAllAction() {

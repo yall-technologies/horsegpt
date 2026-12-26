@@ -15,7 +15,7 @@ import { challengeBoard, myChallenges, type Standing } from "../data/challenges"
 import { PHASE_LABEL, phaseOf } from "../domain/challenge";
 import { placesOf } from "../domain/leaders";
 import { ChallengePoints } from "./challenge-points";
-import { ShareWithCode } from "./share-with-code";
+import { ShareWithCode } from "@/components/social/share-with-code";
 
 const Frame = ({ children }: { children: React.ReactNode }) => <div className="mx-auto grid max-w-[1000px] gap-5"><p><Link href="/results/challenges" className="inline-flex min-h-12 items-center font-semibold">All challenges</Link></p>{children}</div>;
 

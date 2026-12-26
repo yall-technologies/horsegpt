@@ -218,7 +218,7 @@ returns table (id uuid, why text) language sql stable security definer set searc
        and horsegpt.post_open(p)),
   shelf as (
     select o.id, o.why, row_number() over (order by case when p_tab in ('author', 'page', 'group') then o.pinned_at end desc nulls last, o.at desc) as nth
-      from opened o where p_tab in ('author', 'page', 'group') or o.at < coalesce(p_before, 'infinity'::timestamptz)),
+      from opened o where p_before is null or (o.at < p_before and (o.pinned_at is null or p_tab not in ('author', 'page', 'group')))),
   newest as materialized (
     select p.* from pick p, me, lim where p_tab in ('foryou', 'explore') and p.created_at > now() - interval '1 day' * lim.days and p.group_id is null and p.author <> me.uid
        and (p_tab = 'foryou' or p.aud = 'everyone') and horsegpt.post_open(p.whole) order by p.created_at desc limit horsegpt.setting_int('feed_look_at', 400)),

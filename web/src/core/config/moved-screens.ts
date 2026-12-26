@@ -24,6 +24,8 @@ export const MOVED_SCREENS: Readonly<Record<string, string>> = {
   "/showday/packet": "/events",
   "/showoffice": "/producer",
   "/showoffice/gate": "/producer",
+  "/crm/follow": "/people",
+  "/crm/export": "/feed/contacts",
   "/statbook": "/results",
   "/barn/board": "/barn",
   "/vet/vault": "/care",

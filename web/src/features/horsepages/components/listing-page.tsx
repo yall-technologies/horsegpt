@@ -15,7 +15,7 @@ export function ListingPage({ listing, href, tab }: { listing: Listing; href: st
       claimed={listing.claim_status === "claimed"}
       canonicalHref={href}
       activeTab={parsePageShellTab(tab)}
-      followSlot={<ButtonLink href="/crm/follow" variant="primary">Follow or subscribe</ButtonLink>}
+      followSlot={<ButtonLink href="/people" variant="primary">Follow or subscribe</ButtonLink>}
       aboutContent={<Card><p>{listing.town ? `Based in ${listing.town}.` : "The owner hasn't added details yet."}</p></Card>}
     />
   );

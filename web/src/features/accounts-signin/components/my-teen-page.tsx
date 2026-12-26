@@ -9,9 +9,9 @@ import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const KIND: Record<TeenActivity["kind"], string> = {
-  follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message sent", group_message_received: "Group message received", direct_message: "Message sent", direct_message_received: "Message received",
+  follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message sent", group_message_received: "Group message received", comment: "Comment written", comment_received: "Comment on their post", direct_message: "Message sent", direct_message_received: "Message received",
 };
-const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["group_message", "Group messages"]] as const;
+const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["comment", "Comments"], ["group_message", "Group messages"]] as const;
 
 export async function MyTeenPage({ params, searchParams }: { params: Promise<{ teen: string }>; searchParams: Promise<{ show?: string }> }) {
   const { teen } = await params;
@@ -21,13 +21,13 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
   const t = teens.rows.find((x) => x.user_id === teen);
   if (!t) notFound();
   const [threads, activity] = await Promise.all([teenThreads(teen), teenActivity(teen)]);
-  const wanted = activity.rows.filter((a) => show === "all" || a.kind === show || (show === "group_message" && a.kind === "group_message_received"));
+  const wanted = activity.rows.filter((a) => show === "all" || a.kind === show || (show !== "all" && a.kind === `${show}_received`));
   const rows = show === "all" ? wanted.slice(0, EVERYTHING_MAX) : wanted;
   const more = rows.length < wanted.length || Object.keys(KIND).some((k) => rows.filter((a) => a.kind === k).length >= NEWEST_OF_EACH);
   return (
     <div className="max-w-3xl">
       <p className="mb-2"><Link href="/parent" className="inline-flex min-h-11 items-center">Back to my kids</Link></p>
-      <PageHeader title={t.display_name} sub="Messages, follows, followers, posts and group messages. This look is recorded." />
+      <PageHeader title={t.display_name} sub="Messages, follows, followers, posts, comments and group messages. This look is recorded." />
 
       <section aria-labelledby="msgs" className="mb-6 grid gap-3">
         <h2 id="msgs">Messages</h2>
