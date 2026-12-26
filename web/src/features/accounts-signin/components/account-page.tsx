@@ -3,6 +3,7 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 import { AccountForm } from "./account-form";
 import { CopyButton } from "@core/ui/copy-button";
 import { EntityShell } from "@core/ui";
+import { aiNotesOn } from "@features/chat-ai/server";
 import { BlockButton } from "@features/trust-safety";
 import { AiTrainingForm } from "./ai-training-form";
 import { LookLangForm } from "./look-lang";
@@ -17,7 +18,7 @@ import { phoneCountries } from "@core/phone/live";
 const BARE_3600 = 3600;
 export async function AccountPage({ searchParams }: { searchParams: Promise<{ welcome?: string }> }) {
   const { welcome } = await searchParams;
-  const [phoneOn, sb] = await Promise.all([phoneSignInOn(), supabaseServer()]);
+  const [phoneOn, sb, notesOn] = await Promise.all([phoneSignInOn(), supabaseServer(), aiNotesOn()]);
   const me = (await getMe())!;
   const { data: acc } = await sb.from("accounts").select("first_name,last_name,city,residence_state,roles,photo_path").eq("user_id", me.userId).single();
   const photoUrl = acc?.photo_path ? (await sb.storage.from("photos").createSignedUrl(acc.photo_path, BARE_3600)).data?.signedUrl ?? null : null;
@@ -86,7 +87,7 @@ export async function AccountPage({ searchParams }: { searchParams: Promise<{ we
       <section className="grid gap-2" aria-labelledby="privacy">
         <h2 id="privacy">Privacy</h2>
         <AiTrainingForm optedOut={optedOut} />
-        <p><Link href="/ai/activity#memory" className="inline-flex min-h-11 items-center font-semibold">{t("memory.title")}</Link></p>
+        {notesOn && <p><Link href="/ai/activity#memory" className="inline-flex min-h-11 items-center font-semibold">{t("memory.title")}</Link></p>}
       </section>
 
       <section className="grid gap-2" aria-labelledby="blocked">

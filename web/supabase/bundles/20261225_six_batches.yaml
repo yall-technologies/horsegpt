@@ -50,7 +50,7 @@ apply_in_order:
     does: Adds two functions and one Admin setting. Changes no saved row.
     undo: undo/UNDO_20261224152000_horsegpt_paper_lines.sql
   - file: migrations/20261224153000_horsegpt_ai_memory_setting.sql
-    does: Adds one setting. Changes no saved row.
+    does: Adds the setting for how much of a member's own notes the AI reads. It starts at 0, so notes stay off until an answer test with a real AI has passed. Changes no saved row.
     undo: undo/UNDO_20261224153000_horsegpt_ai_memory_setting.sql
   - file: migrations/20261224161000_horsegpt_text_quiet_hours.sql
     does: Stops a text to followers from being queued or sent in quiet hours or past the day's limit. Adds three Admin settings. Changes no member data and sends nothing.
