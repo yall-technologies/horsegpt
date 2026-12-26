@@ -16,8 +16,8 @@ export function GameSettings({ settings: s, soon }: { settings: PlayerSettings; 
     <section aria-labelledby="settings-h" className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
       <h2 id="settings-h" className="text-[18px]">My settings</h2>
       <ActionForm action={saveSettings} submit="Save settings" hidden={!soon && s.tell_soon ? { tell_soon: "on" } : undefined}>
-        <Field label="Who sees how you play" htmlFor="shows">
-          <Select id="shows" name="shows" defaultValue={s.shows}>
+        <Field label="Who sees how you play" htmlFor="shows" hint="In a league you join, everyone in it always sees your name and your points there.">
+          <Select id="shows" name="shows" defaultValue={s.shows} aria-describedby="shows-hint">
             <option value="members">Everybody on HorseGPT</option>
             <option value="friends">Friends</option>
             <option value="only_me">Only me</option>

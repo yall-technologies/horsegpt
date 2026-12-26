@@ -99,7 +99,15 @@ returns boolean language sql stable security definer set search_path = '' as $$
                    and (e.animal_id is null or horsegpt.can_view_animal(e.animal_id)));
 $$;
 create policy race_cards_show_open on horsegpt.race_cards as restrictive for select to authenticated using (class_id is null or horsegpt.race_class_ok(class_id));
-create policy race_entries_show_open on horsegpt.race_entries as restrictive for select to authenticated using (show_entry_id is null or horsegpt.race_line_ok(show_entry_id));
+-- A line with no show entry: fine in a typed race unless a name on it was taken down. In a show's race it means the show deleted the entry, so the line goes too.
+create or replace function horsegpt.race_typed_ok(p_card uuid, p_horse text, p_jockey text, p_trainer text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.race_cards c where c.id = p_card and c.source = 'typed')
+     and not exists (select 1 from horsegpt.suppressions s where (s.target_kind = 'horse_name' and lower(s.value) = lower(p_horse))
+                        or (s.target_kind = 'rider_name' and lower(s.value) in (lower(p_jockey), lower(p_trainer))));
+$$;
+create policy race_entries_show_open on horsegpt.race_entries as restrictive for select to authenticated
+  using (case when show_entry_id is null then horsegpt.race_typed_ok(card_id, horse_name, jockey, trainer) else horsegpt.race_line_ok(show_entry_id) end);
 
 create or replace function horsegpt.race_rules_now()
 returns jsonb language sql stable security definer set search_path = '' as $$
@@ -164,14 +172,14 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.race_picks p where p.card_id = p_card and p.user_id is distinct from (select auth.uid()));
 $$;
 create trigger race_cards_guard before insert or update or delete on horsegpt.race_cards for each row execute function horsegpt.race_card_guard();
--- When the member who typed a race deletes their account, the race stays if anybody else picked in it, with nobody's name on it.
--- Without this, everyone's picks and points in that race would go too.
+-- When the member who typed a race deletes their account, the race stays if it has results or anybody else picked in it, with nobody's name on it.
+-- Without this, everyone's picks and points in that race would go too, and a finished week in a league would change.
 alter table horsegpt.race_cards alter column created_by drop not null;
 create or replace function horsegpt.race_card_keep()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if old.created_by is null or exists (select 1 from auth.users u where u.id = old.created_by)
-     or not exists (select 1 from horsegpt.race_picks p where p.card_id = old.id and p.user_id <> old.created_by) then
+     or old.status <> 'official' and not exists (select 1 from horsegpt.race_picks p where p.card_id = old.id and p.user_id <> old.created_by) then
     return old;
   end if;
   update horsegpt.race_cards set created_by = null, results_by = nullif(results_by, old.created_by) where id = old.id;
@@ -184,7 +192,11 @@ create or replace function horsegpt.race_entry_guard()
 returns trigger language plpgsql set search_path = '' as $$
 declare c record;
 begin
-  if current_user <> 'authenticated' then return case when tg_op = 'DELETE' then old else new end; end if;
+  if current_user <> 'authenticated' then
+    if tg_op = 'DELETE' then return old; end if;
+    if tg_op = 'UPDATE' and old.show_entry_id is not null and new.show_entry_id is null and new.finish_pos is null then new.scratched := true; end if;
+    return new;
+  end if;
   select rc.source, rc.status, horsegpt.race_closed(rc.id) as closed into c from horsegpt.race_cards rc
    where rc.id = case when tg_op = 'DELETE' then old.card_id else new.card_id end;
   if not found then return case when tg_op = 'DELETE' then old else new end; end if;
@@ -274,10 +286,10 @@ returns table (entry_id uuid, picks integer, total integer) language sql stable 
 $$;
 
 revoke all on function horsegpt.race_closes_at(timestamptz, date), horsegpt.race_closed(uuid), horsegpt.race_player_open(uuid), horsegpt.race_parent_of(uuid), horsegpt.race_pick_open(uuid, uuid),
-  horsegpt.race_class_ok(uuid), horsegpt.race_line_ok(uuid), horsegpt.race_rules_now(), horsegpt.race_adds_left(), horsegpt.race_best_on(), horsegpt.race_card_guard(), horsegpt.race_others_picked(uuid),
+  horsegpt.race_class_ok(uuid), horsegpt.race_line_ok(uuid), horsegpt.race_typed_ok(uuid, text, text, text), horsegpt.race_rules_now(), horsegpt.race_adds_left(), horsegpt.race_best_on(), horsegpt.race_card_guard(), horsegpt.race_others_picked(uuid),
   horsegpt.race_entry_guard(), horsegpt.race_line_picked(uuid), horsegpt.race_pick_leave(), horsegpt.race_pick_shares(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.race_closes_at(timestamptz, date), horsegpt.race_closed(uuid), horsegpt.race_player_open(uuid), horsegpt.race_parent_of(uuid), horsegpt.race_pick_open(uuid, uuid),
-  horsegpt.race_class_ok(uuid), horsegpt.race_line_ok(uuid), horsegpt.race_rules_now(), horsegpt.race_adds_left(), horsegpt.race_best_on(), horsegpt.race_others_picked(uuid),
+  horsegpt.race_class_ok(uuid), horsegpt.race_line_ok(uuid), horsegpt.race_typed_ok(uuid, text, text, text), horsegpt.race_rules_now(), horsegpt.race_adds_left(), horsegpt.race_best_on(), horsegpt.race_others_picked(uuid),
   horsegpt.race_line_picked(uuid), horsegpt.race_pick_shares(uuid) to authenticated, service_role;
 
 insert into core.node_sources

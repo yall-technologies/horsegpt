@@ -36,6 +36,7 @@ drop function if exists horsegpt.race_rules_now();
 drop function if exists horsegpt.race_adds_left();
 drop function if exists horsegpt.race_best_on();
 drop function if exists horsegpt.race_line_ok(uuid);
+drop function if exists horsegpt.race_typed_ok(uuid, text, text, text);
 drop function if exists horsegpt.race_class_ok(uuid);
 drop function if exists horsegpt.race_pick_open(uuid, uuid);
 drop function if exists horsegpt.race_player_open(uuid);

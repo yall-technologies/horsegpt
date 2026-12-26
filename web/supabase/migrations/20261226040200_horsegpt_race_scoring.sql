@@ -141,7 +141,8 @@ begin
     raise exception 'HG_NOT_YOURS: only the member who added this race can enter results' using errcode = '42501';
   end if;
   if c.source = 'show' then raise exception 'HG_SHOW_RACE: the show''s own results score this one' using errcode = '42501'; end if;
-  if c.starts_at > now() or c.race_date > current_date + 1 then raise exception 'HG_NOT_RUN: this race has not run yet' using errcode = '22023'; end if;
+  -- With no post time, results wait until that day has begun. A typed race has no time zone of its own, so it goes by Central time.
+  if c.starts_at > now() or (c.starts_at is null and c.race_date > (now() at time zone 'America/Chicago')::date) then raise exception 'HG_NOT_RUN: this race has not run yet' using errcode = '22023'; end if;
   update horsegpt.race_entries set finish_pos = null where card_id = p_card and finish_pos is not null;
   for k, v in select key, (value #>> '{}')::int from jsonb_each(coalesce(p_finish, '{}'::jsonb)) loop
     update horsegpt.race_entries set finish_pos = v where id = k::uuid and card_id = p_card and not scratched;
@@ -274,6 +275,28 @@ create trigger results_race_change after update on horsegpt.results referencing 
 create trigger results_race_gone after delete on horsegpt.results referencing old table as moved for each statement execute function horsegpt.race_show_moved();
 create trigger classes_race_change after update on horsegpt.classes referencing new table as moved for each statement execute function horsegpt.race_show_moved();
 
+-- May this member be told this name? Yes when any member could see the class and the line, and nobody involved has blocked the other.
+-- Stricter than the race page (staff, teams and admins see more there), so a notice never gives away what the race hides.
+create or replace function horsegpt.race_line_seen_by(p_user uuid, p_entry uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.account_active(p_user) and exists (
+    select 1 from horsegpt.race_entries e join horsegpt.race_cards c on c.id = e.card_id
+      left join horsegpt.entries en on en.id = e.show_entry_id
+      left join horsegpt.classes k on k.id = c.class_id left join horsegpt.events ev on ev.id = c.event_id
+      left join horsegpt.profiles pr on pr.id = en.rider_profile_id left join horsegpt.animals a on a.id = en.animal_id
+     where e.id = p_entry
+       and case when c.source = 'typed' then horsegpt.race_typed_ok(c.id, e.horse_name, e.jockey, e.trainer)
+           else en.id is not null and k.show_on_horsegpt and k.revoked_at is null and ev.status <> 'draft' and ev.hidden_at is null
+            and (pr.id is null or (pr.visibility = 'members' and pr.hidden_at is null)) and (a.id is null or (a.visibility = 'members' and a.hidden_at is null))
+            and not exists (select 1 from horsegpt.suppressions x where (x.target_kind = 'event' and lower(x.value) = ev.id::text)
+                  or (x.target_kind = 'horse_name' and lower(x.value) in (lower(en.horse_name), lower(e.horse_name)))
+                  or (x.target_kind = 'rider_name' and lower(x.value) in (lower(en.rider_name), lower(e.jockey)))
+                  or (x.target_kind = 'rider_profile' and lower(x.value) = pr.id::text) or (x.target_kind = 'animal' and lower(x.value) = a.id::text))
+            and not exists (select 1 from horsegpt.blocks b where (b.blocker = p_user and b.blocked in (ev.owner_id, pr.owner_id, a.owner_id))
+                  or (b.blocked = p_user and b.blocker in (ev.owner_id, pr.owner_id, a.owner_id))) end);
+$$;
+revoke all on function horsegpt.race_line_seen_by(uuid, uuid) from public, anon, authenticated;
+
 -- Scratched before the race closes: tell everybody who picked that horse, once.
 create or replace function horsegpt.race_line_moved()
 returns trigger language plpgsql security definer set search_path = '' as $$
@@ -283,12 +306,13 @@ begin
     if new.scratched and not old.scratched and not horsegpt.race_closed(new.card_id) then
       for v_user in select p.user_id from horsegpt.race_picks p where p.card_id = new.card_id
                        and new.id in (p.win_entry, p.place_entry, p.show_entry, p.exacta_first, p.exacta_second) loop
-        perform horsegpt.race_tell(v_user, 'race_scratched', new.card_id, p_horse => new.horse_name);
+        perform horsegpt.race_tell(v_user, 'race_scratched', new.card_id, p_horse => case when horsegpt.race_line_seen_by(v_user, new.id) then new.horse_name end);
       end loop;
     end if;
   elsif new.show_entry_id is not null and not horsegpt.race_closed(new.card_id) then
     for v_user in select distinct f.user_id from horsegpt.result_follows f
                    where f.alerts and ((f.kind = 'horse' and lower(btrim(f.name)) = lower(new.horse_name)) or (f.kind = 'rider' and lower(btrim(f.name)) = lower(new.jockey))) loop
+      continue when not horsegpt.race_line_seen_by(v_user, new.id);
       perform horsegpt.race_tell(v_user, 'race_entered', new.card_id,
         p_horse => case when exists (select 1 from horsegpt.result_follows f where f.user_id = v_user and f.kind = 'horse' and lower(btrim(f.name)) = lower(new.horse_name)) then new.horse_name else new.jockey end);
     end loop;

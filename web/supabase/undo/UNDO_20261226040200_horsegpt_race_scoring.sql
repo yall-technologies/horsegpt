@@ -16,6 +16,7 @@ drop function if exists horsegpt.race_board(date, date, uuid, text, text, text, 
 drop function if exists horsegpt.race_show_classes(uuid);
 drop function if exists horsegpt.race_open_class(uuid, integer);
 drop function if exists horsegpt.race_line_moved();
+drop function if exists horsegpt.race_line_seen_by(uuid, uuid);
 drop function if exists horsegpt.race_show_moved();
 drop function if exists horsegpt.race_show_try(uuid);
 drop function if exists horsegpt.race_show_sync(uuid);

@@ -4721,6 +4721,15 @@
    "created_at",
    "show_entry_id"
   ],
+  "race_league_seats": [
+   "id",
+   "league_id",
+   "user_id",
+   "joined_on",
+   "left_on",
+   "kept",
+   "created_at"
+  ],
   "race_leagues": [
    "id",
    "group_id",
@@ -21929,6 +21938,20 @@
     ]
    }
   ],
+  "race_league_counts": [
+   {
+    "args": [
+     "p_league",
+     "p_card"
+    ],
+    "required": [
+     "p_league",
+     "p_card"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "race_league_days": [
    {
     "args": [
@@ -21940,11 +21963,12 @@
     "returns": "rows",
     "type": "record",
     "columns": [
-     "user_id",
+     "seat",
      "name",
      "handle",
      "is_me",
-     "joined_on",
+     "gone",
+     "spans",
      "race_date",
      "points",
      "winners",
@@ -21978,6 +22002,14 @@
      "joined",
      "join_rule"
     ]
+   }
+  ],
+  "race_league_opened": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "race_league_start": [
@@ -22041,6 +22073,20 @@
      "p_entry"
     ],
     "required": [
+     "p_entry"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "race_line_seen_by": [
+   {
+    "args": [
+     "p_user",
+     "p_entry"
+    ],
+    "required": [
+     "p_user",
      "p_entry"
     ],
     "returns": "value",
@@ -22178,6 +22224,22 @@
     "type": "integer"
    }
   ],
+  "race_score_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "race_seat_moved": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "race_show_classes": [
    {
     "args": [
@@ -22275,6 +22337,24 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "race_typed_ok": [
+   {
+    "args": [
+     "p_card",
+     "p_horse",
+     "p_jockey",
+     "p_trainer"
+    ],
+    "required": [
+     "p_card",
+     "p_horse",
+     "p_jockey",
+     "p_trainer"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "race_vote": [

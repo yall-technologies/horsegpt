@@ -16,6 +16,7 @@ export async function LeagueRules({ league: l }: { league: OneLeague }) {
         <p>{rule && `Your best pick must finish in the top ${rule.race_survive_place}. `}Everybody starts with {l.lives} {l.lives === 1 ? "life" : "lives"}.</p>
       )}
       {only && <p className="long-text">Only races here count: {only}.</p>}
+      <p className="text-[15px] text-muted">Everyone in this league sees your name and your points here, even if you keep your game to yourself elsewhere.</p>
     </section>
   );
 }

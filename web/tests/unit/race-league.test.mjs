@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { matchTable, matches, players, pointsTable, standingTable, weekDates, weekOf } from "../../src/features/racing-fan/domain/league.ts";
 
 const START = "2026-06-01";
-const row = (id, race_date, points = 0, safe = null, joined_on = START) => ({ user_id: id, name: `Member ${id}`, handle: null, is_me: id === "a", joined_on, race_date, points, winners: 0, safe });
+const row = (id, race_date, points = 0, safe = null, joined_on = START) => ({ seat: id, name: `Member ${id}`, handle: null, is_me: id === "a", gone: false, spans: [{ from: joined_on, to: null }], race_date, points, winners: 0, safe });
 const members = (n) => players("abcdefg".slice(0, n).split("").map((id) => row(id, null)));
 
 test("season points: ties share a place, and a member with no days is still there", () => {
@@ -56,4 +56,30 @@ test("head to head: only finished weeks count", () => {
   assert.deepEqual(matchTable(ps, START, end, "2026-06-07").map((l) => l.note), ["Won 0, lost 0, tied 0", "Won 0, lost 0, tied 0"], "the last day of a week is not finished");
   assert.deepEqual(matchTable(ps, START, end, "2026-06-08").map((l) => [l.id, l.note]), [["a", "Won 1, lost 0, tied 0"], ["b", "Won 0, lost 1, tied 0"]]);
   assert.deepEqual(matchTable(ps, START, end, "2026-06-15").map((l) => [l.id, l.place, l.note]), [["a", 1, "Won 1, lost 1, tied 0"], ["b", 2, "Won 1, lost 1, tied 0"]]);
+});
+
+const table = (ps, today) => matchTable(ps, START, "2026-12-01", today).map((l) => [l.id, l.note]);
+test("head to head: a finished week stays the same when somebody leaves, and they are not in the table", () => {
+  const rows = "abcd".split("").map((id, i) => row(id, START, 9 - i));
+  const before = matches(players(rows), START, "2026-12-01", 0).map((m) => [m.a.id, m.b.id, m.aPoints, m.bPoints]);
+  const left = rows.map((r) => (r.seat === "c" ? { ...r, name: "A member who left", gone: true, spans: [{ from: START, to: "2026-06-09" }] } : r));
+  const won = Object.fromEntries(table(players(rows), "2026-06-08")), after = Object.fromEntries(table(players(left), "2026-06-08"));
+  assert.deepEqual(matches(players(left), START, "2026-12-01", 0).map((m) => [m.a.id, m.b.id, m.aPoints, m.bPoints]), before);
+  for (const id of ["a", "b", "d"]) assert.equal(after[id], won[id]);
+  assert.equal("c" in after, false);
+  assert.equal(matches(players(left), START, "2026-12-01", 1).flatMap((m) => [m.a.id, m.b?.id]).includes("c"), true, "the week they left in keeps its pairs");
+  assert.equal(matches(players(left), START, "2026-12-01", 2).flatMap((m) => [m.a.id, m.b?.id]).includes("c"), false, "later weeks go on without them");
+});
+test("head to head: somebody who joins later, or comes back, changes no finished week", () => {
+  const rows = "abc".split("").map((id, i) => row(id, START, 9 - i)), was = table(players(rows), "2026-06-08");
+  const more = [...rows, row("d", null, 0, null, "2026-06-10")];
+  assert.deepEqual(table(players(more), "2026-06-08").filter(([id]) => id !== "d"), was);
+  const back = rows.map((r) => (r.seat === "b" ? { ...r, spans: [{ from: START, to: "2026-06-09" }, { from: "2026-06-24", to: null }] } : r));
+  assert.deepEqual(table(players(back), "2026-06-08"), was);
+  assert.equal(matches(players(back), START, "2026-12-01", 2).flatMap((m) => [m.a.id, m.b?.id]).includes("b"), false, "away that week");
+});
+test("last one standing: a day only somebody who left raced on still counts", () => {
+  const rows = [row("a", START, 0, true), row("b", "2026-06-02", 0, true)];
+  const left = rows.map((r) => (r.seat === "b" ? { ...r, gone: true, spans: [{ from: START, to: "2026-06-03" }] } : r));
+  assert.deepEqual(standingTable(players(left), 1).map((l) => [l.id, l.note]), [["a", "Out since 2026-06-02"]]);
 });
