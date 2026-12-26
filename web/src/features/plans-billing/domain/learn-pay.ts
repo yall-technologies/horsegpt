@@ -28,10 +28,11 @@ export function learnUrls(origin: string, back: string) {
   };
 }
 
-/** Only addresses inside Learn: starts with /learn, no "//" or backslash. */
+const BACK_TO = /^\/(learn|members|groups)(\/|\?|$)/;
+/** Only the screens a membership is sold on: Learn, a member's page and a group. No "//" or backslash. */
 export function safeLearnPath(v: unknown, fallback = "/learn"): string {
   const s = String(v ?? "");
-  return /^\/learn(\/|\?|$)/.test(s) && !s.startsWith("//") && !s.includes("\\") && !/[\r\n]/.test(s) ? s : fallback;
+  return BACK_TO.test(s) && !s.startsWith("//") && !s.includes("\\") && !/[\r\n]/.test(s) ? s : fallback;
 }
 
 /** Adds ?key=value (or &key=value) to a path, replacing the same key. */

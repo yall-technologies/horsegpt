@@ -7,15 +7,18 @@ import { REACTIONS } from "@/lib/social-core";
 import { buttonClass } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { Icon } from "@core/ui/icons";
+import { boostPost } from "../actions/boost-post";
 import { keepPost } from "../actions/keep-post";
 import { repost } from "../actions/repost";
+import { moreSwitches } from "../data/more-switches";
 import { QuickForm } from "./quick-form";
 
 const Count = ({ n }: { n: number }) => (n > 0 ? <span className="num text-muted">{n}</span> : null);
 const GHOST = buttonClass("ghost", "sm", "rounded-full");
 
 /** What anybody can do with a post: react, comment, save, repost, share, report. */
-export function PostBar({ post, full, reportOpen }: { post: FeedPost; full?: boolean; reportOpen?: boolean }) {
+export async function PostBar({ post, full, reportOpen }: { post: FeedPost; full?: boolean; reportOpen?: boolean }) {
+  const { boosts } = await moreSwitches(), canBoost = boosts && full && !post.mine && post.audience === "everyone";
   return (
     <footer className="flex flex-wrap items-center gap-1.5 border-t border-line pt-3">
       {REACTIONS.map((x) => {
@@ -46,6 +49,7 @@ export function PostBar({ post, full, reportOpen }: { post: FeedPost; full?: boo
             </div>
           </details>
         )}
+        {canBoost && <QuickForm action={boostPost} hidden={{ post: post.id }}><button type="submit" disabled={post.more.i_boosted} title="Helps it reach more people. You have a few each week." className={GHOST}><Icon name={post.more.i_boosted ? "check" : "arrowRight"} size={18} />{post.more.i_boosted ? "Boosted" : "Boost"}<Count n={post.more.boosts ?? 0} /></button></QuickForm>}
         <ShareOut path={`/feed/${post.id}`} />
         {!post.mine && (
           <div className={cx(full ? "basis-full" : "ml-auto has-[details[open]]:ml-0 has-[details[open]]:basis-full")}>

@@ -7,10 +7,10 @@ import { DynamicFields } from "@core/ui/dynamic-fields";
 import { Tabs } from "@core/ui/tabs";
 
 export const PAGE_SHELL_TABS = [
-  { key: "wall", label: "Wall / Posts" },
+  { key: "wall", label: "Posts" },
   { key: "about", label: "About" },
   { key: "connections", label: "Connections" },
-  { key: "records", label: "Media / Records" },
+  { key: "records", label: "Records" },
 ] as const;
 
 export type PageShellTabKey = (typeof PAGE_SHELL_TABS)[number]["key"];
@@ -118,7 +118,7 @@ export function PageShell({
         <div className="grid gap-4 px-4 pb-5 pt-4 md:px-6">
           <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex items-end gap-4">
-              <div className="-mt-12 shrink-0 rounded-full border-4 border-card bg-card shadow-sm">
+              <div className="relative -mt-12 shrink-0 rounded-full border-4 border-card bg-card shadow-sm">
                 <Avatar
                   initials={initialsFromTitle(title)}
                   src={avatarUrl}

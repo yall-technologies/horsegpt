@@ -7,7 +7,7 @@ import { Icon } from "@core/ui/icons";
 
 export const metadata: Metadata = { title: "Post" };
 
-type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ report?: string; c?: string; sort?: string }> };
+type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ report?: string; c?: string; sort?: string; only?: string }> };
 export default async function OnePostPage({ params, searchParams }: Props) {
   const [{ id }, q] = await Promise.all([params, searchParams]);
   const run = isUuid(id) ? await runOfPost(id) : null;

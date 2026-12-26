@@ -6,6 +6,7 @@ import { FollowSuggestions } from "@/components/people/follow-suggestions";
 import { liveText } from "@core/policy/live";
 import { EmptyState } from "@core/ui/empty-state";
 import { trendingTopics } from "../data/numbers";
+import { moreSwitches } from "../data/more-switches";
 import { feedSwitches } from "../data/switches";
 import { nextPage, pageOf } from "../domain/paging";
 import { hubsOf } from "../domain/topics";
@@ -20,7 +21,7 @@ const CHIP = "inline-flex min-h-12 items-center gap-2 rounded-full border border
 export async function ExplorePage({ searchParams }: { searchParams: Promise<{ q?: string; before?: string; skip?: string }> }) {
   const sp = await searchParams, page = pageOf(sp), words = (sp.q ?? "").trim().slice(0, WORDS_MAX);
   if (!(await feedSwitches()).explore) return <FeedFrame title="Explore"><EmptyState icon="search" title="Explore is switched off right now" action={{ label: "Back to the feed", href: "/feed" }} /></FeedFrame>;
-  const [list, trending, hubs, people] = await Promise.all([listPosts(words ? { tab: "search", key: words, ...page } : { tab: "explore", ...page }), trendingTopics(), liveText("social_hubs").then(hubsOf), words ? null : listFollowSuggestions()]);
+  const [list, trending, hubs, people, { help }] = await Promise.all([listPosts(words ? { tab: "search", key: words, ...page } : { tab: "explore", ...page }), trendingTopics(), liveText("social_hubs").then(hubsOf), words ? null : listFollowSuggestions(), moreSwitches()]);
   const base = words ? `/feed/explore?q=${encodeURIComponent(words)}` : "/feed/explore", first = !page.before && !page.skip;
   return (
     <FeedFrame title="Explore" sub="Posts everyone can see, by topic or by what's popular now.">
@@ -29,6 +30,7 @@ export async function ExplorePage({ searchParams }: { searchParams: Promise<{ q?
         <input id="explore-q" name="q" type="search" defaultValue={words} placeholder="Search posts and places" className="input min-h-12 min-w-0 flex-1" />
         <button type="submit" className="min-h-12 rounded-[12px] bg-ink px-5 font-semibold text-white">Search</button>
       </form>
+      <p className="flex flex-wrap gap-x-5">{help && <Link href={`/feed/ask${words ? `?q=${encodeURIComponent(words)}` : ""}`} className="inline-flex min-h-12 items-center font-semibold">Ask the posts a question</Link>}<Link href="/feed/recommended" className="inline-flex min-h-12 items-center font-semibold">What members recommend</Link></p>
       {!words && first && (
         <>
           <section aria-labelledby="hubs-h" className="grid gap-2"><h2 id="hubs-h" className="text-[18px]">By discipline</h2>

@@ -12,6 +12,7 @@ import {
 import { Button, Icon, buttonClass, cx } from "@core/ui";
 import { postToGroup } from "@features/social-feed";
 import { GroupFields } from "./group-fields";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type Action = (s: FormState, f: FormData) => Promise<FormState>;
 
@@ -161,7 +162,7 @@ export function NewGroupForm({ horses }: { horses: { id: string; name: string }[
           <label htmlFor={`${id}-horse`}>Which horse?</label>
           {horses.length ? (
             <select id={`${id}-horse`} name="animal" className="input" required>
-              {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+              <HorseOptions horses={horses} />
             </select>
           ) : <p className="notice">Add your horse first. Only an owner of the horse can start its owners group.</p>}
           <p className="hint">Owners on file for this horse can be invited in one tap after you start the group.</p>

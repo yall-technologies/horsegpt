@@ -79,6 +79,14 @@ test("start a challenge, join it with a horse, and see its points", async ({ pag
   await expect(board.getByRole("listitem")).toHaveCount(1);
   await expect(board.getByText("You", { exact: true })).toBeVisible();
   await expect(board).toContainText("points");
+  await expect(page.getByText("Picks are held once a challenge has started.")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Change who scores for me" })).toHaveCount(0);
+  const [{ code }] = await sql<{ code: string }>(`select code from horsegpt.result_challenges where id = $1`, [page.url().split("/").pop()]);
+  const back = page.url();
+  await page.goto(`/results/challenges?join=${code}`); // the link still opens, with nothing to change
+  await expect(page.getByText("This challenge has started, so your pick can't change.")).toBeVisible();
+  await expect(page.getByRole("searchbox", { name: /scores for you/ })).toHaveCount(0);
+  await page.goto(back);
   await fits(page);
   await checkA11y(page, "one challenge");
   await page.getByRole("button", { name: "End this challenge" }).click();

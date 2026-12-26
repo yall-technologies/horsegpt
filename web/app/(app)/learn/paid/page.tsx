@@ -18,7 +18,7 @@ export default async function PaidPage({ searchParams }: { searchParams: Promise
   let done = false;
   let text = "We couldn't check this payment. If you were charged, it will show up here in a few minutes. Reload this page to check again.";
   let href = safeLearnPath(sp.back);
-  let what = "Back to Learn";
+  let what = href.startsWith("/learn") ? "Back to Learn" : "Go back";
   const svc = supabaseService();
   if (me && /^cs_test_[A-Za-z0-9]{6,200}$/.test(id) && svc && stripeReady()) {
     try {
@@ -36,7 +36,7 @@ export default async function PaidPage({ searchParams }: { searchParams: Promise
           } else if (p.data?.item_kind === "video") {
             href = `/learn/videos/${p.data.item_id}`; what = "Watch the video";
           }
-        } else if (o.done) what = "Start learning";
+        } else if (o.done) what = href.startsWith("/learn") ? "Start learning" : "Open it";
       } else if (r.verdict.reason === "not_paid") {
         text = "This payment didn't go through, so you were not charged. You can try again.";
       } else if (r.verdict.reason === "not_yours") {

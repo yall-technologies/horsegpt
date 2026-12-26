@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { sql } from "./helpers";
-import { another, card, follow, good, post, seedPage, signUp, tag } from "./social-seed";
+import { another, card, follow, good, PHOTO, post, seedPage, signUp, tag } from "./social-seed";
 
 // The social feed's pages, groups, contact sharing, settings and numbers on the real database.
 
@@ -60,6 +60,26 @@ test("posting as a page: it goes out under the page's name, and only its team ge
   await page.goto(`/feed/insights?page=${farm.id}`);
   await expect(page.getByRole("heading", { name: `How ${farm.name} is doing` })).toBeVisible();
   await good(page, "page numbers");
+  await fan.close();
+});
+
+test("a photo on a draft of mine goes along when the draft becomes a page's post, and names only the page", async ({ page, browser }) => {
+  const owner = await signUp(page, "pagephoto"), fan = await another(browser, "photofan");
+  const farm = await seedPage(owner.id, "Sample Photo Farm"), words = `New arena sand ${tag()}`;
+  await follow(fan.id, farm.id, "profile");
+  await page.goto("/feed/new");
+  await page.getByLabel("Your post").fill(words);
+  await page.getByLabel("Add photos or video").setInputFiles(PHOTO);
+  await page.getByRole("button", { name: "Save as draft" }).click();
+  await expect(page).toHaveURL(/show=drafts/);
+  const id = (await sql(`select id from horsegpt.posts where body = '${words}'`))[0].id;
+  await page.goto(`/feed/new?edit=${id}`);
+  await page.getByLabel("Post as").selectOption(farm.id);
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page.getByRole("heading", { name: farm.name })).toBeVisible();
+  await fan.page.goto(`/feed/${id}`);
+  await expect(card(fan.page, words).locator("img").first()).toHaveAttribute("src", new RegExp(`/page/${farm.id}/`));
+  expect(await fan.page.content()).not.toContain(owner.id);
   await fan.close();
 });
 
@@ -182,12 +202,13 @@ test("a part Admin switches off leaves no button behind", async ({ page }) => {
   await signUp(page, "switches");
   const flags = ["social_stories", "social_videos", "social_explore", "social_insights", "social_schedule"];
   const flip = (on: boolean) => sql(`update horsegpt.feature_flags set enabled = $1 where key = any($2)`, [on, flags]);
+  const stories = async () => { await page.goto("/feed"); await expect(page.getByRole("navigation", { name: "More of the feed" })).toBeVisible(); return page.getByRole("link", { name: "Add story" }).count(); };
   await flip(false);
   try {
-    await expect.poll(async () => { await page.goto("/feed"); return page.getByRole("link", { name: "Add story" }).count(); }, { timeout: 70_000, intervals: [2000] }).toBe(0);
+    await expect.poll(stories, { timeout: 70_000, intervals: [2000] }).toBe(0);
     for (const name of ["Explore", "Videos", "My numbers"]) await expect(page.getByRole("navigation", { name: "More of the feed" }).getByRole("link", { name })).toHaveCount(0);
     await expect.poll(async () => { await page.goto("/feed/videos"); return page.getByText("Videos are switched off right now").count(); }, { timeout: 40_000, intervals: [2000] }).toBe(1);
   } finally { await flip(true); }
   // The running site keeps a switch for a few seconds, so wait until it is back before the next test needs it.
-  await expect.poll(async () => { await page.goto("/feed"); return page.getByRole("link", { name: "Add story" }).count(); }, { timeout: 70_000, intervals: [2000] }).toBe(1);
+  await expect.poll(stories, { timeout: 70_000, intervals: [2000] }).toBe(1);
 });

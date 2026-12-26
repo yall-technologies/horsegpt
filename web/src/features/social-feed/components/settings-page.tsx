@@ -8,6 +8,7 @@ import { setChoice } from "../actions/set-choice";
 import { myFeedChoices, mySocialPrefs, type FeedChoice } from "../data/people";
 import { FeedFrame } from "./feed-frame";
 import { LocalTime } from "./local-time";
+import { MyTime } from "./my-time";
 import { WhoCommentsSelect } from "./post-options";
 import { QuickForm } from "./quick-form";
 
@@ -51,7 +52,8 @@ export async function SettingsPage() {
           <select id="pref-audience" name="audience" defaultValue={prefs.audience} className="input min-h-12">{AUDIENCES.filter((a) => START.has(a.value)).map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</select></div>
         <div className="field"><label htmlFor="pref-comments">Who can comment</label><WhoCommentsSelect id="pref-comments" name="who_comments" value={prefs.who_comments} /></div>
         <Check name="hide_counts" on={prefs.hide_counts}>Hide reaction counts on my posts from others</Check>
-        <Check name="play_next" on={prefs.play_next}>In Videos, go on to the next one by itself</Check>
+        <h2 className="text-[18px]">Videos</h2>
+        <Check name="play_next" on={prefs.play_next}>Go on to the next video by itself</Check>
       </ActionForm>
       {choices.rows.length === 0 ? <p className="text-muted">You haven&rsquo;t hidden anybody or followed a topic yet. Use the three dots on a post.</p> : <Choices rows={choices.rows} />}
       <section aria-labelledby="hist-h" className="grid gap-2">
@@ -59,6 +61,7 @@ export async function SettingsPage() {
         <div className="flex flex-wrap gap-2"><Link href="/feed/history" className={buttonClass("secondary", "sm")}>See the list</Link>
           <QuickForm action={clearHistory} hidden={{}}><button type="submit" className={buttonClass("secondary", "sm")}>Clear it</button></QuickForm></div>
       </section>
+      <MyTime minutes={prefs.break_minutes} />
       <p className="flex flex-wrap gap-x-5"><Link href="/feed/people" className="inline-flex min-h-12 items-center font-semibold">My people and lists</Link><Link href="/notifications/settings" className="inline-flex min-h-12 items-center font-semibold">Notifications</Link><Link href="/safety" className="inline-flex min-h-12 items-center font-semibold">Blocked and muted</Link></p>
     </FeedFrame>
   );
