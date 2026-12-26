@@ -132,6 +132,14 @@ begin
    where x.id = p_post;
 end $$;
 
+-- A group that blocks links: true when these words hold one and their writer doesn't run the group. post_write asks it, and post_next asks it again later.
+create or replace function horsegpt.group_link_stop(p_group uuid, p_author uuid, p_body text, p_place text, p_alts text[], p_poll text[])
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.groups g where g.id = p_group and g.block_links)
+    and concat_ws(' ', p_body, p_place, array_to_string(p_alts, ' '), array_to_string(p_poll, ' ')) ~* '(https?://|www\.)'
+    and not exists (select 1 from horsegpt.group_members m where m.group_id = p_group and m.user_id = p_author and m.status = 'active' and m.role in ('owner', 'admin'));
+$$;
+
 -- Where a kept post may go today: 'live', 'waiting' when its group looks first, or 'draft' when its writer could no longer post it there.
 -- It asks about the writer, not about whoever is signed in, because a post can go up while its writer is away.
 create or replace function horsegpt.post_next(p horsegpt.posts)
@@ -144,6 +152,7 @@ returns text language sql stable security definer set search_path = '' as $$
     when p.group_id is null then 'live'
     when not exists (select 1 from horsegpt.group_members m where m.group_id = p.group_id and m.user_id = p.author and m.status = 'active') then 'draft'
     when horsegpt.pair_chat_rule(array(select m.user_id from horsegpt.group_members m where m.group_id = p.group_id and m.status = 'active')) <> 'ok' then 'draft'
+    when horsegpt.group_link_stop(p.group_id, p.author, p.body, p.place, p.alts, p.poll_options) then 'draft'
     when (select g.approve_posts from horsegpt.groups g where g.id = p.group_id)
       and not exists (select 1 from horsegpt.group_members m where m.group_id = p.group_id and m.user_id = p.author and m.status = 'active' and m.role in ('owner', 'admin')) then 'waiting'
     else 'live' end;
@@ -225,7 +234,7 @@ begin
       raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
     end if;
     if not horsegpt.group_admin(v_group) then
-      if g.block_links and concat_ws(' ', v_body, p ->> 'place', array_to_string(v_alts, ' '), array_to_string(v_poll, ' ')) ~* '(https?://|www\.)' then raise exception 'HG_NO_LINKS' using errcode = '22023'; end if;
+      if horsegpt.group_link_stop(v_group, v_me, v_body, p ->> 'place', v_alts, v_poll) then raise exception 'HG_NO_LINKS' using errcode = '22023'; end if;
       if g.approve_posts and v_state = 'live' and old.state is distinct from 'live' then v_state := 'waiting'; end if;
       if g.approve_posts and v_state = 'live' and (v_group, v_body, v_media, v_alts, nullif(left(btrim(coalesce(p ->> 'place', '')), 80), '')) is distinct from (old.group_id, old.body, old.media, old.alts, old.place) then v_state := 'waiting'; end if;
       if g.approve_posts and v_state = 'scheduled' then raise exception 'HG_BAD_TIME' using errcode = '22023'; end if;
@@ -511,7 +520,7 @@ begin
   else raise exception 'HG_BAD_KIND' using errcode = '22023'; end if;
 end $$;
 
-revoke all on function horsegpt.page_file_mine(text), horsegpt.post_file_free(text), horsegpt.post_home(uuid, uuid), horsegpt.post_tell(horsegpt.posts, uuid, text, text, text, text, text), horsegpt.share_facts(text, uuid), horsegpt.posts_words(), horsegpt.post_place(uuid, text), horsegpt.post_next(horsegpt.posts), horsegpt.post_ask_group(uuid), horsegpt.post_announce(uuid, boolean), horsegpt.post_write(jsonb), horsegpt.post_go_live(uuid, timestamptz), horsegpt.posts_publish_due(),
+revoke all on function horsegpt.page_file_mine(text), horsegpt.post_file_free(text), horsegpt.post_home(uuid, uuid), horsegpt.post_tell(horsegpt.posts, uuid, text, text, text, text, text), horsegpt.share_facts(text, uuid), horsegpt.posts_words(), horsegpt.post_place(uuid, text), horsegpt.group_link_stop(uuid, uuid, text, text, text[], text[]), horsegpt.post_next(horsegpt.posts), horsegpt.post_ask_group(uuid), horsegpt.post_announce(uuid, boolean), horsegpt.post_write(jsonb), horsegpt.post_go_live(uuid, timestamptz), horsegpt.posts_publish_due(),
   horsegpt.post_do(uuid, text), horsegpt.story_highlight_set(uuid, text), horsegpt.poll_vote(uuid, integer), horsegpt.post_keep(uuid, text), horsegpt.posts_seen(uuid[], integer, boolean, boolean),
   horsegpt.watch_history_clear(), horsegpt.feed_choice_set(text, text, text, boolean, integer), horsegpt.my_feed_choices(), horsegpt.social_list_save(text, boolean), horsegpt.social_list_drop(uuid),
   horsegpt.social_list_put(uuid, uuid, boolean), horsegpt.my_people(), horsegpt.social_lists_leave(uuid), horsegpt.social_prefs_set(text, text, boolean, boolean), horsegpt.comment_write(uuid, text, uuid, text),
