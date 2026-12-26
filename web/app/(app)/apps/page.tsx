@@ -12,7 +12,7 @@ export default function AppsPage() {
     ([, row]) => !row.hiddenFromStore && Boolean(row.universalPath) && !hasMoved(row.universalPath)
   );
   return (
-    <div className="grid gap-6">
+    <div className="grid grid-cols-1 gap-6">
       <PageHeader
         title="Apps"
         sub="Open any HorseGPT app or star your favorites to keep them pinned in the Apps dock."
