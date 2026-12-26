@@ -104,6 +104,13 @@ test("a run without one of my horses can't be shared with a team, and only a run
   assert.deepEqual([["e", "unverified"], ["e", "pending"], [null, "unverified"], ["e", "rejected"]].map(([event_id, verification]) => canAsk({ event_id, verification })), [true, false, false, true]);
 });
 
+test("somebody who joined after a challenge was under way is marked late, and a back-dated start marks nobody on its first day", async () => {
+  const { joinedLate } = await import(`${D}/challenge.ts`);
+  const c = { starts_on: "2026-01-10", created_at: "2026-01-05T10:00:00Z" };
+  assert.deepEqual(["2026-01-06", "2026-01-10", "2026-01-11"].map((d) => joinedLate(c, `${d}T12:00:00Z`)), [false, false, true]);
+  assert.equal(joinedLate({ ...c, starts_on: "2025-01-01" }, "2026-01-05T12:00:00Z"), false);
+});
+
 test("an average is never one run: not a fastest time, not a paid time, not a recent run, not the question", async () => {
   const { fastestOf } = await import(`${D}/place-best.ts`);
   const { lastRuns } = await import(`${D}/form.ts`);
