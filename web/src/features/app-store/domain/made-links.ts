@@ -1,0 +1,20 @@
+/** The screens a button in a made app can open. Each must be a real page. */
+export const MADE_LINKS: readonly { href: string; label: string }[] = [
+  { href: "/horses", label: "My horses" },
+  { href: "/health", label: "Health tools" },
+  { href: "/care", label: "Health and schedule" },
+  { href: "/barn", label: "Barn care" },
+  { href: "/today", label: "Today" },
+  { href: "/calendar", label: "Calendar" },
+  { href: "/reminders", label: "Reminders" },
+  { href: "/events", label: "Events" },
+  { href: "/results", label: "Results" },
+  { href: "/money", label: "Money" },
+  { href: "/uploads", label: "Uploads" },
+  { href: "/travel", label: "Travel and hauling" },
+  { href: "/weather", label: "Weather" },
+  { href: "/tools/timer", label: "Run timer" },
+  { href: "/feed", label: "Feed" },
+  { href: "/groups", label: "Groups" },
+  { href: "/learn", label: "Learn" },
+];

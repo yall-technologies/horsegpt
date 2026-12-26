@@ -1,0 +1,15 @@
+# The App Store and the app's menus: the Apps list as data, members' own picks, apps members make, and reviews.
+# 3 change files, run in this order before the code of this branch.
+bundle: 20261226_app_store
+branch: claude/project-thread-zatl4n
+after_live_entry: "20261224205000"
+apply_in_order:
+  - file: migrations/20261226080000_horsegpt_app_catalog.sql
+    does: One row per app with its name, words, picture, order and age mark, edited in Admin; a switch for the 35 apps that had none, all on; and each member's own pins, hidden apps and page picks. Changes no member data.
+    undo: undo/UNDO_20261226080000_horsegpt_app_catalog.sql
+  - file: migrations/20261226080100_horsegpt_mini_apps.sql
+    does: Apps members make from ready-made parts, with versions, a staff check before others see one, a share of members first, a way back, and private entries. The AI helper for making one starts off. Changes no member data.
+    undo: undo/UNDO_20261226080100_horsegpt_mini_apps.sql
+  - file: migrations/20261226080200_horsegpt_app_reviews.sql
+    does: Stars and words on any app, and reports of a review or a member-made app for staff to settle. Changes no member data.
+    undo: undo/UNDO_20261226080200_horsegpt_app_reviews.sql

@@ -218,4 +218,12 @@ export const SETTINGS = {
   best_highest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
   best_lowest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
   best_skip_sources: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
+  app_pins_max: { table: S, kind: "integer", owner: "app-store", min: 1, max: 40 },
+  app_recent_max: { table: S, kind: "integer", owner: "app-store", min: 0, max: 40 },
+  mini_apps_max: { table: S, kind: "integer", owner: "app-store", min: 1, max: 1000 },
+  mini_app_blocks_max: { table: S, kind: "integer", owner: "app-store", min: 1, max: 200 },
+  mini_app_entries_max: { table: S, kind: "integer", owner: "app-store", min: 1, max: 100_000 },
+  mini_app_ai_per_day: { table: S, kind: "integer", owner: "app-store", min: 0, max: 1000 },
+  app_reviews_per_day: { table: S, kind: "integer", owner: "app-store", min: 1, max: 1000 },
+  app_reviews_shown: { table: S, kind: "integer", owner: "app-store", min: 1, max: 100 },
 } as const satisfies Record<string, PolicySpec>;
