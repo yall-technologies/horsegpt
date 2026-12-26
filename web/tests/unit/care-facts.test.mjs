@@ -5,7 +5,7 @@ import { plainTags } from "../../src/features/chat-ai/domain/plain-tags.ts";
 import { careTopics } from "../../src/features/chat-ai/domain/care-topics.ts";
 import { checkedParts } from "../../src/core/ai/checked-parts.ts";
 import { nothingYet } from "../../src/core/ai/written-parts.ts";
-import { stillSays, unprovenParents, withoutWords } from "../../src/core/ai/review-reply.ts";
+import { stillSays, unprovenParents, withoutSaying, withoutWords } from "../../src/core/ai/review-reply.ts";
 import { RULES, settings, prompts } from "./chat-check-rules.mjs";
 
 const topics = (question) => careTopics(question, settings.chat_care_topics);
@@ -60,18 +60,36 @@ test("a short name inside a longer one is not that horse", () => {
   assert.ok(stillSays("Sample Bug: Sample (TB)", said, asked) && stillSays("Sample Bug is by Sample.", said, asked));
 });
 
-test("a rewrite that took out part of the doubts is shown, less the rest, not the first answer with holes in it", async () => {
-  const PAGE = "Sample Bay ( Brook Vale - Lucky Rose, by Hollow Bug ). Lucky Rose is by Hollow Bug out of Tin Duck.";
-  const step = (text, call) => [{ type: "start-step" }, { type: "text-delta", text }, ...(call ? [{ type: "tool-call", toolName: call }, { type: "tool-result", toolName: call, output: PAGE }] : []), { type: "finish-step", finishReason: call ? "tool-calls" : "stop" }];
+/** Runs one answer, its worklist and the asked-for rewrite, and returns what the member sees and what the AI was asked. */
+async function checked(question, page, replies) {
+  const step = (text, call) => [{ type: "start-step" }, { type: "text-delta", text }, ...(call ? [{ type: "tool-call", toolName: call }, { type: "tool-result", toolName: call, output: page }] : []), { type: "finish-step", finishReason: call ? "tool-calls" : "stop" }];
   const pass = (...parts) => ({ fullStream: (async function* () { yield* parts.flat(); })(), responseMessages: Promise.resolve([{ role: "assistant", content: "said" }]) });
-  const opening = "Here is what the pages say about the mare and her family.\n", good = "Sample Bay: Brook Vale and Lucky Rose, by Hollow Bug\n", grand = "Brook Vale: Old Dash and Le Fleur\n", madeUp = "Hollow Bug: Tall Oak and an unknown mare\n";
-  const list = `Le Fleur is dam of Brook Vale | 101 | "Brook Vale ... Le Fleur"\nTall Oak is sire of Hollow Bug | 101 | "Hollow Bug, sire Tall Oak"\n===\nOK`;
-  const replies = [pass(step("", "web_search"), step(`${opening}Sample Bay: Brook Vale, out of Le Fleur, and Lucky Rose, by Hollow Bug\n${madeUp}The page lists her as a mare.\n`)), pass(step(list)), pass(step(opening + good + grand))];
-  let screen = "", n = 0;
-  for await (const ev of checkedParts(nothingYet(), RULES, { asked: [{ role: "user", content: "q" }], given: "Show me the pedigree of Sample Bay", lookups: ["web_search"], beside: [], start: () => replies[n++], writeNow: () => { throw new Error("not expected"); }, stopped: () => false, hasTime: () => true })) {
+  const [first, ...rest] = replies, passes = [pass(step("", "web_search"), step(first)), ...rest.map((text) => pass(step(text)))], asked = [];
+  let screen = "";
+  for await (const ev of checkedParts(nothingYet(), RULES, { asked: [{ role: "user", content: "q" }], given: question, lookups: ["web_search"], beside: [], start: (round) => { asked.push(round.messages.at(-1).content); return passes[asked.length - 1]; }, writeNow: () => { throw new Error("not expected"); }, stopped: () => false, hasTime: () => true })) {
     if (ev.type === "step") screen = "";
     if (ev.type === "text") screen += ev.text;
   }
-  assert.equal(n, 3);
+  return { screen, asked };
+}
+
+test("a rewrite that took out part of the doubts is shown, less the rest, not the first answer with holes in it", async () => {
+  const opening = "Here is what the pages say about the mare and her family.\n", good = "Sample Bay: Brook Vale and Lucky Rose, by Hollow Bug\n", grand = "Brook Vale: Old Dash and Le Fleur\n";
+  const draft = `${opening}Sample Bay: Brook Vale, out of Le Fleur, and Lucky Rose, by Hollow Bug\nHollow Bug: Tall Oak and an unknown mare\nThe page lists her as a mare.\n`;
+  const list = `Le Fleur is dam of Brook Vale | 101 | "Brook Vale ... Le Fleur"\nTall Oak is sire of Hollow Bug | 101 | "Hollow Bug, sire Tall Oak"\n===\nOK`;
+  const { screen, asked } = await checked("Show me the pedigree of Sample Bay", "Sample Bay ( Brook Vale - Lucky Rose, by Hollow Bug ). Lucky Rose is by Hollow Bug out of Tin Duck.", [draft, list, opening + good + grand]);
+  assert.equal(asked.length, 3);
   assert.ok(screen.includes(good.trim()) && !screen.includes("Le Fleur") && !screen.includes("Tall Oak"), screen);
+});
+
+test("a list item that loses its opening goes whole, and a number the worklist left out is asked about too", async () => {
+  const start = "This happens when the horse is pushed past what it can do, or when recovery is short.\n", fit = "- **Saddle fit** – a saddle that does not fit makes a back sore.\n";
+  const rest = "- **Recovery** – hard workouts need 2-3 days of easy work. Skipping this means the horse never repairs.\n", ease = "1. Lower the work by 40% for 14 days. Build back slowly.\n", back = "Lost fitness is back in 3-4 weeks.";
+  const list = "Hard workouts need 2-3 days of easy work | NOT FOUND\nLost fitness is back in 3-4 weeks | NOT FOUND\n===\nOK";
+  const { screen, asked } = await checked("Why does my horse keep getting sore?", "A sore back can come from the saddle.", [start + rest + fit + ease + back, list, start + rest + fit + ease]);
+  assert.ok(!screen.includes("Skipping this") && screen.includes("Saddle fit"), screen);
+  assert.match(asked[2], /14/);
+  assert.ok(screen.endsWith(RULES.notMatched), screen); // 14 is still there, and no page says it
+  const vet = "- Give 2 grams at 40 pounds. Call the vet first.";
+  assert.equal(withoutSaying(`Yes.\n${vet}`, ["Give 2 grams at 40 pounds"], "", RULES.keepWords), "Yes.\nCall the vet first.");
 });
