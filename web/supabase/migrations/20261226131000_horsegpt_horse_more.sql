@@ -43,12 +43,13 @@ $$;
 
 -- What a parent answered. It is kept here and nowhere the buyer can read, so the buyer never learns who the parent is.
 create table if not exists horsegpt_lockbox.sale_parent_answers (
+  id uuid primary key default gen_random_uuid(),
   transfer_id uuid not null references horsegpt.animal_transfers (id) on delete cascade,
   parent_link uuid not null references horsegpt_lockbox.links (link_id) on delete cascade,
   said_yes boolean not null,
   note text check (note is null or char_length(note) <= 500),
   answered_at timestamptz not null default now(),
-  primary key (transfer_id, parent_link)
+  unique (transfer_id, parent_link)
 );
 create index if not exists idx_sale_parent_answers_link on horsegpt_lockbox.sale_parent_answers (parent_link);
 alter table horsegpt_lockbox.sale_parent_answers enable row level security;

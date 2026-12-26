@@ -69,7 +69,7 @@ test("make papers, check them signed out, and see them change, get replaced and 
   const stranger = await (await browser.newContext(use)).newPage();
   await signUpMember(stranger, "papersother");
   await open(stranger, papers);
-  await expect(stranger.getByText("Only owners make papers")).toBeVisible();
+  await expect(stranger.getByText("You can't make papers for this horse")).toBeVisible();
   await expect(stranger.getByTestId("paper-sheet")).toHaveCount(0);
 });
 
