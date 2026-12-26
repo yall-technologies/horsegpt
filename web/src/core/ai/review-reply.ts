@@ -1,5 +1,6 @@
 import { MARKS, type CheckRules } from "./check-rules.ts";
 import { joinedIn, namesOf } from "./joined-in.ts";
+import { numberInWords } from "./number-in-words.ts";
 import { plain } from "./words-in.ts";
 
 // Reads what the AI wrote when it checked its own answer: a worklist, a line of ===, then OK or the corrected answer.
@@ -65,14 +66,15 @@ const FEW = 2; // words: a quotation this short proves nothing
 export const quoted = (words: string | null, runTogether: string): boolean =>
   !!words && plain(words).length > FEW && words.split(LEFT_OUT).every((piece) => runTogether.includes(plain(piece).join("")));
 
-/** Does the worklist show a source's own words for this name or number? The words must be in a source and be about the same
- *  thing: for a name they hold part of it, for a number they hold a number and a word of what the answer said. */
+/** Does the worklist show a source's own words for this name or number? The words must be in a source, and hold the very
+ *  same number, in digits or written out, or every longer word of the name. A real sentence with another number shows nothing. */
 export function shown(item: string, lines: Review["lines"], given: string): boolean {
-  const own = plain(item), runTogether = plain(given).join(""), isNumber = /^\$?\d/.test(item);
+  const own = plain(item).join(" "), runTogether = plain(given).join(""), number = /^\$?\d/.test(item) ? Number(item.replace(/[$,]/g, "")) : null;
+  const wanted = number === null ? plain(item).filter((word) => word.length >= LONG_WORD) : [String(number), numberInWords(number)].filter(Boolean);
   return lines.some(({ said, words }) => {
-    if (!words || !` ${plain(said).join(" ")} `.includes(` ${own.join(" ")} `) || !quoted(words, runTogether)) return false;
-    const there = new Set(plain(words)), telling = (isNumber ? plain(said) : own).filter((word) => word.length >= LONG_WORD);
-    return telling.some((word) => there.has(word)) && (!isNumber || /\d/.test(words));
+    if (!words || !` ${plain(said).join(" ")} `.includes(` ${own} `) || !quoted(words, runTogether)) return false;
+    const there = ` ${plain(words).join(" ")} `, holds = (word: string) => there.includes(` ${word} `);
+    return number === null ? wanted.length > 0 && wanted.every(holds) : wanted.some(holds);
   });
 }
 
