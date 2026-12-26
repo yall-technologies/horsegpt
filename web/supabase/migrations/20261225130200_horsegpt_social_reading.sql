@@ -7,12 +7,15 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.follows_member(p_a, p_b) and horsegpt.follows_member(p_b, p_a);
 $$;
 
--- A page's owner and its team admins speak for it.
+-- A page's owner and its team admins speak for it. The first asks about any member, for a post that goes up while its writer is away.
+create or replace function horsegpt.page_voice(p_page uuid, p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.profiles p where p.id = p_page and p.owner_id = p_user)
+      or exists (select 1 from horsegpt.org_members m where m.profile_id = p_page and m.user_id = p_user and m.status = 'active' and m.role = 'admin');
+$$;
 create or replace function horsegpt.speaks_for_page(p_page uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select horsegpt.is_member() and (
-    exists (select 1 from horsegpt.profiles p where p.id = p_page and p.owner_id = (select auth.uid()))
-    or exists (select 1 from horsegpt.org_members m where m.profile_id = p_page and m.user_id = (select auth.uid()) and m.status = 'active' and m.role = 'admin'));
+  select horsegpt.is_member() and horsegpt.page_voice(p_page, (select auth.uid()));
 $$;
 
 create or replace function horsegpt.post_open(p horsegpt.posts)
@@ -365,7 +368,7 @@ returns setof jsonb language sql stable security definer set search_path = '' as
     order by v.last_at desc limit greatest(1, least(coalesce(p_limit, 20), 100))));
 $$;
 
-revoke all on function horsegpt.post_edit_open(uuid), horsegpt.are_friends(uuid, uuid), horsegpt.speaks_for_page(uuid), horsegpt.post_open(horsegpt.posts), horsegpt.comment_open(horsegpt.post_comments), horsegpt.may_comment(uuid),
+revoke all on function horsegpt.post_edit_open(uuid), horsegpt.are_friends(uuid, uuid), horsegpt.page_voice(uuid, uuid), horsegpt.speaks_for_page(uuid), horsegpt.post_open(horsegpt.posts), horsegpt.comment_open(horsegpt.post_comments), horsegpt.may_comment(uuid),
   horsegpt.poll_card(horsegpt.posts), horsegpt.post_cards(uuid[]), horsegpt.feed_ids(text, text, uuid, timestamptz, integer, integer), horsegpt.social_feed(text, text, uuid, timestamptz, integer, integer),
   horsegpt.comment_cards(uuid, text, integer), horsegpt.story_tray(), horsegpt.story_cards(uuid, text), horsegpt.story_highlights(uuid), horsegpt.story_viewers(uuid), horsegpt.topics_trending(),
   horsegpt.my_watch_history(timestamptz, integer) from public, anon, authenticated;

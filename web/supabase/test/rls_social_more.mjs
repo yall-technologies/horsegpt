@@ -1,4 +1,4 @@
-// What the social feed adds (20261225130500 to 130800): who sees a members-only post or group, posts without a name, lives, folders and notes.
+// What the social feed adds (20261226140000 to 140300): who sees a members-only post or group, posts without a name, lives, folders and notes.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_social_more.mjs
 import { randomUUID } from "node:crypto";
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
@@ -192,6 +192,10 @@ await check("a note shows once enough members on both sides find it helpful", as
   await run(fan, "select horsegpt.note_do($1, 'helpful')", [note]);
   same((await card(poster, id)).more.note, { body: "This was the 2024 show", source: "https://example.com/show" }, "both sides");
   await enter(poster); await mustFail("select horsegpt.note_do($1, 'hide')", [note], /HG_NOT_YOURS/);
+  await asOwner(); const staff = await admin(), heard = async () => { await asOwner(); return (await db.query("select user_id, actor, link from horsegpt.notifications where kind = 'note_reported' and ref_id = $1 and user_id = any($2)", [note, [staff, one, poster]])).rows; };
+  await run(poster, "select horsegpt.note_do($1, 'report')", [note]); await run(fan, "select horsegpt.note_do($1, 'report')", [note]);
+  same(await heard(), [{ user_id: staff, actor: null, link: `/feed/${id}` }], "staff hear once, without who said it, and its writer isn't told");
+  await run(staff, "select horsegpt.note_do($1, 'hide')", [note]); same((await card(poster, id)).more.note, undefined, "hidden by staff");
 });
 
 await check("boosts run out, links are checked, a young member's check-in stays off the map, and time is my own", async () => {

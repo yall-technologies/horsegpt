@@ -1,0 +1,24 @@
+-- Undo of 20261226140300_horsegpt_social_more_writing.sql. Put the older web version back first. What members kept stays in its tables until the tables file is undone.
+drop trigger if exists posts_went_up on horsegpt.posts;
+drop function if exists horsegpt.set_save(text, text, text, uuid);
+drop function if exists horsegpt.set_put(uuid, uuid, boolean);
+drop function if exists horsegpt.set_person(uuid, uuid, boolean);
+drop function if exists horsegpt.set_drop(uuid);
+drop function if exists horsegpt.posts_went_up();
+drop function if exists horsegpt.post_write_more(jsonb);
+drop function if exists horsegpt.post_part(uuid, text, uuid);
+drop function if exists horsegpt.post_file_home(uuid, uuid, text);
+drop function if exists horsegpt.post_extras_put(uuid, jsonb);
+drop function if exists horsegpt.post_boost(uuid);
+drop function if exists horsegpt.post_ask_with(uuid);
+drop function if exists horsegpt.note_write(uuid, text, text);
+drop function if exists horsegpt.note_do(uuid, text);
+drop function if exists horsegpt.live_stream_set(uuid, text, text);
+drop function if exists horsegpt.live_replay_set(uuid, text, integer);
+drop function if exists horsegpt.live_do(uuid, text);
+drop function if exists horsegpt.links_save(uuid, jsonb);
+drop function if exists horsegpt.group_more_set(uuid, boolean, boolean, text[]);
+drop function if exists horsegpt.group_keep(uuid, boolean);
+drop function if exists horsegpt.friend_ask(uuid, text);
+drop function if exists horsegpt.day_add(integer);
+drop function if exists horsegpt.break_set(integer);

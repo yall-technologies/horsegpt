@@ -1,0 +1,42 @@
+# Live look at PR 122, taken on horsegpt.com and admin.horsegpt.com after it was merged. Pictures stay off this public repository.
+playbook: mini-app
+playbook_hash: a56911c0c1c549f309bd1a63d304048ade3b61e5bdb486d81d3d2356c7f3948d
+subject:
+  kind: pr
+  ref: pr-122-live-look
+roadmap_item: S-0-02-02
+status: backfill
+live_screens:
+  of: claude-fix-cut-off-pages
+  looked_by: session_01VXTDZzjPpqnDKr46LYv4PT
+  seen:
+    "/":
+      phone: 8a2de565594c885ef75c7276a293a30ce3c872fc719eb9a5b299c145bb006394
+      laptop: 42b29524afbba472ab6629d2078ec7494bd99242269da6afa947565abae1934f
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr122
+      missing: ["This address sends a signed-in visitor to Chat, which is what was pictured"]
+    "/apps":
+      phone: d685812e055c9a4d0990642efaa2f2e9cdd0581ddfb6a6d80d6b712f5c9ea521
+      laptop: 89bbd36f91e725515a56b801453b0518a002f3dbca46e4ccd79c2be0a47e7b63
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr122
+      missing: ["the screen goes on below this picture; the words of the whole page were read"]
+    "/community/rescue/[id]":
+      phone: ad2108c3221c8fec8b4649dfc94ecdff1312b8cc0cd23921440a1f6f6b30f62f
+      laptop: c84ce11269c29ef50b4e6e1dc3eef46de308db3bf1768db7a8d84c2c2809edde
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr122
+      missing: ["The loading and error screens did not come up, so they were not seen", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/people/sell":
+      phone: cb9745ac13f39edc8849cf080a57769ac0ca644e616fa4f68467965ec032b069
+      laptop: de25c497f0a1ad0f76fa32e3188a1002694f7d5457d37cf12e1852d5a1aebb50
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr122
+      missing: ["Looked at only: no sale was sent on the live site", "the screen goes on below this picture; the words of the whole page were read"]
+    "/horses/[id]/people/shares":
+      phone: 3494f4d380deea423ca9db84c871db76722b6b8013c03c7f15428b28c51e3d8d
+      laptop: 3d3ac88a90cfe8d90ff5f1c0c75aaea51b45d0ead8d808bbcb88ee7d94239145
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr122
+      missing: ["Looked at only: no change to the shares was saved", "the screen goes on below this picture; the words of the whole page were read"]
+    "/studio/roadmap":
+      phone: d6b515b212b52a140b1264a7136e0475a5161379207a2c835e767a2eb5cd431b
+      laptop: ada8efb5792a97481709e7fc5cc091293463f3223ffbd4a3fb04b8e2cfa0a7db
+      kept: Mac Studio, horsegpt-backups/live-looks/2026-12-26-pr122
+      missing: ["No roadmap change requests yet.", "the screen goes on below this picture; the words of the whole page were read"]

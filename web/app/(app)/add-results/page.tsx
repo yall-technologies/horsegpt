@@ -35,7 +35,7 @@ export default async function AddResultsPage({ searchParams }: { searchParams: P
         </div>
         <Card tone="cream" className="grid gap-2 text-[15px]">
           <h2 className="text-[17px]">What happens next</h2>
-          <p>You check each row and match the horse. Then it shows as <strong>Pending</strong> for 14 days and becomes official unless someone disputes it with proof.</p>
+          <p>You check each row and match the horse. What you add is <strong>yours alone</strong> until you share it under <Link href="/results/added">Runs added by riders</Link>. Then other members and the show can confirm it.</p>
           <p className="flex flex-wrap items-center gap-1.5">With a photo, PDF or sheet: <TrustChip level={4} /></p>
           <p className="flex flex-wrap items-center gap-1.5">Typed with no proof: <TrustChip level={5} /></p>
           <p>Vaulting, Arabian racing, mule racing, mounted shooting or working equitation? <Link href="/add-results/sports">Add those here</Link>.</p>

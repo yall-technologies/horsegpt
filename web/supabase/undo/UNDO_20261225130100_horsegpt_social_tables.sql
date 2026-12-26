@@ -7,6 +7,6 @@ alter table horsegpt.groups drop column if exists rules, drop column if exists j
 alter table horsegpt.post_comments drop column if exists parent_id, drop column if exists photo, drop column if exists pinned_at, drop column if exists edited_at, drop column if exists tucked_at;
 drop index if exists horsegpt.posts_words_idx;
 alter table horsegpt.posts drop column if exists kind, drop column if exists state, drop column if exists circle, drop column if exists circle_ref, drop column if exists group_id, drop column if exists as_profile,
-  drop column if exists quote_of, drop column if exists publish_at, drop column if exists expires_at, drop column if exists state_at, drop column if exists pinned_at, drop column if exists edited_at,
+  drop column if exists quote_of, drop column if exists publish_at, drop column if exists expires_at, drop column if exists state_at, drop column if exists state_before, drop column if exists pinned_at, drop column if exists edited_at,
   drop column if exists highlight, drop column if exists place, drop column if exists alts, drop column if exists topics, drop column if exists who_comments, drop column if exists hide_counts,
   drop column if exists poll_options, drop column if exists poll_ends_at;

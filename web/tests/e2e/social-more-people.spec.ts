@@ -111,7 +111,7 @@ test("group topics: a member posts under one and filters by it", async ({ page, 
   await rider.close();
 });
 
-test("a post without a name: another member and the owner's notification never say who wrote it", async ({ page, browser }) => {
+test("a post without a name: no other member's page or notification says who wrote it", async ({ page, browser }) => {
   const owner = await signUp(page, "quietowner");
   const url = await startGroup(page, `Sample Quiet Club ${tag()}`);
   await setMore(page, [], true);
@@ -147,11 +147,11 @@ test("a post without a name: another member and the owner's notification never s
   await clean(reader.page, "the post's own page");
   await reader.page.goto("/feed");
   await clean(reader.page, "the reader's feed");
-  // Last, so everything another member sees is checked even when this one fails.
-  await page.goto("/notifications");
-  await expect(page.getByText(/A post is waiting in/).first()).toBeVisible();
-  await clean(page, "the owner's notifications");
-  expect(await sql(`select 1 from horsegpt.notifications where user_id = $1 and (title like '%' || $2 || '%' or coalesce(body, '') like '%' || $2 || '%')`, [owner.id, first])).toHaveLength(0);
+  await reader.page.goto("/notifications");
+  await clean(reader.page, "the reader's notifications");
+  // The group's admins may know who wrote it, and the form says so; nobody else is told.
+  const told = await sql(`select distinct user_id from horsegpt.notifications where actor = $1 and (ref_id = $2 or kind like 'group_post%')`, [writer.id, id]);
+  expect(told.map((n) => n.user_id)).toEqual([owner.id]);
   await writer.close(); await reader.close();
 });
 

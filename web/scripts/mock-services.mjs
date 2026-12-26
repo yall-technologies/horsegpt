@@ -206,6 +206,7 @@ const handler = (req, res) => {
       if (w4) return json(res, w4.code, w4.body);
       if (req.url.endsWith("horsegpt_horse_search")) {
         if (/thunder|guns|dusty echo/i.test(body.p_q)) return json(res, 200, [HORSE]);
+        if (/copper reed/i.test(body.p_q)) return json(res, 200, [{ ...HORSE, name: "SAMPLE COPPER REED" }]); // the same record under the horse tests' own name
         if (/brisk arrow|acres/i.test(body.p_q)) return json(res, 200, [ACRES]);
         return json(res, 200, (CTX.hits[normName(body.p_q)] ?? []).map((h) => ({ source_url: null, breed: "QUARTER HORSE", sex: null, color: null, ...h })));
       }

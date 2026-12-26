@@ -63,6 +63,7 @@ jobs:
         run: |
           python3 -c 'import cryptography' || python3 -m pip install -q cryptography
           folder=$(python3 scripts/backup_mount.py find "$INSIDE")
+          echo "::add-mask::$folder"  # it names the Google account, and anyone can read this log
           share=$(ls -d /Users/*/horsegpt-backups/nightly)
           stamp="${WANTED:-$(ls "$share" | sed -n 's/^horsegpt_app_\(.*\)\.dump\.enc$/\1/p' | sort | tail -1)}"
           python3 scripts/backup_mount.py save "$share" "$folder" "$stamp"

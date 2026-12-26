@@ -13,6 +13,7 @@ alter table horsegpt.posts
   add column if not exists publish_at timestamptz,
   add column if not exists expires_at timestamptz,
   add column if not exists state_at timestamptz,
+  add column if not exists state_before text, -- what an archived or deleted post was, so it comes back as that
   add column if not exists pinned_at timestamptz,
   add column if not exists edited_at timestamptz,
   add column if not exists highlight text check (char_length(highlight) between 1 and 40),

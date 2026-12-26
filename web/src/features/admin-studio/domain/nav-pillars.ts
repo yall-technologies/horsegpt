@@ -66,6 +66,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
     title: "Plans & Members",
     items: [
       { href: "/admin/plans", label: "Plans & Billing", keywords: "stripe subscriptions pricing" },
+      { href: "/admin/cash", label: "Yalls Cash", keywords: "wallet payments requests books refund" },
       { href: "/admin/invites", label: "Invites & Affiliates", keywords: "referrals downline codes" },
       { href: "/admin/members", label: "Members", keywords: "users accounts profiles" },
       { href: "/admin/phone-countries", label: "Phone Countries", keywords: "sms otp allowlist 10dlc" },

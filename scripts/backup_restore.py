@@ -169,6 +169,13 @@ def restore_copy(
     return proof
 
 
+def for_the_log(proof: dict) -> str:
+    """The result without the row count of each table: anyone can read the log of a public repository."""
+    counts = proof["table_counts"]
+    kept = {name: value for name, value in proof.items() if name not in ("table_counts", "schemas", "proof_path")}
+    return json.dumps(kept | {"tables": len(counts), "rows": sum(counts.values())}, indent=2, sort_keys=True)
+
+
 def main() -> int:
     env = dict(os.environ)
     try:
@@ -183,7 +190,7 @@ def main() -> int:
     except (RestoreError, RestoreRefused, ManifestError, DriveError, OSError) as err:
         print(f"separate-copy restore failed: {err}")
         return 1
-    print(json.dumps(proof, indent=2, sort_keys=True))
+    print(for_the_log(proof))
     return 0
 
 

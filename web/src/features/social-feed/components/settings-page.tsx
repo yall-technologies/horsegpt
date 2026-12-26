@@ -52,7 +52,8 @@ export async function SettingsPage() {
           <select id="pref-audience" name="audience" defaultValue={prefs.audience} className="input min-h-12">{AUDIENCES.filter((a) => START.has(a.value)).map((a) => <option key={a.value} value={a.value}>{a.label}</option>)}</select></div>
         <div className="field"><label htmlFor="pref-comments">Who can comment</label><WhoCommentsSelect id="pref-comments" name="who_comments" value={prefs.who_comments} /></div>
         <Check name="hide_counts" on={prefs.hide_counts}>Hide reaction counts on my posts from others</Check>
-        <Check name="play_next" on={prefs.play_next}>In Videos, go on to the next one by itself</Check>
+        <h2 className="text-[18px]">Videos</h2>
+        <Check name="play_next" on={prefs.play_next}>Go on to the next video by itself</Check>
       </ActionForm>
       {choices.rows.length === 0 ? <p className="text-muted">You haven&rsquo;t hidden anybody or followed a topic yet. Use the three dots on a post.</p> : <Choices rows={choices.rows} />}
       <section aria-labelledby="hist-h" className="grid gap-2">

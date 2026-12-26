@@ -44,7 +44,7 @@ export async function PeoplePage({ searchParams }: { searchParams: Promise<{ lis
   const list = lists.rows.find((l) => l.id === q.list) ?? null;
   return (
     <FeedFrame title="My people" sub="Favorites come first in their own tab. A list is for sharing a post with just a few people; nobody is told they're on one.">
-      <ShownTab current={list?.id ?? "all"}><Tabs label="Lists" current={list?.id ?? "all"} items={[{ key: "all", label: "Everyone", href: "/feed/people" }, ...lists.rows.map((l) => ({ key: l.id, label: l.name, href: `/feed/people?list=${l.id}` }))]} /></ShownTab>
+      {lists.rows.length > 0 && <ShownTab current={list?.id ?? "all"}><Tabs label="Lists" current={list?.id ?? "all"} items={[{ key: "all", label: "Everyone", href: "/feed/people" }, ...lists.rows.map((l) => ({ key: l.id, label: l.name, href: `/feed/people?list=${l.id}` }))]} /></ShownTab>}
       {!list && <FriendAsks />}
       {!list && <NewList inner={lists.rows.some((l) => l.is_inner)} />}
       {people.state !== "ok" ? <LoadFailed what="your people" href="/feed/people" /> : people.rows.length === 0

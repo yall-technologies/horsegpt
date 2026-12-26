@@ -16,7 +16,8 @@ function NoteRow({ n }: { n: Note }) {
       {n.source_url && <a href={n.source_url} target="_blank" rel="noopener noreferrer nofollow" className="inline-flex min-h-12 items-center font-semibold">Where it comes from</a>}
       <p className="text-[14.5px] text-muted">{n.shows ? "Shows on the post." : "Waiting for more members to say it helps."}</p>
       {n.mine ? <QuickForm action={noteDo} hidden={{ note: n.id, what: "delete" }}><ConfirmButton label="Delete my note" confirmLabel="Tap again to delete it" className={buttonClass("danger", "sm")} /></QuickForm>
-        : <div className="flex flex-wrap gap-2">{vote("helpful", "This helps", n.my_vote === true)}{vote("not_helpful", "It doesn't", n.my_vote === false)}</div>}
+        : <div className="flex flex-wrap gap-2">{vote("helpful", "This helps", n.my_vote === true)}{vote("not_helpful", "It doesn't", n.my_vote === false)}
+          <QuickForm action={noteDo} hidden={{ note: n.id, what: n.staff ? "hide" : "report" }}><ConfirmButton label={n.staff ? "Hide the note" : "Report the note"} confirmLabel={n.staff ? "Tap again to hide it" : "Tap again to report it"} className={buttonClass("ghost", "sm")} /></QuickForm></div>}
     </li>
   );
 }

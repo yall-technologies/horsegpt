@@ -97,8 +97,8 @@ test("a series and a podcast: made, a post put in, and another member opens them
     await expect(page.getByRole("heading", { name })).toBeVisible();
     await page.goto(`/feed/${id}`);
     await menu(page, "Put in a shared folder, series or podcast");
-    await page.getByRole("button", { name: `Put it in ${name}` }).click();
-    await expect(page.getByRole("button", { name: `Take it out of ${name}` })).toBeVisible();
+    await page.getByRole("button", { name: `Put in ${name}` }).click();
+    await expect(page.getByRole("button", { name: `Take out of ${name}` })).toBeVisible();
     keep = page.url();
     await reader.page.goto(`/feed/sets?show=${show}`);
     await reader.page.getByRole("link", { name: new RegExp(name) }).click();
@@ -110,7 +110,7 @@ test("a series and a podcast: made, a post put in, and another member opens them
     await expect(reader.page.getByRole("link", { name: `${kind}: ${name}` })).toBeVisible();
   }
   await page.goto(keep); // last: the walk above is checked even while this screen breaks a rule
-  await expect(page.getByRole("button", { name: /^Take it out of / }).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /^Take out of / }).first()).toBeVisible();
   await good(page, "keep a post");
   await reader.close();
 });
@@ -127,7 +127,7 @@ test("a shared folder: only the person it is shared with opens it", async ({ pag
   await expect(page.getByRole("heading", { name })).toBeVisible();
   const folder = page.url();
   await expect(card(page, words)).toBeVisible();
-  await page.getByText("Sharing, name and delete").click();
+  await page.getByText("Share, change or delete it").click();
   await page.getByLabel("Share it with").selectOption(mate.id);
   await page.locator("form", { has: page.getByLabel("Share it with") }).getByRole("button", { name: "Share", exact: true }).click();
   await expect(page.getByRole("button", { name: /^Stop sharing/ })).toBeVisible();

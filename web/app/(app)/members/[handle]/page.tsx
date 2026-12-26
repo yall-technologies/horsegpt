@@ -5,11 +5,12 @@ import { notFound } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { resolveMemberRef } from "@/lib/data/handles";
 import { getMemberProfile, getNote, getRelation, type MemberProfile } from "@/lib/data/social";
-import { messageBlockedReason } from "@/lib/social-core";
+import { initials, messageBlockedReason } from "@/lib/social-core";
 import { KIND_LABEL, type Kind } from "@/lib/profiles";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { ButtonLink, DynamicFields, Icon } from "@core/ui";
+import { Avatar } from "@core/ui/avatar";
 import { FriendButton, MemberPosts, PageLinks } from "@features/social-feed/server";
 import { NoteForm } from "@/components/social/note-form";
 import { FollowMemberButton, MuteButton } from "@/components/social/toggle-forms";
@@ -45,7 +46,7 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
       <header className="grid gap-4">
         <div className="flex items-center gap-4">
           {photo ? <Image src={photo} alt={`Photo of ${p.display_name}`} width={88} height={88} unoptimized className="h-22 w-22 rounded-full border border-line object-cover" />
-            : <div aria-hidden="true" className="h-22 w-22 shrink-0 rounded-full border border-line bg-sand" />}
+            : <Avatar initials={initials(p.display_name)} size={88} className="text-[28px]" />}
           <div className="min-w-0">
             <h1 className="long-text">{p.display_name}</h1>
             <p className="text-muted num">{[p.city, p.residence_state].filter(Boolean).join(", ") || "HorseGPT member"}</p>
