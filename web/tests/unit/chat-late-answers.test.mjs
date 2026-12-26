@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { jsonSchema, isStepCount, simulateReadableStream, streamText, tool } from "ai";
 import * as mocks from "ai/test";
 import { thinksInTime } from "../../src/core/ai/thinks-in-time.ts";
-import { reviewReply, stillSays } from "../../src/core/ai/review-reply.ts";
+import { reviewReply, stillSays, unprovenParents } from "../../src/core/ai/review-reply.ts";
 import { stepTools } from "../../src/core/ai/last-steps.ts";
 import { relevantHits } from "../../src/core/ai/search-filter.ts";
 import { rightLookup } from "../../src/core/ai/right-lookup.ts";
@@ -92,4 +92,17 @@ test("registry codes are read out in full, and a blank is called a blank", () =>
   assert.deepEqual(registryWords({ color: "b", sex: null }), { color: "bay", sex: "not recorded" });
   assert.equal(registryWords({ color: "dkb/br", sex: "mare" }).color, "dark bay/brown");
   assert.equal(registryWords({ color: "perl", sex: "mare" }).color, "perl");
+});
+
+test("an answer written twice in one reply is shown once", () => {
+  const answer = "Feed hay first [104].\n\nThen turn the horse out [105].";
+  assert.equal(reviewReply(`===\n${answer}\n\n${answer}`, answer, RULES).better, answer);
+  assert.equal(reviewReply(`===\n${answer}`, answer, RULES).better, answer);
+});
+
+test("a parent said the other way round is found in the source too", () => {
+  const page = JSON.stringify({ parents: ["Sample Echo: sire Sample High Grove, dam Sample Prissy"] });
+  const unproven = (said) => unprovenParents([{ said, words: null }], page, "Who is the sire of Sample Echo?", RULES);
+  for (const said of ["The sire of Sample Echo is Sample High Grove", "Sample Echo's sire is Sample High Grove", "Its sire: Sample High Grove"]) assert.deepEqual(unproven(said), [], said);
+  assert.equal(unproven("The sire of Sample Echo is Sample Chant").length, 1);
 });

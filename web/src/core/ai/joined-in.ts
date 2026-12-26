@@ -1,11 +1,12 @@
 import { plain } from "./words-in.ts";
 
 const NAME = /\p{Lu}[\p{L}\d'’]*(?:[ -](?:(?:of|the|for|to|n|a|on) )*(?:\p{Lu}|\d)[\p{L}\d'’]*)*/gu;
+const SMALL = new Set(["of", "the", "a", "an", "and", "is", "was", "her", "his", "its", "their", "this", "that", "she", "he", "it"]);
 const EDGE = 2; // words: "sire" may stand just before the first name, "foaled by" just after the last
 
 /** The names a statement holds, without the words that join a parent to a foal. */
 function namesOf(text: string, joins: ReadonlySet<string>): string[][] {
-  return (text.match(NAME) ?? []).map((name) => { const all = plain(name.replace(/['’]s$/, "")); while (all.length && joins.has(all[0]!)) all.shift(); return all; }).filter((name) => name.length);
+  return (text.match(NAME) ?? []).map((name) => { const all = plain(name.replace(/['’]s$/, "")); while (all.length && (joins.has(all[0]!) || SMALL.has(all[0]!))) all.shift(); return all; }).filter((name) => name.length);
 }
 
 /** Does one place in the pages name both horses of a statement with a word like "sire" or "by" between or beside them?
