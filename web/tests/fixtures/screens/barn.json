@@ -34,21 +34,189 @@
       "insert into horsegpt.barn_rules (barn_id, operation_key, house_rules, billing_day) select (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1), 'boarding', 'Gates stay closed. Hoses get coiled.', 1 where not exists (select 1 from horsegpt.barn_rules where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1))",
       "insert into horsegpt.checklists (barn_id, created_by, name, time_of_day, days, items) select (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1), :member, 'Morning rounds', 'morning', '{0,1,2,3,4,5,6}', '[{\"key\":\"fill-the-water-buckets\",\"label\":\"Fill the water buckets\"},{\"key\":\"check-every-gate\",\"label\":\"Check every gate\"}]'::jsonb where not exists (select 1 from horsegpt.checklists where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1))"
     ],
-    "address": "select '/barn'"
+    "address": "select '/barn?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn-announcements": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn-announcements?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/bookings": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/bookings?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/charges": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/charges?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/checklists": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/checklists?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/emergency": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/emergency?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/feed": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/feed?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/fields": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/fields?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/find": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/find?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/horses": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/horses?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/kids": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/kids?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/locations": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/locations?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/machines": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/machines?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/orders": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/orders?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/places": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/places?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/repairs": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/repairs?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/reports": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/reports?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/requests": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/requests?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/settings": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/settings?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/stock": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/stock?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/tablet": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/tablet?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/tack": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/tack?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/team": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/team?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/tools": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/tools?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/turnout": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/turnout?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/walk": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/walk?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/barn/whiteboard": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/barn/whiteboard?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/print/barn-feed": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/print/barn-feed?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
+  },
+  "/print/barn-labels": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)"
+    ],
+    "address": "select '/print/barn-labels?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
   },
   "/barn/horses/[id]": {
     "make": [
       "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)",
       "insert into horsegpt.animals (owner_id, name, barn_name, farm_id, sex, visibility) select :member, 'SAMPLE CREEK PEPPER', 'Pepper', (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1), 'mare', 'private' where not exists (select 1 from horsegpt.animals where owner_id = :member and name = 'SAMPLE CREEK PEPPER')"
     ],
-    "address": "select '/barn/horses/' || id from horsegpt.animals where owner_id = :member and name = 'SAMPLE CREEK PEPPER'"
+    "address": "select '/barn/horses/' || id || '?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1) from horsegpt.animals where owner_id = :member and name = 'SAMPLE CREEK PEPPER'"
   },
   "/barn/places/[id]": {
     "make": [
       "insert into horsegpt.profiles (kind, slug, name, visibility, owner_id) select 'farm', 'sample-creek-ranch', 'Sample Creek Ranch', 'private', :member where not exists (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member)",
       "insert into horsegpt.barn_places (barn_id, created_by, kind, kind_key, name, acres, fence_feet) select (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1), :member, 'pasture', 'pasture', 'East pasture', 12.5, 3200 where not exists (select 1 from horsegpt.barn_places where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1) and name = 'East pasture')"
     ],
-    "address": "select '/barn/places/' || (select id from horsegpt.barn_places where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1) and name = 'East pasture' limit 1)"
+    "address": "select '/barn/places/' || (select id from horsegpt.barn_places where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1) and name = 'East pasture' limit 1) || '?barn=' || (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1)"
   },
   "/travel/trips/[id]": {
     "make": [
