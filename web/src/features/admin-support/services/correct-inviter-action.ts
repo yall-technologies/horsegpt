@@ -2,6 +2,7 @@
 import { readAuditReasonMin } from "@core/policy/audit-reason";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { selfReferralBlocked } from "@features/plans-billing";
 import { supabaseServer } from "@core/supabase/server";
 import { correctInviter, isAdminNow, memberIdByNo, setMemberStatus } from "../server/admin";
 import { resolveReport } from "../server/admin-moderation";
@@ -46,6 +47,7 @@ export async function correctInviterAction(_: FormState, f: FormData): Promise<F
     newId = await memberIdByNo(Number(raw));
     if (!newId) return { error: `No member has number #${raw}.` };
   }
+  if (selfReferralBlocked(id, newId)) return { error: "A member can't be their own inviter." };
   const r = await correctInviter(id, newId, reason);
   if (!r.ok) return { error: r.error };
   revalidatePath("/admin/members", "layout");

@@ -94,6 +94,19 @@ await check("the invite page's numbers: people on each level, the shares, and te
   must(j.waiting_cents === 0 && j.ready_cents === 0 && j.test_cents === 64, JSON.stringify(j));
   must(/may earn/.test(j.disclosure) && j.posts.length >= 1, "wording");
 });
+await check("the wallet counts real plan earnings, takes refunds off, and leaves practice sales out", async () => {
+  const p = await upline();
+  const inv = await invoice(p[0], 2000, 1912);
+  const sum = async () => (await one(`select coalesce(sum(cents), 0)::int s from horsegpt.cash_earnings($1)`, [p[1]])).s;
+  await event("sale", p[0], inv, 2000);
+  same(await sum(), 0, "practice");
+  await db.query(`update horsegpt.system_settings set value = 'true'::jsonb where key = 'stripe_live_mode'`);
+  const real = await invoice(p[0], 2000, 1912);
+  await event("sale", p[0], real, 2000);
+  same(await sum(), 255, "real");
+  await event("refund", p[0], real, 2000);
+  same(await sum(), 0, "after a refund");
+});
 await check("a note on an invite can be changed by the person who made it, only", async () => {
   const [a, b] = [await member(), await member()];
   await asOwner();

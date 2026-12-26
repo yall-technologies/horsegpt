@@ -8,6 +8,7 @@ import { cx } from "@core/ui/cx";
 import { PATTERNS, formatMs, patternOf, segmentsFromMarks, splitLabel, type PatternKey } from "@/lib/tools/runs";
 import { useToolAction } from "./use-tool-action";
 import { useOnHydrated } from "@core/ui/use-on-hydrated";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 // Run timer. Times come from clock timestamps (not a ticking counter), so it stays right if the screen
 // locks or the phone switches apps. The state is kept on this device, so a reload doesn't lose a run.
@@ -137,7 +138,7 @@ export function RunTimer({ horses, today }: { horses: { id: string; name: string
               <div className="grid gap-4 md:grid-cols-2">
                 <Field label="Horse" htmlFor={`${id}-h`}>
                   <Select id={`${id}-h`} name="horse" defaultValue={horses[0]?.id ?? ""}>
-                    {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                    <HorseOptions horses={horses} />
                     <option value="">No horse (or not on my list)</option>
                   </Select>
                 </Field>

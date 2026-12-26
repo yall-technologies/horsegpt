@@ -12,4 +12,7 @@ apply_in_order:
   - file: migrations/20261226120200_horsegpt_plan_commissions.sql
     does: Keeps what each person earns when somebody they invited pays for a plan, at the settled shares, held and taken back on refunds. Adds the shares to the event already sent. Adds the invite earnings screen's reads and the sharing words.
     undo: undo/UNDO_20261226120200_horsegpt_plan_commissions.sql
-undo_in_order: [20261226120200, 20261226120100, 20261226120000]
+  - file: migrations/20261226120300_horsegpt_plan_earnings_in_wallet.sql
+    does: The wallet also counts what a member earned from plans people they invited paid for, refunds taken off. Changes one reading function, no saved row.
+    undo: undo/UNDO_20261226120300_horsegpt_plan_earnings_in_wallet.sql
+undo_in_order: [20261226120300, 20261226120200, 20261226120100, 20261226120000]

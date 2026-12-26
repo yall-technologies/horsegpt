@@ -2,7 +2,6 @@
 import Link from "next/link";
 import { useId, useMemo, useState } from "react";
 import { RESULT_FIELDS, duplicateLines, guessMapping, mapRows, parseCsv, sheetTotals, type CsvTable, type Mapping, type ResultField } from "@/lib/csv-results";
-import { PENDING_DAYS } from "@/lib/community-core";
 import { Button } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
 import { cx } from "@core/ui/cx";
@@ -12,7 +11,7 @@ const PREVIEW = 8;
 const money = (n: number | null) => (n == null ? "" : n.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2 }));
 const SHOWN: ResultField[] = ["horse", "place", "time", "money", "rider", "class", "division"];
 
-type Done = { added: number; pending: number; duplicates: number; on: string };
+type Done = { added: number; pending: number; duplicates: number };
 
 // Add results from a spreadsheet (CSV): pick the file, check which column is which, look at the preview
 // with any problems by line, then confirm. The sheet is kept as proof, so the rows come in as T4.
@@ -61,7 +60,7 @@ export function CsvImport({ eventId, eventName }: { eventId?: string | null; eve
       const res = await fetch("/api/community/results", { method: "POST", body: form });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) setError(data.error ?? "That didn't save. Try again.");
-      else setDone({ ...(data as Omit<Done, "on">), on: new Date(Date.now() + PENDING_DAYS * 86_400_000).toLocaleDateString("en-US", { month: "short", day: "numeric" }) });
+      else setDone(data as Done);
     } catch {
       setError("That didn't save. Check your signal and try again.");
     } finally {
@@ -73,7 +72,7 @@ export function CsvImport({ eventId, eventName }: { eventId?: string | null; eve
     return (
       <div role="status" aria-live="polite" className="grid gap-3 rounded-[16px] border border-ok-line bg-ok-soft p-4 md:p-5">
         <p className="flex items-center gap-2 text-[18px] font-semibold"><Icon name="check" className="text-ok" />Added {done.added} {done.added === 1 ? "result" : "results"}</p>
-        <p>Pending: official {done.on} unless disputed.{done.duplicates ? ` ${done.duplicates} were already in HorseGPT, so they were matched instead of added again.` : ""}</p>
+        <p>Only you see them until you share them.{done.duplicates ? ` ${done.duplicates} were already in HorseGPT, so they were matched instead of added again.` : ""}</p>
         <p><Link href="/claims?tab=added">See them in My claims</Link></p>
       </div>
     );
@@ -172,7 +171,7 @@ export function CsvImport({ eventId, eventName }: { eventId?: string | null; eve
           <section aria-labelledby={`${id}-ok`} className="grid gap-3">
             <h2 id={`${id}-ok`}>3. Add them</h2>
             <p className="text-[16px] num"><strong>{totals.rows}</strong> results for <strong>{totals.horses}</strong> horses, <strong>{money(totals.money) || "$0"}</strong> paid on {totals.paid} checks.</p>
-            <p className="text-[15px]">Each one shows as Pending for {PENDING_DAYS} days, then becomes official unless someone disputes it with proof. Rows already in HorseGPT are matched, not added twice.</p>
+            <p className="text-[15px]">Only you see them until you share them. Then other members and the show can confirm them. Rows already in HorseGPT are matched, not added twice.</p>
             <label className="flex min-h-12 items-start gap-3 text-[15.5px]">
               <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} className="mt-1 h-5 w-5 accent-[var(--color-teal)]" />
               <span>This sheet is mine to share (I&apos;m the producer or secretary, or these are posted results), and HorseGPT can publish the results in it.</span>

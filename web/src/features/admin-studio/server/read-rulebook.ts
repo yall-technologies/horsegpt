@@ -37,7 +37,7 @@ export async function listRulebookSettings() {
 export async function listRulebookRules() {
   const sb = await supabaseServer();
   return loadRows<RulebookRuleRow>(
-    sb.from("rulebook_rules").select("id, rule_kind, title, season_label, amount_text, source_url, version")
+    sb.from("rulebook_rules").select("id, rule_kind, title, season_label, amount_text, detail, source_url, version")
       .is("valid_to", null).order("title", { ascending: true }),
   );
 }

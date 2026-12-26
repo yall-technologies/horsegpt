@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 import { useId, useState } from "react";
-import { PENDING_DAYS } from "@/lib/community-core";
 import { parseDate, parseMoney, parsePlace, parseTime, type ResultDraft } from "@/lib/csv-results";
 import { Button } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
@@ -59,7 +58,7 @@ export function TypedResult({ eventName }: { eventName?: string | null }) {
     return (
       <div role="status" aria-live="polite" className="grid gap-2 rounded-[16px] border border-ok-line bg-ok-soft p-4">
         <p className="flex items-center gap-2 text-[18px] font-semibold"><Icon name="check" className="text-ok" />Result added</p>
-        <p>Pending for {PENDING_DAYS} days, then official unless disputed. {proof ? "Your photo is kept as proof." : "Add a photo of the posted results any time so it counts in leaderboards."}</p>
+        <p>Only you see it until you share it. {proof ? "Your photo is kept as proof." : "Add a photo of the posted results any time so it counts in leaderboards."}</p>
         <p className="flex flex-wrap gap-4"><Link href="/claims?tab=added">See it in My claims</Link><button type="button" className="font-semibold text-teal-dark underline underline-offset-4" onClick={() => { setDone(false); setProof(null); }}>Add another</button></p>
       </div>
     );
