@@ -5,7 +5,6 @@ import { EmptyState } from "@core/ui/empty-state";
 import { PageHeader } from "@core/ui/page-header";
 import { noteEmptySearch } from "@core/data/note-empty-search";
 import { LoadFailed } from "@/components/social/states";
-import { DirectoryChips } from "@features/horsepages/server";
 import { typeLabel } from "@/lib/directory-core";
 import { bizCards, findPros } from "../data/pages";
 import { sponsored } from "../data/people";
@@ -34,7 +33,6 @@ export async function FindPage({ searchParams }: { searchParams: Promise<Params>
     <div className="mx-auto grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-4">
       <PageHeader title="Find a pro" sub="Vets, farriers, trainers, boarding barns, haulers and feed stores on HorseGPT." action={<ButtonLink href="/directory/list" icon="plus" className="max-md:hidden">List my business</ButtonLink>} />
       <FindShortcuts />
-      <DirectoryChips q={s.q} />
       <FindForm s={s} terms={terms} />
       <SavedSearches s={s} guess={guess} />
       {ads.rows.length > 0 && <ul className="grid gap-2" aria-label="Sponsored businesses">{ads.rows.map((a) => <li key={a.id}><Link href={`/profiles/${a.slug}`} className="flex flex-wrap items-center gap-2 rounded-[16px] border border-gold-line bg-gold-soft p-3.5 text-ink no-underline"><Badge tone="gold">Sponsored</Badge><strong>{a.name}</strong><span>{placeText(a)}</span></Link></li>)}</ul>}

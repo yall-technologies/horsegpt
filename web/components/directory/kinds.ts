@@ -15,5 +15,5 @@ export const SERVICE_KINDS: [string, string][] = [
   ["other", "Other horse business"],
 ];
 export const SERVICE_LABEL: Record<string, string> = Object.fromEntries(SERVICE_KINDS);
-export const isServiceKind = (k: unknown): k is string => typeof k === "string" && k in SERVICE_LABEL;
+export const isServiceKind = (k: unknown): k is string => typeof k === "string" && Object.hasOwn(SERVICE_LABEL, k);
 export const LISTABLE_PAGE_KINDS = ["business", "trainer", "farm", "organization"];

@@ -13,9 +13,10 @@ export default async function PageAddress({ params, searchParams }: Props) {
   const [{ slug }, { tab }, sb] = await Promise.all([params, searchParams, supabaseServer()]);
   const name = normalizeSlug(slug);
   if (!isValidSlug(name)) notFound();
-  const { data } = await sb.from("profiles").select("slug").eq("slug", name).maybeSingle();
-  if (data) redirect(`/profiles/${data.slug}`);
+  // An address somebody picked wins over a page that was given the same words later.
   const page = await loadListing("page", slug);
+  const { data } = page ? { data: null } : await sb.from("profiles").select("slug").eq("slug", name).maybeSingle();
+  if (data) redirect(`/profiles/${data.slug}`);
   if (!page) notFound();
   return <ListingPage {...page} tab={tab} />;
 }

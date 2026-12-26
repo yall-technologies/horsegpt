@@ -15,7 +15,7 @@ export type ProSearch = {
 
 const one = (v: string | string[] | undefined): string => (Array.isArray(v) ? v[0] : v) ?? "";
 const pick = (v: string, list: readonly string[]): string => (list.includes(v) ? v : "");
-const point = (v: string, max: number): number | null => (v !== "" && Math.abs(Number(v)) <= max ? Number(v) : null);
+const point = (v: string, max: number): number | null => (v.trim() !== "" && Math.abs(Number(v)) <= max ? Number(v) : null);
 const MAX_LAT = 90;
 const MAX_LNG = 180;
 
@@ -41,7 +41,7 @@ export function searchQuery(s: ProSearch): string {
   return new URLSearchParams(all.filter(([, v]) => v)).toString();
 }
 /** Filters only a business that runs its own page can answer; the public listings have no such facts. */
-export const onlyOwnPages = (s: ProSearch): boolean => Boolean(s.tag || s.category || s.stars || s.accepting || s.comes || s.verified);
+export const onlyOwnPages = (s: ProSearch): boolean => Boolean(s.tag || s.category || s.stars || s.accepting || s.comes || s.open || s.verified);
 export const isNear = (s: ProSearch): boolean => s.lat !== null;
 
 export function searchArgs(s: ProSearch, limit: number): Record<string, unknown> {

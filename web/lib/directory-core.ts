@@ -101,7 +101,7 @@ export const BUSINESS_TYPES = [
 ] as const;
 export type BusinessType = (typeof BUSINESS_TYPES)[number][0];
 export const BUSINESS_TYPE_LABEL: Record<string, string> = Object.fromEntries(BUSINESS_TYPES);
-export const isBusinessType = (t: unknown): t is BusinessType => typeof t === "string" && t in BUSINESS_TYPE_LABEL;
+export const isBusinessType = (t: unknown): t is BusinessType => typeof t === "string" && Object.hasOwn(BUSINESS_TYPE_LABEL, t);
 // Short plural names for the filter list
 export const typeLabel = (t: string | null | undefined): string | null => (t && t !== "unsure" ? BUSINESS_TYPE_LABEL[t] ?? null : null);
 

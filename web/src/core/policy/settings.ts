@@ -218,6 +218,8 @@ export const SETTINGS = {
   best_highest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
   best_lowest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
   best_skip_sources: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
+  page_addresses_per_day: { table: S, kind: "integer", owner: "horsepages", min: 1, max: 200 },
+  page_addresses_kept: { table: S, kind: "integer", owner: "horsepages", min: 1, max: 100 },
   directory_radius_miles: { table: S, kind: "integer", owner: "directory-services", min: 1, max: 500 },
   business_tags_max: { table: S, kind: "integer", owner: "directory-services", min: 0, max: 50 },
   business_photos_max: { table: S, kind: "integer", owner: "directory-services", min: 0, max: 500 },
