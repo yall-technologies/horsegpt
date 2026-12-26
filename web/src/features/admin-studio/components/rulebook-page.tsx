@@ -8,6 +8,7 @@ import { decideLinkAction } from "../services/decide-link-action";
 import { decideOrgAction } from "../services/decide-org-action";
 import { reviewChangeAction } from "../services/review-change-action";
 import { setRulebookSettingAction } from "../services/set-rulebook-setting-action";
+import { RulebookRuleLines } from "./rulebook-rule-lines";
 import { StudioReasonForm } from "./studio-reason-form";
 
 export const rulebookMetadata: Metadata = { title: "Rulebook" };
@@ -99,14 +100,7 @@ export async function RulebookPage() {
             </section>
             <section>
               <h2 className="text-[19px] font-semibold">Typed rule lines</h2>
-              <ul className="mt-3 grid gap-2" data-testid="rulebook-rules">
-                {rules.rows.map((r) => (
-                  <li key={r.id} className="rounded-[12px] border border-line p-3">
-                    <p className="font-semibold">{r.title}</p>
-                    <p className="text-[14px] text-muted">{r.rule_kind} · {r.season_label ?? "no season"} · v{r.version}{r.amount_text ? ` · ${r.amount_text}` : ""}</p>
-                  </li>
-                ))}
-              </ul>
+              <RulebookRuleLines rules={rules.rows} />
             </section>
             <section>
               <h2 className="text-[19px] font-semibold">Settings</h2>
