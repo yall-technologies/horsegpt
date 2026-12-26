@@ -3,11 +3,12 @@
 import { check, db, as, mustFail, finish } from "./harness/rls-harness.mjs";
 import { asOwner, expect, one, member, admin } from "./harness/chat_support-helpers.mjs";
 
+const part = (heading, body) => ({ heading, body });
 const ADD = "select horsegpt.admin_add_knowledge($1, $2, $3, 2026, $4, 'rulebook', $5, $6, $7) as id";
 const add = async (org, parts, replaces = null) => (await one(ADD, [
   `${org} test book`, org, `${org} Test Association`, `https://example.test/${org}`, JSON.stringify(parts), "adding a test book", replaces])).id;
+const HELD = [part(null, "1.1 The rider goes when called.")];
 const find = async (q) => (await db.query("select * from horsegpt.knowledge_search($1)", [q])).rows;
-const part = (heading, body) => ({ heading, body });
 const FILLER = Array.from({ length: 12 }, (_, i) => part("9 Office", `9.${i} The office keeps the member list and the barrel race calendar.`));
 
 await check("a plain question finds the rule although no passage holds every word", async () => {
@@ -57,6 +58,8 @@ await check("only an admin adds a book, and a book without text adds nothing", a
   await mustFail(ADD, args, /permission denied/);
   await mustFail("select * from horsegpt.knowledge_search('barrel')", [], /permission denied/);
   await as("authenticated", await admin());
+  await add("ZQRA", HELD);
+  await mustFail(ADD, ["Again", "ZQRA", "ZQRA Test Association", "https://example.test/ZQRA", JSON.stringify(HELD), "adding it twice", null], /HG_ALREADY_HELD/);
   await mustFail(ADD, args.with(4, "[]"), /no text/);
   await mustFail(ADD, args.with(6, "00000000-0000-4000-8000-000000000000"), /older book is gone/);
 });

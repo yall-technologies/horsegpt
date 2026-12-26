@@ -72,6 +72,9 @@ begin
   if jsonb_typeof(p_parts) is distinct from 'array' or jsonb_array_length(p_parts) = 0 then
     raise exception 'HG_BAD_VALUE: the book has no text' using errcode = '22023';
   end if;
+  if exists (select 1 from horsegpt.knowledge_sources s where s.url = p_url and s.id is distinct from p_replaces and coalesce(s.in_force_to, current_date) >= current_date) then
+    raise exception 'HG_ALREADY_HELD: this book is already here' using errcode = '23505';
+  end if;
   insert into horsegpt.knowledge_sources (title, organization, publisher, year, url, kind, data_as_of)
   values (btrim(p_title), nullif(btrim(p_organization), ''), nullif(btrim(p_publisher), ''), p_year, p_url, p_kind, current_date) returning id into v_id;
   insert into horsegpt.knowledge_chunks (source_id, seq, heading, body)
