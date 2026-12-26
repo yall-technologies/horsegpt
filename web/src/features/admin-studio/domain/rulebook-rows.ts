@@ -13,5 +13,5 @@ export type RulebookChangeRow = {
 export type RulebookSettingRow = { id: string; key: string; value: string; note: string };
 export type RulebookRuleRow = {
   id: string; rule_kind: string; title: string; season_label: string | null;
-  amount_text: string | null; source_url: string | null; version: number;
+  amount_text: string | null; detail: string | null; source_url: string | null; version: number;
 };
