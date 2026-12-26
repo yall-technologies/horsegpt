@@ -14,10 +14,10 @@ apply_in_order:
     does: New columns on posts, comments, groups and group members, and ten new tables, each readable only by the member it belongs to. The undo deletes what members kept in them and leaves the posts and comments.
     undo: undo/UNDO_20261225130100_horsegpt_social_tables.sql
   - file: migrations/20261225130200_horsegpt_social_reading.sql
-    does: One rule for who can see a post and one for a comment, the lists of the feed, and the cards. Two added stricter rules on comments.
+    does: One rule for who can see a post and one for a comment, the lists of the feed, and the cards. Two added stricter rules on comments, and older words show to the people they were written for.
     undo: undo/UNDO_20261225130200_horsegpt_social_reading.sql
   - file: migrations/20261225130300_horsegpt_social_writing.sql
-    does: The functions members write through, each holding its Admin limit. A trigger reads hashtags and keeps what a post said before an edit.
+    does: The functions members write through, each holding its Admin limit. A trigger reads hashtags and keeps what a post said before an edit. Posts change through these functions only. Three added file rules put a page's photos under the page and keep a photo its group looked at.
     undo: undo/UNDO_20261225130300_horsegpt_social_writing.sql
   - file: migrations/20261225130400_horsegpt_social_contacts_groups.sql
     does: Sharing contact with a page and taking it back, group rules, questions and approval, numbers for posts and groups, and the new kinds in the parent view, My data and reports.

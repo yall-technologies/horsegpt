@@ -30,3 +30,10 @@ export async function feed(uid, tab, { key = null, ref = null, skip = 0, limit =
 export const ids = async (...a) => (await feed(...a)).map((c) => c.id);
 export const card = async (uid, id) => (await feed(uid, "post", { ref: id }))[0];
 export const sees = async (uid, id) => Boolean(await card(uid, id));
+export async function group(owner, { rule = "open", people = [] } = {}) {
+  await enter(owner);
+  const g = (await db.query("select * from horsegpt.group_create('Sample riders', 'club', null, $1)", [rule])).rows[0];
+  for (const p of people) { await enter(p); await db.query("select horsegpt.group_join($1)", [g.id]); }
+  return g.id;
+}
+export const rules = async (owner, id, { questions = [], approve = false, links = false } = {}) => { await enter(owner); await db.query("select horsegpt.group_rules_set($1, 'Be kind', $2, $3, $4)", [id, questions, approve, links]); };
