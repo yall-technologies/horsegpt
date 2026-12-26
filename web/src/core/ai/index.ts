@@ -53,6 +53,7 @@ export { BACKUP_BADGE, nextProvider } from "./failover";
 export { recordUsage, type Usage, type UsageCtx } from "./usage";
 export { answer } from "./answer";
 export { streamAnswer } from "./stream-answer";
+export { wholeAnswer } from "./whole-answer";
 export type { AnswerEvent } from "./answer-event";
 export { readStructured } from "./read-structured";
 export { extractJson } from "./extract-json";

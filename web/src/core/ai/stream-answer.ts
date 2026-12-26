@@ -42,7 +42,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
     const so = nothingYet();
     const t0 = Date.now();
     const passes: ReturnType<typeof streamText>[] = [], clocks: ReturnType<typeof thinksInTime>[] = [];
-    const used = async () => sumTokens(await Promise.all(passes.map((r) => r.totalUsage.then((u) => u, () => undefined))));
+    const used = async () => sumTokens(await Promise.all(passes.map((r, i) => r.totalUsage.then((u) => u.inputTokens || u.outputTokens ? u : sumTokens(clocks[i]!.spent), () => sumTokens(clocks[i]!.spent)))));
     const lookups = Object.keys(opts.tools ?? {}), beside = opts.beside ?? [];
     try {
       const base = () => ({ model: slot.model, system: opts.system, maxRetries: 0, onError: () => {}, // errors arrive in the stream below

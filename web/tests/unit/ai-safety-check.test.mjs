@@ -162,7 +162,7 @@ test("a lookup is remembered until something is saved, so the next look shows it
 test("the chat route checks the question before the AI is called and shows only checked text", () => {
   const route = readFileSync(new URL("../../src/features/chat-ai/services/chat-route.ts", import.meta.url), "utf8");
   assert.ok(route.indexOf("checkQuestion(") < route.indexOf('p_role: "user"'), "the question is saved before it is checked");
-  assert.ok(route.indexOf("if (check.reply)") < route.indexOf("await answer("), "the AI is called before the check");
+  assert.ok(route.indexOf("if (check.reply)") < route.indexOf("await wholeAnswer(streamAnswer("), "the AI is called before the check");
   assert.ok(!route.includes("text: ev.text"), "raw AI text goes to the screen");
 });
 

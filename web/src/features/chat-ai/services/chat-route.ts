@@ -4,7 +4,7 @@ import { z } from "zod";
 import type { ModelMessage, ToolSet } from "@core/ai/sdk-types";
 import { supabaseServer, getMe, type Me } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
-import { answer, streamAnswer, NoModelAvailable, presetLabels } from "@core/ai";
+import { streamAnswer, wholeAnswer, NoModelAvailable, presetLabels } from "@core/ai";
 import type { Citation } from "../domain/chat-types";
 import { buildTools, type Action } from "./build-tools";
 import { appHelpFor } from "../domain/app-help";
@@ -191,7 +191,8 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
-  const appHelp = appHelpFor(message);
+  const helpPages = appHelpFor(message);
+  const appHelp = helpPages && `\n${await livePrompt("chat.app_help", { pages: helpPages })}`;
   const system = instructions([await systemPrompt(isLang(savedLang) ? savedLang : deviceLang), specialistNote ? `\n${specialistNote}` : ""],
     [parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "", appRecords, mine, saved, care, appHelp, noGuess]);
   const usage = { userId: me.userId, conversationId };
@@ -225,7 +226,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const label = memberLabel(choice, await presetLabels());
   const sourcesOf = (said: string) => tidyCitations(said, withoutUnnamedOwn(citations, mine ?? "", said));
   async function save(raw: string, modelId: string | null) {
-    const clean = cleanAnswer(check.first + plainTags(raw, FEATURES));
+    const clean = cleanAnswer(check.first + plainTags(raw, FEATURES, await memberLine("chat_line_general")));
     if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], { userId: usage.userId, conversationId, model: modelId, startedAt: t0 });
     const { text, citations: used } = sourcesOf(clean.text);
     await rpc("chat_add_message", {
@@ -235,11 +236,19 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     return { role: "assistant" as const, content: text, citations: used, actions, model: modelId ? label : null, modelLabel: modelId ? label : null };
   }
 
+  /** Time ran out in the middle: the member is told, and the half-written next questions go. */
+  const finishedText = async (text: string, unfinished: boolean) =>
+    unfinished ? `${splitFollowUps(text).body.trim()}\n\n${await memberLine("chat_line_unfinished")}` : text.trim();
+  const asking = {
+    system, messages, tools, choice, usage, beside: BESIDE, kinds: await lookupKinds(tools), lookUp: () => lookUpFor(messages, tools), facts: care,
+    sourced: appHelp || parsed.data.page || isSmallTalk(message, smallTalk, dials.chat_small_talk_letters) ? undefined : (text: string) => sourcesOf(text).citations.length > 0,
+  };
+
   if (!parsed.data.stream) {
     try {
-      const result = await answer({ system, messages, tools, choice, usage, beside: BESIDE });
+      const result = await wholeAnswer(streamAnswer({ ...asking, signal: new AbortController().signal }));
       console.info("chat answer", `${Date.now() - t0}ms`, result.model);
-      const reply = await save(result.text.trim() || await memberLine(actions.length ? "chat_line_ready" : "chat_line_empty"), result.model);
+      const reply = await save(await finishedText(result.text, result.unfinished) || await memberLine(actions.length ? "chat_line_ready" : "chat_line_empty"), result.model);
       after(learned);
       return NextResponse.json({ conversationId, reply, backup: isBackupModel(result.model) });
     } catch (e) {
@@ -273,7 +282,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       }, BARE_1000);
       try {
         let model = "", unfinished = false;
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, kinds: await lookupKinds(tools), lookUp: () => lookUpFor(messages, tools), facts: care, sourced: appHelp || parsed.data.page || isSmallTalk(message, smallTalk, dials.chat_small_talk_letters) ? undefined : (text) => sourcesOf(text).citations.length > 0 })) {
+        for await (const ev of streamAnswer({ ...asking, signal: stop.signal })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);
@@ -285,7 +294,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
           else if (ev.type === "done") ({ model, unfinished } = ev);
         }
         console.info("chat answer", `${Date.now() - t0}ms`, model);
-        const said = unfinished ? `${splitFollowUps(written.text).body.trim()}\n\n${await memberLine("chat_line_unfinished")}` : written.text.trim();
+        const said = await finishedText(written.text, unfinished);
         send({ type: "done", reply: await save(said || await memberLine(actions.length ? "chat_line_ready" : "chat_line_empty"), model), backup: isBackupModel(model) });
       } catch (e) {
         if (stop.signal.aborted) {

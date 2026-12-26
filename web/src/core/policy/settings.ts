@@ -52,6 +52,7 @@ export const SETTINGS = {
   chat_check_named_max: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 50 },
   chat_not_matched_line: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_not_checked_line: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
+  chat_line_general: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_line_unfinished: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_line_ai_paused: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_line_month_paused: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },

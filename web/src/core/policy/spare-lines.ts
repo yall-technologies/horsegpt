@@ -1,6 +1,7 @@
 // The lines a member sees when the AI can't answer as usual are Admin settings. These are only the spare copies, for when
 // the settings can't be read: that is often the very moment such a line is needed.
 export const SPARE_LINES = {
+  chat_line_general: "Anything here without a source number is general knowledge, not checked.",
   chat_line_unfinished: "_This answer ran out of time before it was finished. Ask me to carry on and I'll pick up from here._",
   chat_line_ai_paused: "HorseGPT's AI is paused right now. Your chats and records are still here.",
   chat_line_month_paused: "HorseGPT's AI is paused for this month. It starts again on the 1st. Thanks for your patience.",
