@@ -1,8 +1,26 @@
 // Travel and hauling: server-only door (pages, layouts, server components, route handlers).
-// Pages and loaders still live in the old folders until its rebuild phase; the hauler license check is here.
 import "server-only";
 
 export { haulerRecords } from "./server/hauler-records";
 export { recheckOldHaulers } from "./services/recheck-old-haulers";
 export { HaulerBadge } from "./components/hauler-badge";
 export { HaulerCard } from "./components/hauler-card";
+// Trips
+export { TravelHomePage } from "./pages/home-page";
+export { TripPage } from "./pages/trip-page";
+export { NewTripPage } from "./pages/new-trip-page";
+export { EditTripPage } from "./pages/edit-trip-page";
+export { TripSheetPage } from "./pages/trip-sheet-page";
+export { PackingListsPage } from "./pages/packing-lists-page";
+export { EntryRulesPage } from "./pages/entry-rules-page";
+// Hauling board and stops
+export { HaulBoardPage } from "./pages/haul-board-page";
+export { HaulRequestsPage } from "./pages/haul-requests-page";
+export { HaulerPage } from "./pages/hauler-page";
+export { StopsPage } from "./pages/stops-page";
+export { StopPage } from "./pages/stop-page";
+export { StopReviewPage } from "./pages/stop-review-page";
+// Rigs and the road
+export { RigsPage } from "./pages/rigs-page";
+export { RigPage } from "./pages/rig-page";
+export { RoadsidePage } from "./pages/roadside-page";

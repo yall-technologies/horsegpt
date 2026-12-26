@@ -4,14 +4,14 @@ import { redirect } from "next/navigation";
 import { isYmd, longDate, todayIn, addDays } from "@/lib/care-dates";
 import { getHorse } from "@/lib/data/care";
 import {
-  addStop, addTrailer, closeHaulPost, createHaulPost, createTrip, deleteTrip, getHaulPost, getTrip, listTrailers, messageMember,
+  addStop, closeHaulPost, deleteTrip, getHaulPost, getTrip, messageMember,
   editChecklist, putTripOnCalendar, removeStop, setStopStatus, addStay,
 } from "@/lib/data/travel";
 import { db } from "@core/data/db";
 import { getMe } from "@core/supabase/server";
 import { isStopType } from "@/lib/travel/stop-types";
 import { isState, stateName } from "@/lib/travel/states";
-import { keyOf, standardChecklist, type CheckItem } from "@/lib/travel/trip";
+import { keyOf, type CheckItem } from "@/lib/travel/trip";
 import { getTz } from "@core/config/tz";
 
 // Every write from the travel screens. Each returns plain words the form shows (and reads out).
@@ -22,44 +22,6 @@ const orNull = (s: string) => (s ? s : null);
 const isId = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
 
 // ---- trips ----
-export async function createTripAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const tz = await getTz();
-  const title = str(f, "title", 120);
-  const leaveOn = str(f, "leave", 10);
-  const returnOn = str(f, "return", 10);
-  const fromState = str(f, "from", 2);
-  const toStates = [...new Set(f.getAll("to").map(String).filter(isState))].slice(0, 20);
-  if (!title) return { ok: false, message: "Give the trip a name, for example 'Fort Worth futurity'." };
-  if (!isYmd(leaveOn)) return { ok: false, message: "Pick the day you leave." };
-  if (leaveOn < addDays(todayIn(tz), -365)) return { ok: false, message: "That leave day is more than a year ago. Pick the day you leave." };
-  if (returnOn && (!isYmd(returnOn) || returnOn < leaveOn)) return { ok: false, message: "The day you come home has to be on or after the day you leave." };
-  if (fromState && !isState(fromState)) return { ok: false, message: "Pick the state you leave from." };
-  const animalIds: string[] = [];
-  for (const id of f.getAll("horse").map(String)) {
-    if (!isId(id)) continue;
-    if (!(await getHorse(id))) return { ok: false, message: "One of those horses isn't on your list any more." };
-    animalIds.push(id);
-  }
-  let trailerId = orNull(str(f, "trailer", 40));
-  if (trailerId === "new") {
-    const name = str(f, "trailerName", 120);
-    if (!name) return { ok: false, message: "Type a name for the new trailer, for example '3-horse slant'." };
-    const t = await addTrailer(name);
-    if (!t.ok) return { ok: false, message: t.error };
-    trailerId = t.id;
-  } else if (trailerId) {
-    const { rows } = await listTrailers();
-    if (!rows.some((t) => t.id === trailerId)) return { ok: false, message: "That trailer isn't on your list." };
-  }
-  const saved = await createTrip({
-    title, leaveOn, returnOn: orNull(returnOn), fromState: orNull(fromState), toStates, destination: orNull(str(f, "destination", 200)),
-    animalIds, trailerId, checklist: standardChecklist(), notes: orNull(str(f, "notes", 2000)),
-  });
-  if (!saved.ok) return { ok: false, message: saved.error };
-  revalidatePath("/travel");
-  redirect(`/travel/trips/${saved.id}?new=1`);
-}
-
 async function editList(f: FormData, change: (items: CheckItem[]) => CheckItem[] | string): Promise<FormResult> {
   const id = str(f, "trip", 40);
   const r = await editChecklist(id, change);
@@ -108,29 +70,6 @@ export async function deleteTripAction(f: FormData): Promise<void> {
 }
 
 // ---- hauling load board ----
-export async function postHaulAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const tz = await getTz();
-  const kind = str(f, "kind", 12);
-  const fromState = str(f, "fromState", 2);
-  const toState = str(f, "toState", 2);
-  const leaveOn = str(f, "date", 10);
-  const spacesIn = str(f, "spaces", 3);
-  const spaces = spacesIn ? Number(spacesIn) : null;
-  if (kind !== "have_room" && kind !== "need_ride") return { ok: false, message: "Pick 'I have room' or 'I need a ride'." };
-  if (!isState(fromState)) return { ok: false, message: "Pick the state you're leaving from." };
-  if (!isState(toState)) return { ok: false, message: "Pick the state you're going to." };
-  if (!isYmd(leaveOn)) return { ok: false, message: "Pick the day you leave." };
-  if (leaveOn < todayIn(tz)) return { ok: false, message: "That day has passed. Pick today or a day coming up." };
-  if (spaces !== null && (!Number.isInteger(spaces) || spaces < 1 || spaces > 30)) return { ok: false, message: "Spaces is a number from 1 to 30." };
-  const r = await createHaulPost({
-    kind, fromCity: orNull(str(f, "fromCity", 80)), fromState, toCity: orNull(str(f, "toCity", 80)), toState, leaveOn, spaces,
-    notes: orNull(str(f, "notes", 1000)),
-  });
-  if (!r.ok) return { ok: false, message: r.error };
-  revalidatePath("/travel/haul");
-  return { ok: true, id: r.id, message: `Posted: ${kind === "have_room" ? "room" : "a ride needed"} from ${stateName(fromState)} to ${stateName(toState)}, ${longDate(leaveOn)}. Other members can see it now.` };
-}
-
 export async function closeHaulAction(f: FormData): Promise<void> {
   await closeHaulPost(str(f, "post", 40));
   revalidatePath("/travel/haul");
