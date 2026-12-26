@@ -103,3 +103,18 @@ test("a run without one of my horses can't be shared with a team, and only a run
   assert.equal(readSeen("everyone"), null);
   assert.deepEqual([["e", "unverified"], ["e", "pending"], [null, "unverified"], ["e", "rejected"]].map(([event_id, verification]) => canAsk({ event_id, verification })), [true, false, false, true]);
 });
+
+test("an average is never one run: not a fastest time, not a paid time, not a recent run, not the question", async () => {
+  const { fastestOf } = await import(`${D}/place-best.ts`);
+  const { lastRuns } = await import(`${D}/form.ts`);
+  const { roundsOf } = await import(`${D}/event-depth.ts`);
+  const of = (go_round, time_sec, o = {}) => ({ event_date: "2026-01-10", event_ref: "1", event_src: "barrel", discipline: "Barrel racing", class_name: "Open", division: null, go_round, place: "1", time_sec, score: null, money: 100, horse: "SAMPLE MOUNT", rider: "Sample Rider", ...o });
+  const lines = [of("Average", 15.2), of("1st Go", 15.4), of("2nd Go", 15.3), of(null, 14.9, { class_name: "Open AVG." }), of(null, 30.1, { class_name: "Futurity Aggregate Results" })];
+  assert.deepEqual(fastestOf([{ show: "a", lines }], 5).map((r) => r.line.time_sec), [15.3, 15.4]);
+  assert.deepEqual(myTimes(lines, "Barrel racing", 5).sort(), [15.3, 15.4]);
+  assert.equal(chanceAt([of("Average", 30)], [16]), null);
+  assert.equal(lastRuns(lines, 5).length, 2);
+  assert.match(questionFrom("2026-01-01", { name: "Show", src: "barrel", ref: "1" }, lines).question.class_name, /^Open · (1st|2nd) Go$/);
+  const [t] = roundsOf(lines); // the rounds of a rodeo are named, not numbered
+  assert.deepEqual([t.rounds, t.rows.map((r) => r.total)], [["1", "2"], [15.4 + 15.3]]);
+});
