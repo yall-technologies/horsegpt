@@ -1,55 +1,58 @@
 import type { Metadata } from "next";
-import { auditLog, requireAdmin } from "../server/admin";
-import { EmptyState, ErrorState, PageHeader } from "@core/ui";
-import { DataTable, FilterLinks, td, when } from "./bits";
+import { ButtonLink, EmptyState, ErrorState, PageHeader } from "@core/ui";
+import { ACTION_KINDS, isDay, isId } from "../domain/history-words";
+import { requireAdmin } from "../server/admin";
+import { amOwner } from "../server/fair-decisions";
+import { HISTORY_PAGE, historyNames, historyPage, historyStaff, type HistoryFilter } from "../server/history";
+import { NotOnYet } from "./bits";
+import { HistoryEntry } from "./history-entry";
+import { HistoryFilters } from "./history-filters";
+import { HistorySaveFile } from "./history-save-file";
 
-export const metadata: Metadata = { title: "Audit log (admin)" };
+export const auditLogMetadata: Metadata = { title: "History" };
 
-const ACTION: Record<string, string> = {
-  report_hide: "Hid a reported item", report_no_action: "Left a reported item up", inviter_corrected: "Corrected an inviter",
-  member_frozen: "Put an account on hold", member_banned: "Banned an account", member_restored: "Restored an account",
-  invite_revoked: "Turned off an invite", data_request: "Data request", ticket_status: "Changed a support ticket",
-  question_added: "Added a test question", question_retired: "Retired a test question", knowledge_removed: "Removed a knowledge source",
-  // names the audit log uses (horsegpt.audit_log.action)
-  "report.hide": "Hid a reported item", "report.no_action": "Left a reported item up", "inviter.correct": "Corrected an inviter",
-  "member.freeze": "Put an account on hold", "member.ban": "Banned an account", "member.unfreeze": "Restored an account",
-  "admin.insert": "Added an admin", "admin.update": "Changed an admin", "admin.delete": "Removed an admin",
-  "refund.request": "Asked for a refund", "plan.update": "Changed a plan", "plan.feature": "Changed what a plan includes",
-  "setting.update": "Changed a setting", "impersonation.start": "Opened a member's view", "impersonation.end": "Closed a member's view",
-  "ai.question_blocked": "AI: blocked a takeover try", "ai.question_cleaned": "AI: took a private number out of a question",
-  "ai.answer_cleaned": "AI: took a private number out of an answer", "ai.emergency": "AI: said call your vet first",
-  "ai.advice_question": "AI: asked about a dose, law or money", "ai.tool_stopped": "AI: stopped from changing records",
+type Asked = Partial<Record<"q" | "who" | "kind" | "from" | "to" | "before", string>>;
+
+function filterFrom(p: Asked): HistoryFilter {
+  const before = Number(p.before);
+  return {
+    q: (p.q ?? "").trim().slice(0, 80),
+    who: isId(p.who) ? p.who : "",
+    kind: ACTION_KINDS.some(([k]) => k === p.kind) ? p.kind! : "",
+    from: isDay(p.from) ? p.from : "",
+    to: isDay(p.to) ? p.to : "",
+    before: Number.isSafeInteger(before) && before > 0 ? before : null,
+  };
+}
+
+const href = (f: HistoryFilter, before: number) => {
+  const all = { ...f, before: String(before) };
+  return `/admin/audit?${new URLSearchParams(Object.entries(all).filter(([, v]) => v))}`;
 };
-const FILTERS = [["all", "Everything"], ["report", "Reports"], ["member", "Accounts"], ["inviter", "Invites"], ["data", "Data requests"], ["ai", "AI safety"]] as const;
-const show = (v: unknown) => (v == null ? "—" : typeof v === "string" ? v : JSON.stringify(v));
 
-export async function AuditLog({ searchParams }: { searchParams: Promise<{ action?: string }> }) {
+export async function AuditLog({ searchParams }: { searchParams: Promise<Asked> }) {
   await requireAdmin();
-  const { action: raw = "all" } = await searchParams;
-  const action = FILTERS.some(([k]) => k === raw) ? raw : "all";
-  const res = await auditLog(action === "all" ? null : action);
+  const f = filterFrom(await searchParams);
+  const [res, staff, owner] = await Promise.all([historyPage(f), historyStaff(), amOwner()]);
+  const names = await historyNames(res.rows);
+  const last = res.rows.at(-1);
+  const filtered = Boolean(f.q || f.who || f.kind || f.from || f.to || f.before);
   return (
     <>
-      <PageHeader title="Audit log" sub="Every admin action: who did it, to what, why, what it was before and after. Nobody can change or delete these rows." />
-      <div className="mb-4"><FilterLinks label="Filter by action" current={action} items={FILTERS.map(([k, l]) => ({ key: k, label: l, href: k === "all" ? "/admin/audit" : `/admin/audit?action=${k}` }))} /></div>
-      {res.partial && <p className="notice mb-4 text-[15px]">Showing report decisions and inviter corrections, which are logged today. Account holds, data requests and the rest join this list when the full audit log is switched on.</p>}
-      {res.state === "error" ? <ErrorState title="The log didn't load" body="Reload the page to try again." />
-        : res.rows.length === 0 ? <EmptyState icon="shield" title="No admin actions yet" body="Each decision an admin makes is written here." />
+      <PageHeader title="History" sub="Every staff action: who did it, when, to what, why, and what changed. Nobody can change or delete it." />
+      <HistoryFilters f={f} staff={staff.rows} />
+      {staff.state === "error" && <p role="status" className="mb-3 text-[15px] text-error">The staff list didn&rsquo;t load, so you can&rsquo;t pick a person right now.</p>}
+      {res.state === "error" ? <ErrorState title="The history didn't load" body="Reload the page to try again." />
+        : res.state === "missing" ? <NotOnYet what="The searchable history" />
+        : res.rows.length === 0 ? <EmptyState icon="shield" title={filtered ? "Nothing matches" : "No staff actions yet"}
+          body={filtered ? "Try fewer words or a wider range of days." : "Each decision a staff person makes is written here."} />
         : (
-          <DataTable caption="Admin actions, newest first" head={["When", "Admin", "Action", "On", "Reason", "Before", "After"]}>
-            {res.rows.map((r, i) => (
-              <tr key={i}>
-                <td className={`${td} tabular-nums whitespace-nowrap`}>{when(r.at)}</td>
-                <td className={td}>{r.actor_name}</td>
-                <td className={td}>{ACTION[r.action] ?? r.action}</td>
-                <td className={`${td} long-text`}>{r.target_label ?? "—"}</td>
-                <td className={`${td} long-text`}>{r.reason ?? "—"}</td>
-                <td className={`${td} long-text`}>{show(r.before)}</td>
-                <td className={`${td} long-text`}>{show(r.after)}</td>
-              </tr>
-            ))}
-          </DataTable>
+          <ul className="grid gap-3">
+            {res.rows.map((r) => <li key={r.id}><HistoryEntry row={r} names={names} /></li>)}
+          </ul>
         )}
+      {last && res.rows.length === HISTORY_PAGE && <ButtonLink href={href(f, last.id)} className="mt-3">Older</ButtonLink>}
+      {owner && <div className="mt-8"><HistorySaveFile /></div>}
     </>
   );
 }

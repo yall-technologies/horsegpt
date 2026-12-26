@@ -1,3 +1,6 @@
-import { EveningPage, eveningMetadata } from "@features/admin-studio/server";
-export const metadata = eveningMetadata;
-export default EveningPage;
+import { redirect } from "next/navigation";
+
+// Limits that raise an alert are on the alerts page.
+export default function Moved() {
+  redirect("/admin/alerts");
+}

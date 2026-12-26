@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { PageHeader } from "@core/ui";
 import { readAuditReasonMin } from "@core/policy/audit-reason";
+import { NeedsYou } from "@features/admin-support/server";
 import { requireStudioAdmin } from "../server/require-studio-admin";
 import { listAsks, listRules, listSwitches } from "../server/read-studio";
 import { pingGraphRpcs, readGraphHealth } from "../server/read-graph";
@@ -30,13 +31,14 @@ export async function StudioHome() {
         title="Admin"
         sub="How HorseGPT is running, and what needs you. Press / to find any screen."
       />
+      <NeedsYou />
       <TelemetryStrip />
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <Tile label="AI chats" value="Read chats and errors" href="/admin/ai-chats" />
         <Tile label="Open asks" value={asks.state === "ok" ? String(openAsks) : asks.state === "missing" ? "Not switched on yet" : "Didn't load"} href="/admin/asks" />
         <Tile label="Rules that stop a change" value={rules.state === "ok" ? `${rulesOn} of ${rules.rows.length}` : rules.state === "missing" ? "Not switched on yet" : "Didn't load"} href="/admin/rules" />
         <Tile label="Locks" value="See what is locked" href="/admin/locks" />
-        <Tile label="Safety switches on" value={switches.state === "ok" ? `${guardsOn} of ${guards.length}` : "Didn't load"} href="/admin/switches" />
+        <Tile label="Safety switches on" value={switches.state === "ok" ? `${guardsOn} of ${guards.length}` : "Didn't load"} href="/admin/settings" />
         <Tile label="Shortest reason for a change" value={`${reasonMin} characters`} href="/admin/settings" />
         <Tile label="Starter" value="Keys and locks" href="/admin/starter" />
         <Tile label="System check" value="Database, AI, payments" href="/api/health" />

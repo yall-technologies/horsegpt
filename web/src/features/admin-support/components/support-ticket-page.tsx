@@ -8,6 +8,7 @@ import { StatusBadge } from "./bits";
 import { CloseMyTicketButton } from "./close-my-ticket-button";
 import { TicketThread } from "./ticket-thread";
 import { MemberReply } from "./member-reply";
+import { TicketRatingCard } from "./ticket-rating-card";
 
 export const metadata: Metadata = { title: "Your message" };
 
@@ -29,6 +30,7 @@ export async function MyTicket({ params }: { params: Promise<{ id: string }> }) 
         <TicketThread messages={t.messages} viewer="member" />
         {k.status === "open" && <p className="text-[15px] text-muted">We answer within 2 business days.</p>}
         {k.status === "closed" && <p role="status" className="text-[15px] text-muted">{say("ticket.closed")}</p>}
+        {k.status === "closed" && <TicketRatingCard id={k.id} />}
         <Card><MemberReply id={k.id} /></Card>
         {k.status !== "closed" && <CloseMyTicketButton id={k.id} />}
       </div>

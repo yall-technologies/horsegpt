@@ -7,9 +7,13 @@ import type { FormState } from "./reason-form";
 export function TicketReply({ id, action, replies }: {
   id: string; action: (s: FormState, f: FormData) => Promise<FormState>; replies: { id: string; title: string; body: string }[];
 }) {
-  const [s, run, pending] = useActionState<FormState, FormData>(action, {});
   const [body, setBody] = useState("");
-  if (s.done) return <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold text-ok">{s.done}</p>;
+  // The box empties once a reply is sent, so the thread above can take the next one.
+  const [s, run, pending] = useActionState<FormState, FormData>(async (prev, fd) => {
+    const r = await action(prev, fd);
+    if (r.done) setBody("");
+    return r;
+  }, {});
   return (
     <form className="grid gap-3" onSubmit={(e) => {
       e.preventDefault();
@@ -19,6 +23,7 @@ export function TicketReply({ id, action, replies }: {
       startTransition(() => run(fd));
     }}>
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
+      {s.done && <p role="status" className="rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold text-ok">{s.done}</p>}
       {replies.length > 0 && (
         <div className="field">
           <label htmlFor="ready">Start from a ready-made reply <span className="font-normal text-muted">(optional)</span></label>
