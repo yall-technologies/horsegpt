@@ -67,11 +67,5 @@
       "insert into horsegpt.result_challenge_entries (challenge_id, user_id, kind, src, ref, name) select id, :member, 'horse', 'barrel', 'sample quick dash', 'Sample Quick Dash' from horsegpt.result_challenges where owner_id = :member and name = 'Sample barn challenge' on conflict do nothing"
     ],
     "address": "select '/results/challenges/' || id from horsegpt.result_challenges where owner_id = :member and name = 'Sample barn challenge' limit 1"
-  },
-  "/events/[slug]": {
-    "make": [
-      "with me as materialized (select set_config('request.jwt.claims', json_build_object('sub', :member, 'role', 'authenticated')::text, true) as who) insert into horsegpt.events (owner_id, name, slug, starts_on, city, state, status) select :member, 'Sample Feed Show', 'sample-feed-show', current_date + 21, 'Stephenville', 'TX', 'draft' from me where who is not null on conflict do nothing"
-    ],
-    "address": "select '/events/sample-feed-show'"
   }
 }
