@@ -5,8 +5,9 @@ import { withoutLocation } from "@core/photos/strip-location";
 import { supabaseBrowser } from "@core/supabase/client";
 import { isPostMediaType } from "@/lib/social-core";
 import type { ComposeStart } from "../domain/compose";
+import { withLook, type Look } from "../domain/photo-look";
 
-export type PostFile = { key: string; name: string; video: boolean; url: string | null; alt: string; shape: CropShape; state: "ready" | "sending" | "failed"; path?: string; file?: File; original?: File };
+export type PostFile = { key: string; name: string; video: boolean; url: string | null; alt: string; caption: string; shape: CropShape; look: Look; state: "ready" | "sending" | "failed"; path?: string; file?: File; original?: File };
 const BUCKET = "post-media";
 const KEY_LENGTH = 8;
 const NAME_LENGTH = 80;
@@ -14,7 +15,7 @@ const WRONG_KIND = "Only JPG, PNG or WebP photos and MP4 or MOV videos can go on
 
 /** The photos and videos on a post being written. Each goes up once: a second try only sends the ones that failed. */
 export function usePostFiles(start: ComposeStart["files"], most: number) {
-  const [files, setFiles] = useState<PostFile[]>(() => start.map((f) => ({ key: f.path, name: f.path.split("/").pop() ?? "File", video: f.video, url: f.url, alt: f.alt, shape: "original", state: "ready", path: f.path })));
+  const [files, setFiles] = useState<PostFile[]>(() => start.map((f) => ({ key: f.path, name: f.path.split("/").pop() ?? "File", video: f.video, url: f.url, alt: f.alt, caption: f.caption, shape: "original", look: "plain", state: "ready", path: f.path })));
   const [problem, setProblem] = useState<string | null>(null);
   const urls = useRef<string[]>([]);
   useEffect(() => { const made = urls.current; return () => made.forEach((u) => URL.revokeObjectURL(u)); }, []);
@@ -24,17 +25,19 @@ export function usePostFiles(start: ComposeStart["files"], most: number) {
   function add(list: FileList | null) {
     const all = [...(list ?? [])], ok = all.filter((f) => isPostMediaType(f.type));
     setProblem(ok.length < all.length ? WRONG_KIND : null);
-    setFiles((cur) => [...cur, ...ok.map((file): PostFile => ({ key: crypto.randomUUID(), name: file.name, video: file.type.startsWith("video/"), url: show(file), alt: "", shape: "original", state: "ready", file, original: file }))].slice(0, most));
+    setFiles((cur) => [...cur, ...ok.map((file): PostFile => ({ key: crypto.randomUUID(), name: file.name, video: file.type.startsWith("video/"), url: show(file), alt: "", caption: "", shape: "original", look: "plain", state: "ready", file, original: file }))].slice(0, most));
   }
 
-  // Crop starts again from the first picture, so a shape can be changed back.
-  async function edit(key: string, what: "rotate" | CropShape) {
+  // Crop and look start again from the first picture, so either can be changed back.
+  async function edit(key: string, what: "rotate" | { shape?: CropShape; look?: Look }) {
     const cur = files.find((f) => f.key === key);
     if (!cur?.file || !cur.original) return;
     try {
       const turn = what === "rotate";
-      const file = turn ? await rotatePhoto(cur.file) : await cropPhoto(cur.original, what);
-      patch(key, { file, original: turn ? file : cur.original, shape: turn ? "original" : what, url: show(file), path: undefined });
+      const { shape = cur.shape, look = cur.look } = turn ? {} : what;
+      const original = turn ? await rotatePhoto(cur.original) : cur.original;
+      const file = await withLook(await cropPhoto(original, shape), look);
+      patch(key, { file, original, shape, look, url: show(file), path: undefined });
       setProblem(null);
     } catch (e) { setProblem(e instanceof Error ? e.message : "That photo can't be edited here."); }
   }
@@ -53,7 +56,7 @@ export function usePostFiles(start: ComposeStart["files"], most: number) {
   }
 
   /** Sends what hasn't gone up yet, all at once, and answers with every file's place in order. */
-  async function sendAll(post: string): Promise<{ path: string; alt: string }[]> {
+  async function sendAll(post: string): Promise<{ path: string; alt: string; caption: string }[]> {
     if (!files.length) return [];
     const { data } = await supabaseBrowser().auth.getUser();
     const user = data.user?.id;
@@ -61,8 +64,8 @@ export function usePostFiles(start: ComposeStart["files"], most: number) {
     const sent = await Promise.allSettled(files.map((f) => sendOne(user, post, f)));
     const failed = sent.find((s) => s.status === "rejected");
     if (failed) throw failed.reason;
-    return files.map((f, i) => ({ path: (sent[i] as PromiseFulfilledResult<string>).value, alt: f.alt.trim() }));
+    return files.map((f, i) => ({ path: (sent[i] as PromiseFulfilledResult<string>).value, alt: f.alt.trim(), caption: f.caption.trim() }));
   }
 
-  return { files, problem, add, edit, sendAll, setAlt: (key: string, alt: string) => patch(key, { alt }), remove: (key: string) => setFiles((all) => all.filter((f) => f.key !== key)) };
+  return { files, problem, add, edit, sendAll, say: (key: string, part: { alt?: string; caption?: string }) => patch(key, part), remove: (key: string) => setFiles((all) => all.filter((f) => f.key !== key)) };
 }

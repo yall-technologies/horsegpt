@@ -8,6 +8,7 @@ import { setChoice } from "../actions/set-choice";
 import { myFeedChoices, mySocialPrefs, type FeedChoice } from "../data/people";
 import { FeedFrame } from "./feed-frame";
 import { LocalTime } from "./local-time";
+import { MyTime } from "./my-time";
 import { WhoCommentsSelect } from "./post-options";
 import { QuickForm } from "./quick-form";
 
@@ -59,6 +60,7 @@ export async function SettingsPage() {
         <div className="flex flex-wrap gap-2"><Link href="/feed/history" className={buttonClass("secondary", "sm")}>See the list</Link>
           <QuickForm action={clearHistory} hidden={{}}><button type="submit" className={buttonClass("secondary", "sm")}>Clear it</button></QuickForm></div>
       </section>
+      <MyTime minutes={prefs.break_minutes} />
       <p className="flex flex-wrap gap-x-5"><Link href="/feed/people" className="inline-flex min-h-12 items-center font-semibold">My people and lists</Link><Link href="/notifications/settings" className="inline-flex min-h-12 items-center font-semibold">Notifications</Link><Link href="/safety" className="inline-flex min-h-12 items-center font-semibold">Blocked and muted</Link></p>
     </FeedFrame>
   );

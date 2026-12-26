@@ -13,12 +13,16 @@ import { feedSwitches } from "../data/switches";
 import { FeedFrame } from "./feed-frame";
 import { MyStoryTools } from "./my-story-tools";
 import { RichText } from "./rich-text";
+import { ClipPlayer } from "@/components/social/clip-player";
+import { PostLabels } from "./post-labels";
 import { StoryClock } from "./story-clock";
+import { StorySticker } from "./story-sticker";
 
 function Picture({ story }: { story: FeedPost }) {
   const m = story.media[0];
   if (!m) return <div className="grid min-h-72 place-items-center bg-side p-6 text-center"><RichText text={story.body} className="text-[22px] font-semibold leading-8" /></div>;
   if (!m.url) return <p className="grid min-h-72 place-items-center bg-side p-6 text-muted">This {m.kind} can&rsquo;t be shown right now.</p>;
+  if (m.kind === "video" && (story.more.clip || story.more.sound_url)) return <ClipPlayer url={m.url} clip={story.more.clip} sound={story.more.sound_url} label={story.alts[0] || `Video from ${story.author_name}`} className="max-h-[70vh]" />;
   return m.kind === "video"
     ? <video src={m.url} controls autoPlay playsInline muted className="max-h-[70vh] w-full bg-ink object-contain" aria-label={story.alts[0] || `Video from ${story.author_name}`} />
     : <div className="relative h-[min(70vh,640px)] w-full bg-ink"><Image src={m.url} alt={story.alts[0] || `Photo from ${story.author_name}`} fill unoptimized sizes="680px" className="object-contain" /></div>;
@@ -61,6 +65,9 @@ export async function StoryPage({ params, searchParams }: { params: Promise<{ ow
         <div aria-hidden="true" className="flex gap-1 px-3 pt-3">{list.rows.map((s, i) => <span key={s.id} className={cx("h-1 flex-1 rounded-full", i <= at ? "bg-teal" : "bg-soft")} />)}</div>
         <p className="px-4"><strong>{story.author_name}</strong> <span className="text-[14.5px] text-muted">{timeAgo(story.created_at)}{q.in ? ` · ${q.in}` : ""}</span></p>
         <Picture story={story} />
+        {story.more.sound_url && story.media[0]?.kind !== "video" && <audio src={story.more.sound_url} controls className="w-full px-4" aria-label={`Sound from ${story.author_name}`} />}
+        {story.more.sticker && <StorySticker sticker={story.more.sticker} answerTo={story.mine || story.page ? null : story.author_id} />}
+        <div className="px-4 empty:hidden"><PostLabels post={story} /></div>
         {story.body && story.media.length > 0 && <RichText text={story.body} className="px-4 text-[17px]" />}
         <div className="flex items-center justify-between gap-2 px-2">
           {back ? <Link href={back} className="inline-flex min-h-12 items-center gap-1 px-3 font-semibold"><Icon name="chevronLeft" size={18} />Before</Link> : <span />}

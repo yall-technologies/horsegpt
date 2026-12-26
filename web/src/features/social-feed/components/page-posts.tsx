@@ -5,9 +5,10 @@ import { speaksFor } from "../data/contacts";
 import { storyHighlights } from "../data/stories";
 import { feedSwitches } from "../data/switches";
 import { nextPage, pageOf } from "../domain/paging";
+import { PageLinks } from "./page-links";
 import { PostList } from "./post-list";
 
-type Page = { id: string; name: string; slug: string };
+type Page = { id: string; name: string; slug: string; owner_id: string };
 /** A page's posts and posts that tag it, with the buttons its owner and team admins need. */
 export async function PagePosts({ page, q }: { page: Page; q: { before?: string } }) {
   const at = pageOf(q), base = `/profiles/${page.slug}`;
@@ -15,6 +16,7 @@ export async function PagePosts({ page, q }: { page: Page; q: { before?: string 
   return (
     <section id="posts" aria-labelledby="page-posts-h" className="grid grid-cols-[minmax(0,1fr)] gap-3">
       <h2 id="page-posts-h">Posts</h2>
+      <PageLinks owner={page.owner_id} page={page.id} mine={runsIt} name={page.name} path={base} />
       {runsIt && (
         <div className="flex flex-wrap gap-2">
           {on.pagePosts && <ButtonLink href={`/feed/new?page=${page.id}`} size="sm" variant="primary" icon="pencil">Post as {page.name}</ButtonLink>}

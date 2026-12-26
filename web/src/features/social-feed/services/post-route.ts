@@ -8,18 +8,19 @@ import { isAudience } from "@/lib/social-core";
 import { send } from "../data/call";
 import { writePost } from "../data/write-post";
 import { feedSwitches } from "../data/switches";
+import { ExtrasShape } from "../domain/extras-shape";
 
 const PATH_MAX = 400;
 const TEXT_MAX = 5000;
 const ALT_MAX = 300;
 const LINE_MAX = 80;
-const MANY = 50;
+const MANY = 100;
 const id = z.uuid().nullable();
 const Draft = z.object({
   id: z.uuid(), kind: z.enum(["post", "story"]), state: z.enum(["live", "draft", "scheduled"]), body: z.string().max(TEXT_MAX), audience: z.string().refine(isAudience),
   media: z.array(z.object({ path: z.string().max(PATH_MAX), alt: z.string().max(ALT_MAX) })).max(MANY), page: id, quote: id, poll: z.array(z.string().max(LINE_MAX)).max(MANY), pollDays: z.number().int().min(1),
   publishAt: z.iso.datetime().nullable(), place: z.string().max(LINE_MAX), whoComments: z.enum(["everyone", "followers", "friends", "nobody"]), hideCounts: z.boolean(),
-  horse: id, profile: id, event: id, result: id, run: z.string().max(PATH_MAX).nullable(), links: z.array(z.unknown()).max(MANY), changing: z.boolean(),
+  horse: id, profile: id, event: id, result: id, run: z.string().max(PATH_MAX).nullable(), links: z.array(z.unknown()).max(MANY), changing: z.boolean(), extras: ExtrasShape,
 });
 const no = (error: string, status = 400) => NextResponse.json({ error }, { status });
 const VIDEO = /\.(mp4|mov|m4v|webm)$/i;

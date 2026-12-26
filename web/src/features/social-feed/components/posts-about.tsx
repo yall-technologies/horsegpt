@@ -6,10 +6,10 @@ import { nextPage, pageOf } from "../domain/paging";
 import { PostList } from "./post-list";
 
 /** Posts that tag a horse, a show or a listed page. write = the kind of tag a new post starts with, for somebody who may tag it. */
-export async function PostsAbout({ id, name, base, q, write }: { id: string; name: string; base: string; q: { before?: string }; write?: "horse" | "event" }) {
+export async function PostsAbout({ id, name, base, q, write, tab = "about" }: { id: string; name: string; base: string; q: { before?: string }; write?: "horse" | "event"; tab?: "about" | "listing" }) {
   if (!isUuid(id)) return null;
   const at = pageOf(q);
-  const list = await listPosts({ tab: "about", ref: id, before: at.before });
+  const list = await listPosts({ tab, ref: id, before: at.before });
   return (
     <section id="posts" aria-labelledby="posts-about-h" className="grid scroll-mt-20 grid-cols-[minmax(0,1fr)] gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">

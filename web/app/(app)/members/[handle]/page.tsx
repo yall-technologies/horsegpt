@@ -10,7 +10,7 @@ import { KIND_LABEL, type Kind } from "@/lib/profiles";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { ButtonLink, DynamicFields, Icon } from "@core/ui";
-import { MemberPosts } from "@features/social-feed/server";
+import { FriendButton, MemberPosts, PageLinks } from "@features/social-feed/server";
 import { NoteForm } from "@/components/social/note-form";
 import { FollowMemberButton, MuteButton } from "@/components/social/toggle-forms";
 
@@ -18,7 +18,7 @@ export const metadata: Metadata = { title: "Member" };
 
 type Card = { user_id: string; display_name: string; roles: string[]; city: string | null; residence_state: string | null; photo_path: string | null };
 
-export default async function MemberPage({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ before?: string }> }) {
+export default async function MemberPage({ params, searchParams }: { params: Promise<{ handle: string }>; searchParams: Promise<{ before?: string; only?: string; problem?: string }> }) {
   const { handle } = await params;
   const sb = await supabaseServer();
   const userId = await resolveMemberRef(handle);
@@ -63,7 +63,8 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
           <div className="flex flex-wrap items-start gap-2">
             <FollowMemberButton userId={userId} following={rel.i_follow} name={p.display_name} back={back} />
             {!stop && <ButtonLink href={`/messages/new?to=${userId}`} variant="secondary" icon="envelope">Message</ButtonLink>}
-            {rel.follows_me && <span className="inline-flex min-h-12 items-center text-[15px] text-muted">Follows you</span>}
+            <FriendButton user={userId} name={p.display_name} friends={rel.i_follow && rel.follows_me} />
+            {rel.follows_me && !rel.i_follow && <span className="inline-flex min-h-12 items-center text-[15px] text-muted">Follows you</span>}
           </div>
         )}
         {stop && !blocked && (
@@ -73,6 +74,8 @@ export default async function MemberPage({ params, searchParams }: { params: Pro
         )}
         {self && <ButtonLink href="/account" variant="secondary" icon="pencil" className="justify-self-start">Edit your profile</ButtonLink>}
       </header>
+
+      {!blocked && <PageLinks owner={userId} page={null} mine={self} name={p.display_name} path={back} />}
 
       {!blocked && <DynamicFields entityType="person" entityUuid={userId} />}
 

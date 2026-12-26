@@ -11,7 +11,7 @@ import { LoadFailed } from "@/components/social/states";
 import { GroupPostCard, YoungBadge } from "@/components/groups/cards";
 import { InviteForm, InviteOwnersForm, PostForm, RideShareForm } from "@/components/groups/forms";
 import { EditGroupForm } from "@/components/groups/edit-group-form";
-import { groupBadges, groupRules, GroupAbout, GroupNumbersCard, GroupPosts, GroupRulesForm, JoinAsk, joinAnswers, WaitingPosts, type GroupRules } from "@features/social-feed/server";
+import { groupBadges, groupMore, groupRules, GroupAbout, GroupFiles, GroupMoreForm, GroupTopics, KeepGroupButton, MembershipBox, TopicPosts, GroupNumbersCard, GroupPosts, GroupRulesForm, JoinAsk, joinAnswers, WaitingPosts, type GroupRules } from "@features/social-feed/server";
 import { ReportButton } from "@/components/groups/report-button";
 import { answerRequestAction, deleteGroupAction, joinGroupAction, leaveGroupAction, setMemberAction } from "../actions";
 
@@ -19,7 +19,7 @@ export const metadata: Metadata = { title: "Group" };
 
 const back = <Link href="/groups" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Groups</Link>;
 
-export default async function GroupPageRoute({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ show?: string; before?: string }> }) {
+export default async function GroupPageRoute({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ show?: string; before?: string; topic?: string; problem?: string }> }) {
   const { slug } = await params;
   const sp = await searchParams;
   if (!isSlug(slug)) return <div className="mx-auto max-w-[760px]">{back}<NotHere /></div>;
@@ -28,21 +28,25 @@ export default async function GroupPageRoute({ params, searchParams }: { params:
   if (page.state === "error") return <div className="mx-auto max-w-[760px]">{back}<LoadFailed what="this group" href={`/groups/${slug}`} /></div>;
   if (!g) return <div className="mx-auto max-w-[760px]">{back}<NotHere notOn={page.state === "missing"} /></div>;
   const member = g.my_status === "active";
-  const rules = await groupRules(g.id);
-  const show = sp.show === "members" || sp.show === "waiting" ? sp.show : "posts";
+  const [rules, more] = await Promise.all([groupRules(g.id), groupMore(g.id)]);
+  const show = sp.show === "members" || sp.show === "waiting" || sp.show === "files" ? sp.show : "posts";
+  const topic = more.topics.find((t) => t === sp.topic);
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
       <Header g={g} rules={rules} />
+      {more.members_only && <MembershipBox creator={g.owner_id} group={g.name} back={`/groups/${slug}`} problem={sp.problem} />}
       {member ? (
         <>
           <Tabs label="Group sections" current={show} items={[
             { key: "posts", label: "Posts", href: `/groups/${slug}` },
             { key: "members", label: `Members (${g.member_count})`, href: `/groups/${slug}?show=members` },
             ...(rules.approve_posts || show === "waiting" ? [{ key: "waiting", label: "Waiting posts", href: `/groups/${slug}?show=waiting` }] : []),
+            { key: "files", label: "Files", href: `/groups/${slug}?show=files` },
             { key: "chat", label: "Group chat", href: `/groups/${slug}/chat` },
           ]} />
-          {show === "members" ? <Members g={g} /> : show === "waiting" ? <WaitingPosts group={g.id} slug={slug} /> : <Posts g={g} before={sp.before} />}
+          {show === "members" ? <Members g={g} /> : show === "waiting" ? <WaitingPosts group={g.id} slug={slug} /> : show === "files" ? <GroupFiles id={g.id} slug={slug} before={sp.before} />
+            : <><GroupTopics id={g.id} slug={slug} current={topic} />{topic ? <TopicPosts id={g.id} slug={slug} topic={topic} before={sp.before} /> : <Posts g={g} before={sp.before} />}</>}
         </>
       ) : (
         <EmptyState icon="lock" title="Join to see posts and the group chat"
@@ -87,6 +91,7 @@ function Header({ g, rules }: { g: GroupPage; rules: GroupRules }) {
           <EditGroupForm id={g.id} slug={g.slug} name={g.name}
             start={{ about: g.about, joinRule: g.join_rule, hidden: g.visibility === "hidden", city: g.city, state: g.state, donateUrl: g.donate_url }} />
           <GroupRulesForm id={g.id} rules={rules} />
+          <GroupMoreForm id={g.id} owner={g.owner_id} />
         </>
       )}
       <div className="flex flex-wrap items-start gap-2 border-t border-line pt-3" aria-label="Safety">
@@ -109,6 +114,7 @@ function JoinBar({ g, questions }: { g: GroupPage; questions: string[] }) {
     return (
       <div className="flex flex-wrap gap-2">
         <ButtonLink href={`/groups/${g.slug}/chat`} variant="primary" icon="chat">Open group chat</ButtonLink>
+        <KeepGroupButton id={g.id} />
         {g.my_role !== "owner" && (
           <form action={leaveGroupAction}>{hidden}<ConfirmButton label="Leave group" confirmLabel="Tap again to leave" className={buttonClass("secondary", "md")} /></form>
         )}

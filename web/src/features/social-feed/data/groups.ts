@@ -12,6 +12,13 @@ export async function groupRules(id: string): Promise<GroupRules> {
   return (await loadRows<GroupRules>(sb.from("groups").select("rules,join_questions,approve_posts,block_links,parent_id").eq("id", id).limit(1))).rows[0] ?? NONE;
 }
 
+export type GroupMore = { members_only: boolean; allow_anonymous: boolean; topics: string[] };
+/** Who the group is for, posts without a name, and its topics. */
+export async function groupMore(id: string): Promise<GroupMore> {
+  const { sb } = await db();
+  return (await loadRows<GroupMore>(sb.from("groups").select("members_only,allow_anonymous,topics").eq("id", id).limit(1))).rows[0] ?? { members_only: false, allow_anonymous: false, topics: [] };
+}
+
 /** The bigger group this one is a chapter of, and the chapters under it. */
 export async function groupFamily(id: string, parent: string | null): Promise<{ parent: Named | null; chapters: Named[] }> {
   const { sb } = await db();
@@ -39,4 +46,9 @@ export async function joinAnswers(id: string): Promise<Map<string, string[]>> {
   const { sb } = await db();
   const r = await loadRows<{ user_id: string; answers: string[] }>(sb.from("group_members").select("user_id,answers").eq("group_id", id).eq("status", "requested"));
   return new Map(r.rows.map((m) => [m.user_id, m.answers]));
+}
+/** Whether I keep this group at the top of my groups. */
+export async function keptOnTop(id: string): Promise<boolean> {
+  const { sb, userId } = await db();
+  return (await loadRows<{ kept_on_top: boolean }>(sb.from("group_members").select("kept_on_top").eq("group_id", id).eq("user_id", userId).limit(1))).rows[0]?.kept_on_top === true;
 }

@@ -30,12 +30,12 @@ export async function myLists(): Promise<Loaded<PeopleList>> {
   return loadRows<PeopleList>(sb.from("social_lists").select("id,name,is_inner").order("is_inner", { ascending: false }).order("name"));
 }
 
-export type SocialPrefs = { audience: Extract<Audience, "everyone" | "followers" | "friends" | "only_me">; who_comments: WhoComments; hide_counts: boolean; play_next: boolean };
-const START: SocialPrefs = { audience: "followers", who_comments: "everyone", hide_counts: false, play_next: false };
+export type SocialPrefs = { audience: Extract<Audience, "everyone" | "followers" | "friends" | "only_me">; who_comments: WhoComments; hide_counts: boolean; play_next: boolean; break_minutes: number };
+const START: SocialPrefs = { audience: "followers", who_comments: "everyone", hide_counts: false, play_next: false, break_minutes: 0 };
 /** What new posts start with. */
 export const mySocialPrefs = cache(async (): Promise<SocialPrefs> => {
   const { sb } = await db();
-  const r = await loadRows<SocialPrefs>(sb.from("social_prefs").select("audience,who_comments,hide_counts,play_next").limit(1));
+  const r = await loadRows<SocialPrefs>(sb.from("social_prefs").select("audience,who_comments,hide_counts,play_next,break_minutes").limit(1));
   return r.rows[0] ?? START;
 });
 

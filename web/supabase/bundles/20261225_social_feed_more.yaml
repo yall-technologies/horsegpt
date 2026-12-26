@@ -1,0 +1,19 @@
+# The second part of the social feed: voice notes, long video and files on a post, lives and audio rooms, podcasts, series and shared folders,
+# groups for paying members, posts without a name in a group, friend requests, page links, notes from members, boosts, the map, time spent.
+# Four change files, run in this order before the code and after 20261225_social_feed. No saved post changes who can see it.
+# Groups for paying members, live from a phone and AI writing help start OFF.
+bundle: 20261225_social_feed_more
+branch: claude/project-thread-l2z05e-2
+apply_in_order:
+  - file: migrations/20261225130500_horsegpt_social_more_rules.sql
+    does: Twenty Admin settings at their starting values and eleven switches.
+    undo: undo/UNDO_20261225130500_horsegpt_social_more_rules.sql
+  - file: migrations/20261225130600_horsegpt_social_more_tables.sql
+    does: Twelve new tables and a few new columns, each readable only by the people it belongs to. The undo deletes what members kept in them and leaves the posts and comments.
+    undo: undo/UNDO_20261225130600_horsegpt_social_more_tables.sql
+  - file: migrations/20261225130700_horsegpt_social_more_reading.sql
+    does: The rule for who can see a post learns about paying members and people who made it together, with the lists and cards for the new screens.
+    undo: undo/UNDO_20261225130700_horsegpt_social_more_reading.sql
+  - file: migrations/20261225130800_horsegpt_social_more_writing.sql
+    does: The functions members write through, each holding its Admin limit, and the notices they send.
+    undo: undo/UNDO_20261225130800_horsegpt_social_more_writing.sql

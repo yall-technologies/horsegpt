@@ -10,6 +10,7 @@ import { feedSwitches } from "../data/switches";
 import { SHELVES, shelfOf } from "../domain/tabs";
 import { nextPage, pageOf } from "../domain/paging";
 import { FeedFrame } from "./feed-frame";
+import { LifeMoments } from "./life-moments";
 import { PostCard } from "./post-card";
 import { PostList } from "./post-list";
 import { QuickForm } from "./quick-form";
@@ -30,6 +31,7 @@ export async function ShelfPage({ searchParams }: { searchParams: Promise<{ show
   return (
     <FeedFrame title="My posts" sub="Posts only you can see from here.">
       <ShownTab current={shelf}><Tabs label="My posts" current={shelf} items={shown.map((s) => ({ key: s.key, label: s.label, href: `/feed/mine?show=${s.key}` }))} /></ShownTab>
+      {shelf === "memories" && !page.before && <LifeMoments />}
       {shelf === "deleted" && <p className="text-muted">Deleted posts stay here for {days} days, then they&rsquo;re gone for good.</p>}
       {list.state !== "ok" ? <LoadFailed what="your posts" href={base} />
         : list.rows.length === 0 ? <EmptyState icon="newsfeed" title="Nothing here" body={SHELVES.find((s) => s.key === shelf)?.empty} action={{ label: "Write a post", href: "/feed/new" }} />

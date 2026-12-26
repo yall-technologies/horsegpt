@@ -6,7 +6,7 @@ import { Icon } from "@core/ui/icons";
 import { useBrowserValue } from "@core/ui/use-browser-value";
 import { sendSeen } from "../domain/send-seen";
 
-type Clip = { post: string; url: string; alt: string; by: string; body: string; comments: number };
+type Clip = { post: string; url: string; start: number; end?: number; speed: number; alt: string; by: string; body: string; comments: number };
 const MOSTLY = 0.6;
 const WATCHED_SECONDS = 2;
 const SHORT = 140;
@@ -16,6 +16,8 @@ const SECOND_MS = 1000;
 
 function ClipCard({ clip, muted, onMuted, onEnd, loop }: { clip: Clip; muted: boolean; onMuted: (m: boolean) => void; onEnd: () => void; loop: boolean }) {
   const video = useRef<HTMLVideoElement>(null);
+  const ended = useRef(onEnd);
+  useEffect(() => { ended.current = onEnd; });
   const calm = useBrowserValue(() => window.matchMedia("(prefers-reduced-motion: reduce)").matches, true);
   useEffect(() => {
     const v = video.current;
@@ -28,13 +30,16 @@ function ClipCard({ clip, muted, onMuted, onEnd, loop }: { clip: Clip; muted: bo
     };
     const start = () => { if (!on) { on = true; from = performance.now(); } };
     const look = new IntersectionObserver(([e]) => { if (e?.isIntersecting) { if (!calm) void v.play().catch(() => undefined); } else v.pause(); }, { threshold: MOSTLY });
+    v.playbackRate = clip.speed;
+    const stay = () => { if (clip.end && v.currentTime >= clip.end) { v.currentTime = clip.start; if (loop) return; v.pause(); ended.current(); } };
+    v.addEventListener("timeupdate", stay);
     v.addEventListener("play", start); v.addEventListener("pause", note);
     look.observe(v);
-    return () => { look.disconnect(); note(); v.removeEventListener("play", start); v.removeEventListener("pause", note); };
-  }, [clip.post, calm]);
+    return () => { look.disconnect(); note(); v.removeEventListener("timeupdate", stay); v.removeEventListener("play", start); v.removeEventListener("pause", note); };
+  }, [clip.post, clip.start, clip.end, clip.speed, loop, calm]);
   return (
     <article className="grid gap-2 overflow-hidden rounded-[16px] border border-line bg-card pb-3">
-      <video ref={video} src={clip.url} controls playsInline muted={muted} loop={loop} preload="metadata" onEnded={onEnd} onVolumeChange={(e) => onMuted(e.currentTarget.muted)} aria-label={clip.alt} className="max-h-[75vh] w-full bg-ink object-contain" />
+      <video ref={video} src={clip.start ? `${clip.url}#t=${clip.start}` : clip.url} controls playsInline muted={muted} loop={loop} preload="metadata" onEnded={onEnd} onVolumeChange={(e) => onMuted(e.currentTarget.muted)} aria-label={clip.alt} className="max-h-[75vh] w-full bg-ink object-contain" />
       <div className="flex flex-wrap items-center gap-2 px-4">
         <p className="min-w-0 flex-1 long-text"><strong>{clip.by}</strong> {clip.body.length > SHORT ? `${clip.body.slice(0, SHORT).trimEnd()}…` : clip.body}</p>
         <ButtonLink href={`/feed/${clip.post}`} size="sm" icon="chat">Open{clip.comments > 0 && <span className="num text-muted">{clip.comments}</span>}</ButtonLink>
