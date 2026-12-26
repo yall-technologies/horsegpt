@@ -1,11 +1,13 @@
 // Shared pieces for the Admin and Support access tests (rls_staff_*.mjs).
-import { randomUUID } from "node:crypto";
 import { as, db } from "./rls-harness.mjs";
 export { admin, member, one } from "./billing_admin-helpers.mjs";
 export const rows = async (sql, p = []) => (await db.query(sql, p)).rows;
 export function expect(cond, msg) { if (!cond) throw new Error(msg); }
 /** The timed job's key, the way the live door hands it over: with its role in the claims. */
-export const asService = () => as("service_role", randomUUID());
+export async function asService() {
+  await as("service_role", null);
+  await db.query(`select set_config('request.jwt.claims', '{"role":"service_role"}', true)`);
+}
 /** Makes a member under 18; the account guard is set aside, as the sign-up steps do. */
 export async function makeMinor(id) {
   await db.query("reset role"); await db.query("set local session_replication_role = replica");
