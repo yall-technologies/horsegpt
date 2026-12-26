@@ -1,30 +1,52 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { Button, EmptyState, EntityShell, PageHeader } from "@core/ui";
-import { getMe, supabaseServer } from "@core/supabase/server";
-import { askStallion } from "../actions/ask-stallion";
+import { notFound } from "next/navigation";
+import { getMe } from "@core/supabase/server";
+import { publicSite } from "../data/public-site";
+import { hasStallion } from "../data/stallion";
+import { countVisit } from "../services/count-visit";
+import { AskPart } from "./public/ask-part";
+import { BlocksPart } from "./public/blocks-part";
+import { ContactPart } from "./public/contact-part";
+import { EventsPart } from "./public/events-part";
+import { HorsesPart } from "./public/horses-part";
+import { NewsPart } from "./public/news-part";
+import { AnswersPart } from "./public/answers-part";
+import { OffersPart } from "./public/offers-part";
+import { PlacePart } from "./public/place-part";
+import { SalesPart } from "./public/sales-part";
+import { SiteTop } from "./public/site-top";
 
-const ASK_NOTE: Record<string, string> = {
-  sent: "Your question was sent to the ranch.",
-  failed: "Your question didn't send. Check your signal and try again.",
-};
+const DESCRIPTION_MAX = 160;
+type Props = { params: Promise<{ slug: string }>; searchParams: Promise<{ from?: string; ask?: string }> };
 
-export async function SitePage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ ask?: string }> }) {
-  const [{ slug }, { ask }, me, sb] = await Promise.all([params, searchParams, getMe(), supabaseServer()]);
-  const { data } = await sb.from("yallsify_sites").select("id, title, slug, stallion_uuid").eq("slug", slug).maybeSingle();
-  const site = data as { id: string; title: string; slug: string; stallion_uuid: string | null } | null;
-  if (!site) return <EmptyState title="Site not found" body="This ranch site is not published." />;
+export async function siteMetadata({ params }: Props): Promise<Metadata> {
+  const site = await publicSite((await params).slug);
+  if (!site) return { title: "Website not found" };
+  return { title: site.title, description: (site.tagline || site.blocks[0]?.body || `${site.title} on HorseGPT`).slice(0, DESCRIPTION_MAX) };
+}
+
+/** A ranch's public website. Anybody may open it, with or without an account. */
+export async function SitePage({ params, searchParams }: Props) {
+  const [{ slug }, { from, ask }] = await Promise.all([params, searchParams]);
+  const [site, me] = await Promise.all([publicSite(slug), getMe()]);
+  if (!site) notFound();
+  if (!ask) await countVisit(site.slug, from);
+  const member = Boolean(me), stallion = member && (await hasStallion(site.id));
   return (
-    <div className="mx-auto grid max-w-[760px] gap-4">
-      <PageHeader title={site.title} sub="Ask This Stallion. Questions stay with the ranch." />
-      <EntityShell entityType="place_venue" entityUuid={site.id} title={site.title} role="Producer" claimed />
-      {ask && Object.hasOwn(ASK_NOTE, ask) && <p role="status">{ASK_NOTE[ask]}</p>}
-      {!me ? <p><Link href={`/sign-in?next=/sites/${site.slug}`}>Sign in</Link> to ask the ranch a question.</p> : <form action={askStallion} className="grid gap-2">
-        <input type="hidden" name="site_id" value={site.id} />
-        <input type="hidden" name="slug" value={site.slug} />
-        <label htmlFor="question">Ask This Stallion</label>
-        <textarea id="question" name="question" required className="input min-h-12" />
-        <Button type="submit" variant="primary">Send question</Button>
-      </form>}
-    </div>
+    <main id="main" className="mx-auto grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-8 p-4">
+      <SiteTop site={site} />
+      <BlocksPart blocks={site.blocks} />
+      <HorsesPart horses={site.horses} />
+      <SalesPart sales={site.sales} member={member} />
+      <OffersPart offers={site.offers} />
+      <EventsPart events={site.events} member={member} />
+      <NewsPart news={site.news} />
+      <AnswersPart answers={site.answers} />
+      <PlacePart hours={site.hours} address={site.address} />
+      {site.contact_form && <ContactPart slug={site.slug} />}
+      {stallion && <AskPart site={site.id} slug={site.slug} ask={ask} />}
+      <footer className="border-t border-line pt-4 text-center text-muted"><Link href="/" className="inline-flex min-h-12 items-center">Made with HorseGPT</Link></footer>
+    </main>
   );
 }

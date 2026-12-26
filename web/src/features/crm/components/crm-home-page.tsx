@@ -1,31 +1,28 @@
-import { EmptyState, PageHeader, ButtonLink } from "@core/ui";
-import { supabaseServer, getMe } from "@core/supabase/server";
-import { PushToggle } from "@features/app-shell";
-import { phoneAlertsOn } from "@features/app-shell/server";
+import { Part } from "@core/desk/bits";
+import { buttonClass } from "@core/ui/button";
+import { board } from "../data/list";
+import { readFilters, type ListQuery } from "../domain/filters";
+import { BoardNumbers } from "./board-numbers";
+import { CrmFrame } from "./crm-frame";
+import { ListFilters } from "./list-filters";
+import { PeopleList } from "./people-list";
 
-export async function CrmHomePage() {
-  const me = await getMe();
-  const sb = await supabaseServer();
-  const [{ data }, phones] = await Promise.all([
-    sb.from("crm_follows").select("id, target_uuid, target_kind, follow_state").eq("follower_id", me?.userId ?? ""),
-    phoneAlertsOn(),
-  ]);
-  const rows = (data ?? []) as { id: string; target_uuid: string; target_kind: string; follow_state: string }[];
+export async function CrmHomePage({ searchParams }: { searchParams: Promise<ListQuery> }) {
+  const query = await searchParams, f = readFilters(query);
   return (
-    <div className="mx-auto grid max-w-[760px] gap-3">
-      <PageHeader title="Follow to CRM" sub="Follow a person, group, barn or horse. Horse follows roll up to the owner CRM."
-        action={<ButtonLink href="/people" variant="primary">Follow</ButtonLink>} />
-      {phones && <PushToggle />}
-      {rows.length === 0 ? <EmptyState title="No follows yet" body="Follow a page to open the subscribe sheet." /> : (
-        <ul className="grid gap-2">
-          {rows.map((r) => (
-            <li key={r.id} className="rounded-[16px] border border-line bg-card p-4">
-              {r.target_kind} · {r.follow_state}
-            </li>
-          ))}
-        </ul>
-      )}
-      <ButtonLink href="/feed/contacts">Follower contacts</ButtonLink>
-    </div>
+    <CrmFrame asked={query.page} tab="people" title="Contact list" sub="Your customers, followers who share their contact, notes and follow-ups.">
+      {async (page, on) => {
+        const b = await board(page.id);
+        return (
+          <>
+            {b ? <BoardNumbers b={b} page={page.id} /> : <p role="alert" className="error-box">Your numbers didn&rsquo;t load. Reload the page to try again.</p>}
+            <ListFilters page={page.id} f={f} tags={b?.tags ?? []} />
+            <Part id="people" title="People" action={on.download ? <a href={`/crm/file?page=${page.id}`} download className={buttonClass("secondary", "sm")}>Download as a spreadsheet</a> : undefined}>
+              <PeopleList page={page.id} f={f} />
+            </Part>
+          </>
+        );
+      }}
+    </CrmFrame>
   );
 }
