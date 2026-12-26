@@ -27,7 +27,6 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('health_watch_checks', '2'::jsonb, false, false, 'How many temperature checks a day a watched horse gets.', 'integer', 1, 6, null, false, 'Temperature checks a day', 'Health', 'checks'),
   ('health_alert_miles', '150'::jsonb, false, false, 'An outbreak this close to the member''s barn shows as near. It needs a spot on the map for both.', 'integer', 1, 3000, null, false, 'Miles an outbreak counts as near', 'Health', 'miles'),
   ('health_alert_days', '60'::jsonb, false, false, 'How far back the health page looks for outbreaks.', 'integer', 1, 730, null, false, 'Days an outbreak shows on the health page', 'Health', 'days'),
-  ('health_import_rows', '500'::jsonb, false, false, 'How many lines one file of old records can hold.', 'integer', 1, 5000, null, false, 'Lines in one record import', 'Health', 'lines'),
   ('health_records_shown', '50'::jsonb, false, false, 'How many records the health record list shows before the More button.', 'integer', 10, 500, null, false, 'Records shown at a time', 'Health', 'records'),
   ('health_share_choices', to_jsonb('1, 24, 72, 168, 720'::text), false, false, 'The choices for a link to a horse''s records, in hours, with commas between.', 'text', null, null, 200, false, 'How long a link can last', 'Health', 'hours'),
   ('health_access_choices', to_jsonb('30, 90, 365'::text), false, false, 'The choices an owner has when saying yes to somebody who asks to see records, in days, with commas between.', 'text', null, null, 200, false, 'How long access can last', 'Health', 'days')
@@ -36,14 +35,13 @@ insert into horsegpt.setting_definitions (key, app_id, category, value_type, bou
 select s.key, 'horse-health', s.category, s.value_kind,
        case when s.value_kind = 'text' then jsonb_build_object('max_length', s.max_length) else jsonb_build_object('min', s.min_value, 'max', s.max_value) end,
        s.unit, s.label, s.description, 'low'
-  from horsegpt.system_settings s where s.key in ('health_due_vaccine_days', 'health_due_coggins_days', 'health_due_farrier_days', 'health_due_deworm_days', 'health_due_dental_days', 'health_due_other_days', 'horse_paper_soon_days', 'health_paper_last_days', 'health_coggins_months', 'health_certificate_days', 'health_passport_months', 'health_rule_stale_days', 'health_egg_low', 'health_egg_high', 'health_egg_recheck_days', 'health_egg_less_percent', 'health_refill_doses', 'health_stages_max', 'health_share_hours', 'health_shares_max', 'health_share_notes_max', 'health_asks_per_day', 'health_watch_days', 'health_watch_checks', 'health_alert_miles', 'health_alert_days', 'health_import_rows', 'health_records_shown', 'health_share_choices', 'health_access_choices')
+  from horsegpt.system_settings s where s.key in ('health_due_vaccine_days', 'health_due_coggins_days', 'health_due_farrier_days', 'health_due_deworm_days', 'health_due_dental_days', 'health_due_other_days', 'horse_paper_soon_days', 'health_paper_last_days', 'health_coggins_months', 'health_certificate_days', 'health_passport_months', 'health_rule_stale_days', 'health_egg_low', 'health_egg_high', 'health_egg_recheck_days', 'health_egg_less_percent', 'health_refill_doses', 'health_stages_max', 'health_share_hours', 'health_shares_max', 'health_share_notes_max', 'health_asks_per_day', 'health_watch_days', 'health_watch_checks', 'health_alert_miles', 'health_alert_days', 'health_records_shown', 'health_share_choices', 'health_access_choices')
 on conflict (key) do nothing;
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
   ('health_share_links', true, false, 'Links to a horse''s records for a vet, show office or buyer, with who opened them and notes back.'),
   ('health_ask_access', true, false, 'Lets a member ask to see a horse''s health records. The owner picks yes or no.'),
   ('health_open_groups', true, false, 'Lets an owner open medical records, medicine plans or papers to members or the public. Off keeps them with the owner''s own people.'),
-  ('health_watch', true, false, 'Temperature checks after a horse may have been near a sick one.'),
-  ('health_import', true, false, 'Brings in old health records from a spreadsheet file.')
+  ('health_watch', true, false, 'Temperature checks after a horse may have been near a sick one.')
 on conflict (key) do nothing;
 insert into horsegpt.care_record_kinds (kind, area_code, name) values
   ('surgery', 'health', 'Surgery'),

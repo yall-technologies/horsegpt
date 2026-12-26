@@ -229,7 +229,7 @@ export async function careReport(horseId: string, from: string | null, to: strin
   if (!userId || !isUuid(horseId)) return { rows: [], state: "ok" };
   const r = await loadRows<ReportRaw>(sb.rpc("care_report", { p_animal: horseId, p_area: null, p_from: from, p_to: to }));
   return { state: r.state, rows: r.rows.map((x) => ({ date: x.occurred_on, area: x.area_name, kind: x.kind_name, title: x.title, details: x.details ?? {}, provider: x.provider_name,
-    nextDue: x.next_due_on, expires: x.expires_on, files: x.file_paths?.length ?? 0 })) };
+    nextDue: x.next_due_on, expires: x.expires_on, files: x.file_paths?.length ?? 0, filePaths: [...new Set([...(x.file_paths ?? []), ...(typeof x.details?.filePath === "string" ? [x.details.filePath] : [])])] })) };
 }
 
 

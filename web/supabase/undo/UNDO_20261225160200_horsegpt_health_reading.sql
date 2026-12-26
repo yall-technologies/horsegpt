@@ -3,6 +3,10 @@ drop policy if exists care_record_history_owner_choice on horsegpt.care_record_h
 drop policy if exists feed_plans_owner_choice on horsegpt.feed_plans;
 drop policy if exists medication_plans_owner_choice on horsegpt.medication_plans;
 drop policy if exists care_records_owner_choice on horsegpt.care_records;
+create or replace function horsegpt.can_see_record_file(p_name text)
+returns boolean language sql stable security definer set search_path to '' as $$
+  select exists (select 1 from horsegpt.uploads u where u.file_path = p_name and horsegpt.can_see_upload(u.id));
+$$;
 drop function if exists horsegpt.health_papers_badge(uuid);
 drop function if exists horsegpt.health_open_records(uuid);
 drop function if exists horsegpt.health_closed(uuid, text);

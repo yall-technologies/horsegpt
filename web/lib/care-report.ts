@@ -1,9 +1,12 @@
 // A horse's care report as plain rows and as CSV. Pure.
+import { fieldSpec, fieldWords, isCareField } from "./care-fields.ts";
 import { csvLine } from "./expense-csv.ts";
 
 export type ReportLine = {
   date: string; area: string; kind: string; title: string | null; details: Record<string, unknown>; provider: string | null;
   nextDue: string | null; expires: string | null; files: number;
+  /** Where its photos and papers are kept, for a link that carries them. */
+  filePaths?: string[];
 };
 
 const SKIP = new Set(["app_kind", "cost", "from_calendar", "scheduled_for", "vitals", "fileName", "filePath"]);
@@ -13,8 +16,8 @@ const LABEL: Record<string, string> = { temp_f: "Temp °F", pulse: "Pulse", resp
 /** The details of a record as one line of words: "Product: West Nile; Lot: WN2231". */
 export function detailWords(d: Record<string, unknown>): string {
   return Object.entries(d)
-    .filter(([k, v]) => !SKIP.has(k) && v != null && v !== "" && typeof v !== "object")
-    .map(([k, v]) => `${LABEL[k] ?? k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase())}: ${v}`).join("; ");
+    .filter(([k, v]) => !SKIP.has(k) && v != null && v !== "" && (typeof v !== "object" || (Array.isArray(v) && isCareField(k) && v.length)))
+    .map(([k, v]) => `${LABEL[k] ?? (isCareField(k) ? fieldSpec(k).label : k.replace(/_/g, " ").replace(/^./, (c) => c.toUpperCase()))}: ${Array.isArray(v) ? v.join(", ").replace(/_/g, " ") : isCareField(k) ? fieldWords(k, String(v)) : v}`).join("; ");
 }
 
 export function reportCsv(rows: ReportLine[]): string {

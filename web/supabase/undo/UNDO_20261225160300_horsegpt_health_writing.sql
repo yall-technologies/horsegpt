@@ -1,6 +1,7 @@
 -- Undo of 20261225160300_horsegpt_health_writing.sql. Records keep what they say now; changes are no longer kept.
 drop trigger if exists care_records_keep_change on horsegpt.care_records;
 drop trigger if exists care_records_keep_removed on horsegpt.care_records;
+drop trigger if exists care_records_hide_first on horsegpt.care_records;
 drop trigger if exists health_lists_kind on horsegpt.health_lists;
 drop trigger if exists health_lists_touch on horsegpt.health_lists;
 drop function if exists horsegpt.health_watch_end(uuid);
@@ -15,6 +16,7 @@ drop function if exists horsegpt.health_share_add(uuid, text, timestamptz, text,
 drop function if exists horsegpt.health_list_kind();
 drop function if exists horsegpt.care_record_put_back(uuid);
 drop function if exists horsegpt.care_record_remove(uuid, text);
-drop function if exists horsegpt.care_record_fix(uuid, jsonb, integer);
+drop function if exists horsegpt.care_record_fix(uuid, jsonb, integer, text);
+drop function if exists horsegpt.care_record_hide_first();
 drop function if exists horsegpt.keep_record_removed();
 drop function if exists horsegpt.keep_record_change();

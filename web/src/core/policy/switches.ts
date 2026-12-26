@@ -76,5 +76,4 @@ export const SWITCHES = {
   health_ask_access: { table: F, kind: B, owner: "horse-health", whenOff: "Nobody can ask to see records; owners can still share" },
   health_open_groups: { table: F, kind: B, owner: "horse-health", whenOff: "Records stay with the owner's own people" },
   health_watch: { table: F, kind: B, owner: "horse-health", whenOff: "New exposure watches can't be started" },
-  health_import: { table: F, kind: B, owner: "horse-health", whenOff: "Old records can't be brought in from a file" },
 } as const satisfies Record<string, PolicySpec>;

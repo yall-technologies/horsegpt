@@ -1,12 +1,13 @@
 import Link from "next/link";
 import { AREA_BY_SLUG } from "@/lib/areas";
-import { dueTone, dueWords, longDate, shortDate } from "@/lib/care-dates";
-import { CARE_TABS, kindLabel, kindOf, kindsForTab, type CareTab } from "@/lib/care-kinds";
-import { callName, type CareRecord, type Horse } from "@/lib/data/care";
+import { dueWords, longDate, shortDate } from "@/lib/care-dates";
+import { CARE_TABS, kindLabel, kindsForTab, type CareTab } from "@/lib/care-kinds";
+import { callName, type Horse } from "@/lib/data/care";
 import type { Occurrence } from "@/lib/data/calendar";
 import { careContext } from "@/lib/data/context";
 import { pickPrompts } from "@features/chat-ai";
-import { Badge } from "@core/ui/badge";
+import { NO_FILTER, findRecords, isFiltering, type RecordFilter } from "@features/horse-health";
+import { RecordFinder, RecordLinks, RecordList, ShotTable, healthLists, healthNumbers, viewerOf } from "@features/horse-health/server";
 import { cx } from "@core/ui/cx";
 import { EmptyState } from "@core/ui/empty-state";
 import { Icon } from "@core/ui/icons";
@@ -21,16 +22,18 @@ const ROWS = 100;
 // A horse's health and schedule: tabs (Vet, Vaccines, Deworming, Farrier, Dental, Feed, Files), what's due next,
 // the records, the timeline across all areas, a direct add form, and the area's helper asking questions.
 // Standalone so the horse page can mount it: <CareView horse={...} tab="vaccines" basePath="/horses/ID/health" />.
-export async function CareView({ horse, tab, basePath, add, year, all }: {
-  horse: Horse; tab: CareTab; basePath: string; add?: string | null; year?: string | null; all?: boolean;
+export async function CareView({ horse, tab, basePath, add, year, all, filter = NO_FILTER }: {
+  horse: Horse; tab: CareTab; basePath: string; add?: string | null; year?: string | null; all?: boolean; filter?: RecordFilter;
 }) {
-  const c = await careContext({ horseId: horse.id });
+  const [c, lists, numbers, viewer] = await Promise.all([careContext({ horseId: horse.id }), healthLists(), healthNumbers(), viewerOf(horse.id)]);
   const { today, tz, names } = c;
   const meta = CARE_TABS.find((t) => t.key === tab)!;
   const name = callName(horse);
-  const kinds = kindsForTab(tab);
+  const kinds = kindsForTab(tab, lists.kinds);
   const kindKeys = new Set(kinds.map((k) => k.key));
   const tabRecords = tab === "files" ? c.records.filter((r) => r.kind === "document" || r.details.fileName) : c.records.filter((r) => kindKeys.has(r.kind));
+  const searching = isFiltering(filter);
+  const listed = searching ? findRecords(c.records, filter, (k) => kindLabel(k, lists.kinds)) : tabRecords;
   // An item for several horses shows on each of their pages, not just the first horse picked.
   const due = c.items.filter((o) => o.next && (o.animalIds.length ? o.animalIds.includes(horse.id) : o.animalId === horse.id));
   const nextDue = due.slice(0, 4);
@@ -57,7 +60,7 @@ export async function CareView({ horse, tab, basePath, add, year, all }: {
         </div>
         <div id="add" className="w-full md:w-auto">
           <AddRecordSheet label="Add a record" buttonClassName="max-md:w-full" title={`Add a record for ${name}`} variant="secondary" startOpen={Boolean(add)}
-            form={{ horses: horseOpt, kinds: kinds.length ? kinds : kindsForTab("vet"), area: meta.area, defaultHorse: horse.id, defaultKind: add, today }} />
+            form={{ horses: horseOpt, kinds: kinds.length ? kinds : kindsForTab("vet", lists.kinds), spots: lists.bodySpots, area: meta.area, defaultHorse: horse.id, defaultKind: add, today }} />
         </div>
       </div>
 
@@ -101,17 +104,22 @@ export async function CareView({ horse, tab, basePath, add, year, all }: {
 
         <section aria-labelledby="h-records" className="min-w-0 lg:col-start-1 lg:row-start-2">
           <div className="mb-2.5 flex flex-wrap items-center gap-3">
-            <h2 id="h-records" className="flex-1">{meta.table}</h2>
+            <h2 id="h-records" className="flex-1">{searching ? "What the search found" : meta.table}</h2>
           </div>
-          {tabRecords.length === 0 ? (
+          <RecordFinder basePath={basePath} tab={tab} filter={filter} kinds={lists.kinds} />
+          {searching && !listed.length ? (
+            <EmptyState icon="search" title="No record matches" body="Try fewer words, or clear the dates." />
+          ) : listed.length === 0 ? (
             <EmptyState icon="plus" title={`No ${meta.label.toLowerCase()} records for ${name} yet`}
               body={<>Add one with <b>Add a record</b>, or answer the {AREA_BY_SLUG[meta.area].helperName.toLowerCase()}&apos;s question and it saves for you.</>} />
-          ) : tab === "vaccines" ? (
-            <ShotTable records={tabRecords} due={due} today={today} />
           ) : (
-            <RecordList records={all ? tabRecords : tabRecords.slice(0, ROWS)} />
+            <div className="grid gap-4">
+              {tab === "vaccines" && !searching && <ShotTable records={tabRecords} due={due} today={today} kinds={lists.kinds} numbers={numbers} />}
+              <RecordList records={all ? listed : listed.slice(0, ROWS)} lists={lists} viewer={viewer} today={today} />
+            </div>
           )}
-          {tabRecords.length > ROWS && !all && tab !== "vaccines" && <p className="mt-2"><Link href={href({ all: "1" })}>Show all {tabRecords.length} records</Link></p>}
+          {listed.length > ROWS && !all && <p className="mt-2"><Link href={href({ all: "1", q: filter.words, kind: filter.kind, from: filter.from, to: filter.to })}>Show all {listed.length} records</Link></p>}
+          <RecordLinks animalId={horse.id} name={name} />
         </section>
 
         {due.length > 4 && (
@@ -138,7 +146,7 @@ export async function CareView({ horse, tab, basePath, add, year, all }: {
                 <li key={r.id} className="relative pb-4">
                   <span aria-hidden="true" className="absolute -left-[23px] top-2 h-3 w-3 rounded-full border-2 border-card bg-muted" />
                   <p className="num text-[14.5px] text-muted">{longDate(r.date)}</p>
-                  <div className="mt-1 flex flex-wrap items-center gap-2"><AreaTag area={r.area} /><span className="font-semibold long-text">{r.title || kindLabel(r.kind)}</span></div>
+                  <div className="mt-1 flex flex-wrap items-center gap-2"><AreaTag area={r.area} /><span className="font-semibold long-text">{r.title || kindLabel(r.kind, lists.kinds)}</span></div>
                   {r.details.findings && <p className="mt-1 text-[15px] text-muted long-text">{r.details.findings}</p>}
                 </li>
               ))}
@@ -151,14 +159,6 @@ export async function CareView({ horse, tab, basePath, add, year, all }: {
       </div>
     </>
   );
-}
-
-function StatusWord({ on, today }: { on: string | null; today: string }) {
-  if (!on) return <span className="text-muted">Not scheduled</span>;
-  const tone = dueTone(on, today, 30);
-  if (tone === "overdue") return <span className="inline-flex items-center gap-1.5 font-semibold text-error"><Icon name="alert" size={18} />Overdue</span>;
-  if (tone === "soon") return <span className="inline-flex items-center gap-1.5 font-semibold text-gold-ink"><Icon name="clock" size={18} />Due soon</span>;
-  return <span className="inline-flex items-center gap-1.5 font-semibold text-ok"><Icon name="check" size={18} />OK</span>;
 }
 
 function NextCard({ o, today }: { o: Occurrence; today: string }) {
@@ -174,68 +174,3 @@ function NextCard({ o, today }: { o: Occurrence; today: string }) {
     </li>
   );
 }
-
-/** Vaccines tab: the latest of each shot or test, when it was given, when the next is due, and a status word. */
-function ShotTable({ records, due, today }: { records: CareRecord[]; due: Occurrence[]; today: string }) {
-  const latest = new Map<string, CareRecord>();
-  for (const r of records) {
-    const k = `${r.kind}:${(r.details.product ?? r.title).toLowerCase()}`;
-    if (!latest.has(k)) latest.set(k, r);
-  }
-  const rows = [...latest.values()].map((r) => {
-    const label = r.kind === "vaccine" ? r.details.product ?? r.title : kindLabel(r.kind);
-    const next = due.find((o) => o.sourceId === r.id) ?? due.find((o) => o.kind === r.kind && o.title.toLowerCase().startsWith(label.toLowerCase()));
-    const nextOn = next?.on ?? null;
-    return { r, label, nextOn };
-  });
-  return (
-    <div className="overflow-hidden rounded-[16px] border border-line bg-card">
-      <table className="hidden w-full text-left md:table">
-        <caption className="sr-only">Vaccines and tests, latest of each</caption>
-        <thead className="bg-side text-[14.5px] text-muted">
-          <tr><th scope="col" className="px-4 py-3 font-semibold">Shot or test</th><th scope="col" className="px-4 py-3 font-semibold">Last given</th><th scope="col" className="px-4 py-3 font-semibold">Next due</th><th scope="col" className="px-4 py-3 font-semibold">Status</th></tr>
-        </thead>
-        <tbody>
-          {rows.map(({ r, label, nextOn }) => (
-            <tr key={r.id} className="border-t border-line">
-              <th scope="row" className="px-4 py-3.5 font-semibold long-text">{label}{r.details.approx && <span className="block text-[13.5px] font-normal text-muted">Date is about right</span>}</th>
-              <td className="px-4 py-3.5">{longDate(r.date)}</td>
-              <td className="px-4 py-3.5">{nextOn ? longDate(nextOn) : "Not set"}</td>
-              <td className="px-4 py-3.5"><StatusWord on={nextOn} today={today} /></td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <ul className="md:hidden">
-        {rows.map(({ r, label, nextOn }) => (
-          <li key={r.id} className="grid gap-1 border-b border-line px-4 py-3 last:border-b-0">
-            <div className="flex items-center gap-2"><p className="flex-1 font-semibold long-text">{label}</p><StatusWord on={nextOn} today={today} /></div>
-            <p className="text-[15px] text-muted">Given {longDate(r.date)}{r.details.approx ? " (about)" : ""} · Next {nextOn ? longDate(nextOn) : "not set"}</p>
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-
-function RecordList({ records }: { records: CareRecord[] }) {
-  return (
-    <ul className="overflow-hidden rounded-[16px] border border-line bg-card">
-      {records.map((r) => {
-        const d = r.details;
-        const extra = [d.product && d.product !== r.title ? d.product : null, d.dose, d.amount, d.result, d.lot ? `Lot ${d.lot}` : null, d.givenBy, d.until ? `until ${longDate(d.until)}` : null, r.cost != null ? `$${r.cost.toFixed(2)}` : null].filter(Boolean);
-        return (
-          <li key={r.id} className="grid gap-1 border-b border-line px-4 py-3 last:border-b-0 md:grid-cols-[150px_1fr] md:gap-4">
-            <p className="num text-[15px] text-muted">{longDate(r.date)}{d.approx ? " (about)" : ""}</p>
-            <div className="min-w-0">
-              <p className="font-semibold long-text">{r.title || kindLabel(r.kind)} {kindOf(r.kind) && r.title !== kindLabel(r.kind) && <Badge className="ml-1 align-middle">{kindLabel(r.kind)}</Badge>}</p>
-              {extra.length > 0 && <p className="text-[15px] text-muted long-text">{extra.join(" · ")}</p>}
-              {d.findings && <p className="mt-0.5 text-[15px] long-text">{d.findings}</p>}
-            </div>
-          </li>
-        );
-      })}
-    </ul>
-  );
-}
-

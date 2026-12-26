@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { isAreaSlug, type AreaSlug } from "@/lib/areas";
+import type { CareField } from "@/lib/care-fields";
 import { getTz } from "@core/config/tz";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { stampCached } from "@core/data/stamp";
@@ -21,14 +22,15 @@ export type Horse = {
 /** The name people use around the barn, then the registered name. */
 export const callName = (h: Pick<Horse, "name" | "barnName">) => h.barnName?.trim() || h.name;
 
-export type CareDetails = {
-  product?: string; lot?: string; dose?: string; givenBy?: string; findings?: string; amount?: string;
-  result?: string; until?: string; approx?: boolean; fileName?: string; filePath?: string;
+export type CareDetails = Partial<Record<Exclude<CareField, "spots">, string>> & {
+  spots?: string[]; approx?: boolean; fileName?: string; filePath?: string;
   visit?: "exam" | "treatment" | "lameness"; // a vet's visit (see lib/data/vet.ts)
 };
 export type CareRecord = {
   id: string; animalId: string | null; area: AreaSlug; kind: string; title: string; date: string;
   details: CareDetails; cost: number | null; createdAt: string;
+  /** Set on records read from the database: which copy this is, who wrote it, its dates and photos, and whether only the owner sees it. */
+  version?: number; createdBy?: string; nextDueOn?: string | null; expiresOn?: string | null; filePaths?: string[]; onlyMe?: boolean;
 };
 
 type HorseRow = { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; foal_year: number | null; registry_ref: string | null };
@@ -86,9 +88,13 @@ const EXPENSE_KIND: Partial<Record<AreaSlug, string>> = {
 type RecordRow = {
   id: string; animal_id: string | null; area_code: string; kind: string; title: string | null; occurred_on: string;
   details: (CareDetails & { app_kind?: string; cost?: number }) | null; created_at: string; expenses?: { amount_cents: number }[] | null;
+  version: number; created_by: string; next_due_on: string | null; expires_on: string | null; file_paths: string[] | null; only_me: boolean;
 };
 const toRecord = (r: RecordRow): CareRecord => {
   const { app_kind, cost, ...rest } = r.details ?? {};
+  const spread = rest as Record<string, unknown>;
+  // Records brought in from a file keep their words under "notes".
+  if (!rest.findings && typeof spread.notes === "string") rest.findings = spread.notes;
   const isNote = r.kind.startsWith("note_");
   const details: CareDetails = isNote && "body" in rest ? { findings: String((rest as { body?: unknown }).body ?? "") } : rest;
   const spent = (r.expenses ?? []).reduce((s, e) => s + Number(e.amount_cents), 0);
@@ -96,6 +102,7 @@ const toRecord = (r: RecordRow): CareRecord => {
     id: r.id, animalId: r.animal_id, area: isAreaSlug(r.area_code) ? r.area_code : "health",
     kind: isNote ? "note" : app_kind ?? FROM_DB[r.kind] ?? r.kind, title: r.title ?? "", date: r.occurred_on, details,
     cost: (r.expenses ?? []).length ? spent / 100 : typeof cost === "number" ? cost : null, createdAt: r.created_at,
+    version: r.version, createdBy: r.created_by, nextDueOn: r.next_due_on, expiresOn: r.expires_on, filePaths: r.file_paths ?? [], onlyMe: r.only_me,
   };
 };
 
@@ -107,7 +114,7 @@ export async function listCareRecords(opts: { horseId?: string; areas?: AreaSlug
 async function listCareRecordsFresh(opts: { horseId?: string; areas?: AreaSlug[]; kinds?: string[]; limit?: number }): Promise<Loaded<CareRecord>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
-  let q = sb.from("care_records").select("id,animal_id,area_code,kind,title,occurred_on,details,created_at,expenses(amount_cents)");
+  let q = sb.from("care_records").select("id,animal_id,area_code,kind,title,occurred_on,details,created_at,version,created_by,next_due_on,expires_on,file_paths,only_me,expenses(amount_cents)");
   if (opts.horseId) q = q.eq("animal_id", opts.horseId);
   if (opts.areas?.length) q = q.in("area_code", opts.areas);
   if (opts.kinds?.length) q = q.in("kind", [...new Set(opts.kinds.flatMap((k) => [k, TO_DB[k] ?? k, ...(k === "note" && opts.areas ? opts.areas.map((a) => `note_${a}`) : [])]))]);
@@ -120,7 +127,7 @@ async function listCareRecordsFresh(opts: { horseId?: string; areas?: AreaSlug[]
 
 export type NewCareRecord = {
   animalId: string | null; area: AreaSlug; kind: string; title: string; date: string; details?: CareDetails; cost?: number | null;
-  providerId?: string | null; nextDueOn?: string | null; // a pro's record: who gave it, and when the recheck is due
+  providerId?: string | null; nextDueOn?: string | null; onlyMe?: boolean; // a pro's record: who gave it, and when the recheck is due
 };
 
 export async function addCareRecord(r: NewCareRecord): Promise<Saved> {
@@ -143,6 +150,7 @@ export async function addCareRecord(r: NewCareRecord): Promise<Saved> {
   const details: Record<string, unknown> = { ...(r.details ?? {}) };
   if (kind !== r.kind) details.app_kind = r.kind;
   if (r.cost != null) details.cost = r.cost;
+  if (r.onlyMe) details.only_me = true; // the database moves this off the details and hides the record from its first moment
   const { data, error } = await sb.rpc("care_record_add", {
     p_animal: r.animalId, p_area: r.area, p_kind: kind, p_occurred_on: r.date, p_details: details, p_title: r.title || null, p_tz: await getTz(),
     ...(r.providerId ? { p_provider: r.providerId } : {}), ...(r.nextDueOn ? { p_next_due_on: r.nextDueOn } : {}),

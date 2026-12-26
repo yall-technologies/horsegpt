@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AddEventForm } from "@/components/care/add-event-form";
+import { healthLists } from "@features/horse-health/server";
 import { AddRecordForm } from "@/components/care/add-record-form";
 import { AreaHelper } from "@/components/care/area-helper";
 import { AreaTile } from "@/components/care/area-icon";
@@ -51,7 +52,8 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
   const upcoming = c.items.filter((o) => o.area === slug);
   const prompts = pickPrompts({ area: slug, horses: c.horses, records: c.records, items: c.items, answers: c.answers, today, limit: 6 });
   const horseOpts = c.horses.map((h) => ({ id: h.id, name: names.get(h.id)! }));
-  const kinds = kindsForArea(slug);
+  const lists = await healthLists();
+  const kinds = kindsForArea(slug, lists.kinds);
   const shortcut = SHORTCUTS[slug];
   const sug = await loadRows<SuggestionRow>((await supabaseServer()).rpc("area_suggestion_list", { p_area: slug }));
   const shown = sp.all === "1" ? records : records.slice(0, ROWS);
@@ -104,7 +106,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
           <div className="mb-2.5 flex flex-wrap items-center gap-3">
             <h2 id="h-rec" className="flex-1">Records</h2>
             <Sheet label="Add a record" title={`Add a record: ${a.short}`} startOpen={Boolean(sp.add)}>
-              <AddRecordForm horses={horseOpts} kinds={kinds} area={slug} today={today} defaultKind={sp.add} />
+              <AddRecordForm horses={horseOpts} kinds={kinds} area={slug} today={today} defaultKind={sp.add} spots={lists.bodySpots} />
             </Sheet>
           </div>
           {records.length === 0 ? (

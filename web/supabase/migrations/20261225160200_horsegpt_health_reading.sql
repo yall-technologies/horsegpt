@@ -53,6 +53,16 @@ returns boolean language sql stable security definer set search_path = '' as $$
      order by r.occurred_on desc, r.created_at desc limit 1), false);
 $$;
 
+-- A photo on a health record opens for whoever may see that record, when its owner filed it on the same horse for the horse's people.
+create or replace function horsegpt.can_see_record_file(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.uploads u where u.file_path = p_name and (horsegpt.can_see_upload(u.id)
+    or (u.visibility = 'team' and u.status <> 'undone' and u.animal_id is not null and horsegpt.is_member() and exists (
+      select 1 from horsegpt.care_records r where r.animal_id = u.animal_id and p_name = any(r.file_paths)
+         and (r.created_by = (select auth.uid()) or horsegpt.horse_owner_or_parent(r.animal_id)
+              or (horsegpt.can_see_horse(r.animal_id, r.area_code) and not r.only_me and not horsegpt.health_closed(r.animal_id, horsegpt.health_group(r.area_code, r.kind))))))));
+$$;
+
 -- An ad that shows a horse's records leaves out the ones its owner keeps to themselves.
 create or replace function horsegpt.listing_shared_records(p_listing uuid)
 returns table (section text, id uuid, kind text, title text, on_date date)

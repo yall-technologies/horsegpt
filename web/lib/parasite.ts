@@ -14,12 +14,16 @@ export const HIGH_ABOVE = 500; // EPG: AAEP "high strongyle shedder"
 export const RECHECK_DAYS = 14; // AAEP: sample again 14 days after treatment
 export const GOOD_REDUCTION = 95; // AAEP: more than 95% fewer eggs at 14 days
 
+/** The lines Admin set. Without them, the published ones above. */
+export type EggLines = { low: number; high: number; recheckDays: number; goodPercent: number };
+export const EGG_LINES: EggLines = { low: LOW_BELOW, high: HIGH_ABOVE, recheckDays: RECHECK_DAYS, goodPercent: GOOD_REDUCTION };
+
 export type Shedder = "low" | "moderate" | "high";
 export const SHEDDER_WORDS: Record<Shedder, string> = { low: "Low shedder", moderate: "Moderate shedder", high: "High shedder" };
 
-export function classifyFec(epg: number): Shedder | null {
+export function classifyFec(epg: number, eggs: EggLines = EGG_LINES): Shedder | null {
   if (!Number.isFinite(epg) || epg < 0) return null;
-  return epg > HIGH_ABOVE ? "high" : epg >= LOW_BELOW ? "moderate" : "low";
+  return epg > eggs.high ? "high" : epg >= eggs.low ? "moderate" : "low";
 }
 
 /** Months to the next deworming and the next fecal count, by shedder group. High shedders: up to 4 treatments a year at most (baseline 1-2 plus 1-2 more). */
@@ -32,7 +36,7 @@ export const PLAN: Record<Shedder, { dewormMonths: number; fecMonths: number; wo
 export type FecPlan = { shedder: Shedder | null; nextDewormOn: string | null; nextFecOn: string | null; words: string; youngHorse: boolean };
 
 /** Next due dates from the latest count and the latest deworming. Horses under 5 get no count-based plan. */
-export function fecPlan(o: { lastEpg: number | null; lastFecOn: string | null; lastDewormOn: string | null; ageYears: number | null; today: string }): FecPlan {
+export function fecPlan(o: { lastEpg: number | null; lastFecOn: string | null; lastDewormOn: string | null; ageYears: number | null; today: string; eggs?: EggLines }): FecPlan {
   if (o.ageYears != null && o.ageYears < 5) {
     return { shedder: null, nextDewormOn: null, nextFecOn: null, youngHorse: true,
       words: "AAEP does not use count-based deworming for foals, weanlings and yearlings. Young horses get treatments on a set schedule: ask your vet." };
@@ -41,23 +45,23 @@ export function fecPlan(o: { lastEpg: number | null; lastFecOn: string | null; l
     return { shedder: null, nextDewormOn: null, nextFecOn: o.lastDewormOn ? null : o.today, youngHorse: false,
       words: "No egg count on file. Ask your vet for a fecal egg count: it sorts your horse into low, moderate or high shedder and sets how often to deworm." };
   }
-  const shedder = classifyFec(o.lastEpg)!;
+  const shedder = classifyFec(o.lastEpg, o.eggs)!;
   const p = PLAN[shedder];
   const base = o.lastDewormOn && o.lastDewormOn > o.lastFecOn ? o.lastDewormOn : o.lastFecOn;
   return { shedder, nextDewormOn: addMonths(o.lastDewormOn ?? o.lastFecOn, p.dewormMonths), nextFecOn: addMonths(base, p.fecMonths), words: p.words, youngHorse: false };
 }
 
-/** The recheck date after a treatment (14 days). */
-export const recheckOn = (dewormedOn: string) => addDays(dewormedOn, RECHECK_DAYS);
+/** The recheck date after a treatment. */
+export const recheckOn = (dewormedOn: string, days = RECHECK_DAYS) => addDays(dewormedOn, days);
 
 /** Fecal egg count reduction: percent fewer eggs after treatment. Null when the first count was 0. */
 export function reductionPercent(beforeEpg: number, afterEpg: number): number | null {
   if (!(beforeEpg > 0) || !(afterEpg >= 0)) return null;
   return Math.round((1 - afterEpg / beforeEpg) * 1000) / 10;
 }
-export function reductionWords(pct: number | null): string {
+export function reductionWords(pct: number | null, good = GOOD_REDUCTION): string {
   if (pct == null) return "Needs a first count above 0.";
-  return pct > GOOD_REDUCTION ? `${pct}% fewer eggs: the dewormer worked as expected.` : `${pct}% fewer eggs: less than the ${GOOD_REDUCTION}% AAEP expects. Tell your vet: the worms may be resistant to this product.`;
+  return pct > good ? `${pct}% fewer eggs: the dewormer worked as expected.` : `${pct}% fewer eggs: less than the ${good}% expected. Tell your vet: the worms may be resistant to this product.`;
 }
 
 /** Eggs per gram from what was typed ("250 eggs per gram", "EPG 1,150", "0"). Null when there is no number. */

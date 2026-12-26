@@ -30,10 +30,22 @@ end $$;
 create trigger care_records_keep_change after update on horsegpt.care_records for each row execute function horsegpt.keep_record_change();
 create trigger care_records_keep_removed before delete on horsegpt.care_records for each row execute function horsegpt.keep_record_removed();
 
+-- "Keep this one to myself" on the add form travels with the details, so the record is hidden from its first moment.
+create function horsegpt.care_record_hide_first()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.details ? 'only_me' then
+    new.only_me := coalesce((new.details ->> 'only_me')::boolean, false);
+    new.details := new.details - 'only_me';
+  end if;
+  return new;
+end $$;
+create trigger care_records_hide_first before insert on horsegpt.care_records for each row execute function horsegpt.care_record_hide_first();
+
 -- Fix a record: date, title, next due, end date, who can see it, and any detail. Its date on the calendar moves with it.
-create function horsegpt.care_record_fix(p_id uuid, p jsonb, p_version integer default null)
+create function horsegpt.care_record_fix(p_id uuid, p jsonb, p_version integer default null, p_tz text default 'UTC')
 returns integer language plpgsql set search_path = '' as $$
-declare r horsegpt.care_records%rowtype; v_due date; v_version integer;
+declare r horsegpt.care_records%rowtype; v_due date; v_version integer; v_event uuid; v_name text;
 begin
   select * into r from horsegpt.care_records where id = p_id;
   if not found then raise exception 'HG_NOT_FOUND: no such record' using errcode = '42501'; end if;
@@ -44,6 +56,7 @@ begin
   end if;
   update horsegpt.care_records set
     occurred_on = case when p ? 'occurred_on' then coalesce((p ->> 'occurred_on')::date, occurred_on) else occurred_on end,
+    file_paths = case when jsonb_typeof(p -> 'file_paths') = 'array' then array(select f from jsonb_array_elements_text(p -> 'file_paths') f where f = any(file_paths) or f like (select auth.uid())::text || '/%' or horsegpt.can_see_record_file(f)) else file_paths end,
     title = case when p ? 'title' then nullif(btrim(p ->> 'title'), '') else title end,
     next_due_on = case when p ? 'next_due_on' then (p ->> 'next_due_on')::date else next_due_on end,
     expires_on = case when p ? 'expires_on' then (p ->> 'expires_on')::date else expires_on end,
@@ -56,7 +69,16 @@ begin
       delete from horsegpt.calendar_events e where e.id = r.calendar_event_id and e.source_table = 'care_records' and e.source_id = r.id and e.status = 'open';
     else
       update horsegpt.calendar_events e set starts_at = v_due::timestamp at time zone e.tz
-       where e.id = r.calendar_event_id and e.source_table = 'care_records' and e.source_id = r.id and e.status = 'open';
+       where e.id = r.calendar_event_id and e.source_table = 'care_records' and e.source_id = r.id and e.status = 'open' returning e.id into v_event;
+      if v_event is null and r.animal_id is not null then
+        select coalesce(r.title, k.name) into v_name from horsegpt.care_record_kinds k where k.kind = r.kind;
+        insert into horsegpt.calendar_events (animal_id, area_code, kind, title, starts_at, all_day, tz, record_kind, provider_id, source_table, source_id)
+        select r.animal_id, r.area_code, case when x.next_due_on is not null then 'due' else 'expires' end,
+               left(coalesce(x.title, v_name) || case when x.next_due_on is not null then ' due' else ' expires' end, 200),
+               v_due::timestamp at time zone p_tz, true, p_tz, case when x.next_due_on is not null then r.kind end, r.provider_id, 'care_records', r.id
+          from horsegpt.care_records x where x.id = p_id returning id into v_event;
+        update horsegpt.care_records set calendar_event_id = v_event where id = p_id;
+      end if;
     end if;
   end if;
   return v_version;
@@ -278,12 +300,12 @@ begin
   update horsegpt.calendar_events set status = 'cancelled' where id = w.calendar_event_id and status = 'open';
 end $$;
 
-revoke all on function horsegpt.keep_record_change(), horsegpt.keep_record_removed(), horsegpt.health_list_kind(),
-  horsegpt.care_record_fix(uuid, jsonb, integer), horsegpt.care_record_remove(uuid, text), horsegpt.care_record_put_back(uuid),
+revoke all on function horsegpt.keep_record_change(), horsegpt.keep_record_removed(), horsegpt.care_record_hide_first(), horsegpt.health_list_kind(),
+  horsegpt.care_record_fix(uuid, jsonb, integer, text), horsegpt.care_record_remove(uuid, text), horsegpt.care_record_put_back(uuid),
   horsegpt.health_share_add(uuid, text, timestamptz, text, text[], boolean), horsegpt.health_share_end(uuid), horsegpt.health_share_open(text, integer),
   horsegpt.health_share_note(text, text, text, text), horsegpt.health_share_note_keep(uuid, text), horsegpt.health_ask(uuid, text),
   horsegpt.health_ask_answer(uuid, boolean, integer), horsegpt.health_watch_start(uuid, timestamptz, text, uuid, text), horsegpt.health_watch_end(uuid) from public, anon, authenticated;
-grant execute on function horsegpt.care_record_fix(uuid, jsonb, integer), horsegpt.care_record_remove(uuid, text), horsegpt.care_record_put_back(uuid),
+grant execute on function horsegpt.care_record_fix(uuid, jsonb, integer, text), horsegpt.care_record_remove(uuid, text), horsegpt.care_record_put_back(uuid),
   horsegpt.health_share_add(uuid, text, timestamptz, text, text[], boolean), horsegpt.health_share_end(uuid), horsegpt.health_share_note_keep(uuid, text),
   horsegpt.health_ask(uuid, text), horsegpt.health_ask_answer(uuid, boolean, integer), horsegpt.health_watch_start(uuid, timestamptz, text, uuid, text),
   horsegpt.health_watch_end(uuid) to authenticated, service_role;

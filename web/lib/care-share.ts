@@ -8,7 +8,6 @@ import { parseCsv } from "./csv-results.ts";
 import { csvLine } from "./expense-csv.ts";
 import type { Table, SectionKey } from "./care-report-plus.ts";
 
-export const SHARE_DAYS = [1, 7, 30] as const;
 export const MAX_SHARE_COLS = 8;
 
 const b64 = (s: string | Buffer) => Buffer.from(s).toString("base64url");
@@ -32,7 +31,7 @@ export function verifyToken(token: string, secret: string, nowSec: number): { pa
   } catch { return null; }
 }
 
-export type SnapshotMeta = { title: string; subtitle: string; made: string; expires: string; sections: SectionKey[] };
+export type SnapshotMeta = { title: string; subtitle: string; made: string; expires: string; sections: SectionKey[]; files?: string[] };
 export function snapshotCsv(meta: SnapshotMeta, tables: Table[]): string {
   const pad = (c: string[]) => [...c, ...Array(Math.max(0, MAX_SHARE_COLS - c.length)).fill("")].slice(0, MAX_SHARE_COLS);
   const L = [csvLine(["Kind", ...Array.from({ length: MAX_SHARE_COLS }, (_, i) => `C${i + 1}`)])];
@@ -61,11 +60,11 @@ export function readSnapshot(text: string): { meta: SnapshotMeta; tables: (Table
 export const esc = (s: string) => s.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]!);
 
 /** A plain, print-ready page for the share link. No scripts, no outside files. */
-export function snapshotHtml(s: NonNullable<ReturnType<typeof readSnapshot>>): string {
+export function snapshotHtml(s: NonNullable<ReturnType<typeof readSnapshot>>, extra = ""): string {
   const body = s.tables.map((t) => `<section><h2>${esc(t.label)}</h2>${t.rows.length === 0 ? "<p>Nothing on file.</p>" :
     `<table><thead><tr>${t.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join("")}</tr></thead><tbody>${t.rows.map((r) => `<tr>${t.columns.map((_, i) => `<td>${esc(r[i] ?? "")}</td>`).join("")}</tr>`).join("")}</tbody></table>`}</section>`).join("");
   return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>${esc(s.meta.title)}</title>
-<style>body{font:17px/1.5 system-ui,sans-serif;margin:0 auto;max-width:900px;padding:16px;color:#1c1a16}h1{margin:0 0 4px}h2{margin:28px 0 8px;font-size:20px}table{border-collapse:collapse;width:100%;font-size:16px}th,td{border-bottom:1px solid #ddd5c6;padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{border-bottom:2px solid #1c1a16}.m{color:#5c5446}@media print{tr{break-inside:avoid}}</style></head><body>
-<h1>${esc(s.meta.title)}</h1><p class="m">${esc(s.meta.subtitle)}</p><p class="m">Shared ${esc(s.meta.made)}. This link stops working on ${esc(s.meta.expires)}.</p>${body}
+<style>body{font:17px/1.5 system-ui,sans-serif;margin:0 auto;max-width:900px;padding:16px;color:#1c1a16}h1{margin:0 0 4px}h2{margin:28px 0 8px;font-size:20px}table{border-collapse:collapse;width:100%;font-size:16px}th,td{border-bottom:1px solid #ddd5c6;padding:6px 8px;text-align:left;vertical-align:top;overflow-wrap:anywhere}th{border-bottom:2px solid #1c1a16}.m{color:#5c5446}label{display:block;margin:12px 0;font-weight:600}input,textarea{display:block;box-sizing:border-box;width:100%;margin-top:4px;padding:12px;font:inherit;border:1px solid #8a8171;border-radius:10px}button{min-height:48px;padding:0 20px;font:inherit;font-weight:600;color:#fff;background:#0b6e66;border:0;border-radius:12px}li{margin:4px 0}li a{display:inline-block;padding:10px 0;color:#095751}@media print{tr{break-inside:avoid}.np{display:none}}</style></head><body>
+<h1>${esc(s.meta.title)}</h1><p class="m">${esc(s.meta.subtitle)}</p><p class="m">Shared ${esc(s.meta.made)}. This link stops working on ${esc(s.meta.expires)}.</p>${body}${extra}
 <p class="m">This lists what the owner entered. It is not a veterinary document.</p></body></html>`;
 }

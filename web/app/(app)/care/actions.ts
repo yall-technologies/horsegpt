@@ -6,6 +6,8 @@ import { addDays, addMonths, isYmd, longDate, repeatRule, todayIn, weekday, zone
 import { kindLabel, kindOf, writesRecord } from "@/lib/care-kinds";
 import { addCareRecord, callName, getHorse, listHorses, saveHelperAnswer, updateHorseField, type CareDetails } from "@/lib/data/care";
 import { addCalendarItem, addReminders, cancelCalendarItem, closeCalendarItem, getCalendarItem, moveCalendarItem, renameCalendarItem, restoreCalendarItem } from "@/lib/data/calendar";
+import { boxesOf, filledBoxes } from "@features/horse-health";
+import { healthLists } from "@features/horse-health/server";
 import { QUESTION_BY_KEY, fillName, whenToDate, type Effect } from "@features/chat-ai";
 import { getTz } from "@core/config/tz";
 
@@ -27,7 +29,9 @@ async function horseName(id: string | null) {
   return h ? callName(h) : null;
 }
 
-const MONTHS_OR_WEEKS = /^(\d{1,3})([wm])$/;
+const NEXT_IN = /^(\d{1,3})([dwm])$/;
+const DAYS_IN_WEEK = 7;
+const nextFrom = (date: string, n: number, unit: string) => (unit === "m" ? addMonths(date, n) : addDays(date, unit === "w" ? n * DAYS_IN_WEEK : n));
 
 /** Add a care record from the direct form (no chat needed). Optionally puts the next one on the calendar. */
 export async function addRecordAction(_: FormResult, f: FormData): Promise<FormResult> {
@@ -35,7 +39,8 @@ export async function addRecordAction(_: FormResult, f: FormData): Promise<FormR
   const today = todayIn(tz);
   const animalId = uuidOrNull(str(f, "horse"));
   const kind = str(f, "kind", 40);
-  const k = kindOf(kind);
+  const { kinds } = await healthLists();
+  const k = kindOf(kind, kinds);
   const areaIn = str(f, "area", 20);
   const area: AreaSlug = k?.area ?? (isAreaSlug(areaIn) ? areaIn : "health");
   const date = str(f, "date", 10);
@@ -43,35 +48,27 @@ export async function addRecordAction(_: FormResult, f: FormData): Promise<FormR
   if (!isYmd(date)) return { ok: false, message: "Pick the date it happened." };
   if (date > addDays(today, 1)) return { ok: false, message: "That date is in the future. For something coming up, add it to the calendar instead." };
   if (animalId && !(await getHorse(animalId))) return { ok: false, message: "That horse isn't on your list." };
-  const details: CareDetails = {};
-  for (const key of ["product", "lot", "dose", "givenBy", "findings", "amount", "result"] as const) {
-    const v = str(f, key, key === "findings" ? 2000 : 200);
-    if (v) details[key] = v;
-  }
+  const details: CareDetails = filledBoxes(f, boxesOf(k));
   if (kind === "vitals") {
     const text = vitalsText({ temp: str(f, "v_temp", 7), pulse: str(f, "v_pulse", 7), resp: str(f, "v_resp", 7), weight: str(f, "v_weight", 7) });
     if (text) details.result = text;
   }
-  const until = str(f, "until", 10);
-  if (isYmd(until)) details.until = until;
   const costRaw = str(f, "cost", 12).replace(/[$,]/g, "");
   const cost = costRaw && Number.isFinite(Number(costRaw)) ? Math.round(Number(costRaw) * 100) / 100 : null;
-  const label = kindLabel(kind);
+  const label = kindLabel(kind, kinds);
   const title = str(f, "title", 120) || (details.product ? `${details.product}` : label);
 
-  const saved = await addCareRecord({ animalId, area, kind, title, date, details, cost });
+  const nextIn = str(f, "next", 6);
+  const m = NEXT_IN.exec(nextIn);
+  const nextDate = isYmd(nextIn) ? nextIn : m ? nextFrom(date, Number(m[1]), m[2] ?? "") : null;
+  // The next date is part of the record, so fixing or taking off the record moves or clears it on the calendar too. A barn-wide note has no record to hang it on.
+  const saved = await addCareRecord({ animalId, area, kind, title, date, details, cost, onlyMe: str(f, "only_me", 1) === "1", nextDueOn: kind === "note" ? null : nextDate });
   if (!saved.ok) return { ok: false, message: saved.error };
 
-  let next = "";
-  const nextIn = str(f, "next", 6);
-  const m = MONTHS_OR_WEEKS.exec(nextIn);
-  const nextDate = isYmd(nextIn) ? nextIn : m ? (m[2] === "w" ? addDays(date, Number(m[1]) * 7) : addMonths(date, Number(m[1]))) : null;
-  if (nextDate) {
-    const due = await addCalendarItem({
-      animalId, area, kind, title: details.product ? `${details.product} ${label === "Vaccine" ? "vaccine" : label.toLowerCase()} due` : `${label} due`,
-      startsAt: zonedToUtc(nextDate, null, tz), allDay: true, sourceKind: "care_record", sourceId: saved.id,
-    });
-    next = due.ok ? ` Next one is on the calendar for ${longDate(nextDate)}.` : ` The record is saved, but the next date didn't go on the calendar: ${due.error}`;
+  let next = nextDate ? ` Next one is on the calendar for ${longDate(nextDate)}.` : "";
+  if (nextDate && kind === "note") {
+    const due = await addCalendarItem({ animalId, area, kind, title: `${label} due`, startsAt: zonedToUtc(nextDate, null, tz), allDay: true, sourceKind: "care_record", sourceId: saved.id });
+    if (!due.ok) next = ` The record is saved, but the next date didn't go on the calendar: ${due.error}`;
   }
   refresh();
   const hn = await horseName(animalId);

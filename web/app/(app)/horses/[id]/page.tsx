@@ -20,7 +20,7 @@ import { PaperFacts } from "@features/uploads-documents/server";
 import { ReportForm } from "@features/trust-safety";
 import { Badge, ButtonLink, EmptyState, EntityShell, Icon, Tabs } from "@core/ui";
 import { AddRecordSheet } from "@/components/care/add-record-sheet";
-import { CARE_KINDS } from "@/lib/care-kinds";
+import { healthLists } from "@features/horse-health/server";
 
 import { JournalTab, PeopleTab } from "./_tabs/people-journal";
 
@@ -45,6 +45,7 @@ export default async function HorsePage({ params, searchParams }: {
     ? await sb.from("animals").select("id").eq("owner_id", me.userId).eq("registry_ref", ref).limit(1)
     : await sb.from("animals").select("id").eq("owner_id", me.userId).eq("id", ref.slice(2)).limit(1);
   const isMine = Boolean(mineRows?.length);
+  const lists = await healthLists();
   const access = await getHorseAccess(ref, horse.photoPath);
   const canEdit = access.canEdit;
 
@@ -142,8 +143,8 @@ export default async function HorsePage({ params, searchParams }: {
             // 2.105: health records could only be read here, not added. Same form as the care pages.
             <div className="mb-3">
               <AddRecordSheet label="Add a health record" buttonClassName="max-md:w-full" title={`Add a health record for ${horse.callName || horse.name}`} variant="primary"
-                form={{ horses: [{ id: access.animalId, name: horse.callName || horse.name }], kinds: CARE_KINDS.filter((k) => k.tab && k.tab !== "feed" && k.tab !== "files"),
-                  area: "health", defaultHorse: access.animalId, defaultKind: "vet_visit", today: todayIn(await getTz()) }} />
+                form={{ horses: [{ id: access.animalId, name: horse.callName || horse.name }], kinds: lists.kinds.filter((k) => k.tab && k.tab !== "feed" && k.tab !== "files"),
+                  area: "health", defaultHorse: access.animalId, defaultKind: "vet_visit", spots: lists.bodySpots, today: todayIn(await getTz()) }} />
             </div>
           )}
           <RecordsTab what="health" horse={horse} isMine={canEdit} load={getHorseHealth(ref)} />

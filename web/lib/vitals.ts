@@ -1,8 +1,10 @@
 import { need } from "../src/core/data/need.ts";
+import { VITALS, isAgeGroup, vitalSpec, type AgeGroup, type VitalKey, type VitalRanges } from "./vitals-spec.ts";
 import { GUM_WORDS, QUADS, cleanExam, examFlags, num, pick, type Exam, type Flag } from "./vitals-exam.ts";
 
 export * from "./vitals-exam.ts";
 export * from "./vitals-sources.ts";
+export * from "./vitals-spec.ts";
 // Vital signs and weight: what is normal for a resting adult horse, and how to chart readings over time.
 // Pure, so it runs on the server, in the browser and in unit tests.
 //
@@ -10,62 +12,14 @@ export * from "./vitals-sources.ts";
 // year, not a horse that just worked). They are a guide for noticing change, not a diagnosis. Horses differ:
 // the best number to watch is your own horse's usual number. The wording is ours; read more at the sources.
 
-export type VitalKey = "temp" | "pulse" | "resp" | "weight" | "bcs";
-
-export type AgeGroup = "newborn" | "foal" | "yearling" | "adult";
-export const AGE_GROUPS: { key: AgeGroup; label: string; words: string }[] = [
-  { key: "newborn", label: "Newborn foal", words: "under about 1 week" },
-  { key: "foal", label: "Foal", words: "1 week to 12 months" },
-  { key: "yearling", label: "Yearling", words: "1 to 2 years old" },
-  { key: "adult", label: "Adult", words: "2 years and older" },
-];
-const isAgeGroup = (v: unknown): v is AgeGroup => v === "newborn" || v === "foal" || v === "yearling" || v === "adult";
-
-/** Age group from the horse's foal year (the record only holds the year). Born this year = foal, last year = yearling, older = adult.
- *  A newborn can't be told from the year alone, so the form lets the person pick it. A missing year means adult. */
-export function ageGroupFor(foalYear: number | null | undefined, thisYear: number, pick?: unknown): AgeGroup {
-  if (isAgeGroup(pick)) return pick;
-  if (foalYear == null || !Number.isFinite(foalYear)) return "adult";
-  const age = thisYear - foalYear;
-  return age <= 0 ? "foal" : age === 1 ? "yearling" : "adult";
-}
-
-export type Spec = {
-  label: string; short: string; unit: string; low: number | null; high: number | null; min: number; max: number; step: string;
-  /** At or beyond these, the words say to call the vet now. */
-  urgentLow: number | null; urgentHigh: number | null; decimals: number;
-};
-
-export const VITALS: Record<VitalKey, Spec> = {
-  temp: { label: "Temperature", short: "Temp", unit: "°F", low: 99, high: 101.5, min: 90, max: 110, step: "0.1", urgentLow: 97, urgentHigh: 103, decimals: 1 },
-  pulse: { label: "Pulse", short: "Pulse", unit: "beats a minute", low: 28, high: 44, min: 10, max: 200, step: "1", urgentLow: 20, urgentHigh: 60, decimals: 0 },
-  resp: { label: "Breathing", short: "Breaths", unit: "breaths a minute", low: 8, high: 16, min: 2, max: 100, step: "1", urgentLow: 4, urgentHigh: 30, decimals: 0 },
-  weight: { label: "Weight", short: "Weight", unit: "lb", low: null, high: null, min: 50, max: 3500, step: "1", urgentLow: null, urgentHigh: null, decimals: 0 },
-  bcs: { label: "Body condition score", short: "Body score", unit: "of 9", low: 4, high: 6, min: 1, max: 9, step: "0.5", urgentLow: 2, urgentHigh: 8, decimals: 1 },
-};
-
-export const VITAL_KEYS = Object.keys(VITALS) as VitalKey[];
-
-/** Usual ranges for a young horse. Anything not listed here uses the adult spec. */
-const YOUNG: Record<Exclude<AgeGroup, "adult">, Partial<Record<VitalKey, Partial<Spec>>>> = {
-  newborn: { temp: { low: 99.5, high: 102.1, urgentLow: 98 }, pulse: { low: 80, high: 120, urgentLow: null, urgentHigh: null }, resp: { low: 20, high: 80, urgentLow: null, urgentHigh: null } },
-  foal: { temp: { low: 99.5, high: 102, urgentLow: 98 }, pulse: { low: 40, high: 80, urgentLow: null, urgentHigh: null }, resp: { low: 20, high: 40, urgentLow: null, urgentHigh: null } },
-  yearling: { pulse: { low: 40, high: 60, urgentLow: null, urgentHigh: null } },
-};
-
-/** The spec for one vital at one age. */
-export function vitalSpec(key: VitalKey, age: AgeGroup = "adult"): Spec {
-  return age === "adult" ? VITALS[key] : { ...VITALS[key], ...(YOUNG[age][key] ?? {}) };
-}
-
 export type VitalStatus = "normal" | "low" | "high" | "urgent" | "none";
 export type VitalCheck = { status: VitalStatus; words: string };
 
 const fmt = (n: number, d: number) => (d ? n.toFixed(d) : String(Math.round(n)));
 
 /** Is this reading in the usual range for a resting horse of this age? Weight has no range: it returns "none". */
-export function checkVital(key: VitalKey, value: number, age: AgeGroup = "adult"): VitalCheck {
-  const s = vitalSpec(key, age);
+export function checkVital(key: VitalKey, value: number, age: AgeGroup = "adult", ranges: VitalRanges = VITALS): VitalCheck {
+  const s = vitalSpec(key, age, ranges);
   if (!Number.isFinite(value)) return { status: "none", words: "No reading." };
   if (s.low == null || s.high == null) return { status: "none", words: "Weight has no normal range. Watch how it changes over time." };
   const range = `${fmt(s.low, s.decimals)} to ${fmt(s.high, s.decimals)}`;
@@ -236,8 +190,10 @@ export function trendAlerts(readings: Reading[]): Trend[] {
 }
 
 // ---------------------------------------------------------------- call the vet now
+/** A pulse this far under the "call now" line is worth a second look. */
+const PULSE_WATCH_BELOW = 10;
 export type VetNow = { level: "emergency" | "call" | "watch" | "ok"; title: string; reasons: string[] };
-export type VetNowInput = { age?: AgeGroup; temp?: number; pulse?: number; resp?: number; exam?: Exam; bellyPain?: boolean };
+export type VetNowInput = { age?: AgeGroup; temp?: number; pulse?: number; resp?: number; exam?: Exam; bellyPain?: boolean; ranges?: VitalRanges };
 
 /** Combines the numbers and the exam. The pulse over 60 and silent gut sounds together is the colic emergency. */
 export function callVetNow(i: VetNowInput): VetNow {
@@ -246,18 +202,20 @@ export function callVetNow(i: VetNowInput): VetNow {
   let emergency = false, call = false, watch = false;
   const silent = i.exam ? QUADS.some((q) => i.exam?.gut?.[q.key] === "absent") : false;
   const badGums = i.exam?.gums === "white" || i.exam?.gums === "blue_purple" || i.exam?.gums === "dark";
-  const fastPulse = age === "adult" && i.pulse != null && i.pulse > 60;
-  if (fastPulse && silent) { emergency = true; reasons.push(`Pulse ${i.pulse} (over 60) with no gut sounds: this is a colic emergency. Call your vet now.`); }
+  const pulseLine = vitalSpec("pulse", "adult", i.ranges).urgentHigh ?? Infinity, breathLine = vitalSpec("resp", "adult", i.ranges).urgentHigh ?? Infinity;
+  const pulseWatch = pulseLine - PULSE_WATCH_BELOW;
+  const fastPulse = age === "adult" && i.pulse != null && i.pulse > pulseLine;
+  if (fastPulse && silent) { emergency = true; reasons.push(`Pulse ${i.pulse} (over ${pulseLine}) with no gut sounds: this is a colic emergency. Call your vet now.`); }
   if (fastPulse && badGums) { emergency = true; reasons.push(`Pulse ${i.pulse} with ${GUM_WORDS[i.exam!.gums!].toLowerCase()} gums can mean shock. Call your vet now.`); }
-  if (fastPulse && !emergency) { call = true; reasons.push(`Pulse ${i.pulse} is over 60. A high pulse that stays high is a colic and pain warning: call your vet now.`); }
-  if (age === "adult" && i.pulse != null && i.pulse > 50 && i.pulse <= 60) { watch = true; reasons.push(`Pulse ${i.pulse} is over 50. Check again in 10 minutes; call your vet if it stays up.`); }
-  const spec = vitalSpec("temp", age);
+  if (fastPulse && !emergency) { call = true; reasons.push(`Pulse ${i.pulse} is over ${pulseLine}. A high pulse that stays high is a colic and pain warning: call your vet now.`); }
+  if (age === "adult" && i.pulse != null && i.pulse > pulseWatch && i.pulse <= pulseLine) { watch = true; reasons.push(`Pulse ${i.pulse} is over ${pulseWatch}. Check again in 10 minutes; call your vet if it stays up.`); }
+  const spec = vitalSpec("temp", age, i.ranges);
   if (i.temp != null) {
-    if (spec.urgentHigh != null && i.temp >= spec.urgentHigh) { call = true; reasons.push(`Temperature ${i.temp} °F is 103 or more. Call your vet now. In hot weather, start cooling at once.`); }
+    if (spec.urgentHigh != null && i.temp >= spec.urgentHigh) { call = true; reasons.push(`Temperature ${i.temp} °F is ${spec.urgentHigh} or more. Call your vet now. In hot weather, start cooling at once.`); }
     else if (spec.urgentLow != null && i.temp <= spec.urgentLow) { call = true; reasons.push(`Temperature ${i.temp} °F is low for this horse. Call your vet${age === "adult" ? "" : ": a foal under 98 °F needs help"}.`); }
     else if (spec.high != null && i.temp > spec.high) { watch = true; reasons.push(`Temperature ${i.temp} °F is above the usual ${spec.high} °F. Re-take it in 10 minutes. If a fever goes with a cough, runny nose, or stumbling, call your vet.`); }
   }
-  if (age === "adult" && i.resp != null && i.resp > 30) { call = true; reasons.push(`Breathing ${i.resp} a minute is over 30 at rest: call your vet.`); }
+  if (age === "adult" && i.resp != null && i.resp > breathLine) { call = true; reasons.push(`Breathing ${i.resp} a minute is over ${breathLine} at rest: call your vet.`); }
   for (const f of examFlags(i.exam)) { if (f.level === "call") { call = true; reasons.push(f.text); } else { watch = true; reasons.push(f.text); } }
   if (i.bellyPain) { call = true; reasons.push("Belly pain (pawing, looking at the flank, rolling) lasting more than 15 minutes: call your vet."); }
   const uniq = [...new Set(reasons)];

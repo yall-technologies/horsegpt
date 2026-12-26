@@ -23,6 +23,8 @@ export type MedTemplate = {
   label: string; warning: string | null; sources: string[];
   /** Key into the withdrawal table, when a competition rule is known. */
   withdrawalKey: string | null;
+  /** Where Admin's list says this comes from. */
+  source?: { label: string; url: string | null; checkedOn: string | null } | null;
 };
 
 export const MED_TEMPLATES: MedTemplate[] = [
@@ -41,7 +43,7 @@ export const MED_TEMPLATES: MedTemplate[] = [
     label: "Label: 1 to 2 g per 500 lb a day, never over 4 g a day. Higher for the first 48 hours, then lower. Re-evaluate after 5 days. The label has no fixed taper, so your vet sets the amounts: change the amount on each day after you save.", warning: null, sources: ["bute-paste"], withdrawalKey: "phenylbutazone" },
 ];
 
-export const templateByKey = (k: string | null | undefined) => MED_TEMPLATES.find((t) => t.key === k) ?? null;
+export const templateByKey = (k: string | null | undefined, list: MedTemplate[] = MED_TEMPLATES) => list.find((t) => t.key === k) ?? null;
 export const sourcesFor = (t: MedTemplate) => SOURCES.filter((s) => t.sources.includes(s.id));
 
 /** Form values for a template (strings, as a form wants them). */

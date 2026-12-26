@@ -16,6 +16,7 @@ import { randomUUID } from "node:crypto";
 
 // Quick log: loads who the member can name (horses, clients), parses the sentence, and saves a confirmed draft through the data functions
 // that already exist (no database change). Every save returns an "undo" note that removes exactly what was just made.
+const HOURS_IN_DAY = 24;
 export type QuickCtx = QContext & { tz: string; barnId: string | null };
 
 export async function quickContext(): Promise<QuickCtx> {
@@ -78,8 +79,8 @@ export async function saveDraft(d: Draft, ctx: QuickCtx, origin: { shareUrl: (t:
     }
     case "share": {
       if (!origin) return { ok: false, error: "I couldn't make the link here." };
-      const { makeShareLink } = await import("./quick-log-share");
-      const r = await makeShareLink(d.horseId, d.preset, d.days);
+      const { makeReportLink } = await import("./report-link");
+      const r = await makeReportLink(d.horseId, { preset: d.preset }, { hours: d.days * HOURS_IN_DAY });
       if (!r.ok) return { ok: false, error: r.error };
       return { ok: true, message: `Link ready for ${d.horseName}. It works for ${d.days} day${d.days === 1 ? "" : "s"}.`, undo: token("share", [r.path]), shareUrl: origin.shareUrl(r.token), link: { href: `/care/${d.horseId}/report`, label: "See the report" } };
     }

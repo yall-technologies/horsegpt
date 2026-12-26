@@ -1,6 +1,6 @@
 import "server-only";
 import { isYmd } from "@/lib/care-dates";
-import { SECTIONS, PRESETS, buildTables, isSection, monthsAgo, type ReportInput, type SectionKey } from "@/lib/care-report-plus";
+import { AT_A_GLANCE, SECTIONS, PRESETS, allergyRows, buildTables, isSection, monthsAgo, type PresetKey, type ReportInput, type SectionKey } from "@/lib/care-report-plus";
 import { KIND_LABEL, type ExpenseKind } from "@/lib/expense-csv";
 import { careReport, listPlans, listReadings } from "./health";
 import { listFeedPlans } from "./barn";
@@ -8,7 +8,7 @@ import { listExpenses } from "./money";
 import type { Horse } from "./care";
 
 // Everything a horse's care report needs, in the shape lib/care-report-plus.ts builds tables from.
-export type Query = { from: string | null; to: string | null; sections: SectionKey[]; preset: "all" | "vet" | "sale" };
+export type Query = { from: string | null; to: string | null; sections: SectionKey[]; preset: PresetKey };
 type Sp = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
@@ -25,12 +25,14 @@ export function parseQuery(sp: Sp, today: string): Query {
 export async function loadReport(horse: Horse, q: Query) {
   const want = (k: SectionKey) => q.sections.includes(k);
   const inRange = (d: string) => (!q.from || d >= q.from) && (!q.to || d <= q.to);
-  const [rep, readings, plans, feed, exp] = await Promise.all([
+  const [rep, readings, plans, feed, exp, ever] = await Promise.all([
     careReport(horse.id, q.from, q.to),
     want("vitals") || q.preset !== "all" ? listReadings(horse.id) : Promise.resolve({ rows: [], state: "ok" as const }),
     want("meds") ? listPlans(horse.id) : Promise.resolve({ rows: [], state: "ok" as const }),
     want("feed") ? listFeedPlans() : Promise.resolve({ rows: [], state: "ok" as const }),
     want("expenses") ? listExpenses(q.from ?? "2000-01-01", q.to ?? "2999-12-31") : Promise.resolve({ rows: [], state: "ok" as const }),
+    // An allergy counts however old it is, whatever dates were picked.
+    AT_A_GLANCE.includes(q.preset) ? careReport(horse.id, null, null) : Promise.resolve({ rows: [], state: "ok" as const }),
   ]);
   const input: ReportInput = {
     rows: rep.rows,
@@ -43,9 +45,9 @@ export async function loadReport(horse: Horse, q: Query) {
       return part == null ? [] : [{ date: e.date, kind: KIND_LABEL[e.kind as ExpenseKind] ?? e.kind, vendor: e.vendor, cents: part, notes: e.notes }];
     }),
   };
-  const failed = [rep, readings, plans, feed, exp].some((r) => r.state === "error");
+  const failed = [rep, readings, plans, feed, exp, ever].some((r) => r.state === "error");
   const missing = rep.state === "missing";
-  return { input, tables: buildTables(input, q.sections), failed, missing };
+  return { input, tables: buildTables(input, q.sections), allergies: allergyRows(ever.rows), failed, missing };
 }
 
 export const queryString = (q: Query, extra: Record<string, string> = {}) => {

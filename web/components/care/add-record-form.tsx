@@ -5,24 +5,17 @@ import { Button } from "@core/ui/button";
 import type { AreaSlug } from "@/lib/areas";
 import type { CareKind } from "@/lib/care-kinds";
 import { VITALS, outOfRange, type VitalKey } from "@/lib/vitals-form";
-import { Field, FormNote, Select, TextArea, TextInput } from "./fields";
+import { NotesBox, OnlyMeBox, RecordBoxes, type BodySpot } from "@features/horse-health";
+import { Field, FormNote, Select, TextInput } from "./fields";
 
 export type HorseOption = { id: string; name: string };
 
-const LABELS = {
-  product: ["Product or name", "For example: West Nile, Adequan, Purina Strategy"],
-  lot: ["Lot number", "On the vaccine box or the vet's bill"],
-  givenBy: ["Who did it", "Your vet, farrier or you. Business name is fine."],
-  dose: ["Dose and how often", "For example: 5 ml every 4 days"],
-  amount: ["How much", "For example: 2 flakes, 1 lb, free choice"],
-  result: ["Result", "For example: negative, 250 eggs per gram, 1,150 lb"],
-  findings: ["Notes", "What was found or done"],
-  until: ["Until", "Last day, if there is one"],
-} as const;
+const NEXT_UNITS: Record<string, string> = { d: "days", w: "weeks", m: "months" };
+const NEXT_CHOICES = ["4w", "5w", "6w", "8w", "3m", "6m", "12m"];
 
 // Log something that already happened, straight from a form (no chat needed).
-export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, today, onDone }: {
-  horses: HorseOption[]; kinds: CareKind[]; area: AreaSlug; defaultHorse?: string | null; defaultKind?: string | null; today: string; onDone?: (message: string) => void;
+export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, today, spots, onDone }: {
+  horses: HorseOption[]; kinds: CareKind[]; area: AreaSlug; defaultHorse?: string | null; defaultKind?: string | null; today: string; spots?: BodySpot[]; onDone?: (message: string) => void;
 }) {
   const [result, action, pending] = useActionState<FormResult, FormData>(async (prev, fd) => {
     let r: FormResult;
@@ -37,8 +30,9 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
   const [vit, setVit] = useState<Partial<Record<VitalKey, string>>>({});
   const isVitals = kind?.key === "vitals";
   const off = isVitals ? outOfRange(vit) : [];
-  const suggested = kind?.nextWeeks ? `${kind.nextWeeks}w` : kind?.nextMonths ? `${kind.nextMonths}m` : "";
-  const nextWords = (v: string) => (v.endsWith("w") ? `In ${parseInt(v)} weeks` : `In ${parseInt(v)} months`);
+  const suggested = kind?.nextDays ? `${kind.nextDays}d` : kind?.nextWeeks ? `${kind.nextWeeks}w` : kind?.nextMonths ? `${kind.nextMonths}m` : "";
+  const nextWords = (v: string) => `In ${parseInt(v)} ${NEXT_UNITS[v.slice(-1)] ?? "months"}`;
+  const choices = NEXT_CHOICES.includes(suggested) || !suggested ? NEXT_CHOICES : [suggested, ...NEXT_CHOICES];
 
   return (
     <form action={action} className="grid gap-4">
@@ -64,19 +58,14 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
               value={vit[v.key] ?? ""} onChange={(e) => setVit((p) => ({ ...p, [v.key]: e.target.value }))} />
           </Field>
         ))}
-        {(kind?.fields ?? []).filter((f) => f !== "findings" && !(isVitals && f === "result")).map((f) => (
-          <Field key={f} label={LABELS[f][0]} hint={LABELS[f][1]} htmlFor={`${id}-${f}`}>
-            <TextInput id={`${id}-${f}`} name={f} type={f === "until" ? "date" : "text"} maxLength={200} aria-describedby={`${id}-${f}-hint`}
-              autoComplete="off" />
-          </Field>
-        ))}
+        <RecordBoxes key={kindKey} kind={kind ?? null} spots={spots ?? []} id={id} skip={isVitals ? ["result"] : []} />
         <Field label="Cost (optional)" htmlFor={`${id}-cost`} hint="In dollars. Only you and people you let see money can see it.">
           <TextInput id={`${id}-cost`} name="cost" inputMode="decimal" maxLength={12} aria-describedby={`${id}-cost-hint`} />
         </Field>
         <Field label="Next one due" htmlFor={`${id}-next`} hint="Puts it on the calendar with a reminder.">
           <Select key={kindKey} id={`${id}-next`} name="next" defaultValue={suggested} aria-describedby={`${id}-next-hint`}>
             <option value="">Not needed</option>
-            {["4w", "5w", "6w", "8w", "3m", "6m", "12m"].map((v) => <option key={v} value={v}>{nextWords(v)}{v === suggested ? " (usual)" : ""}</option>)}
+            {choices.map((v) => <option key={v} value={v}>{nextWords(v)}{v === suggested ? " (usual)" : ""}</option>)}
           </Select>
         </Field>
       </div>
@@ -85,9 +74,8 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
           Outside the normal range for an adult horse: {off.map((o) => `${o.label.replace(/ \(.*/, "").toLowerCase()} ${o.value}`).join(", ")}. It will still be saved. Call your vet if the horse seems off.
         </p>
       )}
-      <Field label={LABELS.findings[0]} hint={LABELS.findings[1]} htmlFor={`${id}-findings`}>
-        <TextArea id={`${id}-findings`} name="findings" maxLength={2000} aria-describedby={`${id}-findings-hint`} />
-      </Field>
+      <NotesBox id={id} />
+      <OnlyMeBox />
       <div className="flex flex-wrap items-center gap-3">
         <Button type="submit" variant="primary" icon="check" disabled={pending}>{pending ? "Saving…" : "Save record"}</Button>
       </div>

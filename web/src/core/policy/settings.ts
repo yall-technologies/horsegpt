@@ -245,7 +245,6 @@ export const SETTINGS = {
   health_watch_checks: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 6 },
   health_alert_miles: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 3000 },
   health_alert_days: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 730 },
-  health_import_rows: { table: S, kind: "integer", owner: "horse-health", min: 1, max: 5000 },
   health_records_shown: { table: S, kind: "integer", owner: "horse-health", min: 10, max: 500 },
   health_share_choices: { table: S, kind: "text", owner: "horse-health", maxLength: 200 },
   health_access_choices: { table: S, kind: "text", owner: "horse-health", maxLength: 200 },

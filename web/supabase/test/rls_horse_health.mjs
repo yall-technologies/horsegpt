@@ -95,6 +95,17 @@ await check("fixing a record moves its date on the calendar and keeps what it sa
   await enter(w.X); eq(await cnt("select count(*) n from horsegpt.care_record_history"), 0, "a stranger reads no history");
 });
 
+await check("a date added later goes on the calendar like one added at the start", async () => {
+  const w = await world();
+  await enter(w.O);
+  const r = await add(w.dash, "vaccine", "vaccines", { title: "Sample shot" });
+  await db.query("select horsegpt.care_record_fix($1, '{\"next_due_on\": \"2027-10-01\"}', null, 'America/Chicago')", [r.record_id]);
+  const e = await one("select e.title, e.record_kind, (e.starts_at at time zone e.tz)::date::text d from horsegpt.calendar_events e join horsegpt.care_records c on c.calendar_event_id = e.id where c.id = $1", [r.record_id]);
+  eq(e, { title: "Sample shot due", record_kind: "vaccine", d: "2027-10-01" }, "on the calendar");
+  await db.query("select horsegpt.care_record_fix($1, '{\"next_due_on\": \"2027-11-01\"}')", [r.record_id]);
+  eq(await cnt("select count(*) n from horsegpt.calendar_events where source_id = $1", [r.record_id]), 1, "moved, not doubled");
+});
+
 await check("taken off and put back: the record, its due date, its reminder and its cost come back", async () => {
   const w = await world();
   await enter(w.O);
@@ -230,6 +241,23 @@ await check("lists: members read, only admins change, and a new kind can be save
   eq((await db.query("update horsegpt.health_lists set label = 'x'")).rowCount, 0, "member changed a list");
   await enter(w.AD); await db.query("insert into horsegpt.health_lists (list, key, label, data) values ($1, $2, $3, $4)", row);
   await enter(w.O); ok((await add(w.dash, "sample_scan", "health")).record_id, "saved");
+});
+
+await check("kept to yourself from the first moment, and photos go only where the record goes", async () => {
+  const w = await world();
+  await enter(w.O);
+  const r = await add(w.dash, "injury", "health", { details: { only_me: true, findings: "private words" } });
+  eq(await one("select only_me, details ? 'only_me' as left from horsegpt.care_records where id = $1", [r.record_id]), { only_me: true, left: false }, "moved off the boxes");
+  const file = `${w.O.id}/horse-files/a/photo.jpg`;
+  await asOwner(); await db.query("insert into horsegpt.uploads (owner_id, file_path, file_name, mime_type, size_bytes, file_sha256, source, animal_id, visibility, status) values ($1, $2, 'photo.jpg', 'image/jpeg', 10, repeat('a', 64), 'horse_page', $3, 'team', 'saved')", [w.O.id, file, w.dash]);
+  await enter(w.O); await db.query("select horsegpt.care_record_fix($1, $2)", [r.record_id, { file_paths: [file] }]);
+  await db.query("select horsegpt.care_record_fix($1, $2)", [r.record_id, { file_paths: [file, `${w.V.id}/horse-files/b/other.jpg`] }]);
+  eq((await one("select file_paths p from horsegpt.care_records where id = $1", [r.record_id])).p, [file], "somebody else's file is left off");
+  const opens = async (who) => { await enter(who); return (await one("select horsegpt.can_see_record_file($1) y", [file])).y; };
+  eq([await sees(r.record_id), await opens(w.O), await opens(w.V)], [1, true, false], "hidden record, hidden photo");
+  await enter(w.V); eq(await sees(r.record_id), 0, "the vet never saw it");
+  await enter(w.O); await db.query("select horsegpt.care_record_fix($1, '{\"only_me\": false}')", [r.record_id]);
+  eq([await opens(w.V), await opens(w.N), await opens(w.X)], [true, false, false], "shown to who may see the record");
 });
 
 await check("signed-out visitors reach none of it", async () => {

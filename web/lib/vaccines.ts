@@ -32,7 +32,7 @@ export const VACCINES: Vaccine[] = [
   { key: "eva", name: "Equine viral arteritis (EVA)", core: false, boosterMonths: 12, series: "Only when risk is high. Test stallions first. Breeding stallions get a yearly booster at least 3 to 4 weeks before breeding." },
   { key: "anthrax", name: "Anthrax", core: false, boosterMonths: 12, series: "2 doses 3 to 4 weeks apart, then yearly. Only where anthrax is a risk." },
 ];
-export const vaccineByKey = (k: string) => VACCINES.find((v) => v.key === k) ?? null;
+export const vaccineByKey = (k: string, list: Vaccine[] = VACCINES) => list.find((v) => v.key === k) ?? null;
 export const CORE = VACCINES.filter((v) => v.core);
 export const RISK_BASED = VACCINES.filter((v) => !v.core);
 
@@ -71,11 +71,14 @@ export const COGGINS_MONTHS = 12;
 export const COGGINS_STATE_NOTE = "A Coggins is usually good for 12 months, but rules vary by state and by show or barn: some ask for a newer test (often within 6 months). Check the state you are going to.";
 
 /** The day a Coggins stops counting (a year after the test). */
-export const cogginsExpiry = (testedOn: string) => addMonths(testedOn, COGGINS_MONTHS);
+export const cogginsExpiry = (testedOn: string, months = COGGINS_MONTHS) => addMonths(testedOn, months);
 
-export type CogginsStatus = { expiresOn: string; days: number; state: "expired" | "soon" | "ok" };
-export function cogginsStatus(testedOn: string, today: string, soonDays = 45): CogginsStatus {
-  const expiresOn = cogginsExpiry(testedOn);
+/** A result that says the horse has the disease. It never counts as a good paper, however new it is. */
+export const isPositive = (result: unknown) => /\bpos(itive)?\b/i.test(String(result ?? "")) && !/\b(not|non)[ -]?pos/i.test(String(result ?? ""));
+
+export type CogginsStatus = { expiresOn: string; days: number; state: "positive" | "expired" | "soon" | "ok" };
+export function cogginsStatus(testedOn: string, today: string, soonDays = 45, o: { result?: unknown; months?: number; expiresOn?: string | null } = {}): CogginsStatus {
+  const expiresOn = o.expiresOn ?? cogginsExpiry(testedOn, o.months);
   const days = daysBetween(today, expiresOn);
-  return { expiresOn, days, state: days < 0 ? "expired" : days <= soonDays ? "soon" : "ok" };
+  return { expiresOn, days, state: isPositive(o.result) ? "positive" : days < 0 ? "expired" : days <= soonDays ? "soon" : "ok" };
 }
