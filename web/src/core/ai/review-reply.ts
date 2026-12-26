@@ -1,6 +1,7 @@
 import { MARKS, type CheckRules } from "./check-rules.ts";
 import { joinedIn, namesOf } from "./joined-in.ts";
 import { numberInWords } from "./number-in-words.ts";
+import { piecesInOrder } from "./pieces-in-order.ts";
 import { plain } from "./words-in.ts";
 
 // Reads what the AI wrote when it checked its own answer: a worklist, a line of ===, then OK or the corrected answer.
@@ -86,10 +87,12 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
   const joins = new Set([...parent.filter((w) => !w.includes(" ")), "by", "out"]);
   // The copied piece holds a word like "sire", or both horses: a pedigree table names no relation.
   const holdsBoth = (words: string, said: string) => { const names = namesOf(said, joins); return names.length > 1 && names.every((name) => ` ${plain(words).join(" ")} `.includes(` ${name.join(" ")} `)); };
-  const copied = (words: string | null, said: string) => !!words && (holdsOne(words, [...parent, "by"]) || holdsBoth(words, said)) && runTogether.includes(plain(words).join(""));
+  const inQuestion = new Set(plain(asked)), verb = new Set(["is", "was"]), before = new Set([...joins, ...verb]);
+  /** A quotation with a gap has to name every horse the question didn't. */
+  const namesNew = (words: string, said: string) => namesOf(said, joins).filter((name) => !name.every((w) => inQuestion.has(w))).every((name) => ` ${plain(words).join(" ")} `.includes(` ${name.join(" ")} `));
+  const copied = (words: string | null, said: string) => !!words && (holdsOne(words, [...parent, "by"]) || holdsBoth(words, said)) && (runTogether.includes(plain(words).join("")) || (namesNew(words, said) && piecesInOrder(words, pages, rules.nearWords)));
   // "She is also the dam of X", in quotation marks, when no page says it: the proof was invented, so the line proves nothing.
   const madeUp = (words: string | null) => !!words && holdsOne(words, parent) && words.split(LEFT_OUT).map((piece) => plain(piece).join("")).some((piece) => !runTogether.includes(piece));
-  const inQuestion = new Set(plain(asked)), verb = new Set(["is", "was"]), before = new Set([...joins, ...verb]);
   /** "X is a sire", about the horse in the question alone, names nobody's parent, and "a foal's pulse" is no horse at all:
    *  a name of one word counts only right after a word like "by", or right before "is". */
   const namesAnother = (said: string) => {

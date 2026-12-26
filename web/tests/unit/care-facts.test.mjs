@@ -93,3 +93,22 @@ test("a list item that loses its opening goes whole, and a number the worklist l
   const vet = "- Give 2 grams at 40 pounds. Call the vet first.";
   assert.equal(withoutSaying(`Yes.\n${vet}`, ["Give 2 grams at 40 pounds"], "", RULES.keepWords), "Yes.\nCall the vet first.");
 });
+
+test("a quotation that skips words shows a foal when its pieces follow each other on the page", () => {
+  const page = "SAMPLE BAY is a proven producer. She is the dam of a two time winner SAMPLE ECHO si 86, and more. Far below, after a long list of other mares and their many foals and all of their wins, stands SAMPLE DUST.";
+  const doubted = (said, words) => unprovenParents([{ said, words }], page, "What foals does Sample Bay have?", RULES);
+  assert.deepEqual(doubted("Sample Bay is dam of Sample Echo", '"She is the dam of ... SAMPLE ECHO"'), []);
+  assert.equal(doubted("Sample Bay is dam of Sample Dust", '"She is the dam of ... SAMPLE DUST"').length, 1);
+  assert.equal(doubted("Sample Bay is dam of Sample Nobody", '"She is the dam of ... SAMPLE NOBODY"').length, 1);
+});
+
+test("an answer from saved facts alone is read against them too", async () => {
+  const line = "Aim for a score of 5. Most vets aim for 5 or 6.", rounds = [];
+  const pass = (text) => ({ fullStream: (async function* () { yield { type: "start-step" }; yield { type: "text-delta", text }; yield { type: "finish-step", finishReason: "stop" }; })(), responseMessages: Promise.resolve([{ role: "assistant", content: text }]) });
+  const ask = async (factsGiven) => {
+    rounds.length = 0;
+    for await (const ev of checkedParts(nothingYet(), RULES, { asked: [{ role: "user", content: "q" }], given: "Aim for 5 to 6 [104]", factsGiven, lookups: [], beside: [], start: (round) => { rounds.push(round); return pass(rounds.length > 1 ? "OK" : line); }, writeNow: () => { throw new Error("not expected"); }, stopped: () => false, hasTime: () => true })) void ev;
+    return rounds.length;
+  };
+  assert.deepEqual([await ask(false), await ask(true)], [1, 2]);
+});
