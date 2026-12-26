@@ -53,7 +53,11 @@ begin
     ('Deworming a horse', 'foals_first_year', 'First at about 2 to 3 months old, again just before weaning (about 4 to 6 months), then at about 9 and 12 months. Your vet picks the drug for each.', 'https://ask.ifas.ufl.edu/publication/VM251', 'University of Florida Extension, deworming horses', 'First deworming should occur at about 2'),
     ('Deworming a horse', 'under_12_months', 'Going by egg counts alone is not for foals and horses under 12 months old.', 'https://ask.ifas.ufl.edu/publication/VM251', 'University of Florida Extension, deworming horses', 'should not be used for foals and horses under 12 months of age')
   ) v(topic, field, said, url, page, quote) loop
-    select s.source_id into v_source from horsegpt.svc_source_upsert(p_url => r.url, p_title => r.page, p_refresh_class => 'reference', p_trust_rank => 5::smallint) s;
+    -- Written here, not through svc_source_upsert: that one counts a page the AI opened in Admin's research savings.
+    insert into horsegpt.web_sources as w (url_canonical, domain, title, refresh_class, next_check_at, trust_rank)
+    values (horsegpt.research_url_canonical(r.url), horsegpt.research_url_domain(horsegpt.research_url_canonical(r.url)), r.page, 'reference', horsegpt.research_refresh_at('reference'), 5)
+    on conflict (url_canonical) do update set last_checked_at = now(), next_check_at = excluded.next_check_at, refresh_class = excluded.refresh_class, trust_rank = excluded.trust_rank
+    returning w.id into v_source;
     select f.fact_id into v_fact from horsegpt.svc_fact_record('other', r.topic, r.field, r.said, null, null, v_source, r.quote, null, 5::smallint, 'reference', 'admin', null) f;
     update horsegpt.known_facts k set status = 'official' where k.id = v_fact and k.status = 'retired';
   end loop;
