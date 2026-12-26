@@ -24,7 +24,7 @@ export async function FavesPage({ searchParams }: { searchParams: Promise<{ stat
           {kinds.length === 0 ? <Quiet>No winners{state ? " in that state" : ""} yet. Open a business you like and tap &ldquo;Vote Barn Fave&rdquo;. A business shows here once a few members agree.</Quiet>
             : kinds.map((k) => (
               <Part key={k} id={k} title={SERVICE_LABEL[k] ?? k}>
-                <ol className="grid gap-2">{rows.filter((r) => r.fits === k).map((r) => <Row key={r.id} className="grid-cols-[2.5rem_1fr_auto] items-center"><span className="num text-[22px] font-bold text-gold-ink">{r.place}</span><span><Link href={`/profiles/${r.slug}`} className="font-semibold long-text">{r.name}</Link><span className="block text-[15px] text-muted">{placeText(r)}</span></span><span className="num text-[15px]">{r.votes} votes</span></Row>)}</ol>
+                <ol className="grid gap-2">{rows.filter((r) => r.fits === k).map((r) => <Row key={r.id} className="grid-cols-[2.5rem_1fr_auto] items-center"><span className="num text-[22px] font-bold text-gold-ink">{r.place}</span><span><Link href={`/profiles/${r.slug}`} className="font-semibold long-text">{r.name}</Link><span className="block text-[15px] text-muted">{placeText(r)}</span></span><span className="num text-[15px]">{r.votes} {r.votes === 1 ? "vote" : "votes"}</span></Row>)}</ol>
               </Part>
             ))}
         </>

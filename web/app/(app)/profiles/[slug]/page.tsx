@@ -154,16 +154,12 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
             </section>
           )}
 
-          {(services.length > 0 || mine) && (
+          {services.length > 0 && (
             <section aria-labelledby="services" className="grid gap-3">
               <h2 id="services">Services</h2>
-              {services.length === 0 ? (
-                <p className="text-muted">No services listed yet. Members see what you offer here, like training, lessons, boarding or hauling.</p>
-              ) : (
-                <ul className="flex flex-wrap gap-2">
-                  {services.map((s) => <li key={s} className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border border-line bg-side px-4"><Icon name="check" size={18} className="text-teal" />{s}</li>)}
-                </ul>
-              )}
+              <ul className="flex flex-wrap gap-2">
+                {services.map((s) => <li key={s} className="inline-flex min-h-11 items-center gap-2 rounded-[12px] border border-line bg-side px-4"><Icon name="check" size={18} className="text-teal" />{s}</li>)}
+              </ul>
             </section>
           )}
 

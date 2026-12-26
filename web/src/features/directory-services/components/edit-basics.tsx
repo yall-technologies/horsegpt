@@ -24,7 +24,7 @@ export function EditBasics({ p, kind, listing, terms }: { p: BizPage; kind: stri
           <TextField label="A word about that" optional name="accepting_note" maxLength={NOTE_MAX} defaultValue={p.accepting_note ?? ""} placeholder="Opening 3 spots in March" />
           <TickField name="takes_quotes" label="Let people ask you for quotes" defaultChecked={p.takes_quotes} />
           <Pills legend="What kind of business" name="categories" options={terms.choices("category", kind)} picked={p.categories} />
-          <Pills legend="What people should know" name="tags" options={terms.choices("tag", kind)} picked={p.tags} />
+          <Fold title={`What people should know (${p.tags.length} picked)`}><Pills legend="Pick what fits you" name="tags" options={terms.choices("tag", kind)} picked={p.tags} /></Fold>
           <Pills legend="How you take payment" name="pays" options={terms.choices("pay")} picked={p.pays} />
           <TextField label="In business since" optional name="since_year" inputMode="numeric" maxLength={4} defaultValue={p.since_year ?? ""} placeholder="2009" />
           <TickField name="closed" label="Closed for good" hint="Your page stays but shows it's closed, and nobody can ask for work." defaultChecked={p.closed} />

@@ -9,11 +9,12 @@ import type { IconName } from "@core/ui/icons";
 
 /**
  * One form or one button that saves. A refusal keeps what was typed; what happened is said right under it.
+ * `also`: a second button that sends the same boxes with another answer; the last value under its name wins.
  * `after`: keep the boxes as they are, clear them for the next one, or show only the result.
  */
-export function BizForm({ action, submit, hidden, after = "keep", variant = "primary", size, icon, sure, label, className, children }: {
+export function BizForm({ action, submit, hidden, after = "keep", variant = "primary", size, icon, sure, label, also, className, children }: {
   action: (prev: ActionResult, f: FormData) => Promise<ActionResult>; submit: string; hidden?: Record<string, string | null | undefined>; after?: "keep" | "clear" | "done";
-  variant?: ButtonVariant; size?: ButtonSize; icon?: IconName; sure?: string; label?: string; className?: string; children?: ReactNode;
+  variant?: ButtonVariant; size?: ButtonSize; icon?: IconName; sure?: string; label?: string; also?: { label: string; name: string; value: string }; className?: string; children?: ReactNode;
 }) {
   const [said, run, busy] = useActionState(action, null);
   const form = useRef<HTMLFormElement>(null);
@@ -27,12 +28,13 @@ export function BizForm({ action, submit, hidden, after = "keep", variant = "pri
   const line = <p role={said && !said.ok ? "alert" : "status"} className={cx("text-[15px] empty:hidden", said && !said.ok ? "error-box" : "font-semibold text-ok")}>{said?.message}</p>;
   if (said?.ok && after === "done") return line;
   return (
-    <form ref={form} action={run} onSubmit={onSubmit} aria-busy={busy} className={cx("grid gap-3", className)}>
+    <form ref={form} action={run} onSubmit={onSubmit} aria-busy={busy} className={cx("grid grid-cols-[minmax(0,1fr)] gap-3", className)}>
       {Object.entries(hidden ?? {}).map(([k, v]) => (v == null ? null : <input key={k} type="hidden" name={k} value={v} />))}
       {children}
       {line}
       {sure ? <ConfirmButton label={busy ? "Working…" : submit} confirmLabel={sure} className={buttonClass(variant, size, "justify-self-start")} />
         : <Button type="submit" variant={variant} size={size} icon={icon} disabled={busy} aria-label={label} className="justify-self-start max-sm:justify-self-stretch">{busy ? "Working…" : submit}</Button>}
+      {also && <Button type="submit" name={also.name} value={also.value} size={size} disabled={busy} className="justify-self-start max-sm:justify-self-stretch">{also.label}</Button>}
     </form>
   );
 }

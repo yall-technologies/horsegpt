@@ -90,7 +90,7 @@ test("a reported review reaches staff, who hide it with a reason", async () => {
     await s.goto("/admin/directory/waiting");
     await looksRight(s, "staff");
     const row = s.getByRole("listitem").filter({ hasText: body });
-    await row.getByLabel(/^Why: hide the review/).fill("Rude");
+    await row.getByLabel(/^Why, for/).fill("Rude");
     await row.getByRole("button", { name: "Hide the review" }).click();
     await expect(s.getByText(body)).toBeHidden();
   } finally { await sql(`delete from horsegpt.admins where user_id = $1`, [pro.userId]); }

@@ -23,7 +23,7 @@ export async function ProPagePage({ params }: { params: Promise<{ id: string }> 
   if (!p) return <ProFrame b={b} tab="page"><Quiet>Your page didn&rsquo;t load. Reload to try again.</Quiet></ProFrame>;
   const fixes = p.edits ?? [];
   return (
-    <ProFrame b={b} tab="page" action={<ButtonLink href={`/profiles/${b.slug}`} size="sm">See it as visitors do</ButtonLink>}>
+    <ProFrame b={b} tab="page" action={<ButtonLink href={`/profiles/${b.slug}`} size="sm">See my page</ButtonLink>}>
       <nav aria-label="Parts of my page" className="flex flex-wrap gap-x-4">{JUMP.map(([k, l]) => <a key={k} href={`#${k}`} className="inline-flex min-h-12 items-center font-semibold">{l}</a>)}</nav>
       {fixes.length > 0 && <Part id="fixes" title="Suggested fixes" sub="Members told us something looks wrong."><ul className="grid gap-2">{fixes.map((e) => <Row key={e.id}><p className="long-text"><strong>{labelOf(FIXES, e.field)}:</strong> {e.said}</p>{e.note && <p className="text-muted long-text">{e.note}</p>}<div className="flex flex-wrap gap-2"><BizForm action={answerFix} submit="Use it" hidden={{ id: e.id, use: "yes" }} size="sm" after="done" /><BizForm action={answerFix} submit="No, it's right as it is" hidden={{ id: e.id, use: "no" }} variant="ghost" size="sm" after="done" /></div></Row>)}</ul></Part>}
       <EditBasics p={p} kind={b.service_kind} listing={listable.rows.find((x) => x.id === b.id) ?? null} terms={terms} />

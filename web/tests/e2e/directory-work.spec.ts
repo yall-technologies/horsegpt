@@ -16,7 +16,7 @@ test("a business sets up its page: taking clients, contact, hours, prices, paper
   await p.getByRole("link", { name: pro.name }).click();
   await expect(p.getByRole("heading", { name: pro.name })).toBeVisible();
   await looksRight(p, "pro-home");
-  await p.getByRole("link", { name: "My page", exact: true }).click();
+  await p.getByRole("link", { name: "Page", exact: true }).click();
   await expect(p.getByRole("heading", { name: "About your business" })).toBeVisible();
   await looksRight(p, "pro-page");
 

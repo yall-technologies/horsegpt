@@ -16,13 +16,13 @@ export function HoursForm({ page, hours, tz, note }: { page: string; hours: Open
   });
   return (
     <BizForm action={saveHours} submit="Save hours" hidden={{ page }}>
-      <fieldset className="grid gap-2"><legend className="mb-1 font-semibold">Days you&rsquo;re open</legend>
+      <fieldset className="grid min-w-0 gap-2"><legend className="mb-1 font-semibold">Days you&rsquo;re open</legend>
         {DAY_SHORT.map((name, d) => {
           const t = days[d];
           return (
-            <div key={name} className="grid min-h-12 grid-cols-[5rem_1fr_1fr] items-center gap-2">
+            <div key={name} className="grid min-h-12 grid-cols-[4.5rem_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
               <label className="flex min-h-12 cursor-pointer items-center gap-2 font-semibold"><input type="checkbox" name={`day_${d}`} checked={!!t} onChange={() => tick(d)} className="h-6 w-6 accent-teal" />{name}</label>
-              {t ? <><input aria-label={`${name} from`} name={`start_${d}`} type="time" className="input" defaultValue={t.start} required /><input aria-label={`${name} until`} name={`end_${d}`} type="time" className="input" defaultValue={t.end} required /></> : <span className="col-span-2 text-muted">Closed</span>}
+              {t ? <><input aria-label={`${name} from`} name={`start_${d}`} type="time" className="input min-w-0 max-sm:px-2" defaultValue={t.start} required /><input aria-label={`${name} until`} name={`end_${d}`} type="time" className="input min-w-0 max-sm:px-2" defaultValue={t.end} required /></> : <span className="col-span-2 text-muted">Closed</span>}
             </div>
           );
         })}
