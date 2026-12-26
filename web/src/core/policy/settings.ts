@@ -61,6 +61,10 @@ export const SETTINGS = {
   chat_not_read_line: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_check_remark_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_check_keep_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  // Thinking a judgement call through (change file 20261224231000), read by chat-ai/services/thinking-for.ts.
+  chat_thinking: { table: S, kind: "boolean", owner: "chat-ai" },
+  chat_thinking_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 4000 },
+  chat_thinking_lookup_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },
   chat_deep_over_chars: { table: S, kind: "integer", owner: "chat-ai", min: 50, max: 4000 },
   chat_question_max_chars: { table: S, kind: "integer", owner: "chat-ai", min: 200, max: 20_000 },

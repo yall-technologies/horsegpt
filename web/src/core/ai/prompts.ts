@@ -6,7 +6,7 @@ import { supabaseService } from "@core/supabase/service";
 // {{placeholders}} a prompt names, from lists that code owns (tool names, kinds). A missing prompt stops the caller.
 export type PromptKey =
   | "chat.system" | "chat.lang_es" | "chat.shortcuts" | "chat.agent" | "wiki.extract_facts"
-  | "chat.source_rule" | "chat.parents" | "chat.no_guess" | "chat.write_now" | "chat.check_note"
+  | "chat.source_rule" | "chat.parents" | "chat.no_guess" | "chat.thinking" | "chat.write_now" | "chat.check_note"
   | "chat.check_looked_up" | "chat.check_look_up" | "chat.check_review" | "chat.check_missing" | "chat.check_unproven"
   | "uploads.extract" | "uploads.flyer" | "uploads.coggins";
 
