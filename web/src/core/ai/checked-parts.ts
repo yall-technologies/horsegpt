@@ -2,7 +2,7 @@ import type { ModelMessage, TextStreamPart, ToolSet } from "ai";
 import type { AnswerEvent } from "./answer-event.ts";
 import type { CheckRules } from "./check-rules.ts";
 import { lookItUp, readAgain, writeWithout, type Round } from "./checked-again.ts";
-import { reviewReply, stillSays, unprovenParents, withoutSaying, withoutWords } from "./review-reply.ts";
+import { parentDoubts, reviewReply, stillSays, unprovenParents, withoutSaying, withoutWords } from "./review-reply.ts";
 import { unsupported } from "./unsupported.ts";
 import { onlyPromises } from "./written-answer.ts";
 import { nothingYet, writtenParts, type Written } from "./written-parts.ts";
@@ -91,27 +91,32 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const reply = await quietly(readAgain(rules, talk, missing));
   if (reply === null) { so.trace.push("review:cut"); yield* line(rules.notRead); return; }
   const { better: offered, lines } = reviewReply(reply, so.text, rules);
-  // A correction that shows no words from a source counts only when it takes out something no source holds.
+  // A correction that shows no words from a source counts only when it takes out something no source holds, or names fewer
+  // parents that no source joins, and still cites what the first answer did.
   const bare = !!offered && !lines.length, now = bare ? unmatched(offered) : [];
-  const better = bare && !(now.length < missing.length && now.every((item) => missing.includes(item))) ? null : offered;
-  const noWords = lines.filter((l) => l.words === null);
+  const fewer = () => now.length < missing.length || parentDoubts(offered!, given, question, rules) < parentDoubts(first, given, question, rules);
+  const cites = () => !c.sourced || !c.sourced(first) || c.sourced(offered!);
+  const better = bare && !(now.every((item) => missing.includes(item)) && cites() && fewer()) ? null : offered;
+  const noWords = lines.filter((l) => l.notFound);
   so.trace.push(better ? "review:rewritten" : offered ? "review:no-words" : "review:ok", `quoted:${lines.length - noWords.length}`, `not-found:${noWords.length}`);
   if (better) so.text = better;
-  // What the AI itself found no words for, and a parent or foal no source joins, yet the answer still says it: only those
-  // lines are taken out. Where that would take the answer itself, it is written once more without them.
-  const doubted = [...new Set([...unprovenParents(lines, given, question, rules), ...withoutWords(lines, rules.keepWords)])];
-  const unproven = doubted.filter((said) => stillSays(so.text, said, question));
+  // What the AI itself found no words for, and a parent or foal no source joins, yet the answer still says it: one such line
+  // is taken out. For more of them, or where the cut would take the answer itself, it is written once more without them.
+  const own = withoutWords(lines, rules.keepWords);
+  const doubted = [...new Set([...unprovenParents(lines, given, question, rules), ...own])];
+  const unproven = doubted.filter((said) => stillSays(so.text, said, question) || (!better && own.includes(said)));
   let settled = true;
   if (unproven.length) {
     const still = (text: string) => unproven.some((said) => stillSays(text, said, question));
     const cut = withoutSaying(so.text, unproven, question);
-    let how = !still(cut) && cut.length >= so.text.length * rules.rewriteShare ? "taken-out" : "kept";
-    if (how === "taken-out") so.text = cut;
-    else if (c.hasTime(rules.readMs)) {
+    const cutWorks = cut !== so.text && !still(cut) && cut.length >= so.text.length * rules.rewriteShare;
+    let how = "kept";
+    if ((unproven.length > 1 || !cutWorks) && c.hasTime(rules.readMs)) {
       const without = await quietly(writeWithout(rules, talk, unproven));
       const again = without === null ? null : reviewReply(without, so.text, { ...rules, rewriteShare: 0 }).better; // short is fine: most of the answer could not be shown
       if (again && !still(again) && !onlyPromises(again, rules.promiseChars)) { so.text = again; how = "rewritten"; }
     }
+    if (how === "kept" && cutWorks) { so.text = cut; how = "taken-out"; }
     settled = how !== "kept";
     so.trace.push(`unproven:${unproven.length}`, `doubts:${how}`);
   }

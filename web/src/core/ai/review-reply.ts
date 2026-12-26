@@ -13,8 +13,9 @@ const SMALLEST_LINE = 3; // cells: what was said, the source number, the words
 export type Review = {
   /** The corrected answer, or null when the first one stays. */
   better: string | null;
-  /** The worklist: what the answer said, and the source's words for it, or null when the AI found none. */
-  lines: { said: string; words: string | null }[];
+  /** The worklist: what the answer said, and the source's words for it, or null when it copied none. `notFound` is true when
+   *  the AI says there are none, which is more than leaving them out. */
+  lines: { said: string; words: string | null; notFound?: boolean }[];
 };
 
 type Reading = Pick<CheckRules, "rewriteShare" | "remarkWords">;
@@ -47,7 +48,8 @@ export function reviewReply(reply: string, answer: string, rules: Reading): Revi
   const stray = parts.length === 1 && verdict.split("\n").some((line) => NO_SOURCE.test(line));
   const lines = list.map((line) => {
     const cells = line.replace(/^\s*(?:[-*]|\d+\.)?\s*\|?/, "").replace(/\|\s*$/, "").split("|").map((c) => c.trim());
-    return { said: cells[0] ?? "", words: NO_SOURCE.test(line) || cells.length < SMALLEST_LINE ? null : cells.slice(2).join(" ") };
+    const notFound = NO_SOURCE.test(line);
+    return { said: cells[0] ?? "", notFound, words: notFound || cells.length < SMALLEST_LINE ? null : cells.slice(2).join(" ") };
   });
   return { better: isAnswer && !stray ? verdict : null, lines };
 }
@@ -79,7 +81,13 @@ const CAN_BE_WRONG = /\d|\S \W*\p{Lu}/u;
 
 /** What the AI found no words for and could be wrong, except the advice Admin says always stays, such as when to call the vet. */
 export const withoutWords = (lines: Review["lines"], keepWords: string): string[] =>
-  lines.filter(({ said, words }) => words === null && CAN_BE_WRONG.test(said) && !holdsOne(said, wordList(keepWords))).map(({ said }) => said);
+  lines.filter(({ said, notFound }) => notFound && CAN_BE_WRONG.test(said) && !holdsOne(said, wordList(keepWords))).map(({ said }) => said);
+
+const PARTS_OF_A_LINE = /[\n;()]+|(?<=[.!?,])\s+/;
+
+/** How many parents an answer names that no source joins. To compare two answers with, not to judge one by. */
+export const parentDoubts = (answer: string, given: string, asked: string, rules: Pick<CheckRules, "parentWords" | "nearWords">): number =>
+  unprovenParents(answer.split(PARTS_OF_A_LINE).map((said) => ({ said, words: null })), given, asked, { ...rules, parentWords: `${rules.parentWords}, by` }).length;
 
 const PIECES = /\n+|(?<=[.!?])\s+/;
 const LONG_WORD = 4; // letters: shorter words tell nothing about what a line says
