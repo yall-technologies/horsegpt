@@ -25,12 +25,13 @@ import summaries
 
 LOADERS = runbook.LOADERS
 STATE = os.environ.get("PULL_STATE_DIR", os.path.expanduser("~/.horsegpt-pulls"))
+HERE = os.environ.get("PULLS_FROM", "cloud")  # one site refuses cloud computers: pipeline.sources.runs_on says which
 LOAD_RESERVE_S = 300  # default for run_load_reserve_s: kept back from each pull for its load and checks
 TARGET = re.compile(r"insert\s+into\s+([a-z_][a-z0-9_]*\.[a-z_][a-z0-9_]*)", re.IGNORECASE)
 
 DUE = """select concat_ws('|', slug, client_module, round(extract(epoch from now() - next_pull_at) / 3600)::int)
 from pipeline.sources
-where enabled and client_module is not null and next_pull_at <= now() order by rank;"""
+where enabled and client_module is not null and next_pull_at <= now() and runs_on = :'here' order by rank;"""
 COUNT = """select case when to_regclass(:'schema' || '.' || :'name') is null then 0
   else (xpath('/row/n/text()', query_to_xml(format('select count(*) n from %I.%I', :'schema', :'name'),
         false, true, '')))[1]::text::bigint end;"""
@@ -231,7 +232,7 @@ def main():
     reserve = limits.get("run_load_reserve_s", LOAD_RESERVE_S)
     os.makedirs(STATE, exist_ok=True)
     raised, loaded = 0, set()
-    for slug, module_dir, overdue_h in (line.split("|", 2) for line in db.run(DUE)):
+    for slug, module_dir, overdue_h in (line.split("|", 2) for line in db.run(DUE, here=HERE)):
         try:
             limit_s = time_left(deadline, runbook.load(module_dir), reserve)
         except ValueError:

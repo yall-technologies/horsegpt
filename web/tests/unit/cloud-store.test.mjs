@@ -1,0 +1,125 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { FOLDERS, REPOSITORY, tooOld } from "../../supabase/yalls-backend/functions/cloud-store/folders.ts";
+import { handle } from "../../supabase/yalls-backend/functions/cloud-store/handle.ts";
+import { AUDIENCE } from "../../supabase/yalls-backend/functions/cloud-store/token.ts";
+
+const RSA = { name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" };
+const pair = await crypto.subtle.generateKey(RSA, true, ["sign", "verify"]);
+const stranger = await crypto.subtle.generateKey(RSA, true, ["sign", "verify"]);
+const keys = async () => [{ ...(await crypto.subtle.exportKey("jwk", pair.publicKey)), kid: "k1" }];
+const b64 = (v) => Buffer.from(typeof v === "string" ? v : JSON.stringify(v)).toString("base64url");
+
+const now = () => Math.floor(Date.now() / 1000);
+const workflow = (file) => `${REPOSITORY.name}/.github/workflows/${file}@refs/heads/main`;
+const backupJob = () => ({
+  iss: "https://token.actions.githubusercontent.com", aud: AUDIENCE, exp: now() + 300, nbf: now() - 5,
+  repository_id: REPOSITORY.id, ref: "refs/heads/main", environment: "db-live", job_workflow_ref: workflow("db-backup.yml"),
+});
+async function pass(claims, { head = { alg: "RS256", kid: "k1" }, key = pair.privateKey } = {}) {
+  const text = `${b64(head)}.${b64(claims)}`;
+  const signed = await crypto.subtle.sign("RSASSA-PKCS1-v1_5", key, new TextEncoder().encode(text));
+  return `${text}.${Buffer.from(signed).toString("base64url")}`;
+}
+
+function shelf(files = {}) {
+  const did = [];
+  return {
+    did,
+    list: async (folder) => (files[folder] ?? []).map((name) => ({ name, size: 1 })),
+    uploadLink: async (path, replace) => { did.push(["up", path, replace]); return `/up/${path}`; },
+    downloadLink: async (path) => `/down/${path}`,
+    remove: async (paths) => { did.push(["remove", ...paths]); },
+  };
+}
+async function ask(body, token, storage = shelf()) {
+  const req = new Request("https://x.test/", { method: "POST", headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
+  const res = await handle(req, { storage, keys });
+  return { status: res.status, body: await res.json(), did: storage.did };
+}
+const stamp = (day) => `202612${String(day).padStart(2, "0")}T060000Z`;
+const whole = (day) => [".dump.enc.part000", ".dump.enc.part001", ".dump.enc.sha256", ".manifest.json", ".manifest.json.sha256"]
+  .map((end) => `horsegpt_app_${stamp(day)}${end}`);
+const DUMP = whole(1)[0];
+
+test("main's backup job gets links for its own folder only", async () => {
+  const good = await pass(backupJob());
+  const put = await ask({ op: "put", folder: "nightly", names: [DUMP] }, good);
+  assert.deepEqual(put.body, { links: { [DUMP]: `/up/nightly/${DUMP}` } });
+  assert.deepEqual(put.did, [["up", `nightly/${DUMP}`, false]]); // never over a saved one
+  assert.equal((await ask({ op: "get", folder: "before-changes", names: [DUMP] }, good)).status, 200);
+  assert.equal((await ask({ op: "list", folder: "pulls" }, good)).status, 403);
+});
+
+test("a pass that isn't exactly main's own job is refused", async () => {
+  const wrong = {
+    fork: { repository_id: "1" }, branch: { ref: "refs/heads/other" }, pull: { ref: "refs/pull/9/merge" },
+    environment: { environment: "data-pulls" }, "no environment": { environment: undefined },
+    workflow: { job_workflow_ref: workflow("web-ci.yml") }, "workflow of a branch": { job_workflow_ref: workflow("db-backup.yml").replace("main", "x") },
+    "for another service": { aud: "https://github.com/yall-technologies" }, "another issuer": { iss: "https://evil.test" },
+    old: { exp: now() - 60 }, early: { nbf: now() + 300 }, "never ends": { exp: undefined },
+  };
+  for (const [why, change] of Object.entries(wrong)) {
+    assert.equal((await ask({ op: "list", folder: "nightly" }, await pass({ ...backupJob(), ...change }))).status, 403, why);
+  }
+});
+
+test("a pass GitHub didn't sign is refused", async () => {
+  const good = await pass(backupJob());
+  const [head, , signature] = good.split(".");
+  const bad = {
+    none: "", "not a pass": "abc", "other key": await pass(backupJob(), { key: stranger.privateKey }),
+    "unknown key": await pass(backupJob(), { head: { alg: "RS256", kid: "k2" } }),
+    unsigned: `${b64({ alg: "none" })}.${b64(backupJob())}.x`, "other method": await pass(backupJob(), { head: { alg: "HS256", kid: "k1" } }),
+    changed: `${head}.${b64({ ...backupJob(), actor: "x" })}.${signature}`, "four parts": `${good}.x`, garbled: `${head}.%%%.${signature}`,
+  };
+  for (const [why, token] of Object.entries(bad)) {
+    assert.equal((await ask({ op: "list", folder: "nightly" }, token)).status, 403, why);
+  }
+});
+
+test("only our own file names, and no way out of the folder", async () => {
+  const good = await pass(backupJob());
+  for (const names of [["../pulls/state.tar.gz"], ["a.txt"], [`${DUMP}/x`], [`${DUMP}\n`], [], "x", [1], undefined]) {
+    assert.equal((await ask({ op: "put", folder: "nightly", names }, good)).status, 400, JSON.stringify(names));
+  }
+  for (const folder of ["constructor", "__proto__", "nightly/", undefined]) {
+    assert.equal((await ask({ op: "list", folder }, good)).status, 403, String(folder));
+  }
+  assert.equal((await ask(null, good)).status, 403);
+  assert.equal((await ask({ op: "empty", folder: "nightly" }, good)).status, 400);
+});
+
+test("a backup is never taken out by name, and trimming keeps at least seven", async () => {
+  const good = await pass(backupJob());
+  assert.equal((await ask({ op: "remove", folder: "nightly", names: [DUMP] }, good)).status, 400);
+  for (const keep of [0, 6, -1, 7.5, "14", undefined]) {
+    assert.equal((await ask({ op: "trim", folder: "nightly", keep }, good)).status, 400, String(keep));
+  }
+  const files = { nightly: [1, 2, 3, 4, 5, 6, 7, 8, 9].flatMap(whole) };
+  const cut = await ask({ op: "trim", folder: "nightly", keep: 7 }, good, shelf(files));
+  assert.deepEqual(cut.body.removed, [...whole(1), ...whole(2)]);
+});
+
+test("half-saved backups don't count, and go only once they are older than the kept ones", () => {
+  const half = whole(3).slice(0, 2);
+  const late = whole(9).slice(0, 1);
+  assert.deepEqual(tooOld([...whole(1), ...half, ...whole(4), ...whole(5), ...late], 2), [...whole(1), ...half]);
+  assert.deepEqual(tooOld([...whole(1), ...half, ...late], 2), []);
+});
+
+test("the results pull may replace and clear its own file, and nothing else", async () => {
+  const job = await pass({ ...backupJob(), environment: "data-pulls", job_workflow_ref: workflow("data-pulls.yml") });
+  const names = ["state.tar.gz"];
+  assert.deepEqual((await ask({ op: "put", folder: "pulls", names }, job)).did, [["up", "pulls/state.tar.gz", true]]);
+  assert.deepEqual((await ask({ op: "remove", folder: "pulls", names }, job)).did, [["remove", "pulls/state.tar.gz"]]);
+  assert.equal((await ask({ op: "trim", folder: "pulls", keep: 9 }, job)).status, 400);
+  assert.equal((await ask({ op: "list", folder: "nightly" }, job)).status, 403);
+});
+
+test("a storage fault is an error, and only POST is answered", async () => {
+  const broken = { ...shelf(), list: async () => { throw new Error("storage POST: 500"); } };
+  assert.equal((await ask({ op: "list", folder: "nightly" }, await pass(backupJob()), broken)).status, 502);
+  assert.equal((await handle(new Request("https://x.test/"), { storage: broken, keys })).status, 405);
+  assert.ok(Object.values(FOLDERS).every((f) => f.workflows.length > 0));
+});
