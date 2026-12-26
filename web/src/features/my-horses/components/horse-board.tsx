@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useActionState, useState, useTransition } from "react";
-import { Button } from "@core/ui";
+import { Button, ConfirmButton, buttonClass } from "@core/ui";
 import { groupHorses } from "../actions/group-horses";
 import { moveHorses } from "../actions/move-horses";
 import { removeList } from "../actions/remove-list";
@@ -37,7 +37,7 @@ export function HorseBoard({ horses, groups }: { horses: BoardHorse[]; groups: H
       <div className="flex flex-wrap items-end gap-3">
         <div className="field"><label htmlFor="show-group">Show</label>
           <select id="show-group" value={show} onChange={(e) => setShow(e.target.value)} className="input min-h-12"><option value="">All my horses</option>{groups.map((g) => <option key={g.id} value={g.id}>{g.name} ({g.animals.length})</option>)}</select></div>
-        {show && <form action={remove} onSubmit={() => setShow("")}><input type="hidden" name="list" value={show} /><Button type="submit" icon="trash" disabled={removing}>Remove this group</Button></form>}
+        {show && <form action={remove} onSubmit={() => setShow("")}><input type="hidden" name="list" value={show} /><ConfirmButton className={buttonClass("secondary")} label="Remove this group" confirmLabel="Tap again to remove this group" disabled={removing} /></form>}
       </div>
       <Said s={gone} />
       <label className="flex min-h-12 items-center gap-3 font-semibold"><input type="checkbox" checked={all} onChange={(e) => setPicked(e.target.checked ? shown.map((h) => h.id) : [])} className="h-5 w-5 accent-teal" />Pick all {shown.length}</label>
