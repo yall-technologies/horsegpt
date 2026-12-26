@@ -44,6 +44,8 @@ export const SETTINGS = {
   web_fresh_rulebook_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
   web_fresh_reference_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
   web_fresh_other_days: { table: S, kind: "integer", owner: "chat-ai", min: 0, max: 365 },
+  report_answer_hours: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 720 },
+  second_look_hours: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 720 },
   // Admin AI accounts pool (change file 20261219042400; Kinnon, Dec 19): circuit breaker and tries.
   ai_account_cooldown_seconds: { table: S, kind: "integer", owner: "admin-support", min: 5, max: 3600 },
   ai_account_failures_to_trip: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 10 },

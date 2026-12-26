@@ -46,6 +46,14 @@ await check("members report an ad; staff take it down and the seller can't put i
   await as("authenticated", s);
   await mustFail(`update horsegpt.listings set status = 'active' where id = '${id}'`);
   await mustFail(`update horsegpt.listings set hidden_at = null where id = '${id}'`);
+  const mine = await one(`select * from horsegpt.my_hidden_items() where target_id = $1`, [id]);
+  assert(mine.target_kind === "listing" && mine.status === "hidden", "the seller is told");
+  assert((await one(`select horsegpt.second_look_ask('listing', $1, 'I own this mare') sent`, [id])).sent, "asked once");
+  await as("authenticated", boss);
+  await db.query(`select horsegpt.admin_second_look_decide($1, 'restore', 'papers match')`, [mine.id]);
+  await as("authenticated", s);
+  await db.query(`update horsegpt.listings set status = 'active' where id = $1`, [id]);
+  assert((await one(`select status from horsegpt.listings where id = $1`, [id])).status === "active", "the seller can put it up again");
   const fine = await ad(s, { title: "Takes crypto" });
   await as("authenticated", boss);
   const auto = await one(`select * from horsegpt.admin_reports('open') where target_id = $1`, [fine]);

@@ -5,6 +5,7 @@ import { listMutes } from "@/lib/data/social";
 import { REASON_LABEL } from "../config/report-reasons";
 import { MUTE_KIND_LABEL } from "../config/mute-kinds";
 import { Card, ErrorState, PageHeader } from "@core/ui";
+import { HiddenItems } from "./hidden-items";
 import { BlockButton } from "./block-button";
 import { MuteButton } from "@/components/social/toggle-forms";
 
@@ -56,6 +57,8 @@ export async function Safety() {
           )}
         <p className="text-[15px] text-muted">A person reviews every report. There&apos;s a limit on how many you can send in a day. If anyone is in danger, call 911 first.</p>
       </section>
+
+      <HiddenItems />
 
       <section aria-labelledby="blocked" className="mb-8 grid gap-3">
         <h2 id="blocked">Members you blocked</h2>

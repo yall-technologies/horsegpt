@@ -4,12 +4,12 @@ import Link from "next/link";
 import { appealAction, type FormState } from "@/lib/data/social-actions";
 import { buttonClass } from "@core/ui";
 
-// "Ask us to look again" on a hidden post or comment. Sends a support ticket with the rule and the item.
-export function AppealForm({ kind, id, reason }: { kind: "post" | "comment"; id: string; reason: string }) {
+// "Ask us to look again" on anything staff hid. It goes to the reports desk, and the answer comes as a notification.
+export function AppealForm({ kind, id, reason }: { kind: string; id: string; reason: string }) {
   const [s, action, pending] = useActionState<FormState, FormData>(appealAction, {});
   const key = useId();
   if (s.done) {
-    return <p role="status" className="rounded-[12px] border border-line bg-card px-4 py-3 text-[15px]">Appeal sent. A person will look again and answer in <Link href="/support" className="underline">Support</Link>, usually within 2 working days.</p>;
+    return <p role="status" className="rounded-[12px] border border-line bg-card px-4 py-3 text-[15px]">Appeal sent. A person will look again and tell you what they decide. See it any time in <Link href="/safety" className="underline">Safety</Link>.</p>;
   }
   return (
     <details>

@@ -140,15 +140,23 @@ export async function optOutAction(_: FormState, form: FormData): Promise<FormSt
   return { done: true };
 }
 
-// ---- hidden post or comment: appeal goes to support as a ticket ----
+// ---- something staff hid: the owner asks for a second look. Items hidden before second looks existed go to support as a ticket ----
 export async function appealAction(_: FormState, form: FormData): Promise<FormState> {
-  const kind = form.get("kind") === "comment" ? "comment" : "post";
+  const asked = String(form.get("kind") ?? "");
+  const kind = asked === "comment" ? "comment" : "post";
   const id = String(form.get("id") ?? "");
   const reason = String(form.get("reason") ?? "other");
   const note = String(form.get("note") ?? "").slice(0, 1500);
   if (!isUuid(id)) return { error: "Reload the page and try again." };
   const sb = await supabaseServer();
   try {
+    const look = await sb.rpc("second_look_ask", { p_kind: asked, p_target: id, p_note: note });
+    if (look.error?.message.includes("HG_ASKED")) return { error: "You already asked about this one. We tell you when it's decided." };
+    if (look.error || (!look.data && asked !== kind)) return { error: "Your appeal didn't send. Try again." };
+    if (look.data) {
+      revalidatePath("/safety");
+      return { done: true };
+    }
     const { error } = await sb.rpc("support_ticket_create", {
       p_topic: "safety", p_subject: `Appeal: my hidden ${kind}`,
       p_body: appealText(kind, id, REASON_LABEL[reason] ?? "Something else", note), p_page_url: kind === "post" ? `/feed/${id}` : null,
