@@ -1,0 +1,17 @@
+# Today, Calendar and Reminders: alerts that always ring, quiet hours, a morning summary, one Done for every screen, and changing a date as a whole or for one day.
+# Not run live. Waits for the owner's go by name. Goes after the site jobs bundle, because reminder emails go out through those jobs.
+# Goes before the code that uses it. The functions the live site calls today keep their arguments and answers.
+bundle: 20261225_today_reminders
+branch: claude/project-thread-nv3kun
+after_live_entry: "20261224223000"
+apply_in_order:
+  - file: migrations/20261225150000_horsegpt_alert_times.sql
+    does: Adds a table of each member's quiet hours and morning summary, 17 Admin settings and five small functions. Changes no saved row.
+    undo: undo/UNDO_20261225150000_horsegpt_alert_times.sql
+  - file: migrations/20261225150100_horsegpt_calendar_done.sql
+    does: Done writes the record for every horse and books the next date, with Undo. Adds changing a date, clearing missed days, and one column on alerts. Changes no saved row.
+    undo: undo/UNDO_20261225150100_horsegpt_calendar_done.sql
+  - file: migrations/20261225150200_horsegpt_alerts_ring.sql
+    does: The 5-minute timer rings moved, late, snoozed and repeating alerts, shows them in the bell, waits out quiet hours and sends the morning summary. Adds one column on sent alerts. Changes no saved row.
+    undo: undo/UNDO_20261225150200_horsegpt_alerts_ring.sql
+undo_in_order: [20261225150200, 20261225150100, 20261225150000]
