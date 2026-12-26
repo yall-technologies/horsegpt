@@ -1,6 +1,8 @@
 // English words for the screens that can be shown in another language. Keys are grouped by screen.
 // {name} marks a value filled in at run time. Add the same key to es.ts (TypeScript checks it).
 import { enAiPapers } from "@core/i18n/en-ai-papers";
+import { enPapers } from "@core/i18n/en-papers";
+import { enPaperPage } from "@core/i18n/en-paper-page";
 import { enRoadmap } from "@core/i18n/en-roadmap";
 
 export const en = {
@@ -247,6 +249,8 @@ export const en = {
   "ticket.closed": "This message is closed. Write back and it opens again.",
   ...enRoadmap,
   ...enAiPapers,
+  ...enPapers,
+  ...enPaperPage,
 } as const;
 
 export type Key = keyof typeof en;

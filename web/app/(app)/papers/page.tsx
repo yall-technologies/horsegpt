@@ -1,4 +1,5 @@
-import { HomePage, homeMetadata } from "@features/papertrail/server";
+import { redirect } from "next/navigation";
 
-export const metadata = homeMetadata;
-export default HomePage;
+export default function Page() {
+  redirect("/uploads");
+}

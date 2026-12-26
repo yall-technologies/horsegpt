@@ -20,3 +20,6 @@ export const FILE = {
   pdfTextMinChars: 300, plainTextMaxBytes: 200_000, readWorkers: 4, reviewBlockMaxBytes: 16_000, rideFileMaxBytes: 25_000_000,
   routeMaxChars: 480_000, routeMaxPoints: 5000, routeUploadMiB: 25, signedLinkSeconds: 600,
 } as const;
+
+/** A health certificate with no printed end date is good this long. That is the federal rule for travel between states, not a choice. */
+export const CVI_DAYS = 30;

@@ -27,7 +27,7 @@ const PUBLIC = [/^\/$/, /^\/sign-in/, /^\/forgot-password$/, /^\/auth\/callback$
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 // API addresses that stay open without a member session. Each one checks its own secret, signature or token.
 // Every address in web/vercel.json must be here too (tests/unit/scheduled-routes.test.mjs).
-const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/webhooks\/stripe$/, /^\/api\/cron\/(reminders|rulebook|papers|jobs)$/, /^\/api\/push\/send$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//, /^\/api\/v1\/chat$/, /^\/api\/health$/, /^\/api\/og$/,
+const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/webhooks\/stripe$/, /^\/api\/cron\/(reminders|rulebook|papers|jobs)$/, /^\/api\/push\/send$/, /^\/api\/calendar-feed\//, /^\/api\/care-share\//, /^\/api\/paper-share\//, /^\/api\/v1\/chat$/, /^\/api\/health$/, /^\/api\/og$/,
   ...(process.env.VERCEL_ENV === "production" ? [] : [/^\/api\/health\/keys$/])];
 
 export async function proxy(request: NextRequest) {

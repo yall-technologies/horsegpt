@@ -1,5 +1,7 @@
 import type { Dict } from "@core/i18n/en";
 import { esAiPapers } from "@core/i18n/es-ai-papers";
+import { esPapers } from "@core/i18n/es-papers";
+import { esPaperPage } from "@core/i18n/es-paper-page";
 import { esRoadmap } from "@core/i18n/es-roadmap";
 
 // Spanish (Latin American, "tú"). Same keys as en.ts.
@@ -239,6 +241,8 @@ export const es: Dict = {
   "ticket.closed": "Este mensaje está cerrado. Escribe de nuevo y se vuelve a abrir.",
   ...esRoadmap,
   ...esAiPapers,
+  ...esPapers,
+  ...esPaperPage,
 };
 
 // Navigation labels and top-bar titles, matched by their English words (nav.ts stays English).

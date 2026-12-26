@@ -18,6 +18,7 @@ export async function createUpload(batchId: string, files: UploadFile[], source 
     });
     if (error) {
       if (/HG_UPLOAD_LIMIT/.test(error.message ?? "")) return { ok: false, error: `That's ${limitIn(error.message) ?? "all your"} files today, the daily limit. Add the rest tomorrow.` };
+      if (/HG_NO_ROOM/.test(error.message ?? "")) return { ok: false, error: "Your file storage is full. Empty the trash in Uploads, or pick a bigger plan." };
       return fail(error, "Saving uploads");
     }
     const row = (Array.isArray(data) ? data[0] : data) as { upload_id: string; duplicate: boolean; first_added_at: string };

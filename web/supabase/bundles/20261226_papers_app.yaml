@@ -1,0 +1,18 @@
+# The papers apps: library, sharing, trash and undo, reading forms, and the admin side. Goes before the code that shows it.
+bundle: 20261226_papers_app
+branch: claude/project-thread-fix362
+after_live_entry: "20261224223000"
+apply_in_order:
+  - file: migrations/20261226110000_horsegpt_papers_settings.sql
+    does: Adds six Admin numbers, four switches (the new form reader starts off), one reading instruction and the lines of a health certificate.
+    undo: undo/UNDO_20261226110000_horsegpt_papers_settings.sql
+  - file: migrations/20261226110100_horsegpt_papers_library.sql
+    does: Adds the search, pins, missing papers, storage by plan, taking a paper out of the trash and typing its lines by hand. Changes no saved row.
+    undo: undo/UNDO_20261226110100_horsegpt_papers_library.sql
+  - file: migrations/20261226110200_horsegpt_papers_sharing.sql
+    does: Hides a paper in the trash from everyone but its owner, lets a barn's team see papers set to team, holds private sharing to the youth rule, and lets an undo take back what the paper made.
+    undo: undo/UNDO_20261226110200_horsegpt_papers_sharing.sql
+  - file: migrations/20261226110300_horsegpt_papers_admin.sql
+    does: Admin functions to put a stuck paper back in line, edit the lines of each kind of paper, and run or stop the import jobs, all logged.
+    undo: undo/UNDO_20261226110300_horsegpt_papers_admin.sql
+undo_in_order: [20261226110300, 20261226110200, 20261226110100, 20261226110000]

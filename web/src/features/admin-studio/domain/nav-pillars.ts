@@ -50,6 +50,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
     items: [
       { href: "/admin/registry", label: "Registry", keywords: "uuid things entities" },
       { href: "/admin/ingestion", label: "Imports", keywords: "imports equistat papers feeds" },
+      { href: "/admin/papers", label: "Papers", keywords: "uploads reader stuck documents forms" },
       { href: "/admin/match", label: "Match Queue", keywords: "candidates dedupe merge" },
       { href: "/admin/pathways", label: "Pathways", keywords: "graph edges 47 apps" },
       { href: "/admin/fields", label: "Dynamic Fields", keywords: "metafields custom schema" },

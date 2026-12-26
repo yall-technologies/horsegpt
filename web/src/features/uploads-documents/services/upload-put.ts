@@ -9,6 +9,7 @@ import { matchContext } from "./match-context";
 import { readUploadedFile } from "./read-uploaded-file";
 import { unreadableRead } from "./unreadable-read";
 import { readQueueLater } from "./read-queue-later";
+import { readLiveFlag } from "@core/policy/live-flag";
 import { getSwitches } from "@core/switches/get-switches";
 
 // PUT: read an upload's files again (after "Couldn't read" or a read that never finished). Nothing is saved to a horse here:
@@ -18,7 +19,7 @@ export async function uploadPut(_req: Request, { params }: { params: Promise<{ i
   if (!me) return NextResponse.json({ error: "Sign in to read your files." }, { status: 401 });
   const { id } = await params;
   const sw = await getSwitches();
-  if (sw.stopAi) return NextResponse.json({ error: "HorseGPT's AI is paused right now, so files can't be read. Try again a little later." }, { status: 503 });
+  if (sw.stopAi || !(await readLiveFlag("paper_reader_on"))) return NextResponse.json({ error: "HorseGPT's AI is paused right now, so files can't be read. Try again a little later." }, { status: 503 });
   const up = await getUpload(id);
   if (!up.ok) return NextResponse.json({ error: up.error, missing: up.missing }, { status: up.missing ? 503 : 502 });
   if (!up.data) return NextResponse.json({ error: "That upload wasn't found." }, { status: 404 });

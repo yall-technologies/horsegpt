@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Extraction, Proposal } from "../../domain/extract-core";
 import { supabaseBrowser } from "@core/supabase/client";
 import { withoutLocation } from "@core/photos/strip-location";
+import { useT } from "@core/i18n/client";
+import { ButtonLink } from "@core/ui/button";
 import { ErrorState } from "@core/ui/error-state";
 import { LoadingRows } from "@core/ui/skeleton";
 import { FileCard } from "./file-card";
@@ -28,7 +30,8 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
   files: File[]; note: string | null;
   onReady?: (r: SessionReady) => void; onState?: (s: ReviewState) => void; saveRef?: React.MutableRefObject<(() => void) | null>;
 }) {
-  const [phase, setPhase] = useState<"sending" | "reading" | "review" | "error">("sending");
+  const t = useT();
+  const [phase, setPhase] = useState<"sending" | "reading" | "review" | "waiting" | "error">("sending");
   const [error, setError] = useState<{ title: string; body: string; retry: boolean } | null>(null);
   const [ready, setReady] = useState<SessionReady | null>(null);
   const [seen, setSeen] = useState<string | null>(null);
@@ -82,6 +85,7 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
         const s = data.seenBefore[0];
         setSeen(`You added ${s.name} before, on ${new Date(s.at).toLocaleDateString("en-US", { month: "short", day: "numeric" })}. Matching keeps it from making duplicates.`);
       }
+      if (data.waiting) { setPhase("waiting"); return; }
       const r = { uploadId: data.uploadId as string, proposal: data.proposal as Proposal, extractions: (data.extractions ?? []) as Extraction[] };
       setReady(r);
       setPhase("review");
@@ -119,6 +123,12 @@ export function UploadSession({ files, note, onReady, onState, saveRef }: {
               </p>
               <LoadingRows label="Reading your files" rows={3} />
               <p className="text-[14.5px] text-muted">This takes up to a minute. You can keep chatting; nothing is saved until you say so.</p>
+            </div>
+          )}
+          {phase === "waiting" && (
+            <div role="status" className="grid gap-3 rounded-[16px] border border-line bg-side p-4">
+              <p className="text-[17px]"><strong>{t("papers.kept")}</strong> {t("papers.keptBody")}</p>
+              <ButtonLink href="/uploads" variant="secondary" className="md:justify-self-start">{t("papers.openAll")}</ButtonLink>
             </div>
           )}
           {phase === "error" && error && <ErrorState title={error.title} body={error.body} onRetry={error.retry ? run : undefined} />}

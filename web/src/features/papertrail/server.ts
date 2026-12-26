@@ -1,3 +1,2 @@
 import "server-only";
-export { HomePage, homeMetadata } from "./components/home-page";
-export { loadHome } from "./services/load-home";
+export { PapersPage, papersMetadata } from "./components/papers-page";

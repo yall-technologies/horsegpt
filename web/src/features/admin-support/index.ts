@@ -24,3 +24,4 @@ export { FeedbackSheet } from "./components/feedback-sheet";
 export { HelpCenter } from "./components/help-center";
 export type { Article } from "./components/help-center";
 export { ReasonMinProvider, useReasonMin } from "./components/reason-min";
+export { ReasonForm, type FormState } from "./components/reason-form";

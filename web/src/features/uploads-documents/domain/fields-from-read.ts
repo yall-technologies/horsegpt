@@ -1,9 +1,10 @@
 import type { FactRead, FileRead } from "./extract-core-shared.ts";
 import { isoDate } from "./iso-date.ts";
+import { kindFromTitle } from "./kind-from-title.ts";
 
 // Turns what the model read from one file into the lines the reading queue stores (horsegpt.extraction_complete).
 export type ReadField = {
-  grp: "document" | "horse" | "pedigree" | "people" | "results" | "money" | "care" | "dates";
+  grp: "document" | "horse" | "pedigree" | "people" | "results" | "money" | "care" | "dates" | "membership";
   field: string; label: string; value: string | null; value_json?: object; unknown?: boolean;
   confidence?: number | null; region?: string; quote?: string;
 };
@@ -25,8 +26,11 @@ const PLAIN_RETAKE = "That file couldn't be read. Send a clearer photo or the or
 /** The record type for what the model saw. A health paper is told apart by its printed title. */
 export function recordKind(read: FileRead): string {
   if (read.document_kind === "registration_paper") return "registration_certificate";
-  if (read.document_kind !== "health_paper") return read.document_kind;
-  if (/coggins|\beia\b/i.test(read.document_title)) return "coggins";
+  const health = read.document_kind === "health_paper";
+  if (!health && read.document_kind !== "other") return read.document_kind;
+  const named = kindFromTitle(read.document_title, health);
+  if (named) return named;
+  if (!health) return "other";
   if (/vaccin/i.test(read.document_title)) return "vaccine_record";
   return /certificate/i.test(read.document_title) ? "health_certificate" : "vet_record";
 }

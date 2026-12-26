@@ -1,12 +1,13 @@
 import "server-only";
 import { AiBlocked, monthlyCap } from "@core/ai";
 import { liveNumbers } from "@core/policy/live";
+import { readLiveFlag } from "@core/policy/live-flag";
 import { supabaseService } from "@core/supabase/service";
 import type { Extraction, FileRead } from "../domain/extract-core";
 import { readResult, recordKind } from "../domain/fields-from-read";
 import { BUCKET } from "../domain/uploads-data-shared";
-import { cogginsLinesFor } from "./coggins-lines-for";
 import { kindOf } from "./kind-of";
+import { ownLinesFor } from "./own-lines-for";
 import { readUploadedFile } from "./read-uploaded-file";
 
 type Service = NonNullable<ReturnType<typeof supabaseService>>;
@@ -43,7 +44,7 @@ type Finished = "read" | "failed" | "ai_down";
 async function finishJob(sb: Service, job: Job, known: KnownReads): Promise<Finished> {
   const out = await readJob(sb, job, known).catch((e: Error): Outcome => ({ error: e.message, retry: true }));
   const aiDown = "error" in out && out.aiDown === true;
-  const own = "read" in out && out.read.readable && recordKind(out.read) === "coggins" ? await cogginsLinesFor(sb, job.file_path, job.mime_type) : [];
+  const own = "read" in out && out.read.readable && kindOf(job.mime_type, job.file_path) !== "video" ? await ownLinesFor(sb, { path: job.file_path, mediaType: job.mime_type, kind: recordKind(out.read) }) : [];
   const { error } = "read" in out
     ? await sb.rpc("extraction_complete", { p_job: job.job_id, p_result: readResult(out.read, out.model, out.ms, own) })
     : aiDown ? await sb.rpc("extraction_put_back", { p_job: job.job_id })
@@ -61,7 +62,7 @@ async function finishJob(sb: Service, job: Job, known: KnownReads): Promise<Fini
 export async function drainReadQueue(known: KnownReads = new Map(), stopAt = Infinity): Promise<{ read: number; failed: number; aiDown?: true }> {
   const done = { read: 0, failed: 0 };
   const sb = supabaseService();
-  if (!sb) return done;
+  if (!sb || !(await readLiveFlag("paper_reader_on"))) return done;
   if ((await monthlyCap()).paused) throw new AiBlocked("AI is paused until the monthly cap resets.");
   const { upload_reader_batch: batch } = await liveNumbers(["upload_reader_batch"]);
   for (let i = 0; i < batch && Date.now() < stopAt; i++) {

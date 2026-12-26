@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { z } from "zod";
+import { liveNumbers } from "@core/policy/live";
+import { readLiveFlag } from "@core/policy/live-flag";
 import { getMe } from "@core/supabase/server";
 import { buildProposal, type Extraction } from "../domain/extract-core";
 import type { UploadFile } from "../domain/uploads-data-shared";
@@ -16,13 +18,12 @@ import { unreadableRead } from "./unreadable-read";
 import { readQueueLater } from "./read-queue-later";
 import { getSwitches } from "@core/switches/get-switches";
 import { isVideoFile } from "@core/switches/switches-core";
-import { FIELD, FILE } from "../config/limits";
+import { FIELD } from "../config/limits";
 import { BYTES_PER_MIB } from "@core/config/units";
 
 
-const MAX_FILES = 6;
-const MAX_BYTES = FILE.routeUploadMiB * BYTES_PER_MIB; // papers and photos sent through this route
-const Stored = z.array(z.object({ path: z.string().max(400), name: z.string().max(200), size: z.number().int().nonnegative(), type: z.string().max(100), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional() })).max(MAX_FILES);
+const MOST_FILES = 20; // the most Admin can allow at once
+const Stored = z.array(z.object({ path: z.string().max(400), name: z.string().max(200), size: z.number().int().nonnegative(), type: z.string().max(100), sha256: z.string().regex(/^[0-9a-f]{64}$/).optional() })).max(MOST_FILES);
 
 // POST multipart form: uploadId (uuid made by the phone), note (what the member typed; kept on the upload), file (one or more),
 // stored (JSON: files over 4 MB the phone already put in the member's private folder).
@@ -42,13 +43,13 @@ export async function uploadsPost(req: Request) {
   if (!storedParsed.success) return NextResponse.json({ error: "Try adding the files again." }, { status: 400 });
   const stored = storedParsed.data;
   if (files.length + stored.length === 0) return NextResponse.json({ error: "Pick a photo, PDF or video first." }, { status: 400 });
-  if (files.length + stored.length > MAX_FILES) return NextResponse.json({ error: `Add up to ${MAX_FILES} files at a time.` }, { status: 400 });
-  // Admin switches: "video" off refuses videos; "Stop AI" refuses reading files with the model.
-  const sw = await getSwitches();
-  if (sw.stopAi) return NextResponse.json({ error: "HorseGPT's AI is paused right now, so files can't be read. Try again a little later." }, { status: 503 });
+  const { upload_files_at_once: most, upload_route_mib: mib } = await liveNumbers(["upload_files_at_once", "upload_route_mib"]);
+  if (files.length + stored.length > most) return NextResponse.json({ error: `Add up to ${most} files at a time.` }, { status: 400 });
+  // Admin switches: "video" off refuses videos; "Stop AI" and "Read papers" off keep the files and read them later.
+  const [sw, readerOn] = await Promise.all([getSwitches(), readLiveFlag("paper_reader_on")]);
   if (!sw.video && [...files, ...stored].some((f) => isVideoFile(f))) return NextResponse.json({ error: "Videos are switched off right now. Send photos or PDFs." }, { status: 403 });
-  const tooBig = files.find((f) => f.size > MAX_BYTES);
-  if (tooBig) return NextResponse.json({ error: `${tooBig.name} is over 25 MB. Send a smaller photo or a PDF.` }, { status: 413 });
+  const tooBig = files.find((f) => f.size > mib * BYTES_PER_MIB);
+  if (tooBig) return NextResponse.json({ error: `${tooBig.name} is over ${mib} MB. Send a smaller photo or a PDF.` }, { status: 413 });
   const prefix = `${me.userId}/${uploadId}/`;
   if (stored.some((s) => !s.path.startsWith(prefix) || s.path.includes(".."))) return NextResponse.json({ error: "Try adding the files again." }, { status: 400 });
 
@@ -74,6 +75,12 @@ export async function uploadsPost(req: Request) {
 
   // Same file added before? Say so (the review still runs; matching keeps it from making duplicates).
   const seenBefore = created.data.filter((r) => r.duplicate).map((r) => ({ name: r.name, uploadId: r.uploadId, at: r.firstAddedAt }));
+
+  // The AI is off: the files are kept and wait in line. Nobody has to send them twice.
+  if (sw.stopAi || !readerOn) {
+    await saveReview(uploadId, { note: String(form.get("note") ?? "").slice(0, FIELD.note) || null });
+    return NextResponse.json({ uploadId, waiting: true, seenBefore });
+  }
 
   // 2. Read each file.
   const reads = await Promise.all(saved.map(async (s) => ({ s, r: await readUploadedFile(s.file, s.bytes) })));

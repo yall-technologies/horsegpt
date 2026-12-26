@@ -1,5 +1,4 @@
-export const ICON = { mark: 20, hero: 24 } as const;
-export const FIELD = { name: 80, line: 120, note: 400 } as const;
-export const LIST = { rows: 40 } as const;
-export const SHARE = { fullBps: 10000 } as const;
-export const CSV = { maxCols: 40 } as const;
+export const PAPERS = { stuck: 50, forms: 200, kinds: 200 } as const;
+// The same limits the database has for a kind of paper.
+export const PAPER_FORM = { nameMin: 2, name: 120, lines: 80, code: 120, words: 120 } as const;
+export const BYTES = { kb: 1024, mb: 1048576 } as const;

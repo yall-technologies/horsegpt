@@ -39,3 +39,5 @@ export { memberRecordsFor } from "./services/member-records-for";
 export { findAppPages } from "./services/find-app-pages";
 export { horseFacts } from "./services/horse-facts";
 export { horsesOfPage } from "./services/horses-of-page";
+export { paperShareGet } from "./services/paper-share-route";
+export { PaperPage, paperMetadata } from "./components/paper-page";
