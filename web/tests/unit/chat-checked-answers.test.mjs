@@ -8,7 +8,7 @@ import { isSmallTalk } from "../../src/features/chat-ai/domain/small-talk.ts";
 import { nothingYet } from "../../src/core/ai/written-parts.ts";
 import { RULES } from "./chat-check-rules.mjs";
 
-const NOT_MATCHED = `\n\n${RULES.notMatched}`, NOT_CHECKED = `\n\n${RULES.notChecked}`;
+const NOT_MATCHED = `\n\n${RULES.notMatched}`, NOT_CHECKED = `\n\n${RULES.notChecked}`, NOT_READ = `\n\n${RULES.notRead}`;
 const unsupported = (answer, given) => compare(answer, given, RULES);
 const GIVEN = JSON.stringify({ text: "SAMPLE DUSTY ECHO, foaled 2016.\nSample High Grove is the sire. Dam: Sample Cee Bee's Girl. Earned $109,702.50" });
 
@@ -97,13 +97,13 @@ test("a promise to look it up is not an answer, even after a lookup", async () =
   assert.deepEqual([r.screen, r.rounds[1].tools], [GOOD, true]);
 });
 
-test("no time left, or a second try that fails, keeps the answer; what doesn't match is said", async () => {
-  assert.equal((await run([pass(step("", "web_search"), step(BAD))], false)).screen, BAD + NOT_MATCHED);
-  assert.equal((await run([pass(step("", "web_search"), step(GOOD))], false)).screen, GOOD);
+test("no time left, or a second try that fails, keeps the answer and says it was not read again", async () => {
+  assert.equal((await run([pass(step("", "web_search"), step(BAD))], false)).screen, BAD + NOT_READ);
+  assert.equal((await run([pass(step("", "web_search"), step(GOOD))], false)).screen, GOOD + NOT_READ);
   const broken = () => pass({ type: "start-step" }, { type: "text-delta", text: "Half" }, new Error("busy"));
   const r = await run([pass(step("", "web_search"), step(BAD)), broken()]);
-  assert.deepEqual([r.screen, r.cut], [BAD + NOT_MATCHED, false]);
-  assert.equal((await run([pass(step("", "web_search"), step(GOOD)), broken()])).screen, GOOD);
+  assert.deepEqual([r.screen, r.cut], [BAD + NOT_READ, false]);
+  assert.equal((await run([pass(step("", "web_search"), step(GOOD)), broken()])).screen, GOOD + NOT_READ);
 });
 
 test("told to look it up, an AI that writes from memory again gets the software's own search, and what still has no source says so", async () => {

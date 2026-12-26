@@ -4,9 +4,9 @@ import type { ModelMessage } from "ai";
 /** What Admin sets for the checks on an answer (settings chat_check_*, prompts chat.check_*). The same for every model. */
 export type CheckRules = {
   lookUp: boolean; sources: boolean; review: boolean; reviewThinks: boolean;
-  answerMs: number; leastMs: number;
+  answerMs: number; leastMs: number; readMs: number;
   smallestNumber: number; percentNumbers: number; nearWords: number; rewriteShare: number; promiseChars: number; namedMost: number;
-  plainWords: string; parentWords: string; remarkWords: string; notMatched: string; notChecked: string;
+  plainWords: string; parentWords: string; remarkWords: string; notMatched: string; notChecked: string; notRead: string;
   note: string; lookedUp: string; lookAgain: string; readAgain: string; missing: string; unproven: string; writeNow: string;
 };
 

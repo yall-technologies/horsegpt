@@ -11,7 +11,7 @@ const SAID_ONCE = "Anything here without a source number is general knowledge, n
 const NEXT_QUESTIONS = /^[ \t]*<{1,2}follow-ups>{1,2}/gim;
 
 // A button's name written out as text ("<<open_feature>> reports", "open_feature: feature=reports") instead of asked for.
-const BUTTON_AS_TEXT = /^[ \t]*(?:<<(?!follow-ups)[a-z_]+>>|[a-z]+(?:_[a-z]+)+[:(]).*$\n?/gm;
+const BUTTON_AS_TEXT = /^[ \t]*(?:<<(?!follow-ups)[a-z_]+\b[^>\n]*>>|[a-z]+(?:_[a-z]+)+[:(]|feature: ?[a-z_]+[ \t]*$).*$\n?/gm;
 
 /** The answer without a model's private tags. */
 export function plainTags(text: string): string {

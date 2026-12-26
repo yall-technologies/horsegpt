@@ -53,7 +53,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         clocks.push(clock);
         return think ? { fullStream: pass.fullStream, get responseMessages() { return Promise.resolve(clock.said); } } : pass;
       };
-      const hasTime = () => endsAt - Date.now() > checks.leastMs;
+      const hasTime = (least = checks.leastMs) => endsAt - Date.now() > least;
       yield* checkedParts(so, checks, {
         asked: opts.messages, lookups, beside, ownListings: opts.kinds?.ownListings ?? [], sourced: opts.sourced, lookUp: opts.lookUp, given: [opts.system, JSON.stringify(opts.messages)].join("\n"),
         start,
