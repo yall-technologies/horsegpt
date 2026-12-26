@@ -17,7 +17,7 @@ import { callName, listHorses } from "@/lib/data/care";
 import { listAssignments, listPlaces } from "@/lib/data/barn";
 import { currentStays } from "@/lib/barn-map";
 import { workBarn } from "@/lib/data/work-barn";
-import { feedSlots } from "@features/barn-manager/server";
+import { FeedHelp, feedSlots } from "@features/barn-manager/server";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Feed board" };
@@ -60,6 +60,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
         : mode === "plans" ? <FeedPlans {...more} plans={plans.rows} horses={names} />
         : mode === "switch" ? <FeedSwitch plans={plans.rows} horses={names} today={today} />
         : <FeedBoard rows={board.rows} hasPlans={plans.rows.length > 0} info={{ fedBy: info.fedBy, late: info.late, changes: info.changes }} />}
+      {mode === "board" && !missing && <FeedHelp />}
     </>
   );
 }

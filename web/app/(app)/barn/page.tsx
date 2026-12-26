@@ -67,6 +67,9 @@ export default async function BarnPage() {
         <section aria-label="More barn tools" className={card}>
           <h2 className="text-[18px]">More</h2>
           <ul className="grid gap-1 text-[16px]">
+            <li><Link href="/barn/tools">All barn tools</Link></li>
+            <li><Link href="/barn/whiteboard">Whiteboard: who is on and what is left</Link></li>
+            <li><Link href="/barn/repairs">Repairs</Link></li>
             <li><Link href="/barn/places">Stalls, pastures and horse moves</Link></li>
             <li><Link href="/barn/tack">Tack and fit notes</Link></li>
             <li><Link href="/barn/billing">Billing: monthly invoices and online payments</Link></li>

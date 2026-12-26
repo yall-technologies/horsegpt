@@ -23,8 +23,11 @@ export const FEED_KINDS = ["hay", "grain", "supplement", "medication", "water", 
 
 export const STOCK_KINDS = ["hay", "grain", "supplement", "bedding", "medicine", "fly_control", "other"] as const;
 export const STOCK_LABEL: Record<string, string> = { hay: "Hay", grain: "Grain", supplement: "Supplement", bedding: "Bedding", medicine: "Medicine", fly_control: "Fly control", other: "Other" };
-export type Stock = { id: string; name: string; kind: string; unit: string | null; onHand: number; usePerDay: number | null; reorderDays: number; daysLeft: number | null; notes: string | null };
-export const isLow = (s: Pick<Stock, "daysLeft" | "reorderDays">) => s.daysLeft != null && s.daysLeft <= s.reorderDays;
+export type Stock = { id: string; name: string; kind: string; unit: string | null; onHand: number; usePerDay: number | null; reorderDays: number; daysLeft: number | null; notes: string | null; reorderAt?: number | null };
+/** At or under the "order more at" amount somebody set. */
+export const atReorder = (onHand: number, reorderAt: number | null | undefined) => reorderAt != null && onHand <= reorderAt;
+export const isLow = (s: Pick<Stock, "daysLeft" | "reorderDays"> & { onHand?: number; reorderAt?: number | null }) =>
+  (s.daysLeft != null && s.daysLeft <= s.reorderDays) || atReorder(s.onHand ?? Infinity, s.reorderAt);
 /** "About 5 days left" / "Out" / "Add a daily use to see days left". */
 export function leftWords(s: Pick<Stock, "daysLeft" | "onHand" | "usePerDay">): string {
   if (s.onHand <= 0) return "Out";

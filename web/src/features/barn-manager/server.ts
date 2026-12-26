@@ -35,5 +35,8 @@ export { roundSlots } from "./components/round-slots";
 export { ShiftExtras } from "./components/shift-extras";
 export { TeamAdd, teamSlots } from "./components/team-extras";
 export { fileLinks } from "./data/files";
+export { placeSites } from "./data/places";
+export { FeedHelp } from "./components/feed-help";
+export { FilterLinks } from "./components/filter-links";
 export { noticeReads } from "./data/notice-reads";
 export { barnToday, type BarnToday } from "./data/today";

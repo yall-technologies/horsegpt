@@ -115,3 +115,11 @@ test("the barn TV draws one row for each horse, with every feeding in it", () =>
   const rows = feedRows({ state: "on", barn: "x", turnout: [], notes: [], feed: [feed("Pepper", "am"), feed("Ace", "am", "Stall 2"), feed("Pepper", "pm")] });
   assert.deepEqual(rows.map((r) => [r.name, r.cells.length]), [["Pepper", 2], ["Ace", 1]]);
 });
+
+test("stock is low by days left or at the order-more amount, whichever comes first", async () => {
+  const { isLow } = await import("../../lib/barn-shared.ts");
+  assert.equal(isLow({ daysLeft: 3, reorderDays: 7 }), true);
+  assert.equal(isLow({ daysLeft: null, reorderDays: 7, onHand: 6, reorderAt: 10 }), true);
+  assert.equal(isLow({ daysLeft: 30, reorderDays: 7, onHand: 11, reorderAt: 10 }), false);
+  assert.equal(isLow({ daysLeft: null, reorderDays: 7, onHand: 0, reorderAt: null }), false);
+});

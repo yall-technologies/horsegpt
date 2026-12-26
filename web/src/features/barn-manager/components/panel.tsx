@@ -7,7 +7,7 @@ export function Part({ title, about, action, children, className }: { title: str
   const id = useId();
   return (
     <section aria-labelledby={id} className={cx("grid content-start gap-3", className)}>
-      <div className="flex flex-wrap items-end gap-3">
+      <div className="flex min-h-12 flex-wrap items-end gap-3">
         <div className="min-w-0 flex-1 basis-52"><h2 id={id}>{title}</h2>{about && <p className="text-[15px] text-muted">{about}</p>}</div>
         {action}
       </div>

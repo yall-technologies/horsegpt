@@ -11,15 +11,15 @@ import { feedInfo } from "@/lib/data/barn-deep";
 import { workBarn } from "@/lib/data/work-barn";
 import { getMe } from "@core/supabase/server";
 import { Photo } from "@core/ui";
-import { fileLinks } from "@features/barn-manager/server";
+import { FilterLinks, fileLinks, placeSites } from "@features/barn-manager/server";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Feed chart" };
 
 // Print-friendly feed chart: one sheet for the whole barn (?view=sheet) or one stall card per horse (?view=cards). No app frame.
-export default async function PrintFeed({ searchParams }: { searchParams: Promise<{ view?: string }> }) {
+export default async function PrintFeed({ searchParams }: { searchParams: Promise<{ view?: string; site?: string }> }) {
   if (!(await getMe())) redirect("/sign-in");
-  const { view } = await searchParams;
+  const { view, site = "" } = await searchParams;
   const cards = view === "cards";
   const tz = await getTz();
   const today = todayIn(tz);
@@ -27,21 +27,23 @@ export default async function PrintFeed({ searchParams }: { searchParams: Promis
   const board = await feedBoard(today);
   const info = await feedInfo(today, board.rows);
   const photos = await fileLinks(cards ? board.rows.flatMap((r) => r.items.map((i) => i.photo)) : []);
-  const [places, stays] = barn ? await Promise.all([listPlaces(barn.id), listAssignments(barn.id)]) : [{ rows: [] }, { rows: [] }];
+  const [places, stays, at] = barn ? await Promise.all([listPlaces(barn.id), listAssignments(barn.id), placeSites(barn.id)]) : [{ rows: [] }, { rows: [] }, { sites: [], siteOf: new Map<string, string | null>() }];
   const cur = currentStays(stays.rows, today);
   const placeName = new Map(places.rows.map((p) => [p.id, p.name]));
   const times = TIMES.filter((t) => board.rows.some((r) => r.time === t));
-  const horses = [...new Map(board.rows.map((r) => [r.animalId, r.name])).entries()].sort((a, b) => a[1].localeCompare(b[1]));
+  const horses = [...new Map(board.rows.map((r) => [r.animalId, r.name])).entries()].filter(([id]) => !site || at.siteOf.get(cur.get(id)?.placeId ?? "") === site).sort((a, b) => a[1].localeCompare(b[1]));
   const cell = (id: string, t: string) => board.rows.find((r) => r.animalId === id && r.time === t);
+  const here = (v: string, s: string) => `/print/barn-feed?view=${v}${s ? `&site=${s}` : ""}`;
   const where = (id: string) => placeName.get(cur.get(id)?.placeId ?? "") ?? null;
   return (
     <main id="main" className="mx-auto grid max-w-[1000px] gap-4 bg-white p-6 text-ink print:max-w-none print:p-0">
       <div className="flex flex-wrap items-center gap-3 print:hidden">
         <Link href="/barn/feed" className="underline">Back to the feed board</Link>
-        <Link href={`/print/barn-feed?view=${cards ? "sheet" : "cards"}`} className="underline">{cards ? "Whole-barn sheet" : "One card per horse"}</Link>
+        <Link href={here(cards ? "sheet" : "cards", site)} className="underline">{cards ? "Whole-barn sheet" : "One card per horse"}</Link>
         <PrintButton />
+        {at.sites.length > 1 && <FilterLinks label="Location" items={[{ key: "", label: "All locations" }, ...at.sites]} current={site} href={(s) => here(cards ? "cards" : "sheet", s)} />}
       </div>
-      {horses.length === 0 ? <p>No feed plans yet. Set them up on the feed board first.</p> : !cards ? (
+      {horses.length === 0 ? <p>{site ? "No horse with a feed plan lives at this location." : "No feed plans yet. Set them up on the feed board first."}</p> : !cards ? (
         <>
           <header><h1 className="text-[26px]">{barn?.name ?? "Barn"}: feed chart</h1><p className="text-muted">{dayTitle(today)}</p></header>
           <table className="w-full border-collapse text-left text-[15px]" aria-label="Feed chart">

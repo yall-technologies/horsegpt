@@ -9935,6 +9935,18 @@
     "type": "uuid"
    }
   ],
+  "barn_person_mine": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "barn_pin_have": [
    {
     "args": [
@@ -10079,6 +10091,19 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "barn_take": [
+   {
+    "args": [
+     "p_event",
+     "p_take"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "barn_team": [

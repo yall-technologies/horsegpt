@@ -31,7 +31,8 @@
       "insert into horsegpt.shift_templates (barn_id, created_by, name, starts, ends) select (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1), :member, 'Morning crew', '07:00', '15:00' where not exists (select 1 from horsegpt.shift_templates where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1))",
       "insert into horsegpt.feed_plans (animal_id, created_by, feeding_time) select (select id from horsegpt.animals where owner_id = :member and name = 'SAMPLE CREEK PEPPER' limit 1), :member, 'morning' where not exists (select 1 from horsegpt.feed_plans where animal_id = (select id from horsegpt.animals where owner_id = :member and name = 'SAMPLE CREEK PEPPER' limit 1))",
       "insert into horsegpt.feed_items (plan_id, created_by, kind, product, amount, amount_to, unit) select id, :member, 'grain', 'Oats', 1, 2, 'scoops' from horsegpt.feed_plans p where animal_id = (select id from horsegpt.animals where owner_id = :member and name = 'SAMPLE CREEK PEPPER' limit 1) and not exists (select 1 from horsegpt.feed_items i where i.plan_id = p.id)",
-      "insert into horsegpt.barn_rules (barn_id, operation_key, house_rules, billing_day) select (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1), 'boarding', 'Gates stay closed. Hoses get coiled.', 1 where not exists (select 1 from horsegpt.barn_rules where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1))"
+      "insert into horsegpt.barn_rules (barn_id, operation_key, house_rules, billing_day) select (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1), 'boarding', 'Gates stay closed. Hoses get coiled.', 1 where not exists (select 1 from horsegpt.barn_rules where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1))",
+      "insert into horsegpt.checklists (barn_id, created_by, name, time_of_day, days, items) select (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1), :member, 'Morning rounds', 'morning', '{0,1,2,3,4,5,6}', '[{\"key\":\"fill-the-water-buckets\",\"label\":\"Fill the water buckets\"},{\"key\":\"check-every-gate\",\"label\":\"Check every gate\"}]'::jsonb where not exists (select 1 from horsegpt.checklists where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1))"
     ],
     "address": "select '/barn'"
   },
@@ -48,5 +49,11 @@
       "insert into horsegpt.barn_places (barn_id, created_by, kind, kind_key, name, acres, fence_feet) select (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1), :member, 'pasture', 'pasture', 'East pasture', 12.5, 3200 where not exists (select 1 from horsegpt.barn_places where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1) and name = 'East pasture')"
     ],
     "address": "select '/barn/places/' || (select id from horsegpt.barn_places where barn_id = (select id from horsegpt.profiles where kind = 'farm' and name = 'Sample Creek Ranch' and owner_id = :member limit 1) and name = 'East pasture' limit 1)"
+  },
+  "/travel/trips/[id]": {
+    "make": [
+      "insert into horsegpt.trips (created_by, title, leave_on, return_on, from_state, to_states, destination) select :member, 'Sample weekend show', current_date + 5, current_date + 7, 'TX', '{OK}', 'Sample arena' where not exists (select 1 from horsegpt.trips where created_by = :member and title = 'Sample weekend show')"
+    ],
+    "address": "select '/travel/trips/' || id from horsegpt.trips where created_by = :member and title = 'Sample weekend show' limit 1"
   }
 }

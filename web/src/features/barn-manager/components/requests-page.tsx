@@ -21,7 +21,7 @@ function RequestRow({ r, view, options }: { r: Request; view: BarnView; options:
   const barn = view.barn?.barn_id ?? "";
   return (
     <Row label={dots(kind, horse)} title={dots(kind, horse)} side={<Badge tone={STATE[r.state].tone}>{STATE[r.state].word}</Badge>}
-      more={dots(mine ? "You" : options.clients?.find((c) => c.value === r.client_user_id)?.label, r.wanted_on && `for ${longDate(r.wanted_on)}`, `asked ${whenWords(r.created_at, view.tz, view.today)}`, r.price_cents !== null && dollars(Number(r.price_cents)))}>
+      more={dots(mine ? "You" : options.clients?.find((c) => c.value === r.client_user_id)?.label, r.wanted_on && `for ${longDate(r.wanted_on)}`, whenWords(r.created_at, view.tz, view.today), r.price_cents !== null && dollars(Number(r.price_cents)))}>
       {r.details && <p className="long-text whitespace-pre-line">{r.details}</p>}
       {r.answer && <p className="long-text"><span className="font-semibold">The barn says:</span> {r.answer}</p>}
       {r.state === "asked" && (

@@ -74,7 +74,7 @@ function Turnout({ board }: { board: TvBoard }) {
   );
 }
 
-const Center = ({ children }: { children: React.ReactNode }) => <main id="main" className="grid min-h-dvh content-center justify-items-center gap-6 bg-white p-8 text-center text-ink">{children}</main>;
+const Center = ({ children }: { children: React.ReactNode }) => <main id="main" className="grid min-h-dvh content-center justify-items-center gap-6 bg-white p-6 text-center text-ink">{children}</main>;
 
 /** The screen a barn TV shows: a code until somebody pairs it, then the board, which keeps itself fresh. */
 export function TvScreen({ every }: { every: number }) {
@@ -84,9 +84,9 @@ export function TvScreen({ every }: { every: number }) {
   if (now.state === "waiting") {
     return (
       <Center>
-        <h1 className="text-[40px]">Connect this TV</h1>
-        <p className="max-w-3xl text-[26px]">On your phone, open Barn settings, tap Connect a TV and type these letters.</p>
-        <p className="num rounded-[20px] border-4 border-ink px-10 py-4 text-[96px] font-bold tracking-[0.2em]" data-testid="tv-code" data-no-translate>{now.code}</p>
+        <h1 className="text-[clamp(30px,5vw,40px)]">Connect this TV</h1>
+        <p className="max-w-3xl text-[clamp(19px,3vw,26px)]">On your phone, open Barn settings, tap Connect a TV and type these letters.</p>
+        <p className="num rounded-[20px] border-4 border-ink px-[4vw] py-4 text-[clamp(40px,10vw,96px)] font-bold tracking-[0.2em]" data-testid="tv-code" data-no-translate>{now.code}</p>
         <p className="text-[22px] text-muted">The board shows up here by itself.</p>
       </Center>
     );

@@ -17,10 +17,10 @@ export type Item = {
   id: string; name: string; kind: string; unit: string | null; onHand: number; reorderDays: number; notes: string | null;
   manualUse: number | null; feedUse: number | null; feedLines: number; feedSkipped: number; useFeed: boolean; perDay: number | null; daysLeft: number | null;
   price: number | null; lot: string | null; exp: string | null; pack: number | null; vendor: string | null; counts: Count[];
-  lastCountedAt: string | null; monthCost: number | null; expiry: ExpiryState; countUse: number | null;
+  lastCountedAt: string | null; monthCost: number | null; expiry: ExpiryState; countUse: number | null; reorderAt: number | null;
 };
-type Row = { id: string; name: string; kind: string; unit: string | null; on_hand: number | string; use_per_day: number | string | null; reorder_days: number; last_counted_at: string | null; notes: string | null };
-const COLS = "id,name,kind,unit,on_hand,use_per_day,reorder_days,last_counted_at,notes";
+type Row = { id: string; name: string; kind: string; unit: string | null; on_hand: number | string; use_per_day: number | string | null; reorder_days: number; last_counted_at: string | null; notes: string | null; reorder_at: number | string | null };
+const COLS = "id,name,kind,unit,on_hand,use_per_day,reorder_days,last_counted_at,notes,reorder_at";
 const n = (v: unknown) => (v == null || v === "" ? null : Number.isFinite(Number(v)) ? Number(v) : null);
 
 async function feedPlans(): Promise<{ items: { product: string; amount: number | null; unit: string | null }[] }[]> {
@@ -47,14 +47,14 @@ export async function listInventory(): Promise<Loaded<Item>> {
     return { id: x.id, name: x.name, kind: x.kind, unit: x.unit, onHand, reorderDays: x.reorder_days, notes: text, manualUse: manual, feedUse: feed.lines ? feed.perDay : null,
       feedLines: feed.lines, feedSkipped: feed.skipped, useFeed: !!extras.feed, perDay, daysLeft: daysLeft(onHand, perDay),
       price: extras.price ?? null, lot: extras.lot ?? null, exp: extras.exp ?? null, pack: extras.pack ?? null, vendor: extras.vendor ?? null, counts: extras.counts ?? [],
-      lastCountedAt: x.last_counted_at, monthCost: costPerMonth(extras.price ?? null, perDay), expiry: expiryState(extras.exp, today), countUse: useFromCounts(extras.counts ?? []) };
+      lastCountedAt: x.last_counted_at, monthCost: costPerMonth(extras.price ?? null, perDay), expiry: expiryState(extras.exp, today), countUse: useFromCounts(extras.counts ?? []), reorderAt: n(x.reorder_at) };
   }) };
 }
 
 /** The older shape the barn page and Today card read (days left now counts the feed plans too). */
 export async function listStockCompat(): Promise<Loaded<Stock>> {
   const r = await listInventory();
-  return { state: r.state, rows: r.rows.map((i) => ({ id: i.id, name: i.name, kind: i.kind, unit: i.unit, onHand: i.onHand, usePerDay: i.perDay, reorderDays: i.reorderDays, daysLeft: i.daysLeft, notes: i.notes })) };
+  return { state: r.state, rows: r.rows.map((i) => ({ id: i.id, name: i.name, kind: i.kind, unit: i.unit, onHand: i.onHand, usePerDay: i.perDay, reorderDays: i.reorderDays, daysLeft: i.daysLeft, notes: i.notes, reorderAt: i.reorderAt })) };
 }
 
 export type ItemIn = {

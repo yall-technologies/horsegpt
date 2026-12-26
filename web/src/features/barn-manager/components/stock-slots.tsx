@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Badge, Photo } from "@core/ui";
+import { atReorder } from "@/lib/barn-shared";
 import { longDate } from "@/lib/care-dates";
 import { barnView } from "../data/barn";
 import { fileLinks } from "../data/files";
@@ -28,9 +29,9 @@ function More({ s, photo, site, moves, same }: { s: StockMore; photo?: string; s
   return (
     <>
       {photo && <Photo src={photo} alt={`Photo of ${s.name}`} className="h-24 w-24 rounded-[12px] border border-line object-cover" />}
-      <p className="long-text text-[15.5px] text-muted">{dots(site, s.business, same > Number(s.on_hand) && `${amount(same)} ${s.unit ?? ""} in all places`, s.reorder_at !== null && `order more at ${amount(Number(s.reorder_at))}`, s.sell_cents !== null && `sells for ${dollars(Number(s.sell_cents))}`)}</p>
+      <p className="long-text text-[15.5px] text-muted">{dots(site, s.business, same > Number(s.on_hand) && `${amount(same)} ${s.unit ?? ""} in all places`, s.reorder_at !== null && `Order more at ${amount(Number(s.reorder_at))}`, s.sell_cents !== null && `sells for ${dollars(Number(s.sell_cents))}`)}</p>
       {s.last_bought_on && <p className="long-text text-[15.5px] text-muted">{dots(`Last bought ${longDate(s.last_bought_on)}`, s.last_bought_from, s.last_price_cents !== null && `${dollars(Number(s.last_price_cents))} each`)}</p>}
-      {s.reorder_at !== null && Number(s.on_hand) <= Number(s.reorder_at) && <p><Badge tone="warn">Time to order</Badge></p>}
+      {atReorder(Number(s.on_hand), s.reorder_at) && <p><Badge tone="warn">Time to order</Badge></p>}
       <Moves moves={moves} unit={s.unit} />
     </>
   );
