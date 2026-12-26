@@ -7,7 +7,7 @@ export function RecordActions({ side, base, query, name, children }: { side: Sid
   return (
     <div className="flex flex-wrap items-start gap-2">
       <ButtonLink href={compareHref(side)} icon="gauge" size="sm">Compare</ButtonLink>
-      <a href={`/results/download${base.slice("/results".length)}${query ? `?${query}` : ""}`} download
+      <a href={`/results/download/${side.kind}/${side.src}/${encodeURIComponent(side.ref)}${query ? `?${query}` : ""}`} download
         className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-line bg-card px-4 text-[15px] font-semibold text-ink no-underline hover:bg-soft">Download a spreadsheet</a>
       {children}
       <SharePage path={base} what={name} />

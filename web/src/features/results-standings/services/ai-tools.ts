@@ -16,7 +16,8 @@ import { chanceHref } from "../domain/show-ref";
 
 type Cite = (label: string, href: string) => number;
 type Found = { name: string; lines: RecordLine[]; page: string } | { error: string };
-const NAME = z.string().min(2).max(120);
+const NAME_MAX = 120;
+const NAME = z.string().min(2).max(NAME_MAX);
 const SPORT = "Barrel racing";
 const NOT_LOADED = { error: "The results didn't load. Say so, and don't guess." };
 const NO_PAGE = { error: "This member hasn't claimed their own page yet. Offer /horse?kind=person to find it, or ask which horse or rider." };

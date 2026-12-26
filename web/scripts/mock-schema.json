@@ -4686,6 +4686,46 @@
    "status",
    "created_at"
   ],
+  "result_favorites": [
+   "id",
+   "user_id",
+   "event_key",
+   "run_key",
+   "created_at"
+  ],
+  "result_follows": [
+   "id",
+   "user_id",
+   "kind",
+   "src",
+   "ref",
+   "name",
+   "alerts",
+   "seen_keys",
+   "told_keys",
+   "looked_at",
+   "created_at"
+  ],
+  "result_guesses": [
+   "id",
+   "user_id",
+   "asked_on",
+   "choice",
+   "was_right",
+   "created_at"
+  ],
+  "result_marks": [
+   "id",
+   "user_id",
+   "run_key",
+   "event_date",
+   "label",
+   "animal_id",
+   "entry_fee_cents",
+   "note",
+   "created_at",
+   "updated_at"
+  ],
   "result_money_fingerprints": [
    "id",
    "animal_id",
@@ -4703,6 +4743,13 @@
    "payee_name",
    "payee_profile_id",
    "amount_cents"
+  ],
+  "result_questions": [
+   "id",
+   "asked_on",
+   "question",
+   "answer",
+   "created_at"
   ],
   "result_upload_rows": [
    "id",
@@ -4754,6 +4801,14 @@
    "revoked_at",
    "revoke_reason",
    "created_at"
+  ],
+  "result_votes": [
+   "id",
+   "user_id",
+   "run_key",
+   "says",
+   "created_at",
+   "updated_at"
   ],
   "results": [
    "id",
@@ -5422,6 +5477,13 @@
    "straw_count",
    "status",
    "created_at"
+  ],
+  "standing_days": [
+   "id",
+   "board",
+   "season",
+   "taken_on",
+   "ranks"
   ],
   "standings": [
    "id",
@@ -20516,6 +20578,111 @@
     "type": "uuid"
    }
   ],
+  "result_favorite_counts": [
+   {
+    "args": [
+     "p_event_key"
+    ],
+    "required": [
+     "p_event_key"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_key",
+     "votes",
+     "mine"
+    ]
+   }
+  ],
+  "result_favorite_save": [
+   {
+    "args": [
+     "p_event_key",
+     "p_run_key"
+    ],
+    "required": [
+     "p_event_key",
+     "p_run_key"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_follow_drop": [
+   {
+    "args": [
+     "p_kind",
+     "p_src",
+     "p_ref"
+    ],
+    "required": [
+     "p_kind",
+     "p_src",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_follow_save": [
+   {
+    "args": [
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_name",
+     "p_keys"
+    ],
+    "required": [
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_name",
+     "p_keys"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_follow_update": [
+   {
+    "args": [
+     "p_id",
+     "p_keys",
+     "p_alerts"
+    ],
+    "required": [
+     "p_id",
+     "p_keys",
+     "p_alerts"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_mark_save": [
+   {
+    "args": [
+     "p_run_key",
+     "p_label",
+     "p_event_date",
+     "p_animal",
+     "p_fee_cents",
+     "p_note"
+    ],
+    "required": [
+     "p_run_key",
+     "p_label",
+     "p_event_date",
+     "p_animal",
+     "p_fee_cents",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "result_opt_in": [
    {
     "args": [
@@ -20570,6 +20737,38 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "result_vote_counts": [
+   {
+    "args": [
+     "p_run_keys"
+    ],
+    "required": [
+     "p_run_keys"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_key",
+     "said_right",
+     "said_wrong",
+     "mine"
+    ]
+   }
+  ],
+  "result_vote_save": [
+   {
+    "args": [
+     "p_run_key",
+     "p_says"
+    ],
+    "required": [
+     "p_run_key",
+     "p_says"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "result_web_ok": [
@@ -23065,6 +23264,59 @@
     ],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "svc_result_follow_due": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "src",
+     "ref"
+    ]
+   }
+  ],
+  "svc_result_follow_tell": [
+   {
+    "args": [
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_keys",
+     "p_link"
+    ],
+    "required": [
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_keys",
+     "p_link"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "svc_result_guess": [
+   {
+    "args": [
+     "p_user",
+     "p_day",
+     "p_choice"
+    ],
+    "required": [
+     "p_user",
+     "p_day",
+     "p_choice"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "svc_search_record": [
