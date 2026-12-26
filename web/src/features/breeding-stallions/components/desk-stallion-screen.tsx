@@ -15,6 +15,7 @@ import { DeskCollections } from "./desk-collections";
 import { DeskLinks } from "./desk-links";
 import { DeskMares } from "./desk-mares";
 import { DeskRights } from "./desk-rights";
+import { DeskNotYours } from "./desk-not-yours";
 import { DeskRules } from "./desk-rules";
 import { DeskSeasons } from "./desk-seasons";
 import { DeskStanding } from "./desk-standing";
@@ -34,13 +35,16 @@ export async function DeskStallionScreen({ animalId, tab }: { animalId: string; 
   const season = bookings.rows.filter((b) => b.season_year >= year);
   const sum = seasonSum(season);
   const current = TABS.find(([k]) => k === tab)?.[0] ?? "bookings";
-  const addHref = mine.rows.find((x) => x.id === h.id)?.is_mine ? `/breeding/new?stallion=${h.id}` : null;
+  const desk = mine.rows.find((x) => x.id === h.id);
+  const addHref = `/breeding/new?stallion=${h.id}`;
+  // The farm he stands at runs his bookings; his page and fee are his owner's or manager's to change.
+  const canEdit = desk?.can_edit ?? false;
 
   return (
     <div className="mx-auto grid max-w-[900px] grid-cols-[minmax(0,1fr)] gap-6">
       <p><Link href="/breeding" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Breeding</Link></p>
       <PageHeader title={horseLabel(h)} sub={[h.breed, h.color, h.foal_year ? `foaled ${h.foal_year}` : null].filter(Boolean).join(" · ") || "Stallion"}
-        action={addHref ? <ButtonLink href={addHref} variant="primary" icon="plus">Add a booking</ButtonLink> : undefined} />
+        action={<ButtonLink href={addHref} variant="primary" icon="plus">Add a booking</ButtonLink>} />
       <DeskLinks id={h.id} name={h.name} year={year} />
       <dl className="grid grid-cols-2 gap-3 rounded-[16px] border border-line bg-card p-4 md:grid-cols-4 md:p-5">
         <Fact label="Stud fee">{d?.fee_cents != null ? `${money(d.fee_cents)}${d.fee_year ? ` (${d.fee_year})` : ""}` : "Not set"}</Fact>
@@ -51,8 +55,8 @@ export async function DeskStallionScreen({ animalId, tab }: { animalId: string; 
       <div className="grid grid-cols-[minmax(0,1fr)] gap-6">
         <Tabs label="Parts of this page" current={current} items={TABS.map(([key, label]) => ({ key, label, href: `/breeding/stallion/${h.id}?tab=${key}` }))} />
         {current === "bookings" && <DeskMares rows={bookings.rows} failed={bookings.state === "error"} today={today} addHref={addHref} />}
-        {current === "seasons" && <><DeskSeasons stallion={h.id} year={year} /><DeskStanding stallion={h.id} d={d} year={year} /></>}
-        {current === "page" && <DeskRules stallion={h.id} d={d} />}
+        {current === "seasons" && <><DeskSeasons stallion={h.id} year={year} />{canEdit ? <DeskStanding stallion={h.id} d={d} year={year} /> : <DeskNotYours what="his fee, methods and where he stands" />}</>}
+        {current === "page" && (canEdit ? <DeskRules stallion={h.id} d={d} /> : <DeskNotYours what="his page and rules" />)}
         {current === "rights" && <DeskRights stallion={h.id} year={year} breedings={bookings.rows} />}
         {current === "semen" && <DeskCollections stallion={h.id} today={today} breedings={bookings.rows} />}
       </div>

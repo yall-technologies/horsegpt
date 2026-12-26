@@ -20,7 +20,7 @@ function waited(askedAt: string, now: Date) {
 /** One request with everything needed to answer it. */
 export function DeskBooking({ b, now, tz, today, replyHours }: { b: Booking; now: Date; tz: string; today: string; replyHours: number }) {
   const mare = b.mare_name ?? "Mare";
-  const canAnswer = (b.state === "waiting" || b.state === "waitlisted") && b.status === "booked";
+  const canAnswer = (b.state === "waiting" || b.state === "waitlisted");
   return (
     <li className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
       <div className="min-w-0">

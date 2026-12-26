@@ -1,7 +1,7 @@
 // The stallion breeding report: one line a mare, in a choice of column layouts, printed or saved as CSV.
 import { STATUS_WORDS, methodLabel, type BreedingStatus } from "../../../../lib/data/breeding-types.ts";
 
-export type ReportBreeding = { mare_name: string | null; mare_registry_id: string | null; method: string | null; bred_dates: string[]; status: BreedingStatus; booking_state?: string | null };
+export type ReportBreeding = { mare_name: string | null; mare_number: string | null; method: string | null; bred_dates: string[]; status: BreedingStatus; booking_state?: string | null };
 export type ReportLine = { mare: string; registration: string; method: string; first: string; last: string; times: string; outcome: string };
 export type ReportColumn = keyof ReportLine;
 
@@ -24,7 +24,7 @@ export function reportLines(breedings: ReportBreeding[]): ReportLine[] {
   const mares = new Map<string, ReportBreeding[]>();
   for (const b of breedings) {
     if (!b.bred_dates.length && !BRED_STATUSES.includes(b.status)) continue;
-    const key = mareKey(b.mare_name, b.mare_registry_id);
+    const key = mareKey(b.mare_name, b.mare_number);
     mares.set(key, [...(mares.get(key) ?? []), b]);
   }
   return [...mares.values()].map((all) => {
@@ -32,7 +32,7 @@ export function reportLines(breedings: ReportBreeding[]): ReportLine[] {
     const latest = [...all].sort((a, b) => (a.bred_dates.at(-1) ?? "").localeCompare(b.bred_dates.at(-1) ?? "")).at(-1);
     return {
       mare: latest?.mare_name ?? "Mare",
-      registration: latest?.mare_registry_id ?? "",
+      registration: latest?.mare_number ?? "",
       method: latest?.method ? methodLabel(latest.method) : "",
       first: dates[0] ?? "",
       last: dates.at(-1) ?? "",

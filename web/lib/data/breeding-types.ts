@@ -14,7 +14,7 @@ export const STATUS_WORDS: Record<BreedingStatus, string> = {
 
 export type Breeding = {
   id: string; season_year: number;
-  mare_animal_id: string | null; mare_registry_id: string | null; mare_name: string | null;
+  mare_animal_id: string | null; mare_registry_id: string | null; mare_reg_number?: string | null; mare_name: string | null;
   stallion_animal_id: string | null; stallion_registry_id: string | null; stallion_name: string | null;
   method: Method | null; bred_dates: string[]; status: BreedingStatus;
   checked_on: string | null; due_on: string | null; foaled_on: string | null;

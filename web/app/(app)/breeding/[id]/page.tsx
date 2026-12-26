@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { longDate, todayIn } from "@/lib/care-dates";
+import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { BookingStatus, mySide } from "@features/breeding-stallions/server";
+import { BookingStatus, canChange, linkedChildren, mySide } from "@features/breeding-stallions/server";
 import { breedingRules } from "@/lib/breeding/settings";
 import {
   ageMonths, averageCycle, bredDayFor, checkPlan, countdown, dayDiff, dueFrom, lastBred, nextCheck,
@@ -24,6 +24,7 @@ import { MoreSection } from "./_parts/more-section";
 import { PartyLinks } from "./_parts/party-links";
 import { StatusCard } from "./_parts/status-card";
 import { buildTimeline } from "./_parts/timeline-lib";
+import { TimelineSection } from "./_parts/timeline-section";
 
 export const metadata: Metadata = { title: "Breeding timeline" };
 
@@ -37,17 +38,20 @@ export default async function BreedingTimeline({ params, searchParams }: { param
   const r = await getBreeding(id);
   if (r.state === "error") return <div className="mx-auto mt-4 max-w-[900px]"><ErrorState title="This breeding didn't load" body="Nothing is lost. Try again in a minute." /></div>;
   if (!r.row) {
-    // A linked parent can't read their child's breeding, but still reaches its contract and papers.
+    // Someone on a side who can't open the row still reaches its contract and papers.
     if (r.state === "ok" && await mySide(id)) return <PartyLinks id={id} />;
     return <EmptyState className="mx-auto mt-4 max-w-[900px]" icon="heart" title={r.state === "missing" ? "Breeding records aren't switched on yet" : "No breeding here"}
       body="It may have been removed, or it belongs to someone else." action={{ label: "Back to breeding", href: "/breeding" }} />;
   }
   const b = r.row;
-  const [horses, recs, contracts, rules] = await Promise.all([
+  const [horses, recs, contracts, rules, side, keeps, children] = await Promise.all([
     myHorses(),
     listBreedingRecords([b.mare_animal_id, b.foal_animal_id, b.stallion_animal_id, b.recipient_animal_id]),
     listBreedingContracts(),
     breedingRules(),
+    mySide(b.id),
+    canChange(b),
+    linkedChildren(),
   ]);
   const mine = recordsFor(recs.rows, b.id);
   const heats = b.mare_animal_id ? recs.rows.filter((x) => x.kind === "heat_cycle" && x.animal_id === b.mare_animal_id) : [];
@@ -78,7 +82,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
       <p><Link href="/breeding" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Breeding</Link></p>
       <PageHeader title={title} sub={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge status={b.status} /><span>{methodLabel(b.method)} · {b.season_year} season{b.recipient_name ? ` · carried by ${b.recipient_name}` : ""}</span></span>} />
       {sp.new && <p role="status" className="-mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Tracking started.{lb ? " The first check is on your calendar." : " Add the breeding date once she's bred."}{sp.w4 ? " The fee and recipient mare will save once that part is switched on." : ""}</p>}
-      {sp.new && b.status !== "cancelled" && b.status !== "foaled" && (
+      {sp.new && keeps && b.status !== "cancelled" && b.status !== "foaled" && (
         <div className="-mt-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-side px-3 py-2">
           <span className="min-w-0 flex-1 text-[15px]">Saved by mistake? One tap takes it back: the checks come off your calendar.</span>
           <ActionForm action={statusAction} submit="Undo this record" icon="close" hidden={{ ...hidden, status: "cancelled" }} variant="secondary" className="grid gap-2" />
@@ -92,32 +96,21 @@ export default async function BreedingTimeline({ params, searchParams }: { param
       {sp.requested && <p role="status" className="-mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Booking request sent to the stallion side. Track her breeding here.</p>}
       {recs.state === "error" && <ErrorState title="Checks and records didn't load" body="The breeding is safe. Try again in a minute to see its records." />}
 
-      <BookingStatus b={b} today={today} />
+      <BookingStatus b={b} today={today} parent={side === "mare" && children.includes(b.created_by)} />
 
-      <StatusCard b={b} today={today} count={count} due={due} nextPlanned={nextPlanned} isMare={isMare} hidden={hidden} heats={heats} cycle={cycle} />
+      {!keeps && <p className="text-muted">You can read this breeding. Whoever keeps the mare or the stallion logs her checks and dates.</p>}
+
+      {keeps && <StatusCard b={b} today={today} count={count} due={due} nextPlanned={nextPlanned} isMare={isMare} hidden={hidden} heats={heats} cycle={cycle} />}
 
       {lb && live && <CheckPlan plan={plan} doneDays={doneDays} today={today} />}
 
-      <Section id="tl-h" title="Timeline">
-        {!timeline.length ? <p className="text-muted">Nothing logged yet.</p> : (
-          <ol className="grid gap-0 border-l-2 border-line pl-4">
-            {timeline.map((t) => (
-              <li key={t.key} className="relative pb-4">
-                <span aria-hidden="true" className="absolute -left-[23px] top-1.5 h-3 w-3 rounded-full border-2 border-teal bg-card" />
-                <p className="text-[14px] text-muted num">{longDate(t.on)} · {t.kind}</p>
-                <p className="font-semibold long-text">{t.title}</p>
-                {t.note && <p className="text-[15px] long-text">{t.note}</p>}
-              </li>
-            ))}
-          </ol>
-        )}
-      </Section>
+      <TimelineSection timeline={timeline} />
 
-      <AddSection b={b} today={today} isMare={isMare} live={live} hidden={hidden} heats={heats} own={own} cycle={cycle} count={count} rules={rules} />
+      {keeps && <AddSection b={b} today={today} isMare={isMare} live={live} hidden={hidden} heats={heats} own={own} cycle={cycle} count={count} rules={rules} />}
 
-      {b.status === "foaled" && b.foaled_on && <FoalSection foaledOn={b.foaled_on} today={today} rules={rules} foalRecs={foalRecs} growth={growth} hidden={hidden} />}
+      {keeps && b.status === "foaled" && b.foaled_on && <FoalSection foaledOn={b.foaled_on} today={today} rules={rules} foalRecs={foalRecs} growth={growth} hidden={hidden} />}
 
-      <MoreSection b={b} hidden={hidden} today={today} mareName={mareName} semen={semen} payments={payments} recipients={recipients} contracts={contracts.rows} />
+      {keeps && <MoreSection b={b} hidden={hidden} today={today} mareName={mareName} semen={semen} payments={payments} recipients={recipients} contracts={contracts.rows} side={side} />}
       {b.notes && <Section id="notes-h" title="Notes"><p className="whitespace-pre-line long-text">{b.notes}</p></Section>}
     </div>
   );

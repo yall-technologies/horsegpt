@@ -103,7 +103,7 @@ export function parseReport(text: string, opts: { season: number; maxLines: numb
 }
 
 /** True when this season already has her, by registration number or by name. */
-export function alreadyHere(m: ImportMare, have: { season_year: number; mare_name: string | null; mare_registry_id: string | null }[]): boolean {
+export function alreadyHere(m: ImportMare, have: { season_year: number; mare_name: string | null; mare_number: string | null }[]): boolean {
   const same = (a: string | null, b: string | null) => Boolean(a?.trim()) && a?.trim().toLowerCase() === b?.trim().toLowerCase();
-  return have.some((h) => h.season_year === m.season && (same(h.mare_registry_id, m.registration) || same(h.mare_name, m.mare)));
+  return have.some((h) => h.season_year === m.season && (same(h.mare_number, m.registration) || same(h.mare_name, m.mare)));
 }

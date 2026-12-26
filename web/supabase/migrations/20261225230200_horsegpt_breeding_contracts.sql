@@ -56,8 +56,8 @@ $$;
 create or replace function horsegpt.breeding_facts(p_breeding uuid)
 returns jsonb language sql stable security definer set search_path = '' as $$
   select jsonb_build_object('season_year', b.season_year, 'method', b.method, 'bred_dates', b.bred_dates,
-      'mare', coalesce(m.name, b.mare_name), 'mare_registry', coalesce(m.registry_ref, b.mare_registry_id), 'recipient', b.recipient_name,
-      'stallion', coalesce(s.name, b.stallion_name), 'stallion_registry', coalesce(s.registry_ref, b.stallion_registry_id),
+      'mare', coalesce(m.name, b.mare_name), 'mare_registry', coalesce(horsegpt.reg_number(m.id), b.mare_reg_number), 'recipient', b.recipient_name,
+      'stallion', coalesce(s.name, b.stallion_name), 'stallion_registry', horsegpt.reg_number(s.id),
       'fee_cents', coalesce(b.fee_cents, y.fee_cents), 'booking_fee_cents', y.booking_fee_cents, 'chute_fee_cents', y.chute_fee_cents, 'live_foal', coalesce(y.live_foal, false),
       'foaled_on', b.foaled_on, 'foal', f.name, 'foal_sex', b.foal_sex, 'foal_color', b.foal_color)
     from horsegpt.breedings b

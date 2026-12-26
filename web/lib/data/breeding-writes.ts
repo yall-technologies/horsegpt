@@ -23,7 +23,7 @@ const dropW4 = (o: Record<string, unknown>) => Object.fromEntries(Object.entries
 const colMissing = (e: { code?: string; message?: string } | null) => Boolean(e && (e.code === "42703" || e.code === "PGRST204" || /column/i.test(e.message ?? "")));
 
 export type NewBreeding = {
-  season_year: number; mare_animal_id: string | null; mare_registry_id: string | null; mare_name: string | null;
+  season_year: number; mare_animal_id: string | null; mare_registry_id: string | null; mare_reg_number?: string | null; mare_name: string | null;
   stallion_animal_id: string | null; stallion_registry_id: string | null; stallion_name: string | null;
   method: Method | null; bred_dates: string[]; status: BreedingStatus; notes: string | null;
   recipient_name?: string | null; recipient_animal_id?: string | null; fee_cents?: number | null;

@@ -12,13 +12,14 @@ import { getBreeding } from "@/lib/data/breeding";
 import { certificateBlockers, isLiveContract, registrationGaps } from "../domain/contract-words";
 import { loadCertificate } from "../services/load-certificate";
 import { loadContracts } from "../services/load-contracts";
+import { regNumbers } from "../services/reg-numbers";
 import { mySide } from "../services/my-side";
 import { BackToBooking } from "./papers-back";
 import { CertificatePart } from "./papers-certificate";
 import { FoalFacts } from "./papers-facts";
 import { RegistrationGaps } from "./papers-gaps";
 
-type Horse = { id: string; name: string; registry_ref: string | null };
+type Horse = { id: string; name: string };
 
 /** Everything needed to register the foal, printable, for both sides. */
 export async function PapersScreen({ id }: { id: string }) {
@@ -26,17 +27,17 @@ export async function PapersScreen({ id }: { id: string }) {
   if (!side) {
     return <EmptyState className="mx-auto mt-4 max-w-[900px]" icon="file" title="No breeding here" body="It may have been removed, or it belongs to someone else." action={{ label: "Back to breeding", href: "/breeding" }} />;
   }
-  const [r, cert, contracts, tz] = await Promise.all([getBreeding(id), loadCertificate(id), loadContracts(id), getTz()]);
+  const [r, cert, contracts, tz, numbers] = await Promise.all([getBreeding(id), loadCertificate(id), loadContracts(id), getTz(), regNumbers([id])]);
   const b = r.row;
-  // A linked parent can't read the breeding itself, so the signed papers carry the facts for them.
+  // What was signed is what shows; the breeding fills in anything the signed copy left blank.
   const signed = cert?.facts ?? (b ? null : contracts.rows.find(isLiveContract)?.terms ?? null);
   const ids = [b?.mare_animal_id, b?.stallion_animal_id, b?.foal_animal_id].filter((x): x is string => Boolean(x));
-  const horses = ids.length ? await loadRows<Horse>((await supabaseServer()).from("animals").select("id,name,registry_ref").in("id", ids)) : { rows: [] as Horse[] };
+  const horses = ids.length ? await loadRows<Horse>((await supabaseServer()).from("animals").select("id,name").in("id", ids)) : { rows: [] as Horse[] };
   const horse = (x?: string | null) => horses.rows.find((h) => h.id === x);
   const facts = {
     mare: signed?.mare ?? b?.mare_name ?? null, stallion: signed?.stallion ?? b?.stallion_name ?? null,
-    mareRegistry: signed?.mare_registry ?? horse(b?.mare_animal_id)?.registry_ref ?? b?.mare_registry_id ?? null,
-    stallionRegistry: signed?.stallion_registry ?? horse(b?.stallion_animal_id)?.registry_ref ?? b?.stallion_registry_id ?? null,
+    mareRegistry: signed?.mare_registry ?? numbers.get(id)?.mare ?? null,
+    stallionRegistry: signed?.stallion_registry ?? numbers.get(id)?.stallion ?? null,
     bredDates: signed?.bred_dates?.length ? signed.bred_dates : b?.bred_dates ?? [], method: signed?.method ?? b?.method ?? null,
     foaledOn: signed?.foaled_on ?? b?.foaled_on ?? null, foalSex: signed?.foal_sex ?? b?.foal_sex ?? null, foalColor: signed?.foal_color ?? b?.foal_color ?? null,
     foalName: horse(b?.foal_animal_id)?.name ?? signed?.foal ?? null,

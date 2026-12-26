@@ -46,8 +46,11 @@ const fail = (e: { code?: string; message?: string } | null): SemenSaved => {
 
 export async function addSemenEntry(e: Omit<SemenEntry, "id" | "created_at"> & { stallionName: string; tz: string; today: string }): Promise<SemenSaved> {
   const sb = await supabaseServer();
+  // The log stays his owner's, also when his manager or standing farm keeps it.
+  const horse = await sb.from("animals").select("owner_id").eq("id", e.animal_id).maybeSingle();
+  if (!horse.data) return fail(horse.error ?? { code: "42501" });
   const { data, error } = await sb.from("stallion_semen_log").insert({
-    animal_id: e.animal_id, entry_kind: e.entry_kind, on_date: e.on_date, facility: e.facility, straws: e.straws, cost_cents: e.cost_cents, mare_name: e.mare_name, note: e.note,
+    animal_id: e.animal_id, owner_id: horse.data.owner_id, entry_kind: e.entry_kind, on_date: e.on_date, facility: e.facility, straws: e.straws, cost_cents: e.cost_cents, mare_name: e.mare_name, note: e.note,
   }).select("id").single();
   if (error || !data) return fail(error);
   // Collections today or later go on the calendar (past ones are already history).

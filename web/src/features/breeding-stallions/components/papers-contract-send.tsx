@@ -8,6 +8,7 @@ import { contractOnPaper } from "../actions/contract-on-paper";
 import { sendContract } from "../actions/send-contract";
 import { TEXT } from "../config/limits";
 import { loadSeasons } from "../services/load-seasons";
+import { regNumbers } from "../services/reg-numbers";
 import { contractWords } from "../services/contract-words";
 import { SignFields } from "./papers-sign-fields";
 import { ContractTerms } from "./papers-terms";
@@ -16,7 +17,7 @@ import { ContractTerms } from "./papers-terms";
 export async function ContractSend({ id, b }: { id: string; b: Breeding | null }) {
   const ready = b?.booking_state === "accepted" && b.status !== "cancelled";
   const stallion = b?.stallion_animal_id;
-  const [words, seasons] = ready && stallion ? await Promise.all([contractWords(stallion), loadSeasons(stallion)]) : ["", null];
+  const [words, seasons, numbers] = ready && stallion ? await Promise.all([contractWords(stallion), loadSeasons(stallion), regNumbers([id])]) : ["", null, null];
   const season = seasons?.rows.find((s) => s.season_year === b?.season_year);
   return (
     <>
@@ -28,8 +29,8 @@ export async function ContractSend({ id, b }: { id: string; b: Breeding | null }
         ) : (
           <>
             <ContractTerms terms={{
-              season_year: b.season_year, method: b.method, bred_dates: b.bred_dates, mare: b.mare_name, mare_registry: b.mare_registry_id, recipient: null,
-              stallion: b.stallion_name, stallion_registry: b.stallion_registry_id, fee_cents: b.fee_cents ?? season?.fee_cents,
+              season_year: b.season_year, method: b.method, bred_dates: b.bred_dates, mare: b.mare_name, mare_registry: numbers?.get(id)?.mare ?? null, recipient: null,
+              stallion: b.stallion_name, stallion_registry: numbers?.get(id)?.stallion ?? null, fee_cents: b.fee_cents ?? season?.fee_cents,
               booking_fee_cents: season?.booking_fee_cents, chute_fee_cents: season?.chute_fee_cents, live_foal: season?.live_foal ?? false,
             }} />
             {seasons?.state === "error" && <p role="alert">The season&apos;s fees didn&apos;t load. Reload before you send it.</p>}

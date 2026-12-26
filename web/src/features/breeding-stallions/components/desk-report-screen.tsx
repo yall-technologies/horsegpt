@@ -4,7 +4,7 @@ import { Field, Select } from "@/components/care/fields";
 import { PrintButton } from "@/components/riding/print-button";
 import { PrintStyles } from "@/components/tools/print-styles";
 import { todayIn } from "@/lib/care-dates";
-import { getStallion, listBreedings } from "@/lib/data/breeding";
+import { getStallion } from "@/lib/data/breeding";
 import { getTz } from "@core/config/tz";
 import { Button } from "@core/ui/button";
 import { EmptyState } from "@core/ui/empty-state";
@@ -12,6 +12,8 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { REPORT_LAYOUTS, reportLayout, reportLines } from "../domain/breeding-report";
+import { loadReport } from "../services/load-report";
+import { regNumbers } from "../services/reg-numbers";
 import { seasonSum } from "../domain/season-sum";
 import { DeskImportForm } from "./desk-import-form";
 import { DeskReportLines } from "./desk-report-lines";
@@ -23,10 +25,11 @@ export async function DeskReportScreen({ animalId, year: asked, layout: wanted }
   const s = await getStallion(animalId);
   if (s.state === "error") return <div className="mx-auto mt-4 max-w-[900px]"><ErrorState title="This report didn't load" body="Nothing is lost. Try again in a minute." /></div>;
   if (!s.horse) return <EmptyState className="mx-auto mt-4 max-w-[900px]" icon="horse" title="Not one of your stallions" body="Only his owner, manager or standing farm sees this report." action={{ label: "Back to breeding", href: "/breeding" }} />;
-  const all = await listBreedings({ stallionId: s.horse.id });
+  const all = await loadReport(s.horse.id);
   const years = [...new Set([thisYear, ...all.rows.map((b) => b.season_year)])].sort((a, b) => b - a);
   const year = years.find((y) => String(y) === asked) ?? thisYear;
   const season = all.rows.filter((b) => b.season_year === year);
+  const number = all.rows[0] ? (await regNumbers([all.rows[0].id])).get(all.rows[0].id)?.stallion : null;
   const layout = reportLayout(wanted);
   const lines = reportLines(season);
 
@@ -42,7 +45,7 @@ export async function DeskReportScreen({ animalId, year: asked, layout: wanted }
       </form>
       {all.state === "error" ? <ErrorState title="His breedings can't be read right now" body="Nothing is lost. Try again in a minute." /> : (
         <div data-print className="grid grid-cols-[minmax(0,1fr)] gap-6">
-          <p className="hidden font-semibold print:block">{s.horse.name}{s.horse.registry_ref ? ` (${s.horse.registry_ref})` : ""}, {year} stallion breeding report</p>
+          <p className="hidden font-semibold print:block">{s.horse.name}{number ? ` (${number})` : ""}, {year} stallion breeding report</p>
           <Section id="sum-h" title="The season"><DeskReportSum sum={seasonSum(season)} /></Section>
           <Section id="rep-h" title="Breeding report" sub="Check your registry's own form and due date; this gives you every line to copy or attach.">
             {!lines.length ? <EmptyState icon="heart" title={`No mares bred in ${year}`} body="Add breeding dates to his bookings, or add a report below." />

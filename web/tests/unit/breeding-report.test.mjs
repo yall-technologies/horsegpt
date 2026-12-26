@@ -5,7 +5,7 @@ import { seasonSum } from "../../src/features/breeding-stallions/domain/season-s
 import { REPORT_LAYOUTS, csvCell, reportCsv, reportLayout, reportLines } from "../../src/features/breeding-stallions/domain/breeding-report.ts";
 import { alreadyHere, parseReport, readDay, splitRows } from "../../src/features/breeding-stallions/domain/report-csv.ts";
 
-const b = (status, extra = {}) => ({ mare_name: "Mare A", mare_registry_id: null, method: null, bred_dates: ["2026-04-02"], status, ...extra });
+const b = (status, extra = {}) => ({ mare_name: "Mare A", mare_number: null, method: null, bred_dates: ["2026-04-02"], status, ...extra });
 const read = (text, extra = {}) => parseReport(text, { season: 2026, maxLines: 50, today: "2026-12-01", ...extra });
 
 test("season numbers leave out requests and cancelled bookings", () => {
@@ -87,7 +87,7 @@ test("no Mare heading, nothing to read, or too long", () => {
 
 test("already here matches number or name within the season", () => {
   const [m] = read("mare,registration,date\nDot,AB1,2026-04-02").mares;
-  assert.equal(alreadyHere(m, [{ season_year: 2026, mare_name: "Other", mare_registry_id: "ab1" }]), true);
-  assert.equal(alreadyHere(m, [{ season_year: 2026, mare_name: "dot", mare_registry_id: null }]), true);
-  assert.equal(alreadyHere(m, [{ season_year: 2025, mare_name: "Dot", mare_registry_id: "AB1" }]), false);
+  assert.equal(alreadyHere(m, [{ season_year: 2026, mare_name: "Other", mare_number: "ab1" }]), true);
+  assert.equal(alreadyHere(m, [{ season_year: 2026, mare_name: "dot", mare_number: null }]), true);
+  assert.equal(alreadyHere(m, [{ season_year: 2025, mare_name: "Dot", mare_number: "AB1" }]), false);
 });

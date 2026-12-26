@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
-import { reportCsv, reportLayout, reportLines } from "@features/breeding-stallions/server";
-import { getStallion, listBreedings } from "@/lib/data/breeding";
+import { loadReport, reportCsv, reportLayout, reportLines } from "@features/breeding-stallions/server";
+import { getStallion } from "@/lib/data/breeding";
 import { getMe } from "@core/supabase/server";
 
 const SIGNED_OUT = 401;
@@ -17,7 +17,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ animalId
   const s = await getStallion((await params).animalId);
   if (s.state === "error") return new NextResponse("The report didn't load. Try again in a minute.", { status: NOT_READY });
   if (!s.horse) return new NextResponse("That stallion wasn't found.", { status: MISSING });
-  const all = await listBreedings({ stallionId: s.horse.id });
+  const all = await loadReport(s.horse.id);
   if (all.state === "error") return new NextResponse("The report didn't load. Try again in a minute.", { status: NOT_READY });
   const file = `${s.horse.name.replace(/[^A-Za-z0-9]+/g, "-").replace(/^-|-$/g, "") || "stallion"}-${year}-breeding-report.csv`;
   const body = reportCsv(reportLines(all.rows.filter((b) => b.season_year === year)), reportLayout(query.get("layout")));

@@ -14,6 +14,7 @@ import { BOOKING_WORDS, CONTRACT_WORDS, CUTOFF_HOUR_START, isLiveContract } from
 import { shippingWords } from "../domain/stallion-words";
 import { appSettings } from "@/lib/breeding/settings";
 import { loadContracts } from "../services/load-contracts";
+import { noteOk } from "../services/note-ok";
 import { AskForSemen, type SemenKind } from "./order-ask-form";
 
 type Ships = { methods: string[] | null; shipping_note: string | null; collection_days: string[] | null; order_cutoff_hour: number | null };
@@ -21,27 +22,30 @@ const SHIPPED_KINDS: SemenKind[] = ["fresh_cooled", "frozen"];
 const linkClass = "inline-flex min-h-12 items-center font-semibold";
 
 /** Where a booking stands, what can be done next, and the rebreed when she came up open or lost. */
-export async function BookingStatus({ b, today }: { b: Breeding; today: string }) {
+export async function BookingStatus({ b, today, parent = false }: { b: Breeding; today: string; parent?: boolean }) {
   const again = (b.status === "open" || b.status === "lost") && Boolean(b.stallion_animal_id);
   if (!b.asked_at && !again) return null;
   return (
     <>
-      {b.asked_at && <Booking b={b} today={today} />}
+      {b.asked_at && <Booking b={b} today={today} parent={parent} />}
       {again && <RebreedForm b={b} today={today} />}
     </>
   );
 }
 
-async function Booking({ b, today }: { b: Breeding; today: string }) {
+async function Booking({ b, today, parent }: { b: Breeding; today: string; parent: boolean }) {
   const ordering = b.booking_state === "accepted" && b.method !== "live_cover" && Boolean(b.stallion_animal_id) && ["booked", "bred", "open"].includes(b.status);
-  const [{ userId }, contracts, settings, ships] = await Promise.all([
-    me(), loadContracts(b.id), appSettings(),
+  const [{ userId }, note, contracts, settings, ships] = await Promise.all([
+    me(), noteOk(b.id), loadContracts(b.id), appSettings(),
     ordering ? supabaseServer().then((sb) => loadRows<Ships>(sb.from("stallion_details").select("methods,shipping_note,collection_days,order_cutoff_hour").eq("animal_id", b.stallion_animal_id!).limit(1))) : null,
   ]);
   const contract = contracts.rows.find(isLiveContract) ?? contracts.rows[0];
   const d = ships?.rows[0];
   const kinds = SHIPPED_KINDS.filter((k) => !d?.methods?.length || d.methods.includes(k));
-  const canWithdraw = userId === b.created_by && b.status === "booked" && ["waiting", "waitlisted", "accepted"].includes(b.booking_state ?? "");
+  // The person who asked, or their linked parent (on the mare's side without the mare).
+  const asker = userId === b.created_by || parent;
+  const open = b.booking_state === "waiting" || b.booking_state === "waitlisted" || (b.booking_state === "accepted" && b.status === "booked");
+  const canWithdraw = asker && open;
   return (
     <Section id="booking-h" title="Booking">
       <Card className="grid grid-cols-[minmax(0,1fr)] gap-3">
@@ -56,7 +60,7 @@ async function Booking({ b, today }: { b: Breeding; today: string }) {
       </Card>
       {ordering && (ships?.state === "error" ? <p role="alert">His shipping details didn&apos;t load. Reload to order semen.</p>
         : kinds.length ? <AskForSemen booking={b.id} kinds={kinds} preferred={b.method} today={today} note={d?.shipping_note ?? null}
-            shipping={shippingWords(d?.collection_days ?? [], d?.order_cutoff_hour ?? settings.number("semen_cutoff_hour", CUTOFF_HOUR_START))} />
+            noteOk={note} shipping={shippingWords(d?.collection_days ?? [], d?.order_cutoff_hour ?? settings.number("semen_cutoff_hour", CUTOFF_HOUR_START))} />
         : <p className="text-muted">He isn&apos;t listed for shipped or frozen semen. Ask the stallion&apos;s side.</p>)}
     </Section>
   );
