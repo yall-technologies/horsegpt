@@ -1,9 +1,10 @@
 import "server-only";
 import { db } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
+import type { OfferShape } from "../domain/offer";
 
-export type Kit = { id: string; business_id: string; tier: string; headline: string | null; line: string | null; code: string; scans: number; offer_id: string | null; page_offers: { title: string; code: string } | null };
-const COLUMNS = "id,business_id,tier,headline,line,code,scans,offer_id,page_offers(title,code)";
+export type Kit = { id: string; business_id: string; tier: string; headline: string | null; line: string | null; code: string; scans: number; offer_id: string | null; page_offers: (OfferShape & { title: string; code: string }) | null };
+const COLUMNS = "id,business_id,tier,headline,line,code,scans,offer_id,page_offers(title,code,kind,percent_off,amount_cents)";
 
 export async function pageKits(page: string) {
   const { sb } = await db();

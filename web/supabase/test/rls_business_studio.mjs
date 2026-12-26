@@ -72,7 +72,7 @@ await check("a printed kit has one code; only the server counts a scan, and othe
   const { owner, pg } = await shop(); await asOwner(); const b = await member();
   await enter(owner); const kit = await val("select horsegpt.kit_save($1, null, 'barn', 'Trims every Tuesday', null, null)", [pg]), code = await val("select code from horsegpt.studio_promo_kits where id = $1", [kit]);
   await mustFail("select horsegpt.kit_scan($1)", [code], /permission denied/);
-  await asOwner(); await db.query("set local role service_role"); same((await val("select horsegpt.kit_scan($1)", [code])).startsWith("p-"), true, "opens the page"); same(await val("select horsegpt.kit_scan('nothing1')"), null, "unknown code");
+  await asOwner(); await db.query("set local role service_role"); same((await val("select horsegpt.kit_scan($1)", [code])).startsWith("/profiles/p-"), true, "opens the page"); same(await val("select horsegpt.kit_scan('nothing1')"), null, "unknown code");
   await enter(b); await mustFail("select horsegpt.kit_drop($1)", [kit], /HG_NOT_YOURS/); same(Number(await val("select count(*) from horsegpt.studio_promo_kits")), 0, "not readable");
   await enter(owner); same(Number(await val("select scans from horsegpt.studio_promo_kits")), 1, "one scan");
 });

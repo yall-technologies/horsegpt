@@ -5,6 +5,15 @@ delete from core.node_sources where home_table in ('site_leads', 'site_news', 's
 drop table if exists horsegpt.site_visits cascade;
 drop table if exists horsegpt.site_news cascade;
 drop table if exists horsegpt.site_leads cascade;
+-- The code scan goes back to opening the member page.
+create or replace function horsegpt.kit_scan(p_code text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_to text;
+begin
+  update horsegpt.studio_promo_kits k set scans = k.scans + 1, last_scan_at = now() where k.code = lower(p_code)
+  returning (select '/profiles/' || p.slug from horsegpt.profiles p where p.id = k.business_id) into v_to;
+  return v_to;
+end $$;
 drop function if exists horsegpt.site_board(uuid);
 drop function if exists horsegpt.site_lead_set(uuid, text);
 drop function if exists horsegpt.site_lead_add(text, jsonb, text);
@@ -20,6 +29,18 @@ drop function if exists horsegpt.site_save(uuid, uuid, jsonb);
 alter table horsegpt.yallsify_sites drop column if exists page_id;
 alter table horsegpt.yallsify_sites drop column if exists tagline;
 alter table horsegpt.yallsify_sites drop column if exists look;
+alter table horsegpt.yallsify_sites drop column if exists blocks;
+alter table horsegpt.yallsify_sites drop column if exists phone;
+alter table horsegpt.yallsify_sites drop column if exists email;
+alter table horsegpt.yallsify_sites drop column if exists address;
+alter table horsegpt.yallsify_sites drop column if exists hours;
+alter table horsegpt.yallsify_sites drop column if exists shows;
+alter table horsegpt.yallsify_sites drop column if exists contact_form;
+alter table horsegpt.yallsify_sites drop column if exists domain;
+alter table horsegpt.yallsify_sites drop column if exists domain_key;
+alter table horsegpt.yallsify_sites drop column if exists domain_ok_at;
+alter table horsegpt.yallsify_sites drop column if exists hidden_at;
+alter table horsegpt.yallsify_sites drop column if exists updated_at;
 delete from horsegpt.setting_definitions where app_id = 'yallsify' and key in ('sites_max', 'site_blocks_max', 'site_news_max', 'site_leads_visitor_day', 'site_leads_site_day', 'site_items_shown');
 delete from horsegpt.system_settings where key in ('sites_max', 'site_blocks_max', 'site_news_max', 'site_leads_visitor_day', 'site_leads_site_day', 'site_items_shown');
 delete from horsegpt.feature_flags where key in ('public_sites', 'site_import', 'site_domains');

@@ -245,6 +245,18 @@ begin
   return coalesce(v_person, l.person_id);
 end $$;
 
+-- A printed code opens the page's public website when it has one, so somebody without an account sees something; otherwise the member page.
+create or replace function horsegpt.kit_scan(p_code text) returns text
+language plpgsql security definer set search_path = '' as $$
+declare v_page uuid; v_to text;
+begin
+  update horsegpt.studio_promo_kits k set scans = k.scans + 1, last_scan_at = now() where k.code = lower(p_code) returning k.business_id into v_page;
+  if v_page is null then return null; end if;
+  select '/sites/' || s.slug || '?from=code' into v_to from horsegpt.yallsify_sites s
+   where s.page_id = v_page and s.published and s.hidden_at is null and horsegpt.flag_on('public_sites') and horsegpt.site_public(s.slug) is not null order by s.updated_at desc limit 1;
+  return coalesce(v_to, (select '/profiles/' || p.slug from horsegpt.profiles p where p.id = v_page));
+end $$;
+
 create or replace function horsegpt.site_board(p_page uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$
 begin

@@ -1,4 +1,6 @@
 -- Undo of 20261226150000_horsegpt_business_studio.sql.
+drop index if exists horsegpt.business_ai_questions_page_idx;
+drop index if exists horsegpt.studio_promo_kits_page_idx;
 drop policy if exists studio_promo_kits_desk on horsegpt.studio_promo_kits;
 delete from core.node_sources where home_table in ('page_offers', 'page_offer_uses');
 drop table if exists horsegpt.page_offer_uses cascade;

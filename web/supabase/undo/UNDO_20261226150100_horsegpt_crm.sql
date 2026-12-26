@@ -1,4 +1,5 @@
 -- Undo of 20261226150100_horsegpt_crm.sql.
+drop index if exists horsegpt.crm_broadcasts_page_idx;
 drop policy if exists crm_broadcasts_desk on horsegpt.crm_broadcasts;
 delete from core.node_sources where home_table in ('crm_people', 'crm_notes');
 drop table if exists horsegpt.crm_notes cascade;

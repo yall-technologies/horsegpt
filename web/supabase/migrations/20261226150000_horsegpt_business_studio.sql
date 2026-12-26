@@ -293,14 +293,14 @@ begin
   if not found then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
 end $$;
 
--- Called by the site's server when somebody opens a printed code. It counts the scan and says which page to open; nothing about the visitor is kept.
+-- Called by the site's server when somebody opens a printed code. It counts the scan and says which screen to open; nothing about the visitor is kept.
 create or replace function horsegpt.kit_scan(p_code text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare v_slug text;
+declare v_to text;
 begin
   update horsegpt.studio_promo_kits k set scans = k.scans + 1, last_scan_at = now() where k.code = lower(p_code)
-  returning (select p.slug from horsegpt.profiles p where p.id = k.business_id) into v_slug;
-  return v_slug;
+  returning (select '/profiles/' || p.slug from horsegpt.profiles p where p.id = k.business_id) into v_to;
+  return v_to;
 end $$;
 
 -- One page's numbers for the first screen. Totals only.

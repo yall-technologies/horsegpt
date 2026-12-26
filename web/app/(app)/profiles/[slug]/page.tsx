@@ -11,6 +11,7 @@ import { ConfirmButton } from "@core/ui/confirm-button";
 import { ReportForm } from "@features/trust-safety";
 import { BlockButton } from "@features/trust-safety";
 import { FollowButton } from "@/components/profiles/follow-button";
+import { AskBox, PageOffers } from "@features/business-studio/server";
 import { FollowedPage, PagePosts } from "@features/social-feed/server";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
@@ -167,7 +168,11 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
             </section>
           )}
 
+          {p.kind !== "event" && <PageOffers page={p.id} mine={mine} />}
+
           <PagePosts page={p} q={await searchParams} />
+
+          {p.kind !== "event" && <AskBox page={p.id} name={p.name} mine={mine} />}
 
           <section aria-labelledby="people" className="grid gap-3">
             <h2 id="people">People</h2>
