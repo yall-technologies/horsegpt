@@ -15,19 +15,27 @@ const low = (v: string | null | undefined) => (v ?? "").trim().toLowerCase();
 const keyOf = (l: RunLine) => (l.rider && l.event_ref !== null && l.time_sec != null && l.time_sec > 0
   ? [low(l.event_ref), low(l.rider), low(l.horse), l.time_sec.toFixed(3)].join("|") : null);
 
-/** How many runs the lines stand for, and for a run in several classes, the other classes each of its lines belongs with. */
-export function sameRuns<T extends RunLine>(lines: T[]): { runs: number; also: Map<T, string[]> } {
+/** The lines sorted into runs: the lines of one run together, and a line that can't be matched on its own. */
+export function runGroups<T extends RunLine>(lines: T[]): T[][] {
   const byRun = new Map<string, T[]>();
-  let runs = 0;
+  const alone: T[][] = [];
   for (const l of lines) {
     const k = keyOf(l);
-    if (k) byRun.set(k, [...(byRun.get(k) ?? []), l]);
-    else runs += 1;
+    if (!k) { alone.push([l]); continue; }
+    const same = byRun.get(k);
+    if (same) same.push(l);
+    else byRun.set(k, [l]);
   }
+  return [...byRun.values(), ...alone];
+}
+
+/** How many runs the lines stand for, and for a run in several classes, the other classes each of its lines belongs with. */
+export function sameRuns<T extends RunLine>(lines: T[]): { runs: number; also: Map<T, string[]> } {
+  const groups = runGroups(lines);
   const also = new Map<T, string[]>();
-  for (const same of byRun.values()) {
+  for (const same of groups) {
     const classes = [...new Set(same.map(classOf))];
     if (classes.length > 1) for (const l of same) also.set(l, classes.filter((c) => c !== classOf(l)));
   }
-  return { runs: runs + byRun.size, also };
+  return { runs: groups.length, also };
 }

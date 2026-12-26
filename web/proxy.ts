@@ -1,6 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { gateConfig, testerGate } from "@features/accounts-signin";
+import { openResultsPath } from "@features/results-standings";
 import {
   ADMIN_HOST,
   MEMBER_HOSTS,
@@ -102,6 +103,13 @@ export async function proxy(request: NextRequest) {
   const { data: c } = await sb.auth.getClaims();
   const claims = c?.claims;
   const data = { user: claims?.sub ? { id: claims.sub, email: (claims.email as string | undefined) ?? "", phone: (claims.phone as string | undefined) ?? "" } : null };
+  // A shared results link opens a slim page for somebody without an account, once an admin turns that on.
+  const openResults = data.user ? null : openResultsPath(path);
+  if (openResults && (await readLiveFlag("results_public_pages"))) {
+    const out = NextResponse.rewrite(new URL(openResults, request.url), { request });
+    out.headers.set("x-robots-tag", NO_SEARCH);
+    return out;
+  }
   if (!data.user && !PUBLIC.some((r) => r.test(path)) && !path.startsWith("/api/")) {
     const to = request.nextUrl.clone();
     to.pathname = "/sign-in";

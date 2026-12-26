@@ -19,6 +19,7 @@ import { horsePage, isBareId } from "@/lib/horse-ref";
 import { FollowHorseButton, JOBS, NO_LIFE, lifeWords, wordFor } from "@features/my-horses";
 import { AlertNotice, PublishedResults, followNow, loadAlert, loadLives, loadPlace, loadTitles, keptHorse, PageGuide, publishedFor, countVisit } from "@features/my-horses/server";
 import { Badge, ButtonLink, EntityShell, Icon, Tabs } from "@core/ui";
+import { PostsAbout } from "@features/social-feed/server";
 import { AddRecordSheet } from "@/components/care/add-record-sheet";
 import { CARE_KINDS } from "@/lib/care-kinds";
 
@@ -35,10 +36,10 @@ const TABS = [["info", "Info"], ["story", "Story"], ["photos", "Photos and video
 type Tab = (typeof TABS)[number][0];
 
 export default async function HorsePage({ params, searchParams }: {
-  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string; msg?: string; show?: string; rows?: string }>;
+  params: Promise<{ id: string }>; searchParams: Promise<{ name?: string; tab?: string; added?: string; msg?: string; show?: string; rows?: string; before?: string }>;
 }) {
   const { id: rawId } = await params;
-  const { name, tab: rawTab, added, msg, show, rows } = await searchParams;
+  const { name, tab: rawTab, added, msg, show, rows, before } = await searchParams;
   const ref = decodeURIComponent(rawId).slice(0, 80);
   if (isBareId(ref)) redirect(horsePage(ref));
   const tab: Tab = (TABS.find(([k]) => k === rawTab)?.[0] ?? "info");
@@ -208,6 +209,7 @@ export default async function HorsePage({ params, searchParams }: {
       {tab === "journal" && <JournalTab animalId={access.animalId} canEdit={canEdit} name={horse.callName || horse.name} />}
       {tab === "people" && <PeopleTab horse={horse} msg={msg} nameParam={name} />}
 
+      {tab === "info" && programAnimal && <div className="mt-6"><PostsAbout id={programAnimal} name={horse.callName || horse.name} base={base} q={{ before }} write={isMine ? "horse" : undefined} /></div>}
       {horse.source === "member" && !isMine && (
         <div className="mt-8 max-w-md"><ReportForm kind="animal" id={ref.slice(2)} what={horse.name} /></div>
       )}

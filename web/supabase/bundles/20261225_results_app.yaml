@@ -1,0 +1,24 @@
+# The Results and Standings app: run pages, member checks, my season, follows, finals line and moves, chance of a check, badges, the
+# question of the day, leaders, pages without an account, three AI lookups, runs riders added, challenges and videos on runs. Six change files, run in this order before the code.
+# None changes a saved row. Its turn is after the six batches and My Horses.
+bundle: 20261225_results_app
+branch: claude/project-thread-55k0bu
+apply_in_order:
+  - file: migrations/20261225120000_horsegpt_results_app_rules.sql
+    does: Fifteen Admin settings at their starting values and five switches. Alerts to followers and pages without an account start off.
+    undo: undo/UNDO_20261225120000_horsegpt_results_app_rules.sql
+  - file: migrations/20261225120100_horsegpt_results_members.sql
+    does: Seven new tables for what members add around results, each readable only by the member it belongs to or by the server, and the functions that hold the Admin limits. The undo deletes what members wrote in them.
+    undo: undo/UNDO_20261225120100_horsegpt_results_members.sql
+  - file: migrations/20261225120200_horsegpt_results_ai_lookups.sql
+    does: One row under Admin, AI tools, for three result lookups. It starts off until an answer test with a real AI has passed.
+    undo: undo/UNDO_20261225120200_horsegpt_results_ai_lookups.sql
+  - file: migrations/20261225120300_horsegpt_results_leaders.sql
+    does: Two Admin settings and the switch of the leaders page. It starts off until yalls-backend/20261226_statbook_1_leaders.sql is on the results database.
+    undo: undo/UNDO_20261225120300_horsegpt_results_leaders.sql
+  - file: migrations/20261225120400_horsegpt_results_added_challenges.sql
+    does: Six Admin settings and one switch for challenges, two new tables (who started and joined one), and the functions for marks on runs a rider added. One new trigger on app_runs makes a checked run unchecked when its facts change. The undo deletes members' challenges.
+    undo: undo/UNDO_20261225120400_horsegpt_results_added_challenges.sql
+  - file: migrations/20261225120500_horsegpt_results_videos.sql
+    does: Two Admin settings and one switch for videos on runs, and one new table that says which published run a member's post shows. The post's own rules decide who sees it. The undo leaves the posts and their videos.
+    undo: undo/UNDO_20261225120500_horsegpt_results_videos.sql
