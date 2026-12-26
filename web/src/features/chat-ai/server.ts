@@ -1,6 +1,7 @@
 // AI Chat: server-only door (chat stream and stop, wiki queue and review, the AI Chat pages).
 import "server-only";
 
+export { aiNotesOn } from "./services/ai-notes-on";
 export { chatRoute } from "./services/chat-route";
 export { undoChatRoute } from "./services/undo-chat-route";
 export { chatStopRoute } from "./services/chat-stop-route";

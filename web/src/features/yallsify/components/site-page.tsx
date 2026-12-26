@@ -17,7 +17,7 @@ export async function SitePage({ params, searchParams }: { params: Promise<{ slu
     <div className="mx-auto grid max-w-[760px] gap-4">
       <PageHeader title={site.title} sub="Ask This Stallion. Questions stay with the ranch." />
       <EntityShell entityType="place_venue" entityUuid={site.id} title={site.title} role="Producer" claimed />
-      {ask && ASK_NOTE[ask] && <p role="status">{ASK_NOTE[ask]}</p>}
+      {ask && Object.hasOwn(ASK_NOTE, ask) && <p role="status">{ASK_NOTE[ask]}</p>}
       {!me ? <p><Link href={`/sign-in?next=/sites/${site.slug}`}>Sign in</Link> to ask the ranch a question.</p> : <form action={askStallion} className="grid gap-2">
         <input type="hidden" name="site_id" value={site.id} />
         <input type="hidden" name="slug" value={site.slug} />

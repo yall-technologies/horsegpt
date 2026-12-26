@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { myTeens } from "../services/my-teens";
+import { EVERYTHING_MAX, NEWEST_OF_EACH } from "../config/teen-activity";
 import { teenActivity, type TeenActivity } from "../services/teen-activity";
 import { teenThreads } from "../services/teen-threads";
 import { EmptyState, ErrorState, PageHeader } from "@core/ui";
@@ -8,7 +9,7 @@ import { EmptyState, ErrorState, PageHeader } from "@core/ui";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 const KIND: Record<TeenActivity["kind"], string> = {
-  follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message", direct_message: "Message sent", direct_message_received: "Message received",
+  follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message sent", group_message_received: "Group message received", direct_message: "Message sent", direct_message_received: "Message received",
 };
 const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["group_message", "Group messages"]] as const;
 
@@ -20,7 +21,9 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
   const t = teens.rows.find((x) => x.user_id === teen);
   if (!t) notFound();
   const [threads, activity] = await Promise.all([teenThreads(teen), teenActivity(teen)]);
-  const rows = activity.rows.filter((a) => show === "all" || a.kind === show);
+  const wanted = activity.rows.filter((a) => show === "all" || a.kind === show || (show === "group_message" && a.kind === "group_message_received"));
+  const rows = show === "all" ? wanted.slice(0, EVERYTHING_MAX) : wanted;
+  const more = rows.length < wanted.length || Object.keys(KIND).some((k) => rows.filter((a) => a.kind === k).length >= NEWEST_OF_EACH);
   return (
     <div className="max-w-3xl">
       <p className="mb-2"><Link href="/parent" className="inline-flex min-h-11 items-center">Back to my kids</Link></p>
@@ -64,6 +67,7 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
               ))}
             </ul>
           )}
+        {more && <p className="text-[15px] text-muted">Only the newest ones show here.</p>}
       </section>
     </div>
   );

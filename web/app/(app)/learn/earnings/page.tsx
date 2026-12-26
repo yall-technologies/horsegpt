@@ -49,7 +49,7 @@ export default async function EarningsPage({ searchParams }: { searchParams: Pro
           <p>HorseGPT keeps {pct} of each sale.</p>
           <p>Money becomes ready {s.hold_days} days after a sale (the refund window).</p>
           <p>Payouts to your wallet are coming soon.</p>
-          {s.payout_route === "parent" && <p>Because you are under 13, your earnings go to your parent&rsquo;s account.</p>}
+          {s.payout_route === "parent" && <p>At your age, your earnings go to your parent&rsquo;s account.</p>}
         </Card>
       )}
 

@@ -18,7 +18,7 @@ export default async function HorsePeople({ params, searchParams }: { params: Pr
   return (
     <SubPage back={c.back} backLabel={`Back to ${c.short}`} title={`${c.short} · People and roles`} sub="Who owns this horse and who works with it, and what each person may do.">
       <Flash msg={msg} />
-      <PeopleLists lines={lines.rows} state={st.state} load={lines.state} what={c.short} base={c.base} q={c.q} isHorse />
+      <PeopleLists lines={lines.rows} state={st.state} load={lines.state} what={c.short} base={c.base} q={c.q} isHorse dispute={{ page: c.page.ref, back: `${c.base}${c.q}` }} />
       <nav aria-label="More about this horse's people" className="flex flex-wrap gap-x-5 gap-y-2">
         <Link href={`${c.base}/history${c.q}`}>History of changes</Link>
         <Link href={`${c.base}/shares${c.q}`}>Ownership shares</Link>

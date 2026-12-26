@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { after } from "next/server";
+import { releaseCardHolds } from "@features/plans-billing/server";
 import { getTz } from "@core/config/tz";
 import { listAuctions, serverNow, type Auction } from "@/lib/data/auctions";
 import { NO_PAYMENT_TEXT, phaseOf, type AuctionPhase } from "@/lib/sales/auction";
@@ -26,6 +28,7 @@ const whenIn = (tz: string) => (iso: string | null) => (iso ? new Date(iso).toLo
 export default async function AuctionsPage({ searchParams }: { searchParams: Promise<{ tab?: string; lot?: string; bid?: string }> }) {
   const { tab: raw, lot, bid } = await searchParams;
   const tab: AuctionPhase = raw === "upcoming" || raw === "closed" || raw === "draft" ? raw : "live";
+  after(releaseCardHolds);
   const [r, tz] = await Promise.all([listAuctions(), getTz()]);
   const when = whenIn(tz);
   const now = serverNow();
