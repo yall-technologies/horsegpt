@@ -1,0 +1,66 @@
+import { limitIn } from "../../../core/policy/limit-in.ts";
+
+// What the database refuses, in words a member can act on. One list for every action of the app.
+const WORDS: [RegExp, string][] = [
+  [/HG_ADULTS_ONLY/, "A parent or guardian does this from their own account."],
+  [/HG_NEEDS_PARENT: a linked parent signs/, "Your linked parent or guardian signs this one."],
+  [/HG_NEEDS_PARENT/, "Link a parent or guardian to your account first. They say yes before it goes out."],
+  [/HG_COUNTER_MINOR/, "Send this as a new offer, so your parent can say yes to the price."],
+  [/HG_NOT_PARENT/, "Only a linked parent or guardian can answer this."],
+  [/HG_OPEN_OFFER/, "You already have an offer on this ad. Take it back first to send a new one."],
+  [/HG_NO_OFFERS/, "This ad doesn't take offers."],
+  [/HG_BAD_OFFER: the special price/, "The special price has to be lower than the price on the ad."],
+  [/HG_BAD_OFFER: a percent/, "Give either a percent off or an amount off."],
+  [/HG_BAD_OFFER/, "Check the price. Type it in dollars, like 12500."],
+  [/HG_NO_PRICE: ask/, "This ad has no set price. Ask the seller, or make an offer."],
+  [/HG_NO_PRICE/, "Add a price, and check the stock numbers."],
+  [/HG_EXPIRED/, "That price has run out. Ask the seller for a new one."],
+  [/HG_TAKEN/, "Somebody else has a deal on this ad right now. Save it, and you'll see if it comes back."],
+  [/HG_THEIR_TURN/, "It's the other side's turn to answer."],
+  [/HG_ANSWERED/, "That was already answered. Refresh the page."],
+  [/HG_USE_PROBLEM/, "Money or the item already changed hands. Report a problem instead."],
+  [/HG_USE_DECIDE/, "This one was paid by card. Release it or refund the buyer."],
+  [/HG_BAD_STEP: say you have/, "Say you have the money first."],
+  [/HG_BAD_STEP/, "That step isn't open yet."],
+  [/HG_FINISHED/, "This deal is already over."],
+  [/HG_FROZEN/, "A problem is open on this deal. Sort that out first."],
+  [/HG_NOT_OPEN/, "No problem is open on this deal."],
+  [/HG_REFUNDING/, "This sale is being refunded."],
+  [/HG_NOT_PAID/, "There's no payment here to give back."],
+  [/HG_OWN_ORDER/, "This is your own sale, so another admin decides it."],
+  [/HG_REASON/, "Write a line about what happened."],
+  [/HG_SIGNED/, "This paper is already finished."],
+  [/HG_BAD_NAME: type your first/, "Type your first and last name."],
+  [/HG_BAD_NAME/, "Give it a name first."],
+  [/HG_BAD_TIME/, "Pick a day and time that hasn't passed."],
+  [/HG_SOLD_OUT: (.+)/, "Not enough left of {x}."],
+  [/HG_GONE/, "Something in your basket isn't sold any more. Take it out and try again."],
+  [/HG_EMPTY/, "Your basket is empty."],
+  [/HG_BAD_CODE: 3/, "A code is 3 to 20 letters and numbers."],
+  [/HG_BAD_CODE/, "That code doesn't work."],
+  [/HG_NO_ADDRESS/, "Write the address to send it to."],
+  [/HG_NO_SHIP/, "This shop doesn't ship. Pick it up instead."],
+  [/HG_NO_PICKUP/, "This shop only ships."],
+  [/HG_PICK_ONE/, "Say how people get their order: pickup, shipping or both."],
+  [/HG_CLOSED/, "The shop is closed right now."],
+  [/HG_NOT_IN_GROUP/, "Join the group first."],
+  [/HG_NOT_LIVE/, "Put the ad up first."],
+  [/HG_LISTING_PHOTO/, "Upload the photos again, then save."],
+  [/HG_LISTING_INCOMPLETE/, "Add a title and at least one photo first."],
+  [/HG_BAD_BODY/, "Write something first."],
+  [/HG_OWN/, "This one is yours."],
+  [/HG_OFF/, "That isn't switched on right now."],
+  [/HG_TOO_SOON/, "It's too soon. You can do this {n} after the last time."],
+  [/HG_TOO_MANY/, "That's the most you can have ({n})."],
+  [/HG_RATE_LIMIT/, "You've reached the limit of {n}. Try again tomorrow."],
+  [/HG_NOT_YOURS|HG_PARTY_ONLY|HG_ADMIN_ONLY|row-level security/, "That isn't yours to change."],
+  [/HG_BLOCKED|HG_DM_NOT_ALLOWED/, "You can't write to this member."],
+  [/HG_NOT_FOUND/, "That isn't there any more. Refresh the page."],
+];
+export function marketProblem(message: string | undefined): string | null {
+  const text = message ?? "";
+  const hit = WORDS.find(([re]) => re.test(text));
+  if (!hit) return null;
+  const wait = /HG_TOO_SOON: (\d+ (?:hours|days|hour|day))/.exec(text)?.[1];
+  return hit[1].replace("{x}", hit[0].exec(text)?.[1] ?? "that").replace("{n}", wait ?? limitIn(text) ?? "the limit");
+}
