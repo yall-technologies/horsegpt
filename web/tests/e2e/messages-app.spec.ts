@@ -81,10 +81,10 @@ test("two members talk: read mark, reply, reaction, changed words, a photo, and 
   await b.close();
 });
 
-test("a vote, a message for later, and a message written without a signal", async ({ page, browser }) => {
-  const { a, b, chat } = await pair(page, browser);
-  const add = () => a.page.getByRole("button", { name: "Add a photo, file, horse or poll" }).click();
-  await add();
+const add = (page: Page) => page.getByRole("button", { name: "Add a photo, file, horse or poll" }).click();
+test("a vote is counted for both people", async ({ page, browser }) => {
+  const { a, b } = await pair(page, browser);
+  await add(a.page);
   await a.page.getByRole("button", { name: "A question to vote on" }).click();
   await a.page.getByLabel("Your question").fill("Which day do we haul?");
   await a.page.getByLabel("Choice 1").fill("Friday");
@@ -94,8 +94,12 @@ test("a vote, a message for later, and a message written without a signal", asyn
   await b.page.getByRole("button", { name: /Saturday/ }).click({ timeout: 15_000 });
   await expect(b.page.getByRole("button", { name: /Saturday/ })).toHaveAttribute("aria-pressed", "true");
   await expect(a.page.getByRole("button", { name: /Saturday.*1/ })).toBeVisible({ timeout: 15_000 });
+  await b.close();
+});
 
-  await add();
+test("a message set for later goes out when it is due", async ({ page, browser }) => {
+  const { a, b, chat } = await pair(page, browser);
+  await add(a.page);
   await a.page.getByRole("button", { name: "Send a message later" }).click();
   await a.page.getByRole("textbox", { name: "Message", exact: true }).last().fill("Leaving in ten minutes");
   await a.page.getByRole("button", { name: "Set to send" }).click();
@@ -105,8 +109,11 @@ test("a vote, a message for later, and a message written without a signal", asyn
   await checkA11y(a.page, "send-later");
   await sql(`update horsegpt_lockbox.msg_later set due_at = now() - interval '1 minute' where chat = $1`, [chat]);
   await expect(b.page.getByText("Leaving in ten minutes")).toBeVisible({ timeout: 15_000 });
+  await b.close();
+});
 
-  await a.page.goto(`/messages/${chat}`);
+test("a message written without a signal goes out once, by itself", async ({ page, browser }) => {
+  const { a, b, chat } = await pair(page, browser);
   await a.page.context().setOffline(true);
   await a.page.getByLabel("Write a message", { exact: true }).fill("No bars out here");
   await a.page.getByRole("button", { name: "Send", exact: true }).click();
@@ -250,5 +257,13 @@ test("message settings and saved messages keep what was picked", async ({ page, 
   await expect(b.page.getByLabel(/Only people I know/)).toBeChecked();
   await expect(b.page.getByLabel(/Show when I read a message/)).not.toBeChecked();
   await checkA11y(b.page, "message-settings");
+  await b.close();
+});
+
+test("a private chat leads to asking that person for money", async ({ page, browser }) => {
+  const { a, b } = await pair(page, browser);
+  const [to] = await sql<{ handle: string }>(`select public_handle as handle from horsegpt.accounts where user_id = $1`, [b.id]);
+  await a.page.getByRole("link", { name: "Ask for money" }).click();
+  await expect(a.page).toHaveURL(new RegExp(`/wallet/request\\?to=${to.handle}$`));
   await b.close();
 });
