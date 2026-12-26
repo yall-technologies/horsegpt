@@ -1,5 +1,6 @@
 import { ButtonLink, PageHeader, Tabs } from "@core/ui";
 import { getT } from "@core/i18n/server";
+import { getMe } from "@core/supabase/server";
 import { LoadFailed } from "@/components/social/states";
 import { QUERY_MAX, SEARCH_MIN } from "../../config/ui";
 import { INBOX_TABS, inboxView, tabOf } from "../../domain/inbox-tabs";
@@ -27,8 +28,8 @@ export async function InboxPage({ searchParams }: { searchParams: Promise<Search
   const unread = sp.unread === "1";
   await sendDue();
   const say = await getT();
-  const [counts, list, found, pages] = await Promise.all([
-    chatCounts(), tab === "updates" ? null : listChats({ ...inboxView(tab), q, unread }), q.length >= SEARCH_MIN ? findMessages(q) : null, tab === "pages" ? myPages() : [],
+  const [me, counts, list, found, pages] = await Promise.all([
+    getMe(), chatCounts(), tab === "updates" ? null : listChats({ ...inboxView(tab), q, unread }), q.length >= SEARCH_MIN ? findMessages(q) : null, tab === "pages" ? myPages() : [],
   ]);
   const items = INBOX_TABS.map((t) => ({ key: t.key, href: t.key === "chats" ? "/messages" : `/messages?show=${t.key}`, label: t.key === "requests" && counts.requests ? say("messages.requests", { n: counts.requests }) : t.label }));
   return (
@@ -38,7 +39,7 @@ export async function InboxPage({ searchParams }: { searchParams: Promise<Search
           <ButtonLink href="/messages/new" variant="primary" icon="plus">New message</ButtonLink>
           <ButtonLink href="/messages/settings" variant="ghost" size="icon" icon="settings" aria-label="Message settings" />
         </div>} />
-      <WaitingLine />
+      {me ? <WaitingLine me={me.userId} /> : null}
       <Tabs label={TABS} items={items} current={tab} />
       <ShowTab label={TABS} current={tab} />
       {tab === "updates" ? <UpdatesList /> : (

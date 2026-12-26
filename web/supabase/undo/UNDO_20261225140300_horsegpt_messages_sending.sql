@@ -1,5 +1,49 @@
 -- Undo: take these Messages functions away. Put the older code back first. No saved message changes.
+drop trigger if exists barn_messages_keep on horsegpt.barn_messages;
+drop function if exists horsegpt.keep_removed_barn_message();
 -- The functions as they were before.
+CREATE OR REPLACE FUNCTION horsegpt.barn_message_send(p_barn uuid, p_body text, p_to uuid DEFAULT NULL::uuid, p_animal uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_id uuid;
+begin
+  if not horsegpt._barn_access(v_me, p_barn, 'any') then
+    raise exception 'HG_NOT_ALLOWED: you are not on this barn' using errcode = '42501';
+  end if;
+  if p_to is null then
+    if not horsegpt._barn_access(v_me, p_barn, 'team') then
+      raise exception 'HG_NOT_ALLOWED: the group chat is for the barn team; send a direct message instead' using errcode = '42501';
+    end if;
+    if horsegpt.pair_chat_rule(array(
+         select x.u from (select p.owner_id as u from horsegpt.profiles p where p.id = p_barn
+                          union select m.user_id from horsegpt.barn_members m where m.barn_id = p_barn) x
+          where horsegpt._barn_access(x.u, p_barn, 'team'))) <> 'ok' then
+      raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
+    end if;
+  else
+    if p_to = v_me or not horsegpt._barn_access(p_to, p_barn, 'any') then
+      raise exception 'HG_NOT_ON_TEAM: that person is not on this barn' using errcode = '22023';
+    end if;
+    if exists (select 1 from horsegpt.blocks b where (b.blocker = p_to and b.blocked = v_me) or (b.blocker = v_me and b.blocked = p_to)) then
+      raise exception 'HG_BLOCKED: you cannot message this person' using errcode = '42501';
+    end if;
+    if horsegpt.youth_message_rule(v_me, p_to) <> 'ok' then
+      raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
+    end if;
+  end if;
+  if p_animal is not null and not horsegpt._horse_can(v_me, p_animal, null, false) then
+    raise exception 'HG_NOT_ALLOWED: pick a horse you look after' using errcode = '42501';
+  end if;
+  if (select count(*) from horsegpt.barn_messages m where m.sender_id = v_me and m.created_at > now() - interval '1 day') >= horsegpt.setting_int('barn_messages_per_day', 500) then
+    raise exception 'HG_RATE_LIMIT: % messages a day; try again tomorrow', horsegpt.setting_int('barn_messages_per_day', 500) using errcode = '54000';
+  end if;
+  insert into horsegpt.barn_messages (barn_id, sender_id, to_user_id, animal_id, body)
+  values (p_barn, v_me, p_to, p_animal, left(btrim(p_body), 4000)) returning id into v_id;
+  return v_id;
+end $function$;
 CREATE OR REPLACE FUNCTION horsegpt.dm_send(p_thread uuid, p_body text, p_attachments jsonb DEFAULT '[]'::jsonb, p_card jsonb DEFAULT NULL::jsonb)
  RETURNS uuid
  LANGUAGE plpgsql

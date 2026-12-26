@@ -14,8 +14,8 @@ export function WaitingList({ list }: { list: Waiting[] }) {
       {w.error ? (
         <div role="alert" className="flex max-w-[88%] flex-wrap items-center justify-end gap-2 text-[14.5px] text-error">
           <span>{w.error}</span>
-          <Button size="sm" onClick={() => waiting.fail(w.extra.client)}>Try again</Button>
-          <Button size="sm" variant="ghost" onClick={() => waiting.drop(w.extra.client)}>Remove</Button>
+          <Button size="sm" onClick={() => waiting.fail(w)}>Try again</Button>
+          <Button size="sm" variant="ghost" onClick={() => waiting.drop(w)}>Remove</Button>
         </div>
       ) : <p className="flex items-center gap-1 px-1 text-[13px] text-muted"><Icon name="clock" size={ICON.small} />Sending. It goes out by itself when there&rsquo;s a signal.</p>}
     </div>

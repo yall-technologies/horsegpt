@@ -1,5 +1,5 @@
 -- Starting chats, and a page's own messages: a member writes to a page, its owner answers as the page, with saved and automatic replies and updates to followers.
--- Changes no saved row.
+-- Copies any old BarnLine chat into Messages; the old rows stay as they are.
 -- Undo: web/supabase/undo/UNDO_20261225140400_horsegpt_messages_pages.sql
 
 -- A seller with a live ad, or someone I follow or share a team with, gets my first message straight in the list; anyone else sees it under Requests.
@@ -31,14 +31,15 @@ $$;
 
 create or replace function horsegpt._msg_pair(p_other uuid, p_page uuid) returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := horsegpt_lockbox.my_link(); v_other uuid := horsegpt._msg_link(p_other); v_t uuid;
+  v_side uuid := (select horsegpt._msg_link(p.owner_id) from horsegpt.profiles p where p.id = p_page);
 begin
   perform pg_advisory_xact_lock(hashtextextended(least(v_me, v_other)::text || greatest(v_me, v_other)::text || coalesce(p_page::text, ''), 0));
   select a.thread_id into v_t from horsegpt_lockbox.dm_members a
     join horsegpt_lockbox.dm_members b on b.thread_id = a.thread_id and b.link_id = v_other
-    join horsegpt_lockbox.dm_threads t on t.id = a.thread_id and t.page_id is not distinct from p_page
+    join horsegpt_lockbox.dm_threads t on t.id = a.thread_id and t.page_id is not distinct from p_page and t.page_link is not distinct from v_side
    where a.link_id = v_me order by t.created_at limit 1;
   if v_t is null then
-    insert into horsegpt_lockbox.dm_threads (page_id) values (p_page) returning id into v_t;
+    insert into horsegpt_lockbox.dm_threads (page_id, page_link) values (p_page, v_side) returning id into v_t;
     insert into horsegpt_lockbox.dm_members (thread_id, link_id) values (v_t, v_me), (v_t, v_other);
   end if;
   return v_t;
@@ -51,9 +52,77 @@ begin
   if v_why = 'ok' and not horsegpt._msg_expected((select auth.uid()), p_user)
      and exists (select 1 from horsegpt_lockbox.msg_prefs s where s.link_id = horsegpt._msg_link(p_user) and s.who = 'people_i_know')
      and not exists (select 1 from horsegpt_lockbox.dm_members a join horsegpt_lockbox.dm_members b on b.thread_id = a.thread_id
+                      join horsegpt_lockbox.dm_threads t on t.id = a.thread_id and t.page_id is null and t.page_link is null
                       where a.link_id = horsegpt_lockbox.my_link() and b.link_id = horsegpt._msg_link(p_user)) then v_why := 'people_i_know'; end if;
   if v_why <> 'ok' then raise exception 'HG_DM_NOT_ALLOWED: %', v_why using errcode = '42501'; end if;
   return horsegpt._msg_pair(p_user, null);
+end $$;
+
+-- BarnLine was the first try at private chat. Its two functions stay while the old site is still up: they ask the same questions as any private chat,
+-- and what they send lands in Messages too.
+CREATE OR REPLACE FUNCTION horsegpt.barnline_open_thread(p_other uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_uid uuid := (select auth.uid()); v_id uuid; v_a uuid; v_b uuid;
+begin
+  if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if p_other is null or p_other = v_uid then raise exception 'Pick another member' using errcode = '22023'; end if;
+  if not exists (select 1 from horsegpt.accounts a where a.user_id = p_other) then
+    raise exception 'Member not found' using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from horsegpt.blocks b
+     where (b.blocker = v_uid and b.blocked = p_other) or (b.blocker = p_other and b.blocked = v_uid)
+  ) then
+    raise exception 'This chat is blocked' using errcode = '42501';
+  end if;
+  perform horsegpt.dm_open(p_other);
+  if v_uid < p_other then v_a := v_uid; v_b := p_other; else v_a := p_other; v_b := v_uid; end if;
+  insert into horsegpt.barnline_threads (member_a, member_b) values (v_a, v_b)
+  on conflict (member_a, member_b) do nothing;
+  select t.id into v_id from horsegpt.barnline_threads t where t.member_a = v_a and t.member_b = v_b;
+  return v_id;
+end $function$;
+CREATE OR REPLACE FUNCTION horsegpt.barnline_send(p_thread uuid, p_body text, p_warned boolean)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_uid uuid := (select auth.uid()); v_id uuid; v_other uuid;
+begin
+  if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  select case when t.member_a = v_uid then t.member_b else t.member_a end into v_other
+    from horsegpt.barnline_threads t where t.id = p_thread and (t.member_a = v_uid or t.member_b = v_uid);
+  if v_other is null then
+    raise exception 'Thread closed' using errcode = '42501';
+  end if;
+  if horsegpt.blocked_either(v_other) then raise exception 'This chat is blocked' using errcode = '42501'; end if;
+  perform horsegpt.msg_send(horsegpt.dm_open(v_other), p_body);
+  insert into horsegpt.barnline_messages (thread_id, sender_id, body, scrub_warned)
+  values (p_thread, v_uid, btrim(p_body), coalesce(p_warned, false))
+  returning id into v_id;
+  return v_id;
+end $function$;
+-- A BarnLine chat somebody already has moves over with its words, times and order, into the private chat the two share.
+do $$ declare r record; v_t uuid; begin
+  for r in select t.id, t.created_at, horsegpt._msg_link(t.member_a) as a, horsegpt._msg_link(t.member_b) as b from horsegpt.barnline_threads t
+            where exists (select 1 from horsegpt.barnline_messages m where m.thread_id = t.id) loop
+    continue when r.a is null or r.b is null;
+    select x.thread_id into v_t from horsegpt_lockbox.dm_members x join horsegpt_lockbox.dm_members y on y.thread_id = x.thread_id and y.link_id = r.b
+      join horsegpt_lockbox.dm_threads t on t.id = x.thread_id and t.page_id is null and t.page_link is null where x.link_id = r.a order by t.created_at limit 1;
+    if v_t is null then
+      v_t := r.id;
+      insert into horsegpt_lockbox.dm_threads (id, created_at, last_message_at) values (v_t, r.created_at, r.created_at);
+      insert into horsegpt_lockbox.dm_members (thread_id, link_id) values (v_t, r.a), (v_t, r.b);
+    end if;
+    insert into horsegpt_lockbox.dm_messages (id, thread_id, sender_link, body, created_at)
+      select m.id, v_t, horsegpt._msg_link(m.sender_id), m.body, m.created_at from horsegpt.barnline_messages m where m.thread_id = r.id on conflict (id) do nothing;
+    update horsegpt_lockbox.dm_threads t set last_message_at = greatest(t.last_message_at, (select max(m.created_at) from horsegpt.barnline_messages m where m.thread_id = r.id)) where t.id = v_t;
+  end loop;
 end $$;
 
 create or replace function horsegpt.msg_open_page(p_page uuid) returns uuid language plpgsql security definer set search_path = '' as $$
@@ -172,7 +241,7 @@ create or replace function horsegpt.page_updates_seen() returns void language sq
 $$;
 -- The pages I can answer as.
 create or replace function horsegpt.msg_my_pages() returns table (id uuid, name text, slug text, waiting int) language sql stable security definer set search_path = '' as $$
-  select p.id, p.name, p.slug, (select count(*)::int from horsegpt._msg_mine() c where c.page_id = p.id and c.kind = 'page'
+  select p.id, p.name, p.slug, (select count(*)::int from horsegpt._msg_mine() c where c.page_id = p.id and c.kind = 'page' and c.my_page
            and exists (select 1 from horsegpt._msg_slice(c.chat, 'page', null, horsegpt._msg_last_read(c.chat, 'page'), 1) s where not s.mine))
     from horsegpt.profiles p where p.owner_id = (select auth.uid()) and horsegpt.is_member() and p.kind::text <> 'rider' order by p.name limit 100;
 $$;

@@ -34,8 +34,8 @@ export function Composer({ head, me, rules, people, replies, replyTo, onNoReply,
     setLost(!sent);
     if (sent) onSend("", { attachments: [sent] });
   });
-  const change = (v: string) => { setText(v); saveDraft(localStorage, head.chat, v); if (v.trim()) typing(); };
-  useOnHydrated(() => setText(readDraft(localStorage, head.chat)));
+  const change = (v: string) => { setText(v); saveDraft(localStorage, me, head.chat, v); if (v.trim()) typing(); };
+  useOnHydrated(() => setText(readDraft(localStorage, me, head.chat)));
 
   const others = people.filter((p) => !p.is_me);
   const label = PLACEHOLDER[head.kind];

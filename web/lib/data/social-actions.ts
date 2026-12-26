@@ -104,7 +104,7 @@ export async function appealAction(_: FormState, form: FormData): Promise<FormSt
 }
 
 // ---- reporting a post, comment, message or member (report_item takes all of these) ----
-const KINDS = ["post", "comment", "message", "member"] as const;
+const KINDS = ["post", "comment", "message", "member", "page_update"] as const;
 export async function reportSocialAction(_: FormState, form: FormData): Promise<FormState> {
   const kind = String(form.get("kind") ?? "");
   const id = String(form.get("id") ?? "");
@@ -114,7 +114,8 @@ export async function reportSocialAction(_: FormState, form: FormData): Promise<
   if (!REPORT_REASONS.some(([v]) => v === reason)) return { error: "Pick a reason from the list." };
   const sb = await supabaseServer();
   try {
-    const { error } = await sb.rpc("report_item", { p_kind: kind, p_id: id, p_reason: reason, p_note: note || null });
+    const what = { p_id: id, p_reason: reason, p_note: note || null };
+    const { error } = await (kind === "page_update" ? sb.rpc("page_update_report", what) : sb.rpc("report_item", { p_kind: kind, ...what }));
     if (error) {
       const m = error.message ?? "";
       if (m.includes("HG_REPORT_LIMIT")) return { error: "You've sent all the reports you can today. You can send more tomorrow, or email support@horsegpt.com." };

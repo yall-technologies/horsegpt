@@ -13,6 +13,7 @@ import { MessageList } from "../message/message-list";
 import { MessageMenu } from "../message/message-menu";
 import { WaitingList } from "../message/waiting-list";
 import { ChatNotes } from "./chat-notes";
+import { ClosedNote } from "./closed-note";
 import { RequestBar } from "./request-bar";
 
 type Props = {
@@ -21,7 +22,7 @@ type Props = {
 
 export function ChatRoom({ head, me, rules, people, replies, list: first, failed, pulse: firstPulse, jumped }: Props) {
   const chat = useChat({ chat: head.chat, list: first, pulse: firstPulse, canSend: head.can_send, shown: rules.shown, refreshSeconds: rules.refreshSeconds, still: jumped });
-  const outbox = useOutbox(head.chat, chat.refresh);
+  const outbox = useOutbox(me, head.chat, chat.refresh);
   const [replyTo, setReplyTo] = useState<ChatMessage | null>(null);
   const [picked, setPicked] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
@@ -33,7 +34,7 @@ export function ChatRoom({ head, me, rules, people, replies, list: first, failed
   const open = list.find((m) => m.id === picked) ?? null;
 
   const send = (body: string, extra: Omit<SendExtra, "client">) => {
-    waiting.add({ chat: head.chat, body, extra: { ...extra, client: crypto.randomUUID(), reply_to: replyTo?.id }, at: new Date().toISOString() });
+    waiting.add({ from: me, chat: head.chat, body, extra: { ...extra, client: crypto.randomUUID(), reply_to: replyTo?.id }, at: new Date().toISOString() });
     setReplyTo(null);
     requestAnimationFrame(toEnd);
   };
@@ -54,7 +55,7 @@ export function ChatRoom({ head, me, rules, people, replies, list: first, failed
         {below ? <Button size="sm" icon="chevronDown" className="absolute -top-14 left-1/2 -translate-x-1/2 shadow-[var(--shadow-pop)]" onClick={toEnd}>New messages</Button> : null}
         {jumped ? <Link href={`/messages/${head.chat}`} className={buttonClass("primary", "md", "w-full")}>Go to the newest messages</Link>
           : head.state === "request" ? <RequestBar chat={head.chat} name={head.title} other={head.other_id} />
-          : closed ? <p role="status" className="notice">{closed}</p>
+          : closed ? <ClosedNote head={head} code={chat.canSend} />
           : <Composer head={head} me={me} rules={rules} people={people} replies={replies} replyTo={replyTo} onNoReply={() => setReplyTo(null)} onSend={send} />}
       </div>
       <MessageMenu m={open} head={head} rules={rules} canWrite={!closed} onClose={() => setPicked(null)} onReply={setReplyTo}

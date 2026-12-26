@@ -1,7 +1,17 @@
 -- One set of extras for every chat (private, page, group, barn): replies, reactions, pins, polls, scheduled sends, page replies and a parent's rules.
--- The words themselves stay in the three tables they already live in. Adds tables, one empty column and helper functions; changes no saved row.
+-- The words themselves stay in the three tables they already live in. Adds tables, three empty columns and helper functions; changes no saved row.
 -- Undo: web/supabase/undo/UNDO_20261225140100_horsegpt_messages_tables.sql
 alter table horsegpt_lockbox.dm_threads add column if not exists page_id uuid references horsegpt.profiles (id) on delete set null;
+-- Who answered for the page when this chat began. The chat is open only while that person still owns the page.
+alter table horsegpt_lockbox.dm_threads add column if not exists page_link uuid references horsegpt_lockbox.links (link_id) on delete set null;
+create index if not exists dm_threads_page_link_idx on horsegpt_lockbox.dm_threads (page_link) where page_link is not null;
+-- Staff can hide a barn message after a report, the same way as a group message.
+alter table horsegpt.barn_messages add column if not exists hidden_at timestamptz;
+do $$ begin
+  if not exists (select 1 from pg_policies where schemaname = 'horsegpt' and policyname = 'barn_messages_hidden') then
+    create policy barn_messages_hidden on horsegpt.barn_messages as restrictive for select to authenticated using (hidden_at is null or sender_id = (select auth.uid()));
+  end if;
+end $$;
 create index if not exists dm_threads_page_idx on horsegpt_lockbox.dm_threads (page_id) where page_id is not null;
 
 create table if not exists horsegpt_lockbox.msg_state (
@@ -70,13 +80,15 @@ create table if not exists horsegpt_lockbox.msg_saved (
   unique (link_id, message_id)
 );
 
--- A deleted barn message, kept only when someone under 18 is on the team, so a linked parent still sees it.
+-- A deleted barn message with its earlier words, kept only for a linked parent of someone under 18 on the team, or for staff after a report.
 create table if not exists horsegpt_lockbox.msg_removed (
   message_id uuid primary key,
   chat uuid not null,
   sender_link uuid not null references horsegpt_lockbox.links (link_id) on delete cascade,
   body text not null,
   attachments jsonb not null default '[]'::jsonb,
+  earlier jsonb not null default '[]'::jsonb,
+  to_user uuid,
   created_at timestamptz not null,
   removed_at timestamptz not null default now()
 );
@@ -215,11 +227,11 @@ $$;
 create or replace function horsegpt._msg_kind(p_user uuid, p_chat uuid) returns text language sql stable security definer set search_path = '' as $$
   select case
     when not horsegpt.account_active(p_user) then null
-    when d.id is not null then case when d.page_id is null then 'direct' else 'page' end
+    when d.id is not null then case when d.page_id is null and d.page_link is null then 'direct' else 'page' end
     when exists (select 1 from horsegpt.group_members g where g.group_id = p_chat and g.user_id = p_user and g.status = 'active') then 'group'
     when horsegpt._barn_access(p_user, p_chat, 'team') then 'barn' end
   from (select 1) one
-  left join lateral (select t.id, t.page_id from horsegpt_lockbox.dm_threads t
+  left join lateral (select t.id, t.page_id, t.page_link from horsegpt_lockbox.dm_threads t
      join horsegpt_lockbox.dm_members m on m.thread_id = t.id and m.link_id = horsegpt._msg_link(p_user)
     where t.id = p_chat) d on true;
 $$;
@@ -258,6 +270,8 @@ declare v_kind text := horsegpt._msg_kind(p_from, p_chat); v_other uuid; v_state
 begin
   if v_kind is null then return 'not_member'; end if;
   if v_kind in ('direct', 'page') then
+    if v_kind = 'page' and not exists (select 1 from horsegpt_lockbox.dm_threads t join horsegpt.profiles p on p.id = t.page_id
+         where t.id = p_chat and t.page_link = horsegpt._msg_link(p.owner_id)) then return 'page_moved'; end if;
     select horsegpt.user_of_link(m.link_id), m.state into v_other, v_state from horsegpt_lockbox.dm_members m
      where m.thread_id = p_chat and m.link_id <> horsegpt._msg_link(p_from) limit 1;
     if v_other is null or not horsegpt.account_active(v_other) or v_state = 'declined'
@@ -306,15 +320,21 @@ begin
          and not horsegpt.blocked_either(horsegpt.user_of_link(d.sender_link)) and horsegpt.group_shows(p_chat, horsegpt.user_of_link(d.sender_link))))
      order by d.created_at desc limit p_limit;
   elsif p_kind = 'barn' then
-    return query select d.id, d.sender_id, d.sender_id = v_me, d.body, coalesce(x.attachments, '[]'::jsonb), x.card, d.created_at, false
+    return query select d.id, d.sender_id, d.sender_id = v_me, d.body, coalesce(x.attachments, '[]'::jsonb), x.card, d.created_at, d.hidden_at is not null
       from horsegpt.barn_messages d left join horsegpt_lockbox.msg_extras x on x.message_id = d.id
-     where d.barn_id = p_chat and d.to_user_id is null
+     where d.barn_id = p_chat and d.to_user_id is null and (d.hidden_at is null or d.sender_id = v_me)
        and d.created_at < v_before and d.created_at > v_after and (p_q is null or (d.body ilike v_like escape '!' and x.no_text is not true))
        and (not p_files or x.attachments <> '[]'::jsonb)
        and (d.sender_id = v_me or (horsegpt.account_active(d.sender_id) and not horsegpt.blocked_either(d.sender_id) and horsegpt.barn_chat_shows(p_chat, d.sender_id)))
      order by d.created_at desc limit p_limit;
   end if;
 end $$;
+
+-- The name beside a message: the page's name for the person who answers for a page, so a chat with a page never shows who runs it.
+create or replace function horsegpt._msg_name(p_chat uuid, p_user uuid) returns text language sql stable security definer set search_path = '' as $$
+  select coalesce((select coalesce(p.name, 'Closed page') from horsegpt_lockbox.dm_threads t left join horsegpt.profiles p on p.id = t.page_id
+                    where t.id = p_chat and t.page_link = horsegpt._msg_link(p_user)), horsegpt.safe_name(p_user));
+$$;
 
 -- One message by its id, with the chat it is in. Internal: callers check the chat first.
 create or replace function horsegpt._msg_one(p_id uuid)
@@ -326,7 +346,7 @@ language sql stable security definer set search_path = '' as $$
           from horsegpt_lockbox.dm_messages d where d.id = p_id
         union all select g.group_id, 'group', horsegpt.user_of_link(g.sender_link), g.sender_link, g.body, g.created_at, g.hidden_at is not null
           from horsegpt_lockbox.group_messages g where g.id = p_id
-        union all select b.barn_id, 'barn', b.sender_id, horsegpt._msg_link(b.sender_id), b.body, b.created_at, false
+        union all select b.barn_id, 'barn', b.sender_id, horsegpt._msg_link(b.sender_id), b.body, b.created_at, b.hidden_at is not null
           from horsegpt.barn_messages b where b.id = p_id and b.to_user_id is null) q
   left join horsegpt_lockbox.msg_extras x on x.message_id = p_id;
 $$;
@@ -364,5 +384,5 @@ end $$;
 update storage.buckets set allowed_mime_types = array(select distinct m from unnest(allowed_mime_types
   || array['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/x-m4a']) m order by m) where id = 'dm-media';
 
-revoke all on function horsegpt._msg_link(uuid), horsegpt._msg_kind(uuid, uuid), horsegpt.msg_kind(uuid), horsegpt._msg_people(uuid), horsegpt._msg_touch(uuid), horsegpt._msg_parent_off(uuid, uuid, boolean), horsegpt._msg_may(uuid, uuid), horsegpt._msg_slice(uuid, text, timestamptz, timestamptz, int, text, boolean), horsegpt._msg_one(uuid), horsegpt._msg_seen(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text) from public, anon, authenticated;
+revoke all on function horsegpt._msg_link(uuid), horsegpt._msg_kind(uuid, uuid), horsegpt.msg_kind(uuid), horsegpt._msg_people(uuid), horsegpt._msg_touch(uuid), horsegpt._msg_parent_off(uuid, uuid, boolean), horsegpt._msg_may(uuid, uuid), horsegpt._msg_slice(uuid, text, timestamptz, timestamptz, int, text, boolean), horsegpt._msg_name(uuid, uuid), horsegpt._msg_one(uuid), horsegpt._msg_seen(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text) from public, anon, authenticated;
 grant execute on function horsegpt.msg_kind(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text) to authenticated;

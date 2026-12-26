@@ -55,8 +55,7 @@ function Choices({ m, head, rules, canWrite, onClose, onReply, onEdit, refresh }
       {m.mine || m.automatic ? null : (
         <div className="mt-2 flex flex-wrap items-start gap-2 border-t border-line pt-3">
           {head.kind === "direct" || head.kind === "page" ? <ReportSheet kind="message" id={m.id} what="this message" compact />
-            : head.kind === "group" ? <ReportButton kind="group_message" id={m.id} what={`this message from ${m.sender_name}`} compact />
-            : <ReportSheet kind="member" id={m.sender} what={m.sender_name} compact />}
+            : <ReportButton kind="group_message" id={m.id} what={`this message from ${m.sender_name}`} compact />}
           <BlockButton userId={m.sender} back="/messages" label={`Block ${m.sender_name}`} />
         </div>
       )}

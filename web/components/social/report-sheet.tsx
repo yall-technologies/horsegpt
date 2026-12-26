@@ -6,9 +6,9 @@ import { REPORT_REASONS } from "@features/trust-safety";
 import { Icon, buttonClass, cx } from "@core/ui";
 
 // "Report" opens a short list right where you are: pick a reason, Send. Two taps, note optional.
-// kind: what is reported (report_item takes posts, comments, messages and members).
+// kind: what is reported (report_item takes posts, comments, messages and members; an update from a page is reported with its own words).
 export function ReportSheet({ kind, id, what, open, compact }: {
-  kind: "post" | "comment" | "message" | "member"; id: string; what: string; open?: boolean; compact?: boolean;
+  kind: "post" | "comment" | "message" | "member" | "page_update"; id: string; what: string; open?: boolean; compact?: boolean;
 }) {
   const [s, action, pending] = useActionState<FormState, FormData>(reportSocialAction, {});
   const key = useId();

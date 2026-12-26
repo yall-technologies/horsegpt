@@ -13,7 +13,7 @@ export type ReplyTo = { id: string | null; name?: string; body?: string };
 
 export type ChatRow = {
   chat: string; kind: ChatKind; title: string; other_id: string | null; link: string | null; photo: string | null; my_page: boolean; page_name: string | null;
-  preview: string | null; last_at: string | null; last_mine: boolean; last_by: string | null; seen: boolean; unread: number; pinned: boolean; muted: boolean; archived: boolean; state: string;
+  preview: string | null; last_at: string | null; last_mine: boolean; last_by: string | null; seen: boolean; unread: number; pinned: boolean; muted: boolean; archived: boolean; state: string; covers: boolean;
 };
 export type ChatHead = {
   chat: string; kind: ChatKind; title: string; other_id: string | null; link: string | null; photo: string | null; page_id: string | null; page_name: string | null; my_page: boolean;
@@ -27,7 +27,7 @@ export type ChatMessage = {
 export type ChatPerson = { user_id: string; name: string; role: string; is_me: boolean; can_message: boolean; read_at: string | null; handle: string | null };
 export type Pulse = { changed_at: string | null; typing: string[]; other_read_at: string | null };
 export type ChatUpdate = { pulse: Pulse; messages?: ChatMessage[]; canSend?: string };
-export type FoundMessage = { id: string; chat: string; kind: ChatKind; title: string; sender_name: string; mine: boolean; body: string; created_at: string };
+export type FoundMessage = { id: string; chat: string; kind: ChatKind; title: string; sender_name: string; mine: boolean; body: string; created_at: string; covers: boolean };
 export type LaterItem = { id: string; chat: string; title: string; kind: "send" | "remind"; body: string; due_at: string; repeats: Repeats; status: string; why: string | null };
 export type Repeats = "none" | "daily" | "weekly" | "monthly";
 export type PageUpdate = { id: string; page_id: string; page_name: string; slug: string; body: string; mine: boolean; fresh: boolean; created_at: string };
@@ -45,7 +45,7 @@ export type ChatRules = {
   voice: boolean; polls: boolean; later: boolean;
 };
 export type Result<T = null> = { ok: true; data: T } | { ok: false; error: string; code?: string };
-export type SavedMessage = { id: string; chat: string; title: string; sender_name: string; mine: boolean; body: string; created_at: string };
+export type SavedMessage = { id: string; chat: string; title: string; sender_name: string; mine: boolean; body: string; created_at: string; covers: boolean };
 export type ChildChat = { chat: string; kind: ChatKind; title: string; last_at: string | null; messages: number };
 export type ChildMessage = {
   id: string; from_teen: boolean; sender_name: string; body: string | null; attachments: ChatFile[]; card: ChatCard | null; created_at: string; removed: boolean; edited_at: string | null; earlier: string[];

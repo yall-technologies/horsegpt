@@ -7,8 +7,8 @@ declare v_t uuid := horsegpt.guardian_teen_link(p_teen);
 begin
   if v_t is null then raise exception 'HG_NOT_PARENT: only a linked parent can see this' using errcode = '42501'; end if;
   return query
-    select t.id, case when t.page_id is null then 'direct' else 'page' end,
-           coalesce((select p.name from horsegpt.profiles p where p.id = t.page_id and p.owner_id <> p_teen) || ' (page), ', '')
+    select t.id, case when t.page_id is null and t.page_link is null then 'direct' else 'page' end,
+           coalesce((select p.name from horsegpt.profiles p where p.id = t.page_id and t.page_link is distinct from v_t) || ' (page), ', '')
              || coalesce((select a.first_name || ' ' || a.last_name from horsegpt_lockbox.dm_members o join horsegpt.accounts a on a.user_id = horsegpt.user_of_link(o.link_id)
                            where o.thread_id = t.id and o.link_id <> v_t limit 1), 'A closed account'),
            t.last_message_at, (select count(*)::int from horsegpt_lockbox.dm_messages d where d.thread_id = t.id)
@@ -35,13 +35,14 @@ begin
     select q.id, q.link = v_t, coalesce((select a.first_name || ' ' || a.last_name from horsegpt.accounts a where a.user_id = horsegpt.user_of_link(q.link)), 'A closed account'),
            case when x.no_text then null else q.body end, case when q.files = '[]'::jsonb then coalesce(x.attachments, '[]'::jsonb) else q.files end, coalesce(x.card, q.card), q.at,
            q.gone or x.deleted_at is not null, x.edited_at,
-           coalesce((select jsonb_agg(e.body order by e.replaced_at) from horsegpt_lockbox.msg_edits e where e.message_id = q.id), '[]'::jsonb)
-      from (select d.id, d.sender_link as link, d.body, d.attachments as files, d.card, d.created_at as at, d.hidden_at is not null as gone from horsegpt_lockbox.dm_messages d
+           q.before || coalesce((select jsonb_agg(e.body order by e.replaced_at) from horsegpt_lockbox.msg_edits e where e.message_id = q.id), '[]'::jsonb)
+      from (select d.id, d.sender_link as link, d.body, d.attachments as files, d.card, d.created_at as at, d.hidden_at is not null as gone, '[]'::jsonb as before from horsegpt_lockbox.dm_messages d
              where v_kind in ('direct', 'page') and d.thread_id = p_chat
-            union all select d.id, d.sender_link, d.body, '[]'::jsonb, null, d.created_at, d.hidden_at is not null from horsegpt_lockbox.group_messages d where v_kind = 'group' and d.group_id = p_chat
-            union all select d.id, horsegpt._msg_link(d.sender_id), d.body, '[]'::jsonb, null, d.created_at, false from horsegpt.barn_messages d
+            union all select d.id, d.sender_link, d.body, '[]'::jsonb, null, d.created_at, d.hidden_at is not null, '[]'::jsonb from horsegpt_lockbox.group_messages d where v_kind = 'group' and d.group_id = p_chat
+            union all select d.id, horsegpt._msg_link(d.sender_id), d.body, '[]'::jsonb, null, d.created_at, d.hidden_at is not null, '[]'::jsonb from horsegpt.barn_messages d
              where v_kind = 'barn' and d.barn_id = p_chat and d.to_user_id is null
-            union all select r.message_id, r.sender_link, r.body, r.attachments, null, r.created_at, true from horsegpt_lockbox.msg_removed r where r.chat = p_chat) q
+            union all select r.message_id, r.sender_link, r.body, r.attachments, null, r.created_at, true, r.earlier from horsegpt_lockbox.msg_removed r
+             where r.chat = p_chat and (r.to_user is null or r.to_user = p_teen or r.sender_link = v_t)) q
       left join horsegpt_lockbox.msg_extras x on x.message_id = q.id
      where q.at < coalesce(p_before, 'infinity'::timestamptz)
      order by q.at desc limit greatest(1, least(coalesce(p_limit, 100), 300));

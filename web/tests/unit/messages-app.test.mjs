@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { fileKindOf, filePath, fileProblem, secondsText } from "../../src/features/messages/domain/chat-file.ts";
+import { coverMessage } from "../../src/features/messages/domain/cover-message.ts";
 import { errorText, isFinal, whyClosed } from "../../src/features/messages/domain/error-text.ts";
 import { INBOX_TABS, inboxView, tabOf } from "../../src/features/messages/domain/inbox-tabs.ts";
 import { layOut, mergeNewest } from "../../src/features/messages/domain/lay-out.ts";
@@ -16,7 +17,7 @@ const phone = (full = false) => {
   const held = new Map();
   return { getItem: (k) => held.get(k) ?? null, removeItem: (k) => held.delete(k), setItem: (k, v) => { if (full) throw new Error("full"); held.set(k, v); } };
 };
-const waiting = (client, body = "hi") => ({ chat: "c", body, extra: { client }, at: at(8) });
+const waiting = (client, body = "hi", from = "me") => ({ from, chat: "c", body, extra: { client }, at: at(8) });
 
 test("messages from one person close together sit as one block; a pause, another person or an automatic reply starts a new one", () => {
   const laid = layOut([msg("1", "a", at(8)), msg("2", "a", at(8, 2)), msg("3", "b", at(8, 3)), msg("4", "b", at(8, 30)), msg("5", "b", at(8, 31), { automatic: true })]);
@@ -39,29 +40,50 @@ test("loading the newest messages keeps the older ones, and drops one that was d
 test("messages written without a signal wait in order, are never doubled, and keep the reason they failed", () => {
   const s = phone();
   addWaiting(s, waiting("1")); addWaiting(s, waiting("2")); addWaiting(s, waiting("1", "again"));
-  assert.deepEqual(readWaiting(s).map((w) => [w.extra.client, w.body]), [["2", "hi"], ["1", "again"]]);
-  failWaiting(s, "2", "too long");
-  assert.equal(readWaiting(s)[0].error, "too long");
-  dropWaiting(s, "2"); dropWaiting(s, "1");
-  assert.deepEqual(readWaiting(s), []);
+  assert.deepEqual(readWaiting(s, "me").map((w) => [w.extra.client, w.body]), [["2", "hi"], ["1", "again"]]);
+  failWaiting(s, waiting("2"), "too long");
+  assert.equal(readWaiting(s, "me")[0].error, "too long");
+  dropWaiting(s, waiting("2")); dropWaiting(s, waiting("1"));
+  assert.deepEqual(readWaiting(s, "me"), []);
 });
 
 test("a full phone or a broken list never stops a message", () => {
   assert.equal(addWaiting(phone(true), waiting("1")).length, 1);
   const s = phone();
-  s.setItem("hg.messages.waiting", "{broken");
-  assert.deepEqual(readWaiting(s), []);
-  s.setItem("hg.messages.waiting", '[{"chat":1},null,"x"]');
-  assert.deepEqual(readWaiting(s), []);
+  s.setItem("hg.messages.waiting.me", "{broken");
+  assert.deepEqual(readWaiting(s, "me"), []);
+  s.setItem("hg.messages.waiting.me", '[{"chat":1},null,"x"]');
+  assert.deepEqual(readWaiting(s, "me"), []);
+});
+
+test("two people on one phone never see or send each other's words", () => {
+  const s = phone();
+  addWaiting(s, waiting("1", "from me")); addWaiting(s, waiting("2", "from you", "you"));
+  assert.deepEqual([readWaiting(s, "me"), readWaiting(s, "you")].map((l) => l.map((w) => w.body)), [["from me"], ["from you"]]);
+  s.setItem("hg.messages.waiting.you", s.getItem("hg.messages.waiting.me"));
+  assert.deepEqual(readWaiting(s, "you"), [], "a line written by someone else counts for nothing");
+  saveDraft(s, "me", "barn", "half a sentence");
+  assert.equal(readDraft(s, "you", "barn"), "");
+  assert.equal(readDraft(s, "me", "barn"), "half a sentence");
+});
+
+test("covering reaches every part somebody typed, and leaves the rest alone", () => {
+  const clean = (t) => t.replace(/555-0100/g, "[covered]");
+  const m = { body: "call 555-0100", reply: { id: "r", body: "555-0100" }, card: { kind: "poll", title: "Call 555-0100?", options: ["Yes 555-0100", "No"], link: "/events/555-0100" }, attachments: [{ kind: "file", path: "c/555-0100.pdf", name: "555-0100.pdf", alt: "sign says 555-0100" }] };
+  const out = coverMessage(m, clean);
+  assert.deepEqual([out.body, out.reply.body, out.card.title, out.card.options, out.attachments[0].name, out.attachments[0].alt],
+    ["call [covered]", "[covered]", "Call [covered]?", ["Yes [covered]", "No"], "[covered].pdf", "sign says [covered]"]);
+  assert.deepEqual([out.card.link, out.attachments[0].path], ["/events/555-0100", "c/555-0100.pdf"]);
+  assert.deepEqual(coverMessage({ body: null, reply: null, card: null, attachments: [] }, clean), { body: null, reply: null, card: null, attachments: [] });
 });
 
 test("a half-written message is kept for its own chat, and an empty one is forgotten", () => {
   const s = phone();
-  saveDraft(s, "one", "see you at");
-  assert.equal(readDraft(s, "one"), "see you at");
-  assert.equal(readDraft(s, "two"), "");
-  saveDraft(s, "one", "  ");
-  assert.equal(readDraft(s, "one"), "");
+  saveDraft(s, "me", "one", "see you at");
+  assert.equal(readDraft(s, "me", "one"), "see you at");
+  assert.equal(readDraft(s, "me", "two"), "");
+  saveDraft(s, "me", "one", "  ");
+  assert.equal(readDraft(s, "me", "one"), "");
 });
 
 test("only web links can be tapped, and the end of a sentence is not part of one", () => {

@@ -1,5 +1,9 @@
 import "server-only";
-import { rows } from "./rows";
+import { coverRows } from "../domain/cover-rows";
 import type { SavedMessage } from "../domain/types";
+import { rows } from "./rows";
 
-export const savedMessages = () => rows<SavedMessage>("msg_saved_list");
+export async function savedMessages() {
+  const r = await rows<SavedMessage>("msg_saved_list");
+  return { ...r, rows: coverRows(r.rows, "body") };
+}

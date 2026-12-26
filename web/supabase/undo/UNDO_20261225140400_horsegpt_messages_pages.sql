@@ -1,5 +1,58 @@
--- Undo: take these Messages functions away. Put the older code back first. No saved message changes.
+-- Undo: take these Messages functions away. Put the older code back first. The BarnLine chats that were copied go from Messages; their first rows were never touched.
+delete from horsegpt_lockbox.dm_messages d using horsegpt.barnline_messages b where b.id = d.id;
+delete from horsegpt_lockbox.dm_threads t using horsegpt.barnline_threads b where b.id = t.id and not exists (select 1 from horsegpt_lockbox.dm_messages d where d.thread_id = t.id);
 -- The functions as they were before.
+CREATE OR REPLACE FUNCTION horsegpt.barnline_open_thread(p_other uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_uid uuid := (select auth.uid()); v_id uuid; v_a uuid; v_b uuid;
+begin
+  if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if p_other is null or p_other = v_uid then raise exception 'Pick another member' using errcode = '22023'; end if;
+  if not exists (select 1 from horsegpt.accounts a where a.user_id = p_other) then
+    raise exception 'Member not found' using errcode = '22023';
+  end if;
+  if exists (
+    select 1 from horsegpt.blocks b
+     where (b.blocker = v_uid and b.blocked = p_other) or (b.blocker = p_other and b.blocked = v_uid)
+  ) then
+    raise exception 'This chat is blocked' using errcode = '42501';
+  end if;
+  if horsegpt.youth_message_rule(v_uid, p_other) <> 'ok' then
+    raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
+  end if;
+  if v_uid < p_other then v_a := v_uid; v_b := p_other; else v_a := p_other; v_b := v_uid; end if;
+  insert into horsegpt.barnline_threads (member_a, member_b) values (v_a, v_b)
+  on conflict (member_a, member_b) do nothing;
+  select t.id into v_id from horsegpt.barnline_threads t where t.member_a = v_a and t.member_b = v_b;
+  return v_id;
+end $function$;
+CREATE OR REPLACE FUNCTION horsegpt.barnline_send(p_thread uuid, p_body text, p_warned boolean)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_uid uuid := (select auth.uid()); v_id uuid; v_other uuid;
+begin
+  if v_uid is null then raise exception 'Sign in first' using errcode = '42501'; end if;
+  select case when t.member_a = v_uid then t.member_b else t.member_a end into v_other
+    from horsegpt.barnline_threads t where t.id = p_thread and (t.member_a = v_uid or t.member_b = v_uid);
+  if v_other is null then
+    raise exception 'Thread closed' using errcode = '42501';
+  end if;
+  if horsegpt.blocked_either(v_other) then raise exception 'This chat is blocked' using errcode = '42501'; end if;
+  if horsegpt.youth_message_rule(v_uid, v_other) <> 'ok' then
+    raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
+  end if;
+  insert into horsegpt.barnline_messages (thread_id, sender_id, body, scrub_warned)
+  values (p_thread, v_uid, btrim(p_body), coalesce(p_warned, false))
+  returning id into v_id;
+  return v_id;
+end $function$;
 CREATE OR REPLACE FUNCTION horsegpt.dm_member_request_state()
  RETURNS trigger
  LANGUAGE plpgsql

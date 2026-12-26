@@ -1,5 +1,5 @@
 -- Sending: one way to put a message in any chat, plus replies, reactions, polls, changes, deletes, pins and messages set for later.
--- dm_send, group_chat_send and dm_delete_message now go through it with the same checks and the same errors. Changes no saved row.
+-- The older send and delete functions now go through it, or ask the same questions first. Changes no saved row.
 -- Undo: web/supabase/undo/UNDO_20261225140300_horsegpt_messages_sending.sql
 
 -- What a message with no words is called in lists, alerts and a parent's view.
@@ -173,6 +173,52 @@ begin
   return horsegpt.msg_send(p_group, left(btrim(p_body), horsegpt.setting_int('message_length_max', 2000)));
 end $$;
 
+-- The barn's own door, used for a hand-off note and a problem with a horse, asks the parent's choice like every other one.
+CREATE OR REPLACE FUNCTION horsegpt.barn_message_send(p_barn uuid, p_body text, p_to uuid DEFAULT NULL::uuid, p_animal uuid DEFAULT NULL::uuid)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_id uuid;
+begin
+  if not horsegpt._barn_access(v_me, p_barn, 'any') then
+    raise exception 'HG_NOT_ALLOWED: you are not on this barn' using errcode = '42501';
+  end if;
+  if p_to is null then
+    if not horsegpt._barn_access(v_me, p_barn, 'team') then
+      raise exception 'HG_NOT_ALLOWED: the group chat is for the barn team; send a direct message instead' using errcode = '42501';
+    end if;
+    if horsegpt._msg_parent_off(v_me, null, true) then raise exception 'HG_DM_NOT_ALLOWED: parent_off' using errcode = '42501'; end if;
+    if horsegpt.pair_chat_rule(array(
+         select x.u from (select p.owner_id as u from horsegpt.profiles p where p.id = p_barn
+                          union select m.user_id from horsegpt.barn_members m where m.barn_id = p_barn) x
+          where horsegpt._barn_access(x.u, p_barn, 'team'))) <> 'ok' then
+      raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
+    end if;
+  else
+    if p_to = v_me or not horsegpt._barn_access(p_to, p_barn, 'any') then
+      raise exception 'HG_NOT_ON_TEAM: that person is not on this barn' using errcode = '22023';
+    end if;
+    if exists (select 1 from horsegpt.blocks b where (b.blocker = p_to and b.blocked = v_me) or (b.blocker = v_me and b.blocked = p_to)) then
+      raise exception 'HG_BLOCKED: you cannot message this person' using errcode = '42501';
+    end if;
+    if horsegpt._msg_parent_off(v_me, p_to, false) then raise exception 'HG_DM_NOT_ALLOWED: parent_off' using errcode = '42501'; end if;
+    if horsegpt.youth_message_rule(v_me, p_to) <> 'ok' then
+      raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501';
+    end if;
+  end if;
+  if p_animal is not null and not horsegpt._horse_can(v_me, p_animal, null, false) then
+    raise exception 'HG_NOT_ALLOWED: pick a horse you look after' using errcode = '42501';
+  end if;
+  if (select count(*) from horsegpt.barn_messages m where m.sender_id = v_me and m.created_at > now() - interval '1 day') >= horsegpt.setting_int('barn_messages_per_day', 500) then
+    raise exception 'HG_RATE_LIMIT: % messages a day; try again tomorrow', horsegpt.setting_int('barn_messages_per_day', 500) using errcode = '54000';
+  end if;
+  insert into horsegpt.barn_messages (barn_id, sender_id, to_user_id, animal_id, body)
+  values (p_barn, v_me, p_to, p_animal, left(btrim(p_body), 4000)) returning id into v_id;
+  return v_id;
+end $function$;
+
 create or replace function horsegpt.msg_react(p_id uuid, p_kind text) returns void language plpgsql security definer set search_path = '' as $$
 declare v_chat uuid := horsegpt._msg_seen(p_id); v_link uuid := horsegpt_lockbox.my_link();
 begin
@@ -193,6 +239,7 @@ begin
   if o.chat is null or o.sender_link is distinct from horsegpt_lockbox.my_link() or o.hidden then raise exception 'HG_NOT_FOUND: only your own message' using errcode = '22023'; end if;
   if v_new is null then raise exception 'HG_EMPTY: write a message first' using errcode = '22023'; end if;
   if char_length(v_new) > horsegpt.setting_int('message_length_max', 2000) then raise exception 'HG_TOO_LONG: % letters', horsegpt.setting_int('message_length_max', 2000) using errcode = '22023'; end if;
+  if o.reported then raise exception 'HG_NO_CHANGE: this message stays as it is' using errcode = '22023'; end if;
   if o.created_at < now() - make_interval(mins => horsegpt.setting_int('message_edit_minutes', 15)) then
     raise exception 'HG_TOO_LATE: % minutes', horsegpt.setting_int('message_edit_minutes', 15) using errcode = '22023';
   end if;
@@ -208,6 +255,28 @@ begin
   perform horsegpt._msg_touch(o.chat);
 end $$;
 
+-- Whoever takes a barn message away, and by whichever door, a copy with its earlier words stays out of sight when someone under 18 is part of it
+-- (for the linked parent), when it was reported or hidden (for staff), or when someone other than the sender took it away.
+create or replace function horsegpt.keep_removed_barn_message() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if pg_trigger_depth() = 1 and horsegpt._msg_link(old.sender_id) is not null
+     and (old.hidden_at is not null or (select auth.uid()) is distinct from old.sender_id or horsegpt.is_minor_account(old.sender_id) or horsegpt.is_minor_account(old.to_user_id)
+       or exists (select 1 from horsegpt.reports r where r.target_id = old.id and r.target_kind = 'group_message' and r.status = 'open')
+       or (old.to_user_id is null and exists (select 1 from horsegpt._msg_people(old.barn_id) as w (id) where horsegpt.is_minor_account(w.id)))) then
+    insert into horsegpt_lockbox.msg_removed (message_id, chat, sender_link, body, attachments, earlier, to_user, created_at)
+    values (old.id, old.barn_id, horsegpt._msg_link(old.sender_id), old.body, coalesce((select x.attachments from horsegpt_lockbox.msg_extras x where x.message_id = old.id), '[]'::jsonb),
+            coalesce((select jsonb_agg(e.body order by e.replaced_at) from horsegpt_lockbox.msg_edits e where e.message_id = old.id), '[]'::jsonb), old.to_user_id, old.created_at)
+    on conflict do nothing;
+  end if;
+  delete from horsegpt_lockbox.msg_extras where message_id = old.id;
+  delete from horsegpt_lockbox.msg_edits where message_id = old.id;
+  delete from horsegpt_lockbox.msg_reactions where message_id = old.id;
+  delete from horsegpt_lockbox.msg_votes where message_id = old.id;
+  delete from horsegpt_lockbox.msg_saved where message_id = old.id;
+  return old;
+end $$;
+create or replace trigger barn_messages_keep before delete on horsegpt.barn_messages for each row execute function horsegpt.keep_removed_barn_message();
+
 -- Deleting takes a message away for everyone. A copy stays out of sight only when someone under 18 is in the chat (for the linked parent)
 -- or someone reported it (for staff); otherwise the words are gone for good.
 create or replace function horsegpt.msg_delete(p_id uuid) returns void language plpgsql security definer set search_path = '' as $$
@@ -221,7 +290,9 @@ begin
   end if;
   v_keep := o.reported or o.hidden or not v_mine or horsegpt.is_minor_account(o.sender)
          or exists (select 1 from horsegpt._msg_people(o.chat) as w (id) where horsegpt.is_minor_account(w.id));
-  if v_keep and o.store <> 'barn' then
+  if o.store = 'barn' then
+    delete from horsegpt.barn_messages where id = p_id;
+  elsif v_keep then
     insert into horsegpt_lockbox.msg_extras (message_id, chat, sender_link, deleted_at) values (p_id, o.chat, o.sender_link, now())
       on conflict (message_id) do update set deleted_at = now(), pinned_at = null;
     if o.store = 'dm' then update horsegpt_lockbox.dm_messages set hidden_at = coalesce(hidden_at, now()) where id = p_id;
@@ -231,13 +302,8 @@ begin
       perform set_config('horsegpt.allow_hide', 'off', true);
     end if;
   else
-    if v_keep then
-      insert into horsegpt_lockbox.msg_removed (message_id, chat, sender_link, body, attachments, created_at)
-      select p_id, o.chat, o.sender_link, o.body, coalesce((select x.attachments from horsegpt_lockbox.msg_extras x where x.message_id = p_id), '[]'::jsonb), o.created_at on conflict do nothing;
-    end if;
     delete from horsegpt_lockbox.dm_messages where id = p_id;
     delete from horsegpt_lockbox.group_messages where id = p_id;
-    delete from horsegpt.barn_messages where id = p_id;
     delete from horsegpt_lockbox.msg_extras where message_id = p_id;
     delete from horsegpt_lockbox.msg_edits where message_id = p_id;
   end if;
@@ -282,7 +348,7 @@ begin
     raise exception 'HG_NOT_FOUND: that choice is not here' using errcode = '22023';
   end if;
   if v_card ->> 'closed' = 'true' then raise exception 'HG_CLOSED: voting is closed' using errcode = '22023'; end if;
-  if horsegpt._msg_may((select auth.uid()), v_chat) not in ('ok', 'request_wait') then raise exception 'HG_DM_NOT_ALLOWED: youth_rule' using errcode = '42501'; end if;
+  if horsegpt._msg_may((select auth.uid()), v_chat) not in ('ok', 'request_wait') then raise exception 'HG_DM_NOT_ALLOWED: %', horsegpt._msg_may((select auth.uid()), v_chat) using errcode = '42501'; end if;
   if v_card ->> 'kind' = 'checklist' and not p_on then delete from horsegpt_lockbox.msg_votes where message_id = p_id and choice = p_choice;
   else delete from horsegpt_lockbox.msg_votes where message_id = p_id and link_id = v_link and (choice = p_choice or v_card ->> 'many' <> 'true'); end if;
   if p_on and not (v_card ->> 'kind' = 'checklist' and exists (select 1 from horsegpt_lockbox.msg_votes where message_id = p_id and choice = p_choice)) then

@@ -6,24 +6,23 @@ import { useWaiting, waiting } from "./waiting-store";
 const TRY_AGAIN_MS = 10_000;
 let busy = false;
 
-/** Sends what waits on this phone, oldest first. A lost signal stops the line and it tries again; a message that was refused is set aside with the reason. */
-async function sendWaiting(sent?: () => Promise<void> | void) {
+/** Sends what this member has waiting on this phone, oldest first. A lost signal stops the line and it tries again; a message that was refused is set aside with the reason. */
+async function sendWaiting(me: string, sent?: () => Promise<void> | void) {
   if (busy) return;
   busy = true;
   try {
-    for (let next = first(); next; next = first()) {
-      const { chat, body, extra } = next;
-      const r = await sendMessage(chat, body, extra).catch(() => null);
+    for (let next = first(me); next; next = first(me)) {
+      const r = await sendMessage(me, next.chat, next.body, next.extra).catch(() => null);
       if (!r || (!r.ok && !r.code)) return;
-      if (r.ok) { await sent?.(); waiting.drop(extra.client); } else waiting.fail(extra.client, r.error);
+      if (r.ok) { await sent?.(); waiting.drop(next); } else waiting.fail(next, r.error);
     }
   } finally { busy = false; }
 }
-const first = () => waiting.list().find((w) => !w.error);
+const first = (me: string) => waiting.list(me).find((w) => !w.error);
 
-export function useOutbox(chat?: string, sent?: () => Promise<void> | void) {
-  const list = useWaiting(chat);
-  const go = useCallback(() => { void sendWaiting(sent); }, [sent]);
+export function useOutbox(me: string, chat?: string, sent?: () => Promise<void> | void) {
+  const list = useWaiting(me, chat);
+  const go = useCallback(() => { void sendWaiting(me, sent); }, [me, sent]);
   const stuck = list.some((w) => !w.error);
   useEffect(() => {
     if (!stuck) return;

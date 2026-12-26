@@ -2,6 +2,7 @@ import { YOUTH_RULE_TEXT } from "../../../../lib/social-core.ts";
 
 export const PARENT_OFF_TEXT = "A parent turned these messages off. A linked parent can turn them back on from their own account.";
 const WAIT_TEXT = "They haven't answered yet. You can write again once they do.";
+const PAGE_MOVED_TEXT = "This chat is closed. Someone new runs the page now, or the page is gone.";
 const NO_SIGNAL = "Not sent. Check your signal and tap Send again.";
 
 /** Why this member can't write here, in plain words. Null means they can. */
@@ -10,6 +11,7 @@ export function whyClosed(code: string): string | null {
     case "ok": return null;
     case "youth_rule": return YOUTH_RULE_TEXT;
     case "parent_off": return PARENT_OFF_TEXT;
+    case "page_moved": return PAGE_MOVED_TEXT;
     case "request_wait": return WAIT_TEXT;
     case "not_member": return "You aren't in this chat any more.";
     default: return "You can't send messages here right now.";
@@ -20,12 +22,14 @@ const limit = (message: string) => /\d+/.exec(message.split(":").slice(1).join("
 const WORDS: readonly [string, (m: string) => string][] = [
   ["youth_rule", () => YOUTH_RULE_TEXT],
   ["parent_off", () => PARENT_OFF_TEXT],
+  ["page_moved", () => PAGE_MOVED_TEXT],
   ["request_wait", () => WAIT_TEXT],
   ["people_i_know", () => "This member only gets messages from people they know."],
   ["HG_DM_NOT_ALLOWED", () => "You can't message this member."],
   ["HG_NOT_MEMBER", () => "You aren't in this chat any more."],
   ["HG_RATE_LIMIT", (m) => `That's the limit of ${limit(m)} for one day. Try again tomorrow.`],
   ["HG_TOO_LONG", (m) => `That's too long. Keep it under ${limit(m)} letters.`],
+  ["HG_NO_CHANGE", () => "This message can't be changed any more. You can still delete it."],
   ["HG_TOO_LATE", (m) => `A message can be changed for ${limit(m)} minutes after sending. You can still delete it.`],
   ["HG_TOO_MANY_FILES", (m) => `One message holds up to ${limit(m)} files.`],
   ["HG_PIN_LIMIT", (m) => `You can pin up to ${limit(m)}. Unpin one first.`],

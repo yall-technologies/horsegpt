@@ -1,0 +1,137 @@
+-- Reports: a barn message and a page's update can be reported, and staff read what a reported message said before it was changed.
+-- Changes no saved row.
+-- Undo: web/supabase/undo/UNDO_20261225140600_horsegpt_messages_reports.sql
+
+-- The words of a message for staff, with every earlier version under it.
+create or replace function horsegpt._msg_told(p_id uuid, p_body text) returns text language sql stable security definer set search_path = '' as $$
+  select p_body || coalesce(E'\n\nBefore it was changed:\n' || (select string_agg(b.body, E'\n' order by b.n) from (
+    select e.body, row_number() over (order by e.replaced_at) as n from horsegpt_lockbox.msg_edits e where e.message_id = p_id
+    union all select w.body, w.n from horsegpt_lockbox.msg_removed r cross join lateral jsonb_array_elements_text(r.earlier) with ordinality as w (body, n) where r.message_id = p_id) b), '');
+$$;
+CREATE OR REPLACE FUNCTION horsegpt.admin_reported_message(p_report uuid)
+ RETURNS TABLE(message_id uuid, sender uuid, sender_name text, body text, attachments jsonb, created_at timestamp with time zone, hidden boolean)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if not horsegpt.is_admin() then raise exception 'Only an admin can read reported messages' using errcode = '42501'; end if;
+  return query
+    select d.id, horsegpt.user_of_link(d.sender_link), horsegpt.display_name(horsegpt.user_of_link(d.sender_link)),
+           horsegpt._msg_told(d.id, d.body), d.attachments, d.created_at, d.hidden_at is not null
+    from horsegpt.reports r join horsegpt_lockbox.dm_messages d on d.id = r.target_id
+    where r.id = p_report and r.target_kind = 'message';
+end $function$;
+CREATE OR REPLACE FUNCTION horsegpt.admin_reported_group_item(p_report uuid)
+ RETURNS TABLE(kind text, author uuid, author_name text, body text, created_at timestamp with time zone, hidden boolean)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+begin
+  if not horsegpt.is_admin() then raise exception 'Only an admin can read reported items' using errcode = '42501'; end if;
+  return query
+    select r.target_kind, coalesce(horsegpt.user_of_link(gm.sender_link), bm.sender_id, horsegpt.user_of_link(rm.sender_link), mp.user_id, ba.sender_id),
+           horsegpt.display_name(coalesce(horsegpt.user_of_link(gm.sender_link), bm.sender_id, horsegpt.user_of_link(rm.sender_link), mp.user_id, ba.sender_id)),
+           coalesce(horsegpt._msg_told(r.target_id, coalesce(gm.body, bm.body, rm.body)), mp.about, ba.title || E'\n' || ba.body),
+           coalesce(gm.created_at, bm.created_at, rm.created_at, mp.updated_at, ba.created_at),
+           coalesce(gm.hidden_at, bm.hidden_at, rm.removed_at, mp.hidden_at, ba.hidden_at) is not null
+    from horsegpt.reports r
+    left join horsegpt_lockbox.group_messages gm on r.target_kind = 'group_message' and gm.id = r.target_id
+    left join horsegpt.barn_messages bm on r.target_kind = 'group_message' and bm.id = r.target_id
+    left join horsegpt_lockbox.msg_removed rm on r.target_kind = 'group_message' and rm.message_id = r.target_id
+    left join horsegpt.meet_profiles mp on r.target_kind = 'meet_profile' and mp.user_id = r.target_id
+    left join horsegpt.barn_announcements ba on r.target_kind = 'barn_announcement' and ba.id = r.target_id
+    where r.id = p_report and r.target_kind in ('group_message', 'meet_profile', 'barn_announcement');
+end $function$;
+CREATE OR REPLACE FUNCTION horsegpt.report_item(p_kind text, p_id uuid, p_reason text, p_note text DEFAULT NULL::text)
+ RETURNS text
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_owner uuid; v_report uuid; r record;
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  if not horsegpt.is_admin() and (
+       select count(*) from horsegpt.reports x
+       where x.reporter = v_me and x.created_at > now() - interval '1 day') >= horsegpt.setting_int('reports_per_day', 10) then
+    raise exception 'HG_REPORT_LIMIT: % reports a day; try again tomorrow', horsegpt.setting_int('reports_per_day', 10) using errcode = '54000';
+  end if;
+  if p_reason is null or p_reason not in ('spam', 'fake', 'harassment', 'animal_welfare', 'minor', 'inappropriate', 'other') then
+    raise exception 'HG_BAD_REASON: pick a reason' using errcode = '22023';
+  end if;
+  if p_kind = 'profile' then
+    select p.owner_id into v_owner from horsegpt.profiles p where p.id = p_id and p.visibility <> 'private';
+  elsif p_kind = 'animal' then
+    select a.owner_id into v_owner from horsegpt.animals a where a.id = p_id and a.visibility = 'members';
+  elsif p_kind = 'member' then
+    select a.user_id into v_owner from horsegpt.accounts a where a.user_id = p_id;
+  elsif p_kind = 'post' then
+    select p.author into v_owner from horsegpt.posts p
+    where p.id = p_id and horsegpt.post_open(p);
+  elsif p_kind = 'comment' then
+    select c.author into v_owner from horsegpt.post_comments c where c.id = p_id and horsegpt.can_see_post(c.post_id);
+  elsif p_kind = 'message' then
+    select horsegpt.user_of_link(d.sender_link) into v_owner from horsegpt_lockbox.dm_messages d
+    where d.id = p_id and exists (select 1 from horsegpt_lockbox.dm_members m
+                                  where m.thread_id = d.thread_id and m.link_id = horsegpt_lockbox.my_link());
+  elsif p_kind = 'group' then
+    select g.owner_id into v_owner from horsegpt.groups g where g.id = p_id and horsegpt.group_visible(g.id);
+  elsif p_kind = 'group_post' then
+    select p.author into v_owner from horsegpt.group_posts p where p.id = p_id and horsegpt.in_group(p.group_id);
+  elsif p_kind = 'group_message' then
+    select horsegpt.user_of_link(d.sender_link) into v_owner from horsegpt_lockbox.group_messages d
+    where d.id = p_id and horsegpt.in_group(d.group_id);
+    -- A barn team's message is a message in a shared chat too.
+    if v_owner is null then select o.sender into v_owner from horsegpt._msg_one(p_id) o where o.store = 'barn' and horsegpt._msg_seen(p_id) is not null; end if;
+  elsif p_kind = 'meet_profile' then
+    select mp.user_id into v_owner from horsegpt.meet_profiles mp where mp.user_id = p_id and horsegpt.meet_visible(mp.user_id);
+  elsif p_kind = 'barn_announcement' then
+    select b.sender_id into v_owner from horsegpt.barn_announcements b
+    where b.id = p_id and horsegpt.barn_announcement_for_me(b.barn_id, b.audience, b.sender_id);
+  else
+    raise exception 'HG_BAD_KIND: unknown thing to report' using errcode = '22023';
+  end if;
+  if v_owner is null then raise exception 'HG_NOT_FOUND: nothing to report' using errcode = '22023'; end if;
+  if v_owner = v_me then raise exception 'HG_OWN_ITEM: you cannot report yourself' using errcode = '22023'; end if;
+  insert into horsegpt.reports (reporter, target_kind, target_id, target_owner, reason, note)
+  values (v_me, p_kind, p_id, v_owner, p_reason, nullif(left(btrim(coalesce(p_note, '')), 1000), ''))
+  on conflict (reporter, target_kind, target_id) where status = 'open' do nothing
+  returning id into v_report;
+  -- urgent reasons alert every admin at once (pick for SOC-19)
+  if v_report is not null and p_reason in ('minor', 'animal_welfare') then
+    for r in select ad.user_id from horsegpt.admins ad loop
+      perform horsegpt.notify(r.user_id, 'safety', 'urgent_report',
+        case p_reason when 'minor' then 'Urgent report: a minor may be at risk' else 'Urgent report: animal welfare' end,
+        null, '/admin/reports', null, 'report', v_report);
+    end loop;
+  end if;
+  return 'ok';
+end $function$;
+
+-- Staff hide a barn message the same way as a group message: everyone but the sender stops seeing it.
+create or replace function horsegpt.hide_reported_barn_message() returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update horsegpt.barn_messages set hidden_at = now() where id = new.target_id and hidden_at is null;
+  return new;
+end $$;
+create or replace trigger reports_hide_barn_message after update of status on horsegpt.reports for each row
+  when (new.status = 'hidden' and new.target_kind = 'group_message') execute function horsegpt.hide_reported_barn_message();
+
+-- An update is reported as its page, with the update's own words kept in the note, so staff read them even after the page takes it back.
+create or replace function horsegpt.page_update_report(p_id uuid, p_reason text, p_note text default null) returns void language plpgsql security definer set search_path = '' as $$
+declare u record; v_words text;
+begin
+  select x.page_id, x.body into u from horsegpt_lockbox.page_message_updates x
+   where x.id = p_id and exists (select 1 from horsegpt.page_updates(x.page_id, x.created_at + interval '1 microsecond') s where s.id = p_id);
+  if u.page_id is null then raise exception 'HG_NOT_FOUND: nothing to report' using errcode = '22023'; end if;
+  perform horsegpt.report_item('profile', u.page_id, p_reason, null);
+  v_words := concat_ws(E'\n', nullif(left(btrim(coalesce(p_note, '')), 300), ''), 'Update to followers: ' || left(u.body, 600));
+  update horsegpt.reports r set note = left(concat_ws(E'\n', r.note, v_words), 1000)
+   where r.reporter = (select auth.uid()) and r.target_kind = 'profile' and r.target_id = u.page_id and r.status = 'open';
+end $$;
+
+-- Who may call them
+revoke all on function horsegpt._msg_told(uuid, text), horsegpt.hide_reported_barn_message(), horsegpt.page_update_report(uuid, text, text) from public, anon, authenticated;
+grant execute on function horsegpt.page_update_report(uuid, text, text) to authenticated;

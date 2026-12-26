@@ -9,17 +9,16 @@ const watch = (run: () => void) => {
   window.addEventListener("storage", run);
   return () => { window.removeEventListener(CHANGED, run); window.removeEventListener("storage", run); };
 };
-const snapshot = () => JSON.stringify(readWaiting(localStorage));
 
 export const waiting = {
-  list: () => readWaiting(localStorage),
+  list: (me: string) => readWaiting(localStorage, me),
   add: (w: Waiting) => { addWaiting(localStorage, w); tell(); },
-  drop: (client: string) => { dropWaiting(localStorage, client); tell(); },
-  fail: (client: string, error?: string) => { failWaiting(localStorage, client, error); tell(); },
+  drop: (w: Waiting) => { dropWaiting(localStorage, w); tell(); },
+  fail: (w: Waiting, error?: string) => { failWaiting(localStorage, w, error); tell(); },
 };
 
-/** Messages still on this phone, kept in step between tabs. */
-export function useWaiting(chat?: string): Waiting[] {
-  const raw = useSyncExternalStore(watch, snapshot, () => "[]");
+/** This member's messages still on this phone, kept in step between tabs. */
+export function useWaiting(me: string, chat?: string): Waiting[] {
+  const raw = useSyncExternalStore(watch, () => JSON.stringify(waiting.list(me)), () => "[]");
   return useMemo(() => (JSON.parse(raw) as Waiting[]).filter((w) => !chat || w.chat === chat), [raw, chat]);
 }
