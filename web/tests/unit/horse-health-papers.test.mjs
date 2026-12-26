@@ -51,10 +51,11 @@ test("a test still at the lab is not a good paper, and never hides the last answ
 });
 test("only a result that says negative makes a good Coggins, and a newer unclear one is never skipped", () => {
   const good = paper("coggins", "2026-02-01"), on = (result) => checkPapers(newestPapers([paper("coggins", "2026-12-20", { result }), good]).get("h"), trip(), [], N)[0];
-  for (const result of [null, "", "Rejected", "Suspect", "Inconclusive", "Not negative"]) assert.equal(on(result).state, "unclear", String(result));
+  for (const result of [null, "", "Rejected", "Suspect", "Inconclusive", "Not negative", "Not reactive", "Negative, retest", "Possibly negative", "Presumed negative"]) assert.equal(on(result).state, "unclear", String(result));
   assert.match(on(null).words, /No result written down\. Check the paper\.$/);
   assert.match(on("Suspect").words, /isn't a clear negative/);
-  for (const result of ["Negative", "negative", "NEG", "EIA negative"]) assert.equal(on(result).state, "ok", result);
+  for (const result of ["Negative", "negative", "NEG", "EIA negative", "Non-reactive", "Non reactive", "Unreactive"]) assert.equal(on(result).state, "ok", result);
+  for (const result of ["Reactive", "Negative, reactive"]) assert.equal(on(result).state, "positive", result);
   assert.equal(checkPapers({ coggins: paper("coggins", "2025-06-01", { result: null }) }, trip(), [], N)[0].state, "expired");
   assert.equal(cogginsStatus("2026-12-20", "2026-12-26", 45, {}).state, "unclear");
 });

@@ -71,15 +71,15 @@ language sql stable set search_path = '' as $$
    order by r.occurred_on desc, ma.sort;
 $$;
 
--- The newest answer from the lab, when it says negative. A test still at the lab leaves the last answer standing; a blank, suspect or rejected one doesn't.
+-- The newest answer from the lab, when it says negative. A test still at the lab leaves the last answer standing; a blank, suspect, possible, retest or rejected one doesn't.
 create function horsegpt.health_good_coggins(p_animal uuid)
 returns table (id uuid, occurred_on date, until date) language sql stable security definer set search_path = '' as $$
   select x.id, x.occurred_on, x.until
-    from (select r.id, r.occurred_on, r.created_at, coalesce(r.details ->> 'result', '') as said,
+    from (select r.id, r.occurred_on, r.created_at, regexp_replace(coalesce(r.details ->> 'result', ''), '\m(non[\s-]?|un)reactive\M', 'negative', 'gi') as said,
                  coalesce(r.expires_on, r.next_due_on, (r.occurred_on + make_interval(months => horsegpt.setting_int('daysheet_coggins_months', 12)))::date) as until
             from horsegpt.care_records r where r.animal_id = p_animal and r.kind = 'coggins' and coalesce(r.details ->> 'result', '') !~* '\m(wait(ing)?|pending)\M'
            order by r.occurred_on desc, r.created_at desc limit 1) x
-   where x.said ~* '\mneg(ative)?\M' and x.said !~* '\m(pos(itive)?|not|non|suspect|inconclusive)\M';
+   where x.said ~* '\mneg(ative)?\M' and x.said !~* '\m(pos(itive)?|reactive|not|non|suspect|inconclusive|retest|possib\w*|presum\w*)\M';
 $$;
 
 -- "Papers current": yes only while that answer hasn't run out. It never says a horse's papers are out of date.

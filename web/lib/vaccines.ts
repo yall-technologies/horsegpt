@@ -73,14 +73,17 @@ export const COGGINS_STATE_NOTE = "A Coggins is usually good for 12 months, but 
 /** The day a Coggins stops counting (a year after the test). */
 export const cogginsExpiry = (testedOn: string, months = COGGINS_MONTHS) => addMonths(testedOn, months);
 
+/** A lab may write "non-reactive" for negative and "reactive" for positive. */
+const plain = (result: unknown) => String(result ?? "").replace(/\b(non[\s-]?|un)reactive\b/gi, "negative").replace(/\breactive\b/gi, "positive");
+
 /** A result that says the horse has the disease. It never counts as a good paper, however new it is. */
-export const isPositive = (result: unknown) => /\bpos(itive)?\b/i.test(String(result ?? "")) && !/\b(not|non)[ -]?pos/i.test(String(result ?? ""));
+export const isPositive = (result: unknown) => /\bpos(itive)?\b/i.test(plain(result)) && !/\b(not|non)[ -]?pos/i.test(plain(result));
 
 /** A test the lab still has. The answer before it stands until this one comes back. */
 export const isWaiting = (result: unknown) => /\b(wait(ing)?|pending)\b/i.test(String(result ?? ""));
 
-/** Only a result that says negative makes a good paper. Blank, suspect, inconclusive and rejected ones don't. The database's badge reads it the same way. */
-export const isNegative = (result: unknown) => /\bneg(ative)?\b/i.test(String(result ?? "")) && !/\b(pos(itive)?|not|non|suspect|inconclusive)\b/i.test(String(result ?? ""));
+/** Only a result that says negative makes a good paper. Blank, suspect, possible, retest and rejected ones don't. The database's badge reads it the same way. */
+export const isNegative = (result: unknown) => /\bneg(ative)?\b/i.test(plain(result)) && !/\b(pos(itive)?|not|non|suspect|inconclusive|retest|possib\w*|presum\w*)\b/i.test(plain(result));
 export const unclearWords = (result: unknown) => (String(result ?? "").trim() ? "The result isn't a clear negative. Check the paper." : "No result written down. Check the paper.");
 
 export type CogginsStatus = { expiresOn: string; days: number; state: "positive" | "waiting" | "expired" | "unclear" | "soon" | "ok" };
