@@ -75,7 +75,7 @@ begin
   return query select f.key, f.rollout_pct, f.target_roles, f.target_plans from horsegpt.feature_flags f where f.key like 'app\_%';
 end $$;
 
--- The payout stop: while it is on, no money moves from held to owed or paid, whoever asks.
+-- The payout stop: while it is on, no invite money moves from held to owed or paid, and no Learn sale is marked paid, whoever asks.
 create or replace function horsegpt.payout_stop()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
@@ -85,6 +85,18 @@ begin
   return new;
 end $$;
 create trigger affiliate_ledger_payout_stop before update of status on horsegpt.affiliate_ledger for each row execute function horsegpt.payout_stop();
+
+-- Learn money has no status: it is paid once it has a payout number or a paid date.
+create or replace function horsegpt.payout_stop_learn()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if ((new.paid_out_at is not null and old.paid_out_at is null) or (new.payout_id is not null and old.payout_id is null)) and horsegpt.flag_on('payout_freeze') then
+    raise exception 'HG_PAYOUTS_STOPPED: payouts are stopped in Admin' using errcode = '55000';
+  end if;
+  return new;
+end $$;
+create trigger creator_earnings_payout_stop before update on horsegpt.creator_earnings for each row execute function horsegpt.payout_stop_learn();
+create trigger learn_affiliate_earnings_payout_stop before update on horsegpt.learn_affiliate_earnings for each row execute function horsegpt.payout_stop_learn();
 
 -- The import stop: while it is on, no import job starts.
 create or replace function horsegpt.import_stop()
@@ -96,14 +108,14 @@ end $$;
 create trigger ingest_runs_import_stop before insert on horsegpt.ingest_runs for each row execute function horsegpt.import_stop();
 
 insert into horsegpt.rule_facts (source, rule_key, label, about) values
-  ('switch', 'maintenance_mode', 'Closed for repairs', 'On: everybody but staff sees the closed note instead of the site.'),
-  ('switch', 'payout_freeze', 'Stop all payouts', 'On: no held money becomes owed or paid until this is off again.'),
+  ('switch', 'maintenance_mode', 'Closed for repairs', 'On: members who are signed in see the closed note instead of the site. Staff keep the whole site. Pages open to everybody, such as the front page, help and legal pages, stay open.'),
+  ('switch', 'payout_freeze', 'Stop all payouts', 'On: no invite money is let go or paid, and no Learn sale is marked paid, until this is off again.'),
   ('switch', 'scraper_kill', 'Stop all imports', 'On: no import job starts.'),
   ('switch', 'stop_ai', 'Stop all AI', 'On: every AI answer stops with a plain note. The rest of the app works.'),
   ('switch', 'pause_paid_signups', 'Stop new paid plans', 'On: nobody can buy a plan. Plans already paid keep working.')
 on conflict (source, rule_key) do nothing;
 
 revoke all on function horsegpt.app_state(), horsegpt.admin_switch_audience(text, integer, text[], text[], text), horsegpt.admin_switch_audiences(),
-  horsegpt.payout_stop(), horsegpt.import_stop() from public, anon, authenticated;
+  horsegpt.payout_stop(), horsegpt.payout_stop_learn(), horsegpt.import_stop() from public, anon, authenticated;
 grant execute on function horsegpt.app_state() to anon, authenticated;
 grant execute on function horsegpt.admin_switch_audience(text, integer, text[], text[], text), horsegpt.admin_switch_audiences() to authenticated;

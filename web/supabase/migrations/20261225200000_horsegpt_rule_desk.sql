@@ -132,6 +132,11 @@ begin
   if v_why is not null then raise exception 'HG_BAD_VALUE: %', v_why using errcode = '22023'; end if;
   perform pg_advisory_xact_lock(hashtext('horsegpt.rule:' || p_source || ':' || p_key));
   select x.value into v_was from horsegpt.rule_rows() x where x.source = p_source and x.rule_key = p_key;
+  -- A money switch is turned on only by the Owner's two presses (admin_set_flag), so no plan, ask or batch can do it here.
+  if p_source = 'switch' and p_value = 'true'::jsonb and v_was is distinct from 'true'::jsonb
+     and exists (select 1 from horsegpt.feature_flags f where f.key = p_key and f.touches_money) then
+    raise exception 'HG_MONEY_ON: only the Owner turns on a money switch, with two presses' using errcode = '42501';
+  end if;
   v_name := regexp_replace(p_key, '\.(tries|seconds|on|limit)$', '');
   v_part := substring(p_key from '\.(tries|seconds|on|limit)$');
   case p_source
@@ -259,6 +264,9 @@ begin
   v_why := horsegpt.rule_problem(p_source, p_key, p_value);
   if v_why is not null then raise exception 'HG_BAD_VALUE: %', v_why using errcode = '22023'; end if;
   if p_run_at is not null and p_run_at < now() + interval '1 minute' then raise exception 'HG_TIME: pick a time that is still ahead' using errcode = '22023'; end if;
+  if p_source = 'switch' and r.money and p_value = 'true'::jsonb then
+    raise exception 'HG_MONEY_ON: only the Owner turns on a money switch, with two presses' using errcode = '42501';
+  end if;
   v_needs_owner := (r.owner_only or r.money) and not horsegpt.is_owner();
   if not v_needs_owner and p_run_at is null then raise exception 'HG_TIME: pick a time, or save it now' using errcode = '22023'; end if;
   if exists (select 1 from horsegpt.rule_plans q where q.source = p_source and q.rule_key = p_key and q.status in ('waiting', 'planned') and q.run_at is not distinct from p_run_at) then
@@ -309,6 +317,15 @@ begin
      where p_all or q.status in ('waiting', 'planned') order by (q.status = 'waiting') desc, coalesce(q.run_at, q.asked_at) limit 200;
 end $$;
 
+-- Whether a person, by name rather than by who is signed in, is still on staff and may change this rule. A plan asks it at its time.
+create or replace function horsegpt.rule_may(p_user uuid, p_source text, p_key text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce(horsegpt.account_active(p_user), false) and exists (
+    select 1 from horsegpt.admins a
+     where a.user_id = p_user
+       and (a.role = 'owner' or exists (select 1 from horsegpt.rule_rows() r where r.source = p_source and r.rule_key = p_key and not r.owner_only and not r.money)));
+$$;
+
 -- Makes the planned changes whose time has come. Called by the site's timer and whenever staff open Admin.
 create or replace function horsegpt.svc_rule_plans_run()
 returns integer language plpgsql security definer set search_path = '' as $$
@@ -317,6 +334,10 @@ begin
   if not horsegpt.is_admin() and coalesce((select auth.role()), '') <> 'service_role' then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
   for q in select * from horsegpt.rule_plans p where p.status = 'planned' and p.run_at <= now() order by p.run_at for update skip locked loop
     begin
+      -- An Owner's yes stands for the change; without one it is the person who planned it.
+      if not horsegpt.rule_may(coalesce(q.decided_by, q.asked_by), q.source, q.rule_key) then
+        raise exception 'the person who planned it may not change this rule anymore' using errcode = '42501';
+      end if;
       perform horsegpt.rule_write(q.source, q.rule_key, q.value, q.reason, coalesce(q.decided_by, q.asked_by));
       update horsegpt.rule_plans set status = 'done' where id = q.id;
       n := n + 1;
@@ -328,7 +349,8 @@ begin
   return n;
 end $$;
 
-revoke all on function horsegpt.rule_rows(), horsegpt.rule_problem(text, text, jsonb), horsegpt.rule_write(text, text, jsonb, text, uuid) from public, anon, authenticated;
+revoke all on function horsegpt.rule_rows(), horsegpt.rule_problem(text, text, jsonb), horsegpt.rule_write(text, text, jsonb, text, uuid),
+  horsegpt.rule_may(uuid, text, text) from public, anon, authenticated;
 revoke all on function horsegpt.admin_rules(), horsegpt.admin_rule_set(text, text, jsonb, text, jsonb), horsegpt.admin_rule_history(text, text, integer),
   horsegpt.admin_rule_put_back(text, text, bigint, text), horsegpt.admin_rules_since(timestamptz), horsegpt.admin_rules_back_to(timestamptz, text),
   horsegpt.admin_rule_plan(text, text, jsonb, text, timestamptz), horsegpt.admin_rule_decide(uuid, text, text), horsegpt.admin_rule_plans(boolean),

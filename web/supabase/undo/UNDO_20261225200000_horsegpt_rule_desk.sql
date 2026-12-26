@@ -1,6 +1,7 @@
 -- Undo of 20261225200000_horsegpt_rule_desk.sql. Undo the code first: the Admin settings screen calls these functions.
 -- Values already saved stay as they are, and their lines stay in the audit log. Planned changes that never ran are lost.
 drop function if exists horsegpt.svc_rule_plans_run();
+drop function if exists horsegpt.rule_may(uuid, text, text);
 drop function if exists horsegpt.admin_rule_plans(boolean);
 drop function if exists horsegpt.admin_rule_decide(uuid, text, text);
 drop function if exists horsegpt.admin_rule_plan(text, text, jsonb, text, timestamptz);

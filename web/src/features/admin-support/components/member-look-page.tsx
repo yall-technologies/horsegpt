@@ -19,7 +19,7 @@ export async function MemberLook({ searchParams }: { searchParams: Promise<{ loo
   return (
     <>
       <PageHeader title="Look at an account" sub="See what a member's screens hold, only after they say yes, for a short time." />
-      <p className="notice mb-4">Messages and papers are never shown. Every look is logged with your name.</p>
+      <p className="notice mb-4">Messages and papers are never shown. Every look is logged with your name, and the member is told.</p>
       {!on ? <p className="notice">Looking at accounts is switched off. The Owner can turn it on in Rules &amp; Settings.</p>
         : look ? <OpenLookPanel session={look} />
         : (

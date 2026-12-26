@@ -47,21 +47,30 @@ revoke all on horsegpt.second_looks, horsegpt.word_list from public, anon, authe
 comment on table horsegpt.second_looks is 'A member asking staff to look again at something that was hidden. One a decision.';
 comment on table horsegpt.word_list is 'Words that stop a post or flag it for staff. Used only while the switch word_list is on.';
 
+-- The kinds a second look can put back up. A whole member and private messages are not among them.
+create or replace function horsegpt.second_look_can(p_kind text)
+returns boolean language sql immutable set search_path = '' as $$
+  select coalesce(p_kind in ('profile', 'animal', 'post', 'comment', 'group', 'group_post', 'meet_profile', 'barn_announcement'), false);
+$$;
+
 create or replace function horsegpt.hidden_tell_owner()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare r horsegpt.reports%rowtype;
 begin
   if new.action <> 'hide' or not horsegpt.flag_on('second_looks') then return new; end if;
   select * into r from horsegpt.reports where id = new.report_id;
+  -- In a private chat only the people in it can report, so a note to the sender would name the one who did.
+  if r.target_kind in ('message', 'group_message') then return new; end if;
   -- Several reports on one item close together: one note, not one a report.
   if r.target_owner is null or exists (select 1 from horsegpt.notifications n where n.user_id = r.target_owner and n.ref_id = r.target_id and n.kind = 'item_hidden' and n.created_at > now() - interval '10 minutes') then return new; end if;
-  perform horsegpt.notify(r.target_owner, 'safety', 'item_hidden', 'Something of yours was hidden', 'Staff looked at a report and hid it from other members. If you think that is wrong, ask for a second look.', '/support/hidden', null, 'report', r.target_id);
+  perform horsegpt.notify(r.target_owner, 'safety', 'item_hidden', 'Something of yours was hidden', 'Staff looked at a report and hid it from other members. If you think that is wrong, '
+    || case when horsegpt.second_look_can(r.target_kind) then 'ask for a second look.' else 'email support@horsegpt.com.' end, '/support/hidden', null, 'report', r.target_id);
   return new;
 end $$;
 create trigger report_actions_tell_owner after insert on horsegpt.report_actions for each row execute function horsegpt.hidden_tell_owner();
 
 -- A member's own things that staff hid, and whether a second look was asked for. One that was put back stays listed,
--- with the answer. Never says who reported it.
+-- with the answer. Never says who reported it, and leaves out private messages, where that would give the person away.
 create or replace function horsegpt.my_hidden_items()
 returns table (report_id uuid, target_kind text, label text, reason text, hidden_at timestamptz, can_ask boolean, look_status text, look_answer text)
 language sql stable security definer set search_path = '' as $$
@@ -69,9 +78,9 @@ language sql stable security definer set search_path = '' as $$
          case r.target_kind when 'animal' then (select a.name from horsegpt.animals a where a.id = r.target_id) when 'profile' then (select p.name from horsegpt.profiles p where p.id = r.target_id)
               when 'post' then (select left(p.body, 120) from horsegpt.posts p where p.id = r.target_id) when 'comment' then (select left(c.body, 120) from horsegpt.post_comments c where c.id = r.target_id) end,
          r.reason, r.resolved_at,
-         r.status = 'hidden' and horsegpt.flag_on('second_looks') and s.id is null and r.resolved_at > now() - make_interval(days => horsegpt.setting_int('second_look_days')), s.status, s.answer
+         r.status = 'hidden' and horsegpt.second_look_can(r.target_kind) and horsegpt.flag_on('second_looks') and s.id is null and r.resolved_at > now() - make_interval(days => horsegpt.setting_int('second_look_days')), s.status, s.answer
     from horsegpt.reports r left join horsegpt.second_looks s on s.report_id in (select o.id from horsegpt.reports o where o.target_kind = r.target_kind and o.target_id = r.target_id and o.resolved_at = r.resolved_at)
-   where r.target_owner = (select auth.uid()) and (r.status = 'hidden' or s.status = 'put_back') and horsegpt.is_member()
+   where r.target_owner = (select auth.uid()) and r.target_kind not in ('message', 'group_message') and (r.status = 'hidden' or s.status = 'put_back') and horsegpt.is_member()
    order by r.target_kind, r.target_id, r.resolved_at desc, s.created_at desc nulls last;
 $$;
 
@@ -134,7 +143,7 @@ language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
   return query select l.id, l.kind, l.email, l.payload, l.status, (select a.member_no::bigint from horsegpt.accounts a where a.user_id = l.submitted_by),
-      l.status = 'new' and l.created_at < now() - make_interval(hours => horsegpt.setting_int('legal_answer_hours')), l.created_at, l.handled_at, l.admin_note
+      l.status in ('new', 'confirmed') and l.created_at < now() - make_interval(hours => horsegpt.setting_int('legal_answer_hours')), l.created_at, l.handled_at, l.admin_note
     from horsegpt.legal_requests l where (l.status in ('new', 'confirmed', 'in_review')) = coalesce(p_open, true) order by l.created_at limit 300;
 end $$;
 create or replace function horsegpt.admin_legal_set(p_id uuid, p_status text, p_note text)
@@ -152,14 +161,16 @@ end $$;
 
 create or replace function horsegpt.word_check()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare v_row jsonb := to_jsonb(new); v_text text; w record;
+declare v_row jsonb := to_jsonb(new); v_text text; w record; v_kind text := case tg_table_name when 'posts' then 'post' when 'post_comments' then 'comment' else 'group_post' end;
 begin
   if not horsegpt.flag_on('word_list') then return new; end if;
   v_text := ' ' || regexp_replace(lower(coalesce(v_row ->> 'body', '')), '[^[:alnum:]'']+', ' ', 'g') || ' ';
   for w in select x.words, x.does from horsegpt.word_list x where position(' ' || regexp_replace(lower(btrim(x.words)), '[^[:alnum:]'']+', ' ', 'g') || ' ' in v_text) > 0 order by x.does desc loop
     if w.does = 'stop' then raise exception 'HG_WORDS: that has words this community doesn''t allow' using errcode = '22023'; end if;
+    -- One open flag a post is enough, however often it is changed.
+    if exists (select 1 from horsegpt.reports r where r.target_kind = v_kind and r.target_id = new.id and r.status = 'open' and r.reporter is null and starts_with(r.note, 'Flagged by the word list: ')) then return new; end if;
     insert into horsegpt.reports (target_kind, target_id, target_owner, reason, note)
-    values (case tg_table_name when 'posts' then 'post' when 'post_comments' then 'comment' else 'group_post' end, new.id, (v_row ->> 'author')::uuid, 'inappropriate', 'Flagged by the word list: ' || w.words);
+    values (v_kind, new.id, (v_row ->> 'author')::uuid, 'inappropriate', 'Flagged by the word list: ' || w.words);
     return new;
   end loop;
   return new;
@@ -188,7 +199,7 @@ begin
   perform horsegpt.audit_write('words.' || p_does, 'word_list', v_words, case when v_was is null then null else jsonb_build_object('does', v_was) end, jsonb_build_object('does', p_does), p_reason);
 end $$;
 
-revoke all on function horsegpt.hidden_tell_owner(), horsegpt.my_hidden_items(), horsegpt.second_look_ask(uuid, text), horsegpt.admin_second_looks(boolean), horsegpt.admin_second_look_decide(uuid, boolean, text),
+revoke all on function horsegpt.second_look_can(text), horsegpt.hidden_tell_owner(), horsegpt.my_hidden_items(), horsegpt.second_look_ask(uuid, text), horsegpt.admin_second_looks(boolean), horsegpt.admin_second_look_decide(uuid, boolean, text),
   horsegpt.admin_legal_list(boolean), horsegpt.admin_legal_set(uuid, text, text), horsegpt.word_check(), horsegpt.admin_words(), horsegpt.admin_word_set(text, text, text) from public, anon, authenticated;
 grant execute on function horsegpt.my_hidden_items(), horsegpt.second_look_ask(uuid, text), horsegpt.admin_second_looks(boolean), horsegpt.admin_second_look_decide(uuid, boolean, text),
   horsegpt.admin_legal_list(boolean), horsegpt.admin_legal_set(uuid, text, text), horsegpt.admin_words(), horsegpt.admin_word_set(text, text, text) to authenticated;

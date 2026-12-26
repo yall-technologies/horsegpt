@@ -4,7 +4,7 @@
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('support_first_reply_days', '2'::jsonb, false, false, 'Working days to answer a new message to support. A ticket past this shows as late.', 'integer', 1, 30, null, false, 'Days to a first answer', 'Support', 'working days'),
   ('support_solve_days', '5'::jsonb, false, false, 'Working days to finish a ticket. One past this shows as late.', 'integer', 1, 90, null, false, 'Days to finish a ticket', 'Support', 'working days'),
-  ('support_quiet_close_days', '14'::jsonb, false, false, 'A ticket that waits on the member this long closes by itself. They can open it again by answering. 0 never closes one.', 'integer', 0, 365, null, false, 'Days before a quiet ticket closes', 'Support', 'days'),
+  ('support_quiet_close_days', '14'::jsonb, false, false, 'A ticket that waits on the member this long closes by itself. They are told, and can open it again by answering. A ticket about safety or a child never closes by itself. 0 never closes one.', 'integer', 0, 365, null, false, 'Days before a quiet ticket closes', 'Support', 'days'),
   ('support_rating_days', '14'::jsonb, false, false, 'How long after a ticket is closed the member is asked how it went. 0 never asks.', 'integer', 0, 365, null, false, 'Days a member can rate the help', 'Support', 'days')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
@@ -76,6 +76,12 @@ begin
 end $$;
 create trigger support_messages_sort after insert on horsegpt.support_messages for each row execute function horsegpt.support_sort();
 
+-- When a ticket is late: nobody answered in time, or it isn't finished in time. The desk, its numbers and the alert all ask this.
+create or replace function horsegpt.ticket_late(p_status text, p_due_at timestamptz, p_solve_by timestamptz)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select (p_status = 'open' and coalesce(p_due_at < now(), false)) or (p_status <> 'closed' and coalesce(p_solve_by < now(), false));
+$$;
+
 -- The desk list. Late first, then urgent, then the oldest.
 create or replace function horsegpt.admin_desk(p_status text default null, p_who text default null, p_search text default null, p_limit integer default 200)
 returns table (id uuid, ticket_no bigint, topic text, subject text, status text, urgency text, labels text[], assigned_to uuid, assigned_name text,
@@ -88,7 +94,7 @@ begin
   return query
     select t.id, t.ticket_no, t.topic, t.subject, t.status, coalesce(d.urgency, 'normal'), coalesce(d.labels, '{}'), d.assigned_to,
            (select a.first_name || ' ' || a.last_name from horsegpt.accounts a where a.user_id = d.assigned_to), m.first_name || ' ' || m.last_name, m.member_no::bigint,
-           t.about_child, t.due_at, d.solve_by, (t.status = 'open' and coalesce(t.due_at < now(), false)) or (t.status <> 'closed' and coalesce(d.solve_by < now(), false)) as late,
+           t.about_child, t.due_at, d.solve_by, horsegpt.ticket_late(t.status, t.due_at, d.solve_by) as late,
            t.first_reply_at is not null, d.rating, t.created_at, t.updated_at,
            (select count(*)::integer from horsegpt.support_messages s where s.ticket_id = t.id)
       from horsegpt.support_tickets t left join horsegpt.support_desk d on d.ticket_id = t.id left join horsegpt.accounts m on m.user_id = t.user_id
@@ -197,25 +203,35 @@ begin
   if not horsegpt.is_admin() then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
   return (select jsonb_build_object('new', count(*) filter (where t.created_at > v_from), 'open', count(*) filter (where t.status = 'open'),
       'waiting', count(*) filter (where t.status = 'waiting'), 'closed', count(*) filter (where t.closed_at > v_from),
-      'late', count(*) filter (where (t.status = 'open' and t.due_at < now()) or (t.status <> 'closed' and d.solve_by < now())),
+      'late', count(*) filter (where horsegpt.ticket_late(t.status, t.due_at, d.solve_by)),
       'first_reply_hours', round((avg(extract(epoch from t.first_reply_at - t.created_at)) filter (where t.first_reply_at is not null and t.created_at > v_from) / 3600)::numeric, 1),
       'good', count(*) filter (where d.rating = 'good' and d.rated_at > v_from), 'okay', count(*) filter (where d.rating = 'okay' and d.rated_at > v_from),
       'bad', count(*) filter (where d.rating = 'bad' and d.rated_at > v_from))
     from horsegpt.support_tickets t left join horsegpt.support_desk d on d.ticket_id = t.id);
 end $$;
 
+-- Closes tickets that waited too long on the member, and tells them. One about safety or a child stays open until staff close it.
 create or replace function horsegpt.svc_support_quiet_close()
 returns integer language plpgsql security definer set search_path = '' as $$
-declare v_days integer := horsegpt.setting_int('support_quiet_close_days'); n integer;
+declare v_days integer := horsegpt.setting_int('support_quiet_close_days'); n integer := 0; t record;
 begin
   if not horsegpt.is_admin() and coalesce((select auth.role()), '') <> 'service_role' then raise exception 'HG_ADMIN_ONLY' using errcode = '42501'; end if;
   if v_days = 0 then return 0; end if;
-  update horsegpt.support_tickets set status = 'closed', closed_at = now() where status = 'waiting' and updated_at < now() - make_interval(days => v_days);
-  get diagnostics n = row_count;
+  for t in
+    update horsegpt.support_tickets x set status = 'closed', closed_at = now()
+     where x.status = 'waiting' and x.updated_at < now() - make_interval(days => v_days)
+       and not x.about_child and x.topic not in ('safety', 'child_account')
+       and not exists (select 1 from horsegpt.support_desk d where d.ticket_id = x.id and d.labels && array['child', 'safety'])
+    returning x.id, x.user_id, x.subject
+  loop
+    perform horsegpt.notify(t.user_id, 'account', 'ticket_closed', 'We closed your support ticket: ' || t.subject,
+      'We didn''t hear back, so we closed it. If you still need help, answer it and it opens again.', '/support/' || t.id, null, 'ticket', t.id);
+    n := n + 1;
+  end loop;
   return n;
 end $$;
 
-revoke all on function horsegpt.support_sort(), horsegpt.admin_desk(text, text, text, integer), horsegpt.admin_desk_set(uuid, uuid, text, text[]), horsegpt.admin_sort_rules(),
+revoke all on function horsegpt.support_sort(), horsegpt.ticket_late(text, timestamptz, timestamptz), horsegpt.admin_desk(text, text, text, integer), horsegpt.admin_desk_set(uuid, uuid, text, text[]), horsegpt.admin_sort_rules(),
   horsegpt.admin_sort_rule_save(uuid, jsonb, text), horsegpt.admin_reply_save(uuid, text, text, text), horsegpt.support_rate(uuid, text, text),
   horsegpt.support_my_rating(uuid), horsegpt.admin_desk_numbers(integer), horsegpt.svc_support_quiet_close() from public, anon, authenticated;
 grant execute on function horsegpt.admin_desk(text, text, text, integer), horsegpt.admin_desk_set(uuid, uuid, text, text[]), horsegpt.admin_sort_rules(),

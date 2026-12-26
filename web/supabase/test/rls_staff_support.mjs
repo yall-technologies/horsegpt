@@ -46,6 +46,14 @@ await check("a quiet ticket closes after its days, and 0 days never closes one",
   await asOwner(); await db.query(`update horsegpt.system_settings set value = '14' where key = 'support_quiet_close_days'`);
   await asService(); expect((await one(`select horsegpt.svc_support_quiet_close() n`)).n === 1, "didn't close");
 });
+await check("a member is told when a quiet ticket closes, and one about safety or a child stays open", async () => {
+  const m = await member(), plain = await ticket(m, "other", "waiting on me"), safety = await ticket(m, "safety", "somebody scared me"), kid = await ticket(m, "other", "about my son", true), marked = await ticket(m, "other", "one staff marked");
+  await as("authenticated", await admin()); await db.query(`select horsegpt.admin_desk_set($1, null, 'urgent', '{safety}')`, [marked]); await asOwner();
+  await db.query(`set local session_replication_role = replica`); await db.query(`update horsegpt.support_tickets set status = 'waiting', updated_at = now() - interval '60 days' where user_id = $1`, [m]); await db.query(`set local session_replication_role = origin`);
+  await asService(); expect((await one(`select horsegpt.svc_support_quiet_close() n`)).n === 1, "wrong number closed"); await asOwner();
+  const open = (await rows(`select id from horsegpt.support_tickets where user_id = $1 and status = 'waiting'`, [m])).map((t) => t.id); expect([safety, kid, marked].every((t) => open.includes(t)), "a safety or child ticket closed");
+  const told = await rows(`select link, ref_id from horsegpt.notifications where user_id = $1 and kind = 'ticket_closed'`, [m]); expect(told.length === 1 && told[0].ref_id === plain && told[0].link === `/support/${plain}`, JSON.stringify(told));
+});
 await check("suggestions: a vote a person across repeats, and one note to each when it is built", async () => {
   const [a, b, c] = [await member(), await member(), await member()], h = await admin(); const say = async (m, w) => { await as("authenticated", m); return (await one(`insert into horsegpt.area_suggestions (area, body) values ('tools', $1) returning id`, [w])).id; };
   const one1 = await say(a, "A darker night look"), two = await say(b, "Night colors please");
@@ -81,6 +89,7 @@ await check("a look at an account: only the one who started it, only while it la
   await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = true where key = 'impersonation'`); const m = await member(), h = await admin(), x = await admin();
   await as("authenticated", h); await db.query(`select horsegpt.admin_impersonation_start($1, 'They said yes by email')`, [m]); const { id } = await one(`select id from horsegpt.admin_looks()`), look = `select horsegpt.admin_member_look($1) l`;
   const seen = (await one(look, [id])).l; expect(seen.member && Array.isArray(seen.horses) && !/@example|"body"|phone/.test(JSON.stringify(seen)), JSON.stringify(seen));
+  await db.query(look, [id]); await asOwner(); expect((await rows(`select 1 from horsegpt.notifications where user_id = $1 and kind = 'account_look' and ref_id = $2`, [m, id])).length === 1, "the member should be told once a look");
   await as("authenticated", x); await mustFail(look, [id], /HG_NOT_FOUND/); await makeMinor(m);
   await as("authenticated", h); await mustFail(look, [id], /HG_MINOR/); await asOwner(); await db.query(`update horsegpt.impersonation_sessions set ended_at = now() where id = $1`, [id]);
   await as("authenticated", h); await mustFail(look, [id], /HG_ENDED/);

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { checkA11y, sql } from "./helpers";
-import { decide, fits, formWith, FRIEND, goAdmin, HELPER, idOf, ON_ADMIN_SITE, openAdminAs, OWNER, RIDER, staffGoHome } from "./admin-people";
+import { decide, fits, formWith, FRIEND, goAdmin, HELPER, idOf, ON_ADMIN_SITE, openAdminAs, openAs, OWNER, RIDER, staffGoHome } from "./admin-people";
 
 test.use(ON_ADMIN_SITE);
 test.afterAll(staffGoHome);
@@ -39,6 +39,8 @@ test("staff look at an account only with a yes, see no messages, and end the loo
   await checkA11y(page, "before a look");
   await decide(start, "Start the look", undefined, "On the phone today, to check a missing horse");
   await expect(page.getByText(`You are looking at Riley Rider (#${rider.no}). You can’t change anything.`)).toBeVisible();
+  const member = await openAs(browser, RIDER, "/notifications");
+  await expect(member.getByText("Staff looked at your account").first()).toBeVisible();
   await expect(page.getByText(/^About \d+ minutes left/)).toBeVisible();
   await expect(page.getByRole("heading", { name: "Horses", exact: true })).toBeVisible();
   await expect(page.getByText("SEEDED SAMPLE HORSE").first()).toBeVisible();
