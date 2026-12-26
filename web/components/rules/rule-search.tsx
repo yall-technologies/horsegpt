@@ -59,6 +59,7 @@ export async function RuleSearch({ q, action, only, label = "Search the rules", 
                       {[p.publisher, p.title, p.year].filter(Boolean).join(", ")}
                     </a>
                   </p>
+                  <a href={`/rules/passage/${p.chunk_id}`} className="tap-link justify-self-start text-[15px] font-semibold">Open this passage and add a note</a>
                 </li>
               ))}
             </ul>

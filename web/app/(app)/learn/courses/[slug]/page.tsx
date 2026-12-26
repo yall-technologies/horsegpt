@@ -12,6 +12,7 @@ import { LessonForm } from "@/components/learn/lesson-form";
 import { QuestionForm } from "@/components/learn/question-form";
 import { GateCard, MembershipBar, PriceChip, PriceForm } from "@/components/learn/pay";
 import { deleteQuestion } from "../../actions";
+import { AssignedNotice, CourseExtras, CourseTools } from "@features/learn/server";
 
 export const metadata: Metadata = { title: "Course" };
 
@@ -43,6 +44,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
         {c.summary && <p className="-mt-2 text-[16.5px] long-text">{c.summary}</p>}
       </div>
 
+      <AssignedNotice course={c} />
       {c.mine && <OwnerBar kind="course" id={c.id} status={c.status} back={here} barnName={c.barn_name} hidden={c.hidden} />}
       {c.can_edit && <PriceForm kind="course" id={c.id} pay={pay} back={here} saved={sp.price === "saved"} problem={sp.price_problem} />}
       {pay && gated && <GateCard kind="course" id={c.id} title={c.title} pay={pay} back={here} problem={sp.problem} />}
@@ -103,6 +105,8 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
         </section>
       )}
 
+      <CourseExtras course={c} lessonCount={lessons.rows.length} />
+
       {c.can_edit && (
         <section aria-labelledby="edit" className="grid gap-3">
           <SectionTitle><span id="edit">Add to this course</span></SectionTitle>
@@ -130,6 +134,7 @@ export default async function CoursePage({ params, searchParams }: { params: Pro
               <QuestionForm courseId={c.id} />
             </div>
           </details>
+          <CourseTools course={c} lessons={lessons.rows} questions={questions.rows} />
         </section>
       )}
     </div>

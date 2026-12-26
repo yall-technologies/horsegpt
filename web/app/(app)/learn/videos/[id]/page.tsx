@@ -8,6 +8,7 @@ import { LoadFailed } from "@/components/social/states";
 import { AdminBar, BackLink, NotOnYet, OwnerBar } from "@/components/learn/parts";
 import { GateCard, MembershipBar, PriceChip, PriceForm } from "@/components/learn/pay";
 import { VideoEmbed } from "@/components/learn/video-embed";
+import { VideoTools } from "@features/learn/server";
 
 export const metadata: Metadata = { title: "Video" };
 
@@ -40,6 +41,7 @@ export default async function VideoPage({ params, searchParams }: { params: Prom
       {v.mine && <PriceForm kind="video" id={v.id} pay={pay} back={here} saved={sp.price === "saved"} problem={sp.price_problem} />}
       {v.mine && <OwnerBar kind="video" id={v.id} status={v.status} back={here} barnName={v.barn_name} hidden={v.hidden} />}
       {me?.isAdmin && <AdminBar kind="video" id={v.id} status={v.status} hidden={v.hidden} back={here} />}
+      <VideoTools id={v.id} title={v.title} about={v.about} topic={v.topic} mine={v.mine} />
     </div>
   );
 }

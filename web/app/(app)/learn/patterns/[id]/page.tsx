@@ -7,6 +7,7 @@ import { LoadFailed } from "@/components/social/states";
 import { AdminBar, BackLink, NotOnYet, OwnerBar, SectionTitle } from "@/components/learn/parts";
 import { Practise } from "@/components/learn/practise";
 import { ListenButton } from "@/components/learn/listen-button";
+import { ReportItem } from "@features/learn/server";
 
 export const metadata: Metadata = { title: "Pattern" };
 
@@ -79,6 +80,8 @@ export default async function PatternPage({ params }: { params: Promise<{ id: st
           ) : <p className="text-muted">The file can&rsquo;t be opened right now.</p>}
         </section>
       )}
+
+      {!p.mine && <ReportItem kind="pattern" id={p.id} what="this pattern" />}
     </div>
   );
 }
