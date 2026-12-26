@@ -16,3 +16,5 @@ export { StartLeaguePage } from "./components/start-league-page";
 export { LeaguePage } from "./components/league-page";
 export { FanPage } from "./components/fan-page";
 export { myPicksCsv } from "./services/my-picks-csv";
+export { raceTick } from "./services/race-tick";
+export { racePickTools } from "./services/ai-tools";

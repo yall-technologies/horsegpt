@@ -1,5 +1,5 @@
 import { ActionForm } from "@/components/community/action-form";
-import { confirmResults } from "../actions/results";
+import { confirmResults } from "../actions/confirm-results";
 import type { Confirms } from "../data/races";
 import type { Race } from "../domain/race";
 

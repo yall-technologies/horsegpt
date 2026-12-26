@@ -1,5 +1,6 @@
 import { ActionForm } from "@/components/community/action-form";
-import { removeRunner, scratchRunner } from "../actions/runners";
+import { removeRunner } from "../actions/remove-runner";
+import { scratchRunner } from "../actions/scratch-runner";
 import type { Runner } from "../domain/race";
 
 /** Scratch a horse, put it back, or take it out. */

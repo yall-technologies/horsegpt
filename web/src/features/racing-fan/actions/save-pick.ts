@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { db } from "@core/data/db";
 import type { ActionResult } from "@/components/community/action-form";
 import { NOTE_MAX } from "../config/limits";
-import { GONE, SIGN_IN, idIn, sorry, text } from "./said";
+import { GONE, SIGN_IN, idIn, sorry, text } from "../data/said";
 
 export async function savePick(_: ActionResult, f: FormData): Promise<ActionResult> {
   const card = idIn(f, "card");

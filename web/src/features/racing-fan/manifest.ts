@@ -1,18 +1,17 @@
 import type { AppManifest } from "@core/manifest";
 import { STORE } from "../catalog";
 
-// Racing fan: scaffold only (status legacy). Its code still lives in the old folders until its rebuild phase moves it
-// here; owns, reads and routes fill in then. Checked by scripts/manifest_check.py in the gate.
+// Race picks and fan games. For fun and points only: no money, no odds, no links to betting.
 // Live values (limits, switches, prompts) are NOT here: they are rows in the database, changed on the admin panel.
 export const manifest = {
   id: "racing-fan",
   name: "Racing fan",
-  status: "legacy",
-  owns: [],
-  reads: [],
-  routes: [],
-  aiTools: [],
-  switches: [],
+  status: "rebuilt",
+  owns: ["race_cards", "race_entries", "race_picks", "race_players", "race_scores", "race_confirms", "race_votes", "race_leagues", "fantasy_picks", "fan_scores"],
+  reads: ["event_streams", "glossary_search", "race_board", "race_card_picks", "race_card_results", "race_confirm", "race_confirm_counts", "race_entry_form", "race_followed", "race_leaderboard_rows", "race_league_days", "race_league_list", "race_league_start", "race_open_class", "race_pick_shares", "race_show_classes", "race_vote", "race_vote_counts", "svc_race_tick", "fan_score_set", "fantasy_pick", "fantasy_leaderboard", "fan_classes", "fan_events", "fantasy_field", "fan_judge_board", "fantasy_my_picks", "fan_class_board"],
+  routes: ["/race-picks", "/fan"],
+  aiTools: [{ name: "race_list", risk: "read" }, { name: "race_look", risk: "read" }, { name: "my_race_picks", risk: "read" }],
+  switches: ["race_best_pick", "race_shows", "race_leagues", "race_clubs", "race_votes", "race_notices", "race_soon_notices", "race_morning_line"],
   emits: [],
   consumes: [],
   ownedNodeTypes: ["event_show"],

@@ -2,7 +2,7 @@
 import { useId } from "react";
 import { Field, TextInput } from "@/components/care/fields";
 import { ActionForm } from "@/components/community/action-form";
-import { addRunner } from "../actions/runners";
+import { addRunner } from "../actions/add-runner";
 import { HORSE_MAX, PERSON_MAX } from "../config/limits";
 
 const PROGRAM_LENGTH = 3, LINE_LENGTH = 10;

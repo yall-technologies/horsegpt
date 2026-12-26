@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@core/data/db";
 import type { ActionResult } from "@/components/community/action-form";
-import { GONE, SIGN_IN, idIn, sorry } from "./said";
+import { GONE, SIGN_IN, idIn, sorry } from "../data/said";
 
 export async function takeBackPick(_: ActionResult, f: FormData): Promise<ActionResult> {
   const card = idIn(f, "card");

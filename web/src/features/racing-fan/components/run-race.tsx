@@ -1,6 +1,6 @@
 import { Card } from "@core/ui/card";
 import { ActionForm } from "@/components/community/action-form";
-import { deleteRace } from "../actions/change-race";
+import { deleteRace } from "../actions/delete-race";
 import { runnerLabel, type Race, type Runner } from "../domain/race";
 import { AddRunnerForm } from "./add-runner-form";
 import { clockValue } from "./clock-value";

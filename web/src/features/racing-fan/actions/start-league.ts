@@ -6,7 +6,7 @@ import { isYmd } from "@/lib/care-dates";
 import type { ActionResult } from "@/components/community/action-form";
 import { ABOUT_MAX, HORSE_MAX, LIVES_MAX, NAME_MAX, TRACK_MAX, TYPE_MAX } from "../config/limits";
 import { GAMES } from "../domain/league";
-import { idIn, sorry, text } from "./said";
+import { idIn, sorry, text } from "../data/said";
 
 /** Start a league, a fan club or a watch party. It's a group underneath, so invites, chat and reports are the group's own. */
 export async function startLeague(_: ActionResult, f: FormData): Promise<ActionResult> {

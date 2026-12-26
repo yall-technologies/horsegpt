@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { db } from "@core/data/db";
 import type { ActionResult } from "@/components/community/action-form";
-import { idIn, sorry } from "./said";
+import { idIn, sorry } from "../data/said";
 
 /** Open picks on a class at a show and go to it. If somebody already did, it's the same race. */
 export async function openClass(_: ActionResult, f: FormData): Promise<ActionResult> {

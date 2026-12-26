@@ -2,7 +2,7 @@
 import { useId } from "react";
 import { Button } from "@core/ui/button";
 import { FormNote, TextInput } from "@/components/care/fields";
-import { saveResults } from "../actions/results";
+import { saveResults } from "../actions/save-results";
 import { useKeptForm } from "./use-kept-form";
 
 const PLACE_LENGTH = 2;

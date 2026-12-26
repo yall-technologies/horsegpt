@@ -8,7 +8,7 @@ import type { ActionResult } from "@/components/community/action-form";
 import { CSV_MAX, DISTANCE_MAX, LINK_MAX, PROBLEMS_SHOWN, RACE_NO_MAX, TRACK_MAX, TRACK_MIN, TYPE_MAX } from "../config/limits";
 import { DISCIPLINES, isSurface } from "../domain/race";
 import { parseRaceCsv } from "../domain/race-csv";
-import { SIGN_IN, sorry, text } from "./said";
+import { SIGN_IN, sorry, text } from "../data/said";
 
 /** Add a race with its horses, typed, pasted or read from a file, then go to it. */
 export async function addRace(_: ActionResult, f: FormData): Promise<ActionResult> {

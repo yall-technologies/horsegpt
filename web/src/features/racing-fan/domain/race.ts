@@ -50,7 +50,4 @@ export const raceFacts = (r: Race) => (r.source === "show" ? [disciplineName(r.d
 /** A show's horses have no program number of their own, so only a typed race shows one. */
 export const runnerLabel = (r: Pick<Race, "source">, e: Runner) => (r.source === "show" ? [e.horse_name, e.jockey].filter(Boolean).join(", ") : `${e.program_no} ${e.horse_name}`);
 
-const TEN = 10, HUNDRED = 100, TEENS = [11, 12, 13];
-export const ordinal = (n: number) => `${n}${TEENS.includes(n % HUNDRED) ? "th" : (["th", "st", "nd", "rd"][n % TEN] ?? "th")}`;
-
 export const byProgram = (a: Runner, b: Runner) => parseInt(a.program_no) - parseInt(b.program_no) || a.program_no.localeCompare(b.program_no);

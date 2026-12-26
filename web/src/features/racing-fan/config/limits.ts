@@ -41,3 +41,7 @@ export const TICK_MS = 60_000;
 /** A race in a calendar file: how long it takes there, and how long before it the reminder rings. */
 export const ICS_RACE_MIN = 15;
 export const ICS_ALARM_MIN = 15;
+/** How far ahead, and how much, one AI lookup reads. */
+export const AI_DAYS = 7;
+export const AI_RACES = 30;
+export const AI_FORM = 5;

@@ -19,12 +19,11 @@ const dayHref = (date: string, track: string, show = false) => `/race-picks/day?
 export async function DayPage({ searchParams }: { searchParams: Promise<{ track?: string; date?: string; show?: string }> }) {
   const sp = await searchParams;
   const facts = await tileFacts();
-  const good = isYmd(sp.date);
-  const day = good ? sp.date! : facts.today, track = good ? (sp.track ?? "").trim().slice(0, TRACK_MAX) : "";
+  const day = isYmd(sp.date) ? sp.date! : facts.today, track = (sp.track ?? "").trim().slice(0, TRACK_MAX);
   const [r, settings, clubs] = await Promise.all([listRaces({ from: day, to: day, track }), mySettings(), readLiveFlag("race_clubs")]);
   const races = [...r.rows].sort((a, b) => a.track.localeCompare(b.track) || a.race_no - b.race_no);
   const picked = await pickedIn(races.map((x) => x.id));
-  const hidden = settings.hide_results && day === facts.today && sp.show !== "1";
+  const hidden = settings.hide_results && sp.show !== "1";
   return (
     <RaceFrame tab="races" title={track || "All tracks"} sub={dayTitle(day)}
       action={clubs && track ? <ButtonLink href={`/race-picks/leagues/new?${new URLSearchParams({ kind: "watch", date: day, track })}`}>Start a watch party</ButtonLink> : undefined}>

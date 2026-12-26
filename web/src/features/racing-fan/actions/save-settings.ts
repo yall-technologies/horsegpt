@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { db } from "@core/data/db";
 import type { ActionResult } from "@/components/community/action-form";
-import { SIGN_IN, sorry, text } from "./said";
+import { SIGN_IN, sorry, text } from "../data/said";
 
 const SHOWS = ["members", "friends", "only_me"];
 /** Who sees how I play, whether results stay hidden until I tap, and which notices I get. */

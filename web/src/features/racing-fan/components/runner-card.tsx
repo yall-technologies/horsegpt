@@ -1,7 +1,8 @@
 import { longDate } from "@/lib/care-dates";
 import { Badge } from "@core/ui/badge";
 import type { FormLine } from "../data/races";
-import { ordinal, type Race, type Runner } from "../domain/race";
+import { ordinal } from "@/lib/social-core";
+import type { Race, Runner } from "../domain/race";
 
 type Props = { race: Pick<Race, "source">; runner: Runner; past: FormLine[]; share: number | null; line: boolean; finish: number | null };
 
