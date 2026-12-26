@@ -28,11 +28,14 @@ create table if not exists horsegpt.horse_views (
 );
 
 create table if not exists horsegpt_lockbox.horse_person_contacts (
-  tie_id uuid primary key, -- the person's line on the horse. No link that deletes: a phone number is never lost with a line.
+  id uuid primary key default gen_random_uuid(),
+  tie_id uuid not null, -- the person's line on the horse. No link that deletes: a phone number is never lost with a line.
+  for_owner uuid references auth.users (id) on delete set null, -- who had the horse when it was saved. A new owner starts with their own.
   phone text check (char_length(phone) <= 40),
   email text check (char_length(email) <= 200),
   saved_by uuid references auth.users (id) on delete set null,
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  unique (tie_id, for_owner)
 );
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
@@ -134,11 +137,14 @@ begin
   delete from horsegpt.follows f where f.target_kind = 'animal' and f.target_id = p_animal and f.follower = p_user;
 end $$;
 
--- How to reach someone listed on the horse who has no account. Only the horse's owners and editors read or change it.
+-- How to reach someone listed on the horse who has no account. Only the horse's owners and editors read or change it,
+-- and only what was saved while this owner had the horse, or by the reader. What an earlier owner saved is kept, not shown.
 create or replace function horsegpt.horse_person_contacts(p_animal uuid)
 returns table (tie_id uuid, name text, role text, phone text, email text) language sql stable security definer set search_path = '' as $$
   select t.id, t.party_name, t.role, c.phone, c.email
-    from horsegpt.animal_ties t left join horsegpt_lockbox.horse_person_contacts c on c.tie_id = t.id
+    from horsegpt.animal_ties t join horsegpt.animals a on a.id = t.animal_id
+    left join lateral (select x.phone, x.email from horsegpt_lockbox.horse_person_contacts x where x.tie_id = t.id and (x.for_owner = a.owner_id or x.saved_by = (select auth.uid()))
+                        order by x.for_owner is not distinct from a.owner_id desc, x.updated_at desc limit 1) c on true
    where horsegpt.can_edit_animal(p_animal) and t.animal_id = p_animal and t.party_user_id is null and t.party_profile_id is null and t.party_name is not null
      and t.status in ('pending', 'active') order by t.party_name;
 $$;
@@ -148,9 +154,10 @@ begin
   if not exists (select 1 from horsegpt.animal_ties t where t.id = p_tie and t.party_user_id is null and t.party_profile_id is null and horsegpt.can_edit_animal(t.animal_id)) then
     raise exception 'Only owners and editors can change this' using errcode = '42501';
   end if;
-  insert into horsegpt_lockbox.horse_person_contacts as c (tie_id, phone, email, saved_by)
-  values (p_tie, nullif(btrim(coalesce(p_phone, '')), ''), nullif(btrim(coalesce(p_email, '')), ''), (select auth.uid()))
-  on conflict (tie_id) do update set phone = excluded.phone, email = excluded.email, saved_by = excluded.saved_by, updated_at = now();
+  insert into horsegpt_lockbox.horse_person_contacts as c (tie_id, for_owner, phone, email, saved_by)
+  select t.id, a.owner_id, nullif(btrim(coalesce(p_phone, '')), ''), nullif(btrim(coalesce(p_email, '')), ''), (select auth.uid())
+    from horsegpt.animal_ties t join horsegpt.animals a on a.id = t.animal_id where t.id = p_tie
+  on conflict (tie_id, for_owner) do update set phone = excluded.phone, email = excluded.email, saved_by = excluded.saved_by, updated_at = now();
 end $$;
 
 alter table horsegpt.horse_cards enable row level security;

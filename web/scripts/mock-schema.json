@@ -2559,6 +2559,7 @@
    "place",
    "details",
    "created_by",
+   "for_owner",
    "created_at",
    "found_at"
   ],
@@ -15036,6 +15037,18 @@
     "type": "uuid"
    }
   ],
+  "horse_alert_stands": [
+   {
+    "args": [
+     "p_alert"
+    ],
+    "required": [
+     "p_alert"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "horse_alerts_open": [
    {
     "args": [],
@@ -15212,6 +15225,22 @@
      "member_no",
      "followed_at"
     ]
+   }
+  ],
+  "horse_held_by": [
+   {
+    "args": [
+     "p_animal",
+     "p_user",
+     "p_least"
+    ],
+    "required": [
+     "p_animal",
+     "p_user",
+     "p_least"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "horse_id_photo_guard": [
@@ -15525,6 +15554,25 @@
      "place",
      "created_at",
      "is_new"
+    ]
+   }
+  ],
+  "horse_tag_mine": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "token",
+     "is_on",
+     "note",
+     "contact_ids",
+     "vet_ids"
     ]
    }
   ],

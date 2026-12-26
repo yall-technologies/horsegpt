@@ -102,6 +102,52 @@ await check("numbers drop off a tag when the horse has a new owner", async () =>
   assert((await openTag(token)).contacts.length === 0, "the old owner's contact still shows");
 });
 
+async function sell(id, next) {
+  await asOwner(); await db.query("set local session_replication_role = replica");
+  await db.query(`update horsegpt.animals set owner_id = $2 where id = $1`, [id, next]);
+  await db.query(`update horsegpt.animal_ties set status = 'ended' where animal_id = $1 and party_user_id is not null`, [id]);
+  await db.query("set local session_replication_role = origin");
+}
+
+await check("the note and an open alert drop off the tag with the owner who wrote them, and the new owner starts clean", async () => {
+  const me = await member(); const next = await member(); const other = await member(); const id = await horse(me);
+  const post = `select horsegpt.horse_alert_post($1, 'missing', current_date, $2, 'Halter on') as id`;
+  await as(me); const { token } = await save(id, { contacts: [await contact()] }); const old = await one(post, [id, "My back field"]);
+  const mine = async () => one(`select * from horsegpt.horse_tag_mine($1)`, [id]);
+  await as(me); assert((await mine()).note === "No penicillin" && (await openTag(token)).alert.place === "My back field", "it didn't show while the horse was theirs");
+  await sell(id, next);
+  const seen = await openTag(token); assert(seen && seen.note === null && seen.alert === null && seen.contacts.length === 0, "the old owner's words still show on the tag");
+  await as(other); assert(await count(`select 1 from horsegpt.horse_alerts_open() where animal_id = $1`, [id]) === 0, "the old alert is still on the list");
+  await as(next); const form = await mine();
+  assert(form.token === token && form.is_on && form.note === null && form.contact_ids.length === 0, "the new owner reads the old words, or can't see that the tag opens");
+  assert(await count(`select 1 from horsegpt.horse_alerts where animal_id = $1`, [id]) === 0, "the new owner reads the old alert");
+  assert((await refusal(`select note from horsegpt.horse_tags where animal_id = $1`, [id]))?.includes("permission denied"), "the note is read straight from the table");
+  await as(next); const again = await one(post, [id, "Sample Creek"]);
+  assert(again.id !== old.id && (await openTag(token)).alert.place === "Sample Creek", "the new owner's own alert doesn't show");
+  await as(other); assert(await count(`select 1 from horsegpt.horse_alerts_open() where animal_id = $1`, [id]) === 1, "members don't see the new alert");
+  assert(await mine() === undefined, "a stranger read the tag's form");
+});
+
+await check("an alert a helper posted stays up when the helper leaves and the owner is the same", async () => {
+  const me = await member(); const helper = await member(); const id = await horse(me);
+  await asOwner(); const { id: tie } = await one(`insert into horsegpt.animal_ties (animal_id, party_user_id, role, permission, status, created_by) values ($1, $2, 'care', 'edit', 'active', $3) returning id`, [id, helper, me]);
+  await as(helper); await db.query(`select horsegpt.horse_alert_post($1, 'missing', current_date, 'Sample Creek', null)`, [id]);
+  await asOwner(); await db.query(`update horsegpt.animal_ties set status = 'ended' where id = $1`, [tie]);
+  await as(me); assert(await count(`select 1 from horsegpt.horse_alerts where animal_id = $1 and found_at is null`, [id]) === 1, "the alert went away with the helper");
+});
+
+await check("a block either way keeps a missing horse off the list", async () => {
+  const me = await member(); const other = await member(); const id = await horse(me, "private");
+  await as(me); await db.query(`select horsegpt.horse_alert_post($1, 'missing', current_date, 'Sample Creek', null)`, [id]);
+  const listed = async () => { await as(other); return count(`select 1 from horsegpt.horse_alerts_open() where animal_id = $1`, [id]); };
+  assert(await listed() === 1, "a member didn't see it");
+  await as(me); await db.query(`insert into horsegpt.blocks (blocked) values ($1)`, [other]);
+  assert(await listed() === 0, "someone the owner blocked sees it");
+  await as(me); await db.query(`delete from horsegpt.blocks where blocked = $1`, [other]);
+  await as(other); await db.query(`insert into horsegpt.blocks (blocked) values ($1)`, [me]);
+  assert(await listed() === 0, "someone who blocked the owner sees it");
+});
+
 await check("a finder's note reaches the owner only, once new, and the limits hold", async () => {
   const me = await member(); const other = await member(); const id = await horse(me);
   await as(me); const { token } = await save(id);
