@@ -10,3 +10,4 @@ export { confirmResult, flagOrAppeal, nonRegisteredMatch } from "./domain/verify
 export { simulateSidepotEarnings } from "./domain/earn-sim";
 export { equistatCascade, type CascadeInput, type CascadeProof } from "./domain/equistat-cascade";
 export { closePriorEdge, activeEdge, type TemporalEdge } from "./domain/temporal-edge";
+export { openResultsPath } from "./domain/open-pages";

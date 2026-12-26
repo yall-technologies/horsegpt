@@ -72,4 +72,9 @@ export const SWITCHES = {
   scraper_kill: { table: F, kind: B, owner: "admin-studio", whenOff: "Ingestion scrapers can run" },
   maintenance_mode: { table: F, kind: B, owner: "admin-studio", whenOff: "The site stays open" },
   graph_layer_on: { table: F, kind: B, owner: "admin-studio", whenOff: "UUID graph and metafields stay hidden" },
+  results_follow_alerts: { table: F, kind: B, owner: "results-standings", whenOff: "Nobody is told about new results; following still works" },
+  results_public_pages: { table: F, kind: B, owner: "results-standings", whenOff: "Results pages ask for an account" },
+  results_member_checks: { table: F, kind: B, owner: "results-standings", whenOff: "The right and wrong buttons are hidden" },
+  results_daily_question: { table: F, kind: B, owner: "results-standings", whenOff: "The question of the day is hidden" },
+  results_chances: { table: F, kind: B, owner: "results-standings", whenOff: "The chance of a check is hidden" },
 } as const satisfies Record<string, PolicySpec>;

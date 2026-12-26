@@ -45,7 +45,7 @@ test("two riders stand side by side, with who beat whom", async ({ page }) => {
   await page.getByRole("link", { name: "Compare", exact: true }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Compare results" })).toBeVisible();
   await page.getByRole("searchbox", { name: "Compare with which horse?" }).fill("sample");
-  await page.getByTestId("compare-hits").getByRole("link").first().click();
+  await page.getByTestId("name-hits").getByRole("link").first().click();
   await expect(page.getByRole("table", { name: "Results side by side" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Head to head" })).toBeVisible();
   await fits(page);

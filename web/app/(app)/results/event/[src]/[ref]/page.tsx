@@ -13,7 +13,7 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
-import { EventDepth, SharePage } from "@features/results-standings/server";
+import { EventDepth, SharePage, ShowFavorites, runHref, runName } from "@features/results-standings/server";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { MoneyCell } from "@/components/results/money-cell";
 import { SRC_LABEL, count, day, eventHref, historyHref, param, timeOrScore, usd } from "@/components/results/format";
@@ -134,6 +134,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
         </section>
       )}
       <EventPageDetails page={{ ...page, producer: page.producer ?? det?.producer ?? null, venue: page.venue ?? head?.venue ?? det?.venue ?? null }} town={town} />
+      <ShowFavorites src={src} refId={ref} lines={pl.data} />
       <EventDepth groups={shown} lines={long ? pl.data.filter((p) => p.class_name === one?.[1][0]?.class_name) : pl.data} />
       {!pl.data.length ? (
         <EmptyState icon="ribbon" title="No placings listed yet" body="We know about this event but don't hold its placings yet." />
@@ -148,6 +149,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
             <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
               {rows.map((p, i) => {
                 const pts = p.rider_ref ? pointsOf.get(ptsKey(p.rider_ref, p.time_sec)) : undefined;
+                const run = runName(p, { src, ref });
                 const ts = [timeOrScore(p.time_sec, p.score), pts != null && !Number.isNaN(pts) ? `${pts} pts` : ""].filter(Boolean).join(" · ");
                 return (
                   <li key={i} className="grid grid-cols-[56px_1fr_auto] items-start gap-x-3 px-4 py-3 md:px-5">
@@ -163,6 +165,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
                       {p.rider && <p className="text-[14.5px]">Rider: {p.rider_ref ? <Link href={historyHref("rider", src, p.rider_ref, p.rider)} className="underline">{p.rider}</Link> : p.rider}
                         {p.rider_ref && riderInfo.get(p.rider_ref)?.hometown ? <span className="text-muted"> · {riderInfo.get(p.rider_ref)!.hometown}</span> : null}</p>}
                       {also.has(p) && <p className="text-[14px] text-muted long-text">The same run also counted in {also.get(p)!.join(", ")}</p>}
+                      {run && <p className="text-[14px]"><Link href={runHref(run)} className="inline-flex min-h-11 items-center underline">About this run</Link></p>}
                       {(ts || p.source_url) && (
                         <p className="text-[14px] text-muted">{ts}{ts && p.source_url ? " · " : ""}
                           {p.source_url && <a href={p.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a>}</p>

@@ -5,6 +5,7 @@ import { Badge } from "@core/ui/badge";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { PageHeader } from "@core/ui/page-header";
+import { SourceFreshness } from "@features/results-standings/server";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { count } from "@/components/results/format";
 
@@ -36,6 +37,7 @@ export default async function DisciplinesPage() {
     <div className="mx-auto grid max-w-[1000px] gap-5">
       {header}
       <p className="text-[15.5px] num">{count(total)} results across {d.data.length - none} disciplines{none ? `. ${none} ${none === 1 ? "discipline has" : "disciplines have"} no results yet.` : "."}</p>
+      <SourceFreshness />
       {[...fams].map(([f, list]) => (
         <section key={f} aria-labelledby={`f-${f}`} className="grid gap-2">
           <h2 id={`f-${f}`} className="text-[19px]">{familyName(f)}</h2>

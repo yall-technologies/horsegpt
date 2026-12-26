@@ -15,7 +15,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { EntityLinkCard } from "@/components/entities/bits";
 import { horseNameBySource } from "@/lib/data/entities";
-import { HeldNote, LinesFilter, RecordActions, RecordDepth, recordView, type ViewQuery } from "@features/results-standings/server";
+import { BadgesRow, FollowButton, HeldNote, LinesFilter, RecordActions, RecordDepth, recordView, runHref, runName, type ViewQuery } from "@features/results-standings/server";
 import { ResultsTabs } from "./results-tabs";
 import { MoneyCell } from "./money-cell";
 import { BestFigures, NoBestNote } from "./best-figures";
@@ -111,9 +111,10 @@ export async function ResultHistoryPage({ kind, src, refId: ref, query: q, nameH
       <PageHeader title={name}
         sub={<>{kind === "horse" ? "Horse" : "Rider"} · {SRC_LABEL[src]}{sire ? <> · By <Link href={`/sires/${encodeURIComponent(sire)}`} className="underline">{sire}</Link></> : null}</>} />
       <ResultsTabs current="find" />
-      <RecordActions side={{ kind, src, ref }} base={base} query={list.query} name={name} />
+      <RecordActions side={{ kind, src, ref }} base={base} query={list.query} name={name}><FollowButton side={{ kind, src, ref }} name={name} /></RecordActions>
       <EntityLinkCard name={name} kind={kind === "horse" ? "horse" : "person"} />
 
+      <BadgesRow lines={lines} />
       <section aria-labelledby="tot-h" className="grid gap-3">
         <h2 id="tot-h" className="sr-only">Totals</h2>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
@@ -225,6 +226,7 @@ function Line({ l, kind }: { l: ResultLine; kind: Kind }) {
   const ts = timeOrScore(l.time_sec, l.score);
   const other = kind === "horse" ? { name: l.rider, ref: l.rider_ref, k: "rider" as const, word: "Rider" } : { name: l.horse, ref: l.horse_ref, k: "horse" as const, word: "Horse" };
   const otherSrc = l.event_src ?? "barrel";
+  const run = runName(l);
   return (
     <li className="grid grid-cols-[72px_1fr] gap-x-3 px-4 py-3 md:grid-cols-[88px_1fr_auto] md:px-5">
       <div className="row-span-2 self-start">
@@ -243,7 +245,7 @@ function Line({ l, kind }: { l: ResultLine; kind: Kind }) {
             ? <Link href={historyHref(other.k, otherSrc, other.ref)} className="underline">{other.name}</Link> : other.name}</p>
         )}
         <p className="mt-0.5 text-[14px] text-muted">
-          Source: {l.source_url ? <a href={l.source_url} target="_blank" rel="noopener noreferrer" className="underline">{l.source_label ?? "Published results"}<span className="sr-only"> (opens a new tab)</span></a> : (l.source_label ?? "Published results")}
+          {run && <><Link href={runHref(run)} className="inline-flex min-h-11 items-center underline">About this run</Link> · </>}Source: {l.source_url ? <a href={l.source_url} target="_blank" rel="noopener noreferrer" className="underline">{l.source_label ?? "Published results"}<span className="sr-only"> (opens a new tab)</span></a> : (l.source_label ?? "Published results")}
         </p>
       </div>
       <div className="col-start-2 mt-1 md:col-start-3 md:row-start-1 md:mt-0 md:text-right"><MoneyCell money={l.money} source={l.source_label} /></div>

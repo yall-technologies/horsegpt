@@ -8,6 +8,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Field, Select } from "@/components/care/fields";
+import { StandingExtra, StandingNote, standingFacts } from "@features/results-standings/server";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { count, historyHref, usd } from "@/components/results/format";
 
@@ -38,6 +39,7 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
   const [rows, sumsRes] = season
     ? await Promise.all([standings(board.board, season), isPrca ? prcaBoardSums(board.board, season) : Promise.resolve(null)])
     : [null, null];
+  const facts = rows?.ok ? await standingFacts(board.board, season, season === board.seasons[0], rows.data) : null;
   const sums = new Map<string, PrcaSum>(sumsRes?.ok ? sumsRes.data.map((x) => [x.ref, x]) : []);
 
   return (
@@ -67,6 +69,7 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
           <p className="text-[14.5px] text-muted">{board.label.group}</p>
         </div>
         <Card tone="cream" className="text-[15.5px]"><span className="font-semibold">What money counts: </span>{board.label.note || "Money as published by the source."}</Card>
+        {facts && <StandingNote facts={facts} />}
         {!rows ? (
           <EmptyState icon="ribbon" title="No seasons on this board yet" />
         ) : !rows.ok ? (
@@ -82,6 +85,7 @@ export default async function StandingsPage({ searchParams }: { searchParams: Pr
                   <span className="min-w-0 flex-1">
                     <span className={`block font-semibold long-text${r.ref ? " underline" : ""}`}>{r.name}</span>
                     <span className="block text-[14.5px] text-muted">{[r.kind === "horse" ? "Horse" : "Rider", r.detail, r.results != null ? classResults(r.results) : null].filter(Boolean).join(" · ")}</span>
+                    {facts && <StandingExtra facts={facts} row={r} />}
                     {isPrca && <PrcaBeside official={r.money} sum={r.ref ? sums.get(r.ref) : undefined} />}
                   </span>
                   <span className="shrink-0 font-bold num">{r.money != null ? usd(r.money) : ""}</span>
