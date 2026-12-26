@@ -20750,6 +20750,20 @@
     "type": "void"
    }
   ],
+  "post_home": [
+   {
+    "args": [
+     "p_post",
+     "p_page"
+    ],
+    "required": [
+     "p_post",
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "post_keep": [
    {
     "args": [
@@ -20810,7 +20824,8 @@
      "p_category",
      "p_kind",
      "p_title",
-     "p_body"
+     "p_body",
+     "p_link"
     ],
     "required": [
      "p",

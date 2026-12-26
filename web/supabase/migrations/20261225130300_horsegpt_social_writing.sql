@@ -71,6 +71,11 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 create policy horsegpt_post_media_page_insert on storage.objects for insert to authenticated with check (bucket_id = 'post-media' and horsegpt.page_file_mine(name));
 create policy horsegpt_post_media_page_select on storage.objects for select to authenticated using (bucket_id = 'post-media' and horsegpt.page_file_mine(name));
+-- The folder a post's files belong in: the page's when a page posts, else the writer's own.
+create or replace function horsegpt.post_home(p_post uuid, p_page uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce('page/' || p_page::text, (select auth.uid())::text);
+$$;
 -- A photo on a post its group looked at first stays the photo they looked at.
 create or replace function horsegpt.post_file_free(p_name text)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -79,11 +84,11 @@ $$;
 create policy horsegpt_post_media_kept on storage.objects as restrictive for delete to authenticated using (bucket_id <> 'post-media' or horsegpt.post_file_free(name));
 
 -- Tells one person about a post. A page's post is from the page, so the notice names no member.
-create or replace function horsegpt.post_tell(p horsegpt.posts, p_user uuid, p_category text, p_kind text, p_title text, p_body text)
+create or replace function horsegpt.post_tell(p horsegpt.posts, p_user uuid, p_category text, p_kind text, p_title text, p_body text, p_link text default null)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   if p.as_profile is not null and (p_user = p.author or exists (select 1 from horsegpt.blocks b where (b.blocker, b.blocked) in ((p_user, p.author), (p.author, p_user)))) then return; end if;
-  perform horsegpt.notify(p_user, p_category, p_kind, p_title, p_body, '/posts/' || p.id, case when p.as_profile is null then p.author end, 'post', p.id);
+  perform horsegpt.notify(p_user, p_category, p_kind, p_title, p_body, coalesce(p_link, '/posts/' || p.id), case when p.as_profile is null then p.author end, 'post', p.id);
 end $$;
 
 -- A draft or a post waiting for its day tells nobody. Several reactions to one post are one unread line, not one each.
@@ -139,7 +144,7 @@ begin
   if p.group_id is not null then
     select * into g from horsegpt.groups x where x.id = p.group_id;
     for r in select m.user_id from horsegpt.group_members m where m.group_id = p.group_id and m.status = 'active' and m.user_id <> p.author limit horsegpt.setting_int('social_bell_max', 500) loop
-      perform horsegpt.notify(r.user_id, 'comments', 'group_post', 'New post in ' || g.name, null, '/groups/' || g.slug, p.author, 'post', p.id);
+      perform horsegpt.post_tell(p, r.user_id, 'comments', 'group_post', 'New post in ' || g.name, null, '/groups/' || g.slug);
     end loop;
   elsif p.kind = 'post' and v_aud in ('everyone', 'followers') then
     for r in select f.follower from horsegpt.follows f where f.alerts and f.follower <> p.author
@@ -175,8 +180,7 @@ begin
   if old.id is not null and old.state in ('deleted', 'archived') then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   if char_length(coalesce(v_body, '')) > horsegpt.setting_int('post_length', 3000) then raise exception 'HG_TOO_LONG' using errcode = '22023'; end if;
   if cardinality(v_media) > horsegpt.setting_int('post_files', 10) then raise exception 'HG_TOO_MANY_FILES' using errcode = '22023'; end if;
-  -- Files sit in the writer's folder, or in the page's when a page posts.
-  if exists (select 1 from unnest(v_media) m where m like '%..%' or not starts_with(m, coalesce('page/' || case when old.state in ('live', 'waiting') then old.as_profile else v_page end, v_me::text) || '/')) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
+  if exists (select 1 from unnest(v_media) m where m like '%..%' or not starts_with(m, horsegpt.post_home(v_id, case when old.state in ('live', 'waiting') then old.as_profile else v_page end) || '/')) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   if v_kind not in ('post', 'story') or v_state not in ('live', 'draft', 'scheduled') or v_aud not in ('everyone', 'followers', 'friends', 'list', 'team', 'group', 'only_me') then
     raise exception 'HG_BAD_KIND' using errcode = '22023';
   end if;
@@ -477,7 +481,7 @@ begin
   else raise exception 'HG_BAD_KIND' using errcode = '22023'; end if;
 end $$;
 
-revoke all on function horsegpt.page_file_mine(text), horsegpt.post_file_free(text), horsegpt.post_tell(horsegpt.posts, uuid, text, text, text, text), horsegpt.share_facts(text, uuid), horsegpt.posts_words(), horsegpt.post_place(uuid, text), horsegpt.post_announce(uuid, boolean), horsegpt.post_write(jsonb), horsegpt.post_go_live(uuid, timestamptz), horsegpt.posts_publish_due(),
+revoke all on function horsegpt.page_file_mine(text), horsegpt.post_file_free(text), horsegpt.post_home(uuid, uuid), horsegpt.post_tell(horsegpt.posts, uuid, text, text, text, text, text), horsegpt.share_facts(text, uuid), horsegpt.posts_words(), horsegpt.post_place(uuid, text), horsegpt.post_announce(uuid, boolean), horsegpt.post_write(jsonb), horsegpt.post_go_live(uuid, timestamptz), horsegpt.posts_publish_due(),
   horsegpt.post_do(uuid, text), horsegpt.story_highlight_set(uuid, text), horsegpt.poll_vote(uuid, integer), horsegpt.post_keep(uuid, text), horsegpt.posts_seen(uuid[], integer, boolean, boolean),
   horsegpt.watch_history_clear(), horsegpt.feed_choice_set(text, text, text, boolean, integer), horsegpt.my_feed_choices(), horsegpt.social_list_save(text, boolean), horsegpt.social_list_drop(uuid),
   horsegpt.social_list_put(uuid, uuid, boolean), horsegpt.my_people(), horsegpt.social_lists_leave(uuid), horsegpt.social_prefs_set(text, text, boolean, boolean), horsegpt.comment_write(uuid, text, uuid, text),
