@@ -15,7 +15,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { EntityLinkCard } from "@/components/entities/bits";
 import { horseNameBySource } from "@/lib/data/entities";
-import { BadgesRow, FollowButton, HeldNote, LinesFilter, RecordActions, RecordDepth, recordView, RunLink, linesWithVideo, runName, type ViewQuery } from "@features/results-standings/server";
+import { BadgesRow, FollowButton, HeldNote, LinesFilter, RecordActions, RecordDepth, recordView, RunLink, WorthKnowing, linesWithVideo, runName, type ViewQuery } from "@features/results-standings/server";
 import { ResultsTabs } from "./results-tabs";
 import { MoneyCell } from "./money-cell";
 import { BestFigures, NoBestNote } from "./best-figures";
@@ -131,6 +131,7 @@ export async function ResultHistoryPage({ kind, src, refId: ref, query: q, nameH
       </section>
 
       <RecordDepth lines={lines} year={list.view.year} formRuns={list.formRuns} />
+      <WorthKnowing lines={lines} />
 
       {sire && (
         <Card tone="cream" className="flex flex-wrap items-center gap-x-3 gap-y-1">

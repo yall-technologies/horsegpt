@@ -8,6 +8,7 @@ import { PageHeader } from "@core/ui/page-header";
 import { ButtonLink } from "@core/ui/button";
 import { ResultHistory } from "@features/uploads-documents";
 import { ResultsTabs } from "@/components/results/results-tabs";
+import { MyPublished } from "@features/results-standings/server";
 
 export const metadata: Metadata = { title: "Results" };
 
@@ -26,6 +27,7 @@ export default async function ResultsPage() {
       <>
         {header()}
         {tabs}
+        <div className="mb-5"><MyPublished /></div>
         <EmptyState icon="ribbon" title="We don't have your results yet"
           body={<>Add an Equistat report, a results sheet or a photo of a draw sheet and I&apos;ll file every run. Or <Link href="/results/find" className="underline">find published results</Link> for any horse or rider.</>}
           action={{ label: "Add a report in chat", href: "/chat?attach=1" }} />
@@ -39,6 +41,7 @@ export default async function ResultsPage() {
       {header(`${r.data.length} ${r.data.length === 1 ? "horse" : "horses"} · ${runs} results · ${dollars(won)} won in HorseGPT data. Money only counts what we hold, never called lifetime.`)}
       {tabs}
       <div className="grid grid-cols-1 gap-5">
+        <MyPublished />
         {r.data.map((g) => <ResultHistory key={g.horse} group={g} limit={12} />)}
       </div>
     </>

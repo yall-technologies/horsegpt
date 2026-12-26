@@ -246,4 +246,10 @@ export const SETTINGS = {
   challenge_days_max: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 1000 },
   results_videos_member: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 20 },
   results_videos_shown: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 20 },
+  results_goals_max: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 50 },
+  results_cheers_per_day: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 5000 },
+  results_facts_least: { table: S, kind: "integer", owner: "results-standings", min: 3, max: 100 },
+  results_facts_runs: { table: S, kind: "integer", owner: "results-standings", min: 3, max: 100 },
+  results_brief_days: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 60 },
+  results_fix_notes: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
 } as const satisfies Record<string, PolicySpec>;

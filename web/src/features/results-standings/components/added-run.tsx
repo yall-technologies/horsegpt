@@ -10,6 +10,7 @@ import { sayAdded } from "../actions/say-added";
 import { setRunSeen } from "../actions/set-run-seen";
 import type { AddedRun } from "../data/added-runs";
 import { CHECKED_LABEL, SEEN_LABEL, canAsk, seenChoices } from "../domain/added";
+import { ODD_LABEL } from "../domain/odd-run";
 import { trustOf } from "../domain/trust";
 
 const CENTS = 100;
@@ -25,6 +26,7 @@ function Facts({ r, needed }: { r: AddedRun; needed: number | null }) {
       <p className="flex flex-wrap items-center gap-2"><Badge tone={TONE[r.verification]}>{CHECKED_LABEL[r.verification]}</Badge>
         {r.verified_at && <span className="text-[14.5px] text-muted num">{day(r.verified_at)}</span>}
         {trust === "confirmed" && <Badge tone="ok">Confirmed by members</Badge>}{trust === "questioned" && <Badge tone="warn">A member says this is wrong</Badge>}</p>
+      {r.odd.map((o) => <p key={o} className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2 text-[15.5px]" data-testid="odd-run">{ODD_LABEL[o]}</p>)}
       {r.visibility === "members" && <p className="text-[15px]"><span className="text-muted">Members who say it&apos;s right:</span> <strong className="num">{r.votes.right}</strong> · <span className="text-muted">wrong:</span> <strong className="num">{r.votes.wrong}</strong></p>}
     </div>
   );

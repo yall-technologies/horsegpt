@@ -2,12 +2,13 @@ import "server-only";
 import { cache } from "react";
 import { db } from "@core/data/db";
 import type { FollowTarget } from "../domain/follow";
+import type { Tell } from "../domain/news";
 import { NO_VOTES, type Votes } from "../domain/trust";
 
 // What members add around published results (20261225120100_horsegpt_results_members.sql). A read that fails is logged and gives null, so a
 // screen can say it didn't load and never shows an empty list as the truth.
 export type Mark = { run_key: string; label: string; event_date: string | null; animal_id: string | null; entry_fee_cents: number | null; note: string | null };
-export type Follow = FollowTarget & { id: string; name: string; alerts: boolean; seen_keys: string[] };
+export type Follow = FollowTarget & { id: string; name: string; alerts: boolean; seen_keys: string[]; tell: Tell; quiet: boolean; pinned: boolean };
 type Failure = { message: string } | null;
 
 function rowsOr<T>(what: string, r: { data: unknown; error: Failure }): T[] | null {
@@ -24,7 +25,7 @@ export const myMarks = cache(async (): Promise<Mark[] | null> => {
 export const myFollows = cache(async (): Promise<Follow[] | null> => {
   const { sb, userId } = await db();
   if (!userId) return [];
-  return rowsOr<Follow>("result follows", await sb.from("result_follows").select("id, kind, src, ref, name, alerts, seen_keys").eq("user_id", userId).order("name"));
+  return rowsOr<Follow>("result follows", await sb.from("result_follows").select("id, kind, src, ref, name, alerts, seen_keys, tell, quiet, pinned").eq("user_id", userId).order("name"));
 });
 
 export async function votesOn(keys: string[]): Promise<Map<string, Votes> | null> {

@@ -1,5 +1,5 @@
 # The Results and Standings app: run pages, member checks, my season, follows, finals line and moves, chance of a check, badges, the
-# question of the day, leaders, pages without an account, three AI lookups, runs riders added, challenges and videos on runs. Six change files, run in this order before the code.
+# question of the day, leaders, pages without an account, five AI lookups, runs riders added, challenges, videos on runs, season goals, cheers and follow choices. Seven change files, run in this order before the code.
 # None changes a saved row. Its turn is after the six batches and My Horses.
 bundle: 20261225_results_app
 branch: claude/project-thread-55k0bu
@@ -22,3 +22,6 @@ apply_in_order:
   - file: migrations/20261225120500_horsegpt_results_videos.sql
     does: Two Admin settings and one switch for videos on runs, and one new table that says which published run a member's post shows. The post's own rules decide who sees it. The undo leaves the posts and their videos.
     undo: undo/UNDO_20261225120500_horsegpt_results_videos.sql
+  - file: migrations/20261225120600_horsegpt_results_goals_cheers.sql
+    does: Seven Admin settings and two switches, two new tables (a member's own season goals and cheers, readable only by that member), three new columns on follows for what each one tells, and one row under Admin, AI tools, for two more lookups that starts off. The undo deletes goals, cheers and those choices.
+    undo: undo/UNDO_20261225120600_horsegpt_results_goals_cheers.sql

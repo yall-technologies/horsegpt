@@ -11,7 +11,10 @@ import { myLists } from "../data/my-lists";
 import { myMarks } from "../data/members";
 import { resultNumbers } from "../data/numbers";
 import { seasonOf, seasonRecap, type SeasonKind } from "../domain/season";
+import { seasonRows } from "../domain/season-rows";
 import { FormStrip } from "./form-strip";
+import { SeasonGoals } from "./season-goals";
+import { SeasonTable } from "./season-table";
 
 const CENTS = 100;
 const Frame = ({ children }: { children: React.ReactNode }) => (
@@ -56,6 +59,9 @@ export async function SeasonPage({ searchParams }: { searchParams: Promise<{ yea
         <Figure label="Checks" value={count(s.paid)} />
       </div>
       <p className="text-[15px] text-muted">Fees only count for the runs you added one to. Open a run to add its fee. Fuel, stalls and other costs are in <Link href="/money" className="underline">Money</Link>.</p>
+      <p><a href="/results/season/download" download className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-line bg-card px-4 text-[15px] font-semibold text-ink no-underline hover:bg-soft">Download my runs and fees</a></p>
+      <SeasonGoals season={year} by={kind} recap={s} />
+      <SeasonTable rows={seasonRows(mine.lines, marks, kind, n.results_season_month)} by={kind} />
       <FormStrip lines={lines} most={n.results_form_runs} />
       {s.horses.length > 0 && (
         <section aria-labelledby="sh-h" className="grid gap-2">

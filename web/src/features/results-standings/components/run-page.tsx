@@ -16,6 +16,8 @@ import { favoritesAt, myMarks, votesFor, votesOn } from "../data/members";
 import { oneRun } from "../data/one-run";
 import { resultNumbers } from "../data/numbers";
 import { readRunName } from "../domain/run-key";
+import { FixNote } from "./fix-note";
+import { RunCheer } from "./run-cheer";
 import { RunChecks } from "./run-checks";
 import { RunMarkForm } from "./run-mark-form";
 import { RunVideos } from "./run-videos";
@@ -58,11 +60,13 @@ export async function RunPage({ params }: { params: Promise<{ run: string }> }) 
           <div><dt className="text-[14px] text-muted">Source</dt><dd>{l.source_url ? <a href={l.source_url} target="_blank" rel="noopener noreferrer" className="inline-flex min-h-11 items-center underline">{SRC_LABEL[name.src]}<span className="sr-only"> (opens a new tab)</span></a> : SRC_LABEL[name.src]}</dd></div>
         </dl>
       </section>
+      {me && <RunCheer token={token} runKey={got.key} />}
       {me && videosOn && rules && <RunVideos token={token} runKey={got.key} most={rules.results_videos_shown} />}
       {me && votes && (
         <RunChecks token={token} votes={votesFor(votes, got.key)} needed={rules?.results_confirms_needed ?? null} open={open}
           target={{ kind: "result", id: got.key, label, imported: true, postedAt: date, current: { placing: l.place, time: l.time_sec ? String(l.time_sec) : null, money: l.money == null ? null : String(l.money), date, horse: l.horse, rider: l.rider } }} />
       )}
+      <FixNote sourceUrl={l.source_url} />
       {me && picks && (
         <section aria-labelledby="fav-h" className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
           <h2 id="fav-h" className="text-[19px]">Run of the show</h2>

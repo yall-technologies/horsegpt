@@ -80,6 +80,8 @@ export const SWITCHES = {
   results_chances: { table: F, kind: B, owner: "results-standings", whenOff: "The chance of a check is hidden" },
   results_leaders: { table: F, kind: B, owner: "results-standings", whenOff: "The leaders page and its tab are hidden" },
   results_challenges: { table: F, kind: B, owner: "results-standings", whenOff: "Challenges and their tab are hidden" },
+  results_goals: { table: F, kind: B, owner: "results-standings", whenOff: "Season goals are hidden; saved ones stay" },
+  results_cheers: { table: F, kind: B, owner: "results-standings", whenOff: "The cheer button and its count are hidden" },
   results_videos: { table: F, kind: B, owner: "results-standings", whenOff: "Videos on runs and the button to add one are hidden; the posts stay" },
   social_stories: { table: F, kind: B, owner: "social-feed", whenOff: "Stories are hidden" },
   social_videos: { table: F, kind: B, owner: "social-feed", whenOff: "The video tab is hidden" },
