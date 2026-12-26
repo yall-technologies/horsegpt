@@ -1,0 +1,10 @@
+# How much of a Coggins PDF is read, as Admin settings. Goes on before the web version that reads them.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261226_coggins_pdf_limits
+branch: claude/fix-coggins-reading
+after_live_entry: "20261225139995"
+apply_in_order:
+  - file: migrations/20261226090000_horsegpt_coggins_pdf_limits.sql
+    does: Adds three Admin settings for how much of a Coggins PDF is read, at the numbers the code had. Changes no saved row.
+    undo: undo/UNDO_20261226090000_horsegpt_coggins_pdf_limits.sql
+undo_in_order: [20261226090000]
