@@ -55,6 +55,17 @@ await check("a helper is told, both see each other, and either can end it", asyn
   const told = (await rows(`select user_id u, kind from horsegpt.notifications where kind in ('helper_added', 'helper_left') and user_id = any($1) order by kind`, [[owner, helper]])).map((r) => [r.u, r.kind]);
   assert(JSON.stringify(told) === JSON.stringify([[helper, "helper_added"], [owner, "helper_left"]]), JSON.stringify(told));
 });
+await check("a helper whose account is paused can still step away, and the owner is told", async () => {
+  await asOwner();
+  const [owner, helper] = [await member(), await member()];
+  await db.query(`insert into horsegpt.delegates (owner_id, delegate_id) values ($1, $2)`, [owner, helper]);
+  await db.query("select set_config('horsegpt.allow_status_change', 'on', true)");
+  await db.query(`update horsegpt.accounts set status = 'frozen' where user_id = $1`, [helper]);
+  await as("authenticated", helper);
+  assert((await db.query(`delete from horsegpt.delegates where owner_id = $1`, [owner])).rowCount === 1, "paused helper can't leave");
+  await asOwner();
+  assert((await one(`select title from horsegpt.notifications where user_id = $1 and kind = 'helper_left'`, [owner])).title === "A member stopped helping on your pages", "owner not told");
+});
 await check("a child taken off leaves the list and the count, the consent shows as taken back, and only the parent can do it", async () => {
   await asOwner();
   const [parent, other] = [await member(), await member()];

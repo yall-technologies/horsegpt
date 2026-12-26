@@ -41,9 +41,9 @@ create or replace function horsegpt._helper_told()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
   if tg_op = 'INSERT' then
-    perform horsegpt.notify(new.delegate_id, 'account', 'helper_added', horsegpt.safe_name(new.owner_id) || ' made you a helper on their pages', null, '/settings/helpers', new.owner_id, 'member', new.owner_id);
+    perform horsegpt.notify(new.delegate_id, 'account', 'helper_added', coalesce(horsegpt.safe_name(new.owner_id), 'A member') || ' made you a helper on their pages', null, '/settings/helpers', new.owner_id, 'member', new.owner_id);
   elsif (select auth.uid()) = old.delegate_id then
-    perform horsegpt.notify(old.owner_id, 'account', 'helper_left', horsegpt.safe_name(old.delegate_id) || ' stopped helping on your pages', null, '/settings/helpers', old.delegate_id, 'member', old.delegate_id);
+    perform horsegpt.notify(old.owner_id, 'account', 'helper_left', coalesce(horsegpt.safe_name(old.delegate_id), 'A member') || ' stopped helping on your pages', null, '/settings/helpers', old.delegate_id, 'member', old.delegate_id);
   end if;
   return null;
 end $$;
