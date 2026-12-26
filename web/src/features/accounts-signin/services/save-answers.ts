@@ -31,6 +31,7 @@ export async function saveAnswers(answers: Answers | Record<string, unknown>, sk
     if (wholeChat) {
       const { error } = await sb.rpc("setup_finish");
       if (error) return false;
+      await sb.rpc("ties_claim_by_email"); // horses they were added to by email before joining now ask for their yes
     }
     return allSaved;
   } catch {

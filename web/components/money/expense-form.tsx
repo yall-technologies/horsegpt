@@ -8,6 +8,7 @@ import { LinkPicker } from "@features/uploads-documents";
 import { supabaseBrowser } from "@core/supabase/client";
 import { Button } from "@core/ui/button";
 import { EXPENSE_KINDS, KIND_LABEL } from "@/lib/expense-csv";
+import { withoutLocation } from "@core/photos/strip-location";
 
 export function ExpenseForm({ horses, today }: { horses: { id: string; name: string }[]; today: string }) {
   const [picked, setPicked] = useState<string[]>([]);
@@ -25,7 +26,7 @@ export function ExpenseForm({ horses, today }: { horses: { id: string; name: str
       if (!u.user) return { ok: false, message: "Sign in again to save." };
       for (const [i, file] of files.entries()) {
         const path = `${u.user.id}/receipts/new-${Date.now().toString(36)}-${i}-${file.name.replace(/[^\w.-]+/g, "_").slice(-60)}`;
-        const up = await sb.storage.from("records").upload(path, file, { contentType: file.type || undefined, upsert: false });
+        const up = await sb.storage.from("records").upload(path, await withoutLocation(file), { contentType: file.type || undefined, upsert: false });
         if (up.error) return { ok: false, message: `${file.name} didn't upload (photos, PDFs, Word and Excel files work). Nothing was saved: try again.` };
         fd.append("file_path", path); fd.append("file_name", file.name); fd.append("file_mime", file.type); fd.append("file_size", String(file.size));
       }

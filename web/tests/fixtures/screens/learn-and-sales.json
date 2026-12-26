@@ -1,0 +1,10 @@
+{
+  "/auctions/[id]": {
+    "make": [
+      "insert into horsegpt.listings (seller_id, kind, status, title, description, price_cents, price_mode) select :member, 'tack', 'active', 'Sample show saddle', 'A sample ad.', 900000, 'fixed' where not exists (select 1 from horsegpt.listings where title = 'Sample show saddle')",
+      "insert into horsegpt.auctions (host_id, title, description, starts_at, ends_at, status, terms) select :member, 'Sample online sale', 'A sample sale with one lot.', now() - interval '1 hour', now() + interval '6 days', 'live', 'Sample terms.' where not exists (select 1 from horsegpt.auctions where title = 'Sample online sale')",
+      "insert into horsegpt.auction_lots (auction_id, listing_id, lot_no, opening_cents, increment_cents, ends_at) select a.id, l.id, 1, 500000, 10000, a.ends_at from horsegpt.auctions a, horsegpt.listings l where a.title = 'Sample online sale' and l.title = 'Sample show saddle' and not exists (select 1 from horsegpt.auction_lots where auction_id = a.id)"
+    ],
+    "address": "select '/auctions/' || id from horsegpt.auctions where title = 'Sample online sale'"
+  }
+}

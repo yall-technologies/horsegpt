@@ -5,8 +5,7 @@ on:
   pull_request:
   push:
     branches: [main]
-  schedule:
-    - cron: "17 13 * * *"
+  # Its time is in .github/clock/times.py; the clock workflow starts it.
   workflow_dispatch:
 permissions:
   contents: read

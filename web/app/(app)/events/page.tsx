@@ -6,6 +6,7 @@ import { myDrafts, myEntries, searchEvents, type EventHit, type MyEntry } from "
 import { getTz } from "@core/config/tz";
 import { isYmd, todayIn } from "@/lib/care-dates";
 import { dateRange, isKind, KIND_LABEL, kmToMi, miToKm, money, osmLink, statusWords, ENTRY_STATUS, EVENT_KINDS, when } from "@/lib/events-core";
+import { noteEmptySearch } from "@core/data/note-empty-search";
 import { isState, US_STATES } from "@core/config/states";
 import { Badge } from "@core/ui/badge";
 import { ButtonLink, buttonClass } from "@core/ui/button";
@@ -113,6 +114,7 @@ async function Upcoming({ view, tz, today, o, filtered }: {
     view === "upcoming" ? myDrafts() : Promise.resolve({ rows: [], failed: false }),
   ]);
   if (found.failed) return <ErrorState title="Events can't be read right now" body="Nothing is lost. Try again in a minute." />;
+  if (o.q && o.from === today && !o.state && !o.to && !o.kind && o.lat == null && found.rows.length === 0) await noteEmptySearch("events", o.q);
   const now = new Date();
   const rows = found.rows.map((e) => ({ ...e, status_tag: fixedStatusTag(e.status_tag, { startsOn: e.starts_on, endsOn: e.ends_on }, now) })).filter((e) => e.status !== "cancelled" || filtered);
   if (view === "map") return <MapView rows={rows} near={o.lat != null} />;

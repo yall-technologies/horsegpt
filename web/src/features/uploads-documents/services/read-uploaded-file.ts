@@ -8,17 +8,7 @@ import type { UploadFile } from "../domain/uploads-data-shared";
 import { IMAGE_TYPES, mediaOnly } from "../domain/uploads-ai-shared";
 import { emptyPdfRead } from "./empty-pdf-read";
 import { FILE } from "../config/limits";
-
-// iPhone photos (HEIC) are turned into JPEG here when a browser sent them as they are (laptops can't convert HEIC):
-// the reading models don't take HEIC. The stored file stays the original.
-async function heicAsJpeg(bytes: Uint8Array): Promise<Uint8Array | null> {
-  try {
-    const { default: convert } = await import("heic-convert");
-    const out = await convert({ buffer: bytes, format: "JPEG", quality: 0.88 });
-    return new Uint8Array(out as ArrayBuffer);
-  } catch { return null; }
-}
-
+import { heicAsJpeg } from "./heic-as-jpeg";
 
 // Reads one stored file with the model: photos go in as pictures (vision), PDFs as their text when they
 // have a text layer (otherwise the PDF itself), spreadsheets as text. Videos are kept, not read.
@@ -34,6 +24,7 @@ export async function readUploadedFile(file: UploadFile, bytes: Uint8Array | nul
     const ext = file.name.split(".").pop()?.toLowerCase() ?? "";
     let type = file.type.startsWith("image/") ? file.type : IMAGE_TYPES[ext] ?? "image/jpeg";
     let data = bytes;
+    // The reading models don't take iPhone photos (HEIC), which laptops send as they are. The stored file stays the original.
     if (/^image\/hei[cf]$/.test(type)) {
       const jpg = await heicAsJpeg(bytes);
       if (!jpg) return { read: null, model: null, error: "HEIC photo couldn't be converted", ms: Date.now() - t0, pages: null };

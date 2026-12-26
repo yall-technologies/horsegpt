@@ -4,6 +4,11 @@ import type { Access, Line, PageKind, Role } from "@/lib/people";
 import { loadRows, isMissing, type Loaded } from "@core/data/safe";
 
 export type PageRef = { kind: PageKind; ref: string };
+export type NeedsItem = {
+  id: string; kind: "invite" | "business_invite" | "share_change" | "parent" | "access_request" | "sale" | "business_link";
+  page_kind: PageKind; page_ref: string; page_name: string; from_name: string | null; subject_name: string | null; for_name: string | null;
+  role: Role | null; access: Access | null; share_pct: number | null; message: string | null; answer_by: string | null;
+};
 // ---------------------------------------------------------------- word maps
 export const TIE_ROLE_IN: Record<string, Role> = {
   owner: "owner", co_owner: "owner", lessor: "owner", standing_location: "stands_at", barn_manager: "manager", media_manager: "staff", vet: "care_provider", care: "care_provider",

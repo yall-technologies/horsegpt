@@ -21,7 +21,6 @@ export const metadata: Metadata = {
   manifest: "/manifest.webmanifest",
   appleWebApp: { capable: true, title: "HorseGPT", statusBarStyle: "default" },
   other: { "apple-mobile-web-app-capable": "yes" }, // older iPhones read only this name
-  robots: { index: false, follow: false },
 };
 export const viewport: Viewport = {
   themeColor: [{ media: "(prefers-color-scheme: dark)", color: "#111716" }, { color: "#FFFFFF" }],

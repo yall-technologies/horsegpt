@@ -1,5 +1,8 @@
 // Travel and hauling: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
+// Pages and loaders still live in the old folders until its rebuild phase; the hauler license check is here.
 import "server-only";
 
-export {};
+export { haulerRecords } from "./server/hauler-records";
+export { recheckOldHaulers } from "./services/recheck-old-haulers";
+export { HaulerBadge } from "./components/hauler-badge";
+export { HaulerCard } from "./components/hauler-card";

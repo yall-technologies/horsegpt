@@ -19,7 +19,7 @@ export type Lot = {
   current_cents: number | null; bid_count: number; ends_at: string | null; status: string; reserve_met: boolean | null; has_reserve: boolean;
   you_lead: boolean; you_bid: boolean; your_max_cents: number | null;
 };
-export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean };
+export type Result<T> = { ok: true; data: T } | { ok: false; error: string; missing?: boolean; needsHold?: boolean };
 
 const AUCTION_COLS = "id,host_id,profile_id,title,description,starts_at,ends_at,status,terms,buyer_premium_pct,created_at";
 const uuid = (s: string) => /^[0-9a-f-]{36}$/i.test(s);
@@ -84,11 +84,20 @@ export async function placeBid(lotId: string, amountCents: number, maxCents: num
     const missing = isMissing(error);
     // place_bid raises "HG_CODE: plain words" for its own rules (too low, closed, own lot, too many bids).
     const own = memberMessage(error);
-    return { ok: false, missing, error: missing ? "Bidding isn't switched on yet. No bid was placed." : own ?? "The bid didn't go through. Check your signal and try again." };
+    return { ok: false, missing, needsHold: error.message.startsWith("HG_CARD_HOLD"), error: missing ? "Bidding isn't switched on yet. No bid was placed." : own ?? "The bid didn't go through. Check your signal and try again." };
   }
   const row = (Array.isArray(data) ? data[0] : data) as Partial<BidResult> | null;
   return { ok: true, data: { current_cents: Number(row?.current_cents ?? amountCents), you_lead: Boolean(row?.you_lead), ends_at: row?.ends_at ?? null,
     reserve_met: row?.reserve_met ?? null, bid_count: Number(row?.bid_count ?? 0) } };
+}
+
+// Whether my bids in this sale need a card hold first, and whether I have one. Null when the sale asks for none.
+export type CardHold = { held: boolean; cents: number };
+export async function myCardHold(auctionId: string): Promise<CardHold | null> {
+  if (!uuid(auctionId)) return null;
+  const sb = await supabaseServer();
+  const row = (await loadRows<{ needed: boolean; held: boolean; hold_cents: number }>(sb.rpc("auction_hold_state", { p_auction: auctionId }))).rows[0];
+  return row?.needed ? { held: row.held, cents: row.hold_cents } : null;
 }
 
 // My active listings (to offer as lots). listings is the market thread's table.
