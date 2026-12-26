@@ -8,6 +8,7 @@ import { addFeedItem, deleteRow, ensurePlan } from "./barn";
 import { barnTeam } from "./barn-team";
 import { addCalendarItem } from "./calendar";
 import { addCareRecord, callName, getMyBarn, listHorses } from "./care";
+import { myHorseGroups } from "./horse-groups";
 import { db, savedError, type Saved } from "@core/data/db";
 import { addReading, deleteReading } from "./health";
 import { addExpense, deleteExpense } from "./money";
@@ -20,14 +21,14 @@ export type QuickCtx = QContext & { tz: string; barnId: string | null };
 
 export async function quickContext(): Promise<QuickCtx> {
   const tz = await getTz();
-  const [horses, barn] = await Promise.all([listHorses(), getMyBarn()]);
+  const [horses, barn, groups] = await Promise.all([listHorses(), getMyBarn(), myHorseGroups(true)]);
   const clients: QClient[] = [];
   if (barn) {
     const team = await barnTeam(barn.id);
     for (const m of team.rows) if (m.role === "client" && m.user_id) clients.push({ id: m.user_id, name: m.display_name });
   }
   const hs: QHorse[] = horses.rows.map((h) => ({ id: h.id, name: h.name, callName: callName(h) }));
-  return { horses: hs, clients, today: todayIn(tz), tz, barnId: barn?.id ?? null };
+  return { horses: hs, groups, clients, today: todayIn(tz), tz, barnId: barn?.id ?? null };
 }
 
 /** Parse for the screen. On a horse's own page a sentence with no name means that horse. */
@@ -60,7 +61,7 @@ export async function saveDraft(d: Draft, ctx: QuickCtx, origin: { shareUrl: (t:
     case "feed": return saveFeed(d);
     case "reminder": {
       const r = await addCalendarItem({
-        animalId: d.horseId, area: d.area as AreaSlug, kind: "reminder", title: d.title, startsAt: zonedToUtc(d.date, d.time, ctx.tz), allDay: !d.time, repeatRule: d.repeat,
+        animalId: d.horseId, animalIds: d.horseIds, area: d.area as AreaSlug, kind: "reminder", title: d.title, startsAt: zonedToUtc(d.date, d.time, ctx.tz), allDay: !d.time, repeatRule: d.repeat,
       });
       if (!r.ok) return fail(r);
       return { ok: true, message: `Reminder set: ${d.title}.`, undo: token("event", [r.id]), link: { href: "/calendar", label: "Open calendar" } };

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { AreaTag } from "@/components/care/area-icon";
@@ -20,6 +21,7 @@ import { valuesOf } from "../item-form/start-values";
 import { UndoBar } from "../undo-bar";
 import { ItemBar } from "./item-bar";
 import { ItemFacts, ItemHistory } from "./item-facts";
+import { MareChecks } from "./mare-checks";
 
 type Props = { params: Promise<{ id: string }>; searchParams: Promise<{ at?: string }> };
 export const itemMetadata: Metadata = { title: "Date" };
@@ -28,7 +30,7 @@ export const itemMetadata: Metadata = { title: "Date" };
 function withCurrent(c: FormChoices, i: ItemDetail): FormChoices {
   const horses = [...c.horses, ...i.horses.filter((h) => !c.horses.some((x) => x.id === h.id))];
   const known = !i.barnId || c.barns.some((b) => b.id === i.barnId);
-  return { horses, barns: known ? c.barns : [...c.barns, { id: i.barnId!, name: i.barn ?? "Its barn", people: i.people }] };
+  return { ...c, horses, barns: known ? c.barns : [...c.barns, { id: i.barnId!, name: i.barn ?? "Its barn", people: i.people }] };
 }
 
 const STATUS = { open: null, done: "Done", skipped: "Skipped", removed: "Removed" } as const;
@@ -71,6 +73,7 @@ export async function ItemPage({ params, searchParams }: Props) {
         </div>
       )}
       <ItemFacts i={i} today={today} tz={tz} locale={locale} />
+      {i.area === "breeding" && i.horses.length > 0 && <Suspense fallback={null}><MareChecks horses={i.horses} /></Suspense>}
       <section aria-labelledby="h-history" className="grid gap-2"><h2 id="h-history">History</h2><ItemHistory rows={i.history} today={today} tz={tz} locale={locale} /></section>
     </div>
   );

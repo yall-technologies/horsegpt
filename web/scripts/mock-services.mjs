@@ -7,6 +7,7 @@ import { exampleContext, exampleExtractions } from "../src/features/uploads-docu
 import { weatherRoute } from "./mock-riding.mjs";
 import { LONG_SHOWS, RUN_READS, TWO_SPORTS_RIDER } from "./mock-run-counts.mjs";
 import { wave4Registry } from "./mock-wave4/index.mjs";
+import { daySummary } from "./mock-day-summary.mjs";
 
 // The worked example (SAMPLE NOBLE GROVE's paper, MORNING MESA's Equistat PDF) for smart uploads:
 // what the model "reads" from each file and what the registry returns for each name.
@@ -265,6 +266,8 @@ const handler = (req, res) => {
       return setTimeout(() => json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, usage: { prompt_tokens: 1, completion_tokens: 1, total_tokens: 2 },
         choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: JSON.stringify(read) } }] }), 400);
     }
+    const day = req.url === "/v1/chat/completions" && daySummary(body.messages);
+    if (day) return json(res, 200, { id: "mock", object: "chat.completion", created: 0, model: body.model, choices: [{ index: 0, finish_reason: "stop", message: { role: "assistant", content: day } }] });
     if (req.url === "/v1/chat/completions" && body.stream) return streamReply(res, body);
     if (req.url === "/v1/chat/completions") {
       const msgs = body.messages ?? [];

@@ -1,5 +1,6 @@
 "use server";
 import type { AreaSlug } from "@/lib/areas";
+import { kindOf } from "@/lib/care-kinds";
 import { shortDate, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { addCalendarItem } from "../data/calendar-write";
@@ -20,9 +21,11 @@ export async function addItemAction(_: SavedItem | null, f: FormData): Promise<S
     const p = parseItemForm(f, tz, rules);
     if (!p.ok) return p;
     const v = p.value;
-    const asked = clip(String(f.get("kind") ?? ""), KIND_MAX);
+    const sent = clip(String(f.get("kind") ?? ""), KIND_MAX);
+    const asked = sent === "event" || kindOf(sent) ? sent : "";
+    const mine = v.visibility === "private";
     const made = await addCalendarItem({
-      animalId: null, animalIds: v.horses, area: v.area as AreaSlug, kind: asked || (v.visibility === "private" ? "personal" : "event"), title: v.title, notes: v.notes, startsAt: v.startsAt, endsAt: v.endsAt,
+      animalId: null, animalIds: v.horses, area: v.area as AreaSlug, kind: mine && !v.horses.length ? "personal" : asked || (mine ? "personal" : "event"), title: v.title, notes: v.notes, startsAt: v.startsAt, endsAt: v.endsAt,
       allDay: v.allDay, plan: v.repeat, visibility: v.visibility, barnId: v.barnId, assignees: v.people, usualAlert: false,
     });
     if (!made.ok) return { ok: false, message: made.error };

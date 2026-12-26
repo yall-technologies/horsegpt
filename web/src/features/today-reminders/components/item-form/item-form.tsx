@@ -7,11 +7,12 @@ import { AREAS } from "@/lib/areas";
 import { addItemAction } from "../../actions/add-item";
 import { saveItemAction } from "../../actions/save-item";
 import { LOST, type SavedItem } from "../../domain/action-result";
-import type { FormChoices } from "../../data/item-types";
+import type { FormChoices, ReminderType } from "../../data/item-types";
 import { AlertFields } from "./alert-fields";
 import { HorsePicker } from "./horse-picker";
 import { PeopleFields } from "./people-fields";
 import type { StartValues } from "./start-values";
+import { TypePicker } from "./type-picker";
 import { DayFields, RepeatFields } from "./when-fields";
 
 const TITLE_LIMIT = 200;
@@ -25,6 +26,19 @@ export function ItemForm({ start, choices, alertsMax, edit, onSaved }: {
   const [time, setTime] = useState(start.time);
   const [horses, setHorses] = useState(start.horses);
   const [people, setPeople] = useState(start.people.length);
+  const [title, setTitle] = useState(start.title);
+  const [area, setArea] = useState(start.area);
+  // The picked type, the name it put in the title box, and its calendar kind.
+  const [type, setType] = useState({ name: "", label: "", kind: "" });
+  const types = edit ? [] : choices.types ?? [];
+  const pickType = (t: ReminderType | null, label: string) => {
+    if (!t) return setType({ ...type, name: "", kind: "" });
+    if (!title || title === type.label) setTitle(label);
+    setArea(t.area);
+    setType({ name: t.name, label, kind: t.kind });
+  };
+  // A hand-picked area drops the type, so Done never writes a record in the wrong area.
+  const pickArea = (slug: string) => { setArea(slug); setType({ ...type, name: "", kind: "" }); };
   const [r, action, pending] = useActionState<SavedItem | null, FormData>(async (prev, f) => {
     const out = await (edit ? saveItemAction(prev, f) : addItemAction(prev, f)).catch(() => LOST);
     if (out.ok) onSaved?.(out);
@@ -33,14 +47,15 @@ export function ItemForm({ start, choices, alertsMax, edit, onSaved }: {
   return (
     <form action={action} onReset={(e) => e.preventDefault()} className="grid gap-5">
       {edit && <><input type="hidden" name="id" value={edit.id} /><input type="hidden" name="at" value={edit.at} /></>}
-      <Field label="What is it" htmlFor={`${id}-title`}><TextInput id={`${id}-title`} name="title" required maxLength={TITLE_LIMIT} defaultValue={start.title} placeholder="Farrier visit, call the vet, entries close" autoComplete="off" /></Field>
+      {types.length > 0 && <TypePicker types={types} id={id} picked={type.name} kind={type.kind} onPick={pickType} />}
+      <Field label="What is it" htmlFor={`${id}-title`}><TextInput id={`${id}-title`} name="title" required maxLength={TITLE_LIMIT} value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Farrier visit, call the vet, entries close" autoComplete="off" /></Field>
       <DayFields v={start} id={id} onTime={setTime} />
       <RepeatFields v={start} id={id} />
-      {choices.horses.length > 0 && <HorsePicker horses={choices.horses} picked={horses} onPick={setHorses} hint="None picked: it isn't about one horse." />}
+      {choices.horses.length > 0 && <HorsePicker horses={choices.horses} picked={horses} onPick={setHorses} groups={choices.groups} hint="None picked: it isn't about one horse." />}
       <AlertFields v={start} id={id} allDay={!time} max={alertsMax} people={people} />
       <PeopleFields v={start} id={id} barns={choices.barns} hasHorse={horses.length > 0} onPeople={setPeople} />
       <div className="grid gap-4">
-        <Field label="Area" htmlFor={`${id}-area`}><Select id={`${id}-area`} name="area" defaultValue={start.area}>{AREAS.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</Select></Field>
+        <Field label="Area" htmlFor={`${id}-area`}><Select id={`${id}-area`} name="area" value={area} onChange={(e) => pickArea(e.target.value)}>{AREAS.map((a) => <option key={a.slug} value={a.slug}>{a.name}</option>)}</Select></Field>
         <Field label="Notes (optional)" htmlFor={`${id}-notes`}><TextArea id={`${id}-notes`} name="notes" maxLength={NOTES_LIMIT} defaultValue={start.notes} /></Field>
       </div>
       {edit?.repeats && (

@@ -1,6 +1,8 @@
 // One calendar item with everything its screen shows, as calendar_item returns it.
+import type { HorseGroup } from "../../../../lib/horse-groups";
 import type { RepeatPlan } from "../domain/repeat-plan";
 
+export type { HorseGroup };
 export type Named = { id: string; name: string };
 export type ItemAlert = { minutes: number; channel: "app" | "email"; until_done: boolean };
 export type PastDate = { at: string; status: "done" | "skipped"; by: string | null; done_at: string | null; note: string | null; record_id: string | null };
@@ -32,4 +34,6 @@ export const toDetail = (r: ItemRow): ItemDetail => ({
 
 /** The barns and people a form can pick, with who may be given a job there. */
 export type BarnChoice = { id: string; name: string; people: Named[] };
-export type FormChoices = { horses: Named[]; barns: BarnChoice[] };
+/** One kind of reminder from Admin's list: what it's called, its area, and the calendar kind it is saved with. */
+export type ReminderType = { name: string; area: string; kind: string };
+export type FormChoices = { horses: Named[]; barns: BarnChoice[]; types?: ReminderType[]; groups?: HorseGroup[] };

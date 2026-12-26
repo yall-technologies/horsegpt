@@ -69,6 +69,9 @@ const tidyDate = (ymd: string, today: string) => {
   return `${MONTH_NAMES[m - 1] ?? ""} ${d}${y !== Number(today.slice(0, 4)) ? `, ${y}` : ""}`;
 };
 const joinNames = (n: string[]) => (n.length <= 2 ? n.join(" and ") : `${n.slice(0, -1).join(", ")} and ${n[n.length - 1]}`);
+const NAMES_SHOWN = 6;
+/** How many horses and which, so the member sees what will be saved. */
+const someNames = (n: string[]) => `${n.length}: ${n.slice(0, NAMES_SHOWN).join(", ")}${n.length > NAMES_SHOWN ? ` and ${n.length - NAMES_SHOWN} more` : ""}`;
 const TIME_LABEL: Record<FeedLine["time"], string> = { morning: "Morning", noon: "Noon", evening: "Evening", night: "Night" };
 
 export function cardFor(d: Draft, today: string): Card {
@@ -94,7 +97,7 @@ export function cardFor(d: Draft, today: string): Card {
       return { heading: "Feeding", lines: [{ label: "Horse", value: d.horseName }, ...byTime.map((t) => ({ label: TIME_LABEL[t], value: d.lines.filter((l) => l.time === t).map((l) => [l.amount != null ? `${l.amount}${l.unit ? ` ${l.unit}${l.amount !== 1 && !["lb", "kg", "oz", "qt", "tbsp", "tsp"].includes(l.unit) ? "s" : ""}` : ""}` : null, l.soaked ? "soaked" : null, l.product].filter(Boolean).join(" ")).join(", ") }))], flags: [], saveLabel: "Add to feed plan" };
     }
     case "reminder":
-      return { heading: "Reminder", lines: [{ label: "What", value: d.title }, { label: "Day", value: `${tidyDate(d.date, today)}${d.time ? ` at ${d.time}` : ""}` }, ...(d.repeatWords ? [{ label: "Repeats", value: d.repeatWords }] : [])], flags: [], saveLabel: "Save reminder" };
+      return { heading: "Reminder", lines: [{ label: "What", value: d.title }, ...(d.horseNames ? [{ label: "Horses", value: someNames(d.horseNames) }] : []), { label: "Day", value: `${tidyDate(d.date, today)}${d.time ? ` at ${d.time}` : ""}` }, ...(d.repeatWords ? [{ label: "Repeats", value: d.repeatWords }] : [])], flags: [], saveLabel: "Save reminder" };
     case "expense":
       return { heading: "Expense", lines: [{ label: "What", value: d.kindLabel }, { label: "Amount", value: centsWords(d.cents) }, { label: "Day", value: tidyDate(d.date, today) }, { label: "Horse", value: d.horses.length ? joinNames(d.horses.map((x) => x.name)) : "The barn" }, ...(d.vendor ? [{ label: "Paid to", value: d.vendor }] : [])], flags: [], saveLabel: "Save expense" };
     case "invoice":

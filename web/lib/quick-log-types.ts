@@ -1,9 +1,10 @@
+import type { HorseGroup } from "./horse-groups.ts";
 import { type VitalDetails, type VitalKey, type VitalStatus } from "./vitals.ts";
 
 // ---------------------------------------------------------------- types
 export type QHorse = { id: string; name: string; callName?: string | null };
 export type QClient = { id: string; name: string };
-export type QContext = { horses: QHorse[]; clients?: QClient[]; today: string; tz?: string };
+export type QContext = { horses: QHorse[]; clients?: QClient[]; today: string; tz?: string; groups?: HorseGroup[] };
 
 export type VitalFlag = { key: VitalKey; label: string; value: string; status: Exclude<VitalStatus, "normal" | "none">; words: string };
 export type VitalsDraft = { type: "vitals"; horseId: string; horseName: string; date: string; details: VitalDetails; flags: VitalFlag[] };
@@ -17,6 +18,8 @@ export type FeedDraft = { type: "feed"; horseId: string; horseName: string; line
 export type ReminderDraft = {
   type: "reminder"; title: string; date: string; time: string | null; repeat: string | null; repeatWords: string | null;
   horseId: string | null; horseName: string | null; area: string;
+  /** Set instead of horseId when the sentence names a group ("the broodmares"). */
+  horseIds?: string[]; horseNames?: string[]; groupLabel?: string;
 };
 export type ExpenseDraft = { type: "expense"; kind: string; kindLabel: string; cents: number; date: string; vendor: string | null; horses: { id: string; name: string; cents: number }[]; notes: string | null };
 export type InvoiceDraft = { type: "invoice"; clientId: string; clientName: string; cents: number; description: string; date: string };

@@ -1610,6 +1610,19 @@
    "created_at",
    "updated_at"
   ],
+  "day_summaries": [
+   "id",
+   "user_id",
+   "day",
+   "lang",
+   "lines",
+   "tries",
+   "started_at",
+   "made_at",
+   "failed_at",
+   "created_at",
+   "updated_at"
+  ],
   "daysheet_action_cards": [
    "id",
    "owner_id",
@@ -11782,6 +11795,38 @@
     "required": [],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "day_summary_finish": [
+   {
+    "args": [
+     "p_user",
+     "p_day",
+     "p_lines"
+    ],
+    "required": [
+     "p_user",
+     "p_day",
+     "p_lines"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "day_summary_start": [
+   {
+    "args": [
+     "p_user",
+     "p_day",
+     "p_lang"
+    ],
+    "required": [
+     "p_user",
+     "p_day",
+     "p_lang"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "directory_holder": [

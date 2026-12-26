@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { listHorses } from "@/lib/data/care";
+import { myHorseGroups } from "@/lib/data/horse-groups";
 import { getTz } from "@core/config/tz";
 import { db, notBuiltYet } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
@@ -8,6 +9,7 @@ import { callNames } from "../domain/call-names";
 import { savePayload, type AlertPlan, type ItemValue } from "../domain/item-form";
 import { UUID_RX } from "./calendar-types";
 import { refused, SIGN_IN, type Failed } from "./hg-error";
+import { reminderTypes } from "./type-list";
 import { toDetail, type FormChoices, type ItemDetail, type ItemRow } from "./item-types";
 
 export type SaveScope = "all" | "from" | "one";
@@ -25,14 +27,14 @@ export const loadItem = cache(async (id: string, at: string | null): Promise<{ i
   return { item: data ? toDetail(data as ItemRow) : null, failed: false };
 });
 
-/** What the add and change form can pick: my horses, and the barns I can put a date on with the people there. */
+/** What the add and change form can pick: my horses alone or by group, Admin's reminder types, and the barns I can put a date on with the people there. */
 export const formChoices = cache(async (): Promise<FormChoices> => {
   const { sb } = await db();
-  const [horses, barns] = await Promise.all([listHorses(), loadRows<{ barn_id: string; name: string; can_edit: boolean }>(sb.rpc("my_barns"))]);
+  const [horses, types, groups, barns] = await Promise.all([listHorses(), reminderTypes(), myHorseGroups(), loadRows<{ barn_id: string; name: string; can_edit: boolean }>(sb.rpc("my_barns"))]);
   const canAdd = barns.rows.filter((b) => b.can_edit);
   const teams = await Promise.all(canAdd.map((b) => loadRows<{ user_id: string; display_name: string }>(sb.rpc("barn_team", { p_barn: b.barn_id }))));
   return {
-    horses: [...callNames(horses.rows)].map(([id, name]) => ({ id, name })),
+    horses: [...callNames(horses.rows)].map(([id, name]) => ({ id, name })), types, groups,
     barns: canAdd.map((b, i) => ({ id: b.barn_id, name: b.name, people: (teams[i]?.rows ?? []).map((m) => ({ id: m.user_id, name: m.display_name })) })),
   };
 });

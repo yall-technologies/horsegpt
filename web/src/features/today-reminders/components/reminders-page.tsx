@@ -3,13 +3,18 @@ import Link from "next/link";
 import { DueSoon } from "./due-soon";
 import { AlertTimesSummary } from "./alert-times-card";
 import { ReminderRow } from "./reminder-row";
-import { OwnReminderForm, SetReminderForm } from "./reminders-ui";
+import { AddItem } from "./add-item";
+import { newValues } from "./item-form/start-values";
+import { SetReminderForm } from "./reminders-ui";
 import { UndoBar } from "./undo-bar";
 import { TzCookie } from "@/components/care/tz-cookie";
+import { QuickLogBox } from "@/components/quick-log/quick-log-box";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
+import { ButtonLink } from "@core/ui/button";
 import { reminderKind } from "@/lib/barn-team";
 import { dayShort, timeIn, todayIn, ymdIn, addDays } from "@/lib/care-dates";
+import { formChoices } from "../data/item-data";
 import { myReminders } from "../data/reminders-data";
 import { listCalendar } from "../data/calendar-read";
 import { callName, listHorses } from "@/lib/data/care";
@@ -20,14 +25,15 @@ import { getTz } from "@core/config/tz";
 
 export const remindersMetadata: Metadata = { title: "Reminders" };
 const SOURCE_PREVIEW = 2;
+const ASK_AI = "Set a reminder for me. Ask me what is missing.";
 
 export async function RemindersPage() {
   const tz = await getTz();
   const today = todayIn(tz);
   const rules = await loadDaysheetRules();
   const intervals = intervalsOf(rules);
-  const [rem, upcoming, due, horses] = await Promise.all([
-    myReminders(), listCalendar(today, addDays(today, rules.dueHorizonDays), tz), dueList(), listHorses(),
+  const [rem, upcoming, due, horses, choices] = await Promise.all([
+    myReminders(), listCalendar(today, addDays(today, rules.dueHorizonDays), tz), dueList(), listHorses(), formChoices(),
   ]);
   const seen = new Set<string>();
   const items = upcoming.rows.filter((o) => !seen.has(o.id) && !!seen.add(o.id)).slice(0, rules.reminderPickLimit)
@@ -65,8 +71,12 @@ export async function RemindersPage() {
           )}
         <Card className="grid gap-3" id="remind-me">
           <h2>Remind me about something</h2>
-          <p className="text-[15px] text-muted">For you, not a horse: a call to make, a bill, a lesson to pack for. Or pick a horse. It shows on Today.</p>
-          <OwnReminderForm horses={horses.rows.map((h) => ({ id: h.id, name: callName(h) }))} today={today} />
+          <p className="text-[15px] text-muted">Say it or type it in one sentence, and check the card before it saves. Or fill it in yourself.</p>
+          <QuickLogBox placeholder='Like "remind me Friday at 2 to call the vet"' />
+          <div className="flex flex-wrap gap-2">
+            <AddItem label="Fill it in yourself" variant="secondary" start={newValues({ date: today, isPrivate: true }, rules)} choices={choices} alertsMax={rules.alertsMax} />
+            <ButtonLink href={`/chat?q=${encodeURIComponent(ASK_AI)}`} size="sm" icon="chat">Ask the AI to set it</ButtonLink>
+          </div>
         </Card>
         <Card className="grid gap-3">
           <h2>Set a reminder on a date you already have</h2>

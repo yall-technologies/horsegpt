@@ -2,12 +2,12 @@
 import { useState } from "react";
 import { TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
-import type { Named } from "../../data/item-types";
+import type { HorseGroup, Named } from "../../data/item-types";
 
 const SEARCH_FROM = 6;
 
 /** Tick one horse, several, or none. Each ticked horse goes on the same date. */
-export function HorsePicker({ horses, picked, onPick, hint, legend = "Which horses" }: { horses: Named[]; picked: string[]; onPick: (ids: string[]) => void; hint: string; legend?: string }) {
+export function HorsePicker({ horses, picked, onPick, hint, legend = "Which horses", groups = [] }: { horses: Named[]; picked: string[]; onPick: (ids: string[]) => void; hint: string; legend?: string; groups?: HorseGroup[] }) {
   const [q, setQ] = useState("");
   const find = q.trim().toLowerCase();
   const shown = find ? horses.filter((h) => h.name.toLowerCase().includes(find)) : horses;
@@ -20,6 +20,7 @@ export function HorsePicker({ horses, picked, onPick, hint, legend = "Which hors
       {horses.length > 1 && (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={() => onPick(horses.map((h) => h.id))}>All {horses.length}</Button>
+          {groups.map((g) => <Button key={g.key} size="sm" onClick={() => onPick(g.ids)}><span>{g.label}</span> <span>{g.ids.length}</span></Button>)}
           {picked.length > 0 && <Button size="sm" variant="ghost" onClick={() => onPick([])}>Clear</Button>}
         </div>
       )}

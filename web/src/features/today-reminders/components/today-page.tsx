@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { Suspense } from "react";
 import { DueList } from "./due-list";
 import { HorsesPanel } from "./horses-panel";
 import { AddItem } from "./add-item";
 import { newValues } from "./item-form/start-values";
+import { DaySummary } from "./summary/day-summary";
 import { UndoBar } from "./undo-bar";
 import { MeToday } from "./me-today";
 import { RoundsToday } from "./rounds-today";
@@ -71,6 +73,7 @@ export async function TodayPage() {
 
       <div className="lg:grid lg:grid-cols-[minmax(0,1fr)_400px] lg:gap-x-7">
         <div className="min-w-0">
+          <Suspense fallback={null}><DaySummary c={c} lang={lang} weekDays={rules.dueWeekDays} /></Suspense>
           {loaded && (
             <>
             {overdue.length > 0 && (

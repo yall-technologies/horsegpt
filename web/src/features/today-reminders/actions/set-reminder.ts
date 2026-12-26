@@ -11,9 +11,15 @@ export async function setReminderAction(_: Result | null, f: FormData): Promise<
     const rules = await loadDaysheetRules();
     const parsed = parseSetReminder({ event: String(f.get("event") ?? ""), when: String(f.get("when") ?? ""), channel: String(f.get("channel") ?? "") }, rules);
     if (!parsed.ok) return parsed;
-    const { event, minutes, channel } = parsed.value;
-    const r = minutes.length ? await addReminders(event, minutes, channel) : await stopReminders(event);
-    if (!r.ok) return { ok: false, message: r.error };
+    const { event, minutes, channels } = parsed.value;
+    for (const channel of minutes.length ? channels : []) {
+      const r = await addReminders(event, minutes, channel);
+      if (!r.ok) return { ok: false, message: r.error };
+    }
+    if (!minutes.length) {
+      const r = await stopReminders(event);
+      if (!r.ok) return { ok: false, message: r.error };
+    }
     revalidatePath("/reminders");
     return { ok: true, message: minutes.length ? "Reminder set. It shows here when it's time." : "Reminders for that date are off." };
   } catch { return { ok: false, message: OFFLINE }; }

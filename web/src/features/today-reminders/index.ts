@@ -20,7 +20,7 @@ export {
 export type { CalendarItem, Occurrence, CalendarFilter, NewCalendarItem } from "./data/calendar-types";
 export { DueSoon, type DueRow } from "./components/due-soon";
 export { ReminderRow } from "./components/reminder-row";
-export { SetReminderForm, OwnReminderForm } from "./components/reminders-ui";
+export { SetReminderForm } from "./components/reminders-ui";
 export { AddItem } from "./components/add-item";
 export { DoneButton } from "./components/item-buttons";
 export { UndoBar } from "./components/undo-bar";
@@ -30,6 +30,5 @@ export { dismissAction, type Result } from "./actions/dismiss-reminder";
 export { setReminderAction } from "./actions/set-reminder";
 export { markDoneAction } from "./actions/mark-done";
 export { snoozeAction } from "./actions/snooze-due";
-export { addOwnReminderAction } from "./actions/add-own-reminder";
 export { tickRoundAction } from "./actions/tick-round";
 export { fedAllAction } from "./actions/fed-all";

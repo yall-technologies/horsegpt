@@ -14,4 +14,7 @@ apply_in_order:
   - file: migrations/20261225150200_horsegpt_alerts_ring.sql
     does: The 5-minute timer rings moved, late, snoozed and repeating alerts, shows them in the bell, waits out quiet hours and sends the morning summary. Adds one column on sent alerts. Changes no saved row.
     undo: undo/UNDO_20261225150200_horsegpt_alerts_ring.sql
-undo_in_order: [20261225150200, 20261225150100, 20261225150000]
+  - file: migrations/20261225150300_horsegpt_today_summary.sql
+    does: The AI's own summary on Today, switched off to start, with its limits and instructions in Admin, one small table and two functions. Also the list of reminder types. Changes no saved row.
+    undo: undo/UNDO_20261225150300_horsegpt_today_summary.sql
+undo_in_order: [20261225150300, 20261225150200, 20261225150100, 20261225150000]
