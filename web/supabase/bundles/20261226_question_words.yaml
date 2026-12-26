@@ -1,0 +1,10 @@
+# The words that tell a question from an order, and two lists of lookups, as Admin settings.
+# Not run live. Waits for the owner's go by name. Goes on before the web version that reads them.
+bundle: 20261226_question_words
+branch: claude/project-thread-0lokyq
+after_live_entry: "20261225139990"
+apply_in_order:
+  - file: migrations/20261225139995_horsegpt_question_words.sql
+    does: Six word lists that were in the code become Admin settings, at the same values. Changes no saved row.
+    undo: undo/UNDO_20261225139995_horsegpt_question_words.sql
+undo_in_order: [20261225139995]

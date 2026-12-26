@@ -1,3 +1,4 @@
+import { QUESTION_WORDS } from "./chat-check-rules.mjs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -16,17 +17,17 @@ test("a question about splits is answered, never turned into a money order", () 
     "Can I split $900 three ways?", "Could you explain how to split $900?", "Tell me how to split $500", "Hey, how do I split $900?",
     "Do we split a $300 vet bill?", "Do you remind people about shots?", "Was the 500 split fair?", "Would it be fair to split $900?",
     "I want to know how to split 900 dollars", "I'd like to know how to split $900",
-  ]) assert.equal(matchHotPath(q), null, q);
+  ]) assert.equal(matchHotPath(q, undefined, undefined, QUESTION_WORDS), null, q);
 });
 
 test("an order to split a cost still opens the money screen", () => {
   for (const q of ["Split the $60 feed bill with my barn", "Add expense 45.50 farrier", "Can you split $1,200 hay with Pat", "Hey, could you split $900 with Pat?", "Do a split of $900"])
-    assert.equal(matchHotPath(q)?.key, "add_expense_or_split", q);
+    assert.equal(matchHotPath(q, undefined, undefined, QUESTION_WORDS)?.key, "add_expense_or_split", q);
 });
 
 test("an order to be reminded stays one, however it opens", () => {
   for (const q of ["When I get home remind me to feed", "When the farrier comes remind me to pay", "If it rains remind me to blanket", "Please remind me to feed?"])
-    assert.equal(matchHotPath(q)?.key, "add_reminder", q);
+    assert.equal(matchHotPath(q, undefined, undefined, QUESTION_WORDS)?.key, "add_reminder", q);
 });
 
 test("amounts are read as money, not from words such as 4D or 2nd", () => {

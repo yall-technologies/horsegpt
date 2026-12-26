@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { GRAPH_AI_TOOLS } from "../../../core/ai/tool-registry.ts";
-import { isQuestion } from "./is-question.ts";
+import { isQuestion, type QuestionWords } from "./is-question.ts";
 import { HORSE_HREF_PREFIX, HOT_PATH_BUDGET_MS } from "./lane5-limits.ts";
 
 export const NAVIGATE = "navigate" as const;
@@ -74,8 +74,9 @@ export function amountCents(utterance: string): number | null {
 
 export function matchHotPath(
   utterance: string,
-  horseId?: string,
-  budgetMs = HOT_PATH_BUDGET_MS,
+  horseId: string | undefined,
+  budgetMs: number | undefined,
+  words: QuestionWords,
 ): { key: HotPathKey; result: NavigateResult } | null {
   const started = Date.now();
   const text = utterance.toLowerCase();
@@ -87,7 +88,7 @@ export function matchHotPath(
     hit = { key: "open_screen", input: { href: utterance.slice(utterance.indexOf("/")).trim() } };
   } else if (id && (text.includes("feed") || text.includes("care") || text.includes("log"))) {
     hit = { key: "log_care_or_feed", input: { horse_id: id, note: utterance } };
-  } else if (!id && isQuestion(text)) {
+  } else if (!id && isQuestion(text, words)) {
     return null;
   } else if (text.includes("remind")) {
     hit = { key: "add_reminder", input: { title: utterance } };
@@ -105,6 +106,6 @@ export function matchHotPath(
   if (!hit) return null;
   const result = runHotPath(hit.key, hit.input);
   if (result.type !== NAVIGATE) return null;
-  if (Date.now() - started > budgetMs) return null;
+  if (Date.now() - started > (budgetMs ?? HOT_PATH_BUDGET_MS)) return null;
   return { key: hit.key, result };
 }

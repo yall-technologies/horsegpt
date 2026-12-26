@@ -1,13 +1,13 @@
 import "server-only";
 import type { ToolSet } from "@core/ai/sdk-types";
+import { liveText } from "@core/policy/live";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 
-// HorseGPT's own listings: when one of these finds nothing, that is the answer, and no other page would know better.
-const OWN_LISTINGS = ["search_member_pages", "search_marketplace", "find_show", "find_events", "my_horses", "my_draw", "open_shifts"];
-const SHOW_A_BUTTON = ["open_feature", "quick_log", "prepare_entry", "prepare_nomination"];
+const names = (setting: string) => setting.split(",").map((name) => name.trim()).filter(Boolean);
 
-/** What the answer may take for granted about its lookups: whose "nothing found" counts, and which only read. */
-export function lookupKinds(tools: ToolSet) {
-  const notReading = new Set([...SHOW_A_BUTTON, ...Object.keys(AGENT_ACTIONS)]);
-  return { ownListings: OWN_LISTINGS, onlyRead: Object.keys(tools).filter((name) => !notReading.has(name)) };
+/** What the answer may take for granted about its lookups: whose "nothing found" counts, and which only read. Admin sets both lists. */
+export async function lookupKinds(tools: ToolSet) {
+  const [own, buttons] = await Promise.all([liveText("chat_own_lookups"), liveText("chat_button_lookups")]);
+  const notReading = new Set([...names(buttons), ...Object.keys(AGENT_ACTIONS)]);
+  return { ownListings: names(own), onlyRead: Object.keys(tools).filter((name) => !notReading.has(name)) };
 }
