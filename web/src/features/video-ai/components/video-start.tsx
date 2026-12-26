@@ -23,7 +23,7 @@ export function VideoStart() {
           <li key={s.href}>
             <Link href={s.href} className="flex h-full min-h-11 gap-3 rounded-[16px] border border-line bg-card p-4 text-ink no-underline hover:bg-side hover:text-ink">
               <span aria-hidden="true" className="grid h-11 w-11 shrink-0 place-items-center rounded-[12px] bg-teal-soft text-teal"><Icon name={s.icon} size={22} /></span>
-              <span className="grid min-w-0 gap-0.5">
+              <span className="grid min-w-0 content-start gap-0.5">
                 <span className="font-bold">{s.title}</span>
                 <span className="text-[15px] text-muted">{s.blurb}</span>
               </span>

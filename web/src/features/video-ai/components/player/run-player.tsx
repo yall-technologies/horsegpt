@@ -72,7 +72,7 @@ export function RunPlayer({ logId, videoUrl: given, comments, voiceUrls, canDele
         </p>
       )}
 
-      <div className="grid content-start gap-4">
+      <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] content-start gap-4">
         {canComment ? (
           <CommentForm logId={logId} atMs={player.atMs} strokes={sketch.strokes} replyTo={replyTo} voiceSeconds={voiceSeconds} onPause={player.pause}
             onSent={() => { if (!replyTo) sketch.stop(); setReplyTo(null); }} onCancelReply={() => setReplyTo(null)} />

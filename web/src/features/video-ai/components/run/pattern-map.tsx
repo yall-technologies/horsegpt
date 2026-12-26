@@ -24,7 +24,7 @@ export function PatternMap({ size, rows, turns, turnWord }: { size: PatternSize 
           <g key={t.n}>
             {t.pocketR !== null && <circle cx={t.x} cy={t.y} r={t.pocketR} fill="none" className="stroke-ink" strokeWidth={1.5} strokeDasharray="3 3" />}
             <circle cx={t.x} cy={t.y} r={t.r} className="fill-gold stroke-ink" strokeWidth={1.5} />
-            <text x={t.x} y={t.y - t.r - 6} textAnchor="middle" fontSize={13} className="fill-ink">{turnWord} {t.n}</text>
+            <text x={t.x} y={t.y - t.r - 6} textAnchor="middle" fontSize={13} strokeWidth={4} paintOrder="stroke" className="fill-ink stroke-side">{turnWord} {t.n}</text>
           </g>
         ))}
         <text x={map.width / 2} y={map.line.y + 20} textAnchor="middle" fontSize={13} className="fill-muted">Timer line</text>

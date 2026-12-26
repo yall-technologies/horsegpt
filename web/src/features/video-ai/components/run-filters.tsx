@@ -33,25 +33,34 @@ export function RunFilters({ path, filters: f, choices, keep = {}, dates = false
     return all[k]?.find((c) => c.value === f[k])?.label ?? f[k];
   };
   const chips = (["q", "horse", "arena", "pattern", "tag", "ground", "from", "to"] as const).filter((k) => f[k]);
+  // The lists start folded so the runs are what a phone shows first.
+  const narrowed = chips.some((k) => k !== "q") || f.sort !== "new";
   return (
     <div className="mb-5 grid gap-3">
-      <form key={addressOf(path, f, keep)} method="get" action={path} role="search" aria-label="Filter runs" className="grid items-end gap-3 rounded-[16px] border border-line bg-card p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <form key={addressOf(path, f, keep)} method="get" action={path} role="search" aria-label="Filter runs" className="grid gap-3 rounded-[16px] border border-line bg-card p-4">
         {Object.entries(keep).map(([name, value]) => <input key={name} type="hidden" name={name} value={value} />)}
-        <Field label="Search" htmlFor="rf-q"><TextInput id="rf-q" name="q" type="search" defaultValue={f.q} maxLength={80} placeholder="Arena, event, horse or tag" /></Field>
-        {choices.horses && <Pick name="horse" label="Horse" any="Every horse" value={f.horse} choices={choices.horses} />}
-        {choices.arenas && <Pick name="arena" label="Arena" any="Every arena" value={f.arena} choices={choices.arenas} />}
-        <Pick name="pattern" label="Pattern" any="Every pattern" value={f.pattern} choices={choices.patterns} />
-        <Pick name="tag" label="Tag" any="Any tag" value={f.tag} choices={plain(choices.tags)} />
-        <Pick name="ground" label="Ground" any="Any ground" value={f.ground} choices={plain(choices.ground)} />
-        {dates && <Field label="From day" htmlFor="rf-from"><TextInput id="rf-from" name="from" type="date" defaultValue={f.from} /></Field>}
-        {dates && <Field label="To day" htmlFor="rf-to"><TextInput id="rf-to" name="to" type="date" defaultValue={f.to} /></Field>}
-        <Field label="Order" htmlFor="rf-sort">
-          <Select id="rf-sort" name="sort" defaultValue={f.sort}>
-            <option value="new">Newest first</option>
-            <option value="fast">Fastest first</option>
-          </Select>
-        </Field>
-        <Button type="submit" variant="primary">Show runs</Button>
+        <div className="grid items-end gap-3 sm:grid-cols-[minmax(0,1fr)_auto]">
+          <Field label="Search" htmlFor="rf-q"><TextInput id="rf-q" name="q" type="search" defaultValue={f.q} maxLength={80} placeholder="Arena, event, horse or tag" /></Field>
+          <Button type="submit" variant="primary">Show runs</Button>
+        </div>
+        <details open={narrowed}>
+          <summary className="min-h-11 cursor-pointer content-center font-semibold">Filters and order</summary>
+          <div className="grid items-end gap-3 pt-2 sm:grid-cols-2 lg:grid-cols-4">
+            {choices.horses && <Pick name="horse" label="Horse" any="Every horse" value={f.horse} choices={choices.horses} />}
+            {choices.arenas && <Pick name="arena" label="Arena" any="Every arena" value={f.arena} choices={choices.arenas} />}
+            <Pick name="pattern" label="Pattern" any="Every pattern" value={f.pattern} choices={choices.patterns} />
+            <Pick name="tag" label="Tag" any="Any tag" value={f.tag} choices={plain(choices.tags)} />
+            <Pick name="ground" label="Ground" any="Any ground" value={f.ground} choices={plain(choices.ground)} />
+            {dates && <Field label="From day" htmlFor="rf-from"><TextInput id="rf-from" name="from" type="date" defaultValue={f.from} /></Field>}
+            {dates && <Field label="To day" htmlFor="rf-to"><TextInput id="rf-to" name="to" type="date" defaultValue={f.to} /></Field>}
+            <Field label="Order" htmlFor="rf-sort">
+              <Select id="rf-sort" name="sort" defaultValue={f.sort}>
+                <option value="new">Newest first</option>
+                <option value="fast">Fastest first</option>
+              </Select>
+            </Field>
+          </div>
+        </details>
       </form>
       {hasFilters(f) && (
         <ul aria-label="Filters in use" className="flex flex-wrap gap-2">

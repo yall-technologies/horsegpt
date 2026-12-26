@@ -2,7 +2,7 @@ import { Badge } from "@core/ui/badge";
 import { EmptyState } from "@core/ui/empty-state";
 import { eventSources } from "../../data/admin-video";
 import { SourceForm } from "./source-form";
-import { CARD, LoadFailed } from "./parts";
+import { FOLD, LoadFailed } from "./parts";
 
 export async function SourcesTab() {
   const { rows, failed } = await eventSources();
@@ -11,7 +11,7 @@ export async function SourcesTab() {
     <div className="grid gap-3">
       {!rows.length && <EmptyState icon="video" title="No event videos yet" body="Add one below once an event has said yes in writing." />}
       {rows.map((s) => (
-        <details key={s.id} className={CARD}>
+        <details key={s.id} className={FOLD}>
           <summary className="min-h-11 cursor-pointer content-center">
             <span className="long-text mr-2 font-semibold">{s.event_name}</span>
             <Badge tone={s.enabled ? "ok" : "neutral"}>{s.enabled ? "On" : "Off"}</Badge>
@@ -20,7 +20,7 @@ export async function SourcesTab() {
           <SourceForm source={s} />
         </details>
       ))}
-      <details className={CARD} open={!rows.length}>
+      <details className={FOLD} open={!rows.length}>
         <summary className="min-h-11 cursor-pointer content-center font-semibold">Add an event video</summary>
         <SourceForm />
       </details>
