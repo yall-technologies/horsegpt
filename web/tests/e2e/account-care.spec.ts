@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { makeMember, onDevice } from "../fixtures/account-members";
+import { makeMember, onDevice, tapTwice } from "../fixtures/account-members";
 import { checkA11y, pageAlert, sql, uniqueEmail } from "./helpers";
 
 // Account care on the real tables: sign-in email, devices, page helpers, connecting a parent, and a parent's stop on follows.
@@ -17,8 +17,7 @@ test("a member sees both devices, signs the other out, and changes their email",
   await expect(devices.filter({ hasText: "This device" })).toHaveCount(1);
   await checkA11y(page, "security");
   const other = devices.filter({ hasText: "iPhone" });
-  await other.getByRole("button").click();
-  await other.getByRole("button", { name: /Tap again/ }).click();
+  await tapTwice(other, /^Sign out/, /Tap again/);
   await expect(devices).toHaveCount(1);
   expect((await sql(`select 1 from auth.sessions where user_id = $1`, [me.id])).length).toBe(1);
 
@@ -50,8 +49,7 @@ test("a helper is added, can open the page's edit screen, and is taken off", asy
   const theirs = await onDevice(browser, helper, "/settings/helpers", size(info.project.name));
   await theirs.getByRole("link", { name: /Edit.*Sample Care Farm/ }).click();
   await expect(theirs.getByRole("heading", { level: 1, name: "Edit Sample Care Farm" })).toBeVisible();
-  await row.getByRole("button").click();
-  await row.getByRole("button", { name: /Tap again/ }).click();
+  await tapTwice(row, /^Take off/, /Tap again/);
   await expect(page.getByText("No helpers yet")).toBeVisible();
   await theirs.reload();
   await expect(theirs.getByText("Only page managers can edit this page")).toBeVisible();

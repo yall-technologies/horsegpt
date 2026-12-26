@@ -21,4 +21,7 @@ apply_in_order:
   - file: migrations/20261226120500_horsegpt_parent_links.sql
     does: Lets a teen ask an adult to connect as their parent. The adult says yes and our team checks before anything opens. Starts off. Adds two columns to the guardian links; changes no saved row.
     undo: undo/UNDO_20261226120500_horsegpt_parent_links.sql
-undo_in_order: [20261226120500, 20261226120400, 20261226120300, 20261226120200, 20261226120100, 20261226120000]
+  - file: migrations/20261226120600_horsegpt_one_seat_each.sql
+    does: Somebody who already has a seat on a Business plan can't be given a second paid one. Rewrites team_seat_add with that one check; changes no saved row.
+    undo: undo/UNDO_20261226120600_horsegpt_one_seat_each.sql
+undo_in_order: [20261226120600, 20261226120500, 20261226120400, 20261226120300, 20261226120200, 20261226120100, 20261226120000]

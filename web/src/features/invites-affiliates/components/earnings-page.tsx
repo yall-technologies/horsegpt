@@ -32,7 +32,7 @@ function Totals({ p }: { p: InviteProgram }) {
         {cells.map(([k, v]) => <div key={k} className="rounded-[14px] border border-line bg-card p-3.5"><dt className="text-[14.5px] text-muted">{k}</dt><dd className="text-[22px] font-bold tabular-nums md:text-[26px]">{money(v)}</dd></div>)}
       </dl>
       <p className="text-[15px] text-muted"><span>Each sale is held for a while in case of a refund. Days held:</span> <span className="tabular-nums">{p.hold_days}</span>. <span>Paying out to a bank isn&rsquo;t open yet, so &ldquo;Ready&rdquo; means owed to you.</span></p>
-      <p><Link href="/cash" className="inline-flex min-h-12 items-center font-semibold">See it in your wallet</Link></p>
+      <p><Link href="/wallet" className="inline-flex min-h-12 items-center font-semibold">See it in your wallet</Link></p>
       {p.to_parent && <p className="notice">What you earn goes to your parent or guardian.</p>}
       {p.test_cents !== 0 && <p className="notice"><span>Practice sales, not real money:</span> <span className="font-semibold tabular-nums">{money(p.test_cents)}</span></p>}
     </section>

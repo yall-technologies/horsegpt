@@ -1,4 +1,4 @@
-import type { Browser, Page } from "@playwright/test";
+import { expect, type Browser, type Locator, type Page } from "@playwright/test";
 import { randomUUID } from "node:crypto";
 import { PASSWORD, setupInvite, sql, uniqueEmail } from "../e2e/helpers";
 import { SEED_MEMBER } from "./seed";
@@ -28,4 +28,13 @@ export async function onDevice(browser: Browser, who: TestMember, path: string, 
   await page.getByRole("button", { name: "Sign in" }).click();
   await page.waitForURL((u) => u.pathname === path);
   return page;
+}
+
+/** Taps a button that asks twice. The first tap does nothing until the page's scripts are in, so it is tried again. */
+export async function tapTwice(where: Locator, first: RegExp, second: RegExp) {
+  await expect(async () => {
+    await where.getByRole("button", { name: first }).click({ timeout: 1000 });
+    await expect(where.getByRole("button", { name: second })).toBeVisible({ timeout: 1000 });
+  }).toPass();
+  await where.getByRole("button", { name: second }).click();
 }

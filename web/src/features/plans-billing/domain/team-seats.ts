@@ -13,6 +13,7 @@ const WORDS: Record<string, string> = {
   HG_BAD_EMAIL: "Type the email of the person you're adding.",
   HG_PLAN_INACTIVE: "This Business plan isn't active right now.",
   HG_SEAT_NOT_FOR_YOU: "This seat is for a different email, or it was already taken.",
+  HG_HAS_SEAT: "That person already has a seat.",
   HG_OWNER_SEAT: "The seat of the person who pays can't be removed.",
 };
 

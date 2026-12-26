@@ -7,13 +7,18 @@ import { lookOf, type CardKind } from "../domain/nudge-cards";
 /** Which kinds of card a member wants. Ticked means it can show. */
 export function CardKinds({ kinds }: { kinds: CardKind[] }) {
   const [off, setOff] = useState(() => new Set(kinds.filter((k) => k.muted).map((k) => k.slug)));
-  const [failed, setFailed] = useState(false);
+  const [said, setSaid] = useState<"saved" | "failed" | null>(null);
   const [busy, start] = useTransition();
-  const flip = (slug: string, mute: boolean) => start(async () => {
-    const ok = await setCardKind(slug, mute);
-    setFailed(!ok);
-    if (ok) setOff((was) => { const next = new Set(was); if (mute) next.add(slug); else next.delete(slug); return next; });
-  });
+  const mark = (slug: string, mute: boolean) => setOff((was) => { const next = new Set(was); if (mute) next.add(slug); else next.delete(slug); return next; });
+  // The tick moves at once, and goes back if it didn't save.
+  const flip = (slug: string, mute: boolean) => {
+    mark(slug, mute);
+    start(async () => {
+      const ok = await setCardKind(slug, mute);
+      if (!ok) mark(slug, !mute);
+      setSaid(ok ? "saved" : "failed");
+    });
+  };
   return (
     <section aria-labelledby="h-kinds" className="mt-7">
       <h2 id="h-kinds" className="mb-2.5">What to tell you about</h2>
@@ -27,7 +32,8 @@ export function CardKinds({ kinds }: { kinds: CardKind[] }) {
             </label>
           ))}
         </fieldset>
-        {failed && <p role="alert" className="mt-2 text-error">That didn&apos;t save. Try again.</p>}
+        {said === "failed" && <p role="alert" className="mt-2 text-error">That didn&apos;t save. Try again.</p>}
+        {said === "saved" && !busy && <p role="status" className="mt-2 font-semibold text-ok">Saved.</p>}
       </Card>
     </section>
   );
