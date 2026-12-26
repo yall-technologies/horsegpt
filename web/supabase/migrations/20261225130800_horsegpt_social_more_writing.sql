@@ -125,7 +125,7 @@ begin
   elsif p_what in ('yes', 'no') then
     update horsegpt.post_people w set said = p_what, stream_id = null, watch_url = null where w.post_id = p_post and w.user_id = v_me and w.part in ('coauthor', 'speaker', 'moderator');
     if not found then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
-  elsif p_what = 'drop' and v_boss then delete from horsegpt.post_people w where w.post_id = p_post and w.user_id = p_user and w.part in ('coauthor', 'speaker', 'moderator');
+  elsif p_what = 'out' and v_boss then delete from horsegpt.post_people w where w.post_id = p_post and w.user_id = p_user and w.part in ('coauthor', 'speaker', 'moderator');
   else raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
 end $$;
 

@@ -90,6 +90,9 @@ await check("a live: reminders go out when it starts, guests are asked, an adult
   await asOwner(); same((await db.query("select user_id from horsegpt.notifications where kind = 'live_now' and ref_id = $1", [id])).rows, [{ user_id: fan }], "told");
   const live = (await card(fan, id)).more.live;
   same([live.state, live.talking.length, live.talking.filter((t) => t.watch).length], ["live", 2, 1], "on air");
+  await enter(fan); await mustFail("select horsegpt.post_part($1, 'out', $2)", [id, guest], /HG_NOT_YOURS/);
+  await part(host, id, "out", guest);
+  same((await card(fan, id)).more.live.talking.length, 1, "only the host takes a guest off");
   same([await ids(fan, "lives", { key: "live" }), await ids(fan, "lives", { key: "soon" })], [[id], []], "lists");
   await asOwner(); await db.query("update horsegpt.post_lives set started_at = now() - interval '13 hours'");
   same((await card(fan, id)).more.live.state, "ended", "nobody ended it");

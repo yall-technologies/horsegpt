@@ -7,8 +7,7 @@ import { RecordButton } from "./record-button";
 import type { useAttachment } from "./use-attachment";
 import { Tick } from "./tick";
 
-const QUARTER = 0.25;
-const SPEEDS = [1, 2, 4, 6, 8].map((n) => n * QUARTER);
+const SPEEDS = [{ s: 0.25, label: "Quarter speed" }, { s: 0.5, label: "Half speed" }, { s: 1, label: "Normal" }, { s: 1.5, label: "One and a half times" }, { s: 2, label: "Twice as fast" }];
 const VOICE_MOST = 600, WORD_SECONDS = 3, LABEL_MAX = 80, WORDS_MAX = 200, TENTH = 10;
 const round = (n: number) => Math.round(n * TENTH) / TENTH;
 type Props = { url: string; clip: Clip; onChange: (c: Clip) => void; sound: ReturnType<typeof useAttachment>; soundOf: string | null; most: number };
@@ -38,7 +37,7 @@ export function ClipField({ url, clip, onChange, sound, soundOf, most }: Props) 
           <p className="hint">Play it to the spot you want, then tap.</p>
         </div>
         <div className="field"><label htmlFor="clip-speed">Speed</label>
-          <select id="clip-speed" value={clip.speed ?? 1} onChange={(e) => { const s = Number(e.target.value); set({ speed: s === 1 ? undefined : s }); if (video.current) video.current.playbackRate = s; }} className="input min-h-12">{SPEEDS.map((s) => <option key={s} value={s}>{s === 1 ? "Normal" : `${s} times`}</option>)}</select></div>
+          <select id="clip-speed" value={clip.speed ?? 1} onChange={(e) => { const s = Number(e.target.value); set({ speed: s === 1 ? undefined : s }); if (video.current) video.current.playbackRate = s; }} className="input min-h-12">{SPEEDS.map(({ s, label }) => <option key={s} value={s}>{label}</option>)}</select></div>
         <div className="grid gap-2">
           <label htmlFor="clip-words" className="font-semibold">Words on the video</label>
           <div className="flex gap-2"><input id="clip-words" value={words} maxLength={WORDS_MAX} onChange={(e) => setWords(e.target.value)} placeholder="What is said here" className="input min-h-12 min-w-0 flex-1" /><Button size="sm" disabled={lines.length >= most} onClick={addWords}>Add here</Button></div>
