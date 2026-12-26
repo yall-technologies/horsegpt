@@ -128,12 +128,12 @@ test("first aid: open the guide, read a topic, find sources and the call-now lis
 test("money: add an expense split across two horses, see the report, export CSV, import, remove", async ({ page }) => {
   await member(page, "money", { horses: ["Sample Pepper", "Sample Tuff"] });
   await page.goto("/money");
-  await expect(page.getByRole("heading", { name: "No expenses in these dates" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Nothing written down yet" })).toBeVisible();
   await checkA11y(page, "money-empty");
-  await page.getByRole("button", { name: "Add an expense" }).first().click();
+  await page.getByRole("button", { name: "Add money out" }).first().click();
   let dlg = page.getByRole("dialog");
   await dlg.getByLabel("Amount ($)").fill("120.50");
-  await dlg.getByLabel("Category").selectOption("vet");
+  await dlg.getByLabel("Category").selectOption({ label: "Vet" });
   await dlg.getByLabel("Paid to").fill("Sample Vet Clinic");
   await dlg.getByLabel("Sample Pepper").check();
   await dlg.getByLabel("Sample Tuff").check();
@@ -141,17 +141,17 @@ test("money: add an expense split across two horses, see the report, export CSV,
   await dlg.getByRole("button", { name: "Save expense" }).click();
   await expect(dlg.getByText(/Saved \$120\.50 for vet, split between Sample Pepper and Sample Tuff \(\$60\.25 and \$60\.25\)/)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("money-total")).toHaveText("$120.50");
-  const byHorse = page.getByRole("heading", { name: "By horse", exact: true }).locator("..");
+  await expect(page.getByTestId("month-out")).toHaveText("$120.50");
+  const byHorse = page.getByRole("heading", { name: "Cost by horse", exact: true }).locator("..");
   await expect(byHorse.getByText("$60.25")).toHaveCount(2);
-  await expect(page.getByRole("heading", { name: "By category", exact: true }).first().locator("..").getByText("Vet")).toBeVisible();
+  await expect(page.getByText("Vet: Sample Vet Clinic")).toBeVisible();
   await expect(page.getByText("Split", { exact: true })).toBeVisible();
   await checkA11y(page, "money-report");
   // A second expense with parts that don't add up is refused, with the numbers in the message.
-  await page.getByRole("button", { name: "Add an expense" }).first().click();
+  await page.getByRole("button", { name: "Add money out" }).first().click();
   dlg = page.getByRole("dialog");
   await dlg.getByLabel("Amount ($)").fill("100");
-  await dlg.getByLabel("Category").selectOption("feed");
+  await dlg.getByLabel("Category").selectOption({ label: "Feed and hay" });
   await dlg.getByLabel("Sample Pepper").check();
   await dlg.getByLabel("Sample Tuff").check();
   await dlg.getByLabel("I'll set each horse's part").check();
@@ -161,9 +161,9 @@ test("money: add an expense split across two horses, see the report, export CSV,
   await expect(dlg.getByText(/The parts add up to \$90\.00, but the bill is \$100\.00/)).toBeVisible();
   await dlg.getByLabel("Sample Tuff's part in dollars").fill("30");
   await dlg.getByRole("button", { name: "Save expense" }).click();
-  await expect(dlg.getByText(/Saved \$100\.00 for feed, split between Sample Pepper and Sample Tuff \(\$70\.00 and \$30\.00\)/)).toBeVisible();
+  await expect(dlg.getByText(/Saved \$100\.00 for feed and hay, split between Sample Pepper and Sample Tuff \(\$70\.00 and \$30\.00\)/)).toBeVisible();
   await page.keyboard.press("Escape");
-  await expect(page.getByTestId("money-total")).toHaveText("$220.50");
+  await expect(page.getByTestId("month-out")).toHaveText("$220.50");
   // Export: QuickBooks and Xero layouts and the full spreadsheet.
   const qb = await page.request.get("/money/export?layout=quickbooks");
   expect(qb.headers()["content-type"]).toContain("text/csv");
@@ -175,16 +175,19 @@ test("money: add an expense split across two horses, see the report, export CSV,
   expect(xero.split("\r\n")[0]).toBe("*Date,*Amount,Payee,Description,Reference,Check Number");
   const full = await (await page.request.get("/money/export?layout=full")).text();
   expect(full.trim().split("\r\n")).toHaveLength(5); // header + 2 horses x 2 expenses
+  await page.goto("/money/files");
   // Import a file (the full layout): the two horses' rows come in; the same file again adds nothing.
   await page.getByLabel("CSV file").setInputFiles({ name: "expenses.csv", mimeType: "text/csv", buffer: Buffer.from(
     "Date,Category,Horse,Amount,Vendor,Notes\n2026-01-05,Farrier,Sample Tuff,140.00,Sample Farrier Co,Reset\n2026-01-05,Farrier,Sample Tuff,140.00,Sample Farrier Co,Reset\nnot a date,Feed,,5,X,\n") });
   await page.getByRole("button", { name: "Import expenses" }).click();
   await expect(page.getByText(/Added 1 expense from the spreadsheet file\. 1 already on file, skipped\. 1 line skipped/)).toBeVisible();
-  await page.getByRole("link", { name: "Everything" }).click();
+  await page.goto("/money/list");
   await expect(page.getByText("Farrier: Sample Farrier Co")).toBeVisible();
   // Remove it: two taps.
-  await page.getByRole("button", { name: /^Remove Farrier \$140\.00/ }).click();
-  await page.getByRole("button", { name: /^Tap again to remove Farrier/ }).click();
+  await page.getByRole("link", { name: /^Change Farrier \$140\.00/ }).click();
+  await page.getByRole("button", { name: /^Remove: Farrier \$140\.00/ }).click();
+  await page.getByRole("button", { name: /^Tap again to remove: Farrier/ }).click();
+  await expect(page).toHaveURL(/\/money\/list$/);
   await expect(page.getByText("Farrier: Sample Farrier Co")).toHaveCount(0);
 });
 

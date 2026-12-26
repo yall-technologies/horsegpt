@@ -14,6 +14,7 @@ export const MOVED_SCREENS: Readonly<Record<string, string>> = {
   "/today/sheet": "/today",
   "/haul": "/travel/haul",
   "/money/books": "/money",
+  "/money/recurring": "/money/bills",
   "/market/desk": "/market",
   "/clock": "/tools/timer",
   "/trails": "/ride/track",

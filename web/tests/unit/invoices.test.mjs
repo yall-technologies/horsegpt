@@ -1,12 +1,12 @@
 // Barn and vet invoices: totals, the Stripe Checkout request, and the check before a webhook marks an invoice paid.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { barnCheckoutParams, careLineRows, dueWords, invoiceTotal, isBarnInvoiceSession, judgeBarnPayment, money, parseCents, shownStatus } from "../../lib/invoices.ts";
+import { balanceCents, barnCheckoutParams, careLineRows, dueWords, invoiceTotal, isBarnInvoiceSession, judgeBarnPayment, money, parseCents, shownStatus } from "../../lib/invoices.ts";
 import { VISIT_TYPES, accessWords, billLine, isVisitType, visitTitle } from "../../lib/vet.ts";
 
 const INV = "11111111-1111-4111-8111-0000000000aa", CLIENT = "22222222-2222-4222-8222-0000000000bb";
 const line = (description, cents) => ({ description, qty: 1, unitCents: cents, cents, animalId: null, sourceKind: "board", careRecordId: null });
-const inv = { id: INV, status: "sent", clientUserId: CLIENT, totalCents: 70000 };
+const inv = { id: INV, kind: "invoice", status: "sent", clientUserId: CLIENT, totalCents: 70000, paidCents: 0 };
 const session = (over = {}) => ({ id: "cs_test_1", mode: "payment", payment_status: "paid", amount_total: 70000, currency: "usd", livemode: false,
   metadata: { kind: "barn_invoice", invoice_id: INV, client_user_id: CLIENT }, ...over });
 
@@ -34,7 +34,7 @@ test("total and status words", () => {
 });
 
 test("checkout request: one Stripe line per invoice line, metadata names the invoice", () => {
-  const p = barnCheckoutParams({ id: INV, number: "202612-ABC123", clientUserId: CLIENT, barnName: "Sample Barn", lines: [line("Board", 65000), line("Farrier", 5000)] },
+  const p = barnCheckoutParams({ id: INV, kind: "invoice", paidCents: 0, number: "202612-ABC123", clientUserId: CLIENT, barnName: "Sample Barn", lines: [line("Board", 65000), line("Farrier", 5000)] },
     { success: "https://x.test/ok", cancel: "https://x.test/no" });
   assert.equal(p.mode, "payment");
   assert.equal(p.line_items.length, 2);
@@ -46,11 +46,11 @@ test("checkout request: one Stripe line per invoice line, metadata names the inv
 });
 
 test("checkout request: a credit line folds into one line for the total; nothing to pay gives null", () => {
-  const p = barnCheckoutParams({ id: INV, number: null, clientUserId: CLIENT, barnName: "Sample Barn", lines: [line("Board", 65000), line("Credit", -5000)] }, { success: "s", cancel: "c" });
+  const p = barnCheckoutParams({ id: INV, kind: "invoice", paidCents: 0, number: null, clientUserId: CLIENT, barnName: "Sample Barn", lines: [line("Board", 65000), line("Credit", -5000)] }, { success: "s", cancel: "c" });
   assert.equal(p.line_items.length, 1);
   assert.equal(p.line_items[0].price_data.unit_amount, 60000);
-  assert.equal(barnCheckoutParams({ id: INV, number: null, clientUserId: CLIENT, barnName: "B", lines: [line("Credit", -5000)] }, { success: "s", cancel: "c" }), null);
-  assert.equal(barnCheckoutParams({ id: INV, number: null, clientUserId: CLIENT, barnName: "B", lines: [] }, { success: "s", cancel: "c" }), null);
+  assert.equal(barnCheckoutParams({ id: INV, kind: "invoice", paidCents: 0, number: null, clientUserId: CLIENT, barnName: "B", lines: [line("Credit", -5000)] }, { success: "s", cancel: "c" }), null);
+  assert.equal(barnCheckoutParams({ id: INV, kind: "invoice", paidCents: 0, number: null, clientUserId: CLIENT, barnName: "B", lines: [] }, { success: "s", cancel: "c" }), null);
 });
 
 test("webhook check: pays only a matching, finished, test-mode payment", () => {
@@ -67,6 +67,22 @@ test("webhook check: pays only a matching, finished, test-mode payment", () => {
   assert.equal(judgeBarnPayment(session({ metadata: { kind: "gift" } }), inv).reason, "not_barn_invoice");
   assert.equal(judgeBarnPayment(session(), { ...inv, status: "void" }).reason, "not_open");
   assert.equal(judgeBarnPayment(session(), { ...inv, status: "draft" }).reason, "not_open");
+});
+
+test("part paid: one line for what is still owed, and only that amount is accepted", () => {
+  const p = barnCheckoutParams({ id: INV, kind: "invoice", paidCents: 20000, number: "202612-ABC123", clientUserId: CLIENT, barnName: "Sample Barn", lines: [line("Board", 65000), line("Farrier", 5000)] }, { success: "s", cancel: "c" });
+  assert.deepEqual(p.line_items, [{ quantity: 1, price_data: { currency: "usd", unit_amount: 50000, product_data: { name: "Still owed on invoice 202612-ABC123" } } }]);
+  assert.equal(barnCheckoutParams({ id: INV, kind: "invoice", paidCents: 70000, number: null, clientUserId: CLIENT, barnName: "B", lines: [line("Board", 70000)] }, { success: "s", cancel: "c" }), null);
+  assert.equal(balanceCents({ totalCents: 70000, paidCents: 80000 }), 0);
+  const part = { ...inv, paidCents: 20000 };
+  assert.deepEqual(judgeBarnPayment(session({ amount_total: 50000 }), part), { ok: true, action: "mark_paid" });
+  assert.equal(judgeBarnPayment(session(), part).reason, "amount_mismatch");
+  assert.deepEqual(judgeBarnPayment(session(), { ...inv, status: "paid", paidCents: 70000 }), { ok: true, action: "already_paid" });
+});
+
+test("an estimate is never charged and never marked paid", () => {
+  assert.equal(barnCheckoutParams({ id: INV, kind: "estimate", paidCents: 0, number: null, clientUserId: CLIENT, barnName: "B", lines: [line("Board", 70000)] }, { success: "s", cancel: "c" }), null);
+  assert.equal(judgeBarnPayment(session(), { ...inv, kind: "estimate" }).reason, "estimate");
 });
 
 test("webhook check: a repeated delivery is already_paid, never a second payment", () => {
