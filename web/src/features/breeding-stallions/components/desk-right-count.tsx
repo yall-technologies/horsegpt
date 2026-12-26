@@ -2,8 +2,8 @@ import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure } from "@/components/breeding/bits";
 import { Field, Select } from "@/components/care/fields";
 import type { Breeding } from "@/lib/data/breeding-types";
-import { countOnRight } from "../actions/season";
-import type { Right } from "../services/load-bookings";
+import { countOnRight } from "../actions/count-on-right";
+import type { Right } from "../domain/bookings-types";
 
 export type CountedBreeding = Breeding & { breeding_right_id?: string | null; booking_state?: string | null };
 

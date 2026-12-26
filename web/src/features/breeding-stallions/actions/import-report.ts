@@ -1,7 +1,7 @@
 "use server";
 import { DESK_START, LIST, YEARS_AHEAD } from "../config/limits";
 import { id, whole } from "../domain/form";
-import { appSettings } from "../services/app-settings";
+import { appSettings } from "@/lib/breeding/settings";
 import { importReport as runImport, type ImportState } from "../services/import-report";
 
 const EARLIEST = 1950;

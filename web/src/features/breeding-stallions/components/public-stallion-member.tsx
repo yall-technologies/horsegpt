@@ -1,5 +1,5 @@
 import { photoLinks } from "@/lib/data/horse-photos";
-import type { FoundStallion } from "../services/find-stallions";
+import type { FoundStallion } from "@/lib/data/stallion-finder";
 import { loadStallionExtras } from "../services/load-stallion-page";
 import { PublicStallionActions } from "./public-stallion-actions";
 import { PublicStallionSeasons } from "./public-stallion-seasons";

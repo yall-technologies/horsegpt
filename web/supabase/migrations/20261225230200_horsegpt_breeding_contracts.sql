@@ -69,7 +69,7 @@ $$;
 create or replace function horsegpt.breeding_contract_words(p_stallion uuid)
 returns text language plpgsql stable security definer set search_path = '' as $$
 begin
-  if not horsegpt.stallion_side(p_stallion) then raise exception 'HG_NOT_FOUND: that stallion is not yours' using errcode = '42501'; end if;
+  if not (horsegpt.stallion_side(p_stallion) or horsegpt.horse_owner_or_parent(p_stallion)) then raise exception 'HG_NOT_FOUND: that stallion is not yours' using errcode = '42501'; end if;
   return coalesce((select t.body from horsegpt.breeding_contract_templates t where t.stallion_animal_id = p_stallion),
                   (select s.value #>> '{}' from horsegpt.system_settings s where s.key = 'breeding_contract_starter'));
 end $$;
@@ -127,6 +127,7 @@ begin
   v_side := horsegpt.breeding_party(b.id);
   if b.id is null or v_side is null or (v_side = 'mare' and v_me <> b.created_by and not horsegpt.is_linked_parent(v_me, b.created_by)) then raise exception 'HG_NOT_FOUND: that contract is not yours' using errcode = '42501'; end if;
   if c.state not in ('sent', 'signed') then raise exception 'HG_DONE: that contract is already closed' using errcode = '22023'; end if;
+  if nullif(btrim(coalesce(p_note, '')), '') is not null and not horsegpt.breeding_note_ok(b.id) then raise exception 'HG_YOUTH: leave the note empty; a parent can write to them' using errcode = '22023'; end if;
   if c.state = 'signed' and b.status <> 'cancelled' then raise exception 'HG_SIGNED: a signed contract stays while the booking stands' using errcode = '22023'; end if;
   update horsegpt.breeding_contracts set state = case when v_side = 'mare' then 'declined' else 'void' end, done_at = now(), done_note = nullif(left(btrim(coalesce(p_note, '')), 600), '') where id = c.id;
   if v_side = 'mare' then
@@ -174,6 +175,18 @@ begin
   return v_id;
 end $$;
 
+-- A member can't delete a breeding that both sides signed for, or that has a certificate: the other side needs its copy.
+create or replace function horsegpt.guard_breeding_delete()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if current_user = 'authenticated'
+     and (exists (select 1 from horsegpt.breeding_contracts c where c.breeding_id = old.id and c.state = 'signed') or exists (select 1 from horsegpt.breeding_certificates c where c.breeding_id = old.id)) then
+    raise exception 'HG_SIGNED: it has signed papers, so it stays; cancel it instead' using errcode = '42501';
+  end if;
+  return old;
+end $$;
+create trigger breedings_delete_guard before delete on horsegpt.breedings for each row execute function horsegpt.guard_breeding_delete();
+
 alter table horsegpt.breeding_contract_templates enable row level security;
 alter table horsegpt.breeding_contract_templates force row level security;
 alter table horsegpt.breeding_contracts enable row level security;
@@ -191,7 +204,7 @@ revoke all on horsegpt.breeding_contract_templates, horsegpt.breeding_contracts,
 grant select on horsegpt.breeding_contract_templates, horsegpt.breeding_contracts, horsegpt.breeding_contract_signatures, horsegpt.breeding_certificates to authenticated;
 grant select, insert, update, delete on horsegpt.breeding_contract_templates, horsegpt.breeding_contracts, horsegpt.breeding_contract_signatures, horsegpt.breeding_certificates to service_role;
 
-revoke all on function horsegpt.breeding_words_mark(jsonb, text), horsegpt.breeding_facts(uuid), horsegpt.breeding_contract_words(uuid), horsegpt.breeding_contract_send(uuid, text, text, boolean), horsegpt.breeding_contract_sign(uuid, text), horsegpt.breeding_contract_close(uuid, text),
+revoke all on function horsegpt.guard_breeding_delete(), horsegpt.breeding_words_mark(jsonb, text), horsegpt.breeding_facts(uuid), horsegpt.breeding_contract_words(uuid), horsegpt.breeding_contract_send(uuid, text, text, boolean), horsegpt.breeding_contract_sign(uuid, text), horsegpt.breeding_contract_close(uuid, text),
   horsegpt.breeding_contract_paper(uuid, text), horsegpt.breeding_contract_done(uuid), horsegpt.breeding_certificate_sign(uuid, text) from public, anon, authenticated;
 grant execute on function horsegpt.breeding_contract_words(uuid), horsegpt.breeding_contract_send(uuid, text, text, boolean), horsegpt.breeding_contract_sign(uuid, text), horsegpt.breeding_contract_close(uuid, text),
   horsegpt.breeding_contract_paper(uuid, text), horsegpt.breeding_certificate_sign(uuid, text) to authenticated;

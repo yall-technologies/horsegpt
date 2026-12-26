@@ -1,7 +1,7 @@
 import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure } from "@/components/breeding/bits";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
-import { askForSemen } from "../actions/semen-orders";
+import { askForSemen } from "../actions/ask-for-semen";
 import { TEXT } from "../config/limits";
 import { KIND_WORDS } from "../domain/order-words";
 

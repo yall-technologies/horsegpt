@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { shortDate, timeIn, ymdIn } from "@/lib/care-dates";
 import { quietWords, sinceWords } from "../domain/watch-words";
-import type { Watch } from "../services/load-watches";
+import type { Watch } from "../domain/watches-types";
 
 const BOX = "grid min-h-12 gap-1 rounded-[16px] border-error bg-error-soft px-4 py-3 text-ink no-underline";
 

@@ -1,6 +1,6 @@
 import { longDate } from "@/lib/care-dates";
 import { bredDayFor, countdown, firstHours, type BreedingRules } from "@/lib/breeding/dates";
-import type { Watch } from "../services/load-watches";
+import type { Watch } from "../domain/watches-types";
 
 /** Her due date, the countdown and what the foal should do in the first hours. */
 export function WatchDue({ watch, rules, today }: { watch: Watch; rules: BreedingRules; today: string }) {

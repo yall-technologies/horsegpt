@@ -3,7 +3,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { registryRows, type RegistryLoaded } from "@/lib/registry-read";
 import { searchSires } from "@/lib/data/community";
 import { photoLinks } from "@/lib/data/horse-photos";
-import { findStallions, type FoundStallion } from "@features/breeding-stallions/server";
+import { findStallions, type FoundStallion } from "./stallion-finder";
 import { isFiltered, membersOnly, type DirectoryQuery } from "@features/breeding-stallions";
 import {
   FOAL_NOMINATION, asVerdict, mergeStallions, nameKey, nextDeadline, programSlug, sortFees, todayIso,

@@ -4,10 +4,11 @@ import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure, Section } from "@/components/breeding/bits";
 import { Field, TextArea } from "@/components/care/fields";
 import type { Breeding } from "@/lib/data/breeding-types";
-import { contractOnPaper, sendContract } from "../actions/papers";
+import { contractOnPaper } from "../actions/contract-on-paper";
+import { sendContract } from "../actions/send-contract";
 import { TEXT } from "../config/limits";
-import { loadSeasons } from "../services/load-bookings";
-import { contractWords } from "../services/load-papers";
+import { loadSeasons } from "../services/load-seasons";
+import { contractWords } from "../services/contract-words";
 import { SignFields } from "./papers-sign-fields";
 import { ContractTerms } from "./papers-terms";
 

@@ -1,6 +1,6 @@
 "use server";
-import { id, type Result } from "../domain/form";
-import { act, refuse } from "../services/act";
+import { id, refuse, type Result } from "../domain/form";
+import { act } from "../services/act";
 
 /** Shows or hides one foal or one post on a parent's offspring page. The horse and the post themselves don't change. */
 export async function chooseOffspring(_: Result, f: FormData): Promise<Result> {

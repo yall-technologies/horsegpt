@@ -1,9 +1,8 @@
 "use server";
-import { revalidatePath } from "next/cache";
 import { TEXT } from "../config/limits";
-import { id, text, ticked, whole, type Result } from "../domain/form";
+import { id, text, ticked, whole, refuse, type Result } from "../domain/form";
 import { WEEK_DAYS, isTagRule } from "../domain/stallion-words";
-import { refuse } from "../services/act";
+import { saved } from "../services/saved";
 import { stallionDesk } from "../services/stallion-desk";
 
 const LAST_HOUR = 23;
@@ -23,6 +22,5 @@ export async function saveStallionRules(_: Result, f: FormData): Promise<Result>
   const up = await sb.from("stallion_details").update(row).eq("animal_id", animal).select("animal_id");
   const made = !up.error && !up.data?.length ? await sb.from("stallion_details").insert({ animal_id: animal, ...row }) : up;
   if (made.error) return refuse("That didn't save. Only his owner, an editor or his manager can change it.");
-  revalidatePath("/breeding", "layout"); revalidatePath("/stallions", "layout");
-  return { ok: true, message: "Saved." };
+  return saved("Saved.");
 }

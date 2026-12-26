@@ -1,8 +1,8 @@
 import { ActionForm } from "@/components/breeding/action-form";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
-import { saveSeason } from "../actions/season";
+import { saveSeason } from "../actions/save-season";
 import { CENTS, TEXT } from "../config/limits";
-import type { Season } from "../services/load-bookings";
+import type { Season } from "../domain/bookings-types";
 import { DeskTick } from "./desk-tick";
 
 const dollars = (cents: number | null | undefined) => (cents == null ? "" : String(cents / CENTS));

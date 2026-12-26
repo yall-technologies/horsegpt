@@ -3,7 +3,7 @@ import { centsLabel, daysBetween } from "@/lib/incentives";
 import { Badge } from "@core/ui/badge";
 import { ErrorState } from "@core/ui/error-state";
 import type { Loaded } from "@core/data/safe";
-import type { OffspringDeadline } from "../services/load-offspring";
+import type { OffspringDeadline } from "../domain/offspring-types";
 import type { ParentWords } from "./offspring-words";
 
 export function OffspringDeadlines({ deadlines, today, soonDays, words }: { deadlines: Loaded<OffspringDeadline>; today: string; soonDays: number; words: ParentWords }) {

@@ -1,6 +1,6 @@
 import { ActionForm } from "@/components/breeding/action-form";
 import { Section } from "@/components/breeding/bits";
-import { signContract } from "../actions/papers";
+import { signContract } from "../actions/sign-contract";
 import { ContractClose } from "./papers-contract-close";
 import { SignFields } from "./papers-sign-fields";
 

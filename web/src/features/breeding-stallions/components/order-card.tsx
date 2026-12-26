@@ -4,7 +4,7 @@ import { Card } from "@core/ui/card";
 import { Fact } from "@/components/breeding/bits";
 import { longDate, shortDate } from "@/lib/care-dates";
 import { KIND_WORDS, ORDER_WORDS } from "../domain/order-words";
-import type { SemenOrder } from "../services/load-orders";
+import type { SemenOrder } from "../domain/orders-types";
 import { OrderMoves } from "./order-moves";
 
 const dosesWords = (n: number) => (n === 1 ? "1 dose" : `${n} doses`);

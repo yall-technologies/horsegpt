@@ -3,10 +3,11 @@ import { Disclosure, Section } from "@/components/breeding/bits";
 import { Field, TextInput } from "@/components/care/fields";
 import type { Breeding } from "@/lib/data/breeding-types";
 import { ErrorState } from "@core/ui/error-state";
-import { removeRight, saveRight } from "../actions/season";
+import { removeRight } from "../actions/remove-right";
+import { saveRight } from "../actions/save-right";
 import { TEXT } from "../config/limits";
 import { isBooked } from "../domain/season-sum";
-import { loadRights } from "../services/load-bookings";
+import { loadRights } from "../services/load-rights";
 import { DeskRightCount, type CountedBreeding } from "./desk-right-count";
 
 export async function DeskRights({ stallion, year, breedings }: { stallion: string; year: number; breedings: Breeding[] }) {

@@ -2,7 +2,7 @@
 import { redirect } from "next/navigation";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { breedingRules } from "@features/breeding-stallions/server";
+import { breedingRules } from "@/lib/breeding/settings";
 import { averageCycle, checkPlan, dayDiff, dueFrom, isDay, lastBred, nextHeat, plusDays } from "@/lib/breeding/dates";
 import { addBreedingRecord, addMareAnimal, closeBreedingEvents, createBreeding, isMethod, isUuid, listBreedingRecords, myHorses, parseDollars, planEvents, requestBooking, updateBreeding, type Breeding, type BreedingStatus, type Method } from "@/lib/data/breeding";
 import { OFFLINE, isRedirect, mine, num, refresh, str, type BreedingResult } from "./actions-shared";

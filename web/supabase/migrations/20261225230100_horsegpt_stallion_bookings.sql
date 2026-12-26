@@ -71,6 +71,14 @@ returns text language sql stable security definer set search_path = '' as $$
     from horsegpt.breedings b where b.id = p_breeding and (select auth.uid()) is not null;
 $$;
 
+-- Whether I may write a note to the other side. No when one of us is under 18 and the youth message rule says no.
+create or replace function horsegpt.breeding_note_ok(p_breeding uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce((select o.other = (select auth.uid()) or horsegpt.youth_message_rule((select auth.uid()), o.other) = 'ok'
+    from (select case horsegpt.breeding_party(b.id) when 'stallion' then b.created_by when 'mare' then s.owner_id end as other
+            from horsegpt.breedings b join horsegpt.animals s on s.id = b.stallion_animal_id where b.id = p_breeding) o), false);
+$$;
+
 -- Only the functions below may write the answer to a request. A direct write by a member is refused.
 create or replace function horsegpt.guard_breeding_answer()
 returns trigger language plpgsql set search_path = '' as $$
@@ -84,6 +92,10 @@ begin
         is distinct from (old.asked_at, old.booking_state, old.booking_answer, old.answered_at, old.answered_by, old.rebreed_of)
      or (old.asked_at is not null and (new.stallion_animal_id is distinct from old.stallion_animal_id or new.season_year is distinct from old.season_year or new.created_by is distinct from old.created_by)) then
     raise exception 'HG_NOT_ALLOWED: only the stallion''s side answers a booking' using errcode = '42501';
+  end if;
+  if tg_op = 'UPDATE' and old.asked_at is not null and (new.fee_cents, new.fee_paid_cents) is distinct from (old.fee_cents, old.fee_paid_cents)
+     and not (old.stallion_animal_id is not null and horsegpt.stallion_side(old.stallion_animal_id)) then
+    raise exception 'HG_NOT_ALLOWED: the stallion''s side sets the fee and marks it paid' using errcode = '42501';
   end if;
   if new.breeding_right_id is not null and (tg_op = 'INSERT' or new.breeding_right_id is distinct from old.breeding_right_id)
      and not exists (select 1 from horsegpt.breeding_rights r where r.id = new.breeding_right_id and r.stallion_animal_id = new.stallion_animal_id) then
@@ -251,6 +263,18 @@ language sql stable security definer set search_path = '' as $$
    order by a.name limit 200;
 $$;
 
+-- A linked parent reads the bookings their child asked for, so they can follow what they sign.
+create or replace function horsegpt.my_linked_children()
+returns uuid[] language sql stable security definer set search_path = '' as $$
+  select coalesce(array_agg(l.user_id), '{}') from horsegpt_lockbox.guardian_links g join horsegpt_lockbox.links l on l.link_id = g.minor_link
+   where g.guardian_link = horsegpt_lockbox.my_link() and g.approved_at is not null and g.ended_at is null and l.user_id is not null and horsegpt.is_linked_parent((select auth.uid()), l.user_id);
+$$;
+create policy breedings_parent_select on horsegpt.breedings for select to authenticated using (asked_at is not null and created_by = any ((select horsegpt.my_linked_children())::uuid[]));
+-- His manager and the farm he stands at keep his collection log too. The rows stay his owner's.
+create policy stallion_semen_log_side_select on horsegpt.stallion_semen_log for select to authenticated using (horsegpt.stallion_side(animal_id));
+create policy stallion_semen_log_side_insert on horsegpt.stallion_semen_log for insert to authenticated
+  with check (horsegpt.is_member() and horsegpt.stallion_side(animal_id) and owner_id = (select a.owner_id from horsegpt.animals a where a.id = animal_id));
+
 alter table horsegpt.stallion_seasons enable row level security;
 alter table horsegpt.stallion_seasons force row level security;
 alter table horsegpt.breeding_rights enable row level security;
@@ -266,9 +290,9 @@ create policy breeding_rights_delete on horsegpt.breeding_rights for delete to a
 revoke all on horsegpt.stallion_seasons, horsegpt.breeding_rights from public, anon, authenticated;
 grant select, insert, update, delete on horsegpt.stallion_seasons, horsegpt.breeding_rights to authenticated, service_role;
 
-revoke all on function horsegpt.stallion_side(uuid), horsegpt.breeding_party(uuid), horsegpt.guard_breeding_answer(), horsegpt.stallion_places_left(uuid, int), horsegpt.stallion_side_tell(uuid, text, text, text, text, uuid),
+revoke all on function horsegpt.stallion_side(uuid), horsegpt.breeding_party(uuid), horsegpt.breeding_note_ok(uuid), horsegpt.my_linked_children(), horsegpt.guard_breeding_answer(), horsegpt.stallion_places_left(uuid, int), horsegpt.stallion_side_tell(uuid, text, text, text, text, uuid),
   horsegpt.breeding_booking_answer(uuid, text, text), horsegpt.breeding_booking_withdraw(uuid), horsegpt.breeding_rebreed(uuid, int), horsegpt.breeding_bookings(uuid), horsegpt.my_stallions() from public, anon, authenticated;
-grant execute on function horsegpt.stallion_side(uuid), horsegpt.breeding_party(uuid), horsegpt.stallion_places_left(uuid, int), horsegpt.breeding_booking_answer(uuid, text, text), horsegpt.breeding_booking_withdraw(uuid),
+grant execute on function horsegpt.stallion_side(uuid), horsegpt.breeding_party(uuid), horsegpt.breeding_note_ok(uuid), horsegpt.my_linked_children(), horsegpt.stallion_places_left(uuid, int), horsegpt.breeding_booking_answer(uuid, text, text), horsegpt.breeding_booking_withdraw(uuid),
   horsegpt.breeding_rebreed(uuid, int), horsegpt.breeding_bookings(uuid), horsegpt.my_stallions() to authenticated;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values

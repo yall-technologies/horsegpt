@@ -3,7 +3,7 @@ import { useBreedingAction } from "@/components/breeding/action-form";
 import { Field, FormNote, TextArea } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { ConfirmButton } from "@core/ui/confirm-button";
-import { answerBooking } from "../actions/bookings";
+import { answerBooking } from "../actions/answer-booking";
 import { TEXT } from "../config/limits";
 
 /** One request, three answers: each button sends its own `answer`. */

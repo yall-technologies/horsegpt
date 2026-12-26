@@ -3,7 +3,7 @@ import { ShareOut } from "@/components/social/share-out";
 import { stallionHref } from "@/lib/incentives";
 import { ButtonLink } from "@core/ui/button";
 import { requestState } from "../domain/directory-query";
-import type { FoundStallion } from "../services/find-stallions";
+import type { FoundStallion } from "@/lib/data/stallion-finder";
 import type { StallionExtras } from "../services/load-stallion-page";
 
 export function PublicStallionActions({ m, extras }: { m: FoundStallion; extras: StallionExtras }) {

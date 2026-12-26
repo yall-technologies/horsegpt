@@ -3,7 +3,7 @@ import { PostList } from "@features/social-feed/server";
 import { ButtonLink } from "@core/ui/button";
 import { ErrorState } from "@core/ui/error-state";
 import type { Loaded } from "@core/data/safe";
-import type { WallPost } from "../services/load-offspring";
+import type { WallPost } from "../domain/offspring-types";
 import { OffspringChoice } from "./offspring-choice";
 import type { ParentWords } from "./offspring-words";
 

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { centsLabel, methodLabel } from "@/lib/incentives";
 import { Icon } from "@core/ui/icons";
 import { Photo } from "@core/ui/photo";
-import type { FoundStallion } from "../services/find-stallions";
+import type { FoundStallion } from "@/lib/data/stallion-finder";
 
 /** His photo, his own words and where he stands. */
 export function PublicStallionStud({ m, photo, about }: { m: FoundStallion; photo: string | null; about: string | null }) {

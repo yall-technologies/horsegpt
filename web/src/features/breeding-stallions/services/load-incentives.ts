@@ -7,7 +7,7 @@ import { upcomingForNominations } from "@/lib/data/program-deadlines";
 import { checkEligibility } from "@/lib/data/stallions";
 import { amountLabel, centsLabel, programSlug } from "@/lib/incentives";
 import { plusDays } from "@/lib/breeding/dates";
-import { appSettings } from "./app-settings";
+import { appSettings } from "@/lib/breeding/settings";
 import { comingDeadlines, type Coming, type Enrolled, type OwnDate } from "../domain/incentive-dates";
 
 /** Used only until Admin has values. */

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { shortDate } from "@/lib/care-dates";
-import type { Watch } from "../services/load-watches";
+import type { Watch } from "../domain/watches-types";
 
 /** Other people's mares whose watch I'm on. */
 export function WatchHelping({ watches, today }: { watches: Watch[]; today: string }) {

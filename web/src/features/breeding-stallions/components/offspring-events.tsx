@@ -2,7 +2,7 @@ import Link from "next/link";
 import { shortDate } from "@/lib/care-dates";
 import { ErrorState } from "@core/ui/error-state";
 import type { Loaded } from "@core/data/safe";
-import type { NearEvent } from "../services/load-offspring";
+import type { NearEvent } from "../domain/offspring-types";
 import type { ParentWords } from "./offspring-words";
 
 export function OffspringEvents({ events, today, words }: { events: Loaded<NearEvent>; today: string; words: ParentWords }) {

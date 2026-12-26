@@ -54,7 +54,7 @@ begin
   return v_id;
 end $$;
 
--- Moves an order on. The stallion's side accepts, declines and ships; the mare's side says it arrived, cancels before it ships, and sends the container back.
+-- Moves an order on. The stallion's side accepts, declines and ships; the mare's side says it arrived and cancels before it ships. The stallion's side marks the container back once it's in their hands.
 create or replace function horsegpt.semen_order_move(p_order uuid, p_to text, p_facts jsonb default '{}')
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); o horsegpt.semen_orders; b horsegpt.breedings; v_side text; v_stock int; v_words text; v_note text := nullif(left(btrim(coalesce(p_facts ->> 'answer', '')), 600), '');
@@ -100,11 +100,11 @@ end $$;
 -- Every order I sit on either side of. The address shows to both sides only.
 create or replace function horsegpt.my_semen_orders()
 returns table (id uuid, breeding_id uuid, side text, stallion_animal_id uuid, stallion_name text, mare_name text, kind text, doses int, needed_on date, ship_name text, ship_address text, ship_phone text, note text, state text, answer text,
-  courier text, tracking text, shipped_on date, arrived_on date, container_due_on date, container_back_on date, asker text, created_at timestamptz, stock int)
+  courier text, tracking text, shipped_on date, arrived_on date, container_due_on date, container_back_on date, asker text, created_at timestamptz, stock int, note_ok boolean)
 language sql stable security definer set search_path = '' as $$
   select o.id, o.breeding_id, w.side, b.stallion_animal_id, coalesce(s.name, b.stallion_name), coalesce(m.name, b.mare_name), o.kind, o.doses, o.needed_on, o.ship_name, o.ship_address, o.ship_phone, o.note, o.state, o.answer,
          o.courier, o.tracking, o.shipped_on, o.arrived_on, o.container_due_on, o.container_back_on, horsegpt.display_name_safe(o.asked_by), o.created_at,
-         case when w.side = 'stallion' and o.kind = 'frozen' then horsegpt.semen_stock(b.stallion_animal_id) end
+         case when w.side = 'stallion' and o.kind = 'frozen' then horsegpt.semen_stock(b.stallion_animal_id) end, horsegpt.breeding_note_ok(b.id)
     from horsegpt.semen_orders o join horsegpt.breedings b on b.id = o.breeding_id
     left join horsegpt.animals s on s.id = b.stallion_animal_id left join horsegpt.animals m on m.id = b.mare_animal_id
    cross join lateral (select horsegpt.breeding_party(b.id) as side) w

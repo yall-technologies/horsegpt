@@ -2,8 +2,8 @@ import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure, Section } from "@/components/breeding/bits";
 import { money } from "@/lib/data/breeding";
 import { ErrorState } from "@core/ui/error-state";
-import { removeSeason } from "../actions/season";
-import { loadSeasons } from "../services/load-bookings";
+import { removeSeason } from "../actions/remove-season";
+import { loadSeasons } from "../services/load-seasons";
 import { DeskSeasonForm } from "./desk-season-form";
 
 export async function DeskSeasons({ stallion, year }: { stallion: string; year: number }) {

@@ -141,7 +141,8 @@ begin
   select d.breeding_id into v_breeding from horsegpt_lockbox.foal_devices d join horsegpt.breedings b on b.id = d.breeding_id
    where d.token = p_token and d.is_on and b.status in ('booked', 'bred', 'in_foal');
   if v_breeding is null then return false; end if;
-  if not horsegpt_lockbox.rate_ok('foal_device', p_token, horsegpt.setting_int('foal_sensor_calls_per_hour', 240), interval '1 hour') then return false; end if;
+  -- Alarms and signs of life are counted apart, so a chatty device can't use up its own alarm.
+  if not horsegpt_lockbox.rate_ok(case when p_alarm then 'foal_device_alarm' else 'foal_device' end, p_token, horsegpt.setting_int('foal_sensor_calls_per_hour', 240), interval '1 hour') then return false; end if;
   update horsegpt_lockbox.foal_devices set heard_at = now() where breeding_id = v_breeding;
   if p_alarm and horsegpt.horse_switch('foal_alarms_on') then perform horsegpt.foal_alarm_start(v_breeding, 'device', null, null); end if;
   return true;

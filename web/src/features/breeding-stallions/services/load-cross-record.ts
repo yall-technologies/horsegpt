@@ -2,7 +2,7 @@ import "server-only";
 import { countedProgeny } from "@/lib/data/progeny";
 import { getPedigree, searchHorses } from "@/lib/registry";
 import { normName } from "@/lib/breeding/inbreeding";
-import { appSettings } from "./app-settings";
+import { appSettings } from "@/lib/breeding/settings";
 import { crossRecord, damsToCheck, mergeFoals, type CrossRecord } from "../domain/cross-record";
 
 /** The results source names a foal's dam, not her sire, so each dam is looked up (two lookups each). This many at most. */

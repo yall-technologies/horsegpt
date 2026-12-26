@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { breedingRules } from "@features/breeding-stallions/server";
+import { breedingRules } from "@/lib/breeding/settings";
 import { foalMilestones, isDay, plusDays } from "@/lib/breeding/dates";
 import { cleanCameraUrl, isCheckHours, signWords, typedNumber, hasAnySign, type Signs } from "@/lib/breeding/foal-watch";
 import { addBreedingEvent, addBreedingRecord, addFoalAnimal, closeBreedingEvents, updateBreeding } from "@/lib/data/breeding";

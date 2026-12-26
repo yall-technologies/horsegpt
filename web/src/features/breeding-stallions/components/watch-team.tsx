@@ -1,6 +1,6 @@
 import { ActionForm } from "@/components/breeding/action-form";
-import { removeWatcher } from "../actions/foal-watch";
-import type { Watch } from "../services/load-watches";
+import { removeWatcher } from "../actions/remove-watcher";
+import type { Watch } from "../domain/watches-types";
 import { WatchAdd } from "./watch-add";
 
 /** Who gets called when she foals. Whoever runs her watch adds and removes people. */

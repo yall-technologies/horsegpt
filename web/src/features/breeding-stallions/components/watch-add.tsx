@@ -1,7 +1,7 @@
 "use client";
 import { ActionForm } from "@/components/breeding/action-form";
 import { PersonPicker } from "@/components/people/person-picker";
-import { addWatcher } from "../actions/foal-watch";
+import { addWatcher } from "../actions/add-watcher";
 
 type Find = NonNullable<Parameters<typeof PersonPicker>[0]["find"]>;
 

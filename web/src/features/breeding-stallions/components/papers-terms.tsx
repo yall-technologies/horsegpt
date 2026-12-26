@@ -1,6 +1,6 @@
 import { Fact } from "@/components/breeding/bits";
 import { money } from "@/lib/data/breeding";
-import type { Facts } from "../services/load-papers";
+import type { Facts } from "../domain/papers-types";
 
 /** The terms printed on a contract. */
 export function ContractTerms({ terms }: { terms: Facts }) {

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { stallionHref } from "@/lib/incentives";
 import { Icon } from "@core/ui/icons";
-import type { FoundStallion } from "../services/find-stallions";
+import type { FoundStallion } from "@/lib/data/stallion-finder";
 
 /** Two members' stallions share a name: the reader says which one. */
 export function PublicStallionChoices({ name, members }: { name: string; members: FoundStallion[] }) {

@@ -1,8 +1,8 @@
 import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure } from "@/components/breeding/bits";
-import { setDevice } from "../actions/foal-watch";
+import { setDevice } from "../actions/set-device";
 import { quietWords } from "../domain/watch-words";
-import type { Device, Watch } from "../services/load-watches";
+import type { Device, Watch } from "../domain/watches-types";
 import { WatchAddress } from "./watch-address";
 
 /** Her foaling alarm or barn camera. `heard` is the last time it called, already written out. */

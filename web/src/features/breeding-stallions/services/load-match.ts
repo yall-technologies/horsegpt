@@ -4,8 +4,8 @@ import { supabaseServer } from "@core/supabase/server";
 import { registryPedigree } from "@/lib/data/breeding";
 import { countedProgeny } from "@/lib/data/progeny";
 import { analyseCross, type PedigreeEntry } from "@/lib/breeding/inbreeding";
-import { appSettings } from "./app-settings";
-import { findStallions, type FoundStallion } from "./find-stallions";
+import { appSettings } from "@/lib/breeding/settings";
+import { findStallions, type FoundStallion } from "@/lib/data/stallion-finder";
 import { groupOf, mergeFoals } from "../domain/cross-record";
 import { scoreMatch, type MatchFacts, type PedigreeKnown, type Score } from "../domain/match-score";
 

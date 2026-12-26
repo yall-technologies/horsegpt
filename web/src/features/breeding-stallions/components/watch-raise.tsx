@@ -3,7 +3,7 @@ import { useState } from "react";
 import { ActionForm } from "@/components/breeding/action-form";
 import { Field, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
-import { raiseAlarm } from "../actions/foal-watch";
+import { raiseAlarm } from "../actions/raise-alarm";
 import { TEXT } from "../config/limits";
 
 /** Two taps, so a sleepy thumb can't wake everyone by mistake. */

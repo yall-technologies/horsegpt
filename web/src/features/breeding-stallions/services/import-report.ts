@@ -7,7 +7,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { createBreeding, getStallion, listBreedings } from "@/lib/data/breeding";
 import { DESK_START } from "../config/limits";
 import { alreadyHere, parseReport, type ImportMare } from "../domain/report-csv";
-import { appSettings } from "./app-settings";
+import { appSettings } from "@/lib/breeding/settings";
 
 export type ImportRow = { line: number; mare: string; detail: string; says: "new" | "here" | "bad"; why?: string; match?: string };
 export type ImportState = { ok: boolean; message: string; rows?: ImportRow[]; text?: string } | null;

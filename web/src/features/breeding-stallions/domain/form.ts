@@ -22,3 +22,5 @@ export const cents = (f: FormData, key: string): number | null => {
   return Number.isFinite(n) && n >= 0 && n < CENTS * CENTS * CENTS * CENTS ? Math.round(n * CENTS) : NaN;
 };
 export const day = (f: FormData, key: string): string | null => { const v = String(f.get(key) ?? "").trim(); return /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v)) ? v : null; };
+export const refuse = (message: string): Result => ({ ok: false, message });
+export const NOT_SAVED = "That didn't save. Check what you typed and try again.";

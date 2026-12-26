@@ -1,7 +1,7 @@
 import "server-only";
 import { zonedToUtc } from "@/lib/care-dates";
 import { checkPlan, dueFrom, lastBred } from "@/lib/breeding/dates";
-import { breedingRules } from "@features/breeding-stallions/server";
+import { breedingRules } from "@/lib/breeding/settings";
 import { isMissing } from "@core/data/safe";
 import { need } from "../../src/core/data/need.ts";
 import { isUuid, me } from "./breeding-shared";

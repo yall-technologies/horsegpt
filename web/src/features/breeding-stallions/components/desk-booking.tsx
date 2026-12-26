@@ -4,7 +4,7 @@ import { shortDate, ymdIn } from "@/lib/care-dates";
 import { methodLabel } from "@/lib/data/breeding-types";
 import { Badge } from "@core/ui/badge";
 import { DAY_MS, HOUR_MS } from "../config/limits";
-import type { Booking } from "../services/load-bookings";
+import type { Booking } from "../domain/bookings-types";
 import { DeskAnswerForm } from "./desk-answer-form";
 
 const ANSWERS: Record<Booking["state"], string> = { waiting: "Waiting for your answer", accepted: "Accepted", declined: "Turned down", waitlisted: "On the waiting list", withdrawn: "Taken back" };

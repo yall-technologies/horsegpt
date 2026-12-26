@@ -10,7 +10,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { Tabs } from "@core/ui/tabs";
 import { seasonSum } from "../domain/season-sum";
-import { loadMyStallions } from "../services/load-bookings";
+import { loadMyStallions } from "../services/load-my-stallions";
 import { DeskCollections } from "./desk-collections";
 import { DeskLinks } from "./desk-links";
 import { DeskMares } from "./desk-mares";

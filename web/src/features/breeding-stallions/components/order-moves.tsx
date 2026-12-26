@@ -1,10 +1,10 @@
 import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure } from "@/components/breeding/bits";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
-import { moveSemenOrder } from "../actions/semen-orders";
+import { moveSemenOrder } from "../actions/move-semen-order";
 import { TEXT } from "../config/limits";
 import { movesFor, type OrderMove } from "../domain/order-words";
-import type { SemenOrder } from "../services/load-orders";
+import type { SemenOrder } from "../domain/orders-types";
 
 const WORDS: Record<OrderMove, string> = {
   accepted: "Accept", declined: "Turn it down", shipped: "Mark it shipped", arrived: "It arrived", cancelled: "Cancel the order", container_back: "Container is back",

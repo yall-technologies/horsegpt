@@ -1,8 +1,9 @@
 import { ActionForm } from "@/components/breeding/action-form";
 import { timeIn } from "@/lib/care-dates";
-import { endAlarm, takeAlarm } from "../actions/foal-watch";
+import { endAlarm } from "../actions/end-alarm";
+import { takeAlarm } from "../actions/take-alarm";
 import { raisedWords, sinceWords } from "../domain/watch-words";
-import type { Watch } from "../services/load-watches";
+import type { Watch } from "../domain/watches-types";
 
 const ENDS = [["foaled", "She foaled"], ["false_alarm", "False alarm"], ["still_watching", "Not yet, keep watching"]] as const;
 

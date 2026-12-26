@@ -8,7 +8,8 @@ import { PageHeader } from "@core/ui/page-header";
 import { Section } from "@/components/breeding/bits";
 import { todayIn } from "@/lib/care-dates";
 import { isOpenOrder } from "../domain/order-words";
-import { loadOrders, type SemenOrder } from "../services/load-orders";
+import { loadOrders } from "../services/load-orders";
+import type { SemenOrder } from "../domain/orders-types";
 import { OrderCard } from "./order-card";
 
 const GROUPS = [

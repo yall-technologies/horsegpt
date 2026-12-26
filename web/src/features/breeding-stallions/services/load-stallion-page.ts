@@ -4,8 +4,10 @@ import { getTz } from "@core/config/tz";
 import { supabaseServer } from "@core/supabase/server";
 import { followNow } from "@features/my-horses/server";
 import { todayIn } from "@/lib/care-dates";
-import { appSettings } from "./app-settings";
-import { loadSeasons, placesLeft, type Season } from "./load-bookings";
+import { appSettings } from "@/lib/breeding/settings";
+import { loadSeasons } from "./load-seasons";
+import { placesLeft } from "./places-left";
+import type { Season } from "../domain/bookings-types";
 import { stallionDesk } from "./stallion-desk";
 
 type FollowNow = Awaited<ReturnType<typeof followNow>>;

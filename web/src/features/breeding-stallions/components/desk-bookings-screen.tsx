@@ -8,8 +8,9 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { DESK_START } from "../config/limits";
-import { appSettings } from "../services/app-settings";
-import { loadBookings, loadMyStallions } from "../services/load-bookings";
+import { appSettings } from "@/lib/breeding/settings";
+import { loadBookings } from "../services/load-bookings";
+import { loadMyStallions } from "../services/load-my-stallions";
 import { DeskBooking } from "./desk-booking";
 
 const STATES = [["accepted", "Accepted"], ["waitlisted", "On the waiting list"], ["declined", "Turned down"], ["withdrawn", "Taken back"]] as const;

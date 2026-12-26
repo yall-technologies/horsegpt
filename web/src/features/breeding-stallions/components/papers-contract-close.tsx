@@ -1,7 +1,7 @@
 import { ActionForm } from "@/components/breeding/action-form";
 import { Disclosure } from "@/components/breeding/bits";
 import { Field, TextArea } from "@/components/care/fields";
-import { closeContract } from "../actions/papers";
+import { closeContract } from "../actions/close-contract";
 import { TEXT } from "../config/limits";
 
 /** The mare's side turns it down; the stallion's side takes it back. */

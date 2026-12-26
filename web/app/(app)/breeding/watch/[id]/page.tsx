@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { shortDate, timeIn, todayIn, ymdIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
+import { breedingRules } from "@/lib/breeding/settings";
 import { siteUrl } from "@core/email/send";
 import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
@@ -9,7 +10,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { WatchRaise, WatchRefresh } from "@features/breeding-stallions";
 import {
-  breedingRules, loadDevice, loadPastAlarms, loadWatches, WatchAlarm, WatchDevice, WatchDue, WatchPast, WatchTeam, WatchVet,
+  loadDevice, loadPastAlarms, loadWatches, WatchAlarm, WatchDevice, WatchDue, WatchPast, WatchTeam, WatchVet,
 } from "@features/breeding-stallions/server";
 import { findWatchPeople } from "./find-people";
 

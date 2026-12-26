@@ -1,6 +1,6 @@
 import { ActionForm } from "@/components/breeding/action-form";
-import { signCertificate } from "../actions/papers";
-import type { Certificate } from "../services/load-papers";
+import { signCertificate } from "../actions/sign-certificate";
+import type { Certificate } from "../domain/papers-types";
 import { SignFields } from "./papers-sign-fields";
 import { SignedLine } from "./papers-signed-line";
 

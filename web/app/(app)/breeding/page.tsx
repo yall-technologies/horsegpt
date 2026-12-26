@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { todayIn, shortDate, longDate } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { breedingRules } from "@features/breeding-stallions/server";
+import { breedingRules } from "@/lib/breeding/settings";
 import { averageCycle, dueFrom, nextHeat, type BreedingRules } from "@/lib/breeding/dates";
 import { watchGroup } from "@/lib/breeding/foal-watch";
 import {

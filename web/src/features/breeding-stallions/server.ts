@@ -1,7 +1,9 @@
 // Breeding and stallions: server-only door (pages, layouts, server components, route handlers).
 import "server-only";
-export { appSettings as breedingSettings, breedingRules } from "./services/app-settings";
-export { loadWatches, loadDevice, loadPastAlarms, type Watch } from "./services/load-watches";
+export { loadWatches } from "./services/load-watches";
+export { loadDevice } from "./services/load-device";
+export { loadPastAlarms } from "./services/load-past-alarms";
+export type { Watch } from "./domain/watches-types";
 export { foalDeviceCall } from "./services/foal-device-call";
 export { WatchAlarm } from "./components/watch-alarm";
 export { WatchDevice } from "./components/watch-device";
@@ -18,9 +20,8 @@ export { BookingStatus } from "./components/booking-status";
 export { ContractScreen } from "./components/papers-contract";
 export { PapersScreen } from "./components/papers-screen";
 export { OrdersScreen } from "./components/order-screen";
-export { mySide } from "./services/load-papers";
+export { mySide } from "./services/my-side";
 export { ValueReport } from "./components/value-report";
-export { findStallions, type FoundStallion } from "./services/find-stallions";
 export { OffspringSection } from "./components/offspring-section";
 export { PublicDirectoryFilters } from "./components/public-directory-filters";
 export { PublicStallionChoices } from "./components/public-stallion-choices";

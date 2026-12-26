@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Badge } from "@core/ui/badge";
 import { ErrorState } from "@core/ui/error-state";
 import { Photo } from "@core/ui/photo";
-import type { Offspring } from "../services/load-offspring";
+import type { Offspring } from "../domain/offspring-types";
 import { OffspringChoice } from "./offspring-choice";
 import type { ParentWords } from "./offspring-words";
 

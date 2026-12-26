@@ -1,6 +1,6 @@
 import { Badge } from "@core/ui/badge";
 import { CONTRACT_WORDS, waitedWords } from "../domain/contract-words";
-import type { Contract } from "../services/load-papers";
+import type { Contract } from "../domain/papers-types";
 import { SignedLine } from "./papers-signed-line";
 import { ContractTerms } from "./papers-terms";
 

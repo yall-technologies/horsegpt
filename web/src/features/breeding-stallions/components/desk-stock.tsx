@@ -1,7 +1,7 @@
 import { Badge } from "@core/ui/badge";
 import { DESK_START } from "../config/limits";
-import { appSettings } from "../services/app-settings";
-import { frozenStock } from "../services/load-orders";
+import { appSettings } from "@/lib/breeding/settings";
+import { frozenStock } from "../services/frozen-stock";
 
 export async function DeskStock({ stallion }: { stallion: string }) {
   const [stock, settings] = await Promise.all([frozenStock(stallion), appSettings()]);

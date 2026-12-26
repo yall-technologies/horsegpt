@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { BookingStatus, breedingRules, mySide } from "@features/breeding-stallions/server";
+import { BookingStatus, mySide } from "@features/breeding-stallions/server";
+import { breedingRules } from "@/lib/breeding/settings";
 import {
   ageMonths, averageCycle, bredDayFor, checkPlan, countdown, dayDiff, dueFrom, lastBred, nextCheck,
 } from "@/lib/breeding/dates";

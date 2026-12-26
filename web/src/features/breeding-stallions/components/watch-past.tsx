@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { shortDate, timeIn, ymdIn } from "@/lib/care-dates";
 import { ENDED_WORDS } from "../domain/watch-words";
-import type { PastAlarm, Watch } from "../services/load-watches";
+import type { PastAlarm, Watch } from "../domain/watches-types";
 
 /** Alarms that are over. After a foaling, points whoever runs the watch to write it down. */
 export function WatchPast({ watch, past, tz, today }: { watch: Watch; past: PastAlarm[]; tz: string; today: string }) {
