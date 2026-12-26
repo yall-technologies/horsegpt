@@ -8,7 +8,7 @@ const HORSE = "Sample Pepper", DAY = 86_400_000;
 const today = () => chicagoYmd(new Date());
 
 test("medicine: a course that steps down, a refill word, and a warning before two alike", async ({ page }) => {
-  await member(page, "hhmed", { horses: [HORSE] });
+  const id = (await member(page, "hhmed", { horses: [HORSE] }))[HORSE];
   await page.goto("/health/medicine");
   await page.getByRole("button", { name: "Start a medicine plan" }).first().click();
   const dlg = page.getByRole("dialog");
@@ -37,7 +37,7 @@ test("medicine: a course that steps down, a refill word, and a warning before tw
   await dlg.getByLabel("Number of doses").fill("1");
   await dlg.getByRole("button", { name: "Start plan" }).click();
   await expect(dlg.getByRole("button", { name: "I've checked. Start it anyway" })).toBeVisible();
-  expect(await sql("select 1 from horsegpt.medication_plans p join horsegpt.animals a on a.id = p.animal_id where p.drug = 'Flunixin' and a.name = $1 and p.created_at > now() - interval '1 minute'", [HORSE])).toHaveLength(0);
+  expect(await sql("select 1 from horsegpt.medication_plans where drug = 'Flunixin' and animal_id = $1", [id])).toHaveLength(0);
   await dlg.getByRole("button", { name: "I've checked. Start it anyway" }).click();
   await expect(dlg.getByText(/^Started Flunixin/)).toBeVisible();
 });
