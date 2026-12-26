@@ -24,14 +24,16 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const talk = [...c.asked], last = c.asked.findLast((m) => m.role === "user")?.content;
   const question = typeof last === "string" ? last : "";
   const again = (pass: Pass) => async () => c.writeNow([...talk, ...await pass.responseMessages]);
-  const uncited = () => !so.button && !!c.sourced && !c.sourced(so.text);
+  // A button needs no source. A page of advice above a button does.
+  const onlyButton = () => so.button && so.text.length <= rules.promiseChars;
+  const uncited = () => !onlyButton() && !!c.sourced && !c.sourced(so.text);
   const line = (text: string): AnswerEvent[] => (text ? [{ type: "text", text: `\n\n${text}` }] : []);
 
   let pass = c.start({ messages: talk, tools: true, think: true });
   yield* writtenParts(so, pass, again(pass), c.stopped, c.lookups, c.beside, c.ownListings);
   if (so.cut) return;
 
-  const memory = !so.button && (onlyPromises(so.text, rules.promiseChars) || (!so.looked && !(so.ownNone && !so.missed) && (so.partly || uncited())));
+  const memory = !onlyButton() && (onlyPromises(so.text, rules.promiseChars) || (!so.looked && !(so.ownNone && !so.missed) && (so.partly || uncited())));
   if (memory && rules.lookUp) {
     so.trace.push("check:unread");
     if (!c.hasTime()) { yield* line(rules.notChecked); return; }
@@ -104,11 +106,13 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
     const without = c.hasTime(rules.readMs) ? await quietly(writeWithout(rules, talk, unproven)) : null;
     const fixed = without === null ? null : reviewReply(without, so.text, rules).better;
     if (fixed) so.text = fixed;
-    const cut = withoutSaying(so.text, unproven, question), enough = cut.length >= so.text.length * rules.rewriteShare;
-    const said = cut !== so.text;
-    if (said && enough) so.text = cut;
-    settled = !said || enough;
-    so.trace.push(`unproven:${unproven.length}`, !said ? "doubts:rewritten" : enough ? "doubts:taken-out" : "doubts:kept");
+    const still = (text: string) => unproven.some((said) => stillSays(text, said, question));
+    const cut = withoutSaying(so.text, unproven, question), short = without === null ? null : reviewReply(without, so.text, { ...rules, rewriteShare: 0 }).better;
+    const how = !still(so.text) ? "rewritten" : !still(cut) && cut.length >= so.text.length * rules.rewriteShare ? "taken-out" : short && !still(short) && !onlyPromises(short, rules.promiseChars) ? "short" : "kept";
+    if (how === "taken-out") so.text = cut;
+    if (how === "short") so.text = short!; // what could not be shown was most of the answer
+    settled = how !== "kept";
+    so.trace.push(`unproven:${unproven.length}`, `doubts:${how}`);
   }
   if (so.text !== first) {
     so.outLen += so.text.length;

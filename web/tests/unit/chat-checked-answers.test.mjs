@@ -188,3 +188,17 @@ test("a scale the AI finds no words for is written out, and taken out when the A
   const kept = await run([first(), pass(step(list)), pass(step("OK"))]);
   assert.ok(!kept.screen.includes("Moderate") && !kept.screen.includes(RULES.notMatched), kept.screen);
 });
+
+test("a short rewrite is used when most of the answer could not be shown; one that still says it carries the warning", async () => {
+  const wrong = "The sire is Sample Chant, a roan horse who ran for years and years at many tracks and stood at stud a long time.", list = "sire: Sample Chant | 104 | NOT FOUND\n===\nOK";
+  const first = () => pass(step("", "web_search"), step(wrong));
+  assert.equal((await run([first(), pass(step(list)), pass(step("No page I read names it."))])).screen, "No page I read names it.");
+  assert.equal((await run([first(), pass(step(list)), pass(step("The sire is Sample Chant."))])).screen, wrong + NOT_MATCHED);
+});
+
+test("a page of advice above a button is looked up too; a button alone is not", async () => {
+  const button = (text) => pass([{ type: "start-step" }, { type: "text-delta", text }, { type: "tool-call", toolName: "open_feature" }, { type: "tool-result", toolName: "open_feature", output: { ok: true } }, { type: "finish-step", finishReason: "tool-calls" }]);
+  const real = (text) => text.includes("[104]"), advice = "Put two fingers under the front of the saddle. ".repeat(6), found = "Sweat marks show how it sits [104].";
+  assert.equal((await run([button(advice), pass(step(found)), OK()], true, real, async () => JSON.stringify({ text: "Sweat marks show how it sits", source: 104 }))).screen, found);
+  assert.equal((await run([button("Here is the saddle photo check.")], true, real)).rounds.length, 1);
+});

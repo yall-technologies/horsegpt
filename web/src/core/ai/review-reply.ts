@@ -5,7 +5,7 @@ import { plain } from "./words-in.ts";
 // Reads what the AI wrote when it checked its own answer: a worklist, a line of ===, then OK or the corrected answer.
 const DIVIDER = /^[\s*]*={3,}[\s*]*$/m;
 const HOLDS = new RegExp(`^\\W*${MARKS.ok}\\b\\W*$`, "i");
-const NO_SOURCE = new RegExp(`\\|\\s*\\W*${MARKS.not_found}\\W*$`, "i");
+const NO_SOURCE = new RegExp(`\\|\\s*\\W*${MARKS.not_found}\\b[^|]*\\|?\\s*$`, "i"); // some add a reason after the words
 // "OK" or "Here is the corrected answer:" on a line of its own above the answer.
 const LEAD_IN = new RegExp(`^(?:\\W*${MARKS.ok}\\b\\W*\\n|[^\\n]{0,40}\\b(?:corrected|revised|rewritten) (?:answer|version)\\b[^\\n]{0,20}\\n)\\s*`, "i");
 const SMALLEST_LINE = 3; // cells: what was said, the source number, the words
@@ -62,8 +62,14 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
   const pages = plain(given), runTogether = pages.join("");
   const joins = new Set([...parent.filter((w) => !w.includes(" ")), "by", "out"]);
   const copied = (words: string | null) => !!words && holdsOne(words, [...parent, "by"]) && runTogether.includes(plain(words).join(""));
-  // "X is a sire", about the horse in the question alone, names nobody's parent.
-  const inQuestion = new Set(plain(asked)), namesAnother = (said: string) => { const names = namesOf(said, joins); return names.length !== 1 || !names[0]!.every((w) => inQuestion.has(w)); };
+  const inQuestion = new Set(plain(asked)), verb = new Set(["is", "was"]), before = new Set([...joins, ...verb]);
+  /** "X is a sire", about the horse in the question alone, names nobody's parent, and "a foal's pulse" is no horse at all:
+   *  a name of one word counts only right after a word like "by", or right before "is". */
+  const namesAnother = (said: string) => {
+    const all = plain(said), at = (name: string, step: number) => all[all.indexOf(name) + step] ?? "";
+    return namesOf(said, joins).some((name) => !name.every((w) => inQuestion.has(w))
+      && (name.length > 1 || before.has(at(name[0]!, -1)) || verb.has(at(name[0]!, 1))));
+  };
   return lines.filter(({ said }) => holdsOne(said, parent) && namesAnother(said))
     .filter(({ said, words }) => !copied(words) && !joinedIn(said, asked, pages, joins, rules.nearWords)).map(({ said }) => said);
 }
@@ -90,9 +96,16 @@ function saysIt(piece: string, said: string, asked: string): boolean {
 /** Does the answer still say it? */
 export const stillSays = (answer: string, said: string, asked = ""): boolean => answer.split(PIECES).some((piece) => saysIt(piece, said, asked));
 
-/** The answer without the lines that say any of these. For what the AI was told twice to take out and kept. */
-export const withoutSaying = (answer: string, all: readonly string[], asked: string): string =>
-  answer.split("\n").map((line) => {
-    const pieces = line.split(PIECES), kept = pieces.filter((piece) => !all.some((said) => saysIt(piece, said, asked)));
-    return kept.length === pieces.length ? line : kept.filter((piece) => /[\p{L}]/u.test(piece)).length ? kept.join(" ") : null;
+/** The answer without the lines that say any of these, for what the AI was told to take out and kept. The first thing it
+ *  says stays, because that is the answer itself: left without it, the rest makes no sense. */
+export function withoutSaying(answer: string, all: readonly string[], asked: string): string {
+  let first = true;
+  return answer.split("\n").map((line) => {
+    const pieces = line.split(PIECES), kept = pieces.filter((piece) => {
+      const speaks = first && /[\p{L}]/u.test(piece) && !/^\s*#|:\W*$/.test(piece); // no heading, and no "Here they are:"
+      if (speaks) first = false;
+      return (speaks && !/^\s*(?:[-*|]|\d+\.)\s/.test(piece)) || !all.some((said) => saysIt(piece, said, asked));
+    });
+    return kept.length === pieces.length ? line : kept.some((piece) => /[\p{L}]/u.test(piece)) ? kept.join(" ") : null;
   }).filter((line) => line !== null).join("\n");
+}
