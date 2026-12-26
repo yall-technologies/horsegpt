@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, checkFits, signUpMember, sql } from "./helpers";
 
 // From a deal to done: the steps, the paper both sides sign, calling it off, a problem and the staff desk,
 // a reported ad, and the winner's link on a finished online sale. Every click is checked in the database.
@@ -40,6 +40,7 @@ async function twice(page: Page, first: string, second: string) {
 }
 async function shot(page: Page, name: string) {
   await checkA11y(page, name);
+  await checkFits(page, name);
   await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
 }
 

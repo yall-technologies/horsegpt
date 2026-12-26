@@ -178,6 +178,7 @@ drop function if exists
   horsegpt.market_offer_tell(uuid),
   horsegpt.market_offers_list(uuid),
   horsegpt.market_paper_fill(uuid),
+  horsegpt.market_paper_name(uuid),
   horsegpt.market_paper_words(text,jsonb),
   horsegpt.market_refund_done(uuid),
   horsegpt.market_special_send(uuid,bigint),

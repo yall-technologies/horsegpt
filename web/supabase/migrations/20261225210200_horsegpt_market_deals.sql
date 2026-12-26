@@ -163,23 +163,36 @@ begin
   return left(v, 12000);
 end $$;
 
+-- The name on a paper is the same for both sides and for the minute job, which has nobody signed in: an online sale that
+-- ends by itself still names its buyer and seller. A rider under 18 is initials only.
+create or replace function horsegpt.market_paper_name(p_user uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select case when a.adult_on > current_date then 'Young rider ' || horsegpt.initials(a.first_name, a.last_name)
+              when a.name_display = 'full' then a.first_name || ' ' || a.last_name
+              when a.name_display = 'first_only' then a.first_name
+              else a.first_name || ' ' || left(a.last_name, 1) || '.' end
+  from horsegpt.accounts a where a.user_id = p_user;
+$$;
+
 -- Writes the paper of a deal again from its facts. Not once anybody has signed: changing the terms clears the names first.
 create or replace function horsegpt.market_paper_fill(p_paper uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 declare d horsegpt.dealpapers%rowtype; o horsegpt.tradingpost_orders%rowtype; v horsegpt.market_visits%rowtype; l horsegpt.listings%rowtype;
+  -- The day written on a paper is HorseGPT's own business day, so an evening sale isn't dated tomorrow.
+  v_tz text := coalesce(horsegpt.setting('quota_timezone') #>> '{}', 'UTC');
 begin
   select * into d from horsegpt.dealpapers where id = p_paper;
   if d.visit_id is not null then
     select * into v from horsegpt.market_visits where id = d.visit_id;
     select * into l from horsegpt.listings where id = v.listing_id;
-    update horsegpt.dealpapers set title = 'Trial agreement: ' || l.title, body = horsegpt.market_paper_words('market_trial_words', jsonb_build_object('seller', horsegpt.safe_name(d.owner_id), 'buyer', horsegpt.safe_name(d.counterparty_id), 'item', l.title,
-      'price', coalesce('$' || to_char(l.price_cents / 100.0, 'FM999,999,999,990.00'), 'a price both agree on'), 'start', to_char(v.starts_at, 'FMMonth FMDD, YYYY'), 'end', to_char(coalesce(v.ends_at, v.starts_at), 'FMMonth FMDD, YYYY'), 'terms', d.terms)) where id = p_paper;
+    update horsegpt.dealpapers set title = 'Trial agreement: ' || l.title, body = horsegpt.market_paper_words('market_trial_words', jsonb_build_object('seller', horsegpt.market_paper_name(d.owner_id), 'buyer', horsegpt.market_paper_name(d.counterparty_id), 'item', l.title,
+      'price', coalesce('$' || to_char(l.price_cents / 100.0, 'FM999,999,999,990.00'), 'a price both agree on'), 'start', to_char(v.starts_at at time zone v_tz, 'FMMonth FMDD, YYYY'), 'end', to_char(coalesce(v.ends_at, v.starts_at) at time zone v_tz, 'FMMonth FMDD, YYYY'), 'terms', d.terms)) where id = p_paper;
   elsif d.order_id is not null then
     select * into o from horsegpt.tradingpost_orders where id = d.order_id;
     select * into l from horsegpt.listings where id = o.listing_uuid;
-    update horsegpt.dealpapers set title = 'Bill of sale: ' || coalesce(l.title, 'Marketplace sale'), body = horsegpt.market_paper_words('market_bill_words', jsonb_build_object('seller', horsegpt.safe_name(d.owner_id), 'buyer', horsegpt.safe_name(d.counterparty_id),
+    update horsegpt.dealpapers set title = 'Bill of sale: ' || coalesce(l.title, 'Marketplace sale'), body = horsegpt.market_paper_words('market_bill_words', jsonb_build_object('seller', horsegpt.market_paper_name(d.owner_id), 'buyer', horsegpt.market_paper_name(d.counterparty_id),
       'item', coalesce(l.title, 'the item') || coalesce(' (' || nullif(concat_ws(', ', l.foal_year::text, l.color, l.breed, l.sex, l.registry_horse_id), '') || ')', ''),
-      'price', '$' || to_char(o.amount_cents / 100.0, 'FM999,999,999,990.00'), 'date', to_char(o.created_at, 'FMMonth FMDD, YYYY'), 'liens', d.liens, 'terms', coalesce(d.terms, o.terms))) where id = p_paper;
+      'price', '$' || to_char(o.amount_cents / 100.0, 'FM999,999,999,990.00'), 'date', to_char(o.created_at at time zone v_tz, 'FMMonth FMDD, YYYY'), 'liens', d.liens, 'terms', coalesce(d.terms, o.terms))) where id = p_paper;
   end if;
 end $$;
 
@@ -883,7 +896,7 @@ begin
     union all select 'visit', v.created_at, l.title, '/market/' || l.id, replace(v.kind, '_', ' ') || ' · ' || replace(v.status, '_', ' ') from horsegpt.market_visits v join horsegpt.listings l on l.id = v.listing_id where p_teen in (v.buyer_id, v.seller_id)) x order by x.at desc limit 200;
 end $$;
 
-revoke all on function horsegpt.in_market_deal(uuid), horsegpt.market_paper_words(text, jsonb), horsegpt.market_paper_fill(uuid), horsegpt.deal_paper_terms(uuid, text, text), horsegpt.deal_paper_sign(uuid, text), horsegpt.market_deal_open(uuid, uuid, bigint, text, uuid, uuid, integer, text), horsegpt.market_may_buy(uuid), horsegpt.market_offer_make(uuid, bigint, text, bigint), horsegpt.market_offer_tell(uuid), horsegpt.market_offer_answer(uuid, text, bigint, text), horsegpt.market_offer_parent(uuid, boolean), horsegpt.market_buy(uuid, uuid), horsegpt.market_special_send(uuid, bigint), horsegpt.market_offers_list(uuid), horsegpt.market_deal_step(uuid, text), horsegpt.market_deal_sold(uuid), horsegpt.market_deal_cancel(uuid, text), horsegpt.market_deal_reopen(uuid, text), horsegpt.market_case_say(uuid, text, boolean), horsegpt.market_case_move(uuid, boolean), horsegpt.market_case_close(uuid, text), horsegpt.record_market_payment(text, uuid, uuid, integer, text, text), horsegpt.tradingpost_refund(uuid, text), horsegpt.market_refund_done(uuid), horsegpt.refund_market_payment(text), horsegpt.guard_refund_due(), horsegpt.market_fee_bps(uuid), horsegpt.market_visit_ask(uuid, jsonb), horsegpt.market_visit_answer(uuid, text, text), horsegpt.market_visits_list(), horsegpt.market_deals_list(uuid, boolean), horsegpt.market_case_list(uuid), horsegpt.market_hand_over(uuid), horsegpt.my_ad_numbers(), horsegpt.listing_first_reply(uuid), horsegpt.guardian_teen_market(uuid) from public, anon, authenticated;
+revoke all on function horsegpt.in_market_deal(uuid), horsegpt.market_paper_name(uuid), horsegpt.market_paper_words(text, jsonb), horsegpt.market_paper_fill(uuid), horsegpt.deal_paper_terms(uuid, text, text), horsegpt.deal_paper_sign(uuid, text), horsegpt.market_deal_open(uuid, uuid, bigint, text, uuid, uuid, integer, text), horsegpt.market_may_buy(uuid), horsegpt.market_offer_make(uuid, bigint, text, bigint), horsegpt.market_offer_tell(uuid), horsegpt.market_offer_answer(uuid, text, bigint, text), horsegpt.market_offer_parent(uuid, boolean), horsegpt.market_buy(uuid, uuid), horsegpt.market_special_send(uuid, bigint), horsegpt.market_offers_list(uuid), horsegpt.market_deal_step(uuid, text), horsegpt.market_deal_sold(uuid), horsegpt.market_deal_cancel(uuid, text), horsegpt.market_deal_reopen(uuid, text), horsegpt.market_case_say(uuid, text, boolean), horsegpt.market_case_move(uuid, boolean), horsegpt.market_case_close(uuid, text), horsegpt.record_market_payment(text, uuid, uuid, integer, text, text), horsegpt.tradingpost_refund(uuid, text), horsegpt.market_refund_done(uuid), horsegpt.refund_market_payment(text), horsegpt.guard_refund_due(), horsegpt.market_fee_bps(uuid), horsegpt.market_visit_ask(uuid, jsonb), horsegpt.market_visit_answer(uuid, text, text), horsegpt.market_visits_list(), horsegpt.market_deals_list(uuid, boolean), horsegpt.market_case_list(uuid), horsegpt.market_hand_over(uuid), horsegpt.my_ad_numbers(), horsegpt.listing_first_reply(uuid), horsegpt.guardian_teen_market(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.in_market_deal(uuid), horsegpt.deal_paper_terms(uuid, text, text), horsegpt.deal_paper_sign(uuid, text), horsegpt.market_offer_make(uuid, bigint, text, bigint), horsegpt.market_offer_answer(uuid, text, bigint, text), horsegpt.market_offer_parent(uuid, boolean), horsegpt.market_buy(uuid, uuid), horsegpt.market_special_send(uuid, bigint), horsegpt.market_offers_list(uuid), horsegpt.market_deal_step(uuid, text), horsegpt.market_deal_cancel(uuid, text), horsegpt.market_case_say(uuid, text, boolean), horsegpt.market_case_move(uuid, boolean), horsegpt.market_case_close(uuid, text), horsegpt.tradingpost_refund(uuid, text), horsegpt.market_visit_ask(uuid, jsonb), horsegpt.market_visit_answer(uuid, text, text), horsegpt.market_visits_list(), horsegpt.market_deals_list(uuid, boolean), horsegpt.market_case_list(uuid), horsegpt.market_hand_over(uuid), horsegpt.my_ad_numbers(), horsegpt.listing_first_reply(uuid), horsegpt.guardian_teen_market(uuid) to authenticated;
 grant execute on function horsegpt.record_market_payment(text, uuid, uuid, integer, text, text), horsegpt.refund_market_payment(text), horsegpt.market_fee_bps(uuid) to service_role;
 

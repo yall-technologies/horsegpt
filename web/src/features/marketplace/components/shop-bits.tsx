@@ -8,7 +8,7 @@ import { linkClass } from "./section";
 /** Every shop screen: title, the Marketplace tabs and the two links to my own things. */
 export function ShopFrame({ title, sub, action, children }: { title: string; sub?: ReactNode; action?: ReactNode; children: ReactNode }) {
   return (
-    <div className="mx-auto grid w-full min-w-0 max-w-[900px] content-start gap-4">
+    <div className="mx-auto grid w-full min-w-0 max-w-[900px] grid-cols-[minmax(0,1fr)] content-start gap-4">
       <div>
         <PageHeader title={title} sub={sub} action={action} />
         <MarketNav current="shops" />

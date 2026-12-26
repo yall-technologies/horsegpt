@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, checkFits, signUpMember, sql } from "./helpers";
 
 // A shop from opening it to a paid-for sale: set it up and add a product, a buyer finds it and orders, the shop sends
 // it, and the booth sells with and without signal. Every step is checked in the database.
@@ -18,7 +18,7 @@ async function other(browser: Browser, tag: string) {
 
 async function shot(page: Page, name: string) {
   await checkA11y(page, name);
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await checkFits(page, name);
   await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
 }
 

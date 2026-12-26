@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, checkFits, signUpMember, sql } from "./helpers";
 
 // Finding in the marketplace: every filter, distance, sold prices, group boards, saved searches and ads, wanted ads.
 // Place search is the stand-in (scripts/mock-riding.mjs): any place is "Sample Town", "nowhere" is not found.
@@ -24,7 +24,10 @@ async function ad(seller: string, title: string, cents: number, more: { color?: 
   return row.id;
 }
 
-const shot = (page: Page, name: string) => page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
+const shot = async (page: Page, name: string) => {
+  await checkFits(page, name);
+  await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
+};
 const openFilters = async (page: Page) => {
   if ((page.viewportSize()?.width ?? 1366) < 768) await page.getByText("Filters and sort").click();
   return page.getByRole("search", { name: "Filter ads" }).filter({ visible: true });
@@ -139,7 +142,6 @@ test("saved: a distance search, how often, rename, note, special price, compare,
   await expect(table).toContainText("Bay");
   await checkA11y(page, "market-find-compare");
   await shot(page, "market-find-compare");
-  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   expect(two).toBeTruthy();
 
   await page.goto(`/market/saved?open=${alert.id}`);

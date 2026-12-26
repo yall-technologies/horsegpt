@@ -1,5 +1,5 @@
 import { test, expect, type Browser, type BrowserContextOptions, type Page } from "@playwright/test";
-import { checkA11y, signUpMember, sql } from "./helpers";
+import { checkA11y, checkFits, signUpMember, sql } from "./helpers";
 
 // From an ad to a deal: questions, reports, offers and counters, visits, the seller's tools, several ads at once, a parent's yes.
 test.setTimeout(180_000);
@@ -18,6 +18,7 @@ const seed = async (seller: string, title: string, cents = 1_000_000) => (await 
   [seller, title, cents, JSON.stringify([{ path: `${seller}/sample/1-photo.jpg`, alt: null }])]))[0].id;
 async function shot(page: Page, name: string) {
   await checkA11y(page, name);
+  await checkFits(page, name);
   await page.screenshot({ path: test.info().outputPath(`${name}.png`), fullPage: true });
 }
 const sure = async (page: Page, label: string, confirm: string) => {
@@ -60,6 +61,8 @@ test("a question, a report and a trial on an ad", async ({ page, browser }) => {
   await s.page.goto("/market/offers#visits", { waitUntil: "networkidle" });
   await s.page.getByRole("button", { name: "Say yes" }).click();
   await expect(s.page.getByRole("link", { name: "Read and sign the trial paper" })).toBeVisible();
+  // The seller reads the time the buyer picked, not the server's clock.
+  await expect(s.page.getByText("Tue, Jun 1, 10:00 AM")).toBeVisible();
   await expect.poll(async () => (await sql<{ status: string }>("select status from horsegpt.market_visits where listing_id = $1", [ad]))[0].status).toBe("yes");
   await shot(s.page, "market-visits");
   await s.ctx.close();

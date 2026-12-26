@@ -13,6 +13,7 @@ await check("papers: words, fill, terms and signing; strangers, bad names, teens
   for (const who of [seller, "anon"]) {
     await nope(who, /permission denied/, "market_paper_words", "market_bill_words", {});
     await nope(who, /permission denied/, "market_paper_fill", p);
+    await nope(who, /permission denied/, "market_paper_name", seller);
   }
   for (const who of [other, "anon"]) {
     await nope(who, /HG_NOT_FOUND|permission denied/, "deal_paper_terms", p, "x", "");
@@ -26,6 +27,17 @@ await check("papers: words, fill, terms and signing; strangers, bad names, teens
   assert((await run(buyer, "deal_paper_sign", p, "Bo Buyer")) === "signed", "signed");
   await nope(seller, /HG_SIGNED/, "deal_paper_terms", p, "more", "");
   await nope(seller, /HG_SIGNED/, "deal_paper_sign", p, "Sam Seller");
+});
+await check("a paper names both sides when nobody is signed in, and a rider under 18 by initials", async () => {
+  const [seller, buyer] = [await member(), await member()];
+  const { teen } = await family();
+  const words = async (who) => {
+    const order = (await one("select horsegpt.market_deal_open($1, $2, 90000, 'auction', null, null, null, null) as id", [await ad(seller), who])).id;
+    return (await row("dealpapers", await paperOf(order))).body;
+  };
+  const grown = await words(buyer);
+  assert(!/none sells| to none /.test(grown), `names both sides: ${grown.slice(0, 60)}`);
+  assert(/ to Young rider [A-Z]\. [A-Z]\. for /.test(await words(teen)), "a teen is initials only");
 });
 await check("a teen can't sign; their linked parent can", async () => {
   const { parent, teen } = await family();
