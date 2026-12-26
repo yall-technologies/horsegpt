@@ -49,6 +49,8 @@ jobs:
           python3 scripts/backup_restore_test.py
           python3 scripts/backup_mount_test.py
           python3 scripts/cloud_store_test.py
+          python3 scripts/backend_backup_test.py
+          python3 scripts/backend_apply_test.py
 
   offsite:
     name: Drive sync and separate-copy restore

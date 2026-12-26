@@ -1,0 +1,90 @@
+name: backend-apply
+# Repairs of the results database (yalls-backend), so they never need a computer of ours. Started by hand only, from main,
+# by the owner's account only, with the line "APPLY <bundle name>" typed (scripts/backend_apply.py refuses the rest).
+# Order: checks -> a trial of every file, rolled back -> a full copy into the private bucket -> the files for real, in one
+# transaction with the bundle's own questions before and after, and written on the database's list of changes.
+# It uses the login the hourly results pull already has. The copy stays in the project it came from, in a private bucket.
+on:
+  workflow_dispatch:
+    inputs:
+      bundle:
+        description: "Bundle name, as in web/supabase/yalls-backend/bundle_<name>.yaml (e.g. 20261226_records_37)"
+        required: true
+      confirm:
+        description: "Type exactly: APPLY <bundle name>"
+        required: true
+      source_ref:
+        description: "Branch the bundle and its files come from (main, or the branch the bundle names)"
+        required: true
+        default: main
+      dry_run_only:
+        description: "Stop after the trial (nothing is kept)"
+        type: boolean
+        default: true
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: data-pulls  # never beside the hourly results pull, which writes the same tables
+  cancel-in-progress: false
+env:
+  DB_OWNER: yall-technologies
+  BUNDLE: ${{ inputs.bundle }}
+  CONFIRM: ${{ inputs.confirm }}
+  SOURCE_REF: ${{ inputs.source_ref }}
+  BACKEND_DIR: src/web/supabase/yalls-backend
+jobs:
+  run:
+    name: check, try, copy, apply
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: data-pulls
+    timeout-minutes: 240
+    permissions:
+      contents: read
+      actions: read
+      pull-requests: read
+      id-token: write  # the private bucket asks for GitHub's signed pass
+    env:
+      CLOUD_STORE_URL: https://wrzrymnfrtfskgvzbkwh.supabase.co/functions/v1/cloud-store
+      PGIMG: mirror.gcr.io/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # the tools always come from main
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683  # the bundle and its files come from source_ref
+        with:
+          ref: ${{ inputs.source_ref }}
+          path: src
+          fetch-depth: 0
+      - name: Check who, the typed line and the files
+        run: |
+          echo "files from commit $(git -C src rev-parse HEAD)"
+          command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
+          python3 scripts/backend_apply.py check
+      - name: Every SaaS check and step answered before anything live changes
+        if: ${{ inputs.source_ref != 'main' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          PLAYBOOK_ROOT: ${{ github.workspace }}/src
+        run: python3 scripts/playbook/saas_checks.py --base origin/main --branch "$SOURCE_REF"
+      - name: Trial (rolled back)
+        env:
+          BACKEND_DB_URL: ${{ secrets.BACKEND_DB_URL }}
+        run: python3 scripts/backend_apply.py try
+      - name: Full copy, read through once and saved in the private bucket
+        if: ${{ !inputs.dry_run_only }}
+        env:
+          BACKEND_DB_URL: ${{ secrets.BACKEND_DB_URL }}
+          KEEP: ${{ vars.RESULTS_COPIES_KEEP || 3 }}
+        run: |
+          dir="$RUNNER_TEMP/copy"; mkdir -p "$dir"; chmod 777 "$dir"
+          file="yalls_backend_$(date -u +%Y%m%dT%H%M%SZ).dump"
+          docker run --rm --network host -e PGURL="$BACKEND_DB_URL" -v "$dir":/out "$PGIMG" sh -c 'pg_dump "$PGURL" -Fc -Z 6 -f /out/'"$file" 2> /tmp/dump.txt || { echo "THE COPY FAILED, so nothing is changed"; exit 1; }
+          docker run --rm -v "$dir":/out "$PGIMG" pg_restore -f /dev/null "/out/$file"
+          sudo chown "$(id -u)" "$dir/$file"; ls -l "$dir/$file"
+          python3 scripts/backend_backup.py save "$dir/$file" "$KEEP"
+      - name: Apply and write it on the list
+        if: ${{ !inputs.dry_run_only }}
+        env:
+          BACKEND_DB_URL: ${{ secrets.BACKEND_DB_URL }}
+        run: python3 scripts/backend_apply.py apply

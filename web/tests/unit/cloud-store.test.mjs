@@ -105,8 +105,8 @@ test("a backup is never taken out by name, and trimming keeps at least seven", a
 test("half-saved backups don't count, and go only once they are older than the kept ones", () => {
   const half = whole(3).slice(0, 2);
   const late = whole(9).slice(0, 1);
-  assert.deepEqual(tooOld([...whole(1), ...half, ...whole(4), ...whole(5), ...late], 2), [...whole(1), ...half]);
-  assert.deepEqual(tooOld([...whole(1), ...half, ...late], 2), []);
+  assert.deepEqual(tooOld([...whole(1), ...half, ...whole(4), ...whole(5), ...late], 2, FOLDERS.nightly.last), [...whole(1), ...half]);
+  assert.deepEqual(tooOld([...whole(1), ...half, ...late], 2, FOLDERS.nightly.last), []);
 });
 
 test("the results pull may replace and clear its own file, and nothing else", async () => {
@@ -137,4 +137,15 @@ test("a file that is already there is a no; only a storage that is down is worth
     globalThis.fetch = async () => new Response("busy", { status });
     assert.equal((await put()).status, 502);
   }
+});
+
+test("a results repair keeps its copy in a folder no other job can use", async () => {
+  const repair = await pass({ ...backupJob(), environment: "data-pulls", job_workflow_ref: workflow("backend-apply.yml") });
+  const copy = (day) => [".dump.part000", ".dump.sha256"].map((end) => `yalls_backend_${stamp(day)}${end}`);
+  const held = shelf({ "results-before": [1, 2, 3, 4].flatMap(copy) });
+  assert.equal((await ask({ op: "put", folder: "results-before", names: copy(5) }, repair)).status, 200);
+  assert.deepEqual((await ask({ op: "trim", folder: "results-before", keep: 3 }, repair, held)).body, { removed: copy(1) });
+  assert.equal((await ask({ op: "trim", folder: "results-before", keep: 2 }, repair, held)).status, 400);
+  for (const folder of ["nightly", "before-changes", "pulls"]) assert.equal((await ask({ op: "list", folder }, repair)).status, 403);
+  assert.equal((await ask({ op: "list", folder: "results-before" }, await pass(backupJob()))).status, 403);
 });

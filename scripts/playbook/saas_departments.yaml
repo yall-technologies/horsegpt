@@ -265,7 +265,7 @@ rule_files:  # the checks themselves: changed in their own pull request, never w
    scripts/events_check.py, scripts/language_law.py, scripts/line_law.py, scripts/no_md.py,
    scripts/manifest_check.py, scripts/pinned_apps_guard.py, scripts/policy_check.py, scripts/shard_check.py,
    scripts/three_way_match.py, scripts/ai_golden_eval.py, scripts/roadmap_order_gate.py, scripts/db_apply.py, scripts/db_apply_,
-   scripts/backup_restore.py, scripts/blueprint/, scripts/roadmap_yaml.py,
+   scripts/backup_restore.py, scripts/backend_apply.py, scripts/blueprint/, scripts/roadmap_yaml.py,
    scripts/matching_pack_check.py, scripts/backup_drive.py, web/scripts/answer-test.mjs, web/scripts/contract-check-b.mjs, web/scripts/contract-check.mjs, web/scripts/magic-numbers.mjs, web/scripts/rls-test.mjs,
    web/eslint.config.mjs, web/eslint/, web/playwright.config.ts, web/playwright.mock.config.ts, web/playwright.real.config.ts,
    web/tsconfig.json, web/next.config.ts, web/.dependency-cruiser.cjs, web/scripts/rls-test/, web/scripts/mock-check.mjs,
