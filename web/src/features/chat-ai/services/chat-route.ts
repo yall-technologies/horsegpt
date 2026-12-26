@@ -15,6 +15,7 @@ import { tidyCitations } from "../domain/citations";
 import { memberLabel } from "@core/ai/model-route";
 import { monthlyCap, scrubPii, nextProvider, BACKUP_BADGE, checkQuestion, cleanAnswer, guardTools, recordSafety, SafeAnswer } from "@core/ai";
 import { appRecordsFor } from "@features/uploads-documents/server";
+import { producerTools } from "@features/producer-office/server";
 import { askedAbout } from "@features/uploads-documents/server";
 import { aboutMember } from "./about-member";
 import { agentTools } from "./agent-tools";
@@ -185,6 +186,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
     ...agentTools(actions, () => conversationId),
+    ...(await producerTools(sb, cite)), // show office lookups; none while their switch is off
   };
   const tools: ToolSet = guardTools(routed && routed.registryCount > 0
     ? Object.fromEntries(Object.entries(built).filter(([name]) => allowed.has(name)))

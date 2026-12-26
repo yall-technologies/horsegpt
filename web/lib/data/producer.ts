@@ -127,19 +127,19 @@ export type EventUpdate = { id: string; kind: string; message: string | null; cr
 export type Entry = {
   id: string; class_id: string; entrant_id: string; rider_name: string | null; horse_name: string | null; status: string; fee_cents: number;
   back_number: string | null; draw_position: number | null; ride_at: string | null; drag_before: boolean; checked_in_at: string | null;
-  division_pick: string | null; start_pref: string; notes: string | null; created_at: string;
+  division_pick: string | null; start_pref: string; notes: string | null; created_at: string; buddy_group: string | null;
 };
 export type StallBooking = { id: string; kind: string; arrive_on: string; depart_on: string; qty: number; status: string; stall_label: string | null; note: string | null; owner_id: string; event_extra_id: string | null };
 export type ResultRow = {
   id: string; entry_id: string | null; class_id: string; division: string | null; place: number | null; tie_count: number; time_seconds: number | null;
   time_text: string | null; score: number | null; no_time_code: string | null; money_cents: number; back_number: string | null; run_order: number | null;
-  rider_name: string | null; horse_name: string | null; status: string; client_uuid: string | null; recorded_by_scorer: boolean;
+  rider_name: string | null; horse_name: string | null; status: string; client_uuid: string | null; recorded_by_scorer: boolean; prize_rank: number | null;
 };
 export type ReportRow = { class_id: string; class_name: string; entries: number; scratched: number; riders: number; fees_cents: number; purse_cents: number; paid_out_cents: number };
 
-const CLASS_COLS = "id,event_id,name,discipline,kind,division_count,d_split,entry_fee_cents,office_fee_cents,added_money_cents,payback_pct,places_paid,sort,starts_at,status,show_on_horsegpt,max_horses_per_rider,entry_limit,min_age,max_age,needs_membership,team_event";
-const ENTRY_COLS = "id,class_id,entrant_id,rider_name,horse_name,status,fee_cents,back_number,draw_position,ride_at,drag_before,checked_in_at,division_pick,start_pref,notes,created_at";
-const RESULT_COLS = "id,entry_id,class_id,division,place,tie_count,time_seconds,time_text,score,no_time_code,money_cents,back_number,run_order,rider_name,horse_name,status,client_uuid,recorded_by_scorer";
+const CLASS_COLS = "id,event_id,name,discipline,kind,division_count,d_split,entry_fee_cents,office_fee_cents,added_money_cents,payback_pct,places_paid,sort,starts_at,status,show_on_horsegpt,max_horses_per_rider,entry_limit,min_age,max_age,needs_membership,team_event,payout_by,payout_rule_id,gaps,added_split,unfilled,rides_on,rides_as,parent_share_pct,round_no,draw_gap,pace_seconds,drag_every,drag_minutes,score_rule,judges";
+const ENTRY_COLS = "id,class_id,entrant_id,rider_name,horse_name,status,fee_cents,back_number,draw_position,ride_at,drag_before,checked_in_at,division_pick,start_pref,notes,created_at,buddy_group";
+const RESULT_COLS = "id,entry_id,class_id,division,place,tie_count,time_seconds,time_text,score,no_time_code,money_cents,back_number,run_order,rider_name,horse_name,status,client_uuid,recorded_by_scorer,prize_rank";
 
 export async function eventClasses(eventId: string) {
   const sb = await supabaseServer();

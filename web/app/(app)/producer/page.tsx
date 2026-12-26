@@ -16,6 +16,7 @@ import { EvidenceList } from "@/components/community/evidence-list";
 import { applyAction, claimEventAction, publishAction, respondAction } from "./actions";
 import { myOrgEvents, myProducerApp, seasonReport } from "@/lib/data/producer";
 import { OrgSection } from "./org-section";
+import { TodayCards } from "@features/producer-office/server";
 import { TrackOnView, trackAttrs } from "@features/admin-support";
 
 export const metadata: Metadata = { title: "Producer" };
@@ -36,6 +37,8 @@ export default async function ProducerPage({ searchParams }: { searchParams: Pro
       <PageHeader title="Producer"
         sub={<>Run your events: entries, draw, scoring, payouts and the office book. Claim past events, publish official results and answer disputes. Results you publish show as <TrustChip level={2} className="align-[1px]" />.</>}
         action={<ButtonLink href="/producer/events/new" variant="primary" icon="plus">Create an event</ButtonLink>} />
+
+      <TodayCards />
 
       <OrgSection app={app} org={org} season={season.rows} year={year} />
 

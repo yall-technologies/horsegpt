@@ -29,4 +29,7 @@ export type Klass = {
   entry_fee_cents: number; office_fee_cents: number; added_money_cents: number; payback_pct: number | null; places_paid: number | null;
   sort: number; starts_at: string | null; status: string; show_on_horsegpt: boolean; max_horses_per_rider: number | null;
   entry_limit: number | null; min_age: number | null; max_age: number | null; needs_membership: string | null; team_event: boolean;
+  payout_by: "hand" | "rule"; payout_rule_id: string | null; gaps: number[] | null; added_split: "ratio" | "even" | null; unfilled: "even" | "places" | "keep" | null;
+  rides_on: string | null; rides_as: "next_go" | "short_go" | "average" | "sidepot" | "carryover" | null; parent_share_pct: number; round_no: number;
+  draw_gap: number | null; pace_seconds: number | null; drag_every: number | null; drag_minutes: number | null; score_rule: "sum" | "average" | "drop_high_low"; judges: number;
 };

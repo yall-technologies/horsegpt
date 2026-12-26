@@ -6,6 +6,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { addLedgerAction } from "../../../office-actions-event";
+import { PayRiders } from "@features/producer-office/server";
 
 export async function MoneySection({ eventId, tz }: { eventId: string; tz: string }) {
   const [ledger, classes] = await Promise.all([eventLedger(eventId), eventClasses(eventId)]);
@@ -16,6 +17,7 @@ export async function MoneySection({ eventId, tz }: { eventId: string; tz: strin
   const net = ledger.rows.reduce((a, l) => a + Number(l.amount_cents), 0);
   return (
     <div className="grid gap-6">
+      <PayRiders eventId={eventId} tz={tz} />
       <section aria-labelledby="lg-h" className="grid gap-3">
         <h2 id="lg-h">Office money book</h2>
         <p className="text-[15.5px] text-muted">Cash, checks and card payments taken on your own reader, and money paid out. Lines can&apos;t be edited; add a correction instead. HorseGPT doesn&apos;t process payments.</p>

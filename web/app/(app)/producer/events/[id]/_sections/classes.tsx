@@ -1,4 +1,5 @@
-import { classPurse, eventClasses, eventEntries, eventExtras } from "@/lib/data/producer";
+import { classPurse, eventClasses, eventEntries, eventExtras, type Klass } from "@/lib/data/producer";
+import { PayeesPanel, PayoutPlan, ROUND_WORDS, RoundPanel } from "@features/producer-office/server";
 import { CLASS_STATUS, EXTRA_KINDS, label, money, whenIn } from "@/lib/producer-core";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
@@ -14,50 +15,62 @@ import { addExtraAction } from "../../../office-actions-event";
 export async function ClassesSection({ eventId, tz }: { eventId: string; tz: string }) {
   const [classes, extras, entries] = await Promise.all([eventClasses(eventId), eventExtras(eventId), eventEntries(eventId)]);
   if (classes.state === "error") return <ErrorState title="Classes can't be read right now" body="Nothing is lost. Try again in a minute." />;
-  const purses = await Promise.all(classes.rows.map((c) => classPurse(c.id)));
+  const purses = new Map(await Promise.all(classes.rows.map(async (c) => [c.id, await classPurse(c.id)] as const)));
+  const card = (c: Klass) => {
+    const p = purses.get(c.id);
+    const n = entries.rows.filter((x) => x.class_id === c.id && !["scratched", "cancelled"].includes(x.status)).length;
+    const first = classes.rows.find((x) => x.id === c.rides_on);
+    const split = c.gaps?.length ? `${c.gaps.join(", ")}s gaps` : `${c.d_split}s split`;
+    return (
+      <article aria-labelledby={`c-${c.id}`} className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
+        <div className="flex flex-wrap items-start gap-2">
+          <div className="min-w-0 flex-1">
+            <h3 id={`c-${c.id}`} className="long-text">{c.name}</h3>
+            <p className="text-[15px] text-muted">{[c.division_count > 1 ? `${c.division_count}D, ${split}` : null, c.discipline, c.starts_at ? whenIn(c.starts_at, tz) : null].filter(Boolean).join(" · ")}</p>
+            {first && <p className="text-[15px] font-semibold"><span>{ROUND_WORDS[c.rides_as ?? ""]}</span> · {first.name}{Number(c.parent_share_pct) > 0 && <> · {Number(c.parent_share_pct)}% <span>of its purse</span></>}</p>}
+          </div>
+          <Badge tone={c.status === "final" ? "ok" : "neutral"}>{CLASS_STATUS[c.status] ?? c.status}</Badge>
+        </div>
+        <dl className="grid grid-cols-2 gap-2 md:grid-cols-5">
+          {[["Entry fee", money(c.entry_fee_cents)], ["Added", money(c.added_money_cents)], ["Payback", c.payback_pct == null ? "By rule" : `${c.payback_pct}%`], ["Entries", String(n)], ["Purse now", p ? money(p.purse_cents) : "–"]].map(([k, v]) => (
+            <div key={k} className="rounded-[12px] bg-side px-3 py-2"><dt className="text-[13.5px] text-muted">{k}</dt><dd className="text-[18px] font-bold num">{v}</dd></div>
+          ))}
+        </dl>
+        <PayoutPlan k={c} ruleOk={p?.nbha_rule_ok ?? null} />
+        {!c.rides_on && <RoundPanel eventId={eventId} k={c} classes={classes.rows} entries={entries.rows} />}
+        <PayeesPanel eventId={eventId} k={c} />
+        <div className="flex flex-wrap gap-2">
+          {["open", "closed"].includes(c.status) && (
+            <OfficeForm action={classStatusAction} hidden={{ event: eventId, class: c.id, to: c.status === "open" ? "closed" : "open" }} variant="secondary" size="sm" reset={false} inline
+              submit={<>{c.status === "open" ? "Close entries" : "Open entries"}<span className="sr-only">: {c.name}</span></>} label={`Entries for ${c.name}`} />
+          )}
+          {n === 0 && !classes.rows.some((x) => x.rides_on === c.id) && <RemoveButton eventId={eventId} table="classes" id={c.id} what={c.name} />}
+        </div>
+        <details className="rounded-[12px] border border-line px-3 py-2">
+          <summary className="min-h-11 cursor-pointer content-center font-semibold">Change this class<span className="sr-only">: {c.name}</span></summary>
+          <OfficeForm action={updateClassAction} hidden={{ event: eventId, class: c.id }} submit="Save class" reset={false} className="mt-3" label={`Change ${c.name}`}>
+            <ClassFields k={c} tz={tz} p={`c${c.id}`} />
+          </OfficeForm>
+        </details>
+      </article>
+    );
+  };
   return (
     <div className="grid gap-6">
       <section aria-labelledby="cl-h" className="grid gap-3">
         <h2 id="cl-h">Classes</h2>
         {!classes.rows.length ? <EmptyState icon="flag" title="No classes yet" body="Add your first class below: fee, added money, payback and how many divisions." /> : (
           <ul className="grid gap-3">
-            {classes.rows.map((c, i) => {
-              const p = purses[i];
-              const n = entries.rows.filter((x) => x.class_id === c.id && !["scratched", "cancelled"].includes(x.status)).length;
-              return (
-                <li key={c.id}>
-                  <article aria-labelledby={`c-${c.id}`} className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
-                    <div className="flex flex-wrap items-start gap-2">
-                      <div className="min-w-0 flex-1">
-                        <h3 id={`c-${c.id}`} className="long-text">{c.name}</h3>
-                        <p className="text-[15px] text-muted">{[c.division_count > 1 ? `${c.division_count}D, ${c.d_split}s split` : null, c.discipline, c.starts_at ? whenIn(c.starts_at, tz) : null].filter(Boolean).join(" · ")}</p>
-                      </div>
-                      <Badge tone={c.status === "final" ? "ok" : "neutral"}>{CLASS_STATUS[c.status] ?? c.status}</Badge>
-                    </div>
-                    <dl className="grid grid-cols-2 gap-2 md:grid-cols-5">
-                      {[["Entry fee", money(c.entry_fee_cents)], ["Added", money(c.added_money_cents)], ["Payback", `${c.payback_pct ?? 100}%`], ["Entries", String(n)], ["Purse now", p ? money(p.purse_cents) : "–"]].map(([k, v]) => (
-                        <div key={k} className="rounded-[12px] bg-side px-3 py-2"><dt className="text-[13.5px] text-muted">{k}</dt><dd className="text-[18px] font-bold num">{v}</dd></div>
-                      ))}
-                    </dl>
-                    {p?.nbha_rule_ok === false && <p className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2 text-[15px]">This fee split is outside the NBHA rule (at least 75% to the jackpot and at most 25% office, or 70/30 with $1,000+ added).</p>}
-                    {p?.nbha_rule_ok === true && <p className="text-[15px] text-muted">Fee split meets the NBHA payout rule.</p>}
-                    <div className="flex flex-wrap gap-2">
-                      {["open", "closed"].includes(c.status) && (
-                        <OfficeForm action={classStatusAction} hidden={{ event: eventId, class: c.id, to: c.status === "open" ? "closed" : "open" }} variant="secondary" size="sm" reset={false} inline
-                          submit={<>{c.status === "open" ? "Close entries" : "Open entries"}<span className="sr-only">: {c.name}</span></>} label={`Entries for ${c.name}`} />
-                      )}
-                      {n === 0 && <RemoveButton eventId={eventId} table="classes" id={c.id} what={c.name} />}
-                    </div>
-                    <details className="rounded-[12px] border border-line px-3 py-2">
-                      <summary className="min-h-11 cursor-pointer content-center font-semibold">Change this class<span className="sr-only">: {c.name}</span></summary>
-                      <OfficeForm action={updateClassAction} hidden={{ event: eventId, class: c.id }} submit="Save class" reset={false} className="mt-3" label={`Change ${c.name}`}>
-                        <ClassFields k={c} tz={tz} p={`c${c.id.slice(0, 6)}`} />
-                      </OfficeForm>
-                    </details>
-                  </article>
-                </li>
-              );
-            })}
+            {classes.rows.filter((c) => !c.rides_on).map((c) => (
+              <li key={c.id} className="grid gap-3">
+                {card(c)}
+                {classes.rows.some((x) => x.rides_on === c.id) && (
+                  <ul aria-label={`Rounds and pots of ${c.name}`} className="ml-3 grid gap-3 border-l-4 border-line pl-3">
+                    {classes.rows.filter((x) => x.rides_on === c.id).map((x) => <li key={x.id}>{card(x)}</li>)}
+                  </ul>
+                )}
+              </li>
+            ))}
           </ul>
         )}
         <Card>

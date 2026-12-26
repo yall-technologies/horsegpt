@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { eventClasses, eventSchedule, eventSponsors, myProducerApp, signedImage, type EventAccess } from "@/lib/data/producer";
+import { eventClasses, eventSchedule, myProducerApp, signedImage, type EventAccess } from "@/lib/data/producer";
 import { localInput, whenIn } from "@/lib/producer-core";
 import { Card } from "@core/ui/card";
 import { Field, Select, TextInput } from "@/components/care/fields";
@@ -7,13 +7,13 @@ import { OfficeForm } from "@/components/producer/office-form";
 import { EventFields } from "@/components/producer/event-fields";
 import { RemoveButton } from "./remove";
 import { deleteEventAction, saveEventAction, setEventStatusAction } from "../../../office-actions";
-import { addScheduleAction, addSponsorAction } from "../../../office-actions-event";
+import { addScheduleAction } from "../../../office-actions-event";
 import { Photo } from "@core/ui";
 
 export async function DetailsSection({ a, tz }: { a: EventAccess; tz: string }) {
   const e = a.event;
-  const [prod, sched, spons, classes, flyer, map] = await Promise.all([
-    myProducerApp(), eventSchedule(e.id), eventSponsors(e.id), eventClasses(e.id), signedImage(e.flyer_path), signedImage(e.venue_map_path),
+  const [prod, sched, classes, flyer, map] = await Promise.all([
+    myProducerApp(), eventSchedule(e.id), eventClasses(e.id), signedImage(e.flyer_path), signedImage(e.venue_map_path),
   ]);
   return (
     <div className="grid gap-6">
@@ -72,28 +72,9 @@ export async function DetailsSection({ a, tz }: { a: EventAccess; tz: string }) 
         </Card>
       </section>
 
-      <section aria-labelledby="sp-h" className="grid gap-3">
+      <section aria-labelledby="sp-h" className="grid gap-2">
         <h2 id="sp-h">Sponsors</h2>
-        {!spons.rows.length ? <p className="text-[15.5px] text-muted">No sponsors listed yet.</p> : (
-          <ul className="grid gap-2">
-            {spons.rows.map((s) => (
-              <li key={s.id} className="flex flex-wrap items-center gap-2 rounded-[12px] border border-line bg-card px-3 py-2">
-                <span className="min-w-0 flex-1"><strong>{s.name}</strong>{s.level ? ` · ${s.level}` : ""}{s.website && <> · <a href={s.website} className="underline" target="_blank" rel="noreferrer">website</a></>}{s.thanks_text ? <span className="block text-[15px] text-muted">{s.thanks_text}</span> : null}</span>
-                <RemoveButton eventId={e.id} table="event_sponsors" id={s.id} what={s.name} />
-              </li>
-            ))}
-          </ul>
-        )}
-        <Card>
-          <OfficeForm action={addSponsorAction} hidden={{ event: e.id }} submit="Add sponsor" variant="secondary" label="Add a sponsor">
-            <div className="grid gap-3 md:grid-cols-3">
-              <Field label="Sponsor name" htmlFor="sp-name"><TextInput id="sp-name" name="name" required maxLength={120} /></Field>
-              <Field label="Level (optional)" htmlFor="sp-level"><TextInput id="sp-level" name="level" maxLength={40} placeholder="Gold" /></Field>
-              <Field label="Website (optional)" htmlFor="sp-site"><TextInput id="sp-site" name="website" type="url" inputMode="url" placeholder="https://" /></Field>
-            </div>
-            <Field label="Thank-you line (optional)" htmlFor="sp-thanks"><TextInput id="sp-thanks" name="thanks" maxLength={500} /></Field>
-          </OfficeForm>
-        </Card>
+        <p><Link href={`/producer/events/${e.id}?tab=sponsors`} className="inline-flex min-h-11 items-center font-semibold text-teal-dark underline underline-offset-4">Add or change sponsors in the Sponsors tab</Link></p>
       </section>
 
       {a.isOwner && e.status === "draft" && (

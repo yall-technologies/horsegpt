@@ -81,5 +81,12 @@ export const SWITCHES = {
   event_reviews: { table: F, kind: B, owner: "events-entries", whenOff: "Arena reviews are hidden" },
   event_going_names: { table: F, kind: B, owner: "events-entries", whenOff: "Nobody sees who is going" },
   event_minors_going: { table: F, kind: B, owner: "events-entries", whenOff: "Members under 18 never show in who's going" },
+  producer_draw_notices: { table: F, kind: B, owner: "producer-office", whenOff: "The office can't send the draw notice" },
+  producer_on_deck_notices: { table: F, kind: B, owner: "producer-office", whenOff: "Nobody gets a \"get ready\" notice" },
+  producer_blasts: { table: F, kind: B, owner: "producer-office", whenOff: "The office can't send notices to its riders" },
+  producer_sponsor_board: { table: F, kind: B, owner: "producer-office", whenOff: "The sponsor board is empty and nobody can ask for a spot" },
+  producer_sponsor_offers: { table: F, kind: B, owner: "producer-office", whenOff: "Sponsor offers are hidden" },
+  producer_thanks: { table: F, kind: B, owner: "producer-office", whenOff: "Nobody can write a thank-you note" },
+  producer_ai_tools: { table: F, kind: B, owner: "producer-office", whenOff: "The AI can't read a class, its draw or its payout" },
   event_card_pay: { table: F, kind: B, owner: "events-entries", whenOff: "No card button for entries" },
 } as const satisfies Record<string, PolicySpec>;
