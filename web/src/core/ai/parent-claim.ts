@@ -10,13 +10,12 @@ export type Claim = { names: readonly Name[]; contradicts: (words: readonly stri
  *  from `from` up to the name say something else: not so, another part (sire for dam), the other way round, or a parent's parent. */
 export function claimOf(said: string, names: readonly Name[], notWords: ReadonlySet<string>): Claim {
   const own = plain(said), furtherBack = saysFurtherBack(own, names);
-  const saysNot = denied(own, 0, own.length, notWords);
   const role = (name: Name) => { const at = placesOf(name, own)[0]; return at === undefined ? null : roleAt(own, at, name.length); };
   const foalOf = (words: readonly string[], foal: Name, at: number, parent: Name) => placesOf(parent, words).some((p) => isFoalOf(words, at, foal.length, p));
   return {
     names,
     contradicts(words, from, name, at, others) {
-      if (denied(words, from, at, notWords) !== saysNot) return true;
+      if (denied(words, from, at, notWords)) return true;
       if (furtherBack) return false;
       const claimed = role(name), there = roleAt(words, at, name.length);
       if (claimed && there && claimed !== there) return true;

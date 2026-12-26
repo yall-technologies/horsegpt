@@ -65,3 +65,12 @@ test("a sire is not a dam, and a foal is not its own parent", () => {
   for (const words of ["SAMPLE KITE is by SAMPLE ECHO", null]) assert.ok(doubted("Sample Echo is by Sample Kite", words, "SAMPLE KITE is by SAMPLE ECHO.", asked), String(words));
   assert.ok(!doubted("Sample Echo is by Sample Kite", null, "SAMPLE ECHO has not raced and is by SAMPLE KITE.", asked));
 });
+
+test("a question that names both horses proves nothing by itself", () => {
+  const asked = "Is Sample Wren the dam of Sample Echo?", said = "Sample Wren is the dam of Sample Echo";
+  for (const words of ["SAMPLE WREN is the dam of SAMPLE ECHO", null]) {
+    assert.ok(doubted(said, words, "SAMPLE WREN won at Tulsa. SAMPLE ECHO is out of SAMPLE LADY.", asked), String(words));
+    assert.ok(!doubted(said, words, "SAMPLE WREN is the dam of SAMPLE ECHO.", asked), String(words));
+  }
+  assert.ok(!doubted("Sample Wren is not the dam of Sample Echo", null, "SAMPLE ECHO is out of SAMPLE LADY.", asked));
+});

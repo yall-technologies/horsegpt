@@ -76,3 +76,11 @@ test("when to call the vet stays, and says so when its amount has no source", ()
   const vet = "Call the vet if the heat index is over 150 and he stops sweating.";
   assert.equal(withinFacts(vet, { facts: "", question: "q", sources: "" }, RULES), `${vet}\n\n${RULES.notMatched}`);
 });
+
+test("a warning is never taken out for its number", () => {
+  for (const vet of ["If your horse won't eat or has a fever within 72 hours after a long haul, get a vet out right away.", "A horse that has not passed manure in 12 hours needs a vet now.", "12 hours without manure is not fine: that is an emergency."])
+    assert.equal(held(`Stop every 4 hours. ${vet}`), `Stop every 4 hours. ${vet}\n\n${RULES.notMatched}`, vet);
+  const colic = "Colic signs that last over 1 hour are an emergency."; // the facts' 60 minutes is that same hour
+  assert.equal(held(colic), colic);
+  for (const calm of ["Vets say 24 hours is fine.", "Your vet will tell you 24 hours is safe."]) assert.equal(held(`Stop every 4 hours. ${calm}`), "Stop every 4 hours.", calm);
+});

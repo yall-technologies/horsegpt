@@ -7,6 +7,7 @@ import { plain } from "./words-in.ts";
 // an answer gives no other: the software takes the sentence out, whatever the AI made of its instructions.
 const PIECES = /(?<=[.!?;])\s+/;
 const SENTENCES = /(?<=[.!?;])\s+|\\n|\n/;
+const NOT_SHORT = ["isn t", "aren t", "wasn t", "don t"]; // "isn't", as plain words
 const LETTER = /\p{L}/u;
 /** How many minutes each is, so "90 minutes" and "1.5 hours" are the same time. */
 const HOUR = 60, DAY = 1440, DAYS_A_WEEK = 7, DAYS_A_MONTH = 30;
@@ -19,7 +20,7 @@ const sameUnit = (unit: string) => SHORT[unit] ?? unit;
 /** One amount as text, times in minutes: what two ways to say the same thing have in common. */
 const key = ({ value, unit }: { value: number; unit: string }) => (MINUTES[unit] ? `${value * MINUTES[unit]!} minutes` : `${value} ${sameUnit(unit)}`);
 
-export type HeldRules = Pick<CheckRules, "careUnits" | "careKeep" | "careDoses" | "careIndexes" | "nearWords" | "notMatched">;
+export type HeldRules = Pick<CheckRules, "careUnits" | "careKeep" | "careDoses" | "careIndexes" | "careFine" | "keepWords" | "notWords" | "nearWords" | "notMatched">;
 /** The facts from vet schools ("" when the question brought none), the question, and everything else the AI was given. */
 export type Behind = { facts: string; question: string; sources: string };
 
@@ -39,15 +40,19 @@ function wrongIn({ facts, question, sources }: Behind, rules: HeldRules): (piece
   return (piece) => { const words = readNumbers(piece), amount = wrongAmount(words); return { amount, any: amount || (!!facts && wrongTime(words)) }; };
 }
 
-/** The answer without those sentences. One Admin says always stays, such as when to call the vet, is kept, and when its dose
- *  or heat index has no source the answer says so. "Vets say 24 hours is fine" is not one of those. */
+/** The answer without those sentences. Advice to call the vet is kept, and so is any sentence with a word such as "vet" or
+ *  "emergency": losing a warning is worse than a number without a source. The answer then says it could not be matched.
+ *  "Vets say 24 hours is fine" warns of nothing, so it goes. */
 export function withinFacts(answer: string, behind: Behind, rules: HeldRules): string {
-  const keep = listed(rules.careKeep), wrong = wrongIn(behind, rules);
+  const wrong = wrongIn(behind, rules), callVet = listed(rules.careKeep), warnings = listed(rules.keepWords), fine = listed(rules.careFine), not = [...listed(rules.notWords), ...NOT_SHORT];
   let unsure = false;
   const stays = (piece: string) => {
-    const found = wrong(piece), always = keep.some((w) => ` ${plain(piece).join(" ")} `.includes(` ${w} `));
-    if (always && found.amount) unsure = true;
-    return always || !found.any;
+    const found = wrong(piece), text = ` ${plain(piece).join(" ")} `, holds = (all: readonly string[]) => all.some((w) => text.includes(` ${w} `));
+    if (!found.any) return true;
+    const call = holds(callVet);
+    if (!call && !(holds(warnings) && (!holds(fine) || holds(not)))) return false;
+    if (!call || found.amount) unsure = true;
+    return true;
   };
   const held = answer.split("\n").flatMap((line) => {
     const pieces = line.split(PIECES), kept = pieces.filter(stays);

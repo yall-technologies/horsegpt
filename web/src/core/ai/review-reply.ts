@@ -1,6 +1,7 @@
 import { MARKS, type CheckRules } from "./check-rules.ts";
 import { joinedIn, namesOf } from "./joined-in.ts";
 import { numberInWords } from "./number-in-words.ts";
+import { denied } from "./parent-roles.ts";
 import { quotedParent } from "./quoted-parent.ts";
 import { placesOf, sourceWords } from "./source-words.ts";
 import { plain, wordList } from "./words-in.ts";
@@ -93,6 +94,8 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
   /** "X is a sire", about the horse in the question alone, names nobody's parent, and "a foal's pulse" is no horse at all:
    *  a name of one word counts only right after a word like "by", or right before "is". */
   const namesAnother = (said: string) => {
+    // "Is WREN the dam of ECHO?" names both horses, and doesn't make it so.
+    if (new Set(namesOf(said, joins).map((name) => name.join(" "))).size > 1) return true;
     const all = plain(said), at = (name: string, step: number) => all[all.indexOf(name) + step] ?? "";
     return namesOf(said, joins).some((name) => !name.every((w) => inQuestion.has(w))
       && (name.length > 1 || before.has(at(name[0]!, -1)) || verb.has(at(name[0]!, 1))));
@@ -106,7 +109,9 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
       return all[i] === "by" && names.some((name) => name !== foal && placesOf(name, all).includes(i + 1));
     }));
   };
-  return lines.filter(({ said }) => (holdsOne(said, parent) || saysBy(said)) && namesAnother(said))
+  /** "WREN is not the dam of ECHO" gives nobody a parent. */
+  const saysNot = (said: string) => { const all = plain(said); return denied(all, 0, all.length, notWords); };
+  return lines.filter(({ said }) => (holdsOne(said, parent) || saysBy(said)) && namesAnother(said) && !saysNot(said))
     .filter(({ said, words }) => !copied(words, said) && (madeUp(words) || !joinedIn(said, asked, pages, joins, rules.nearWords, notWords))).map(({ said }) => said);
 }
 
