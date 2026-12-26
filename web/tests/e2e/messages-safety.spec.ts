@@ -19,13 +19,13 @@ async function writeWithoutSignal(page: Page, words: string, draft: string) {
   await box(page).fill(draft);
 }
 async function signOut(page: Page) {
-  await page.goto("/members");
+  await page.goto("/people");
   const [mine, menu] = [page.getByRole("button", { name: /Casey Rider/ }), page.getByRole("button", { name: "Open menu" })];
   await expect(menu.or(mine).filter({ visible: true }).first()).toBeVisible();
   if (await menu.isVisible()) await menu.click();
   await mine.filter({ visible: true }).click();
   await page.getByRole("menuitem", { name: "Sign out" }).click();
-  await expect(page).not.toHaveURL(/\/members/);
+  await expect(page).not.toHaveURL(/\/people/);
 }
 async function signIn(page: Page, email: string, chat: string) {
   await page.goto(`/sign-in?method=email&next=${encodeURIComponent(`/messages/${chat}`)}`);
