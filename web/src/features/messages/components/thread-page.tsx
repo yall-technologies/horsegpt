@@ -1,9 +1,10 @@
-import { ReportBlock, PageHeader, Button, EmptyState } from "@core/ui";
+import { ReportBlock, PageHeader, Button, ButtonLink, EmptyState } from "@core/ui";
 import { getThread, listMessages, markRead } from "@/lib/data/messages";
 import { isUuid, YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { MessageComposer } from "@/components/social/composers";
 import { deleteMessageAction } from "@/lib/data/social-actions";
 import { getMe } from "@core/supabase/server";
+import { readLiveFlag } from "@core/policy/live-flag";
 import { loadThread } from "../services/load-thread";
 import { sendDm } from "../actions/send-dm";
 import { scrubDm } from "../domain/scrub-dm";
@@ -44,13 +45,14 @@ export async function ThreadPage({ params, searchParams }: { params: Promise<{ i
       </div>
     );
   }
-  const [info, msgs] = await Promise.all([getThread(id), listMessages(id)]);
+  const [info, msgs, cash] = await Promise.all([getThread(id), listMessages(id), readLiveFlag("app_yalls_cash_wallet")]);
   const t = info.rows[0];
   if (!t) return <EmptyState title="This conversation isn't here" body="It may have been removed, or you aren't in it." action={{ label: "All messages", href: "/messages" }} />;
   if (!t.blocked) await markRead(id);
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
-      <PageHeader title={t?.other_name ?? "Conversation"} sub="Private message. Report or block stays on this screen." />
+      <PageHeader title={t?.other_name ?? "Conversation"} sub="Private message. Report or block stays on this screen."
+        action={cash && t.other_handle && !t.blocked ? <ButtonLink href={`/wallet/request?${new URLSearchParams({ to: t.other_handle })}`} size="sm" icon="wallet">Ask for money</ButtonLink> : undefined} />
       <ReportBlock targetHref={`/messages/${id}`} />
       <ol className="grid gap-2">
         {msgs.rows.map((m) => (

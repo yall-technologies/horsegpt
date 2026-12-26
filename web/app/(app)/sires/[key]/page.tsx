@@ -13,6 +13,7 @@ import { TrustChip, TrustLegendLink } from "@features/uploads-documents";
 import { WrongButton } from "@/components/community/wrong-sheet";
 import { countedProgeny } from "@/lib/data/progeny";
 import { classResults } from "@/lib/run-words";
+import { FollowButton } from "@features/results-standings/server";
 import { ProgenyList } from "@/components/results/progeny-list";
 
 export const metadata: Metadata = { title: "Sire" };
@@ -131,7 +132,7 @@ function PublishedResults({ sire, r }: { sire: string; r: Awaited<ReturnType<typ
       <h2 id="pub-h">Published results</h2>
       {!r.ok ? <ErrorState title={r.offline ? "Published results aren't connected yet" : "Published results can't be read right now"} body={r.error} />
         : !r.data.length ? <p className="rounded-[12px] border border-line bg-card px-4 py-3 text-[15.5px]">No offspring with published results under this sire name yet.</p>
-        : <ProgenyList rows={r.data} money={r.data.reduce((t, x) => t + (x.money ?? 0), 0)} sire={sire} hideSireLink />}
+        : <><FollowButton side={{ kind: "sire", src: "any", ref: sire }} name={sire} /><ProgenyList rows={r.data} money={r.data.reduce((t, x) => t + (x.money ?? 0), 0)} sire={sire} hideSireLink /></>}
     </section>
   );
 }

@@ -9,6 +9,7 @@ import { cancelStallAction, stallAction } from "../../actions";
 import { need } from "@core/data/need";
 import { Section } from "./section";
 import { horseLabel } from "./enter";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export function StallSection({ page, horses, open }: { page: EventPage; horses: MyHorse[]; open: boolean }) {
   const e = page.event;
@@ -34,7 +35,7 @@ export function StallSection({ page, horses, open }: { page: EventPage; horses: 
                   <Field label="How many" htmlFor="st-qty"><TextInput id="st-qty" name="qty" type="number" min={1} max={20} defaultValue={1} /></Field>
                   {horses.length > 0 && (
                     <Field label="Horse (optional)" htmlFor="st-horse">
-                      <Select id="st-horse" name="horse" defaultValue=""><option value="">Not set</option>{horses.map((h) => <option key={h.id} value={h.id}>{horseLabel(h)}</option>)}</Select>
+                      <Select id="st-horse" name="horse" defaultValue=""><option value="">Not set</option><HorseOptions horses={horses.map((h) => ({ id: h.id, name: horseLabel(h) }))} /></Select>
                     </Field>
                   )}
                   <Field label="Note (optional)" htmlFor="st-note"><TextInput id="st-note" name="note" maxLength={500} placeholder="For example: next to Smith barn" /></Field>
