@@ -1,5 +1,31 @@
 // Learn: server-only door (pages, layouts, server components, route handlers).
-// Scaffold: empty until its rebuild phase moves pages and loaders here.
 import "server-only";
 
-export {};
+export { CourseExtras } from "./components/course-extras";
+export { CourseTools } from "./components/course-tools";
+export { CourseNumbersPage } from "./components/course-numbers-page";
+export { LessonEditPage } from "./components/lesson-edit-page";
+export { VideoTools } from "./components/video-tools";
+export { LessonExtras } from "./components/lesson-extras";
+export { PassageNotes } from "./components/passage-notes";
+export { NotesPage } from "./components/notes-page";
+export { DecksPage } from "./components/decks-page";
+export { DeckPage } from "./components/deck-page";
+export { DeckEditPage, DeckNewPage } from "./components/deck-edit-page";
+export { ReviewPage } from "./components/review-page";
+export { GoalPage } from "./components/goal-page";
+export { HabitCard } from "./components/habit-card";
+export { CertificatesPage } from "./components/certificates-page";
+export { CertificatePage } from "./components/certificate-page";
+export { LiveListPage } from "./components/live-list-page";
+export { LivePage } from "./components/live-page";
+export { LiveEditPage, LiveNewPage } from "./components/live-edit-page";
+export { TeacherPage } from "./components/teacher-page";
+export { PathsPage } from "./components/paths-page";
+export { PathPage } from "./components/path-page";
+export { PathEditPage, PathNewPage } from "./components/path-edit-page";
+export { AssignedPage } from "./components/assigned-page";
+export { FamilyPage } from "./components/family-page";
+export { ReportsPage } from "./components/reports-page";
+export { SearchLearnPage } from "./components/search-learn-page";
+export { ReportItem } from "./components/report-item";
