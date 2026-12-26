@@ -10,6 +10,7 @@ export const RIDE_PAGES: readonly RidePage[] = [
   { href: "/ride/goals", label: "Goals", about: "What you and your horses are working toward.", tab: true },
   { href: "/ride/plans", label: "Plans", about: "Weekly training plans for a horse or for you.", tab: true },
   { href: "/ride/progress", label: "Progress", about: "Miles, records, badges, streaks and charts.", tab: true },
+  { href: "/ride/summary", label: "Summary", about: "Your week and your year in the saddle.", need: "summaries" },
   { href: "/ride/day", label: "My day", about: "Track the whole day once, then sort it into rides.", need: "allDay" },
   { href: "/ride/arena", label: "Arena", about: "Mark your barrels or poles and see the path of each run.", need: "markers" },
   { href: "/ride/drills", label: "Drills", about: "Drills found in your rides, and ones riders have named.", need: "markers" },

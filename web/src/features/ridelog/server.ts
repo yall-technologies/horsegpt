@@ -1,2 +1,3 @@
 import "server-only";
-export { RideLogPage, rideLogMetadata } from "./components/ridelog-page";
+// RideLog opens the riding app's drills: found in GPS rides, named and saved by riders.
+export { DrillsPage as RideLogPage, drillsMetadata as rideLogMetadata } from "@features/riding-training/server";

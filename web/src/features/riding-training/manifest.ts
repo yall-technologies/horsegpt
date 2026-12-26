@@ -9,7 +9,7 @@ export const manifest = {
   status: "rebuilt",
   owns: ["training_logs", "rider_goals", "training_plans", "ride_lists", "ride_prefs", "video_shares", "video_comments", "coaching_list", "coaching_log", "coaching_comments", "coaching_share_handle", "training_summary", "safety_start", "safety_ping", "safety_alert_now", "safety_done", "safety_watching"],
   reads: ["calendar_events", "follows", "member_card", "member_search", "my_connections", "settings_get"],
-  routes: ["/ride", "/ride/[id]", "/ride/billing", "/ride/fitness", "/ride/goals", "/ride/log", "/ride/more", "/ride/plans", "/ride/plans/[id]", "/ride/plans/new", "/ride/progress", "/ride/routes", "/ride/safety", "/ride/track", "/coaching", "/coaching/[logId]"],
+  routes: ["/coaching", "/coaching/[logId]", "/ride", "/ride/[id]", "/ride/arena", "/ride/arena/[id]", "/ride/billing", "/ride/challenges", "/ride/challenges/[id]", "/ride/day", "/ride/day/[id]", "/ride/devices", "/ride/exercises", "/ride/feed", "/ride/fitness", "/ride/goals", "/ride/log", "/ride/more", "/ride/plans", "/ride/plans/[id]", "/ride/plans/new", "/ride/progress", "/ride/routes", "/ride/routes/[id]", "/ride/safety", "/ride/sessions", "/ride/settings", "/ride/summary", "/ride/track", "/ride/trails"],
   aiTools: [],
   switches: [],
   emits: [],
