@@ -5,7 +5,7 @@ import { headers } from "next/headers";
 const HASH_HEX = 64;
 
 export async function requestIpHash(): Promise<string | null> {
-  const salt = process.env.CRM_IP_SALT || process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const salt = process.env.CRM_IP_SALT || process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_SECRET_KEY;
   if (!salt) return null;
   const h = await headers();
   const forwarded = h.get("x-forwarded-for") ?? "";

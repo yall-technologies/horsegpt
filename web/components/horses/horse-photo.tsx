@@ -1,25 +1,8 @@
 "use client";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { supabaseBrowser } from "@core/supabase/client";
-import { setHorsePhoto } from "@/app/(app)/horses/actions";
+import { addHorsePhoto, sendPhoto } from "@features/my-horses";
 import { Photo, Icon } from "@core/ui";
-import { withoutLocation } from "@core/photos/strip-location";
-
-// Phone photos are big: shrink to 1600 px JPEG before sending (the photos bucket takes 5 MB a file).
-async function shrink(f: File): Promise<File> {
-  try {
-    const bmp = await createImageBitmap(f);
-    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
-    const c = document.createElement("canvas");
-    c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
-    c.getContext("2d")!.drawImage(bmp, 0, 0, c.width, c.height);
-    const blob = await new Promise<Blob | null>((ok) => c.toBlob(ok, "image/jpeg", 0.85));
-    return blob ? new File([blob], "horse.jpg", { type: "image/jpeg" }) : f;
-  } catch {
-    return f;
-  }
-}
 
 // The horse's photo spot. Owners and editors tap it (or "Add photo" / "Change photo") to pick or take a photo.
 export function HorsePhoto({ url, name, animalId, canEdit }: { url: string | null; name: string; animalId: string | null; canEdit: boolean }) {
@@ -34,20 +17,12 @@ export function HorsePhoto({ url, name, animalId, canEdit }: { url: string | nul
     const f = e.target.files?.[0];
     e.target.value = "";
     if (!f || !animalId) return;
-    if (!f.type.startsWith("image/") && !/\.(jpe?g|png|webp|heic|heif)$/i.test(f.name)) { setErr("Pick a photo (JPG, PNG or HEIC)."); return; }
     setBusy(true); setErr(null);
     try {
-      const small = await shrink(f);
-      if (small.size > 5_000_000) { setErr("That photo is over 5 MB. Pick a smaller one."); return; }
-      const sb = supabaseBrowser();
-      const { data } = await sb.auth.getUser();
-      if (!data.user) { setErr("Sign in again, then try once more."); return; }
-      const path = `${data.user.id}/horses/${animalId}-${crypto.randomUUID().slice(0, 8)}.jpg`;
-      const { error } = await sb.storage.from("photos").upload(path, await withoutLocation(small), { contentType: small.type || "image/jpeg", upsert: false });
-      if (error) { setErr("The photo didn't upload. Check your signal and try again."); return; }
-      const res = await setHorsePhoto(animalId, path);
-      if (res.error) { setErr(res.error); return; }
-      setShown(URL.createObjectURL(small));
+      const sent = await sendPhoto(animalId, f);
+      const kept = sent.ok ? await addHorsePhoto(animalId, sent.path, true) : sent;
+      if (!kept.ok) { setErr(kept.error); return; }
+      if (sent.ok) setShown(URL.createObjectURL(sent.file));
       router.refresh();
     } finally {
       setBusy(false);

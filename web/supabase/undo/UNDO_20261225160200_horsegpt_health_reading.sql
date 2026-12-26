@@ -9,6 +9,7 @@ returns boolean language sql stable security definer set search_path to '' as $$
 $$;
 drop function if exists horsegpt.health_report_to_share(uuid, date, date);
 drop function if exists horsegpt.health_papers_badge(uuid);
+drop function if exists horsegpt.health_good_coggins(uuid);
 drop function if exists horsegpt.health_open_records(uuid);
 CREATE OR REPLACE FUNCTION horsegpt._horse_can(p_user uuid, p_animal uuid, p_area text, p_write boolean)
  RETURNS boolean

@@ -8,6 +8,7 @@ import { VITALS, outOfRange, usualWords, type VitalKey } from "@/lib/vitals-form
 import type { VitalRanges } from "@/lib/vitals-spec";
 import { NotesBox, OnlyMeBox, RecordBoxes, type BodySpot } from "@features/horse-health";
 import { Field, FormNote, Select, TextInput } from "./fields";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export type HorseOption = { id: string; name: string };
 
@@ -41,7 +42,7 @@ export function AddRecordForm({ horses, kinds, area, defaultHorse, defaultKind, 
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Horse" htmlFor={`${id}-horse`}>
           <Select id={`${id}-horse`} name="horse" defaultValue={defaultHorse ?? horses[0]?.id ?? ""}>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
             <option value="">All horses or the whole barn</option>
           </Select>
         </Field>

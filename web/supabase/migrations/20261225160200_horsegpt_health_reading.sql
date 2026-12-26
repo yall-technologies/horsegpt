@@ -71,17 +71,21 @@ language sql stable set search_path = '' as $$
    order by r.occurred_on desc, ma.sort;
 $$;
 
--- "Papers current": yes only when the newest answer from the lab says negative and hasn't run out. A test still at the lab leaves the last answer standing;
--- a blank, suspect or rejected one doesn't. It never says a horse's papers are out of date.
+-- The newest answer from the lab, when it says negative. A test still at the lab leaves the last answer standing; a blank, suspect or rejected one doesn't.
+create function horsegpt.health_good_coggins(p_animal uuid)
+returns table (id uuid, occurred_on date, until date) language sql stable security definer set search_path = '' as $$
+  select x.id, x.occurred_on, x.until
+    from (select r.id, r.occurred_on, r.created_at, coalesce(r.details ->> 'result', '') as said,
+                 coalesce(r.expires_on, r.next_due_on, (r.occurred_on + make_interval(months => horsegpt.setting_int('daysheet_coggins_months', 12)))::date) as until
+            from horsegpt.care_records r where r.animal_id = p_animal and r.kind = 'coggins' and coalesce(r.details ->> 'result', '') !~* '\m(wait(ing)?|pending)\M'
+           order by r.occurred_on desc, r.created_at desc limit 1) x
+   where x.said ~* '\mneg(ative)?\M' and x.said !~* '\m(pos(itive)?|not|non|suspect|inconclusive)\M';
+$$;
+
+-- "Papers current": yes only while that answer hasn't run out. It never says a horse's papers are out of date.
 create function horsegpt.health_papers_badge(p_animal uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select horsegpt.horse_field_allowed(p_animal, 'papers_badge') and coalesce((
-    select x.said ~* '\mneg(ative)?\M' and x.said !~* '\m(pos(itive)?|not|non|suspect|inconclusive)\M' and x.until >= current_date
-      from (select coalesce(r.details ->> 'result', '') as said, r.occurred_on, r.created_at,
-                   coalesce(r.expires_on, r.next_due_on, (r.occurred_on + make_interval(months => horsegpt.setting_int('daysheet_coggins_months', 12)))::date) as until
-              from horsegpt.care_records r where r.animal_id = p_animal and r.kind = 'coggins') x
-     where x.said !~* '\m(wait(ing)?|pending)\M'
-     order by x.occurred_on desc, x.created_at desc limit 1), false);
+  select horsegpt.horse_field_allowed(p_animal, 'papers_badge') and exists (select 1 from horsegpt.health_good_coggins(p_animal) g where g.until >= current_date);
 $$;
 
 -- A photo on a health record opens for whoever may see that record, when its owner filed it on the same horse for the horse's people.
@@ -190,5 +194,7 @@ begin
     order by 10 desc;
 end $function$;
 
+revoke all on function horsegpt.health_good_coggins(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.health_good_coggins(uuid) to service_role;
 revoke all on function horsegpt.health_group(text, text), horsegpt.health_closed(uuid, text), horsegpt.health_kept(uuid, text, text, boolean), horsegpt.health_history_shown(uuid, uuid, text, jsonb), horsegpt.health_open_records(uuid), horsegpt.health_papers_badge(uuid), horsegpt.health_report_to_share(uuid, date, date) from public, anon, authenticated;
 grant execute on function horsegpt.health_group(text, text), horsegpt.health_closed(uuid, text), horsegpt.health_kept(uuid, text, text, boolean), horsegpt.health_history_shown(uuid, uuid, text, jsonb), horsegpt.health_open_records(uuid), horsegpt.health_papers_badge(uuid), horsegpt.health_report_to_share(uuid, date, date) to authenticated, service_role;

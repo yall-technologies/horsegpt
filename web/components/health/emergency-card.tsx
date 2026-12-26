@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { VITALS, type VitalRanges } from "@/lib/vitals-spec";
 import { Button } from "@core/ui/button";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export type CardHorse = { id: string; name: string; ageWords: string; usual: { label: string; range: string; basis: string }[] };
 const KEY = "hg-emergency-card";
@@ -28,7 +29,7 @@ export function EmergencyCard({ horses, barn, ranges = VITALS }: { horses: CardH
     <div className="grid gap-5 lg:grid-cols-[minmax(0,380px)_minmax(0,1fr)] lg:items-start">
       <form className="grid gap-4 print:hidden" onSubmit={(e) => { e.preventDefault(); setSaved(save() ? "ok" : "fail"); }} aria-label="Emergency card details">
         <Field label="Horse" htmlFor="ec-horse">
-          <Select id="ec-horse" value={horseId} onChange={(e) => setHorseId(e.target.value)}>{horses.length === 0 && <option value="">No horse yet</option>}{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select>
+          <Select id="ec-horse" value={horseId} onChange={(e) => setHorseId(e.target.value)}>{horses.length === 0 && <option value="">No horse yet</option>}<HorseOptions horses={horses} /></Select>
         </Field>
         <Field label="Vet name" htmlFor="ec-vet"><TextInput id="ec-vet" value={vet} onChange={(e) => setVet(e.target.value)} autoComplete="off" maxLength={80} onBlur={save} /></Field>
         <Field label="Vet phone" htmlFor="ec-vp"><TextInput id="ec-vp" type="tel" inputMode="tel" value={vetPhone} onChange={(e) => setVetPhone(e.target.value)} autoComplete="off" maxLength={30} onBlur={save} /></Field>
