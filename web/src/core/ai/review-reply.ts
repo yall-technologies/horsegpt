@@ -117,6 +117,16 @@ export const parentDoubts = (answer: string, given: string, asked: string, rules
 
 const PIECES = /\n+|(?<=[.!?])\s+/;
 
+const NAME_RUN = /\p{Lu}[\p{L}'’]*(?: \p{Lu}[\p{L}'’]*)*/gu;
+
+/** "Leo is the sire of Leo Bar" needs Leo on its own: a line that only says "Leo Bar" and "Leo Jag" doesn't hold it. */
+function holdsLoneName(piece: string, said: string, asked: string): boolean {
+  const runs: string[] = said.match(NAME_RUN) ?? [], longer = [...runs, ...(asked.match(NAME_RUN) ?? [])].filter((run) => run.includes(" "));
+  const lone = runs.filter((run) => !run.includes(" ") && longer.some((other) => other.split(" ").includes(run)));
+  const there: string[] = piece.match(NAME_RUN) ?? [];
+  return lone.every((name) => !piece.includes(name) || there.includes(name));
+}
+
 /** Does this piece of an answer say it? It has to hold every name and number of the statement, or, where that is too
  *  little to go by, every longer word. A list under a heading leaves out the horse it is about, so names from the question don't count. */
 function saysIt(piece: string, said: string, asked: string): boolean {
@@ -126,7 +136,7 @@ function saysIt(piece: string, said: string, asked: string): boolean {
   // "Score 3 is thin": a capital that only starts the sentence is no name, when enough is left without it.
   const own = all.length > 2 && !/^\W*\p{L}+ \p{Lu}/u.test(said) && all[0] === plain(said)[0] ? all.slice(1) : all;
   const telling = own.length > 1 ? own : names.length > 1 ? names : plain(said).filter((word) => word.length >= LONG_WORD || /\d/.test(word));
-  return telling.length > 1 && telling.every((word) => has.has(word));
+  return telling.length > 1 && telling.every((word) => has.has(word)) && holdsLoneName(piece, said, asked);
 }
 
 /** Does the answer still say it? */
