@@ -86,7 +86,7 @@ export function RoadmapBoard({ rows }: { rows: RoadmapItemRow[] }) {
         {activeBuild ? (
           <div className="mt-2 grid gap-1 text-sm">
             <p className="font-semibold">{activeBuild.item_id} · [{activeBuild.pillar}] {activeBuild.title}</p>
-            <p className="text-muted">{t("roadmap.citation")}: <code>{activeBuild.source_citation}</code></p>
+            <p className="text-muted">{t("roadmap.citation")}: <code className="break-all">{activeBuild.source_citation}</code></p>
             <p className="text-muted">{t("roadmap.gates", { n: gateCount(activeBuild), total: GATE_KEYS.length })}</p>
           </div>
         ) : (

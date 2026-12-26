@@ -25,6 +25,11 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   const mine = l.owner_id === me || (l.profile_id != null && pages.rows.some((p) => p.id === l.profile_id));
   const [enquiries, mineQ] = await Promise.all([mine ? listingEnquiries(id) : null, mine ? null : myEnquiry(id)]);
   const [tone, label] = STATUS_BADGE[l.status];
+  const facts: [string, string | null][] = [
+    ["Breed", l.breed], ["Sex", l.sex !== "unknown" ? sexLabel(l.sex) : null], ["Age", l.age_years != null ? `${l.age_years} years` : null],
+    ["Height", l.height_hh != null ? `${l.height_hh} hands` : null], ["Color", l.color], ["Where", place(l.city, l.state)],
+    ["Fee", l.fee_text], ["Best for", l.suited_for],
+  ];
   return (
     <div className="mx-auto max-w-5xl">
       <BackLink href={mine ? "/community/rescue?show=mine" : "/community/rescue"}>Rescue and rehoming</BackLink>
@@ -37,13 +42,7 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
       <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_380px]">
         <div className="grid content-start gap-5">
           <PhotoBox url={l.photo_path ? photos.get(l.photo_path) : null} alt={`Photo of ${l.horse_name}`} className="h-64 w-full rounded-[16px] border border-line md:h-80" />
-          <Card>
-            <Facts items={[
-              ["Breed", l.breed], ["Sex", l.sex !== "unknown" ? sexLabel(l.sex) : null], ["Age", l.age_years != null ? `${l.age_years} years` : null],
-              ["Height", l.height_hh != null ? `${l.height_hh} hands` : null], ["Color", l.color], ["Where", place(l.city, l.state)],
-              ["Fee", l.fee_text], ["Best for", l.suited_for],
-            ]} />
-          </Card>
+          {facts.some(([, value]) => value) && <Card><Facts items={facts} /></Card>}
           <Card><h2 className="mb-2 text-[18px]">About {l.horse_name}</h2><p className="long-text whitespace-pre-line">{l.story}</p></Card>
           {mine && (
             <Card>
