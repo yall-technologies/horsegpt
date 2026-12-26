@@ -26,8 +26,8 @@ const FORAGE: Record<Work, [number, number]> = {
 const WATER: Record<Work, [number, number]> = {
   maintenance: [0.5, 1.0], light: [0.6, 1.1], moderate: [0.7, 1.3], heavy: [0.8, 1.5], very_heavy: [1.0, 1.8],
 };
-/** Most concentrate in one meal, as a percent of body weight (about 5 lb for 1,000 lb). */
-export const MEAL_CAP_PCT = 0.5;
+/** Most concentrate in one meal, as a percent of body weight (about 4 lb for 1,000 lb). University of Minnesota Extension says 0.3 to 0.4 for grain. */
+export const MEAL_CAP_PCT = 0.4;
 export const HAY_FLAKE_LB = 4; // a rough flake from a small square bale; bales vary, so weigh yours
 
 export type RationInput = {

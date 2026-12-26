@@ -24,8 +24,8 @@ test("concentrate grows with work and forage never drops under 1.5 percent", () 
 test("per-meal split and the meal cap", () => {
   const r = ration({ weightLb: 1000, work: "very_heavy", meals: 2 });
   assert.deepEqual(r.mealConcentrateLb, { low: 7.5, high: 10 });
-  assert.equal(r.concentrateMealsNeeded, 4);
-  assert.ok(r.warnings.some((w) => /in 4 meals or more/.test(w)));
+  assert.equal(r.concentrateMealsNeeded, 5);
+  assert.ok(r.warnings.some((w) => /over 4 lb in one meal.*in 5 meals or more/.test(w)));
   const easy = ration({ weightLb: 1000, work: "light", meals: 2 });
   assert.ok(!easy.warnings.some((w) => /one meal/.test(w)));
 });
