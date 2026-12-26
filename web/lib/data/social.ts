@@ -18,8 +18,8 @@ import { extrasOf, type EventCard, type FeedPost, type MediaItem, type PostRow, 
 // Posts and comments are written in @features/social-feed. Other writes go straight to the tables under row security:
 //   post_reactions (like|love|congrats), follows, mutes, notification_prefs; and functions
 //   notifications_mark_read(ids), note_set(kind, id, note), contact_optout_set(on), report_item, support_ticket_create.
-// Photos and videos: private bucket "post-media", path "<user id>/<post folder>/<n>-<file name>"
-//   (the database only lets you post files from your own folder; readers need to be able to see the post).
+// Photos and videos: private bucket "post-media", path "<user id>/<post>/<file>", or "page/<page id>/<post>/<file>" for a page's post
+//   (the database only lets you post files from your own folder, or the folder of a page you speak for; readers need to be able to see the post).
 
 export const SOCIAL_BUCKET = "post-media";
 export const FEED_PAGE = 20;

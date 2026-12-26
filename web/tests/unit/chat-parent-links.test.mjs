@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { unprovenParents } from "../../src/core/ai/review-reply.ts";
+import { parentLines } from "../../src/features/chat-ai/domain/parents.ts";
 import { RULES } from "./chat-check-rules.mjs";
 
 /** Is the statement in doubt, with the words the AI copied for it (null: none) and this page? */
@@ -122,4 +123,20 @@ test("the parent of a horse it beat is not its own", () => {
     for (const words of [null, page]) assert.ok(!doubted("Sample Echo is by Sample Kite", words, page, SIRE), page);
   const son = "SAMPLE ECHO is a son of SAMPLE KITE.";
   assert.ok(!doubted("Sample Echo is by Sample Kite", son, son, SIRE));
+});
+
+test("our own pedigree lookup shows each horse its own parents, and nobody a grandparent", () => {
+  const all = [["S", "SAMPLE HAWK"], ["D", "SAMPLE LADY"], ["SS", "SAMPLE KITE"], ["SD", "SAMPLE ROSE"], ["DS", "SAMPLE JET"], ["DD", "SAMPLE FERN"]].map(([path, ancestor_name]) => ({ path, ancestor_name }));
+  const relation = { S: "Sire", D: "Dam", SS: "Sire's sire", SD: "Sire's dam", DS: "Dam's sire", DD: "Dam's dam" };
+  const doubt = (said, rows, words = null) => unprovenParents([{ said, words }], JSON.stringify({ parents: parentLines("SAMPLE ECHO", rows), ancestors: rows.map((r) => ({ relation: relation[r.path], ...r })) }), SIRE, RULES).length > 0;
+  const plainRows = (rows) => (said) => unprovenParents([{ said, words: null }], JSON.stringify({ horse: "SAMPLE ECHO", ancestors: rows.map((r) => ({ place: relation[r.path], name: r.ancestor_name })) }), SIRE, RULES).length > 0;
+  for (const said of ["Sire: Sample Hawk", "Dam: Sample Lady", "Sample Echo is by Sample Hawk", "Sample Echo is by Sample Hawk, out of Sample Lady", "Sample Hawk is by Sample Kite", "Sample Lady is out of Sample Fern"]) assert.ok(!doubt(said, all), said);
+  for (const said of ["Sire: Sample Kite", "Sire: Sample Jet", "Dam: Sample Rose", "Dam: Sample Fern", "Sample Echo is by Sample Kite", "Sample Kite is the sire of Sample Echo", "Sire: Sample Lady"])
+    for (const words of [null, "SAMPLE HAWK: sire SAMPLE KITE, dam SAMPLE ROSE", "SAMPLE LADY: sire SAMPLE JET, dam SAMPLE FERN"]) assert.ok(doubt(said, all, words), `${said} | ${words}`);
+  for (const said of ["Sire: Sample Kite", "Sire: Sample Jet", "Dam: Sample Fern"]) assert.ok(plainRows(all)(said), said);
+  for (const said of ["Sire: Sample Hawk", "Dam: Sample Lady"]) assert.ok(!plainRows(all)(said), said);
+  const noDam = all.filter((r) => !r.path.startsWith("D"));
+  assert.ok(!doubt("Sire: Sample Hawk", noDam) && doubt("Dam: Sample Rose", noDam) && doubt("Sire: Sample Kite", noDam));
+  const both = { page: "SAMPLE FOX is by SAMPLE KITE.", parents: parentLines("SAMPLE ECHO", all) };
+  assert.ok(unprovenParents([{ said: "Sample Fox is by Sample Kite", words: null }], JSON.stringify(both), "Who is Sample Fox by?", RULES).length === 0);
 });

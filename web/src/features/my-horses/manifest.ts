@@ -9,7 +9,7 @@ export const manifest = {
   name: "My horses",
   status: "legacy",
   owns: ["animal_photos", "pedigree_notes", "horse_revisions", "animal_identifier_add", "animal_identifier_remove", "horse_milestones", "horse_life", "horse_tags", "horse_alerts",
-    "horse_tag_save", "horse_tag_open", "horse_tag_tell", "horse_tag_inbox", "horse_alert_post", "horse_alert_found", "horse_alerts_open",
+    "horse_tag_save", "horse_tag_mine", "horse_tag_open", "horse_tag_tell", "horse_tag_inbox", "horse_alert_post", "horse_alert_found", "horse_alerts_open",
     "horse_heights", "horse_id_photos", "horse_by_chip", "horse_lists", "horse_list_items", "horse_star",
     "horse_cards", "horse_views", "horse_card_make", "horse_card_stop", "horse_card_open", "horse_viewed", "horse_followers", "horse_follower_remove", "horse_person_contacts", "horse_person_contact_save", "horse_dna_tests", "horse_record_answers", "horse_record_answer", "horse_result_videos", "horse_video_tie", "horse_video_links", "horse_locked", "horse_quiet_events", "horse_merges", "horse_merge", "horse_unmerge", "my_merged_copies"],
   reads: ["animal_name_check", "animal_parentage", "animal_ties", "animals", "can_edit_animal", "can_manage_animal", "follows", "horse_place", "photos", "profiles", "registry_my_links", "results", "system_settings", "training_logs"],

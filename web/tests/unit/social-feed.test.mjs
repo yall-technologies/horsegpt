@@ -1,6 +1,8 @@
 // The social feed app's own rules: tabs, pages, tags, the contact file, and who a page can post to.  node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { postFileTooBig, POST_FILE_TOO_BIG } from "../../lib/social-core.ts";
 import { audienceAllowed, forTimeBox, waitingPollDays } from "../../src/features/social-feed/domain/compose.ts";
 import { contactsCsv } from "../../src/features/social-feed/domain/csv.ts";
 import { mergeByDate } from "../../src/features/social-feed/domain/merge.ts";
@@ -57,4 +59,14 @@ test("refusals in plain words: a set limit names its number, anything unknown sa
   assert.equal(problemText("HG_POST_LIMIT", "Enough for today."), "Enough for today.");
   assert.match(problemText("HG_NO_LINKS"), /links/);
   assert.equal(problemText("duplicate key value"), TRY_AGAIN);
+});
+
+test("a file over the storage box's own limit is too big for a post, and the words give the limit", () => {
+  const box = /'post-media', 'post-media', false, (\d+)/.exec(readFileSync(new URL("../../supabase/migrations/20261218000002_horsegpt_baseline_storage_jobs_auth.sql", import.meta.url), "utf8"));
+  const limit = Number(box[1]);
+  assert.equal(postFileTooBig(limit), false);
+  assert.equal(postFileTooBig(limit + 1), true);
+  assert.ok(POST_FILE_TOO_BIG.includes(`${limit / 1024 / 1024} MB`));
+  const es = JSON.parse(readFileSync(new URL("../../src/core/i18n/es-ui.json", import.meta.url), "utf8"));
+  assert.ok(es[POST_FILE_TOO_BIG]);
 });

@@ -1,0 +1,10 @@
+playbook: site-load
+playbook_hash: a3ef25442a55aff60080fe0745e85ecdc0fb0f8d4d042a2e55ca3bce27a85ab8
+subject:
+  kind: pr
+  ref: claude/project-thread-uve8ji
+roadmap_item: S-3-03-04
+steps:
+  SL-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "No new source. The leaders lookup counts barrel results already held. Its file is not run by this pull request: it needs the owner's typed yes and a backup of its own"}]}
+  SL-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The file adds functions, tables and a nightly job and changes no result. It was not run"}, {"kind": "undo_file", "ref": "web/supabase/yalls-backend/UNDO_20261226_statbook_1_leaders.sql"}]}
+  SL-6: {"status": "done", "evidence": [{"kind": "screenshot", "ref": "Screens of this change on sample data: https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580642900 and https://github.com/yall-technologies/horsegpt/actions/runs/51937314270/job/160580643061"}, {"kind": "gate_log", "ref": "The leaders page reads the three new tables. The page and its links stay hidden behind the switch results_leaders until the lookup is there"}]}

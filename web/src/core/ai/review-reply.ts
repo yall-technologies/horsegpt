@@ -1,11 +1,11 @@
 import { MARKS, type CheckRules } from "./check-rules.ts";
-import { crossedIn } from "./crossed.ts";
+import { crossedIn, withoutOtherLines } from "./crossed.ts";
 import { isFurtherBack } from "./further-back.ts";
 import { joinedIn, namesOf } from "./joined-in.ts";
 import { numberInWords } from "./number-in-words.ts";
 import { denied } from "./parent-roles.ts";
 import { quotedParent } from "./quoted-parent.ts";
-import { placesOf, sourceWords } from "./source-words.ts";
+import { placesOf, sourceWords, type SourceWords } from "./source-words.ts";
 import { plain, wordList } from "./words-in.ts";
 
 // Reads what the AI wrote when it checked its own answer: a worklist, a line of ===, then OK or the corrected answer.
@@ -87,10 +87,10 @@ type ParentRules = Pick<CheckRules, "parentWords" | "nearWords" | "skipWords" | 
 /** Parents and foals that no source joins: the words the AI copied don't stand in a source as a sentence that gives this
  *  horse a parent or foal, and no place in the sources names both horses with a word like "sire" or "by" either. */
 export function unprovenParents(lines: Review["lines"], given: string, asked: string, rules: ParentRules): string[] {
-  const parent = wordList(rules.parentWords), pages = sourceWords(given), runTogether = pages.words.join(""), notWords = new Set(wordList(rules.notWords));
+  const parent = wordList(rules.parentWords), all = sourceWords(given), runTogether = all.words.join(""), notWords = new Set(wordList(rules.notWords));
   const joins = new Set([...parent.filter((w) => !w.includes(" ")), "by", "out"]);
   const inQuestion = new Set(plain(asked)), verb = new Set(["is", "was"]), before = new Set([...joins, ...verb]);
-  const copied = (words: string | null, said: string) => !!words && quotedParent({ said, words, asked, pages, runTogether, joins, near: rules.nearWords, skipWords: new Set(wordList(rules.skipWords)), notWords });
+  const copied = (words: string | null, said: string, pages: SourceWords) => !!words && quotedParent({ said, words, asked, pages, runTogether: pages.words.join(""), joins, near: rules.nearWords, skipWords: new Set(wordList(rules.skipWords)), notWords });
   // "She is also the dam of X", in quotation marks, when no page says it: the proof was invented, so the line proves nothing.
   const madeUp = (words: string | null) => !!words && holdsOne(words, parent) && words.split(LEFT_OUT).map((piece) => plain(piece).join("")).some((piece) => !runTogether.includes(piece));
   /** "X is a sire", about the horse in the question alone, names nobody's parent, and "a foal's pulse" is no horse at all:
@@ -114,7 +114,12 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
   /** "WREN is not the dam of ECHO" gives nobody a parent. */
   const saysNot = (said: string) => { const all = plain(said); return denied(all, 0, all.length, notWords); };
   const crossed = (said: string) => (isFurtherBack(plain(said)) ? null : crossedIn(said, namesOf(said, joins), namesOf(asked, joins), given));
-  const shows = (said: string, words: string | null) => crossed(said) ?? (copied(words, said) || (!madeUp(words) && joinedIn(said, asked, pages, joins, rules.nearWords, notWords)));
+  const shows = (said: string, words: string | null) => {
+    const inPedigree = crossed(said);
+    if (inPedigree !== null) return inPedigree;
+    const pages = sourceWords(withoutOtherLines(given, [...namesOf(said, joins), ...namesOf(asked, joins)]));
+    return copied(words, said, pages) || (!madeUp(words) && joinedIn(said, asked, pages, joins, rules.nearWords, notWords));
+  };
   return lines.filter(({ said }) => (holdsOne(said, parent) || saysBy(said)) && namesAnother(said) && !saysNot(said))
     .filter(({ said, words }) => !shows(said, words)).map(({ said }) => said);
 }

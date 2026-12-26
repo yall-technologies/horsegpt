@@ -28,6 +28,8 @@ async function makeWorld(p: Page): Promise<World> {
   const [{ id: memberId }] = await sql<{ id: string }>("select id from auth.users where email = $1", [email]);
   // Many questions in one run: Pro (300 AI uses a day) instead of Free's 3.
   await sql("insert into horsegpt.plan_grants (user_id, plan_slug, reason) values ($1, 'pro', 'e2e: Ask AI actions') on conflict (user_id) do update set plan_slug = 'pro'", [memberId]);
+  // The horse story and sharing tools start off in Admin > AI tools; this run tries them switched on.
+  await sql("update horsegpt.ai_tool_registry set enabled = true where tool_key = 'horse_story_and_sharing'");
   // An upcoming show with one open class, owned by someone else (triggers off for these seeded rows only).
   const owner = randomUUID();
   const eventSlug = `${tag}-ai-test-show`;

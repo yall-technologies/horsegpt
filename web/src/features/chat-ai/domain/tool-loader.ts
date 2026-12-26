@@ -44,7 +44,7 @@ export function twoStepLoad(
   page?: string,
   ownHorse = false,
 ) {
-  const apps = pickApps(utterance, registry, maxApps, page, ownHorse);
+  const apps = pickApps(utterance, registry.filter((row) => row.enabled), maxApps, page, ownHorse); // a row that is off doesn't compete
   const tools = loadAppTools(apps, registry);
   return { step: maxApps, apps, tools, graph: GRAPH_AI_TOOLS, hotPaths: HOT_PATH_KEYS };
 }

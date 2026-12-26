@@ -193,7 +193,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
   const helpPages = appHelpFor(message);
   const appHelp = helpPages && `\n${await livePrompt("chat.app_help", { pages: helpPages })}`;
-  const system = instructions([await systemPrompt(isLang(savedLang) ? savedLang : deviceLang), specialistNote ? `\n${specialistNote}` : ""],
+  const system = instructions([await systemPrompt(isLang(savedLang) ? savedLang : deviceLang, routed?.off), specialistNote ? `\n${specialistNote}` : ""],
     [parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "", appRecords, mine, saved, care, appHelp, noGuess]);
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);

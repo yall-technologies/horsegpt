@@ -37,9 +37,9 @@ await check("posts: audience everyone / followers / team; hidden-by-block both w
   await as("authenticated", stranger);
   assert((await db.query(`select body from horsegpt.posts`)).rows.map((r) => r.body).join("|") === "everyone post", "stranger audience wrong");
   assert((await db.query(`select * from horsegpt.my_feed()`)).rowCount === 0, "non-follower feed not empty");
-  const u = await db.query(`update horsegpt.posts set body = 'hacked'`);
+  await mustFail(`update horsegpt.posts set body = 'hacked'`, [], /permission denied/);
   const d = await db.query(`delete from horsegpt.posts`);
-  assert(u.rowCount === 0 && d.rowCount === 0, "stranger changed a post");
+  assert(d.rowCount === 0, "stranger changed a post");
   await as("authenticated", blocked);
   assert(await count(`select count(*) n from horsegpt.posts`) === 0, "blocked member sees blocker's posts");
   await as("anon", null);
