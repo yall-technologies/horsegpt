@@ -5893,6 +5893,9 @@
    "listing_id",
    "stock_id",
    "owner_id",
+   "was_status",
+   "was_label",
+   "was_on",
    "created_at"
   ],
   "stock_animals": [
@@ -5960,6 +5963,7 @@
    "hold_until",
    "notes",
    "closed_at",
+   "settled_at",
    "calendar_event_id",
    "logged_by",
    "batch_id",
@@ -6104,6 +6108,7 @@
    "weighed_on",
    "weight_lb",
    "body_score",
+   "was_lb",
    "logged_by",
    "batch_id",
    "created_at"
@@ -24977,6 +24982,20 @@
     "type": "uuid"
    }
   ],
+  "stock_care_settle": [
+   {
+    "args": [
+     "p_stock",
+     "p_events"
+    ],
+    "required": [
+     "p_stock",
+     "p_events"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "stock_check_add": [
    {
     "args": [
@@ -25253,18 +25272,6 @@
     "type": "uuid[]"
    }
   ],
-  "stock_reminder_settle": [
-   {
-    "args": [
-     "p_events"
-    ],
-    "required": [
-     "p_events"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
   "stock_right": [
    {
     "args": [
@@ -25312,7 +25319,8 @@
      "p_to",
      "p_ref",
      "p_label",
-     "p_note"
+     "p_note",
+     "p_anyway"
     ],
     "required": [
      "p_ids",
@@ -25332,7 +25340,8 @@
      "p_status",
      "p_label",
      "p_on",
-     "p_note"
+     "p_note",
+     "p_anyway"
     ],
     "required": [
      "p_ids",
@@ -25355,6 +25364,14 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "stock_unsold": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "stock_use_add": [
@@ -25389,6 +25406,18 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "stock_weight_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "stock_word_add": [
