@@ -233,7 +233,7 @@ begin
   if p_cents = v_owed then return 'paid'; end if;
   v_over := p_cents - v_owed;
   v_name := 'invoice ' || coalesce(i.number, '');
-  perform horsegpt.notify(horsegpt.money_keeper(i.created_by, i.barn_id), 'comments', 'invoice_card_differs', left(horsegpt.display_name(i.client_user_id) || ' paid ' || v_paid || ' by card on ' || v_name, 200),
+  perform horsegpt.notify(horsegpt.money_keeper(i.created_by, i.barn_id), 'comments', 'invoice_card_differs', 'A card payment of ' || v_paid || ' came in on ' || v_name,
     case when v_over > 0 then '$' || to_char(v_over / 100.0, 'FM999,999,990.00') || ' more than was still owed. Give it back or take it off their next invoice.'
          else '$' || to_char(-v_over / 100.0, 'FM999,999,990.00') || ' is still owed.' end, '/money/invoices/' || i.id, null, 'client_invoice', i.id);
   if v_over > 0 then

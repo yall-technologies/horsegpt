@@ -6,8 +6,8 @@ import { liveNumbers } from "@core/policy/live";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { ErrorState } from "@core/ui/error-state";
 import { pickBook } from "../data/books";
+import { bookCategories } from "../data/book-categories";
 import { listBudgets } from "../data/budgets";
-import { listCategories } from "../data/categories";
 import { listGoals } from "../data/goals";
 import { horseChoices, horseNames } from "../data/horses";
 import { bookTotals } from "../data/totals";
@@ -31,9 +31,9 @@ export async function BudgetsPage({ searchParams }: { searchParams: Promise<{ bo
   const year = today.slice(0, YMD.year);
   const [budgets, goals, month, wholeYear, categories, names, horses, n] = await Promise.all([
     listBudgets(book), listGoals(book), bookTotals(book, monthStart, monthEnd), bookTotals(book, `${year}-01-01`, `${year}-12-31`),
-    listCategories(), horseNames(book), book.canChange ? horseChoices(book.barnId) : Promise.resolve([]), liveNumbers(["money_budget_near_percent"]),
+    bookCategories(book), horseNames(book), book.canChange ? horseChoices(book.barnId) : Promise.resolve([]), liveNumbers(["money_budget_near_percent"]),
   ]);
-  const label = new Map(categories.map((c) => [c.id, c.label]));
+  const label = new Map(categories.rows.map((c) => [c.id, c.label]));
   const spent = (rows: TotalRow[], animalId: string | null, categoryId: string | null) =>
     sumOf(rows.filter((r) => (!animalId || r.animalId === animalId) && (!categoryId || r.categoryId === categoryId)), "out");
   const rows: BudgetRowView[] = budgets.rows.map((b) => ({
@@ -48,7 +48,7 @@ export async function BudgetsPage({ searchParams }: { searchParams: Promise<{ bo
       <section aria-labelledby="bud-h" className="mb-8 grid gap-3">
         <div className="flex flex-wrap items-center gap-3">
           <h2 id="bud-h" className="min-w-0 flex-1">Budgets</h2>
-          {book.canChange && budgets.state === "ok" && <AddBudget categories={categories} horses={horses} barnId={book.barnId} />}
+          {book.canChange && budgets.state === "ok" && <AddBudget categories={categories.rows} horses={horses} barnId={book.barnId} />}
         </div>
         <p className="text-muted">{monthTitle(today)}</p>
         {budgets.state === "missing" ? <NotSwitchedOn what="Budgets" />

@@ -5,7 +5,7 @@ import { MOCK, recordVideos, signedInAs } from "./w2d-helpers";
 
 // Wave 2 group d, feature 2: barn online payments. The barn makes monthly invoices from board plans and billable expenses, sends them,
 // and can mark one paid (cash or check). The client pays by card on Stripe Checkout (TEST MODE; the dev stand-in plays Stripe) and the
-// webhook marks the invoice paid, only for the right amount, and only once.
+// webhook writes the payment down once. When the card took more or less than was owed by then, the barn is told.
 recordVideos("w2d-pay");
 test.use({ timezoneId: "America/Chicago" }); // the stand-in works in Chicago time, like the app default
 
@@ -103,15 +103,34 @@ async function startPayment(page: Page) {
 }
 const deliver = async (q: string) => (await (await fetch(`${MOCK}/__stripe/deliver?${q}`)).json()) as { event: string; out: { status: number; body: { result?: string } | null }[] };
 
-test("webhook: a payment for the wrong amount, or one that did not finish, is refused and the bill stays open", async ({ page }) => {
+test("webhook: a payment that did not finish is refused; one for less is written down and the rest stays owed", async ({ page }) => {
   const s = await startPayment(page);
-  const wrong = await deliver(`session=${s.id}&amount=100`);
-  expect(wrong.out[0]).toMatchObject({ status: 200, body: { result: "refused_amount_mismatch" } });
   const unpaid = await deliver(`session=${s.id}&status=unpaid`);
-  expect(unpaid.out[0].body?.result).toBe("refused_not_paid");
+  expect(unpaid.out[0]).toMatchObject({ status: 200, body: { result: "refused_not_paid" } });
   await page.goto("/money/bills");
   await expect(page.getByTestId("bill")).toHaveCount(1);
   await expect(page.getByTestId("bill")).toContainText("$700.00");
+  const less = await deliver(`session=${s.id}&amount=10000`);
+  expect(less.out[0]).toMatchObject({ status: 200, body: { result: "part" } });
+  await page.goto("/money/bills");
+  await expect(page.getByTestId("bill").getByRole("button", { name: /^Pay \$600\.00/ })).toBeVisible();
+});
+
+test("webhook: two card pages open for one bill: both payments are kept, and the client and the barn are told", async ({ page }) => {
+  const first = await startPayment(page);
+  await page.goto("/money/bills");
+  await page.getByTestId("bill").getByRole("button", { name: /^Pay \$700\.00/ }).click();
+  await expect(page).toHaveURL(/\/__stripe\/pay\//);
+  const second = (await sessions()).at(-1)!;
+  expect(second.id).not.toBe(first.id);
+  expect((await deliver(`session=${first.id}`)).out[0].body?.result).toBe("paid");
+  expect((await deliver(`session=${second.id}`)).out[0].body?.result).toBe("over");
+  await page.goto("/notifications");
+  await expect(page.getByText(/^Your card paid \$700\.00 on invoice/).first()).toBeVisible();
+  await expect(page.getByText(/^\$700\.00 more than was still owed\. The barn was told\./).first()).toBeVisible();
+  await signedInAs(page, "barn");
+  await page.goto("/notifications");
+  await expect(page.getByText(/^A card payment of \$700\.00 came in on invoice/).first()).toBeVisible();
 });
 
 test("webhook: the same event twice pays once; a bad signature is refused", async ({ page, request }) => {

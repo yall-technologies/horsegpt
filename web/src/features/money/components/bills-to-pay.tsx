@@ -7,7 +7,7 @@ import { dropBillAction } from "../actions/drop-bill";
 import { reopenBillAction } from "../actions/reopen-bill";
 import { saveBillAction } from "../actions/save-bill";
 import { listBills, type Bill } from "../data/bills";
-import { listCategories } from "../data/categories";
+import { bookCategories } from "../data/book-categories";
 import { horseChoices, horseNames } from "../data/horses";
 import type { Book } from "../domain/book";
 import { dollars } from "../domain/dollars";
@@ -21,12 +21,12 @@ import { SaveForm } from "./save-form";
 export async function BillsToPay({ book, today }: { book: Book; today: string }) {
   const n = await liveNumbers(["money_bill_ahead_days", "money_bill_remind_days", "money_list_shown"]);
   const [open, done, categories, names, horses] = await Promise.all([
-    listBills(book, "open", n.money_list_shown), listBills(book, "done", n.money_list_shown), listCategories(), horseNames(book),
+    listBills(book, "open", n.money_list_shown), listBills(book, "done", n.money_list_shown), bookCategories(book), horseNames(book),
     book.canChange ? horseChoices(book.barnId) : Promise.resolve([]),
   ]);
-  const choices: BillChoices | null = book.canChange ? { categories, horses, barnId: book.barnId, remindDays: n.money_bill_remind_days } : null;
+  const choices: BillChoices | null = book.canChange ? { categories: categories.rows, horses, barnId: book.barnId, remindDays: n.money_bill_remind_days } : null;
   const soonBy = addDays(today, n.money_bill_ahead_days);
-  const label = new Map(categories.map((c) => [c.id, c.label]));
+  const label = new Map(categories.rows.map((c) => [c.id, c.label]));
   const words = (b: Bill) => ({ category: b.categoryId ? label.get(b.categoryId) ?? null : null, horses: b.horses.map((h) => names.get(h)).filter(Boolean).join(", ") });
   const groups = [
     { key: "late", title: "Late", rows: open.rows.filter((b) => b.dueOn < today) },

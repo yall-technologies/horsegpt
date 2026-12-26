@@ -2965,6 +2965,7 @@
    "paid_on",
    "paid_how",
    "note",
+   "card_ref",
    "created_by",
    "created_at"
   ],
@@ -16322,6 +16323,24 @@
     "type": "jsonb"
    }
   ],
+  "invoice_card_paid": [
+   {
+    "args": [
+     "p_invoice",
+     "p_cents",
+     "p_paid_on",
+     "p_ref"
+    ],
+    "required": [
+     "p_invoice",
+     "p_cents",
+     "p_paid_on",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "invoice_copy": [
    {
     "args": [
@@ -16420,6 +16439,22 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "invoice_pay_notes": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "note"
+    ]
    }
   ],
   "invoice_remind": [
@@ -19555,6 +19590,22 @@
     ]
    }
   ],
+  "money_barn_handover": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_barn_reminders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "money_bill_calendar": [
    {
     "args": [
@@ -19635,6 +19686,14 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "money_category_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "money_category_room": [
@@ -19750,6 +19809,14 @@
     "type": "uuid"
    }
   ],
+  "money_handover_row": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "money_horse_guard": [
    {
     "args": [],
@@ -19788,6 +19855,36 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "money_invoice_line_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_invoice_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_keeper": [
+   {
+    "args": [
+     "p_user",
+     "p_barn"
+    ],
+    "required": [
+     "p_user",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "money_lines": [
@@ -19929,6 +20026,38 @@
     "type": "boolean"
    }
   ],
+  "money_paid_in_closed": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_payment_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_policy_calendar": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "money_policy_drop": [
    {
     "args": [
@@ -19998,6 +20127,18 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "money_share_runs": [
+   {
+    "args": [
+     "p_expense"
+    ],
+    "required": [
+     "p_expense"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "money_shares_list": [

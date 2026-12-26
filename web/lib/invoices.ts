@@ -79,18 +79,17 @@ export type PaidSession = {
   id?: string; mode?: string; payment_status?: string; amount_total?: number | null; currency?: string | null; livemode?: boolean;
   metadata?: Record<string, string> | null;
 };
-export type InvoiceFacts = { id: string; kind: "invoice" | "estimate"; status: string; clientUserId: string | null; totalCents: number; paidCents: number };
+export type InvoiceFacts = { id: string; kind: "invoice" | "estimate"; clientUserId: string | null };
 export type Verdict =
-  | { ok: true; action: "mark_paid" }
-  | { ok: true; action: "already_paid" }
-  | { ok: false; reason: "not_barn_invoice" | "not_paid" | "live_mode" | "unknown_invoice" | "wrong_client" | "estimate" | "amount_mismatch" | "not_open" };
+  | { ok: true; cents: number }
+  | { ok: false; reason: "not_barn_invoice" | "not_paid" | "live_mode" | "unknown_invoice" | "wrong_client" | "estimate" | "not_dollars" };
 
 export const isBarnInvoiceSession = (s: PaidSession | null | undefined) => s?.metadata?.kind === "barn_invoice" && Boolean(s.metadata.invoice_id);
 
 /**
- * Decide what a finished Checkout means for the invoice. Pays only when Stripe says the money arrived, in test mode, in USD, for
- * exactly what is still owed on it now, from the client the invoice was made out to. An estimate is never paid. A repeated webhook
- * on a paid invoice is "already_paid" (nothing is owed by then, so that is checked before the amount).
+ * Decide whether a finished Checkout is money that came in on this invoice: Stripe says it arrived, in test mode, in whole US cents,
+ * from the client the invoice was made out to. An estimate is never paid. The amount is not compared with what is owed: the card was
+ * charged either way, so the database writes it down and tells the barn when it was too much or too little (invoice_card_paid).
  */
 export function judgeBarnPayment(s: PaidSession, inv: InvoiceFacts | null): Verdict {
   if (!isBarnInvoiceSession(s)) return { ok: false, reason: "not_barn_invoice" };
@@ -99,12 +98,9 @@ export function judgeBarnPayment(s: PaidSession, inv: InvoiceFacts | null): Verd
   if (!inv || inv.id !== s.metadata!.invoice_id) return { ok: false, reason: "unknown_invoice" };
   if (s.metadata!.client_user_id && s.metadata!.client_user_id !== inv.clientUserId) return { ok: false, reason: "wrong_client" };
   if (inv.kind === "estimate") return { ok: false, reason: "estimate" };
-  if (inv.status === "paid") return { ok: true, action: "already_paid" };
-  if (String(s.currency ?? "").toLowerCase() !== "usd" || !Number.isInteger(s.amount_total) || s.amount_total !== balanceCents(inv)) {
-    return { ok: false, reason: "amount_mismatch" };
-  }
-  if (inv.status !== "sent" && inv.status !== "overdue") return { ok: false, reason: "not_open" };
-  return { ok: true, action: "mark_paid" };
+  const cents = s.amount_total ?? 0;
+  if (String(s.currency ?? "").toLowerCase() !== "usd" || !Number.isInteger(cents) || cents <= 0) return { ok: false, reason: "not_dollars" };
+  return { ok: true, cents };
 }
 
 // ---------------------------------------------------------------- a vet's bill
