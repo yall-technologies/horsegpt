@@ -1,9 +1,7 @@
 import { NO_TIME_CODES, fmtTime, parseTime } from "@/lib/producer-core";
 import { withPenalty } from "./day-penalty.ts";
+import { newId } from "./new-id.ts";
 import type { RunInput, Saved } from "./day-run.ts";
-
-const uuid = () => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID()
-  : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16)));
 
 export const shownRun = (s: Saved | null) => (!s ? "" : s.code ?? (s.time != null ? fmtTime(s.time) : s.score != null ? String(s.score) : ""));
 
@@ -12,7 +10,7 @@ export function toRunInput(entry: string, raw: string, how: { mode: "time" | "sc
   const t = raw.trim().toUpperCase();
   const judge = how.judge;
   if (!t) return "Type a time or pick a no-time code.";
-  const base = { entry, time: null, timeText: null, code: null, score: null, clientUuid: uuid() };
+  const base = { entry, time: null, timeText: null, code: null, score: null, clientUuid: newId() };
   if (judge == null && NO_TIME_CODES.includes(t)) return { ...base, timeText: t, code: t };
   if (how.mode === "score") {
     const n = Number(t.replace(",", "."));

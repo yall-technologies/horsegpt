@@ -69,7 +69,7 @@ grant select, insert, update, delete on horsegpt.payout_rules, horsegpt.class_pa
 
 insert into horsegpt.payout_rules (key, name, association, source_url, read_on, note, divisions, gaps, division_splits, places, payback_pct, max_office_pct, big_added_cents, big_max_office_pct, flyer_office_pct, added_split, unfilled, sort) values
   ('house', 'Standard split', null, null, null, 'A plain split for any show. Change it to fit yours.', null, '{0.5}',
-   '{"1":[100],"2":[60,40],"3":[50,30,20],"4":[40,30,20,10],"5":[30,25,20,15,10],"6":[28,22,18,14,10,8]}',
+   '{"1":[100],"2":[60,40],"3":[50,30,20],"4":[35,30,20,15],"5":[30,25,20,15,10],"6":[28,22,18,14,10,8]}',
    '[[1,10,[100]],[11,20,[60,40]],[21,40,[50,30,20]],[41,80,[40,30,20,10]],[81,120,[30,25,20,15,10]],[121,null,[25,20,18,15,12,10]]]', null, null, null, null, null, 'ratio', 'even', 10),
   ('nbha_3d', 'NBHA 3D', 'NBHA', 'https://nbha.com/membership/rules/payout/', '2026-12-26', 'Section D. A second between divisions.', 3, '{1}', '{"3":[50,30,20]}',
    '[[1,10,[100]],[11,15,[60,40]],[16,30,[50,30,20]],[31,60,[40,30,20,10]],[61,90,[30,25,20,15,10]],[91,120,[28,22,18,14,10,8]],[121,150,[26,20,15,12,10,9,8]],[151,180,[24,18,15,12,10,8,7,6]],[181,210,[22,16,14,12,10,8,7,6,5]],[211,null,[20,15,13,11,10,8,6.5,6,5.5,5]]]', null, 25, 100000, 30, 25, 'ratio', 'even', 20),
@@ -82,7 +82,7 @@ insert into horsegpt.payout_rules (key, name, association, source_url, read_on, 
   ('nbha_5d_b', 'NBHA 5D, Option B', 'NBHA', 'https://nbha.com/membership/rules/payout/', '2026-12-26', 'Section D, Option B. The printed table lists 251 to 300 twice; this uses its first row.', 5, '{0.5}', '{"5":[26,23,20,17,14]}',
    '[[1,25,[100]],[26,50,[60,40]],[51,100,[50,30,20]],[101,143,[40,30,20,10]],[144,200,[30,25,20,15,10]],[201,250,[28,22,18,14,10,8]],[251,300,[26,20,15,12,10,9,8]],[301,350,[22,18,15,12,10,8,6,5,4]],[351,400,[20,18,15,12,9.5,7.5,6,5,4,3]],[401,450,[19,17,14.5,12,9.5,7,6,5,4,3.5,2.5]],[451,null,[19,17,14,11,9,7,5.5,5,4,3.5,2.75,2.25]]]', null, 25, 100000, 30, 25, 'ratio', 'even', 60),
   ('futurity_75', 'Futurity, 75% of fees plus all added money', null, null, null, 'Pays back 75 percent of the fees and every added dollar. Set the shares of each round on the class.', null, '{0.5}',
-   '{"1":[100],"2":[60,40],"3":[50,30,20],"4":[40,30,20,10],"5":[30,25,20,15,10]}',
+   '{"1":[100],"2":[60,40],"3":[50,30,20],"4":[35,30,20,15],"5":[30,25,20,15,10]}',
    '[[1,10,[100]],[11,20,[60,40]],[21,40,[50,30,20]],[41,80,[40,30,20,10]],[81,120,[30,25,20,15,10]],[121,null,[25,20,18,15,12,10]]]', 75, 25, null, null, null, 'ratio', 'even', 70)
 on conflict (key) do nothing;
 

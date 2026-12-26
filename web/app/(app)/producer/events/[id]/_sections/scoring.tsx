@@ -8,7 +8,7 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { ResultsTable } from "./results-table";
 import { finalizeAction } from "../../../office-actions-run";
-import { takesRuns } from "@features/producer-office/server";
+import { ClassScreens, takesRuns } from "@features/producer-office/server";
 
 import { need } from "@core/data/need";
 export async function ScoringSection({ eventId }: { eventId: string; pick?: string }) {
@@ -37,6 +37,7 @@ export async function ScoringSection({ eventId }: { eventId: string; pick?: stri
             {source ? <p className="text-[15.5px]"><span>Takes its runs from </span><strong>{source.name}</strong>.</p> : ["drawn", "running", "results_in", "final"].includes(c.status)
               ? <ButtonLink href={`/producer/events/${eventId}/score/${c.id}`} variant="primary" className="justify-self-start">Open scorer<span className="sr-only">: {c.name}</span></ButtonLink>
               : <p className="text-[15.5px] text-muted">Draw this class first, then score it here.</p>}
+            <ClassScreens eventId={eventId} classId={c.id} name={c.name} />
             {purse && (
               <p className="text-[15.5px]">Purse <strong className="num">{money(purse.purse_cents)}</strong> from {purse.entries} entries ({money(purse.gross_cents)} in fees, {money(purse.office_cents)} office, {money(purse.added_cents)} added).
                 {c.division_count > 1 && !byRule && <> By division: {shares.map((s, j) => `${j + 1}D ${money(s)}`).join(", ")}.</>}</p>

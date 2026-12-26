@@ -13,7 +13,7 @@ export function DayCheckInBox({ eventId }: { eventId: string }) {
   const { add, waiting, notes, busy } = useCheckInQueue(eventId);
   const input = useRef<HTMLInputElement>(null);
   const canScan = useBrowserValue(() => Boolean(navigator.mediaDevices?.getUserMedia), false);
-  const camera = useQrCamera(add);
+  const { video, scanning, message, toggle } = useQrCamera(add);
   const submit = (e: FormEvent) => {
     e.preventDefault();
     if (code.trim()) add(code.trim());
@@ -31,12 +31,12 @@ export function DayCheckInBox({ eventId }: { eventId: string }) {
         </div>
         <div className="flex flex-wrap gap-2">
           <Button type="submit" variant="primary" aria-busy={busy}>{busy ? "Checking…" : "Check in"}</Button>
-          {canScan && <Button variant="secondary" icon="camera" onClick={camera.toggle}>{camera.scanning ? "Stop camera" : "Scan QR"}</Button>}
+          {canScan && <Button variant="secondary" icon="camera" onClick={toggle}>{scanning ? "Stop camera" : "Scan QR"}</Button>}
         </div>
       </form>
       {!canScan && <p className="text-[15px] text-muted">This browser can&apos;t open the camera. Type the code instead.</p>}
-      {camera.message && <p role="alert" className="text-[15px] font-semibold">{camera.message}</p>}
-      {camera.scanning && <video ref={camera.video} muted playsInline aria-label="Camera view for scanning" className="aspect-video w-full rounded-[12px] bg-ink object-cover" />}
+      {message && <p role="alert" className="text-[15px] font-semibold">{message}</p>}
+      {scanning && <video ref={video} muted playsInline aria-label="Camera view for scanning" className="aspect-video w-full rounded-[12px] bg-ink object-cover" />}
       {waiting > 0 && !busy && (
         <p className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-3 font-semibold"><span>Saved on this phone, waiting for signal:</span> <span className="num">{waiting}</span></p>
       )}

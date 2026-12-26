@@ -3,9 +3,9 @@ import { eventClasses } from "@/lib/data/producer";
 import { ErrorState } from "@core/ui/error-state";
 import { Line, Section, cardClass, summaryClass } from "./section";
 
-const FOR_EVENT = [
-  ["day", "Day sheet"], ["backs", "Back numbers"], ["stalls", "Stall cards"], ["results", "Results"],
-  ["checks", "Checks"], ["thanks", "Thank-you notes"],
+const forEvent = (id: string) => [
+  [`/print/day/${id}`, "Day sheet"], [`/print/backs/${id}`, "Back numbers"], [`/print/stalls/${id}`, "Stall cards"],
+  [`/print/results/${id}`, "Results"], [`/print/checks/${id}`, "Checks"], [`/print/thanks/${id}`, "Thank-you notes"],
 ] as const;
 
 /** Everything the office can put on paper for one event. */
@@ -15,8 +15,8 @@ export async function PrintCenter({ eventId }: { eventId: string }) {
     <div className="grid gap-6">
       <Section id="print-event" title="Print for the whole event">
         <ul className="grid gap-2 md:grid-cols-2">
-          {FOR_EVENT.map(([k, label]) => (
-            <li key={k} className={cardClass}><Link className={summaryClass} href={`/print/${k}/${eventId}`}>{label}</Link></li>
+          {forEvent(eventId).map(([href, label]) => (
+            <li key={href} className={cardClass}><Link className={summaryClass} href={href}>{label}</Link></li>
           ))}
         </ul>
       </Section>

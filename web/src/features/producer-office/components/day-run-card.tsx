@@ -8,13 +8,13 @@ import type { Local, ScoreRun } from "../domain/day-run";
 
 export type RunCardProps = {
   run: ScoreRun; mode: "time" | "score"; judges: number; next: boolean; penalty: number; taps: number;
-  values: Record<string, string>; local: Record<string, Local>; inputs: Record<string, HTMLInputElement | null>;
+  values: Record<string, string>; local: Record<string, Local>;
   onType: (key: string, v: string) => void; onTaps: (n: number) => void; onSave: () => void; onCode: (code: string) => void;
 };
 
 const STATE = { sending: "Sending…", queued: "Kept on phone:", saved: "Saved:", error: "" } as const;
 
-export function DayRunCard({ run, mode, judges, next, penalty, taps, values, local, inputs, onType, onTaps, onSave, onCode }: RunCardProps) {
+export function DayRunCard({ run, mode, judges, next, penalty, taps, values, local, onType, onTaps, onSave, onCode }: RunCardProps) {
   const judged = judges > 1;
   const nos = Array.from({ length: judges }, (_, i) => i + 1);
   const own = local[`${run.entryId}:0`];
@@ -46,7 +46,7 @@ export function DayRunCard({ run, mode, judges, next, penalty, taps, values, loc
               <label htmlFor={`t-${k}`} className="text-[14px] text-muted">
                 {judged ? <>Judge {i + 1}<span className="sr-only"> score for draw {run.draw}</span>{saved != null && <strong className="num text-ink">: {saved}</strong>}</> : <>{mode === "time" ? "Time" : "Score"} for draw {run.draw}</>}
               </label>
-              <input id={`t-${k}`} ref={(el) => { inputs[k] = el; }} inputMode="decimal" autoComplete="off" enterKeyHint="next"
+              <input id={`t-${k}`} inputMode="decimal" autoComplete="off" enterKeyHint="next"
                 value={values[k] ?? ""} onChange={(e) => onType(k, e.target.value)}
                 onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); onSave(); } }}
                 placeholder={judged ? (saved != null ? String(saved) : "72.5") : s ? shownRun(s) : mode === "time" ? "15.234" : "72.5"} className="input min-h-14 text-[22px] font-bold num" />

@@ -20,7 +20,6 @@ export function DayScorer({ eventId, classId, runs, judges, penalty }: { eventId
   const [taps, setTaps] = useState<Record<string, number>>({});
   const [kb, setKb] = useState(false);
   const [kbValue, setKbValue] = useState("");
-  const inputs = useRef<Record<string, HTMLInputElement | null>>({});
   const kbRef = useRef<HTMLInputElement>(null);
   const { local, setLocal, announce, setAnnounce, flush } = useRunQueue(eventId, classId);
 
@@ -53,7 +52,7 @@ export function DayScorer({ eventId, classId, runs, judges, penalty }: { eventId
     send(list);
     if (judged) return;
     const next = runs.slice(runs.indexOf(r) + 1).find((y) => !done(y));
-    if (next) inputs.current[next.entryId]?.focus();
+    if (next) document.getElementById(`t-${next.entryId}`)?.focus();
   };
   const saveCode = (r: ScoreRun, code: string) => {
     const x = toRunInput(r.entryId, code, { mode });
@@ -107,7 +106,7 @@ export function DayScorer({ eventId, classId, runs, judges, penalty }: { eventId
       <ol className="grid gap-3" aria-label="Runs in the order of go">
         {runs.map((r) => (
           <DayRunCard key={r.entryId} run={r} mode={mode} judges={judges} next={nextOpen?.entryId === r.entryId} penalty={penalty} taps={taps[r.entryId] ?? 0}
-            values={values} local={local} inputs={inputs.current} onType={(k, v) => setValues((s) => ({ ...s, [k]: v }))}
+            values={values} local={local} onType={(k, v) => setValues((s) => ({ ...s, [k]: v }))}
             onTaps={(n) => setTaps((t) => ({ ...t, [r.entryId]: Math.max(0, n) }))} onSave={() => saveRun(r)} onCode={(c) => saveCode(r, c)} />
         ))}
       </ol>

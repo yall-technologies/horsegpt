@@ -2,7 +2,7 @@ import { eventClasses } from "@/lib/data/producer";
 import { liveText } from "@core/policy/live";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { officeAsks, officeOffers, officeSpots, officeSponsors, sponsorCounts } from "../data/sponsor-office";
-import { listItems } from "../domain/sponsor-rules";
+import { listItems } from "../domain/setting-list";
 import { OfferCodeCheck } from "./offer-code-check";
 import { OfferOffice } from "./offer-office";
 import { Line } from "./section";

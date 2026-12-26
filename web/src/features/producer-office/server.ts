@@ -3,8 +3,10 @@ import "server-only";
 
 export { templateUseAction } from "./actions/template-use";
 export { ProducerAdminPage, producerAdminMetadata } from "./components/admin-page";
+export { AnnouncerPage, announcerMetadata } from "./components/announcer-page";
 export { AwardsList } from "./components/award-list";
 export { AwardsPanel } from "./components/award-panel";
+export { BoardPage, boardMetadata } from "./components/board-page";
 export { CopyEventRow, CopyFromEvent } from "./components/copy-form";
 export { BackNumbersForm } from "./components/day-back-numbers";
 export { CheckInPage, checkInMetadata } from "./components/day-check-in-page";
@@ -14,6 +16,7 @@ export { DrawHistory } from "./components/draw-history";
 export { DrawTools } from "./components/draw-tools";
 export { FlyerCard } from "./components/flyer-card";
 export { PrintFlyerPage, printFlyerMetadata } from "./components/flyer-print-page";
+export { OfficeLinks, ClassScreens } from "./components/office-links";
 export { NoticesTab } from "./components/notice-tab";
 export { EventOffers } from "./components/offer-event";
 export { PrintChecksPage, printChecksMetadata } from "./components/pay-print-page";

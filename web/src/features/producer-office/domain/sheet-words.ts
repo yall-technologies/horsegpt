@@ -1,4 +1,6 @@
 // Plain words for a results sheet, and the problem rows as a spreadsheet file.
+import { csvFile } from "./csv-lists.ts";
+
 export const SHEET_STATE: Record<string, string> = {
   uploaded: "Not published yet", confirmed: "Signed, not published yet", published: "Published",
   revoked: "Taken back", rejected: "Turned down",
@@ -22,13 +24,6 @@ export function rowProblems(r: SheetRow, check?: DivisionCheck): string[] {
   return out;
 }
 
-// A cell that starts like a formula gets a quote mark first, so a spreadsheet never runs it.
-function cell(v: unknown): string {
-  const s = String(v ?? "");
-  const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
-  return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
-}
-
 export function problemsCsv(rows: SheetRow[], checks: DivisionCheck[] = []): string {
   const by = new Map(checks.map((c) => [c.row_no, c]));
   const head = ["Line", "Class", "Division", "Place", "Back number", "Rider", "Horse", "Time", "Problem"];
@@ -37,5 +32,5 @@ export function problemsCsv(rows: SheetRow[], checks: DivisionCheck[] = []): str
     if (!problems.length) return [];
     return [[r.row_no, r.class_name, r.division, r.place, r.back_number, r.rider_name, r.horse_name, r.time_text ?? r.no_time_code, problems.join(" ")]];
   });
-  return [head, ...body].map((line) => line.map(cell).join(",")).join("\r\n") + "\r\n";
+  return csvFile(head, body);
 }

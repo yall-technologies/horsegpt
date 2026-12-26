@@ -18,6 +18,7 @@ import { Icon } from "@core/ui/icons";
 import { EventForm } from "@/components/events/event-form";
 import { LiveRefresh } from "@/components/events/live-refresh";
 import { CalendarButtons, confirmPayment, EventParts, EventWeather, eventBits, movedTo, SaveButton } from "@features/events-entries/server";
+import { AwardsList, EventOffers, EventSponsors, LookingForSponsors, SeriesLinks, ThanksForm } from "@features/producer-office/server";
 import { ageWords } from "@features/events-entries";
 import { siteUrl } from "@core/email/send";
 import { watchAction } from "../actions";
@@ -181,20 +182,12 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
 
       <PostsAbout id={e.id} name={e.name} base={`/events/${e.slug}`} q={{ before }} write={e.status === "draft" ? undefined : "event"} />
 
-      {page.sponsors.length > 0 && (
-        <section aria-labelledby="sp-h" className="grid gap-2">
-          <h2 id="sp-h">Sponsors</h2>
-          <ul className="grid gap-2 md:grid-cols-2">
-            {page.sponsors.map((s) => (
-              <li key={s.id} className="rounded-[12px] border border-line bg-card px-4 py-3">
-                {s.website ? <a href={s.website} target="_blank" rel="noopener noreferrer" className="font-semibold text-teal-dark underline underline-offset-4">{s.name}</a> : <span className="font-semibold">{s.name}</span>}
-                {s.level && <span className="text-muted"> · {s.level}</span>}
-                {s.thanks_text && <p className="text-[15px]">{s.thanks_text}</p>}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      <SeriesLinks eventId={e.id} />
+      <AwardsList eventId={e.id} />
+      <EventSponsors eventId={e.id} />
+      <EventOffers eventId={e.id} />
+      <LookingForSponsors eventId={e.id} />
+      <ThanksForm eventId={e.id} />
     </div>
   );
 }

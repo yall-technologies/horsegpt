@@ -53,7 +53,7 @@ export function parsePct(s: unknown, fallback: number | null = null): number | n
 
 // Default share of the purse per division (1D first) and per place. Organizers can change them per class.
 const DIV_SPLITS: Record<number, number[]> = {
-  1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [40, 30, 20, 10], 5: [30, 25, 20, 15, 10], 6: [28, 22, 18, 14, 10, 8],
+  1: [100], 2: [60, 40], 3: [50, 30, 20], 4: [35, 30, 20, 15], 5: [30, 25, 20, 15, 10], 6: [28, 22, 18, 14, 10, 8],
 };
 export function defaultDivisionSplit(n: number): number[] {
   return need(DIV_SPLITS[Math.max(1, Math.min(6, n))], "DIV_SPLITS[Math.max(1, Math.min(6, n))]");

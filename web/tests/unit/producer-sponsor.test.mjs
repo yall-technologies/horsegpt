@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { canAddMoney, claimLimit, givesLine, givesValue, isHttps, listItems } from "../../src/features/producer-office/domain/sponsor-rules.ts";
+import { canAddMoney, claimLimit, givesLine, givesValue, isHttps } from "../../src/features/producer-office/domain/sponsor-rules.ts";
+import { listItems } from "../../src/features/producer-office/domain/setting-list.ts";
 import { audienceWords, parseAudience } from "../../src/features/producer-office/domain/notice-audience.ts";
 
 test("what a sponsor gives", () => {

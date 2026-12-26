@@ -6,7 +6,7 @@ import type { DivisionCheck, SheetRow } from "../domain/sheet-words";
 import { readRows } from "./call";
 
 const SHEET_LIMIT = 50;
-const ROW_LIMIT = 1000;
+const PAGE = 1000; // the most rows one read returns
 const COLS = "id,event_id,uploaded_by,file_name,version,status,created_at,published_at,revoked_at,revoke_reason,rights_confirmed_at,rights_confirmed_name,replaces_upload_id";
 
 export type Sheet = {
@@ -70,10 +70,17 @@ export async function oneSheet(id: string) {
 
 export async function sheetRows(id: string): Promise<Loaded<SheetRow>> {
   const { sb } = await db();
-  const { data, error } = await sb.from("result_upload_rows")
-    .select("row_no,class_name,division,place,back_number,rider_name,horse_name,time_text,no_time_code,money_cents,issues,match_status")
-    .eq("upload_id", id).order("row_no").limit(ROW_LIMIT);
-  return loaded((data ?? []) as SheetRow[], error, "results sheet rows");
+  const rows: SheetRow[] = [];
+  // Every page is read: a problem on a late row must not be missed.
+  for (let from = 0; ; from += PAGE) {
+    const { data, error } = await sb.from("result_upload_rows")
+      .select("row_no,class_name,division,place,back_number,rider_name,horse_name,time_text,no_time_code,money_cents,issues,match_status")
+      .eq("upload_id", id).order("row_no").range(from, from + PAGE - 1);
+    const page = loaded((data ?? []) as SheetRow[], error, "results sheet rows");
+    if (page.failed) return { rows, failed: true };
+    rows.push(...page.rows);
+    if (page.rows.length < PAGE) return { rows, failed: false };
+  }
 }
 
 export const divisionChecks = (id: string) => readRows<DivisionCheck>("upload_payout_check", { p_upload: id });
@@ -85,6 +92,6 @@ export type PublicResult = {
 export async function sheetResults(id: string): Promise<Loaded<PublicResult>> {
   const { sb } = await db();
   const { data, error } = await sb.from("results").select("id,place,time_text,no_time_code,money_cents,rider_name,horse_name,status")
-    .eq("upload_id", id).in("status", ["unofficial", "official", "corrected"]).order("class_id").order("place", { nullsFirst: false }).limit(ROW_LIMIT);
+    .eq("upload_id", id).in("status", ["unofficial", "official", "corrected"]).order("class_id").order("place", { nullsFirst: false }).limit(PAGE);
   return loaded((data ?? []) as PublicResult[], error, "sheet results");
 }

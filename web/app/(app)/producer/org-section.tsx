@@ -8,7 +8,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { Field, TextArea, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
-import { CopyEventRow, StartSteps } from "@features/producer-office/server";
+import { CopyEventRow, OfficeLinks, StartSteps } from "@features/producer-office/server";
 import { applyProducerAction } from "./office-actions";
 
 // Events I run: my producer approval, my events (owned or staffed) and this season's totals.
@@ -19,7 +19,7 @@ export function OrgSection({ app, org, season, year }: { app: { app: ProducerApp
       <section aria-labelledby="run-h" className="grid gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="run-h" className="min-w-0 flex-1">Events you run</h2>
-          <Link href="/producer/series" className="inline-flex min-h-11 items-center font-semibold text-teal-dark underline underline-offset-4">Points series</Link>
+          <OfficeLinks />
         </div>
         {org.state === "error" ? <ErrorState title="Your events can't be read right now" body="Nothing is lost. Try again in a minute." />
           : !org.rows.length ? <StartSteps isProducer={app.isProducer} />

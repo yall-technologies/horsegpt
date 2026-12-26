@@ -36,7 +36,7 @@ function Row({ c, eventId, tz, late }: { c: PayCheck; eventId: string; tz: strin
 
 export async function PayChecks({ eventId, tz }: { eventId: string; tz: string }) {
   const [checks, limits] = await Promise.all([payoutChecks(eventId), liveNumbers(["producer_unclaimed_days"])]);
-  const now = Date.now();
+  const now = new Date().getTime();
   return (
     <Section id="checks" title="Checks and cash handed over">
       {checks.failed ? <ErrorState title="The list can't be read right now" body="What you saved is safe. Try again in a minute." />

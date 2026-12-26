@@ -10,9 +10,6 @@ export const GIVES = [
 export const givesValue = (v: string) => GIVES.find(([k]) => k === v)?.[0] ?? null;
 export const givesLine = (v: string | null) => GIVES.find(([k]) => k === v)?.[2] ?? "";
 
-/** An Admin list typed with semicolons, as clean items. */
-export const listItems = (s: string) => s.split(";").map((x) => x.trim()).filter(Boolean);
-
 export const isHttps = (v: string) => /^https:\/\/\S+$/.test(v);
 
 /** "How many can claim it": null for no limit, "bad" when it isn't a whole number above zero. */

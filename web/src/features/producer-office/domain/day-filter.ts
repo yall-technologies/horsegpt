@@ -9,6 +9,3 @@ export function findEntries<T extends Findable>(rows: T[], find: Find): T[] {
     (!find.classId || e.class_id === find.classId) && (!find.status || e.status === find.status) &&
     (!words || [e.rider_name, e.horse_name, e.back_number, e.code].some((v) => (v ?? "").toLowerCase().includes(words))));
 }
-
-/** A settings list written with semicolons between items. */
-export const listFromSetting = (text: string) => text.split(";").map((s) => s.trim()).filter(Boolean);

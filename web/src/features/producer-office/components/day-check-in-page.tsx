@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { eventClasses, eventEntries, eventForOffice, gateCogginsFor } from "@/lib/data/producer";
 import { gateCoggins } from "@features/uploads-documents";
 import { safeTz } from "@/lib/care-dates";
+import { getTz } from "@core/config/tz";
 import { Badge } from "@core/ui/badge";
 import { entryCode } from "@/lib/producer-core";
 import { PageHeader } from "@core/ui/page-header";
@@ -19,7 +20,7 @@ export async function CheckInPage({ params }: { params: Promise<{ id: string }> 
   if (a === "error") return <ErrorState title="Check-in can't load right now" body="Try again in a minute." />;
   if (!a) notFound();
   const [entries, classes, cg] = await Promise.all([eventEntries(id), eventClasses(id), gateCogginsFor(id)]);
-  const today = new Date().toLocaleDateString("en-CA", { timeZone: safeTz(a.event.timezone ?? "America/Denver") });
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: safeTz(a.event.timezone ?? (await getTz())) });
   const papers = (entryId: string) => { const r = cg.byEntry.get(entryId); return gateCoggins(r ? { testedOn: r.tested_on, expiresOn: r.expires_on } : null, today); };
   const live = entries.rows.filter((e) => !["scratched", "cancelled"].includes(e.status));
   const recent = live.filter((e) => e.checked_in_at).sort((x, y) => (y.checked_in_at ?? "").localeCompare(x.checked_in_at ?? "")).slice(0, 8);

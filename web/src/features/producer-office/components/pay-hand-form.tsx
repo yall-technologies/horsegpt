@@ -4,10 +4,8 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { OfficeForm } from "@/components/producer/office-form";
 import { payHandAction } from "../actions/pay-hand";
 import type { OfficeResult } from "../domain/form";
+import { newId } from "../domain/new-id";
 import { PAY_METHODS } from "../domain/pay-lines";
-
-const newId = () => (typeof crypto.randomUUID === "function" ? crypto.randomUUID()
-  : "10000000-1000-4000-8000-100000000000".replace(/[018]/g, (c) => (Number(c) ^ (Math.random() * 16) >> (Number(c) / 4)).toString(16)));
 
 /** "Hand over" for one person. The id is made here and kept until the save works, so a double tap pays once. */
 export function PayHandForm({ eventId, payee, rowId, name, left }: { eventId: string; payee: string; rowId: string; name: string; left: string | null }) {

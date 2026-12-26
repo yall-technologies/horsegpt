@@ -1,7 +1,7 @@
 import "server-only";
 import { db, loaded } from "@core/data/db";
 import { liveText } from "@core/policy/live";
-import { listFromSetting } from "../domain/day-filter";
+import { listItems } from "../domain/setting-list";
 
 /** Why each scratched entry is out, and the reasons the office can tap. */
 export async function dayEntryExtras(eventId: string): Promise<{ scratchedWhy: Record<string, string>; reasons: string[] }> {
@@ -11,5 +11,5 @@ export async function dayEntryExtras(eventId: string): Promise<{ scratchedWhy: R
     liveText("producer_scratch_reasons").catch(() => ""), // typing a reason still works
   ]);
   const rows = loaded((data ?? []) as { id: string; scratch_reason: string }[], error, "dayEntryExtras").rows;
-  return { scratchedWhy: Object.fromEntries(rows.map((r) => [r.id, r.scratch_reason])), reasons: listFromSetting(reasons) };
+  return { scratchedWhy: Object.fromEntries(rows.map((r) => [r.id, r.scratch_reason])), reasons: listItems(reasons) };
 }

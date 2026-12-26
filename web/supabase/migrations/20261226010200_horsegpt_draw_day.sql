@@ -317,10 +317,24 @@ begin
      order by n.draw_position limit horsegpt.setting_int('producer_announcer_runs');
 end $$;
 
+-- The big screen: what live_class_board does not carry. Who may look is decided by live_class_board itself, which refuses first.
+create or replace function horsegpt.board_extras(p_class uuid)
+returns jsonb language plpgsql stable security definer set search_path = '' as $$
+declare v_best numeric;
+begin
+  perform 1 from horsegpt.live_class_board(p_class) b limit 1;
+  select min(r.time_seconds) into v_best from horsegpt.results r
+   where r.class_id = p_class and r.status in ('unofficial', 'official', 'corrected') and r.no_time_code is null;
+  return jsonb_build_object(
+    'cutoffs', coalesce((select jsonb_agg(jsonb_build_object('division', k.division, 'starts_at_seconds', k.starts_at_seconds) order by k.sort) from horsegpt.class_cutoffs(p_class, v_best) k), '[]'),
+    'scores', coalesce((select jsonb_agg(jsonb_build_array(r.run_order, r.score)) from horsegpt.results r
+       where r.class_id = p_class and r.status in ('unofficial', 'official', 'corrected') and r.score is not null and r.run_order is not null), '[]'));
+end $$;
+
 revoke all on function horsegpt.class_ride_times(uuid, timestamptz), horsegpt.class_draw_log(uuid, text, text, text), horsegpt.draw_move(uuid, integer, text), horsegpt.draw_together(uuid[], boolean), horsegpt.draw_tell(uuid), horsegpt.can_run_event_as(uuid, uuid),
-  horsegpt.back_numbers_give(uuid, text, integer), horsegpt.entry_scratch(uuid, text), horsegpt.judge_score_save(uuid, integer, numeric), horsegpt.announcer_list(uuid) from public, anon, authenticated;
+  horsegpt.back_numbers_give(uuid, text, integer), horsegpt.entry_scratch(uuid, text), horsegpt.judge_score_save(uuid, integer, numeric), horsegpt.announcer_list(uuid), horsegpt.board_extras(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.class_ride_times(uuid, timestamptz), horsegpt.draw_move(uuid, integer, text), horsegpt.draw_together(uuid[], boolean), horsegpt.draw_tell(uuid),
-  horsegpt.back_numbers_give(uuid, text, integer), horsegpt.entry_scratch(uuid, text), horsegpt.judge_score_save(uuid, integer, numeric), horsegpt.announcer_list(uuid) to authenticated;
+  horsegpt.back_numbers_give(uuid, text, integer), horsegpt.entry_scratch(uuid, text), horsegpt.judge_score_save(uuid, integer, numeric), horsegpt.announcer_list(uuid), horsegpt.board_extras(uuid) to authenticated;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
   ('class_draws', 'id', '{id}', 'event_show', 'class_draw', null, null, 'made_by', 'belongs_to', true, true, 'One draw of a class, made a node when first looked up'),

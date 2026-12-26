@@ -1,7 +1,8 @@
 import "server-only";
 import { eventForOffice } from "@/lib/data/producer";
 import { CSV_LISTS } from "./csv-build";
-import { csvReply, plainReply } from "./csv-reply";
+import { csvReply } from "./csv-reply";
+import { plainReply } from "./plain-reply";
 
 /** One office list of an event as a spreadsheet file, for the people who run the event. */
 export async function eventCsvGet(_: Request, { params }: { params: Promise<{ id: string; list: string }> }) {

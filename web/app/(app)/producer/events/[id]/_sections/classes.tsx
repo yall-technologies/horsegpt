@@ -1,5 +1,5 @@
 import { classPurse, eventClasses, eventEntries, eventExtras, type Klass } from "@/lib/data/producer";
-import { PayeesPanel, PayoutPlan, ROUND_WORDS, RoundPanel } from "@features/producer-office/server";
+import { PayeesPanel, PayoutPlan, ROUND_WORDS, RoundPanel, TemplatePicker } from "@features/producer-office/server";
 import { CLASS_STATUS, EXTRA_KINDS, label, money, whenIn } from "@/lib/producer-core";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
@@ -59,7 +59,7 @@ export async function ClassesSection({ eventId, tz }: { eventId: string; tz: str
     <div className="grid gap-6">
       <section aria-labelledby="cl-h" className="grid gap-3">
         <h2 id="cl-h">Classes</h2>
-        {!classes.rows.length ? <EmptyState icon="flag" title="No classes yet" body="Add your first class below: fee, added money, payback and how many divisions." /> : (
+        {!classes.rows.length ? <><EmptyState icon="flag" title="No classes yet" body="Add your first class below: fee, added money, payback and how many divisions." /><TemplatePicker eventId={eventId} /></> : (
           <ul className="grid gap-3">
             {classes.rows.filter((c) => !c.rides_on).map((c) => (
               <li key={c.id} className="grid gap-3">

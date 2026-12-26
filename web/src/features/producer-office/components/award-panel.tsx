@@ -5,13 +5,14 @@ import { liveText } from "@core/policy/live";
 import { awardDropAction } from "../actions/award-drop";
 import { awardSaveAction } from "../actions/award-save";
 import { awardChoices, awards, type AwardScope } from "../data/award-read";
+import { listItems } from "../domain/setting-list";
 import { AwardCard } from "./award-list";
 import { Line, Section } from "./section";
 
 /** The office's awards for an event or a series: what is recorded, and a form to record one. */
 export async function AwardsPanel({ eventId, seriesId }: AwardScope) {
   const [r, types, choices] = await Promise.all([awards({ eventId, seriesId }), liveText("producer_award_types"), eventId ? awardChoices(eventId) : null]);
-  const kinds = types.split(";").map((x) => x.trim()).filter(Boolean);
+  const kinds = listItems(types);
   const scope: Record<string, string> = eventId ? { event: eventId } : { series: seriesId ?? "" };
   return (
     <Section id="awards" title="Awards" sub="Buckles, saddles, high points and more. Members see these.">

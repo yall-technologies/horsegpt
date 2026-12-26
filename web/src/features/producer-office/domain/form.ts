@@ -21,10 +21,5 @@ export function num(f: FormData, k: string): number | null {
 }
 /** Whole cents from "$1,250.50"; null when empty or not a price. */
 export const cents = (f: FormData, k: string) => (text(f, k) ? parseMoney(text(f, k)) : null);
-/** "0.5, 0.5, 1" or "10 9 8" as numbers; null when any part isn't one. */
-export function numList(f: FormData, k: string): number[] | null {
-  const parts = text(f, k, TEXT.long).split(/[;,\s]+/).filter(Boolean).map(Number);
-  return parts.length && parts.every(Number.isFinite) ? parts : null;
-}
 export const said = (ok: boolean, message: string): OfficeResult => ({ ok, message, at: Date.now() });
 export const LOST = "That wasn't found. Refresh the page.";
