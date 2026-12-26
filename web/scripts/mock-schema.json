@@ -15325,7 +15325,13 @@
      "at",
      "title",
      "link",
-     "detail"
+     "sub",
+     "state",
+     "cents",
+     "who",
+     "wrote",
+     "note",
+     "answer"
     ]
    }
   ],

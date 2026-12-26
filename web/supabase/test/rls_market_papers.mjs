@@ -1,6 +1,6 @@
 // Papers, visits, reviews, messages and what parents see (20261225210200).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_papers.mjs
-import { check, db, finish } from "./harness/rls-harness.mjs";
+import { asOwner, check, db, finish } from "./harness/rls-harness.mjs";
 import { ad, assert, block, call, deal, family, member, no, nope, offer, one, q, row, run, staff } from "./harness/market-helpers.mjs";
 
 const soon = (d = 3) => new Date(Date.now() + d * 86400000).toISOString();
@@ -115,11 +115,18 @@ await check("my_ad_numbers, listing_first_reply and listing_contact", async () =
   assert((await call(seller, nums))[0].listing_id === id && (await call(other, nums)).length === 0, "own numbers");
   await no("anon", /permission denied/, nums);
 });
-await check("guardian_teen_market: the linked parent only", async () => {
+await check("guardian_teen_market: the linked parent only, and who wrote what", async () => {
   const { parent, teen } = await family();
-  await ad(teen);
+  const listing = await ad(teen);
   const sql = "select * from horsegpt.guardian_teen_market($1)";
   assert((await call(parent, sql, [teen])).length === 1, "parent sees");
+  const buyer = await member();
+  await asOwner();
+  await db.query(`insert into horsegpt.market_visits (listing_id, buyer_id, seller_id, kind, starts_at, status, note, answer)
+    values ($1, $2, $3, 'vet_check', now() + interval '1 day', 'yes', 'Can my vet come', 'Yes, at nine')`, [listing, buyer, teen]);
+  const visit = (await call(parent, sql, [teen])).find((r) => r.kind === "visit");
+  assert(visit.sub === "vet_check" && visit.state === "yes" && visit.wrote === "buyer", "the visit and where it stands");
+  assert(visit.note === "Can my vet come" && visit.answer === "Yes, at nine", "each side's own words");
   for (const who of [teen, await member(), await staff()]) await no(who, /HG_NOT_PARENT/, sql, [teen]);
   await no("anon", /permission denied/, sql, [teen]);
 });

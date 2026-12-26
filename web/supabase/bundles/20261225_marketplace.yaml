@@ -1,7 +1,7 @@
 # Marketplace, place 3.1: finding ads, offers and deals, papers to sign, shops with a booth, and auction overtime.
 # Five change files, run in this order before the code of this branch. No saved data is removed.
 bundle: 20261225_marketplace
-branch: claude/project-thread-1sr466
+branch: claude/project-thread-b6x41c
 after_live_entry: "20261225139900"
 apply_in_order:
   - file: migrations/20261225210000_horsegpt_market_rules.sql

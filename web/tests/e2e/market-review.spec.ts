@@ -121,7 +121,11 @@ test("an adult's words on a child's deal and visit are read and answered by the 
   await visit.getByRole("button", { name: "Say yes" }).click();
   await expect.poll(async () => (await sql<{ answer: string | null }>("select answer from horsegpt.market_visits where listing_id = $1", [ads.visit]))[0]!.answer).toBe("I will meet you there.");
   await page.locator("#activity a").first().click();
-  await page.getByRole("list", { name: "What your child does here" }).getByRole("link", { name: `Youth pony ${tag}` }).first().waitFor();
+  const did = page.getByRole("list", { name: "What your child does here" });
+  await did.getByRole("link", { name: `Youth pony ${tag}` }).first().waitFor();
+  const asked = did.getByRole("listitem").filter({ hasText: `${SECRET} about the visit` });
+  await expect(asked).toContainText(`Buyer said${SECRET} about the visit`);
+  await expect(asked).toContainText("Seller saidI will meet you there.");
   await shot(page, "market-parent-child");
   await page.locator(`#activity a[href="/market/deals/${id}"]`).click();
   await expect(page.getByText(/This is your child.s deal/)).toBeVisible();
