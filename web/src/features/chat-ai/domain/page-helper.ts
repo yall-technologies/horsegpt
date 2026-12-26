@@ -12,7 +12,8 @@ const BARE_160 = 160;
 export type PageAction =
   | "add_horse" | "log_care" | "log_vitals" | "add_reminder" | "add_expense" | "log_ride" | "add_goal" | "enter_show" | "post_listing"
   | "add_calendar_item" | "move_calendar_item" | "mark_item_done" | "update_horse"
-  | "mark_goal_met" | "save_market_search" | "set_ad_status" | "add_training_plan" | "add_stock" | "log_stock_use";
+  | "mark_goal_met" | "save_market_search" | "set_ad_status" | "add_training_plan" | "add_stock" | "log_stock_use"
+  | "add_milestone" | "write_horse_story" | "share_horse_card" | "report_horse_missing" | "follow_horse";
 
 export type PageHelp = {
   /** Path prefix this entry covers, e.g. "/calendar". "" is the fallback for any page. */
@@ -32,6 +33,11 @@ export type PageHelp = {
 export const ACTION_WORDS: Record<PageAction, { words: string; confirm: boolean }> = {
   add_horse: { words: "Add a horse to your list", confirm: false },
   update_horse: { words: "Fix a horse's details (breed, color, year, sire, dam)", confirm: false },
+  add_milestone: { words: "Add a win, first ride or other moment to a horse's story", confirm: false },
+  write_horse_story: { words: "Write a horse's About text from its own records", confirm: false },
+  share_horse_card: { words: "Make a link that shows your horse to someone with no account", confirm: true },
+  report_horse_missing: { words: "Post your horse as missing or stolen", confirm: true },
+  follow_horse: { words: "Follow a horse", confirm: false },
   log_care: { words: "Log shots, Coggins, deworming, farrier, dental, vet visits, meds", confirm: false },
   log_vitals: { words: "Log temperature, heart rate, weight and other vitals", confirm: false },
   add_reminder: { words: "Add a reminder or due date", confirm: false },
@@ -65,13 +71,13 @@ export const PAGE_HELP: PageHelp[] = [
   { prefix: "/reminders", label: "Reminders", do: ["add_reminder", "mark_item_done", "move_calendar_item"],
     ask: ["What reminders are coming up"], next: ["Turn reminders on or off by text"],
     tries: ["Remind me to order hay on Friday", "What reminders do I have this week?"] },
-  { prefix: "/horses", label: "Horses", do: ["add_horse", "update_horse", ...CARE, "log_ride", "add_goal", "post_listing"],
+  { prefix: "/horses", label: "Horses", do: ["add_horse", "update_horse", ...CARE, "log_ride", "add_goal", "post_listing", "add_milestone", "write_horse_story", "share_horse_card", "report_horse_missing", "follow_horse"],
     ask: ["Anything on a horse's record", "Pedigree, results and earnings we have on file", "What's due for each horse"],
     next: ["Share a horse with a co-owner or trainer (Confirm)", "Upload papers and photos"],
     tries: ["Add my mare Lucy, 2016 AQHA sorrel", "What's due for my horses?", "Fix Lucy's sire to Sample Rusty Drifter"] },
-  { prefix: "/horse", label: "Horses and people", do: ["add_horse"],
+  { prefix: "/horse", label: "Horses and people", do: ["add_horse", "follow_horse"],
     ask: ["Pedigree, offspring, results and owners on file", "Who rode or bred a horse"],
-    next: ["Claim this page (Confirm)", "Follow a horse or person"],
+    next: ["Claim this page (Confirm)", "Follow a person"],
     tries: ["Show this horse's best results", "Who else is by this sire?"] },
   { prefix: "/care", label: "Horse care record", do: [...CARE, "update_horse"],
     ask: ["What's on this horse's record", "What's coming due"],

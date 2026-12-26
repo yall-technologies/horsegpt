@@ -23,7 +23,7 @@ export const SWITCHES = {
   app_chat_ai: { table: F, kind: B, owner: "chat-ai", whenOff: "Chat is hidden" },
   app_social_feed: { table: F, kind: B, owner: "social-feed", whenOff: "Social feed is hidden" },
   app_messages: { table: F, kind: B, owner: "messages", whenOff: "Messages is hidden" },
-  app_my_horses: { table: F, kind: B, owner: "my-horses", whenOff: "StableBook is hidden" },
+  app_my_horses: { table: F, kind: B, owner: "my-horses", whenOff: "Every Horses page shows a short switched-off note; horses, records, tags and shared cards are kept and tags and cards still open" },
   app_horse_health: { table: F, kind: B, owner: "horse-health", whenOff: "VetVault is hidden" },
   app_uploads_documents: { table: F, kind: B, owner: "uploads-documents", whenOff: "Uploads is hidden" },
   app_barn_manager: { table: F, kind: B, owner: "barn-manager", whenOff: "Barn manager is hidden" },

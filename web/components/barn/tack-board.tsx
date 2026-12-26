@@ -7,6 +7,7 @@ import { longDate } from "@/lib/care-dates";
 import { GEAR_KINDS, GEAR_LABEL, type Gear } from "@/lib/data/gear-shared";
 import { CONDITIONS, conditionWords, daysSince, insuranceTotal, isVehicle, lentLate, repairCost } from "@/lib/tack-extra";
 import { FormDialog, Note } from "./kit";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type Horse = { id: string; name: string };
 const money = (n: number) => `$${n.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
@@ -33,7 +34,7 @@ export function TackBoard({ items, horses, today, photos }: { items: Gear[]; hor
         {items.length > 0 && (
           <>
             <div className="min-w-[9rem] max-md:flex-1"><label htmlFor="tk-f-kind" className="sr-only">Kind</label><Select id="tk-f-kind" value={kind} onChange={(e) => setKind(e.target.value)}><option value="">All kinds</option>{GEAR_KINDS.map((k) => <option key={k} value={k}>{GEAR_LABEL[k]}</option>)}</Select></div>
-            <div className="min-w-[9rem] max-md:flex-1"><label htmlFor="tk-f-horse" className="sr-only">Horse</label><Select id="tk-f-horse" value={horse} onChange={(e) => setHorse(e.target.value)}><option value="">All horses</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></div>
+            <div className="min-w-[9rem] max-md:flex-1"><label htmlFor="tk-f-horse" className="sr-only">Horse</label><Select id="tk-f-horse" value={horse} onChange={(e) => setHorse(e.target.value)}><option value="">All horses</option><HorseOptions horses={horses} /></Select></div>
           </>
         )}
       </div>
@@ -165,7 +166,7 @@ function GearFields({ g, horses, onNote }: { g: Gear | null; horses: Horse[]; on
       <Field label="Name" htmlFor="tk-name"><TextInput id="tk-name" name="name" required maxLength={120} defaultValue={g?.name ?? ""} placeholder="For example: Western saddle, 16 inch" /></Field>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Kind" htmlFor="tk-kind"><Select id="tk-kind" name="kind" value={kind} onChange={(e) => setKind(e.target.value)}>{GEAR_KINDS.map((k) => <option key={k} value={k}>{GEAR_LABEL[k]}</option>)}</Select></Field>
-        <Field label="Fits horse" htmlFor="tk-horse"><Select id="tk-horse" name="horse" defaultValue={g?.animalId ?? ""}><option value="">Any or none</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
+        <Field label="Fits horse" htmlFor="tk-horse"><Select id="tk-horse" name="horse" defaultValue={g?.animalId ?? ""}><option value="">Any or none</option><HorseOptions horses={horses} /></Select></Field>
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field label="Brand (optional)" htmlFor="tk-brand"><TextInput id="tk-brand" name="brand" maxLength={80} defaultValue={d.brand ?? ""} /></Field>

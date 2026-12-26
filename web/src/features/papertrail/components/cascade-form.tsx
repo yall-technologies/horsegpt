@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { runRegistrationCascadeAction } from "../actions/run-cascade";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type HorseOption = { id: string; label: string };
 type Props = { defaultAnimalId?: string; horses?: HorseOption[] };
@@ -36,7 +37,7 @@ export function CascadeForm({ defaultAnimalId = "", horses = [] }: Props) {
         Horse for registration cascade
         <select className="input min-h-12" name="animal" defaultValue={initialHorse} disabled={!hasHorses} required>
           {hasHorses ? (
-            horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)
+            <HorseOptions horses={horses.map((h) => ({ id: h.id, name: h.label }))} />
           ) : (
             <option value="">No horses in your barn yet</option>
           )}
