@@ -14,6 +14,8 @@ import { reportAsk } from "../../src/features/barn-manager/domain/report-ask.ts"
 import { feedRows } from "../../src/features/barn-manager/domain/tv.ts";
 import { comesBack, runsOn } from "../../lib/rounds.ts";
 import { feedLineWords } from "../../lib/feed-deep.ts";
+import { amountWords, unitWord } from "../../lib/unit-words.ts";
+import { WORK_FORMS } from "../../src/features/barn-manager/domain/forms/work.ts";
 
 const TZ = "America/Denver", ID = "11111111-1111-4111-8111-000000000001";
 const form = (rows) => { const f = new FormData(); for (const [k, v] of rows) f.append(k, v); return f; };
@@ -122,4 +124,16 @@ test("stock is low by days left or at the order-more amount, whichever comes fir
   assert.equal(isLow({ daysLeft: null, reorderDays: 7, onHand: 6, reorderAt: 10 }), true);
   assert.equal(isLow({ daysLeft: 30, reorderDays: 7, onHand: 11, reorderAt: 10 }), false);
   assert.equal(isLow({ daysLeft: null, reorderDays: 7, onHand: 0, reorderAt: null }), false);
+});
+
+test("a unit is said for one or for many, and a short one stays as it is", () => {
+  assert.deepEqual([unitWord(1, "scoops"), unitWord(2, "scoop"), unitWord(40, "bale"), unitWord(1, "Bales"), unitWord(3, "lb"), unitWord(2, null)], ["scoop", "scoops", "bales", "Bale", "lb", ""]);
+  assert.deepEqual([amountWords("6 bale"), amountWords("1 scoops"), amountWords("2.5 cup"), amountWords("a handful"), amountWords("")], ["6 bales", "1 scoop", "2.5 cups", "a handful", ""]);
+});
+test("the chore form names a price only for people with money access, so saving without it can't clear one", () => {
+  const boxes = form([["count_total", "12"], ["client_user_id", ID], ["charge_cents", "15"]]);
+  const plain = parseForm(WORK_FORMS.choreMore, boxes, TZ).values, priced = parseForm(WORK_FORMS.choreMorePriced, boxes, TZ).values;
+  assert.ok(!("charge_cents" in plain) && !("client_user_id" in plain));
+  assert.deepEqual([plain.count_total, plain.points], [12, 0]);
+  assert.deepEqual([priced.charge_cents, priced.client_user_id], [1500, ID]);
 });

@@ -18,7 +18,7 @@ await check("staff without money access can't put a price on a chore, change one
   const NO = /a price needs money access/;
   await mustFail("insert into horsegpt.chore_details (barn_id, event_id, client_user_id, charge_cents) values ($1, $2, $3, 900000)", [w.barn, id, w.C.id], NO);
   await mustFail("insert into horsegpt.chore_details (barn_id, event_id, client_user_id) values ($1, $2, $3)", [w.barn, id, w.C.id], NO);
-  await mustFail("insert into horsegpt.chore_details (barn_id, event_id, charge_cents) values ($1, $2, 5) on conflict (event_id) do update set charge_cents = excluded.charge_cents", [w.barn, priced], NO);
+  await mustFail("insert into horsegpt.chore_details (barn_id, event_id, charge_cents) values ($1, $2, 5) on conflict (event_id) do update set charge_cents = 5", [w.barn, priced], NO);
   for (const set of ["charge_cents = 900000", "charge_cents = null", "client_user_id = null", `event_id = '${other}'`]) await mustFail(`update horsegpt.chore_details set ${set} where event_id = $1`, [priced], NO);
   await mustFail("delete from horsegpt.chore_details where event_id = $1", [priced], NO);
   await call(w.S, "select horsegpt.chore_report($1, $2)", [id, AT]);
@@ -44,6 +44,8 @@ await check("only money access reads a chore's price; a boarder reads the price 
   await as("authenticated", w.S.id);
   for (const q of ["charge_cents from horsegpt.chore_details", "client_user_id from horsegpt.chore_details", "price_cents from horsegpt.boarder_requests"]) await mustFail(`select ${q}`, [], /permission denied/);
   eq((await call(w.S, "select points from horsegpt.chore_details where event_id = $1", [id])).length, 1, "the rest of it");
+  await call(w.O, "update horsegpt.chore_details set charge_cents = 1100, client_user_id = $2 where event_id = $1 returning id", [id, w.C.id]);
+  eq(await prices(w.O), ["chore 1100", "chore 2500", "request 2500"], "after the owner changed it");
   await memberSet(w, w.S, "p_can_see_money => true");
   eq((await prices(w.S)).length, 3, "once they have money access");
 });

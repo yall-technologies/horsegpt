@@ -306,6 +306,9 @@ begin
   on conflict (barn_id, animal_id) do nothing;
   insert into horsegpt.barn_horses (barn_id, animal_id, added_by, started_on)
   select v_new, a.id, v_me, current_date from horsegpt.animals a where a.id = any (v_horses) and a.farm_id = p_barn on conflict (barn_id, animal_id) do nothing;
+  -- Nothing that stays at the old ranch still lists them: not a stall they also had, nor a turnout group. This comes before the horses move, because a horse's stall can only be changed at a barn it is at.
+  update horsegpt.place_assignments set ends_on = greatest(starts_on, current_date) where barn_id = p_barn and animal_id = any (v_horses) and ends_on is null and not (place_id = any (v_places));
+  update horsegpt.turnout_groups set animal_ids = array(select x from unnest(animal_ids) x where not (x = any (v_horses))) where barn_id = p_barn and animal_ids && v_horses and (place_id is null or not (place_id = any (v_places)));
   -- A horse whose home page is the old ranch now has the new one, or it would be at both.
   update horsegpt.animals set farm_id = v_new where id = any (v_horses) and farm_id = p_barn;
   perform set_config('horsegpt.barn_split', 'on', true);
@@ -331,9 +334,6 @@ begin
   update horsegpt.barn_job_ticks t set barn_id = v_new where t.barn_id = p_barn and t.job_id in (select j.id from horsegpt.barn_horse_jobs j where j.barn_id = v_new);
   update horsegpt.barn_keep_apart set barn_id = v_new where barn_id = p_barn and animal_a = any (v_horses) and animal_b = any (v_horses);
   perform set_config('horsegpt.barn_split', '', true);
-  -- Nothing at the old ranch still lists them: not a stall they also had, nor a turnout group that stayed.
-  update horsegpt.place_assignments set ends_on = greatest(starts_on, current_date) where barn_id = p_barn and animal_id = any (v_horses) and ends_on is null;
-  update horsegpt.turnout_groups set animal_ids = array(select x from unnest(animal_ids) x where not (x = any (v_horses))) where barn_id = p_barn and animal_ids && v_horses;
   update horsegpt.barn_horses set ended_on = current_date where barn_id = p_barn and animal_id = any (v_horses) and ended_on is null;
   insert into horsegpt.barn_rules (barn_id, operation_key, created_by) select v_new, r.operation_key, v_me from horsegpt.barn_rules r where r.barn_id = p_barn;
   insert into horsegpt.barn_links (barn_id, child_barn, state, answered_at, created_by) values (p_barn, v_new, 'linked', now(), v_me);

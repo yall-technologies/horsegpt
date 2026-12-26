@@ -9,11 +9,16 @@ import type { FormSpec, Values } from "../domain/spec";
 const STALE: Told = { ok: false, message: "Reload the page and try again." };
 const asArgs = (v: Values) => Object.fromEntries(Object.entries(v).map(([k, x]) => [`p_${k}`, x]));
 
-function store(spec: FormSpec, id: string | null, values: Values) {
+async function store(spec: FormSpec, id: string | null, values: Values) {
   const { fn, table = "", one } = spec;
   if (fn) return send(fn, (sb) => sb.rpc(fn, asArgs(values)));
   if (id) return send(table, (sb) => sb.from(table).update(values).eq("id", id).select("id").single());
-  if (one) return send(table, (sb) => sb.from(table).upsert(values, { onConflict: one }).select("id").single());
+  if (one) {
+    // Change the row, or add it when there is none. Not an upsert: that has to read every box back, and a price can be saved but not read from its table.
+    const row = Object.fromEntries(one.split(",").map((k) => [k, values[k]]));
+    const changed = await send<{ id: string }[]>(table, (sb) => sb.from(table).update(values).match(row).select("id"));
+    if (!changed.ok || changed.data?.length) return changed;
+  }
   return send(table, (sb) => sb.from(table).insert(values).select("id").single());
 }
 

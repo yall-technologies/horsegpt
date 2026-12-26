@@ -30,6 +30,27 @@ test("a boarder asks, the barn says yes with a price, the chore gets done and th
   await boarder.context().close();
 });
 
+test("the owner puts a price on a chore, changes it, and a barn hand never sees it", async ({ browser, owner, ranch }, info) => {
+  await sql("insert into horsegpt.calendar_events (barn_id, area_code, kind, title, starts_at, tz, visibility, created_by, assignees) values ($1, 'barn', 'chore', 'Pull a mane', now() + interval '1 day', 'America/Chicago', 'shared', $2, array[$3::uuid])", [ranch.barn, ranch.owner, ranch.hand]);
+  const open = "Place, count and photo: Pull a mane";
+  for (const [price, shown] of [["15", "$15.00 to"], ["20", "$20.00 to"]] as const) {
+    await owner.goto("/barn/team");
+    await owner.getByRole("button", { name: open }).first().click();
+    const sheet = owner.getByRole("dialog");
+    await sheet.getByLabel("Charge a client for it").selectOption({ index: 1 });
+    await sheet.getByLabel("How much").fill(price);
+    await sheet.getByRole("button", { name: "Save", exact: true }).click();
+    await expect(owner.getByText(shown).first()).toBeVisible();
+  }
+  const [chore] = await sql<{ cents: number }>("select d.charge_cents::int cents from horsegpt.chore_details d where d.barn_id = $1 and d.client_user_id = $2 and d.charge_cents = 2000", [ranch.barn, ranch.boarder]);
+  expect(chore!.cents).toBe(2000);
+  const hand = await windowFor(browser, HAND, ranch.barn, info.project.use);
+  await hand.goto("/barn/team");
+  await expect(hand.getByText("Pull a mane").first()).toBeVisible();
+  await expect(hand.getByText("$20.00")).toHaveCount(0);
+  await hand.context().close();
+});
+
 test("a boarder books the arena and nobody can book over it", async ({ owner: page, ranch }) => {
   await sql("insert into horsegpt.barn_places (barn_id, created_by, kind, kind_key, name, bookable) values ($1, $2, 'arena', 'arena', 'Big arena', true)", [ranch.barn, ranch.owner]);
   await page.goto("/barn/bookings");
