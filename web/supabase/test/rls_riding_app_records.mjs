@@ -116,4 +116,17 @@ await check("plans: shared ones can be copied without the owner's horse; check-i
   assert((await db.query("select * from horsegpt.ride_badge_board()")).rows.every((b) => !b.is_new), "a badge is new only once");
 });
 
+await check("a ride saved where nobody asked who sees it: Only me is kept, any other choice stays with the horse's people, and a video reaches its coach", async () => {
+  const { rider } = await people();
+  await me(rider);
+  const save = async (over = {}) => (await one("select visibility from horsegpt.training_logs where id = $1", [await addRow("training_logs", { kind: "ride", minutes: 10, source: "import", ...over })])).visibility;
+  assert(await save() === null, "a ride got a choice nobody made");
+  const mine = await addRow("ride_prefs", { visibility: "public" });
+  assert(await save() === null, "a file's ride went out to everyone");
+  await db.query("update horsegpt.ride_prefs set visibility = 'private' where id = $1", [mine]);
+  assert(await save() === "private", "Only me wasn't kept");
+  assert(await save({ visibility: "team" }) === "team", "a choice made on the screen was changed");
+  assert(await save({ video_path: "user/x/coaching/a.mp4" }) === null, "a video was closed to its coach");
+});
+
 await finish();

@@ -51,4 +51,7 @@ export const VISIBILITY_LABEL: Record<Visibility, string> = {
 };
 export const isVisibility = (v: unknown): v is Visibility => typeof v === "string" && (VISIBILITY as readonly string[]).includes(v);
 
+/** A ride saved where nobody asked who sees it (the chat, a file, a plan) never goes further than the horse's people. */
+export const unaskedVisibility = (choice: Visibility): Visibility => (choice === "private" ? "private" : "team");
+
 export type RideRules = RideNumbers & { on: RideSwitches; visibility: Visibility };

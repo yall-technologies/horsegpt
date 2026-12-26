@@ -1,5 +1,5 @@
 import "server-only";
-import { db, type Saved } from "@core/data/db";
+import { db, loaded, type Loaded, type Saved } from "@core/data/db";
 import { MS_PER_MINUTE } from "@core/config/units";
 
 // Live location links. Everything goes through the live_link_* functions: only the rider starts, moves or stops one.
@@ -18,6 +18,15 @@ export async function myLiveLink(): Promise<MyLiveLink | null> {
     .gt("expires_at", new Date().toISOString()).order("started_at", { ascending: false }).limit(1).maybeSingle();
   const r = data as { token: string; expires_at: string } | null;
   return r ? { token: r.token, expiresAt: r.expires_at } : null;
+}
+
+export type YoungRiderLink = { id: string; rider_name: string; token: string; started_at: string; expires_at: string };
+/** Live links on right now for the young riders I'm the linked parent of. */
+export async function youngRiderLinks(): Promise<Loaded<YoungRiderLink>> {
+  const { sb, userId } = await db();
+  if (!userId) return { rows: [], failed: false };
+  const { data, error } = await sb.rpc("live_links_watching");
+  return loaded((data ?? []) as YoungRiderLink[], error, "live_links_watching");
 }
 
 export async function startLiveLink(animalId: string | null): Promise<Saved<MyLiveLink>> {

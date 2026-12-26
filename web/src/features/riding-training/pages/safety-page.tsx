@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { SafetyActive } from "../components/safety/active";
 import { SafetyLiveLink } from "../components/safety/safety-live-link";
+import { YoungRiderLinks } from "../components/safety/young-rider-links";
 import { SafetyStart } from "../components/safety/start";
 import { myLiveLink } from "../data/live-link";
 import { loadRideRules } from "../data/load-rules";
@@ -65,9 +66,11 @@ export async function SafetyPage({ searchParams }: { searchParams: Promise<{ q?:
             <p className="text-[15px] text-muted">The fall alert works while the GPS tracker is open and your phone is with you. It can&apos;t replace calling 911.</p>
           </Card>
         </div>
+        <div className="grid content-start gap-5">
+        {rules.on.liveLink && <YoungRiderLinks time={time} />}
         <section aria-labelledby="watch-h" className="grid content-start gap-3">
           <h2 id="watch-h">Rides I&apos;m watching</h2>
-          {watching.rows.length === 0 ? <p className="text-muted">No one has picked you to watch over a ride in the last 2 days.</p> : (
+          {watching.rows.length === 0 ? <p className="text-muted">You aren&apos;t watching over a ride right now, and none finished in the last 2 days.</p> : (
             <ul className="grid gap-2" aria-label="Rides I'm watching">
               {watching.rows.map((w) => {
                 const [label, tone] = STATUS[w.status] ?? [w.status, "neutral"];
@@ -84,6 +87,7 @@ export async function SafetyPage({ searchParams }: { searchParams: Promise<{ q?:
             </ul>
           )}
         </section>
+        </div>
       </div>
     </>
   );

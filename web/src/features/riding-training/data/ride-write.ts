@@ -1,7 +1,7 @@
 import "server-only";
 import { db, savedError, type Saved } from "@core/data/db";
 import type { Gaits, Route } from "../domain/ride-core";
-import type { Visibility } from "../domain/ride-rules";
+import { unaskedVisibility, type Visibility } from "../domain/ride-rules";
 import { loadRidePrefs } from "./prefs";
 import type { RideWeather } from "./rides";
 
@@ -15,11 +15,11 @@ export type NewLog = {
 };
 export type Billing = Pick<NewLog, "ridingFor" | "rateCents" | "ratePer" | "billable">;
 
-/** Saves one ride or session. Who sees it: what is passed, else the rider's own choice, else Admin's. */
+/** Saves one ride or session. Who sees it: what the rider picked on the screen, else no further than the horse's people. */
 export async function addLog(l: NewLog): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
-  const visibility = l.visibility ?? (await loadRidePrefs()).visibility;
+  const visibility = l.visibility ?? unaskedVisibility((await loadRidePrefs()).visibility);
   const row = {
     rider_id: userId, animal_id: l.animalId, kind: l.kind, on_date: l.onDate, minutes: l.minutes, what: l.what, how_it_went: l.howItWent,
     notes: l.notes, source: l.source ?? "manual", distance_m: l.distanceM ?? null, avg_speed_mps: l.avgMps ?? null, max_speed_mps: l.maxMps ?? null,

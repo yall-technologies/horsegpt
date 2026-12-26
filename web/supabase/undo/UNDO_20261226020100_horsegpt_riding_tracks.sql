@@ -1,4 +1,6 @@
 -- Undoes 20261226020100. Rides stay; their who-sees-it choice, weather, climb and day type are lost, and so are tracks, markers, runs, devices and heart rate.
+drop trigger if exists training_logs_unasked on horsegpt.training_logs;
+drop function if exists horsegpt._ride_unasked();
 drop policy if exists training_logs_only_me on horsegpt.training_logs;
 alter table horsegpt.training_logs drop constraint if exists training_logs_track_fkey;
 alter table horsegpt.training_logs drop column if exists day_type, drop column if exists visibility, drop column if exists started_at, drop column if exists climb_m,

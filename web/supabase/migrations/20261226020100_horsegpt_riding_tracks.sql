@@ -14,6 +14,16 @@ comment on column horsegpt.training_logs.day_type is 'The kind picked from ride_
 -- "Only me" means only me, whoever else can see the horse.
 create policy training_logs_only_me on horsegpt.training_logs as restrictive for select to authenticated
   using (rider_id = (select auth.uid()) or visibility is distinct from 'private');
+-- A ride another screen saves without asking (a file, the timer) keeps the rider's own Only me. A video stays open to the coach it is sent to.
+create or replace function horsegpt._ride_unasked()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from horsegpt.ride_prefs p where p.user_id = new.rider_id and p.visibility = 'private') then new.visibility := 'private'; end if;
+  return new;
+end $$;
+revoke all on function horsegpt._ride_unasked() from public, anon, authenticated;
+create trigger training_logs_unasked before insert on horsegpt.training_logs for each row
+  when (new.visibility is null and new.video_path is null) execute function horsegpt._ride_unasked();
 
 create table horsegpt.ride_tracks (
   id uuid primary key default gen_random_uuid(),

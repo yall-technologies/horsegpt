@@ -31,6 +31,7 @@ export function SettingsForm({ prefs, usual, units, voice }: Props) {
             {VISIBILITY.map((v) => <option key={v} value={v}>{VISIBILITY_LABEL[v]}</option>)}
           </Select>
         </Field>
+        <p className="text-[15px] text-muted">This is what the ride form starts on. A ride saved without that form (from the chat, a file, a plan or a sorted day) goes no further than your horse&apos;s people.</p>
         <Field label="Rest days a week that keep a streak" htmlFor={`${id}-r`} hint={usual.restDays ? "You haven't picked, so you have HorseGPT's starting choice." : "Your choice."}>
           <Select id={`${id}-r`} name="restDays" defaultValue={usual.restDays ? "" : prefs.restDays} aria-describedby={`${id}-r-hint`}>
             {usual.restDays && <option value="">{days(prefs.restDays)} (starting choice)</option>}

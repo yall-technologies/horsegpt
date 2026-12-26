@@ -111,3 +111,8 @@ test("merge: only two GPS rides of one day and horse that don't overlap; numbers
   assert.equal(m.points[0][2], T);
   assert.equal(m.started_at, early.started_at);
 });
+
+test("a ride saved where nobody asked who sees it never goes further than the horse's people", async () => {
+  const { unaskedVisibility, VISIBILITY } = await import("../../src/features/riding-training/domain/ride-rules.ts");
+  assert.deepEqual(VISIBILITY.map(unaskedVisibility), ["team", "team", "team", "private"]);
+});

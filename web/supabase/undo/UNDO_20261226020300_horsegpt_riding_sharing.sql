@@ -4,6 +4,7 @@ drop function if exists horsegpt.ride_challenge_board(uuid);
 drop function if exists horsegpt.ride_challenge_join(uuid);
 drop function if exists horsegpt.ride_feed(boolean, integer);
 drop function if exists horsegpt.ride_open_card(uuid);
+drop function if exists horsegpt._ride_horse_open(uuid, uuid);
 drop function if exists horsegpt._ride_line(jsonb, double precision, double precision, integer);
 drop policy if exists ride_challenges_select on horsegpt.ride_challenges;
 drop policy if exists ride_challenge_people_select on horsegpt.ride_challenge_people;

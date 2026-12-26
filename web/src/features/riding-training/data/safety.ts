@@ -2,7 +2,7 @@ import "server-only";
 import { cookies } from "next/headers";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
 import { SEARCH_CHARS } from "../config/limits";
-import { HOURS_PER_DAY, SEC_PER_HOUR } from "../domain/measures";
+import { DAYS_PER_YEAR, HOURS_PER_DAY, SEC_PER_HOUR } from "../domain/measures";
 
 const MAX_CARDS = 50;
 
@@ -19,9 +19,9 @@ export async function myCheckin(): Promise<MyCheckin | null> {
   return { id, backAt, late: Date.parse(backAt) < Date.now() };
 }
 
-/** Remembers the open check-in on this phone for as long as Admin lets one run, and a day more. */
-export async function keepCheckin(id: string, backAt: string, maxHours: number): Promise<void> {
-  const maxAge = (maxHours + HOURS_PER_DAY) * SEC_PER_HOUR;
+/** Remembers the open check-in on this phone until the rider finishes: people keep watching an open one, so it must stay possible to close. */
+export async function keepCheckin(id: string, backAt: string): Promise<void> {
+  const maxAge = DAYS_PER_YEAR * HOURS_PER_DAY * SEC_PER_HOUR;
   (await cookies()).set(CHECKIN_COOKIE, encodeURIComponent(`${id}|${backAt}`), { path: "/", sameSite: "lax", httpOnly: true, secure: process.env.NODE_ENV === "production", maxAge });
 }
 

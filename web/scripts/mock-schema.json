@@ -7070,6 +7070,20 @@
     "type": "smallint"
    }
   ],
+  "_ride_horse_open": [
+   {
+    "args": [
+     "p_animal",
+     "p_rider"
+    ],
+    "required": [
+     "p_animal",
+     "p_rider"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "_ride_line": [
    {
     "args": [
@@ -7102,6 +7116,14 @@
      "measure",
      "have"
     ]
+   }
+  ],
+  "_ride_unasked": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "_wiki_mark_dirty": [
@@ -18807,6 +18829,21 @@
     "required": [],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "live_links_watching": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "rider_name",
+     "token",
+     "started_at",
+     "expires_at"
+    ]
    }
   ],
   "log_email_change": [

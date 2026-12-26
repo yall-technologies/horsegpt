@@ -192,13 +192,23 @@ values ('ride_challenge_people', 'id', '{id}', 'team_role', 'ride_challenge_pers
 on conflict (home_table) do nothing;
 create trigger ride_challenge_people_node after delete on horsegpt.ride_challenge_people for each row execute function core.sync_node_trigger();
 
--- One ride as others may see it: no notes, no money. A rider under 18 never shows strangers where they rode.
+-- May the signed-in member see which horse a ride was on? Riding a horse doesn't open it: one its owner keeps private stays unnamed to everyone who can't see the horse.
+create or replace function horsegpt._ride_horse_open(p_animal uuid, p_rider uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_rider = (select auth.uid()) or horsegpt.can_see_horse(p_animal, 'training')
+    or exists (select 1 from horsegpt.animals a where a.id = p_animal and a.visibility = 'members' and a.hidden_at is null and not horsegpt.blocked_either(a.owner_id));
+$$;
+
+-- One ride as others may see it: no notes, no money. A rider under 18 never shows strangers where they rode, on the line or in their own words.
 create or replace function horsegpt.ride_open_card(p_log uuid)
 returns table (id uuid, rider_id uuid, rider_name text, horse_name text, animal_id uuid, kind text, day_type text, what text, on_date date, started_at timestamptz,
   minutes integer, distance_m numeric, avg_speed_mps numeric, max_speed_mps numeric, climb_m numeric, gaits jsonb, weather jsonb, how_it_went smallint, visibility text,
   route jsonb, mine boolean, kudos integer, i_gave boolean, comments integer)
 language sql stable security definer set search_path = '' as $$
-  select l.id, l.rider_id, horsegpt.safe_name(l.rider_id), coalesce(a.barn_name, a.name), l.animal_id, l.kind, l.day_type, l.what, l.on_date, l.started_at,
+  select l.id, l.rider_id, horsegpt.safe_name(l.rider_id), case when horsegpt._ride_horse_open(l.animal_id, l.rider_id) then coalesce(a.barn_name, a.name) end,
+         case when horsegpt._ride_horse_open(l.animal_id, l.rider_id) then l.animal_id end, l.kind, l.day_type,
+         case when not horsegpt.is_minor_account(l.rider_id) or l.rider_id = (select auth.uid()) or horsegpt.guardian_teen_link(l.rider_id) is not null
+                or (l.animal_id is not null and horsegpt.can_see_horse(l.animal_id, 'training')) then l.what end, l.on_date, l.started_at,
          l.minutes, l.distance_m, l.avg_speed_mps, l.max_speed_mps, l.climb_m, coalesce(l.gait_edit, l.gaits), l.weather, l.how_it_went, l.visibility,
          case when l.rider_id = (select auth.uid()) or horsegpt.guardian_teen_link(l.rider_id) is not null then l.route
               when horsegpt.is_minor_account(l.rider_id) then null
@@ -215,7 +225,7 @@ $$;
 create or replace function horsegpt.ride_feed(p_following boolean default false, p_limit integer default 30)
 returns table (id uuid, rider_name text, horse_name text, kind text, day_type text, on_date date, minutes integer, distance_m numeric, kudos integer, i_gave boolean, comments integer, mine boolean)
 language sql stable security definer set search_path = '' as $$
-  select l.id, horsegpt.safe_name(l.rider_id), coalesce(a.barn_name, a.name), l.kind, l.day_type, l.on_date, l.minutes, l.distance_m,
+  select l.id, horsegpt.safe_name(l.rider_id), case when horsegpt._ride_horse_open(l.animal_id, l.rider_id) then coalesce(a.barn_name, a.name) end, l.kind, l.day_type, l.on_date, l.minutes, l.distance_m,
          (select count(*)::int from horsegpt.ride_kudos k where k.log_id = l.id),
          exists (select 1 from horsegpt.ride_kudos k where k.log_id = l.id and k.user_id = (select auth.uid())),
          (select count(*)::int from horsegpt.ride_comments c where c.log_id = l.id), l.rider_id = (select auth.uid())
@@ -241,7 +251,7 @@ begin
   return true;
 end $$;
 
--- A challenge's board, best first. check_it: a ride in it went faster than Admin's limit, so it may be a GPS slip or a truck.
+-- A challenge's board, best first. Rides set to Only me never count. check_it: a ride in it went faster than Admin's limit, so it may be a GPS slip or a truck.
 create or replace function horsegpt.ride_challenge_board(p_challenge uuid)
 returns table (place integer, rider_name text, have numeric, rides integer, check_it boolean, me boolean)
 language sql stable security definer set search_path = '' as $$
@@ -253,7 +263,7 @@ language sql stable security definer set search_path = '' as $$
              when 'hours' then round(coalesce(sum(l.minutes), 0) / 60.0, 1) else count(distinct l.on_date)::numeric end as have,
            coalesce(bool_or(l.max_speed_mps * 2.236936 > horsegpt.setting_int('ride_outlier_mph', 45)), false) as check_it
     from c join horsegpt.ride_challenge_people p on p.challenge_id = c.id
-    left join horsegpt.training_logs l on l.rider_id = p.user_id and l.kind not in ('rest', 'fitness') and l.on_date between c.starts_on and c.ends_on
+    left join horsegpt.training_logs l on l.rider_id = p.user_id and l.kind not in ('rest', 'fitness') and l.visibility is distinct from 'private' and l.on_date between c.starts_on and c.ends_on
     where horsegpt.account_active(p.user_id) and not horsegpt.blocked_either(p.user_id)
     group by p.user_id)
   select (rank() over (order by t.have desc))::int, horsegpt.safe_name(t.user_id), t.have, t.rides, t.check_it, t.user_id = (select auth.uid())
@@ -274,7 +284,7 @@ language sql stable security definer set search_path = '' as $$
   select (rank() over (order by t.rides desc))::int, horsegpt.safe_name(t.rider_id), t.rides, t.best, t.check_it, t.rider_id = (select auth.uid()) from t order by t.rides desc, t.best limit 20;
 $$;
 
-revoke all on function horsegpt.ride_open(uuid), horsegpt._ride_line(jsonb, double precision, double precision, integer), horsegpt.ride_open_card(uuid), horsegpt.ride_feed(boolean, integer),
+revoke all on function horsegpt.ride_open(uuid), horsegpt._ride_line(jsonb, double precision, double precision, integer), horsegpt._ride_horse_open(uuid, uuid), horsegpt.ride_open_card(uuid), horsegpt.ride_feed(boolean, integer),
   horsegpt.in_ride_challenge(uuid), horsegpt.ride_challenge_join(uuid), horsegpt.ride_challenge_board(uuid), horsegpt.ride_route_board(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.ride_open(uuid), horsegpt.ride_open_card(uuid), horsegpt.ride_feed(boolean, integer), horsegpt.in_ride_challenge(uuid), horsegpt.ride_challenge_join(uuid),
   horsegpt.ride_challenge_board(uuid), horsegpt.ride_route_board(uuid) to authenticated;

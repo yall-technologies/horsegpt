@@ -19,7 +19,10 @@ begin
   if p_expected_back is null or p_expected_back <= now() or p_expected_back > now() + make_interval(hours => v_hours) then
     raise exception 'HG_TIME: % hours at most', v_hours using errcode = '22023';
   end if;
-  select coalesce(array_agg(distinct x), '{}') into v_all from unnest(horsegpt._parents_of(v_me) || coalesce(p_watchers, '{}')) x;
+  -- A parent who blocked the rider can't be told, and must not stop the rider from telling someone else.
+  select coalesce(array_agg(distinct x), '{}') into v_all from (
+    select unnest(coalesce(p_watchers, '{}')) x union
+    select t.x from unnest(horsegpt._parents_of(v_me)) t(x) where not exists (select 1 from horsegpt.blocks b where b.blocker = t.x and b.blocked = v_me)) p;
   if cardinality(v_all) not between 1 and v_most then
     raise exception 'HG_WATCHERS: % people at most', v_most using errcode = '22023';
   end if;
@@ -29,6 +32,8 @@ begin
       raise exception 'HG_WATCHERS: pick members who can be told' using errcode = '22023';
     end if;
   end loop;
+  -- One at a time: an older one left open (another phone, a lost sign-in) would tell people the rider is late. A call for help stays open until it is answered.
+  update horsegpt_lockbox.safety_checkins set status = 'done', ended_at = now() where user_id = v_me and status in ('active', 'overdue');
   insert into horsegpt_lockbox.safety_checkins (user_id, animal_id, expected_back_at, watcher_ids)
   values (v_me, p_animal, p_expected_back, v_all) returning id into v_id;
   return v_id;
@@ -81,7 +86,7 @@ begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if not coalesce((select f.enabled from horsegpt.feature_flags f where f.key = 'ride_live_link'), false) then raise exception 'HG_OFF: live links are off' using errcode = '22023'; end if;
   if p_animal is not null and not horsegpt.can_see_horse(p_animal, 'training') then raise exception 'HG_NOT_FOUND: no such horse' using errcode = '42501'; end if;
-  update horsegpt.ride_live_links k set stopped_at = now() where k.user_id = v_me and k.stopped_at is null;
+  update horsegpt.ride_live_links k set stopped_at = now(), lat = null, lng = null where k.user_id = v_me and k.stopped_at is null;
   return query insert into horsegpt.ride_live_links (user_id, animal_id, token, expires_at)
     values (v_me, p_animal, replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''), now() + make_interval(hours => horsegpt.setting_int('ride_live_link_hours', 12)))
     returning ride_live_links.id, ride_live_links.token, ride_live_links.expires_at;
@@ -100,12 +105,61 @@ returns void language sql security definer set search_path = '' as $$
   update horsegpt.ride_live_links set stopped_at = now(), lat = null, lng = null where user_id = (select auth.uid()) and stopped_at is null;
 $$;
 
+-- Live links that are on right now for the young riders I'm the linked parent of.
+create or replace function horsegpt.live_links_watching()
+returns table (id uuid, rider_name text, token text, started_at timestamptz, expires_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select k.id, a.first_name || ' ' || left(a.last_name, 1) || '.', k.token, k.started_at, k.expires_at
+  from horsegpt.ride_live_links k join horsegpt.accounts a on a.user_id = k.user_id
+  where horsegpt.is_member() and k.stopped_at is null and k.expires_at > now() and horsegpt.guardian_teen_link(k.user_id) is not null
+    and horsegpt._active(k.user_id) and not horsegpt.blocked_either(k.user_id)
+    and coalesce((select f.enabled from horsegpt.feature_flags f where f.key = 'ride_live_link'), false)
+  order by k.started_at desc;
+$$;
+
+-- Late riders: marks them, and tells the people watching every time, also when the rider asked for more time and is late again. Clears the last place on links that ran out.
+create or replace function horsegpt_lockbox.safety_tick()
+returns integer language plpgsql security definer set search_path = '' as $$
+declare n int;
+begin
+  update horsegpt.ride_live_links set lat = null, lng = null where expires_at < now() and lat is not null;
+  with o as (
+    update horsegpt_lockbox.safety_checkins set status = 'overdue', alerted_at = now()
+     where status = 'active' and expected_back_at < now()
+    returning id, user_id, watcher_ids)
+  insert into horsegpt.care_notifications (user_id, kind, channel, ref_id, title, due_at, status, marked_due_at)
+  select w, 'safety', ch, o.id,
+         left((select a.first_name || ' ' || left(a.last_name, 1) || '.' from horsegpt.accounts a where a.user_id = o.user_id)
+              || ' is not back from their ride yet', 300), now(), 'due', now()
+  from o cross join unnest(o.watcher_ids) w cross join (values ('app'), ('email')) v(ch)
+  where ch = 'app' or coalesce((select p.email from horsegpt.care_notification_prefs p where p.user_id = w and p.kind = 'safety'), true)
+  on conflict (user_id, kind, ref_id, channel) where ref_id is not null do update set status = 'due', due_at = now(), marked_due_at = now(), title = excluded.title;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+
+-- Check-ins I'm watching: every one still open, however long it runs, and finished ones for two days.
+create or replace function horsegpt.safety_watching()
+returns table (id uuid, rider_name text, animal_name text, expected_back_at timestamptz, status text, last_lat double precision, last_lng double precision, last_seen_at timestamptz, started_at timestamptz)
+language sql stable security definer set search_path = '' as $$
+  select c.id, a.first_name || ' ' || left(a.last_name, 1) || '.',
+         (select coalesce(an.barn_name, an.name) from horsegpt.animals an where an.id = c.animal_id),
+         c.expected_back_at, c.status,
+         case when c.status in ('active', 'overdue', 'alert') then c.last_lat end,
+         case when c.status in ('active', 'overdue', 'alert') then c.last_lng end,
+         c.last_seen_at, c.started_at
+  from horsegpt_lockbox.safety_checkins c join horsegpt.accounts a on a.user_id = c.user_id
+  where (select auth.uid()) = any (c.watcher_ids) and horsegpt.is_member()
+    and (c.status in ('active', 'overdue', 'alert') or c.started_at > now() - interval '2 days')
+  order by c.started_at desc;
+$$;
+
 -- What someone with the link sees. No row: wrong, ended, or not for them. A rider under 18 is shown only to a signed-in linked parent
 -- or someone they are connected to, never to whoever holds the link.
 create or replace function horsegpt.live_link_read(p_token text)
 returns table (rider_name text, horse_name text, lat double precision, lng double precision, seen_at timestamptz, battery smallint, started_at timestamptz, expires_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select a.first_name || ' ' || left(a.last_name, 1) || '.', (select coalesce(n.barn_name, n.name) from horsegpt.animals n where n.id = k.animal_id),
+  select a.first_name || ' ' || left(a.last_name, 1) || '.', (select coalesce(n.barn_name, n.name) from horsegpt.animals n where n.id = k.animal_id and (n.owner_id = k.user_id or n.visibility = 'members')),
          k.lat, k.lng, k.seen_at, k.battery, k.started_at, k.expires_at
   from horsegpt.ride_live_links k join horsegpt.accounts a on a.user_id = k.user_id
   where k.token = p_token and k.stopped_at is null and k.expires_at > now() and horsegpt._active(k.user_id)
@@ -116,7 +170,7 @@ language sql stable security definer set search_path = '' as $$
 $$;
 
 revoke all on function horsegpt._parents_of(uuid), horsegpt.safety_start(timestamptz, uuid[], uuid), horsegpt.safety_extend(uuid, timestamptz), horsegpt.live_link_start(uuid),
-  horsegpt.live_link_ping(double precision, double precision, integer), horsegpt.live_link_stop(), horsegpt.live_link_read(text) from public, anon, authenticated;
+  horsegpt.live_link_ping(double precision, double precision, integer), horsegpt.live_link_stop(), horsegpt.live_links_watching(), horsegpt.live_link_read(text) from public, anon, authenticated;
 grant execute on function horsegpt.safety_start(timestamptz, uuid[], uuid), horsegpt.safety_extend(uuid, timestamptz), horsegpt.live_link_start(uuid),
-  horsegpt.live_link_ping(double precision, double precision, integer), horsegpt.live_link_stop() to authenticated;
+  horsegpt.live_link_ping(double precision, double precision, integer), horsegpt.live_link_stop(), horsegpt.live_links_watching() to authenticated;
 grant execute on function horsegpt.live_link_read(text) to anon, authenticated;

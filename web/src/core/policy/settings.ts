@@ -235,7 +235,7 @@ export const SETTINGS = {
   ride_stop_ask_seconds: { table: S, kind: "integer", owner: "riding-training", min: 15, max: 1800 },
   ride_split_pause_minutes: { table: S, kind: "integer", owner: "riding-training", min: 1, max: 120 },
   ride_place_radius_m: { table: S, kind: "integer", owner: "riding-training", min: 10, max: 1000 },
-  ride_saver_seconds: { table: S, kind: "integer", owner: "riding-training", min: 2, max: 120 },
+  ride_saver_seconds: { table: S, kind: "integer", owner: "riding-training", min: 2, max: 25 },
   ride_rest_days_week: { table: S, kind: "integer", owner: "riding-training", min: 0, max: 7 },
   ride_legend_days: { table: S, kind: "integer", owner: "riding-training", min: 7, max: 365 },
   ride_outlier_mph: { table: S, kind: "integer", owner: "riding-training", min: 10, max: 80 },

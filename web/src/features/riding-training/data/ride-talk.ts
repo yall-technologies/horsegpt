@@ -4,7 +4,7 @@ import { db, loaded, savedError, type Saved } from "@core/data/db";
 // Kudos and comments on a ride. The database decides who may read and write; comments carry only a user id,
 // so names come from safe_name (young riders show strangers only initials).
 
-export type RideComment = { id: string; name: string; body: string; at_ms: number | null; created_at: string; canDelete: boolean };
+export type RideComment = { id: string; userId: string; mine: boolean; name: string; body: string; at_ms: number | null; created_at: string; canDelete: boolean };
 export type RideTalk = { kudos: number; iGave: boolean; comments: RideComment[]; failed: boolean };
 const MOST = 200;
 
@@ -26,7 +26,7 @@ export async function rideTalk(logId: string, myRide: boolean): Promise<RideTalk
     iGave: kudos.rows.some((r) => r.user_id === userId),
     // Newest last: read the newest ones, then turn them round.
     comments: comments.rows.reverse().map((r) => ({
-      id: r.id, name: r.user_id === userId ? "You" : names.get(r.user_id) ?? "A member", body: r.body,
+      id: r.id, userId: r.user_id, mine: r.user_id === userId, name: r.user_id === userId ? "You" : names.get(r.user_id) ?? "A member", body: r.body,
       at_ms: r.at_ms === null ? null : Number(r.at_ms), created_at: r.created_at, canDelete: myRide || r.user_id === userId,
     })),
   };

@@ -27,7 +27,7 @@ export function ZoneField({ zoneM, units }: { zoneM: number | null; units: Units
   return (
     <fieldset className="grid gap-3">
       <legend className="text-[17px] font-semibold">Hidden zone</legend>
-      <p className="text-[15px] text-muted">Other people never see the part of your line inside this circle.</p>
+      <p className="text-[15px] text-muted">Other members never see the part of your line inside this circle. Your horse&apos;s people, and a linked parent, still see the whole line.</p>
       <p className="font-semibold">{zoneM === null ? "No hidden zone set." : `A hidden zone is set, ${zoneWords(zoneM, units)} around your spot.`}</p>
       <Field label="Zone" htmlFor={`${id}-do`}>
         <Select id={`${id}-do`} name="zoneDo" value={mode} onChange={(e) => setMode(e.target.value)}>

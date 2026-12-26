@@ -32,7 +32,7 @@ export async function safetyStartAction(_: FormResult, f: FormData): Promise<For
     // Nobody picked is fine for a rider under 18 with a linked parent; the database refuses it for everyone else.
     const r = await safetyStart(backAt, watchers, horse.id);
     if (!r.ok) return { ok: false, message: r.error };
-    await keepCheckin(r.id, backAt, rules.checkinMaxHours);
+    await keepCheckin(r.id, backAt);
     revalidatePath("/ride/safety");
     revalidatePath("/ride/track");
     return { ok: true, id: r.id, message: watchers.length ? `Check-in started. ${watchers.length} ${watchers.length === 1 ? "person is" : "people are"} watching over your ride.` : "Check-in started. Your linked parent is watching over your ride." };

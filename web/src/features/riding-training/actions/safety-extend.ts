@@ -18,7 +18,7 @@ export async function safetyExtendAction(_: FormResult, f: FormData): Promise<Fo
     const backAt = new Date(Math.max(Date.now(), Date.parse(c.backAt)) + more * MS_PER_MINUTE).toISOString();
     const r = await safetyExtend(c.id, backAt);
     if (!r.ok) return { ok: false, message: r.error };
-    await keepCheckin(c.id, backAt, rules.checkinMaxHours);
+    await keepCheckin(c.id, backAt);
     revalidatePath("/ride/safety");
     revalidatePath("/ride/track");
     return { ok: true, message: "Your new time is set." };

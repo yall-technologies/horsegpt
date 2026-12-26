@@ -37,7 +37,7 @@ export async function ChallengePage({ params }: { params: Promise<{ id: string }
         <ChallengeButtons id={c.id} title={c.title} joined={c.joined} mine={c.mine} over={state === "over"} leavePage />
         <section aria-labelledby="board-h" className="grid gap-3">
           <h2 id="board-h">Board</h2>
-          <p className="text-[15px] text-muted">Every ride you log between these days counts, even ones only you can see. Others see your name and total, not the rides. Riders with the same total share a place.</p>
+          <p className="text-[15px] text-muted">Every ride you log between these days counts, except ones set to Only me. Others see your name and total, not the rides. Riders with the same total share a place.</p>
           {board.failed ? <ErrorState title="The board didn't load." body="Reload the page to try again." />
             : board.rows.length === 0 ? <p className="rounded-[14px] border border-line bg-side px-4 py-3">No riders yet. Join, then log a ride.</p> : (
               <ol className="grid gap-2" aria-label="Riders">

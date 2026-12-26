@@ -1,8 +1,8 @@
 // The riding app: rides, routes, trail reports and challenges members share, and what is kept back.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_riding_app_sharing.mjs
 import { check, db, finish, mustFail, asOwner } from "./harness/rls-harness.mjs";
-import { assert } from "./harness/profiles_social-helpers.mjs";
-import { LINE, addRow, cnt, me, one, people, ride, rows, setting } from "./harness/riding-helpers.mjs";
+import { assert, member } from "./harness/profiles_social-helpers.mjs";
+import { LINE, addRow, cnt, horse, me, one, people, ride, rows, setting } from "./harness/riding-helpers.mjs";
 
 const DENIED = /row-level security|permission denied/;
 const card = (id) => one("select * from horsegpt.ride_open_card($1)", [id]);
@@ -84,7 +84,7 @@ await check("challenges: join through the door only, up to Admin's number, until
   const [open, kept, over] = [await make("public"), await make("private"), await make("public", "current_date - 1")];
   const join = (id) => db.query("select horsegpt.ride_challenge_join($1)", [id]);
   await join(open); await join(kept);
-  await ride(rider, "private");
+  await ride(rider, "team");
   await me(stranger);
   assert(await cnt("ride_challenges") === 2, "a private challenge leaked");
   assert(await cnt("ride_challenge_people") === 0, "who joined shows to someone outside");
@@ -100,6 +100,59 @@ await check("challenges: join through the door only, up to Admin's number, until
   await me(blocked);
   await mustFail("select horsegpt.ride_challenge_join($1)", [open], /HG_NOT_FOUND/);
   assert((await rows("select * from horsegpt.ride_challenge_board($1)", [open])).length === 0, "a blocked member reads the board");
+});
+
+await check("a horse its owner keeps private is never named by someone else's open ride; its people and the rider still see it", async () => {
+  const { rider, stranger } = await people();
+  await asOwner();
+  const staff = await member();
+  const h = await horse(rider);
+  await asOwner();
+  await db.query("insert into horsegpt.horse_shares (animal_id, user_id, role) values ($1, $2, 'trainer')", [h, staff]);
+  const id = await ride(staff, "public", { animal_id: h });
+  const inFeed = async () => (await rows("select * from horsegpt.ride_feed(false, 50)")).find((r) => r.id === id).horse_name;
+  for (const who of [staff, rider]) {
+    await me(who);
+    assert((await card(id)).horse_name && (await card(id)).animal_id === h && await inFeed(), "the horse's people can't see its name");
+  }
+  await me(stranger);
+  const seen = await card(id);
+  assert(seen && seen.horse_name === null && seen.animal_id === null && (await inFeed()) === null, "a private horse was named to a stranger");
+  await asOwner();
+  await db.query("update horsegpt.animals set visibility = 'members' where id = $1", [h]);
+  await me(stranger);
+  assert((await card(id)).horse_name && await inFeed(), "a horse open to members lost its name");
+});
+
+await check("a rider under 18: strangers never read what they worked on; the parent and the horse's people do", async () => {
+  const { teen, parent, stranger, rider } = await people();
+  const h = await horse(teen);
+  await asOwner();
+  await db.query("insert into horsegpt.horse_shares (animal_id, user_id, role) values ($1, $2, 'trainer')", [h, rider]);
+  const id = await ride(teen, "public", { animal_id: h, what: "Lesson at Sample Barn" });
+  await me(stranger);
+  assert((await card(id)).what === null, "a stranger read a young rider's words");
+  for (const who of [teen, parent, rider]) { await me(who); assert((await card(id)).what === "Lesson at Sample Barn", "the words are missing for someone who may read them"); }
+  const grown = await ride(rider, "public", { what: "Pattern 4" });
+  await me(stranger);
+  assert((await card(grown)).what === "Pattern 4", "a grown rider's words went missing");
+});
+
+await check("a challenge board never counts Only me rides", async () => {
+  const { rider, stranger } = await people();
+  await me(rider);
+  const ch = await addRow("ride_challenges", { title: "June miles", measure: "miles", starts_on: "2026-01-01", ends_on: "2026-12-31" });
+  await asOwner();
+  await db.query("update horsegpt.ride_challenges set starts_on = current_date - 7, ends_on = current_date + 7 where id = $1", [ch]);
+  await me(rider);
+  await db.query("select horsegpt.ride_challenge_join($1)", [ch]);
+  await ride(rider, "private", { distance_m: 16093.44 });
+  await ride(rider, "team", { distance_m: 1609.344 });
+  for (const who of [stranger, rider]) {
+    await me(who);
+    const [row] = await rows("select * from horsegpt.ride_challenge_board($1)", [ch]);
+    assert(Number(row.have) === 1 && row.rides === 1, "an Only me ride was counted");
+  }
 });
 
 await finish();

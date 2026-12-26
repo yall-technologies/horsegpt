@@ -1,7 +1,7 @@
-import { test, expect, type Browser, type Page } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import path from "node:path";
-import { joinWithCode, finishSetup, setupInvite, signUpMember, sql, uniqueEmail } from "./helpers";
-import { addHorse, checkA11y, shot, userId } from "./wave6-ride-helpers";
+import { signUpMember, sql } from "./helpers";
+import { addHorse, checkA11y, otherMember, shot, userId } from "./wave6-ride-helpers";
 
 // Riding extras: settings, straps and tags, challenges, coaching, lesson horses and the Admin list editor.
 
@@ -10,15 +10,6 @@ test.describe.configure({ timeout: 240_000 });
 test.use({ actionTimeout: 45_000, navigationTimeout: LONG });
 const slow = expect.configure({ timeout: 45_000 });
 
-/** A second signed-in person in their own browser window. */
-async function otherMember(browser: Browser, first: string, last: string) {
-  const context = await browser.newContext();
-  const page = await context.newPage();
-  const email = uniqueEmail("extra");
-  await joinWithCode(page, await setupInvite(email), email, first, last);
-  await finishSetup(page);
-  return { page, email, context };
-}
 const made = (tag: string) => `${tag}${Math.random().toString(36).replace(/[^a-z]/g, "").slice(0, 6)}`;
 
 /** A stand-in heart-rate strap: the real one needs a radio. It sends 0x00,88 and then the two-byte 0x01,150,0. */
@@ -48,7 +39,7 @@ test("riding settings: starting choices, then saved choices and a hidden zone, t
   await page.goto("/ride/settings");
   await slow(page.getByRole("heading", { name: "Riding settings" })).toBeVisible();
   await slow(page.getByText("You haven't picked, so you have HorseGPT's starting choice.")).toHaveCount(2);
-  await expect(page.getByText("Other people never see the part of your line inside this circle.")).toBeVisible();
+  await expect(page.getByText("Other members never see the part of your line inside this circle. Your horse's people, and a linked parent, still see the whole line.")).toBeVisible();
   await checkA11y(page, "settings");
 
   // Saving something else leaves the two starting choices following Admin.

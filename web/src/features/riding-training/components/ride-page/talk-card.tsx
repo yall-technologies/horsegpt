@@ -5,6 +5,7 @@ import { longDate, ymdIn } from "@/lib/care-dates";
 import { rideCommentDeleteAction } from "../../actions/ride-comment-delete";
 import { rideTalk } from "../../data/ride-talk";
 import { clock } from "../../domain/ride-core";
+import { ReportForm } from "@features/trust-safety";
 import { CommentForm } from "./comment-form";
 import { KudosButton } from "./kudos-button";
 
@@ -29,6 +30,7 @@ export async function TalkCard({ logId, myRide, hasReplay, tz }: { logId: string
                       <ConfirmButton label="Delete comment" confirmLabel="Tap again to delete" className="btn btn-secondary" />
                     </form>
                   )}
+                  {!c.mine && <ReportForm kind="member" id={c.userId} what={`this comment by ${c.name}`} />}
                 </li>
               ))}
             </ul>

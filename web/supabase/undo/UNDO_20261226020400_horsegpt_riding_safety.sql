@@ -21,6 +21,42 @@ begin
   values (v_me, p_animal, p_expected_back, p_watchers) returning id into v_id;
   return v_id;
 end $$;
+CREATE OR REPLACE FUNCTION "horsegpt_lockbox"."safety_tick"() RETURNS integer
+    LANGUAGE "plpgsql" SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+declare n int;
+begin
+  with o as (
+    update horsegpt_lockbox.safety_checkins set status = 'overdue', alerted_at = now()
+     where status = 'active' and expected_back_at < now()
+    returning id, user_id, watcher_ids)
+  insert into horsegpt.care_notifications (user_id, kind, channel, ref_id, title, due_at, status, marked_due_at)
+  select w, 'safety', ch, o.id,
+         left((select a.first_name || ' ' || left(a.last_name, 1) || '.' from horsegpt.accounts a where a.user_id = o.user_id)
+              || ' is not back from their ride yet', 300), now(), 'due', now()
+  from o cross join unnest(o.watcher_ids) w cross join (values ('app'), ('email')) v(ch)
+  where ch = 'app' or coalesce((select p.email from horsegpt.care_notification_prefs p where p.user_id = w and p.kind = 'safety'), true)
+  on conflict do nothing;
+  get diagnostics n = row_count;
+  return n;
+end $$;
+CREATE OR REPLACE FUNCTION "horsegpt"."safety_watching"() RETURNS TABLE("id" "uuid", "rider_name" "text", "animal_name" "text", "expected_back_at" timestamp with time zone, "status" "text", "last_lat" double precision, "last_lng" double precision, "last_seen_at" timestamp with time zone, "started_at" timestamp with time zone)
+    LANGUAGE "sql" STABLE SECURITY DEFINER
+    SET "search_path" TO ''
+    AS $$
+  select c.id, a.first_name || ' ' || left(a.last_name, 1) || '.',
+         (select coalesce(an.barn_name, an.name) from horsegpt.animals an where an.id = c.animal_id),
+         c.expected_back_at, c.status,
+         case when c.status in ('active', 'overdue', 'alert') then c.last_lat end,
+         case when c.status in ('active', 'overdue', 'alert') then c.last_lng end,
+         c.last_seen_at, c.started_at
+  from horsegpt_lockbox.safety_checkins c join horsegpt.accounts a on a.user_id = c.user_id
+  where (select auth.uid()) = any (c.watcher_ids) and horsegpt.is_member()
+    and c.started_at > now() - interval '2 days'
+  order by c.started_at desc;
+$$;
+drop function if exists horsegpt.live_links_watching();
 drop function if exists horsegpt.live_link_read(text);
 drop function if exists horsegpt.live_link_stop();
 drop function if exists horsegpt.live_link_ping(double precision, double precision, integer);
