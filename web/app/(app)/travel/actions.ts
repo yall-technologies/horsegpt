@@ -237,7 +237,7 @@ export async function addPaperAction(_: FormResult, f: FormData): Promise<FormRe
   if (!userId) return { ok: false, message: "Sign in again to save." };
   const { error } = await sb.from("care_records").insert({
     created_by: userId, animal_id: horseId, area_code: "travel", kind, occurred_on: date, title: label,
-    expires_on: kind === "coggins" ? cogginsExpiry(date, n.health_coggins_months) : addDays(date, n.health_certificate_days), details: { from: "trip" },
+    expires_on: kind === "coggins" ? cogginsExpiry(date, n.daysheet_coggins_months) : addDays(date, n.health_certificate_days), details: { from: "trip" },
   });
   if (error) {
     console.error("[travel] addPaper:", error.message);
