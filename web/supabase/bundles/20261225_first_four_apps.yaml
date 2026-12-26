@@ -2,7 +2,7 @@
 # 29 change files, run in this order before the code of this branch. The last one ties My Horses and Results together.
 # Kinnon picked all four together on 2026-12-26 at 07:26 UTC, once every check passes. No saved data is removed.
 bundle: 20261225_first_four_apps
-branch: claude/first-four-apps
+branch: claude/project-thread-uve8ji
 after_live_entry: "20261224205000"
 apply_in_order:
   - file: migrations/20261225100000_horsegpt_cash_requests.sql
