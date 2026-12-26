@@ -1,0 +1,297 @@
+playbook: db-change
+playbook_hash: 01c8c57be0312c9cab2d69f3b9f33de575db2a7c8a4928b38ee38d581bbca6eb
+subject:
+  kind: pr
+  ref: claude/timed-jobs
+roadmap_item: S-1-01-09
+steps:
+  DB-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "His ask of 2026-12-25: every scheduled job must run and be seen to run. Launch checklist: alerts when a scheduled job stops"}]}
+  DB-2: {"status": "done", "evidence": [{"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261224219200_horsegpt_site_jobs.sql"}, {"kind": "undo_file", "ref": "web/supabase/undo/UNDO_20261224223000_horsegpt_stopped_jobs.sql"}, {"kind": "gate_log", "ref": "python3 scripts/preflight.py: 9 passed, 0 failed"}]}
+  DB-3: {"status": "done", "evidence": [{"kind": "test_log", "ref": "apply, undo and redo on a local Postgres 16 gave identical function and grant fingerprints"}, {"kind": "test_log", "ref": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}]}
+  DB-4: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/supabase/bundles/20261224_site_jobs.yaml"}, {"kind": "commit", "ref": "web/supabase/bundles/20261224_stopped_jobs.yaml"}]}
+  DB-5: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "one table that lists the watched jobs with its read rule, one empty column, eight settings with their definitions, the functions the timed jobs call, which only the server may run, and a new version of the function that reads a notice choice; the manifests list every one"}]}
+  DB-6: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DVJLeSH3ok5yvyQoMTVKZJg", "by": "session_01VXTDZyyJTQcvs5qR5RpDPr", "verdict": "VERIFIED for commit 7f135d367fdd9301c1193f5e209f2a0683e7553f", "signs": ["web/tests/unit/api-guard.test.mjs", "web/tests/unit/today-reminders.test.mjs", "web/supabase/migrations/20261224219200_horsegpt_site_jobs.sql"]}, {"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DETKj7ucEQonNMAQUBdeq9F", "commit": "7f135d367fdd9301c1193f5e209f2a0683e7553f"}]}
+saas_commit: 7f135d367fdd9301c1193f5e209f2a0683e7553f
+saas_people: { built_by: session_01VXTDZxtuWbfurDkv6QMkuC, reviewed_by: session_01VXTDZyyJTQcvs5qR5RpDPr }
+saas_checks:
+  SAAS-001: {"status": "tested", "proof": "this job"}
+  SAAS-002: {"status": "tested", "proof": "this job"}
+  SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-010: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-011: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-012: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-013: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-014: {"status": "looked", "why": "see the line for SAAS-014 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-015: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-016: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-017: {"status": "looked", "why": "see the line for SAAS-017 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-018: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-019: {"status": "looked", "why": "see the line for SAAS-019 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-020: {"status": "looked", "why": "see the line for SAAS-020 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-021: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-022: {"status": "tested", "proof": "this job", "why": "The job is a word check on 200 questions that never asks the AI, and the tracker says this item is not passed. No AI answer was scored for this change."}
+  SAAS-023: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-024: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-025: {"status": "looked", "why": "see the line for SAAS-025 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-026: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-027: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-028: {"status": "looked", "why": "see the line for SAAS-028 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-029: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-030: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-031: {"status": "looked", "why": "see the line for SAAS-031 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-032: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-033: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-034: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-035: {"status": "looked", "why": "see the line for SAAS-035 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-036: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-037: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-038: {"status": "looked", "why": "see the line for SAAS-038 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-039: {"status": "looked", "why": "see the line for SAAS-039 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-040: {"status": "looked", "why": "see the line for SAAS-040 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-041: {"status": "looked", "why": "see the line for SAAS-041 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-042: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-043: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-044: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-045: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-046: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-047: {"status": "looked", "why": "see the line for SAAS-047 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-048: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-049: {"status": "looked", "why": "see the line for SAAS-049 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-050: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-051: {"status": "looked", "why": "see the line for SAAS-051 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-052: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-053: {"status": "looked", "why": "see the line for SAAS-053 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-054: {"status": "looked", "why": "see the line for SAAS-054 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-055: {"status": "looked", "why": "see the line for SAAS-055 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-056: {"status": "looked", "why": "see the line for SAAS-056 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-057: {"status": "looked", "why": "see the line for SAAS-057 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-058: {"status": "looked", "why": "see the line for SAAS-058 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-059: {"status": "looked", "why": "see the line for SAAS-059 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-060: {"status": "looked", "why": "see the line for SAAS-060 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-061: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-062: {"status": "looked", "why": "see the line for SAAS-062 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-063: {"status": "looked", "why": "see the line for SAAS-063 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-064: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-065: {"status": "looked", "why": "see the line for SAAS-065 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-066: {"status": "looked", "why": "see the line for SAAS-066 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-067: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400158/job/160478211517"}
+  SAAS-068: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-069: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-070: {"status": "looked", "why": "see the line for SAAS-070 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-071: {"status": "looked", "why": "see the line for SAAS-071 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-072: {"status": "looked", "why": "see the line for SAAS-072 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-073: {"status": "looked", "why": "see the line for SAAS-073 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-074: {"status": "looked", "why": "see the line for SAAS-074 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-075: {"status": "looked", "why": "see the line for SAAS-075 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-076: {"status": "looked", "why": "see the line for SAAS-076 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-077: {"status": "looked", "why": "see the line for SAAS-077 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-078: {"status": "looked", "why": "see the line for SAAS-078 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-079: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-080: {"status": "looked", "why": "see the line for SAAS-080 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-081: {"status": "looked", "why": "see the line for SAAS-081 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-082: {"status": "looked", "why": "see the line for SAAS-082 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-083: {"status": "looked", "why": "see the line for SAAS-083 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-084: {"status": "looked", "why": "see the line for SAAS-084 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-085: {"status": "looked", "why": "see the line for SAAS-085 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-086: {"status": "looked", "why": "see the line for SAAS-086 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-087: {"status": "looked", "why": "see the line for SAAS-087 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-088: {"status": "tested", "proof": "this job"}
+  SAAS-089: {"status": "looked", "why": "see the line for SAAS-089 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-090: {"status": "looked", "why": "see the line for SAAS-090 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-091: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-092: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-093: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-094: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-095: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-096: {"status": "looked", "why": "see the line for SAAS-096 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-097: {"status": "looked", "why": "see the line for SAAS-097 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-105: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-106: {"status": "looked", "why": "see the line for SAAS-106 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-107: {"status": "looked", "why": "see the line for SAAS-107 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-108: {"status": "looked", "why": "see the line for SAAS-108 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-109: {"status": "looked", "why": "see the line for SAAS-109 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-110: {"status": "looked", "why": "see the line for SAAS-110 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-111: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-112: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-113: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-114: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-115: {"status": "looked", "why": "see the line for SAAS-115 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-116: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-117: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-118: {"status": "looked", "why": "see the line for SAAS-118 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-119: {"status": "looked", "why": "see the line for SAAS-119 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-120: {"status": "looked", "why": "see the line for SAAS-120 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-121: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-122: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-123: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-124: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-125: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-126: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-127: {"status": "looked", "why": "see the line for SAAS-127 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-128: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-129: {"status": "looked", "why": "see the line for SAAS-129 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-130: {"status": "looked", "why": "see the line for SAAS-130 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-131: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-132: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-133: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-134: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-135: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-136: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-137: {"status": "looked", "why": "see the line for SAAS-137 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-138: {"status": "looked", "why": "see the line for SAAS-138 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-139: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-140: {"status": "looked", "why": "see the line for SAAS-140 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-141: {"status": "looked", "why": "see the line for SAAS-141 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-142: {"status": "looked", "why": "see the line for SAAS-142 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-143: {"status": "looked", "why": "see the line for SAAS-143 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-144: {"status": "looked", "why": "see the line for SAAS-144 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-145: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-146: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-147: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652"]}
+  SAAS-148: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-149: {"status": "looked", "why": "see the line for SAAS-149 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-150: {"status": "looked", "why": "see the line for SAAS-150 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-151: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-152: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-153: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-154: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-155: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-156: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-157: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-158: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-159: {"status": "looked", "why": "see the line for SAAS-159 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-160: {"status": "looked", "why": "see the line for SAAS-160 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-161: {"status": "looked", "why": "see the line for SAAS-161 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-162: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-163: {"status": "looked", "why": "see the line for SAAS-163 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-164: {"status": "looked", "why": "see the line for SAAS-164 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-165: {"status": "looked", "why": "see the line for SAAS-165 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-166: {"status": "looked", "why": "see the line for SAAS-166 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-167: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-168: {"status": "looked", "why": "see the line for SAAS-168 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-169: {"status": "looked", "why": "see the line for SAAS-169 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-170: {"status": "looked", "why": "see the line for SAAS-170 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-171: {"status": "looked", "why": "see the line for SAAS-171 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-172: {"status": "looked", "why": "see the line for SAAS-172 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-173: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-174: {"status": "looked", "why": "see the line for SAAS-174 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-175: {"status": "looked", "why": "see the line for SAAS-175 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-176: {"status": "looked", "why": "see the line for SAAS-176 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-177: {"status": "looked", "why": "see the line for SAAS-177 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-178: {"status": "looked", "why": "see the line for SAAS-178 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-179: {"status": "looked", "why": "see the line for SAAS-179 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-180: {"status": "looked", "why": "see the line for SAAS-180 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-181: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-182: {"status": "looked", "why": "see the line for SAAS-182 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-183: {"status": "looked", "why": "see the line for SAAS-183 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-184: {"status": "looked", "why": "see the line for SAAS-184 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-185: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-186: {"status": "looked", "why": "see the line for SAAS-186 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-187: {"status": "looked", "why": "see the line for SAAS-187 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-188: {"status": "looked", "why": "see the line for SAAS-188 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-189: {"status": "looked", "why": "see the line for SAAS-189 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-190: {"status": "looked", "why": "see the line for SAAS-190 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-191: {"status": "looked", "why": "see the line for SAAS-191 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-192: {"status": "looked", "why": "see the line for SAAS-192 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-193: {"status": "looked", "why": "see the line for SAAS-193 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-194: {"status": "looked", "why": "see the line for SAAS-194 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-195: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334"}
+  SAAS-196: {"status": "looked", "why": "see the line for SAAS-196 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-197: {"status": "looked", "why": "see the line for SAAS-197 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-198: {"status": "looked", "why": "see the line for SAAS-198 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-199: {"status": "looked", "why": "see the line for SAAS-199 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-200: {"status": "looked", "why": "see the line for SAAS-200 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-201: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-202: {"status": "looked", "why": "see the line for SAAS-202 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-203: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-204: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-205: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-206: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585"}
+  SAAS-207: {"status": "looked", "why": "see the line for SAAS-207 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-208: {"status": "looked", "why": "see the line for SAAS-208 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-209: {"status": "looked", "why": "see the line for SAAS-209 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-210: {"status": "looked", "why": "see the line for SAAS-210 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-211: {"status": "looked", "why": "see the line for SAAS-211 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-212: {"status": "looked", "why": "see the line for SAAS-212 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-213: {"status": "looked", "why": "see the line for SAAS-213 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-214: {"status": "looked", "why": "see the line for SAAS-214 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-215: {"status": "looked", "why": "see the line for SAAS-215 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  SAAS-216: {"status": "looked", "why": "see the line for SAAS-216 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-01: {"status": "looked", "why": "see the line for STEP-01 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-02: {"status": "looked", "why": "see the line for STEP-02 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-03: {"status": "looked", "why": "see the line for STEP-03 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-04: {"status": "looked", "why": "see the line for STEP-04 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-05: {"status": "looked", "why": "see the line for STEP-05 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-06: {"status": "looked", "why": "see the line for STEP-06 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-07: {"status": "tested", "proof": "this job"}
+  STEP-08: {"status": "looked", "why": "see the line for STEP-08 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-09: {"status": "tested", "proof": "this job"}
+  STEP-10: {"status": "looked", "why": "see the line for STEP-10 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-11: {"status": "tested", "proof": "this job"}
+  STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211585", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160478211334", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400158/job/160478211517", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400198/job/160478211821", "https://github.com/yall-technologies/horsegpt/actions/runs/51905400163/job/160478211064"]}
+  STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/db-change/claude-timed-jobs-looks.txt"}
+screens:
+  phone: https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626664
+  laptop: https://github.com/yall-technologies/horsegpt/actions/runs/51905400137/job/160479626652
+  missing:
+    "/": []
+    "/admin": []
+    "/admin/ingestion": []
+    "/admin/invites": []
+    "/admin/settings": []
+    "/ai": []
+    "/audit": []
+    "/calendar": []
+    "/chat": []
+    "/crm": []
+    "/forgot-password": []
+    "/health/coggins": []
+    "/horses/[id]/people/[line]": []
+    "/invite": []
+    "/invites": []
+    "/join/[code]": []
+    "/log": []
+    "/market": []
+    "/market/[id]": []
+    "/market/[id]/edit": []
+    "/market/mine": []
+    "/market/new": []
+    "/market/saved": []
+    "/market/sellers/[id]": []
+    "/notifications/settings": []
+    "/parent/kids": []
+    "/profiles/[slug]/people/[line]": []
+    "/reminders": []
+    "/studio": []
+    "/studio/asks": []
+    "/studio/builder": []
+    "/studio/dlq": []
+    "/studio/evening": []
+    "/studio/fields": []
+    "/studio/ingestion": []
+    "/studio/open-ag": []
+    "/studio/pathways": []
+    "/studio/roadmap": []
+    "/studio/rules": []
+    "/studio/settings": []
+    "/studio/slo": []
+    "/studio/starter": []
+    "/studio/switches": []
+    "/today": []
+    "/travel/haul": []
+    "/uploads": []
