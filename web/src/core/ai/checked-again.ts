@@ -15,7 +15,7 @@ export const lookItUp = (rules: CheckRules, talk: readonly ModelMessage[], found
 /** For every answer that rests on lookups: read it against them once more. */
 export const readAgain = (rules: CheckRules, talk: readonly ModelMessage[], missing: readonly string[]): Round => ({
   messages: [...talk, fromSoftware(rules, fillPrompt(rules.readAgain, {
-    ...MARKS, missing: missing.length ? fillPrompt(rules.missing, { items: missing.slice(0, rules.namedMost).join("; ") }) : "",
+    ...MARKS, missing: missing.length ? fillPrompt(rules.missing, { ...MARKS, items: missing.slice(0, rules.namedMost).join("; ") }) : "",
   }))],
   tools: false, think: rules.reviewThinks, mostTokens: rules.readTokens,
 });

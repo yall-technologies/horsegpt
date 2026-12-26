@@ -11,7 +11,7 @@ apply_in_order:
     does: The wait for an AI's first word becomes an Admin setting (30 seconds; it was 12, fixed in the code). Changes no saved row.
     undo: undo/UNDO_20261224230200_horsegpt_chat_first_word_seconds.sql
   - file: migrations/20261224230300_horsegpt_ai_answer_checks.sql
-    does: The checks on AI answers become Admin settings and instructions, at the values they had in the code. The AI price list gets the prices that were only in the code. No other saved row changes.
+    does: The checks on AI answers become Admin settings and instructions, at the values they had in the code. The AI price list gets the prices that were only in the code, and the one for the backup "deep" model. No other saved row changes. Taking it back also takes out wording, limits and prices an admin changed after it went on.
     undo: undo/UNDO_20261224230300_horsegpt_ai_answer_checks.sql
   - file: migrations/20261224230400_horsegpt_rulebook_search.sql
     does: The rulebook lookup ranks passages by how much of the question they hold and reads only the named association's books. Admin can add a book in one step. Six new Admin settings. Changes no saved row.

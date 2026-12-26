@@ -2,7 +2,7 @@ import type { ModelMessage, TextStreamPart, ToolSet } from "ai";
 import type { AnswerEvent } from "./answer-event.ts";
 import { MARKS, type CheckRules } from "./check-rules.ts";
 import { lookItUp, readAgain, writeWithout, type Round } from "./checked-again.ts";
-import { parentDoubts, reviewReply, stillSays, unprovenParents, withoutSaying, withoutWords } from "./review-reply.ts";
+import { parentDoubts, reviewReply, shown, stillSays, unprovenParents, withoutSaying, withoutWords } from "./review-reply.ts";
 import { unsupported } from "./unsupported.ts";
 import { onlyPromises } from "./written-answer.ts";
 import { nothingYet, writtenParts, type Written } from "./written-parts.ts";
@@ -129,7 +129,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
     yield { type: "step" };
     yield { type: "text", text: so.text };
   }
-  // What the software named and the AI kept, it kept because a source says it in other words, unless it says there is none.
-  const left = so.text === first ? missing.filter((item) => (bare && !better) || noWords.some((l) => l.said.includes(item))) : unmatched(so.text).filter((item) => !missing.includes(item));
+  // What the software named and the AI kept counts as found only when the AI shows a source's words for it.
+  const left = unmatched(so.text).filter((item) => !shown(item, lines, given));
   yield* doubt(!settled || left.length > 0);
 }
