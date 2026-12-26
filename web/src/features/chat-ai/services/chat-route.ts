@@ -16,6 +16,7 @@ import { splitFollowUps } from "../domain/answer-format";
 import { citer } from "../domain/source-numbers";
 import { isSmallTalk } from "../domain/small-talk";
 import { plainTags } from "../domain/plain-tags";
+import { FEATURES } from "../domain/chat-tools-shared";
 import { tidyCitations } from "../domain/citations";
 import { allPages, type ReadPages } from "../domain/pages-read";
 import { lookUpFor } from "./look-up-for";
@@ -220,7 +221,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const label = memberLabel(choice, await presetLabels());
   const sourcesOf = (said: string) => tidyCitations(said, withoutUnnamedOwn(citations, mine ?? "", said));
   async function save(raw: string, modelId: string | null) {
-    const clean = cleanAnswer(check.first + plainTags(raw));
+    const clean = cleanAnswer(check.first + plainTags(raw, FEATURES));
     if (clean.found.length) await recordSafety([{ what: "answer_cleaned", details: clean.found }], { userId: usage.userId, conversationId, model: modelId, startedAt: t0 });
     const { text, citations: used } = sourcesOf(clean.text);
     await rpc("chat_add_message", {

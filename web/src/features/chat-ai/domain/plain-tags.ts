@@ -13,9 +13,12 @@ const NEXT_QUESTIONS = /^[ \t]*<{1,2}follow-ups>{1,2}/gim;
 // A button's name written out as text ("<<open_feature>> reports", "open_feature: feature=reports") instead of asked for.
 const BUTTON_AS_TEXT = /^[ \t]*(?:<<(?!follow-ups)[a-z_]+\b[^>\n]*>>|[a-z]+(?:_[a-z]+)+[:(]|feature: ?[a-z_]+[ \t]*$).*$\n?/gm;
 
-/** The answer without a model's private tags. */
-export function plainTags(text: string): string {
-  const clean = text.replace(NEXT_QUESTIONS, FOLLOW_UPS).replace(BUTTON_AS_TEXT, "").replace(MADE_UP_SOURCE, "").replace(SOURCE_IN_WORDS, "[$1]");
+const CODE_NAME = /`?\b[a-z]+(?:_[a-z]+)+\b`?(?!\]?\()/g;
+
+/** The answer without a model's private tags. A screen's inside name ("video_saddle") becomes the name members see. */
+export function plainTags(text: string, screens: Readonly<Record<string, { label: string }>> = {}): string {
+  const named = text.replace(CODE_NAME, (name) => { const known = screens[name.replaceAll("`", "")]; return known ? `"${known.label}"` : name; });
+  const clean = named.replace(NEXT_QUESTIONS, FOLLOW_UPS).replace(BUTTON_AS_TEXT, "").replace(MADE_UP_SOURCE, "").replace(SOURCE_IN_WORDS, "[$1]");
   const plain = clean.replace(NOT_CHECKED, "");
   if (plain === clean) return clean;
   const [body = "", ...next] = plain.split(FOLLOW_UPS);

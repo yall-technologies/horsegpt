@@ -166,7 +166,7 @@ test("an unproven parent is written out of the answer, or said", async () => {
 test("a lookup that failed or only asked for more is not a source", async () => {
   const real = (text) => text.includes("[104]"), dry = "Give 18 to 25 gallons a day.", cited = "Give 8 to 16 gallons a day [104].";
   const failed = (output) => pass([{ type: "start-step" }, { type: "tool-call", toolName: "horse_calculator" }, { type: "tool-result", toolName: "horse_calculator", output }, { type: "finish-step", finishReason: "tool-calls" }], step(dry));
-  for (const output of [{ error: "Need the horse's weight" }, { found: 0 }, []]) {
+  for (const output of [{ error: "Need the horse's weight" }, { found: 0 }, [], { partly: true, found: 1, facts: ["about something else"] }]) {
     const r = await run([failed(output), pass(step(cited)), OK()], true, real, async () => JSON.stringify({ text: "8 to 16 gallons", source: 104 }));
     assert.equal(r.screen, cited);
   }
@@ -179,4 +179,12 @@ test("Admin can switch each check off, and the second reading skips thinking unl
   assert.equal((await run([pass(step("Yes, 24 of them."))], true, real, undefined, { ...RULES, lookUp: false, sources: false })).rounds.length, 1);
   assert.deepEqual((await run([looked(), OK()])).rounds.map((x) => x.think), [true, false]);
   assert.equal((await run([looked(), OK()], true, undefined, undefined, { ...RULES, reviewThinks: true })).rounds[1].think, true);
+});
+
+test("a scale the AI finds no words for is written out, and taken out when the AI keeps it", async () => {
+  const start = "Feel over the ribs, the neck and the tail head every month, and write down what you find [104].\n", scale = "A 3 is Moderate.", list = "Score 3 is Moderate | 104 | NOT FOUND\n===\nOK";
+  const first = () => pass(step("", "web_search"), step(start + scale));
+  assert.equal((await run([first(), pass(step(list)), pass(step(start))])).screen.trim(), start.trim());
+  const kept = await run([first(), pass(step(list)), pass(step("OK"))]);
+  assert.ok(!kept.screen.includes("Moderate") && !kept.screen.includes(RULES.notMatched), kept.screen);
 });

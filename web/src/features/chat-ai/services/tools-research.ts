@@ -24,8 +24,10 @@ export function toolsResearch({ cite, wiki }: ToolCtx): ToolSet {
       const facts = await findFacts(about);
       if (facts === null) return { error: "Saved facts could not be read right now. Use web_search." };
       if (facts.length === 0) return { found: 0, note: "Nothing saved yet. Use web_search; what it finds is saved for next time." };
+      // Facts that share only some of the words may be about something else ("condition" in a fact on cooling down a horse).
+      const partly = !facts.some((f) => f.match >= 1);
       return {
-        found: facts.length,
+        found: facts.length, ...(partly && { partly, warning: "None of these holds every word you asked for, so they may be about something else. Use one only if it plainly answers the question; otherwise call web_search." }),
         note: "From HorseGPT's saved research. fresh=false means it may be out of date: check with web_search. other_values = a source said something different; mention it.",
         facts: facts.map((f) => { const from = factSource(f); return {
           about: f.subject, field: f.field, value: f.value, unit: f.unit ?? undefined, as_of: f.as_of ?? undefined, fresh: f.fresh,

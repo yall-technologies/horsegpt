@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { jsonSchema, isStepCount, simulateReadableStream, streamText, tool } from "ai";
 import * as mocks from "ai/test";
 import { thinksInTime } from "../../src/core/ai/thinks-in-time.ts";
-import { reviewReply, stillSays, unprovenParents } from "../../src/core/ai/review-reply.ts";
+import { reviewReply, stillSays, unprovenParents, withoutSaying, withoutWords } from "../../src/core/ai/review-reply.ts";
 import { stepTools } from "../../src/core/ai/last-steps.ts";
 import { relevantHits } from "../../src/core/ai/search-filter.ts";
 import { rightLookup } from "../../src/core/ai/right-lookup.ts";
@@ -105,4 +105,23 @@ test("a parent said the other way round is found in the source too", () => {
   const unproven = (said) => unprovenParents([{ said, words: null }], page, "Who is the sire of Sample Echo?", RULES);
   for (const said of ["The sire of Sample Echo is Sample High Grove", "Sample Echo's sire is Sample High Grove", "Its sire: Sample High Grove"]) assert.deepEqual(unproven(said), [], said);
   assert.equal(unproven("The sire of Sample Echo is Sample Chant").length, 1);
+});
+
+test("a list under a heading leaves out the horse it is about; the line that says it is still found, and can be taken out", () => {
+  const asked = "What foals did Sample Bay have?", said = "Sample Its Echo is a foal of Sample Bay";
+  const answer = "Foals of Sample Bay:\n- Its Echo [104]\n- High Grove [104]\n\nIts Echo ran 17.5. The page lists no more.";
+  assert.ok(stillSays(answer, said, asked));
+  assert.equal(withoutSaying(answer, [said], asked), "Foals of Sample Bay:\n- High Grove [104]\n\nThe page lists no more.");
+});
+
+test("a horse called a sire is no claim about a parent", () => {
+  const unproven = (said) => unprovenParents([{ said, words: null }], "", "Was Sample High Grove a good sire?", RULES);
+  assert.deepEqual(unproven("Sample High Grove is a sire"), []);
+  assert.equal(unproven("Sire: Sample Chant").length, 1);
+});
+
+test("a scale no source gives counts as unproven; when to call the vet always stays", () => {
+  const lines = [{ said: "Score 3: Moderate", words: null }, { said: "Call the vet now", words: null }, { said: "Feed 20 pounds", words: "20 pounds" }];
+  assert.deepEqual(withoutWords(lines, RULES.keepWords), ["Score 3: Moderate"]);
+  assert.ok(stillSays("| 3 | Moderate |", "3: Moderate"));
 });

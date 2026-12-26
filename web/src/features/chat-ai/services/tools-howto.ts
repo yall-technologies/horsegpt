@@ -26,7 +26,8 @@ export function toolsHowto({ cite, actions }: ToolCtx): ToolSet {
       const r = await calculate(i);
       const o = (r as { open?: Action }).open;
       if (o && !actions.some((x) => x.href === o.href)) actions.push(o);
-      return o ? { ...r, source: cite(`${String(r.calculator)}, HorseGPT calculator`, o.href) } : r;
+      const worked = { ...r, worked_from: i }; // the numbers it was given, so an answer that repeats them has a source
+      return o ? { ...worked, source: cite(`${String(r.calculator)}, HorseGPT calculator`, o.href) } : worked;
     },
   }),
   practice_test: tool({
