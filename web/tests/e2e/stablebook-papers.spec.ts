@@ -33,6 +33,13 @@ test("make papers, check them signed out, and see them change, get replaced and 
   await expect(page.getByTestId("paper-sheet")).toContainText("not checked by DNA");
   await checkA11y(page, "horse-papers");
   await shot(page, "horse-papers");
+  // Made two days ago: the owners listed are today's, so today's date stands beside them and the day it was made has its own line.
+  await sql(`update horsegpt.horse_papers set created_at = created_at - interval '2 days' where animal_id = $1`, [id]);
+  await open(page, papers);
+  const sheet = page.getByTestId("paper-sheet");
+  const [{ now, made }] = await sql<{ now: string; made: string }>(`select to_char(now() at time zone 'America/Denver', 'Mon FMDD, YYYY') now, to_char((now() - interval '2 days') at time zone 'America/Denver', 'Mon FMDD, YYYY') made`);
+  await expect(sheet).toContainText(`Owner on ${now}`);
+  await expect(sheet).toContainText(`Papers made on ${made}`);
 
   const visitor = await (await browser.newContext(use)).newPage();
   await open(visitor, `/paper/${first}`);

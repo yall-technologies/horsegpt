@@ -6900,6 +6900,14 @@
     "type": "trigger"
    }
   ],
+  "acting_user": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "ad_photo_check_on": [
    {
     "args": [],

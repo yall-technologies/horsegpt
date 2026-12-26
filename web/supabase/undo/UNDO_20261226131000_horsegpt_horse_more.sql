@@ -242,9 +242,92 @@ begin
     'groups_joined', coalesce((select jsonb_agg(to_jsonb(x) - 'user_id') from horsegpt.group_members x where x.user_id = v_me), '[]'));
 end $function$;
 
+CREATE OR REPLACE FUNCTION horsegpt.animals_log_history()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare
+  o jsonb := to_jsonb(old); n jsonb := to_jsonb(new); k text;
+  v_src text := coalesce(nullif(current_setting('horsegpt.change_source', true), ''), 'user');
+  v_ref text := nullif(current_setting('horsegpt.change_ref', true), '');
+begin
+  if v_src not in ('user', 'registry', 'upload', 'web', 'producer', 'admin', 'transfer') then v_src := 'user'; end if;
+  foreach k in array array['name', 'barn_name', 'species', 'breed', 'sex', 'color', 'foal_year', 'foaled_on', 'sire', 'dam',
+    'markings', 'registry_ref', 'lives_at_text', 'lives_at_profile_id', 'jobs', 'sale_status', 'visibility', 'owner_id',
+    'unnamed', 'farm_id', 'photo_path', 'hidden_at'] loop
+    if o -> k is distinct from n -> k then
+      insert into horsegpt.horse_revisions (animal_id, field, old_value, new_value, source, source_ref, changed_by)
+      values (new.id, k, o ->> k, n ->> k, v_src, v_ref, (select auth.uid()));
+    end if;
+  end loop;
+  return null;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.people_log()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_action text; v_old jsonb; v_new jsonb;
+begin
+  v_new := to_jsonb(new);
+  if tg_op = 'UPDATE' then v_old := to_jsonb(old); end if;
+  if tg_table_name = 'animal_ties' then
+    v_action := case when tg_op = 'INSERT' then 'tie_added'
+                     when new.status is distinct from old.status then 'tie_' || new.status
+                     when new.share_pct is distinct from old.share_pct or new.joint_no_split is distinct from old.joint_no_split then 'share_changed'
+                     when new.is_primary is distinct from old.is_primary then 'primary_changed'
+                     when new.party_user_id is distinct from old.party_user_id then 'tie_claimed'
+                     else 'tie_changed' end;
+    v_new := v_new - 'created_by'; v_old := v_old - 'created_by';
+  elsif tg_table_name = 'ownership_changes' then
+    v_action := case when tg_op = 'INSERT' then 'ownership_proposed' else 'ownership_' || new.status end;
+  elsif tg_table_name = 'animal_leases' then
+    v_action := case when tg_op = 'INSERT' then 'lease_offered' else 'lease_' || new.status end;
+  elsif tg_table_name = 'animal_liens' then
+    v_action := case when tg_op = 'INSERT' then 'lien_added' when new.released_on is not null and old.released_on is null then 'lien_released' else 'lien_changed' end;
+  elsif tg_table_name = 'animal_disputes' then
+    v_action := case when tg_op = 'INSERT' then 'dispute_opened' else 'dispute_' || new.status end;
+  end if;
+  if tg_op = 'UPDATE' and v_old = v_new then return null; end if;
+  insert into horsegpt.people_history (animal_id, actor, action, ref_id, before, after)
+  values (new.animal_id, (select auth.uid()), v_action, new.id, v_old, v_new);
+  return null;
+end $function$;
+
+CREATE OR REPLACE FUNCTION horsegpt.tell_transfer_waiting()
+ RETURNS trigger
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_horse text; v_owner uuid; v_who text;
+begin
+  if new.created_by is null then return null; end if;
+  select a.name, a.owner_id into v_horse, v_owner from horsegpt.animals a where a.id = new.animal_id;
+  if new.status = 'pending' then
+    v_who := coalesce(horsegpt.display_name(new.created_by), 'A member');
+    if new.kind = 'offer' then
+      perform horsegpt.notify(new.to_user, 'horses', 'transfer_offer', v_who || ' is handing ' || v_horse || ' over to you', 'It waits for your yes.', '/needs-you',
+                              new.created_by, 'animal', new.animal_id);
+    else
+      perform horsegpt.notify(v_owner, 'horses', 'transfer_claim', v_who || ' says ' || v_horse || ' is their horse', 'Say yes only if it is.', '/needs-you',
+                              new.created_by, 'animal', new.animal_id);
+    end if;
+  elsif tg_op = 'UPDATE' and old.status = 'pending' and new.status in ('accepted', 'declined') then
+    perform horsegpt.notify(new.created_by, 'horses', 'transfer_answer', case when new.status = 'accepted' then 'Accepted: ' else 'Declined: ' end || 'the hand-over of ' || v_horse,
+                            null, '/horses/a-' || new.animal_id || '?tab=people', (select auth.uid()), 'animal', new.animal_id);
+  end if;
+  return null;
+end $function$;
+
 drop function if exists horsegpt.sale_horses_asked();
 drop function if exists horsegpt.sale_parent_said(uuid, boolean);
 drop function if exists horsegpt.sale_parent_yes(uuid, uuid, uuid);
+drop function if exists horsegpt.acting_user();
 drop table if exists horsegpt_lockbox.sale_parent_answers;
 drop function if exists horsegpt.sale_parents(uuid, uuid);
 drop function if exists horsegpt.horse_card_pedigree(text);
