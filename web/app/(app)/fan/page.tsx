@@ -2,7 +2,8 @@ import Link from "next/link";
 import { eventLabel } from "@/lib/event-status";
 import type { Metadata } from "next";
 import { classBoard, fanClasses, fanEvents, fantasyField, leaderboard, myPicks, type FanEvent } from "@/lib/data/fan";
-import { FANTASY_MAX_PICKS, scoreVsJudges } from "@/lib/groups-core";
+import { liveNumbers } from "@core/policy/live";
+import { scoreVsJudges } from "@/lib/groups-core";
 import { isUuid, ordinal } from "@/lib/social-core";
 import { Badge, Card, EmptyState, Icon, PageHeader, Tabs, cx } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
@@ -68,18 +69,18 @@ function dateText(e: FanEvent) {
 }
 
 async function Fantasy({ ev }: { ev: FanEvent }) {
-  const [field, picks] = await Promise.all([fantasyField(ev.id), myPicks(ev.id)]);
+  const [field, picks, { fantasy_picks_max: most }] = await Promise.all([fantasyField(ev.id), myPicks(ev.id), liveNumbers(["fantasy_picks_max"])]);
   const total = picks.rows.reduce((s, p) => s + p.points, 0);
-  const full = picks.rows.length >= FANTASY_MAX_PICKS;
+  const full = picks.rows.length >= most;
   return (
     <div className="grid gap-5">
       <Card tone="cream" className="grid gap-3">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 className="text-[18px]">My stable ({picks.rows.length} of {FANTASY_MAX_PICKS})</h2>
+          <h2 className="text-[18px]">My stable ({picks.rows.length} of {most})</h2>
           <p className="font-semibold">{total} {total === 1 ? "point" : "points"}</p>
         </div>
         <p className="text-[15px] text-muted">
-          {ev.picks_open ? `Pick up to ${FANTASY_MAX_PICKS} horse-and-rider pairs before the show starts.` : "Picks are closed."}{" "}
+          {ev.picks_open ? `Pick up to ${most} horse-and-rider pairs before the show starts.` : "Picks are closed."}{" "}
           1st place is 10 points, 2nd is 9, down to 10th at 1. Points come from official results.
         </p>
         {picks.state === "error" ? <LoadFailed what="your picks" href={`/fan?event=${ev.id}`} />
