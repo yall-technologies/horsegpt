@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { readStages, slotAfter, stageStarts } from "../../src/features/horse-health/domain/stages.ts";
 import { supplyOf, supplyWords } from "../../src/features/horse-health/domain/supply.ts";
 import { coursePart } from "../../src/features/horse-health/domain/courses.ts";
-import { justGiven, startWarnings } from "../../src/features/horse-health/domain/drug-check.ts";
+import { doseQuestion, justGiven, NOT_CHECKED, startWarnings } from "../../src/features/horse-health/domain/drug-check.ts";
 import { nextDue, readShot, shotWords } from "../../src/features/horse-health/domain/shot-entry.ts";
 import { VACCINES } from "../../lib/vaccines.ts";
 import { EGG_LINES } from "../../lib/parasite.ts";
@@ -41,9 +41,9 @@ test("a course counts its doses across every step", () => {
 });
 test("starting a medicine twice, or two of one kind, is said out loud", () => {
   const on = [{ drug: "Bute (phenylbutazone)", since: "on a plan that isn't finished" }];
-  assert.match(startWarnings("bute (phenylbutazone)", on, [NSAID])[0], /doubles the dose/);
-  assert.match(startWarnings("Banamine paste", on, [NSAID])[0], /Already on Bute .*stomach and kidneys/);
-  assert.deepEqual(startWarnings("Adequan i.m.", on, [NSAID]), []);
+  assert.match(startWarnings("bute (phenylbutazone)", { rows: on, failed: false }, [NSAID])[0], /doubles the dose/);
+  assert.match(startWarnings("Banamine paste", { rows: on, failed: false }, [NSAID])[0], /Already on Bute .*stomach and kidneys/);
+  assert.deepEqual(startWarnings("Adequan i.m.", { rows: on, failed: false }, [NSAID]), []);
 });
 test("a dose given less than half its gap ago stops the next one", () => {
   const given = [{ drug: "Bute", at: "2026-12-26T12:00:00Z", by: "Sample Person" }];
@@ -56,6 +56,7 @@ test("the next shot is due by the shortest vaccine in it", () => {
   assert.deepEqual(s.vaccineKeys, ["rabies", "phf"]);
   assert.equal(nextDue("h", s, [], null, RULES), "2027-06-01");
   assert.match(readShot(form({ kind: "vaccine" }), "2026-12-26", RULES), /Tick which/);
+  assert.match(readShot(form({ kind: "coggins", date: "2026-12-01" }), "2026-12-26", RULES), /what the lab said/);
   assert.match(readShot(form({ kind: "coggins", date: "2027-02-01" }), "2026-12-26", RULES), /future/);
 });
 test("a positive Coggins has no next one and says what to do", () => {
@@ -69,4 +70,12 @@ test("an egg count after deworming says whether the dewormer worked", () => {
   const before = [{ horseId: "h", kind: "deworm", on: "2026-12-01", title: null, details: null }, { horseId: "h", kind: "fecal_count", on: "2026-11-25", title: null, details: { epg: 800 } }];
   const s = readShot(form({ kind: "fecal_count", date: "2026-12-15", epg: "200" }), "2026-12-26", RULES);
   assert.match(shotWords("h", s, before, null, RULES), /Moderate shedder\. 75% fewer eggs: less than the 95%/);
+});
+
+test("a list that didn't load asks before anything is saved, and a double dose is still said first", () => {
+  const given = [{ drug: "Bute", at: "2026-12-26T12:00:00Z", by: "Sample Person" }], at = "2026-12-26T14:00:00Z", time = () => "noon";
+  assert.deepEqual(startWarnings("Adequan i.m.", { rows: [], failed: true }, []), [NOT_CHECKED]);
+  assert.equal(doseQuestion("bute", 12, at, { rows: [], failed: true }, time), NOT_CHECKED);
+  assert.match(doseQuestion("bute", 12, at, { rows: given, failed: true }, time), /Sample Person already gave bute at noon/);
+  assert.equal(doseQuestion("bute", 12, at, { rows: [], failed: false }, time), null);
 });

@@ -16,6 +16,7 @@ test("a record: add with a spot, search, fix, photos side by side, history, take
   await add.getByLabel("What happened").selectOption("injury");
   await add.getByLabel("Knee").check();
   await add.getByLabel("Notes").fill("Scrape from the gate");
+  await expect(add.getByText(/If the horse is sold, the new owner sees it too/)).toBeVisible();
   await add.getByLabel(/Keep this one to myself/).check();
   await checkA11y(page, "add an injury");
   await add.getByRole("button", { name: "Save record" }).click();

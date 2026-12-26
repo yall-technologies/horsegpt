@@ -35,7 +35,7 @@ function MakerForm({ id, more, horseId, report, choices, usual, canWriteBack, em
     <form className="grid gap-4" onSubmit={(e) => { e.preventDefault(); const f = new FormData(e.currentTarget); startTransition(() => run(f)); }}>
       <input type="hidden" name="horse" value={horseId} /><input type="hidden" name="report" value={report} />
       <div className="grid gap-4 md:grid-cols-2">
-        <Field label="Who it's for (optional)" htmlFor={`${id}-label`} hint="Only you see this."><TextInput id={`${id}-label`} name="label" maxLength={LABEL_LETTERS} autoComplete="off" aria-describedby={`${id}-label-hint`} /></Field>
+        <Field label="Who it's for (optional)" htmlFor={`${id}-label`} hint="Only you and the horse's owner see this."><TextInput id={`${id}-label`} name="label" maxLength={LABEL_LETTERS} autoComplete="off" aria-describedby={`${id}-label-hint`} /></Field>
         <Field label="Works for" htmlFor={`${id}-hours`}><Select id={`${id}-hours`} name="hours" defaultValue={String(emergency ? choices.at(-1) : usual)}>{choices.map((h) => <option key={h} value={h}>{hoursWords(h)}</option>)}</Select></Field>
       </div>
       <Tick name="photos" title="Send photos and papers too" body="Every photo, X-ray and paper on the records in this report." />

@@ -1,5 +1,6 @@
 import "server-only";
 import type { ExportExpense, ExpenseKind, ImportRow } from "@/lib/expense-csv";
+import { keptCost } from "@/lib/kept-cost";
 import { callName, listHorses, type Horse } from "./care";
 import { db, savedError, type Saved } from "@core/data/db";
 import { loadRows, type Loaded } from "@core/data/safe";
@@ -33,7 +34,7 @@ export async function listExpenses(from: string, to: string): Promise<Loaded<Exp
     .gte("spent_on", from).lte("spent_on", to).order("spent_on", { ascending: false }).order("created_at", { ascending: false }).limit(3000));
   return { state: r.state, rows: r.rows.map((e) => ({
     id: e.id, date: e.spent_on, kind: e.kind, cents: Number(e.amount_cents), vendor: e.vendor, notes: e.notes, animalId: e.animal_id,
-    splits: (e.expense_splits ?? []).map((s) => ({ animalId: s.animal_id, cents: Number(s.amount_cents) })), fromRecord: Boolean(e.care_record_id), onlyMe: Boolean(e.care_records?.only_me), receiptPath: e.receipt_path })) };
+    splits: (e.expense_splits ?? []).map((s) => ({ animalId: s.animal_id, cents: Number(s.amount_cents) })), fromRecord: Boolean(e.care_record_id), onlyMe: keptCost(e.care_record_id, e.care_records), receiptPath: e.receipt_path })) };
 }
 
 export type NewExpense = { date: string; kind: ExpenseKind; cents: number; vendor: string | null; notes: string | null; horses: { id: string; cents: number }[] };

@@ -56,7 +56,7 @@ export function OnlyMeBox({ on }: { on?: boolean }) {
   return (
     <label className="flex min-h-12 cursor-pointer items-center gap-3 rounded-[12px] border border-line px-4 py-2 has-[:checked]:border-teal has-[:checked]:bg-teal-soft">
       <input type="checkbox" name="only_me" value="1" defaultChecked={on} className="h-6 w-6 shrink-0 accent-[#095751]" />
-      <span><span className="font-semibold">Keep this one to myself</span><span className="block text-[15px] text-muted">Only the horse&apos;s owner and whoever wrote it can see it.</span></span>
+      <span><span className="font-semibold">Keep this one to myself</span><span className="block text-[15px] text-muted">Only the horse&apos;s owner and whoever wrote it can see it. If the horse is sold, the new owner sees it too.</span></span>
     </label>
   );
 }

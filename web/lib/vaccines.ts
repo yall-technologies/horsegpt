@@ -76,12 +76,16 @@ export const cogginsExpiry = (testedOn: string, months = COGGINS_MONTHS) => addM
 /** A result that says the horse has the disease. It never counts as a good paper, however new it is. */
 export const isPositive = (result: unknown) => /\bpos(itive)?\b/i.test(String(result ?? "")) && !/\b(not|non)[ -]?pos/i.test(String(result ?? ""));
 
-/** A test the lab has not cleared yet. It is not a good paper until it comes back negative. */
-export const isWaiting = (result: unknown) => /\b(wait(ing)?|pending|suspect|inconclusive)\b/i.test(String(result ?? ""));
+/** A test the lab still has. The answer before it stands until this one comes back. */
+export const isWaiting = (result: unknown) => /\b(wait(ing)?|pending)\b/i.test(String(result ?? ""));
 
-export type CogginsStatus = { expiresOn: string; days: number; state: "positive" | "waiting" | "expired" | "soon" | "ok" };
+/** Only a result that says negative makes a good paper. Blank, suspect, inconclusive and rejected ones don't. The database's badge reads it the same way. */
+export const isNegative = (result: unknown) => /\bneg(ative)?\b/i.test(String(result ?? "")) && !/\b(pos(itive)?|not|non|suspect|inconclusive)\b/i.test(String(result ?? ""));
+export const unclearWords = (result: unknown) => (String(result ?? "").trim() ? "The result isn't a clear negative. Check the paper." : "No result written down. Check the paper.");
+
+export type CogginsStatus = { expiresOn: string; days: number; state: "positive" | "waiting" | "expired" | "unclear" | "soon" | "ok" };
 export function cogginsStatus(testedOn: string, today: string, soonDays = 45, o: { result?: unknown; months?: number; expiresOn?: string | null } = {}): CogginsStatus {
   const expiresOn = o.expiresOn ?? cogginsExpiry(testedOn, o.months);
   const days = daysBetween(today, expiresOn);
-  return { expiresOn, days, state: isPositive(o.result) ? "positive" : isWaiting(o.result) ? "waiting" : days < 0 ? "expired" : days <= soonDays ? "soon" : "ok" };
+  return { expiresOn, days, state: isPositive(o.result) ? "positive" : isWaiting(o.result) ? "waiting" : days < 0 ? "expired" : !isNegative(o.result) ? "unclear" : days <= soonDays ? "soon" : "ok" };
 }

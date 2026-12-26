@@ -35,6 +35,7 @@ export function SellForm({ owners, what, page, back, sharesHref, today, leaseOpe
       <fieldset className="grid gap-2">
         <legend className="label mb-1">2. What&rsquo;s sold</legend>
         <p>All of {what} (100%). To sell part of {what}, <Link href={sharesHref}>change the owner shares</Link> instead.</p>
+        <p className="notice" data-testid="records-pass">The buyer will see all of this horse&rsquo;s health records, with the ones you kept to yourself and what they said before you changed them.</p>
         <input type="hidden" name="sold" value="100" />
         <div className="field max-w-xs">
           <label htmlFor="date_of_sale">Date the buyer took {what}</label>

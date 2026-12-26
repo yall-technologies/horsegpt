@@ -20,6 +20,7 @@ export function readShot(f: { get: (k: string) => unknown; getAll: (k: string) =
   const epg = kind === "fecal_count" ? parseEpg(text("epg", LOT)) : null, result = kind === "coggins" ? COGGINS_RESULTS.find((r) => r === f.get("result")) : undefined;
   if (kind === "vaccine" && !given.length && !product) return "Tick which vaccines were given, or type the product name.";
   if (kind === "fecal_count" && epg == null) return "Type the eggs per gram from the lab, for example 250. Use 0 if none.";
+  if (kind === "coggins" && !result) return "Pick what the lab said about the Coggins.";
   const lot = text("lot", LOT), givenBy = text("givenBy", PERSON), findings = text("notes", NOTES), keys = given.map((v) => v.key);
   return {
     kind, date, vaccineKeys: keys, epg, title: kind === "fecal_count" ? `Fecal egg count: ${epg} eggs per gram` : product || given.map((v) => v.name).join(", ") || SHOT_KINDS[kind],

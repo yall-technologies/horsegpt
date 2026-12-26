@@ -6,6 +6,7 @@ import { send } from "../data/call";
 import { healthLists } from "../data/lists";
 import { boxesOf, readBoxes } from "../domain/read-boxes";
 import { matchFilePrivacy } from "../services/file-privacy";
+import { linksStillOut } from "../services/links-still-out";
 import { showAgain } from "../services/show-again";
 import type { ActionResult } from "../domain/result";
 
@@ -29,5 +30,6 @@ export async function fixRecordAction(_: ActionResult, f: FormData): Promise<Act
   if (!saved.ok) return { ok: false, message: saved.error };
   if (f.has("can_hide")) await matchFilePrivacy(text("id"));
   await showAgain(text("horse"));
-  return { ok: true, message: "Changed. What it said before is under History." };
+  const hidNow = f.get("only_me") === "1" && f.get("was_hidden") !== "1";
+  return { ok: true, message: ["Changed. What it said before is under History.", hidNow && (await linksStillOut(text("horse")))].filter(Boolean).join(" ") };
 }

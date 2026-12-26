@@ -6,7 +6,7 @@ export type ShotRecord = { horseId: string; kind: string; on: string; title: str
 /** What Admin set: the vaccine list, how early each thing shows as due, how long a Coggins lasts, and the egg count lines. */
 export type ShotRules = { vaccines: Vaccine[]; vaccineSoonDays: number; cogginsSoonDays: number; cogginsMonths: number; eggs: EggLines };
 export type HorseShots = {
-  horseId: string; vaccines: VaccineStatus[]; coggins: { testedOn: string; status: CogginsStatus } | null;
+  horseId: string; vaccines: VaccineStatus[]; coggins: { testedOn: string; result: string | null; status: CogginsStatus } | null;
   fec: { epg: number | null; on: string } | null; lastDewormOn: string | null; plan: FecPlan;
 };
 
@@ -29,7 +29,7 @@ export function shotsFor(horseId: string, records: ShotRecord[], today: string, 
   const lastDewormOn = mine.find((r) => r.kind === "deworm")?.on ?? null;
   return {
     horseId, vaccines,
-    coggins: cog ? { testedOn: cog.on, status: cogginsStatus(cog.on, today, o.rules?.cogginsSoonDays, { result: cog.details?.result, months: o.rules?.cogginsMonths, expiresOn: cog.expiresOn }) } : null,
+    coggins: cog ? { testedOn: cog.on, result: typeof cog.details?.result === "string" ? cog.details.result : null, status: cogginsStatus(cog.on, today, o.rules?.cogginsSoonDays, { result: cog.details?.result, months: o.rules?.cogginsMonths, expiresOn: cog.expiresOn }) } : null,
     fec: fecRec ? { epg, on: fecRec.on } : null, lastDewormOn,
     plan: fecPlan({ lastEpg: epg, lastFecOn: fecRec?.on ?? null, lastDewormOn, ageYears: o.ageYears, today, eggs: o.rules?.eggs }),
   };

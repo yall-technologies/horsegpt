@@ -51,12 +51,17 @@ export async function listShares(): Promise<Share[]> {
   if (old.length) await sb.storage.from(BUCKET).remove(old);
   return mine.filter((f) => f.expiresAt > now).sort((a, b) => a.expiresAt - b.expiresAt);
 }
+/** Ends a link: mine, or any link to a horse I own. The database decides which. The copy goes too when it is in my own folder. */
 export async function revokeShare(path: string): Promise<boolean> {
   const { userId } = await db();
-  if (!userId || !path.startsWith(`${userId}/care-share/`)) return false;
-  const sb = await supabaseServer();
+  if (!userId) return false;
+  const sb = await supabaseServer(), mine = path.startsWith(`${userId}/care-share/`);
   const { data } = await sb.from("health_shares").select("id").eq("path", path).is("revoked_at", null).maybeSingle();
-  if (data) await sb.rpc("health_share_end", { p_id: (data as { id: string }).id });
+  if (data) {
+    const { error } = await sb.rpc("health_share_end", { p_id: (data as { id: string }).id });
+    if (error) { console.error("health_share_end", error.message); return false; }
+  }
+  if (!mine) return Boolean(data);
   const { error } = await sb.storage.from(BUCKET).remove([path]);
-  return !error;
+  return Boolean(data) || !error;
 }

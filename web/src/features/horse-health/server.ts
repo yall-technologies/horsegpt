@@ -14,6 +14,7 @@ export { healthSwitches } from "./data/switches";
 export { viewerOf } from "./data/viewer";
 export { LinksCard } from "./components/links-card";
 export { noteThroughLink } from "./services/note-through-link";
+export { linksStillOut } from "./services/links-still-out";
 export { openLink } from "./services/open-link";
 export { GatePage } from "./components/gate-page";
 export { PapersPage } from "./components/papers-page";

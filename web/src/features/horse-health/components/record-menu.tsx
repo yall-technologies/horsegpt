@@ -10,7 +10,7 @@ import { FixRecordForm } from "./fix-record-form";
 import { RecordHistory } from "./record-history";
 import { TakeOffForm } from "./take-off-form";
 
-type Props = { record: CareRecord; kind: CareKind | null; spots: BodySpot[]; canHide: boolean; canEdit: boolean; name: string };
+type Props = { record: CareRecord; kind: CareKind | null; spots: BodySpot[]; canHide: boolean; canEdit: boolean; addsPhotos: boolean; name: string };
 type Part = "fix" | "photos" | "history" | "off";
 const PARTS: { key: Part; label: string; edits: boolean }[] = [
   { key: "fix", label: "Fix", edits: true }, { key: "photos", label: "Photos", edits: true },
@@ -27,8 +27,8 @@ export function RecordMenu(props: Props) {
   );
 }
 
-function Parts({ record, kind, spots, canHide, canEdit, name }: Props) {
-  const parts = PARTS.filter((p) => (canEdit || !p.edits) && (p.key !== "photos" || record.animalId));
+function Parts({ record, kind, spots, canHide, canEdit, addsPhotos, name }: Props) {
+  const parts = PARTS.filter((p) => (canEdit || !p.edits) && (p.key !== "photos" || (record.animalId && addsPhotos)));
   const [part, setPart] = useState<Part>(canEdit ? "fix" : "history");
   return (
     <div className="grid gap-5">

@@ -11,7 +11,7 @@ const TITLE_LETTERS = 120;
 
 export function FixRecordForm({ record, kind, spots, canHide }: { record: CareRecord; kind: CareKind | null; spots: BodySpot[]; canHide: boolean }) {
   const id = `fix-${record.id}`;
-  const hidden: Record<string, string> = { id: record.id, horse: record.animalId ?? "", kind: record.kind, version: String(record.version ?? ""), ...(canHide ? { can_hide: "1" } : {}) };
+  const hidden: Record<string, string> = { id: record.id, horse: record.animalId ?? "", kind: record.kind, version: String(record.version ?? ""), ...(canHide ? { can_hide: "1", was_hidden: record.onlyMe ? "1" : "" } : {}) };
   return (
     <ActionForm action={fixRecordAction} submit="Save the change" hidden={hidden}>
       <div className="grid gap-4 md:grid-cols-2">

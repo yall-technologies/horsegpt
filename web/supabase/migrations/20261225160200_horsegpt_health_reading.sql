@@ -17,6 +17,22 @@ returns boolean language sql stable security definer set search_path = '' as $$
      and not horsegpt.horse_owner_or_parent(p_animal);
 $$;
 
+-- True when the owner keeps this record to themselves, by its own box or by its group, whoever is asking.
+create function horsegpt.health_kept(p_animal uuid, p_area text, p_kind text, p_only_me boolean)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce(p_only_me, false) or coalesce(horsegpt.horse_field_audience(p_animal, horsegpt.health_group(p_area, p_kind)) = 'owner', false);
+$$;
+
+-- What a record said before shows only when that copy may be seen and so may the record as it is now, or as it was when it was taken off.
+create function horsegpt.health_history_shown(p_record uuid, p_animal uuid, p_area text, p_before jsonb)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.horse_owner_or_parent(p_animal) or not (
+    horsegpt.health_kept(p_animal, p_area, p_before ->> 'kind', (p_before ->> 'only_me')::boolean)
+    or coalesce((select horsegpt.health_kept(r.animal_id, r.area_code, r.kind, r.only_me) from horsegpt.care_records r where r.id = p_record),
+                (select horsegpt.health_kept(h.animal_id, h.area_code, h.before ->> 'kind', (h.before ->> 'only_me')::boolean)
+                   from horsegpt.care_record_history h where h.record_id = p_record and h.action = 'removed' order by h.changed_at desc limit 1), false));
+$$;
+
 -- Added on top of the rules already there: they can only hide more, never show more. Whoever wrote a record always sees it.
 create policy care_records_owner_choice on horsegpt.care_records as restrictive for select to authenticated
   using (created_by = (select auth.uid()) or animal_id is null
@@ -26,18 +42,16 @@ create policy medication_plans_owner_choice on horsegpt.medication_plans as rest
 create policy feed_plans_owner_choice on horsegpt.feed_plans as restrictive for select to authenticated
   using (created_by = (select auth.uid()) or not horsegpt.health_closed(animal_id, 'feed'));
 create policy care_record_history_owner_choice on horsegpt.care_record_history as restrictive for select to authenticated
-  using (written_by = (select auth.uid()) or animal_id is null
-         or ((coalesce((before ->> 'only_me')::boolean, false) is false or horsegpt.horse_owner_or_parent(animal_id))
-             and not horsegpt.health_closed(animal_id, horsegpt.health_group(area_code, before ->> 'kind'))));
+  using (written_by = (select auth.uid()) or animal_id is null or horsegpt.health_history_shown(record_id, animal_id, area_code, before));
 
--- What an owner opened to members or everybody: what, when and the result. Never notes, names, cost or files, and never a record marked "only me".
+-- What an owner opened to members or everybody: what kind, when and the result. Never the title somebody typed, notes, names, cost or files, and never a record marked "only me".
 create function horsegpt.health_open_records(p_animal uuid)
-returns table (id uuid, group_key text, kind text, kind_name text, title text, occurred_on date, next_due_on date, expires_on date, result text)
+returns table (id uuid, group_key text, kind text, kind_name text, occurred_on date, next_due_on date, expires_on date, result text)
 language sql stable security definer set search_path = '' as $$
   with g as (
     select k.key from (values ('medical'), ('regimens'), ('feed'), ('papers')) k (key)
      where horsegpt.flag_on('health_open_groups') and horsegpt.horse_field_audience(p_animal, k.key) in ('members', 'public') and horsegpt.horse_field_allowed(p_animal, k.key))
-  select r.id, g.key, r.kind, k.name, r.title, r.occurred_on, r.next_due_on, r.expires_on, nullif(left(coalesce(r.details ->> 'result', ''), 80), '')
+  select r.id, g.key, r.kind, k.name, r.occurred_on, r.next_due_on, r.expires_on, nullif(left(coalesce(r.details ->> 'result', ''), 80), '')
     from horsegpt.care_records r join horsegpt.care_record_kinds k on k.kind = r.kind join g on g.key = horsegpt.health_group(r.area_code, r.kind)
    where r.animal_id = p_animal and not r.only_me
    order by r.occurred_on desc, r.created_at desc limit horsegpt.setting_int('health_records_shown', 50);
@@ -57,15 +71,17 @@ language sql stable set search_path = '' as $$
    order by r.occurred_on desc, ma.sort;
 $$;
 
--- "Papers current": yes only for a Coggins test that didn't come back positive and hasn't run out. One still at the lab doesn't count. It never says a horse's papers are out of date.
+-- "Papers current": yes only when the newest answer from the lab says negative and hasn't run out. A test still at the lab leaves the last answer standing;
+-- a blank, suspect or rejected one doesn't. It never says a horse's papers are out of date.
 create function horsegpt.health_papers_badge(p_animal uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.horse_field_allowed(p_animal, 'papers_badge') and coalesce((
-    select coalesce(r.details ->> 'result', '') !~* 'pos'
-       and coalesce(r.expires_on, r.next_due_on, (r.occurred_on + make_interval(months => horsegpt.setting_int('daysheet_coggins_months', 12)))::date) >= current_date
-      from horsegpt.care_records r where r.animal_id = p_animal and r.kind = 'coggins'
-       and coalesce(r.details ->> 'result', '') !~* 'wait|pending|suspect|inconclusive'
-     order by r.occurred_on desc, r.created_at desc limit 1), false);
+    select x.said ~* '\mneg(ative)?\M' and x.said !~* '\m(pos(itive)?|not|non|suspect|inconclusive)\M' and x.until >= current_date
+      from (select coalesce(r.details ->> 'result', '') as said, r.occurred_on, r.created_at,
+                   coalesce(r.expires_on, r.next_due_on, (r.occurred_on + make_interval(months => horsegpt.setting_int('daysheet_coggins_months', 12)))::date) as until
+              from horsegpt.care_records r where r.animal_id = p_animal and r.kind = 'coggins') x
+     where x.said !~* '\m(wait(ing)?|pending)\M'
+     order by x.occurred_on desc, x.created_at desc limit 1), false);
 $$;
 
 -- A photo on a health record opens for whoever may see that record, when its owner filed it on the same horse for the horse's people.
@@ -89,14 +105,90 @@ language sql stable security definer set search_path = '' as $$
   )
   (select 'health'::text, c.id, c.kind, coalesce(c.title, c.kind), c.occurred_on
      from horsegpt.care_records c join l on l.animal_id = c.animal_id
-    where c.area_code in ('health', 'vaccines', 'farrier', 'dental', 'breeding') and not c.only_me
+    where c.area_code in ('health', 'vaccines', 'farrier', 'dental', 'breeding') and not horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me)
     order by c.occurred_on desc nulls last limit 200)
   union all
   (select 'file'::text, u.id, coalesce(u.kind_detected, u.kind_hint), coalesce(u.title, u.file_name, 'File'), u.created_at::date
      from horsegpt.uploads u join l on l.animal_id = u.animal_id
     where u.status <> 'undone'
+      -- A photo or paper goes where its record goes, and stays kept after that record is taken off.
+      and not exists (select 1 from horsegpt.care_records c where c.animal_id = u.animal_id and (u.file_path = any (c.file_paths) or u.file_path = c.details ->> 'filePath')
+                         and horsegpt.health_kept(c.animal_id, c.area_code, c.kind, c.only_me))
+      and not exists (select 1 from horsegpt.care_record_history h where h.animal_id = u.animal_id and h.action = 'removed' and h.put_back_at is null
+                         and (h.before -> 'file_paths' ? u.file_path or u.file_path = h.before -> 'details' ->> 'filePath')
+                         and horsegpt.health_kept(h.animal_id, h.area_code, h.before ->> 'kind', (h.before ->> 'only_me')::boolean))
     order by u.created_at desc limit 200);
 $$;
 
-revoke all on function horsegpt.health_group(text, text), horsegpt.health_closed(uuid, text), horsegpt.health_open_records(uuid), horsegpt.health_papers_badge(uuid), horsegpt.health_report_to_share(uuid, date, date) from public, anon, authenticated;
-grant execute on function horsegpt.health_group(text, text), horsegpt.health_closed(uuid, text), horsegpt.health_open_records(uuid), horsegpt.health_papers_badge(uuid), horsegpt.health_report_to_share(uuid, date, date) to authenticated, service_role;
+-- A yes for a number of days opens the records to look at, never to change, and ends by itself. The rest of the share stays as it was.
+CREATE OR REPLACE FUNCTION horsegpt._horse_can(p_user uuid, p_animal uuid, p_area text, p_write boolean)
+ RETURNS boolean
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_owner uuid; v_farm uuid; v_sens text;
+begin
+  if p_user is null or p_animal is null or not horsegpt._active(p_user) then return false; end if;
+  select an.owner_id, an.farm_id into v_owner, v_farm from horsegpt.animals an where an.id = p_animal;
+  if not found then return false; end if;
+  if v_owner = p_user then return true; end if;
+  if exists (select 1 from horsegpt.blocks b where b.blocker = v_owner and b.blocked = p_user) then return false; end if;
+  v_sens := horsegpt._area_sens(p_area);
+  if exists (select 1 from horsegpt.horse_shares s
+             where s.animal_id = p_animal and s.user_id = p_user and s.revoked_at is null
+               and (s.expires_at is null or s.expires_at > now())
+               and (v_sens <> 'health' or p_area = any (s.health_areas)
+                    or (s.can_see_health and (s.health_until is null or (s.health_until > now() and not p_write))))
+               and (v_sens <> 'money' or s.can_see_money)
+               and (not p_write or s.can_edit)) then
+    return true;
+  end if;
+  return exists (
+    select 1 from (
+      select bh.barn_id, bh.client_user_id, bh.billpayer_user_id
+      from horsegpt.barn_horses bh where bh.animal_id = p_animal and bh.ended_on is null
+      union all
+      select v_farm, null::uuid, null::uuid where v_farm is not null) h
+    join horsegpt.profiles p on p.id = h.barn_id
+    where (p.owner_id = p_user and p.kind in ('farm', 'business'))
+       or exists (
+         select 1 from horsegpt.barn_members m
+         where m.barn_id = h.barn_id and m.user_id = p_user and m.accepted_at is not null and m.removed_at is null
+           and not exists (select 1 from horsegpt.blocks b where b.blocker = p.owner_id and b.blocked = p_user)
+           and (m.acts_for_owner or (
+             (case when m.role = 'client' then p_user in (h.client_user_id, h.billpayer_user_id)
+                   else m.all_horses or p_animal = any (m.horse_ids) end)
+             and (v_sens <> 'health' or m.can_see_health or p_area = any (m.health_areas))
+             and (v_sens <> 'money' or m.can_see_money)
+             and (not p_write or m.can_edit)))));
+end $function$;
+
+-- Who a horse is shared with: health access whose days are up no longer counts.
+CREATE OR REPLACE FUNCTION horsegpt.horse_share_list(p_animal uuid)
+ RETURNS TABLE(kind text, id text, display_name text, role text, can_see_health boolean, can_see_money boolean, can_edit boolean, health_areas text[], for_email boolean, created_at timestamp with time zone, expires_at timestamp with time zone, code text)
+ LANGUAGE plpgsql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+#variable_conflict use_column
+declare v_me uuid := (select auth.uid());
+begin
+  if not exists (select 1 from horsegpt.animals a where a.id = p_animal and a.owner_id = v_me) then
+    raise exception 'HG_NOT_ALLOWED: only the horse owner sees who it is shared with' using errcode = '42501';
+  end if;
+  return query
+    select 'share'::text, s.user_id::text, coalesce(a.first_name || ' ' || left(a.last_name, 1) || '.', 'Member'), s.role,
+           s.can_see_health and (s.health_until is null or s.health_until > now()), s.can_see_money, s.can_edit, s.health_areas, true, s.created_at, s.expires_at, null::text
+    from horsegpt.horse_shares s left join horsegpt.accounts a on a.user_id = s.user_id
+    where s.animal_id = p_animal and s.revoked_at is null and (s.expires_at is null or s.expires_at > now())
+    union all
+    select 'link', i.id::text, coalesce(i.label, 'Share link'), i.role, i.can_see_health, i.can_see_money, i.can_edit,
+           i.health_areas, i.invitee_email_hash is not null, i.created_at, i.expires_at, i.code
+    from horsegpt.care_invites i
+    where i.animal_id = p_animal and i.used_at is null and i.revoked_at is null and i.expires_at > now()
+    order by 10 desc;
+end $function$;
+
+revoke all on function horsegpt.health_group(text, text), horsegpt.health_closed(uuid, text), horsegpt.health_kept(uuid, text, text, boolean), horsegpt.health_history_shown(uuid, uuid, text, jsonb), horsegpt.health_open_records(uuid), horsegpt.health_papers_badge(uuid), horsegpt.health_report_to_share(uuid, date, date) from public, anon, authenticated;
+grant execute on function horsegpt.health_group(text, text), horsegpt.health_closed(uuid, text), horsegpt.health_kept(uuid, text, text, boolean), horsegpt.health_history_shown(uuid, uuid, text, jsonb), horsegpt.health_open_records(uuid), horsegpt.health_papers_badge(uuid), horsegpt.health_report_to_share(uuid, date, date) to authenticated, service_role;

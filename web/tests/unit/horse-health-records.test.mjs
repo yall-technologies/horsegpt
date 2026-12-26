@@ -1,6 +1,8 @@
 // Unit tests for finding a record, its boxes, and what changed on it.   node --test tests/unit/horse-health-records.test.mjs
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { keptCost } from "../../lib/kept-cost.ts";
+import { mayAddPhotos } from "../../src/features/horse-health/domain/may-add-photos.ts";
 import { NO_FILTER, boxLines, findRecords, isFiltering, toFilter } from "../../src/features/horse-health/domain/find-records.ts";
 import { filledBoxes, readBoxes } from "../../src/features/horse-health/domain/read-boxes.ts";
 import { recordsAt, spotCounts } from "../../src/features/horse-health/domain/injuries.ts";
@@ -43,4 +45,14 @@ test("each step is compared with the one after it, the newest with today's recor
   const row = (id, title) => ({ id, record_id: "r", action: "changed", reason: null, before: copy({ title }), who: null, changed_at: "", put_back_at: null });
   const steps = changeSteps([row("2", "B"), row("1", "A")], copy({ title: "C" }));
   assert.deepEqual(steps.map((s) => [s.lines[0].before, s.lines[0].after]), [["B", "C"], ["A", "B"]]);
+});
+
+test("a cost goes out only with a record that came back and isn't kept", () => {
+  assert.deepEqual([keptCost(null, null), keptCost("r", { only_me: false })], [false, false]);
+  assert.deepEqual([keptCost("r", { only_me: true }), keptCost("r", null), keptCost("r", undefined)], [true, true, true]);
+});
+test("photos can be added by the owner, or by a helper when members can see the horse", () => {
+  const horse = (o) => ({ owner_id: "me", visibility: "private", hidden_at: null, ...o });
+  assert.deepEqual([mayAddPhotos(horse(), "me"), mayAddPhotos(horse(), "vet"), mayAddPhotos(horse({ visibility: "members" }), "vet")], [true, false, true]);
+  assert.deepEqual([mayAddPhotos(horse({ visibility: "members", hidden_at: "2026-01-01" }), "vet"), mayAddPhotos(null, "me"), mayAddPhotos(horse(), null)], [false, false, false]);
 });

@@ -7,7 +7,7 @@ import { healthSwitches } from "../data/switches";
 import { viewerOf } from "../data/viewer";
 import { AskForm } from "./ask-form";
 
-type OpenRecord = { id: string; kind_name: string; title: string | null; occurred_on: string; next_due_on: string | null; expires_on: string | null; result: string | null };
+type OpenRecord = { id: string; kind_name: string; occurred_on: string; next_due_on: string | null; expires_on: string | null; result: string | null };
 
 /** For somebody looking at another member's horse: what the owner opened, and a way to ask for the rest. Nothing for the horse's own people. */
 export async function OpenHealth({ animalId, name }: { animalId: string; name: string }) {
@@ -23,8 +23,8 @@ export async function OpenHealth({ animalId, name }: { animalId: string; name: s
         <ul className="overflow-hidden rounded-[16px] border border-line bg-card">
           {rows.map((r) => (
             <li key={r.id} className="border-b border-line px-4 py-3 last:border-b-0">
-              <p className="font-semibold long-text">{r.title || r.kind_name}</p>
-              <p className="text-[15px] text-muted long-text">{[r.kind_name, longDate(r.occurred_on), r.result, r.expires_on && `good until ${longDate(r.expires_on)}`, r.next_due_on && `next ${longDate(r.next_due_on)}`].filter(Boolean).join(" · ")}</p>
+              <p className="font-semibold long-text">{r.kind_name}</p>
+              <p className="text-[15px] text-muted long-text">{[longDate(r.occurred_on), r.result, r.expires_on && `good until ${longDate(r.expires_on)}`, r.next_due_on && `next ${longDate(r.next_due_on)}`].filter(Boolean).join(" · ")}</p>
             </li>
           ))}
         </ul>

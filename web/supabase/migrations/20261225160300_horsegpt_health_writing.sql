@@ -107,7 +107,7 @@ declare h horsegpt.care_record_history%rowtype; r horsegpt.care_records%rowtype;
 begin
   select * into h from horsegpt.care_record_history where id = p_history and action = 'removed' and put_back_at is null for update;
   if not found or not horsegpt.is_member() or h.animal_id is null
-     or not (horsegpt.can_edit_horse(h.animal_id, h.area_code) and (h.written_by = v_me or not horsegpt.health_closed(h.animal_id, horsegpt.health_group(h.area_code, h.before ->> 'kind')))) then
+     or not (horsegpt.can_edit_horse(h.animal_id, h.area_code) and (h.written_by = v_me or horsegpt.health_history_shown(h.record_id, h.animal_id, h.area_code, h.before))) then
     raise exception 'HG_NOT_FOUND: nothing to put back' using errcode = '42501';
   end if;
   r := jsonb_populate_record(null::horsegpt.care_records, h.before);
@@ -152,6 +152,12 @@ end $$;
 create trigger health_lists_kind after insert or update of data on horsegpt.health_lists for each row execute function horsegpt.health_list_kind();
 create trigger health_lists_touch before update on horsegpt.health_lists for each row execute function horsegpt.touch_updated_at();
 
+-- The longest of Admin's choices, so nobody asks for longer than the screen offers.
+create function horsegpt.health_longest(p_key text)
+returns integer language sql stable security definer set search_path = '' as $$
+  select max(x::integer) from horsegpt.system_settings s, regexp_split_to_table(s.value #>> '{}', '\s*,\s*') x where s.key = p_key and x ~ '^[0-9]{1,5}$';
+$$;
+
 -- Links to records. A note comes only through a link an adult made: nobody unknown writes to a member under 18.
 create function horsegpt.health_share_add(p_animal uuid, p_path text, p_expires timestamptz, p_label text default null, p_files text[] default '{}', p_notes boolean default false)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -160,7 +166,10 @@ begin
   if not horsegpt.is_member() or not horsegpt.flag_on('health_share_links') then raise exception 'HG_CLOSED: links are switched off' using errcode = '42501'; end if;
   if not horsegpt.can_see_horse(p_animal, 'health') or p_path not like v_me::text || '/care-share/%' then raise exception 'HG_NOT_YOURS: not your horse' using errcode = '42501'; end if;
   if exists (select 1 from unnest(p_files) f where f not like v_me::text || '/%' and not horsegpt.can_see_record_file(f)) then raise exception 'HG_NOT_YOURS: a file is not yours to share' using errcode = '42501'; end if;
-  if p_expires <= now() then raise exception 'HG_BAD_TIME: pick a later time' using errcode = '22023'; end if;
+  -- An hour over, for a slow save.
+  if p_expires is null or p_expires <= now() or p_expires > now() + make_interval(hours => 1 + coalesce(horsegpt.health_longest('health_share_choices'), 0)) then
+    raise exception 'HG_BAD_TIME: pick one of the times offered' using errcode = '22023';
+  end if;
   if (select count(*) from horsegpt.health_shares s where s.maker_id = v_me and s.revoked_at is null and s.expires_at > now()) >= v_max then
     raise exception 'HG_RATE_LIMIT: % at most', v_max using errcode = '54000';
   end if;
@@ -169,11 +178,13 @@ begin
   return v_id;
 end $$;
 
+-- Whoever made a link can end it, and so can the horse's owner.
 create function horsegpt.health_share_end(p_id uuid)
 returns text language plpgsql security definer set search_path = '' as $$
 declare v_path text;
 begin
-  update horsegpt.health_shares set revoked_at = now() where id = p_id and maker_id = (select auth.uid()) and revoked_at is null returning path into v_path;
+  update horsegpt.health_shares set revoked_at = now() where id = p_id and revoked_at is null
+     and (maker_id = (select auth.uid()) or horsegpt.horse_owner_or_parent(animal_id)) returning path into v_path;
   if v_path is null then raise exception 'HG_NOT_FOUND: no such link' using errcode = '42501'; end if;
   return v_path;
 end $$;
@@ -208,7 +219,7 @@ begin
   return true;
 end $$;
 
--- Keeping a note puts it on the horse as a vet visit, written by the member who keeps it.
+-- Keeping a note puts it on the horse as a vet visit, written by the member who keeps it. The writer's name stays in the details, never in the title.
 create function horsegpt.health_share_note_keep(p_note uuid, p_tz text default 'UTC')
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare n horsegpt.health_share_notes%rowtype; s horsegpt.health_shares%rowtype; v_id uuid;
@@ -219,7 +230,7 @@ begin
     raise exception 'HG_NOT_FOUND: no such note' using errcode = '42501';
   end if;
   insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, title, details, created_by)
-  values (s.animal_id, 'health', 'vet_visit', (n.created_at at time zone p_tz)::date, 'Note from ' || left(n.writer_name, 80),
+  values (s.animal_id, 'health', 'vet_visit', (n.created_at at time zone p_tz)::date, 'Note sent back through a link',
           jsonb_build_object('findings', n.body, 'givenBy', concat_ws(', ', n.writer_name, n.clinic), 'from', 'share_link'), (select auth.uid())) returning id into v_id;
   update horsegpt.health_share_notes set saved_record_id = v_id where id = n.id;
   return v_id;
@@ -247,29 +258,84 @@ end $$;
 
 create function horsegpt.health_ask_answer(p_id uuid, p_yes boolean, p_days integer default null)
 returns text language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); q horsegpt.health_asks%rowtype; v_horse text;
+declare v_me uuid := (select auth.uid()); q horsegpt.health_asks%rowtype; v_horse text; v_until timestamptz := now() + make_interval(days => coalesce(p_days, 0)); v_live boolean;
 begin
   select * into q from horsegpt.health_asks where id = p_id and status = 'waiting' for update;
   if not found or not horsegpt.is_member() or not horsegpt.horse_owner_or_parent(q.animal_id) then raise exception 'HG_NOT_FOUND: no such ask' using errcode = '42501'; end if;
-  if p_yes and coalesce(p_days, 0) < 1 then raise exception 'HG_BAD_TIME: pick how long' using errcode = '22023'; end if;
+  if p_yes and (coalesce(p_days, 0) < 1 or p_days > coalesce(horsegpt.health_longest('health_access_choices'), 0)) then raise exception 'HG_BAD_TIME: pick how long' using errcode = '22023'; end if;
   if p_yes and not horsegpt.account_active(q.asker_id) then raise exception 'HG_NOT_FOUND: that member is gone' using errcode = '42501'; end if;
   update horsegpt.health_asks set status = case when p_yes then 'yes' else 'no' end, days = case when p_yes then p_days end, decided_by = v_me, decided_at = now() where id = q.id;
   if p_yes then
-    -- Somebody who already has the horse shared keeps what they have and gets the records too.
-    insert into horsegpt.horse_shares as s (animal_id, user_id, role, can_see_health, can_see_money, can_edit, granted_by, expires_at)
-    values (q.animal_id, q.asker_id, case when q.why in ('vet', 'trainer') then q.why else 'other' end, true, false, false, v_me, now() + make_interval(days => p_days))
-    on conflict (animal_id, user_id) do update set
-      can_see_health = true, granted_by = excluded.granted_by, revoked_at = null,
-      role = case when s.revoked_at is null and (s.expires_at is null or s.expires_at > now()) then s.role else excluded.role end,
-      can_see_money = s.can_see_money and s.revoked_at is null and (s.expires_at is null or s.expires_at > now()),
-      can_edit = s.can_edit and s.revoked_at is null and (s.expires_at is null or s.expires_at > now()),
-      expires_at = case when s.revoked_at is null and s.expires_at is null then null else greatest(excluded.expires_at, case when s.revoked_at is null then s.expires_at end) end;
+    select s.revoked_at is null and (s.expires_at is null or s.expires_at > now()) into v_live
+      from horsegpt.horse_shares s where s.animal_id = q.animal_id and s.user_id = q.asker_id for update;
+    if v_live then
+      -- Somebody who has the horse shared keeps that share as it is. The records open for the days picked, and health access with no end stays that way.
+      update horsegpt.horse_shares s set can_see_health = true, health_until = greatest(s.health_until, v_until)
+       where s.animal_id = q.animal_id and s.user_id = q.asker_id and not (s.can_see_health and s.health_until is null);
+    else
+      insert into horsegpt.horse_shares (animal_id, user_id, role, can_see_health, can_see_money, can_edit, granted_by, expires_at)
+      values (q.animal_id, q.asker_id, case when q.why in ('vet', 'trainer') then q.why else 'other' end, true, false, false, v_me, v_until)
+      on conflict (animal_id, user_id) do update set role = excluded.role, can_see_health = true, can_see_money = false, can_edit = false, health_areas = '{}',
+        granted_by = excluded.granted_by, revoked_at = null, expires_at = excluded.expires_at, health_until = null;
+    end if;
   end if;
   select coalesce(nullif(btrim(a.barn_name), ''), a.name) into v_horse from horsegpt.animals a where a.id = q.animal_id;
   perform horsegpt.notify(q.asker_id, 'reminders', 'health_ask_answer', left(case when p_yes then 'You can see ' || v_horse || '''s health records now' else 'The owner said no to showing ' || v_horse || '''s health records' end, 200),
     null, case when p_yes then '/care/' || q.animal_id end, v_me, 'animal', q.animal_id);
   return case when p_yes then 'yes' else 'no' end;
 end $$;
+
+-- An invite the owner sends is a share of its own, so the days of an earlier yes no longer count.
+CREATE OR REPLACE FUNCTION horsegpt.care_invite_accept(p_code text)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_me uuid := (select auth.uid()); v_inv horsegpt.care_invites%rowtype; v_email text;
+begin
+  if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
+  select * into v_inv from horsegpt.care_invites i where i.code = p_code for update;
+  if not found or v_inv.revoked_at is not null or v_inv.used_at is not null or v_inv.expires_at < now() then
+    raise exception 'HG_INVITE_INVALID: this invite link is used, expired or turned off' using errcode = '22023';
+  end if;
+  select u.email into v_email from auth.users u where u.id = v_me;
+  if v_inv.invitee_email_hash is not null and v_inv.invitee_email_hash <> horsegpt.email_hash(coalesce(v_email, '')) then
+    raise exception 'HG_INVITE_EMAIL: this invite is for a different email address' using errcode = '42501';
+  end if;
+  if v_inv.barn_id is not null then
+    if exists (select 1 from horsegpt.profiles p where p.id = v_inv.barn_id and p.owner_id = v_me) then
+      raise exception 'HG_OWN_BARN: you already own this barn' using errcode = '22023';
+    end if;
+    insert into horsegpt.barn_members (barn_id, user_id, role, can_see_health, can_see_money, can_edit, all_horses,
+                                       horse_ids, invited_by, invited_at, accepted_at, health_areas)
+    values (v_inv.barn_id, v_me, v_inv.role, v_inv.can_see_health, v_inv.can_see_money, v_inv.can_edit,
+            v_inv.all_horses, v_inv.horse_ids, v_inv.created_by, v_inv.created_at, now(), v_inv.health_areas)
+    on conflict (barn_id, user_id) do update
+      set role = excluded.role, can_see_health = excluded.can_see_health, can_see_money = excluded.can_see_money,
+          can_edit = excluded.can_edit, all_horses = excluded.all_horses, horse_ids = excluded.horse_ids,
+          invited_by = excluded.invited_by, accepted_at = now(), removed_at = null, acts_for_owner = false,
+          health_areas = excluded.health_areas;
+    if v_inv.role = 'client' and cardinality(v_inv.horse_ids) > 0 then
+      update horsegpt.barn_horses bh
+         set client_user_id = coalesce(bh.client_user_id, v_me), billpayer_user_id = coalesce(bh.billpayer_user_id, v_me)
+       where bh.barn_id = v_inv.barn_id and bh.animal_id = any (v_inv.horse_ids);
+    end if;
+  else
+    if exists (select 1 from horsegpt.animals a where a.id = v_inv.animal_id and a.owner_id = v_me) then
+      raise exception 'HG_OWN_HORSE: you already own this horse' using errcode = '22023';
+    end if;
+    insert into horsegpt.horse_shares (animal_id, user_id, role, can_see_health, can_see_money, can_edit, granted_by, health_areas)
+    values (v_inv.animal_id, v_me, v_inv.role, v_inv.can_see_health, v_inv.can_see_money, v_inv.can_edit, v_inv.created_by,
+            v_inv.health_areas)
+    on conflict (animal_id, user_id) do update
+      set role = excluded.role, can_see_health = excluded.can_see_health, can_see_money = excluded.can_see_money,
+          can_edit = excluded.can_edit, granted_by = excluded.granted_by, revoked_at = null, expires_at = null, health_until = null,
+          health_areas = excluded.health_areas;
+  end if;
+  update horsegpt.care_invites set used_by = v_me, used_at = now() where id = v_inv.id;
+  return jsonb_build_object('barn_id', v_inv.barn_id, 'animal_id', v_inv.animal_id, 'role', v_inv.role);
+end $function$;
 
 -- Watch a horse after it may have been near a sick one. The checks go on the calendar like any repeating item.
 create function horsegpt.health_watch_start(p_animal uuid, p_first timestamptz, p_tz text, p_alert uuid default null, p_reason text default null)
@@ -302,7 +368,7 @@ begin
   update horsegpt.calendar_events set status = 'cancelled' where id = w.calendar_event_id and status = 'open';
 end $$;
 
-revoke all on function horsegpt.keep_record_change(), horsegpt.keep_record_removed(), horsegpt.care_record_hide_first(), horsegpt.health_list_kind(),
+revoke all on function horsegpt.keep_record_change(), horsegpt.keep_record_removed(), horsegpt.care_record_hide_first(), horsegpt.health_list_kind(), horsegpt.health_longest(text),
   horsegpt.care_record_fix(uuid, jsonb, integer, text), horsegpt.care_record_remove(uuid, text), horsegpt.care_record_put_back(uuid),
   horsegpt.health_share_add(uuid, text, timestamptz, text, text[], boolean), horsegpt.health_share_end(uuid), horsegpt.health_share_open(text, integer),
   horsegpt.health_share_note(text, text, text, text), horsegpt.health_share_note_keep(uuid, text), horsegpt.health_ask(uuid, text),

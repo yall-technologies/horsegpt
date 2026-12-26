@@ -63,8 +63,8 @@ test("vaccinesIn reads product names", () => {
 
 test("coggins: a year, soon in 45 days", () => {
   assert.equal(cogginsExpiry("2026-03-15"), "2027-03-15");
-  assert.equal(cogginsStatus("2026-03-15", "2026-12-16").state, "ok");
-  assert.equal(cogginsStatus("2026-01-20", "2026-12-16").state, "soon");
+  assert.equal(cogginsStatus("2026-03-15", "2026-12-16", 45, { result: "Negative" }).state, "ok");
+  assert.equal(cogginsStatus("2026-01-20", "2026-12-16", 45, { result: "Negative" }).state, "soon");
   assert.equal(cogginsStatus("2025-11-01", "2026-12-16").state, "expired");
   assert.equal(cogginsExpiry("2024-02-29"), "2025-02-28");
 });

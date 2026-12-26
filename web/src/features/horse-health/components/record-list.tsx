@@ -40,7 +40,7 @@ function RecordRow({ r, photos, lists, viewer, today }: Shared & { r: CareRecord
         <RecordPhotos photos={photos} name={name} />
       </div>
       <div className="-ml-3 md:ml-0">
-        <RecordMenu record={r} kind={kindOf(r.kind, lists.kinds)} spots={lists.bodySpots} canEdit={viewer.canEdit || wrote} canHide={viewer.owns || wrote} name={name} />
+        <RecordMenu record={r} kind={kindOf(r.kind, lists.kinds)} spots={lists.bodySpots} canEdit={viewer.canEdit || wrote} addsPhotos={viewer.addsPhotos} canHide={viewer.owns || wrote} name={name} />
       </div>
     </li>
   );

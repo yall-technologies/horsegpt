@@ -3,7 +3,7 @@ import { giveDose, myName } from "@/lib/data/medicine";
 import { timeIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { givenLately } from "../data/medicine";
-import { justGiven } from "../domain/drug-check";
+import { doseQuestion } from "../domain/drug-check";
 import { showAgain } from "../services/show-again";
 import type { AskFirst } from "./start-medicine";
 
@@ -18,8 +18,8 @@ export async function giveDoseAction(p: DoseGiven): Promise<AskFirst> {
   if (Number.isNaN(Date.parse(p.originalAt))) return { ok: false, message: "That dose is gone." };
   const t = Date.parse(p.givenAt), at = new Date(Number.isFinite(t) && Math.abs(t - Date.now()) < TWO_WEEKS_MS ? t : Date.now()).toISOString();
   if (!p.sure) {
-    const before = justGiven(p.drug, p.everyHours, at, await givenLately(p.horseId));
-    if (before) return { ok: false, ask: true, message: `${before.by ?? "Somebody"} already gave ${p.drug} at ${timeIn(before.at, await getTz())}. Giving it again now doubles the dose. Ask your vet if you aren't sure.` };
+    const tz = await getTz(), question = doseQuestion(p.drug, p.everyHours, at, await givenLately(p.horseId), (iso) => timeIn(iso, tz));
+    if (question) return { ok: false, ask: true, message: question };
   }
   const by = p.givenBy.trim().slice(0, NAME_LETTERS) || (await myName());
   const r = await giveDose({ eventId: p.eventId, originalAt: p.originalAt, planId: p.planId, doseNo: Math.floor(p.doseNo), drug: p.drug.slice(0, DRUG_LETTERS), dose: p.dose, unit: p.unit,

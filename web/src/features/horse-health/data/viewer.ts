@@ -1,15 +1,17 @@
 import "server-only";
 import { cache } from "react";
 import { db } from "@core/data/db";
+import { mayAddPhotos } from "../domain/may-add-photos";
 
 /** What the signed-in member may do with one horse's health records. The database holds the rule; this only picks the buttons. */
 export const viewerOf = cache(async (animalId: string) => {
   const { sb, userId } = await db();
-  if (!userId) return { me: null, owns: false, canEdit: false };
-  const [owns, edits] = await Promise.all([
+  if (!userId) return { me: null, owns: false, canEdit: false, addsPhotos: false };
+  const [owns, edits, horse] = await Promise.all([
     sb.rpc("horse_owner_or_parent", { p_animal: animalId }), sb.rpc("can_edit_horse", { p_animal: animalId, p_area: "health" }),
+    sb.from("animals").select("owner_id,visibility,hidden_at").eq("id", animalId).maybeSingle(),
   ]);
-  return { me: userId, owns: owns.data === true, canEdit: edits.data === true };
+  return { me: userId, owns: owns.data === true, canEdit: edits.data === true, addsPhotos: mayAddPhotos(horse.data, userId) };
 });
 export type Viewer = Awaited<ReturnType<typeof viewerOf>>;
 

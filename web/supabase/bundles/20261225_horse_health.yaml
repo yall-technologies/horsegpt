@@ -7,12 +7,12 @@ apply_in_order:
     does: Adds the Horse Health numbers and switches to Admin, three record kinds (surgery, lab result, equine passport) and the starting "who can see this" choice for health groups. Changes no saved record.
     undo: undo/UNDO_20261225160000_horsegpt_health_rules.sql
   - file: migrations/20261225160100_horsegpt_health_tables.sql
-    does: Adds the lists Admin can edit, the history of changed records, share links with who opened them, notes back, asks and exposure watches, each with its own access rules. Adds a few empty columns to records, medicine plans and outbreak alerts.
+    does: Adds the lists Admin can edit, the history of changed records, share links with who opened them, notes back, asks and exposure watches, each with its own access rules. Adds a few empty columns to records, medicine plans, outbreak alerts and horse shares.
     undo: undo/UNDO_20261225160100_horsegpt_health_tables.sql
   - file: migrations/20261225160200_horsegpt_health_reading.sql
-    does: Makes the owner's choice for each health group hold for everybody who reads records, and adds the list of open records and the papers badge.
+    does: Makes the owner's choice for each health group hold for everybody who reads records, and adds the list of open records and the papers badge. A horse share can carry an end date for its health records.
     undo: undo/UNDO_20261225160200_horsegpt_health_reading.sql
   - file: migrations/20261225160300_horsegpt_health_writing.sql
-    does: Keeps what a record said before each change, and adds fixing, taking out, putting back, links, asks and watches.
+    does: Keeps what a record said before each change, and adds fixing, taking out, putting back, links, asks and watches. An invite the owner sends clears an earlier end date.
     undo: undo/UNDO_20261225160300_horsegpt_health_writing.sql
 undo_in_order: [20261225160300, 20261225160200, 20261225160100, 20261225160000]

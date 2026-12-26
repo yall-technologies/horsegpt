@@ -5,4 +5,5 @@ drop table if exists horsegpt.health_watches, horsegpt.health_asks, horsegpt.hea
 alter table horsegpt.outbreak_alerts drop column if exists lat, drop column if exists lng;
 drop index if exists horsegpt.medication_plans_course_idx;
 alter table horsegpt.medication_plans drop column if exists course_id, drop column if exists stage, drop column if exists supply_doses;
+alter table horsegpt.horse_shares drop column if exists health_until;
 alter table horsegpt.care_records drop column if exists only_me;
