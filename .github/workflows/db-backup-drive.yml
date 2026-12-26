@@ -2,7 +2,8 @@ name: db-backup-drive
 # S-0-02-02: copy the locked nightly backup to Google Drive, then open and restore that copy in a separate database.
 # db-backup.yml locks it and leaves it on the Mac.
 # It uses the Mac Studio's own signed-in Google Drive, so the only secret is BACKUP_ENCRYPTION_KEY (environment db-live).
-# Without that key a copy can't be opened: it is also in 1Password, for the day this repository or this Mac is gone.
+# Without that key a copy can't be opened, and GitHub never shows it again: it also has to be in 1Password, for the day
+# this repository or this Mac is gone. Until the owner has put it there, these copies don't protect against losing the Mac.
 # Pull requests run unit tests only. A missing key, folder or backup fails closed.
 on:
   pull_request:
