@@ -128,6 +128,17 @@ await check("the note and an open alert drop off the tag with the owner who wrot
   assert(await mine() === undefined, "a stranger read the tag's form");
 });
 
+await check("a finder's note stays with the owner it was sent to, and the next owner gets their own", async () => {
+  const me = await member(); const next = await member(); const id = await horse(me);
+  await as(me); const { token } = await save(id); assert(await tell(token, "Your mare is at my gate") === null, "the first note didn't save");
+  await sell(id, next);
+  const inbox = async () => { await as(next); return (await db.query(`select body, reach, is_new from horsegpt.horse_tag_inbox($1)`, [id])).rows; };
+  assert((await inbox()).length === 0, "the new owner reads a note sent to the last one");
+  assert(await tell(token, "Found him again") === null, "the second note didn't save");
+  const now = await inbox(); assert(now.length === 1 && now[0].body === "Found him again" && now[0].is_new, "the new owner's own note isn't there");
+  await asOwner(); assert(await count(`select 1 from horsegpt_lockbox.horse_tag_notes where animal_id = $1 and for_owner = $2 and reach = '555 0100' and read_at is null`, [id, me]) === 1, "the first note was lost or marked read");
+});
+
 await check("an alert a helper posted stays up when the helper leaves and the owner is the same", async () => {
   const me = await member(); const helper = await member(); const id = await horse(me);
   await asOwner(); const { id: tie } = await one(`insert into horsegpt.animal_ties (animal_id, party_user_id, role, permission, status, created_by) values ($1, $2, 'care', 'edit', 'active', $3) returning id`, [id, helper, me]);

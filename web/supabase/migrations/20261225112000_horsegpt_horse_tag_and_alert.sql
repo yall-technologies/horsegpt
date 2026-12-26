@@ -38,10 +38,12 @@ create table if not exists horsegpt_lockbox.horse_tag_notes (
   body text not null check (char_length(btrim(body)) between 1 and 1000),
   reach text check (char_length(reach) <= 120),
   place text check (char_length(place) <= 160),
+  for_owner uuid references auth.users (id) on delete set null, -- the owner the finder was writing to
   created_at timestamptz not null default now(),
   read_at timestamptz
 );
 create index if not exists idx_horse_tag_notes_animal on horsegpt_lockbox.horse_tag_notes (animal_id, created_at desc);
+create index if not exists idx_horse_tag_notes_for on horsegpt_lockbox.horse_tag_notes (for_owner);
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('horse_tags_on', 'true'::jsonb, false, true, 'On: owners can make a QR tag that opens a page anyone can read. Off: no tag page opens.', 'boolean', null, null, null, false, 'Halter tags', 'Horses', null),
@@ -134,18 +136,19 @@ begin
      or (select count(*) from horsegpt_lockbox.horse_tag_notes n where n.animal_id = v_animal and n.created_at > now() - interval '1 day') >= horsegpt.setting_int('horse_tag_notes_per_day', 20) then
     raise exception 'HG_LIMIT: too many notes right now' using errcode = '54000';
   end if;
-  insert into horsegpt_lockbox.horse_tag_notes (animal_id, body, reach, place)
-  values (v_animal, btrim(p_body), nullif(btrim(coalesce(p_reach, '')), ''), nullif(btrim(coalesce(p_place, '')), ''));
+  insert into horsegpt_lockbox.horse_tag_notes (animal_id, body, reach, place, for_owner)
+  values (v_animal, btrim(p_body), nullif(btrim(coalesce(p_reach, '')), ''), nullif(btrim(coalesce(p_place, '')), ''), v_owner);
   perform horsegpt.notify(v_owner, 'safety', 'horse_tag_note', 'Someone scanned ' || left(v_name, 120) || '''s tag and left a note', null, '/horses/a-' || v_animal::text || '/safety');
 end $$;
 
--- The notes on one horse, for the people who can change it. Opening them marks them read.
+-- The notes on one horse, for the people who can change it. Opening them marks them read. Notes sent to an earlier owner are kept, not shown.
 create or replace function horsegpt.horse_tag_inbox(p_animal uuid)
 returns table (id uuid, body text, reach text, place text, created_at timestamptz, is_new boolean) language plpgsql security definer set search_path = '' as $$
+declare v_owner uuid := (select a.owner_id from horsegpt.animals a where a.id = p_animal);
 begin
   if not horsegpt.can_edit_animal(p_animal) then raise exception 'Only owners and editors read these' using errcode = '42501'; end if;
-  return query select n.id, n.body, n.reach, n.place, n.created_at, n.read_at is null from horsegpt_lockbox.horse_tag_notes n where n.animal_id = p_animal order by n.created_at desc limit 200;
-  update horsegpt_lockbox.horse_tag_notes n set read_at = now() where n.animal_id = p_animal and n.read_at is null;
+  return query select n.id, n.body, n.reach, n.place, n.created_at, n.read_at is null from horsegpt_lockbox.horse_tag_notes n where n.animal_id = p_animal and n.for_owner = v_owner order by n.created_at desc limit 200;
+  update horsegpt_lockbox.horse_tag_notes n set read_at = now() where n.animal_id = p_animal and n.for_owner = v_owner and n.read_at is null;
 end $$;
 
 -- Posts the horse as missing or stolen, or changes the open post. The poster needs a tag to scan, so one is switched on.

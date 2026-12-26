@@ -15120,6 +15120,18 @@
     "type": "jsonb"
    }
   ],
+  "horse_card_stands": [
+   {
+    "args": [
+     "p_card"
+    ],
+    "required": [
+     "p_card"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "horse_card_stop": [
    {
     "args": [

@@ -139,6 +139,17 @@ await check("numbers an earlier owner saved are kept and not shown to the next o
   await asOwner(); assert(await count(`select 1 from horsegpt_lockbox.horse_person_contacts where tie_id = $1 and phone = '8015550100' and saved_by = $2`, [tie, me]) === 1, "the first number was lost");
 });
 
+await check("a card and its name stay with the owner who made it, and don't use up the next owner's cards", async () => {
+  const me = await member(); const next = await member(); const id = await horse(me);
+  await setting("horse_cards_max", "1"); await as(me); const token = await make(id);
+  const listed = () => count(`select label from horsegpt.horse_cards where animal_id = $1`, [id]);
+  assert(await listed() === 1, "the maker doesn't see their card"); await sell(id, next);
+  await as(next); assert(await listed() === 0, "the new owner reads the last owner's card");
+  const mine = await make(id); await as(next); assert(await listed() === 1 && (await openCard(mine)).label === "Hauler", "the new owner's own card doesn't work");
+  assert(await openCard(token) === null, "the last owner's card opened");
+  await asOwner(); assert(await count(`select 1 from horsegpt.horse_cards where token = $1`, [token]) === 1, "the first card was lost");
+});
+
 console.log(`\n${passed} passed, ${failures.length} failed`);
 await db.end();
 process.exit(failures.length ? 1 : 0);
