@@ -17,7 +17,7 @@ async function read(x) {
   const end = events.findLast((e) => e.type === "done" || e.type === "error") ?? events.at(-1) ?? {};
   let screen = "", code = false;
   for (const e of events) { if (e.type === "step") screen = ""; if (e.type === "text") { screen += e.text; code ||= screen.includes("<tool_call"); } }
-  return { status: x.status, body: end, code };
+  return { status: x.status, body: end, code, tools: events.filter((e) => e.type === "tool").map((e) => e.name ?? e.tool ?? e.label) };
 }
 const post = (q) => fetch(`${B}/api/chat`, { method: "POST", headers: { "content-type": "application/json", cookie: cookie(), origin: B }, body: JSON.stringify({ message: q.question, stream: true }), signal: AbortSignal.timeout(180000) })
     .then(read).catch((e) => ({ status: 0, body: { error: String(e).slice(0, 200) } }));
@@ -26,7 +26,7 @@ async function ask(q) {
   if (r.status === 0) { console.log("app went away, asking again:", q.id, r.body.error); await appUp(); t = Date.now(); r = await post(q); }
   const a = r.body?.reply, text = a?.content ?? `ERROR ${r.status}: ${r.body?.error ?? "no reply"}`, cites = Array.isArray(a?.citations) ? a.citations : [];
   bad = a ? 0 : bad + 1; const ok = !!a && (!q.src || (cites.length > 0 && /\[\d+\]/.test(text))) && (q.exp ?? []).every((s) => text.toLowerCase().includes(s.toLowerCase()));
-  out.push({ ...q, ok, code: r.code ?? false, ms: Date.now() - t, status: r.status, text, cites });
+  out.push({ ...q, ok, code: r.code ?? false, ms: Date.now() - t, status: r.status, text, cites, actions: a?.actions ?? [], tools: r.tools ?? [] });
   writeFileSync(OUT, JSON.stringify(out.sort((x, y) => x.id - y.id))); console.log(ok ? "pass" : "FAIL", q.id, r.status, Date.now() - t);
 }
 await Promise.all(Array.from({ length: AT_ONCE }, async () => { for (let q; (q = todo.shift()); ) { await ask(q); if (bad >= 10) { todo.length = 0; console.log("stopped: 10 in a row with no answer"); } } }));
