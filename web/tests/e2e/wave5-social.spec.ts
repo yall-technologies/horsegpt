@@ -103,7 +103,7 @@ test("post with a photo to followers: a follower sees it, a non-follower doesn't
   await page.goto("/feed/new");
   await checkA11y(page, "compose");
   await page.getByLabel("Your post").fill("Followers only: new saddle pad test ride");
-  await page.locator('input[type="file"]').setInputFiles({ name: "ride.png", mimeType: "image/png", buffer: PNG });
+  await page.getByLabel("Add photos or video").setInputFiles({ name: "ride.png", mimeType: "image/png", buffer: PNG });
   await page.getByLabel(/My followers/).check();
   await page.getByRole("button", { name: "Post", exact: true }).click();
   await expect(page).toHaveURL(/\/feed\/[0-9a-f-]{36}$/);

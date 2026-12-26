@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@core/ui/button";
+import type { Live } from "@/lib/social-more";
 import { postHome } from "../domain/post-home";
 import { sendPostFile } from "../domain/post-files-send";
 import { sendLive } from "../domain/web-rtc";
@@ -17,8 +18,8 @@ async function tell<T>(body: object): Promise<T> {
   return said;
 }
 
-/** Goes live from this phone, and keeps the recording as the replay when the host ends it. */
-export function PhoneLive({ post, page, soundOnly, host, started }: { post: string; page?: string; soundOnly: boolean; host: boolean; started: boolean }) {
+/** Goes live from this phone, and keeps the recording as the replay when the host ends it. It stays on the page after the end, until the replay is sent. */
+export function PhoneLive({ post, page, soundOnly, host, state: now }: { post: string; page?: string; soundOnly: boolean; host: boolean; state: Live["state"] }) {
   const router = useRouter();
   const view = useRef<HTMLVideoElement>(null), line = useRef<RTCPeerConnection | null>(null), mine = useRef<MediaStream | null>(null);
   const [state, setState] = useState<"off" | "starting" | "on" | "saving">("off");
@@ -38,10 +39,11 @@ export function PhoneLive({ post, page, soundOnly, host, started }: { post: stri
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true, video: soundOnly ? false : { facingMode: "environment" } }).catch(() => { throw new Error(NO_CAMERA); });
       mine.current = stream;
+      if (!soundOnly && !stream.getVideoTracks().length) throw new Error(NO_CAMERA); // a browser may hand back sound alone when the camera is blocked
       if (view.current) view.current.srcObject = stream;
       const { sendTo } = await tell<{ sendTo: string }>({ what: "open", post });
       line.current = await sendLive(sendTo, stream);
-      if (host && !started) await tell({ what: "start", post });
+      if (host && now === "soon") await tell({ what: "start", post });
       if (host) void rec.start(stream);
       setState("on");
       router.refresh();
@@ -56,7 +58,7 @@ export function PhoneLive({ post, page, soundOnly, host, started }: { post: stri
       <video ref={view} autoPlay playsInline muted aria-label="Your camera" className={state === "off" || soundOnly ? "hidden" : "aspect-video w-full rounded-[14px] bg-ink object-cover"} />
       {state === "saving" ? <p role="status">Saving the replay. Keep this page open.</p>
         : state === "on" ? <Button variant="danger" icon="stop" onClick={() => void end()} className="justify-self-start">{host ? "End the live" : "Stop talking"}</Button>
-        : <Button variant="primary" icon={soundOnly ? "mic" : "video"} disabled={state === "starting"} onClick={() => void start()} className="justify-self-start">{state === "starting" ? "Starting…" : host ? "Go live from this phone" : "Join with this phone"}</Button>}
+        : now !== "ended" && <Button variant="primary" icon={soundOnly ? "mic" : "video"} disabled={state === "starting"} onClick={() => void start()} className="justify-self-start">{state === "starting" ? "Starting…" : host ? "Go live from this phone" : "Join with this phone"}</Button>}
       {error && <p role="alert" className="error-box">{error}</p>}
     </div>
   );

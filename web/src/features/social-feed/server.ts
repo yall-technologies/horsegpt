@@ -21,6 +21,7 @@ export { LivesPage } from "./components/lives-page";
 export { MapPage } from "./components/map-page";
 export { MemberPosts } from "./components/member-posts";
 export { MembershipBox } from "./components/membership-box";
+export { needsToPay } from "./data/memberships";
 export { PageLinks } from "./components/page-links";
 export { PagePosts } from "./components/page-posts";
 export { PeoplePage } from "./components/people-page";

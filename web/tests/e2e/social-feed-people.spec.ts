@@ -69,7 +69,7 @@ test("a photo on a draft of mine goes along when the draft becomes a page's post
   await follow(fan.id, farm.id, "profile");
   await page.goto("/feed/new");
   await page.getByLabel("Your post").fill(words);
-  await page.locator('input[type="file"]').setInputFiles(PHOTO);
+  await page.getByLabel("Add photos or video").setInputFiles(PHOTO);
   await page.getByRole("button", { name: "Save as draft" }).click();
   await expect(page).toHaveURL(/show=drafts/);
   const id = (await sql(`select id from horsegpt.posts where body = '${words}'`))[0].id;
@@ -202,12 +202,13 @@ test("a part Admin switches off leaves no button behind", async ({ page }) => {
   await signUp(page, "switches");
   const flags = ["social_stories", "social_videos", "social_explore", "social_insights", "social_schedule"];
   const flip = (on: boolean) => sql(`update horsegpt.feature_flags set enabled = $1 where key = any($2)`, [on, flags]);
+  const stories = async () => { await page.goto("/feed"); await expect(page.getByRole("navigation", { name: "More of the feed" })).toBeVisible(); return page.getByRole("link", { name: "Add story" }).count(); };
   await flip(false);
   try {
-    await expect.poll(async () => { await page.goto("/feed"); return page.getByRole("link", { name: "Add story" }).count(); }, { timeout: 70_000, intervals: [2000] }).toBe(0);
+    await expect.poll(stories, { timeout: 70_000, intervals: [2000] }).toBe(0);
     for (const name of ["Explore", "Videos", "My numbers"]) await expect(page.getByRole("navigation", { name: "More of the feed" }).getByRole("link", { name })).toHaveCount(0);
     await expect.poll(async () => { await page.goto("/feed/videos"); return page.getByText("Videos are switched off right now").count(); }, { timeout: 40_000, intervals: [2000] }).toBe(1);
   } finally { await flip(true); }
   // The running site keeps a switch for a few seconds, so wait until it is back before the next test needs it.
-  await expect.poll(async () => { await page.goto("/feed"); return page.getByRole("link", { name: "Add story" }).count(); }, { timeout: 70_000, intervals: [2000] }).toBe(1);
+  await expect.poll(stories, { timeout: 70_000, intervals: [2000] }).toBe(1);
 });

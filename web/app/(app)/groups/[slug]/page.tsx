@@ -11,7 +11,7 @@ import { LoadFailed } from "@/components/social/states";
 import { GroupPostCard, YoungBadge } from "@/components/groups/cards";
 import { InviteForm, InviteOwnersForm, PostForm, RideShareForm } from "@/components/groups/forms";
 import { EditGroupForm } from "@/components/groups/edit-group-form";
-import { groupBadges, groupMore, groupRules, GroupAbout, GroupFiles, GroupMoreForm, GroupTopics, KeepGroupButton, MembershipBox, TopicPosts, GroupNumbersCard, GroupPosts, GroupRulesForm, JoinAsk, joinAnswers, WaitingPosts, type GroupRules } from "@features/social-feed/server";
+import { groupBadges, groupMore, groupRules, GroupAbout, GroupFiles, GroupMoreForm, GroupTopics, KeepGroupButton, MembershipBox, needsToPay, TopicPosts, GroupNumbersCard, GroupPosts, GroupRulesForm, JoinAsk, joinAnswers, WaitingPosts, type GroupRules } from "@features/social-feed/server";
 import { ReportButton } from "@/components/groups/report-button";
 import { answerRequestAction, deleteGroupAction, joinGroupAction, leaveGroupAction, setMemberAction } from "../actions";
 
@@ -27,14 +27,15 @@ export default async function GroupPageRoute({ params, searchParams }: { params:
   const g = page.rows[0];
   if (page.state === "error") return <div className="mx-auto max-w-[760px]">{back}<LoadFailed what="this group" href={`/groups/${slug}`} /></div>;
   if (!g) return <div className="mx-auto max-w-[760px]">{back}<NotHere notOn={page.state === "missing"} /></div>;
-  const member = g.my_status === "active";
   const [rules, more] = await Promise.all([groupRules(g.id), groupMore(g.id)]);
+  const shut = more.members_only && g.my_role !== "owner" && g.my_role !== "admin" && (await needsToPay(g.owner_id));
+  const member = g.my_status === "active" && !shut;
   const show = sp.show === "members" || sp.show === "waiting" || sp.show === "files" ? sp.show : "posts";
   const topic = more.topics.find((t) => t === sp.topic);
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
-      <Header g={g} rules={rules} />
+      <Header g={g} rules={rules} shut={shut} />
       {more.members_only && <MembershipBox creator={g.owner_id} group={g.name} back={`/groups/${slug}`} problem={sp.problem} />}
       {member ? (
         <>
@@ -50,13 +51,13 @@ export default async function GroupPageRoute({ params, searchParams }: { params:
         </>
       ) : (
         <EmptyState icon="lock" title="Join to see posts and the group chat"
-          body={g.join_rule === "invite" && g.my_status !== "invited" ? "This group is invite only. Ask someone in it to invite you." : "Posts, members and the chat are for group members."} />
+          body={shut ? "Posts, members and the chat are for paying members." : g.join_rule === "invite" && g.my_status !== "invited" ? "This group is invite only. Ask someone in it to invite you." : "Posts, members and the chat are for group members."} />
       )}
     </div>
   );
 }
 
-function Header({ g, rules }: { g: GroupPage; rules: GroupRules }) {
+function Header({ g, rules, shut }: { g: GroupPage; rules: GroupRules; shut: boolean }) {
   const where = [g.city, g.state].filter(Boolean).join(", ");
   return (
     <header className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
@@ -85,7 +86,7 @@ function Header({ g, rules }: { g: GroupPage; rules: GroupRules }) {
         </div>
       )}
       <GroupAbout id={g.id} rules={rules} />
-      <JoinBar g={g} questions={rules.join_questions} />
+      <JoinBar g={g} questions={rules.join_questions} shut={shut} />
       {(g.my_role === "owner" || g.my_role === "admin") && (
         <>
           <EditGroupForm id={g.id} slug={g.slug} name={g.name}
@@ -108,8 +109,9 @@ function Header({ g, rules }: { g: GroupPage; rules: GroupRules }) {
   );
 }
 
-function JoinBar({ g, questions }: { g: GroupPage; questions: string[] }) {
+function JoinBar({ g, questions, shut }: { g: GroupPage; questions: string[]; shut: boolean }) {
   const hidden = <><input type="hidden" name="group" value={g.id} /><input type="hidden" name="slug" value={g.slug} /></>;
+  if (shut) return <p className="text-muted">Only paying members can be in this group. Join the membership first.</p>;
   if (g.my_status === "active") {
     return (
       <div className="flex flex-wrap gap-2">

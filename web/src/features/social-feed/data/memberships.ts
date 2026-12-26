@@ -7,3 +7,5 @@ export async function membershipCard(creator: string): Promise<MembershipCard | 
   const r = await send<MembershipCard | null>("membership_card", { p_creator: creator });
   return r.ok ? r.data : null;
 }
+/** Whether I still have to join this member's monthly membership to be in a group of theirs that asks for it. */
+export const needsToPay = async (owner: string) => !(await membershipCard(owner))?.paid;

@@ -15,7 +15,7 @@ export async function MyTime({ minutes }: { minutes: number }) {
       {rows.length === 0 ? <p className="text-muted">Nothing counted yet.</p> : <ul className="grid gap-1.5">{rows.map((d) => <li key={d.on_day} className="grid grid-cols-[7rem_1fr_4rem] items-center gap-2 text-[15px]"><LocalDay day={d.on_day} /><meter min={0} max={most} value={d.seconds} aria-label={`${Math.round(d.seconds / MINUTE)} minutes`} className="h-3 w-full" /><span className="num text-right">{Math.round(d.seconds / MINUTE)} min</span></li>)}</ul>}
       {streak > 1 && <p className="text-[15px] text-muted">You&rsquo;ve looked in <span className="num">{streak}</span> days in a row.</p>}
       <QuickForm action={setBreak} hidden={{}}><label htmlFor="break-min" className="font-semibold">Remind me to take a break</label>
-        <div className="flex gap-2"><select id="break-min" name="minutes" defaultValue={minutes} className="input min-h-12 min-w-0 flex-1">{CHOICES.map(({ c, label }) => <option key={c} value={c}>{label}</option>)}</select><button type="submit" className={buttonClass("secondary", "sm")}>Save</button></div></QuickForm>
+        <div className="flex gap-2"><select id="break-min" name="minutes" defaultValue={minutes} className="input min-h-12 min-w-0 flex-1">{CHOICES.map(({ c, label }) => <option key={c} value={c}>{label}</option>)}</select><button type="submit" className={buttonClass("secondary", "sm")}>Save<span className="sr-only"> the reminder</span></button></div></QuickForm>
     </section>
   );
 }

@@ -46,8 +46,7 @@ export async function LiveBox({ post, live, full }: { post: FeedPost; live: Live
       {live.my_said === "asked" && <div className="grid gap-2"><p className="font-semibold">{post.author_name} asked you to {live.my_part === "moderator" ? "help with the chat" : "talk on this live"}.</p><div className="flex gap-2">{part("yes", "Yes", true)}{part("no", "No thanks")}</div></div>}
       {live.state === "soon" && !host && part(live.reminded ? "unremind" : "remind", live.reminded ? "Reminder is on" : "Remind me")}
       {live.state === "live" && !full && <ButtonLink href={`/feed/${post.id}`} variant="primary" size="sm" icon="play" className="justify-self-start">Join</ButtonLink>}
-      {full && phone && live.state !== "ended" && !live.link && canTalk(live) && <PhoneLive post={post.id} page={post.page?.id} soundOnly={live.kind === "sound"} host={host} started={live.state === "live"} />}
-      {full && phone && !live.link && live.state === "ended" && !post.more.file && host && <p className="text-[15px] text-muted">Keep this page open until the replay is sent.</p>}
+      {full && phone && !live.link && canTalk(live) && (live.state !== "ended" || (host && !post.more.file)) && <PhoneLive post={post.id} page={post.page?.id} soundOnly={live.kind === "sound"} host={host} state={live.state} />}
       {full && host && live.state === "soon" && (live.link || !phone) && <QuickForm action={liveDo} hidden={{ post: post.id, what: "start" }}><button type="submit" className={buttonClass("primary", "md")}><Icon name="video" size={20} />Start the live</button></QuickForm>}
       {full && host && live.state === "live" && (live.link || !phone) && <QuickForm action={liveDo} hidden={{ post: post.id, what: "end" }}><ConfirmButton label="End the live" confirmLabel="Tap again to end it for everyone" className={buttonClass("danger", "sm")} /></QuickForm>}
       {full && host && live.state !== "ended" && <LiveGuests post={post.id} />}
