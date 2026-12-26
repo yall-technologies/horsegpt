@@ -52,3 +52,4 @@ drop function if exists horsegpt.my_led_clubs();
 delete from horsegpt.setting_definitions where app_id = 'clubs' and key in ('club_kinds', 'club_project_kinds', 'club_riders_max', 'club_project_entries_max', 'club_camp_riders_max', 'club_service_goal_hours');
 delete from horsegpt.system_settings where key in ('club_kinds', 'club_project_kinds', 'club_riders_max', 'club_project_entries_max', 'club_camp_riders_max', 'club_service_goal_hours');
 delete from horsegpt.feature_flags where key in ('club_camps', 'club_autofill', 'club_ai_book');
+delete from horsegpt.prompts where key in ('clubs.story');

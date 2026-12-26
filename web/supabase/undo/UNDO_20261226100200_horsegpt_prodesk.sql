@@ -31,3 +31,4 @@ drop function if exists horsegpt.pro_log_locked();
 delete from horsegpt.setting_definitions where app_id = 'prodesk' and key in ('owner_consent_reask_days', 'pro_horses_max', 'pro_stops_day_max', 'pro_cycle_days', 'pro_visit_minutes', 'pro_due_ahead_days', 'pro_trades', 'pro_work_list');
 delete from horsegpt.system_settings where key in ('owner_consent_reask_days', 'pro_horses_max', 'pro_stops_day_max', 'pro_cycle_days', 'pro_visit_minutes', 'pro_due_ahead_days', 'pro_trades', 'pro_work_list');
 delete from horsegpt.feature_flags where key in ('records_to_owner', 'drug_log', 'pro_ai_notes');
+delete from horsegpt.prompts where key in ('pro.visit_note');

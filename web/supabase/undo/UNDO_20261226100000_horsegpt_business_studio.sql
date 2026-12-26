@@ -32,3 +32,4 @@ alter table horsegpt.studio_promo_kits drop column if exists last_scan_at;
 delete from horsegpt.setting_definitions where app_id = 'business-studio' and key in ('page_offers_max', 'page_offer_saves_per_day', 'page_questions_per_day', 'page_answers_shown', 'promo_kits_max', 'studio_look_back_days');
 delete from horsegpt.system_settings where key in ('page_offers_max', 'page_offer_saves_per_day', 'page_questions_per_day', 'page_answers_shown', 'promo_kits_max', 'studio_look_back_days');
 delete from horsegpt.feature_flags where key in ('page_offers', 'page_questions', 'promo_kits', 'studio_ai_answers');
+delete from horsegpt.prompts where key in ('studio.answer');
