@@ -1,4 +1,4 @@
-// Ranch websites: what a visitor may see, the contact form, news and addresses (20261226100400). Made-up people.
+// Ranch websites: what a visitor may see, the contact form, news and addresses (20261226150400). Made-up people.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_sites.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { birthDate, member, page } from "./harness/profiles_social-helpers.mjs";
@@ -19,7 +19,7 @@ await check("a site is closed until it's published, and shows only what the owne
   const s = await open(); same([s.title, s.blocks.length, s.horses.map((h) => h.name), s.offers.map((o) => o.title), s.news.map((n) => n.title), s.events], ["Sample Ranch", 1, ["Open Horse"], ["For all"], ["Shown news"], null], "public");
   same(Object.keys(s).filter((k) => /owner|user|member/.test(k)), [], "no ids of people");
   await asOwner(); await db.query("update horsegpt.yallsify_sites set hidden_at = now()"); same(await open(), null, "an admin hid it");
-  await db.query("update horsegpt.yallsify_sites set hidden_at = null"); await db.query("update horsegpt.feature_flags set enabled = false where key = 'public_sites'"); same(await open(), null, "switched off");
+  await asOwner(); await db.query("update horsegpt.yallsify_sites set hidden_at = null"); await db.query("update horsegpt.feature_flags set enabled = false where key = 'public_sites'"); same(await open(), null, "switched off");
 });
 
 await check("only the page's own people change a site, one address belongs to one site, and under 18 can't open one", async () => {

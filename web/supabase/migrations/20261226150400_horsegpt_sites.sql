@@ -1,5 +1,5 @@
 -- Ranch websites: a public page a business builds from what it already keeps here, with a contact form, news, visit counts and its own address later.
--- Undo: supabase/undo/UNDO_20261226100400_horsegpt_sites.sql
+-- Undo: supabase/undo/UNDO_20261226150400_horsegpt_sites.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('sites_max', '5'::jsonb, false, false, 'How many websites one business page can have.', 'integer', 1, 100, null, false, 'Websites per page', 'Business', 'sites'),
   ('site_blocks_max', '20'::jsonb, false, false, 'How many text parts one website can hold.', 'integer', 1, 100, null, false, 'Parts on a website', 'Business', 'parts'),

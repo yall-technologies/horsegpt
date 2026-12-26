@@ -1,5 +1,5 @@
 -- Business Owner Studio: offers members save and staff mark used, questions to a page with answers, and printed kits with a counted code.
--- Undo: supabase/undo/UNDO_20261226100000_horsegpt_business_studio.sql
+-- Undo: supabase/undo/UNDO_20261226150000_horsegpt_business_studio.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('page_offers_max', '50'::jsonb, false, false, 'How many offers one business page can have at once, ended ones left out.', 'integer', 1, 1000, null, false, 'Offers per page', 'Business', 'offers'),
   ('page_offer_saves_per_day', '30'::jsonb, false, false, 'How many offers one member can save in a day.', 'integer', 1, 500, null, false, 'Offers a member can save a day', 'Business', 'offers'),

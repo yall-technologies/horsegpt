@@ -1,4 +1,4 @@
--- Undo of 20261226100200_horsegpt_prodesk.sql.
+-- Undo of 20261226150200_horsegpt_prodesk.sql.
 delete from core.node_sources where home_table in ('pro_desks', 'pro_horses', 'pro_stops', 'pro_visits', 'pro_papers', 'pro_stock', 'pro_stock_moves', 'pro_consents');
 drop table if exists horsegpt.pro_consents cascade;
 drop table if exists horsegpt.pro_stock_moves cascade;

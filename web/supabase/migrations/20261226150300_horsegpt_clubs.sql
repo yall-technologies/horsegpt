@@ -1,5 +1,5 @@
 -- ClubBarn: the office of a youth or riding club that already has a group here. Riders with a parent, meetings, minutes, dues, record books with sign-off, service hours and camps.
--- Undo: supabase/undo/UNDO_20261226100300_horsegpt_clubs.sql
+-- Undo: supabase/undo/UNDO_20261226150300_horsegpt_clubs.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('club_kinds', to_jsonb('fourh: 4-H club; ffa: FFA chapter; pony_club: Pony club; camp: Camp; church: Church youth; school: School team; riding: Riding club'::text), false, false, 'The kinds a club picks from, as code: name, split by semicolons.', 'text', null, null, 2000, false, 'Kinds of club', 'Business', null),
   ('club_project_kinds', to_jsonb('horse: Horse project; animal: Other animal; sae: SAE placement; sae_own: SAE own business; leadership: Leadership; other: Something else'::text), false, false, 'What a record book can be about, as code: name, split by semicolons.', 'text', null, null, 2000, false, 'Kinds of project', 'Business', null),

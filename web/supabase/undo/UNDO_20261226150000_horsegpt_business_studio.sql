@@ -1,4 +1,4 @@
--- Undo of 20261226100000_horsegpt_business_studio.sql.
+-- Undo of 20261226150000_horsegpt_business_studio.sql.
 drop policy if exists studio_promo_kits_desk on horsegpt.studio_promo_kits;
 delete from core.node_sources where home_table in ('page_offers', 'page_offer_uses');
 drop table if exists horsegpt.page_offer_uses cascade;

@@ -1,5 +1,5 @@
 -- A business page's people: followers who shared, clients and people the page adds itself, with notes, follow-ups, import and one message to followers.
--- Undo: supabase/undo/UNDO_20261226100100_horsegpt_crm.sql
+-- Undo: supabase/undo/UNDO_20261226150100_horsegpt_crm.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('crm_people_max', '20000'::jsonb, false, false, 'How many people one business page can keep on its contact list.', 'integer', 10, 200000, null, false, 'People on a contact list', 'Business', 'people'),
   ('crm_import_rows', '2000'::jsonb, false, false, 'How many rows one spreadsheet can bring into a contact list.', 'integer', 10, 20000, null, false, 'Rows in one import', 'Business', 'rows'),

@@ -1,4 +1,4 @@
-// Business Owner Studio: offers, passes, questions and printed kits (20261226100000). Made-up people.
+// Business Owner Studio: offers, passes, questions and printed kits (20261226150000). Made-up people.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_business_studio.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { birthDate, member, page } from "./harness/profiles_social-helpers.mjs";

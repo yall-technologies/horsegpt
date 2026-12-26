@@ -1,5 +1,5 @@
 -- ProDesk: a horse professional's office. Horses and their cycle, the route day, visit sheets, papers issued, stock with a drug log nobody can edit, and records sent to the owner with a yes.
--- Undo: supabase/undo/UNDO_20261226100200_horsegpt_prodesk.sql
+-- Undo: supabase/undo/UNDO_20261226150200_horsegpt_prodesk.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('owner_consent_reask_days', '365'::jsonb, false, false, 'How long an owner''s yes to a professional''s records lasts before the owner is asked again.', 'integer', 30, 3650, null, false, 'Days an owner''s yes lasts', 'Business', 'days'),
   ('pro_horses_max', '5000'::jsonb, false, false, 'How many client horses one professional''s office can hold.', 'integer', 10, 100000, null, false, 'Horses per office', 'Business', 'horses'),

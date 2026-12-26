@@ -1,4 +1,4 @@
--- Undo of 20261226100300_horsegpt_clubs.sql.
+-- Undo of 20261226150300_horsegpt_clubs.sql.
 delete from core.node_sources where home_table in ('club_offices', 'club_riders', 'club_officers', 'club_meetings', 'club_marks', 'club_dues', 'club_projects', 'club_entries', 'club_camps', 'club_camp_riders', 'club_health', 'club_pickups', 'club_updates');
 drop table if exists horsegpt.club_updates cascade;
 drop table if exists horsegpt.club_pickups cascade;

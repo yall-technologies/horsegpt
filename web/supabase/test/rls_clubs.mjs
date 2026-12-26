@@ -1,4 +1,4 @@
-// ClubBarn: riders with a parent, meetings, dues, record books, service hours and camps (20261226100300). Made-up people.
+// ClubBarn: riders with a parent, meetings, dues, record books, service hours and camps (20261226150300). Made-up people.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_clubs.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { birthDate, linkParent, member } from "./harness/profiles_social-helpers.mjs";

@@ -1,4 +1,4 @@
--- Undo of 20261226100400_horsegpt_sites.sql.
+-- Undo of 20261226150400_horsegpt_sites.sql.
 drop policy if exists yallsify_sites_desk on horsegpt.yallsify_sites;
 drop policy if exists yallsify_sites_open on horsegpt.yallsify_sites;
 delete from core.node_sources where home_table in ('site_leads', 'site_news', 'site_visits');

@@ -1,4 +1,4 @@
-// ProDesk: client horses, route day, visits, sending records with a yes, and the drug log (20261226100200). Made-up people and horses.
+// ProDesk: client horses, route day, visits, sending records with a yes, and the drug log (20261226150200). Made-up people and horses.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_prodesk.mjs
 import { randomUUID } from "node:crypto";
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";

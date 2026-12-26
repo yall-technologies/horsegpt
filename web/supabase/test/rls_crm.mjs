@@ -1,4 +1,4 @@
-// The contact list of a business page (20261226100100). Made-up people.
+// The contact list of a business page (20261226150100). Made-up people.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_crm.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { member, page } from "./harness/profiles_social-helpers.mjs";
