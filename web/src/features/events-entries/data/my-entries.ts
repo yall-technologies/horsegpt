@@ -5,7 +5,7 @@ import type { MyRun } from "../domain/season";
 const MOST = 1000;
 export type OutsideEntry = {
   id: string; event_id: string | null; event_name: string; starts_on: string; place: string | null; class_name: string | null; animal_id: string | null; horse_name: string | null; rider_name: string | null;
-  fee_cents: number | null; status: string; run_at: string | null; draw_position: number | null; confirmation: string | null; note: string | null;
+  fee_cents: number | null; status: string; run_at: string | null; draw_position: number | null; confirmation: string | null; note: string | null; events?: { slug: string } | null;
 };
 export type MyShift = { id: string; role: string; starts_at: string; ends_at: string; events: { name: string; slug: string; timezone: string | null } | null };
 type Row = {
@@ -20,7 +20,7 @@ export async function myRecord() {
   const me = userId ?? "";
   const [here, outside, shifts] = await Promise.all([
     sb.from("entries").select(`id,event_id,horse_name,rider_name,status,fee_cents,back_number,draw_position,ride_at,classes(name),animals(name),${EVENT}`).eq("entrant_id", me).order("created_at", { ascending: false }).limit(MOST),
-    sb.from("outside_entries").select("id,event_id,event_name,starts_on,place,class_name,animal_id,horse_name,rider_name,fee_cents,status,run_at,draw_position,confirmation,note").eq("user_id", me).order("starts_on", { ascending: false }).limit(MOST),
+    sb.from("outside_entries").select("id,event_id,event_name,starts_on,place,class_name,animal_id,horse_name,rider_name,fee_cents,status,run_at,draw_position,confirmation,note,events(slug)").eq("user_id", me).order("starts_on", { ascending: false }).limit(MOST),
     sb.from("volunteer_shifts").select("id,role,starts_at,ends_at,events(name,slug,timezone)").eq("volunteer_id", me).order("starts_at", { ascending: false }).limit(MOST),
   ]);
   const h = loaded(here.data as unknown as Row[] | null, here.error, "myRecord"), o = loaded(outside.data as OutsideEntry[] | null, outside.error, "outsideEntries"), v = loaded(shifts.data as unknown as MyShift[] | null, shifts.error, "myShifts");
@@ -30,7 +30,7 @@ export async function myRecord() {
       tz: r.events.timezone, class_name: r.classes?.name ?? null, horse: r.horse_name ?? r.animals?.name ?? null, rider: r.rider_name, status: r.status, fee_cents: Number(r.fee_cents), draw: r.draw_position, run_at: r.ride_at, back_number: r.back_number,
     }] : [])),
     ...o.rows.map((r) => ({
-      id: r.id, from: "outside" as const, event_id: r.event_id, event: r.event_name, slug: null, starts_on: r.starts_on, ends_on: null, place: r.place, tz: null, class_name: r.class_name, horse: r.horse_name,
+      id: r.id, from: "outside" as const, event_id: r.event_id, event: r.event_name, slug: r.events?.slug ?? null, starts_on: r.starts_on, ends_on: null, place: r.place, tz: null, class_name: r.class_name, horse: r.horse_name,
       rider: r.rider_name, status: r.status, fee_cents: r.fee_cents, draw: r.draw_position, run_at: r.run_at, back_number: null,
     })),
   ];

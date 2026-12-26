@@ -56,13 +56,26 @@ grant select on horsegpt.event_payments, horsegpt.event_notices to authenticated
 grant select, insert, update, delete on horsegpt.event_payments, horsegpt.event_notices to service_role;
 
 -- ---------- Paying ----------
+-- Who settled an entry: the card, or the office taking cash or a check. It stays known after check-in, so nobody is asked twice.
+alter table horsegpt.entries add column if not exists paid_how text check (paid_how in ('card', 'office'));
+update horsegpt.entries set paid_how = 'office' where status = 'paid' and paid_how is null;
+create or replace function horsegpt.entry_paid_how()
+returns trigger language plpgsql set search_path = '' as $$
+begin
+  if new.status = 'paid' and (tg_op = 'INSERT' or old.status is distinct from 'paid') then
+    new.paid_how := case when current_setting('horsegpt.event_intake', true) = 'on' then 'card' else 'office' end;
+  elsif new.status in ('pending', 'entered') then new.paid_how := null; end if;
+  return new;
+end $$;
+create trigger entries_paid_how before insert or update of status on horsegpt.entries for each row execute function horsegpt.entry_paid_how();
 create or replace function horsegpt.event_owed_by(p_event uuid, p_user uuid)
 returns table (total_cents bigint, paid_cents bigint, payments integer) language sql stable security definer set search_path = '' as $$
   select coalesce((select sum(n.fee_cents) from horsegpt.entries n where n.event_id = p_event and n.entrant_id = p_user and n.status not in ('scratched', 'cancelled')), 0)::bigint
        + coalesce((select sum(x.qty * x.price_cents) from horsegpt.entry_extras x where x.event_id = p_event and x.entrant_id = p_user), 0)::bigint
        + coalesce((select sum(b.qty * x.price_cents * case when x.per_night then greatest(1, b.depart_on - b.arrive_on) else 1 end)
                      from horsegpt.stall_bookings b join horsegpt.event_extras x on x.id = b.event_extra_id where b.event_id = p_event and b.owner_id = p_user and b.status <> 'cancelled'), 0)::bigint,
-         coalesce((select sum(p.amount_cents) from horsegpt.event_payments p where p.event_id = p_event and p.payer_id = p_user and p.status = 'paid'), 0)::bigint,
+         coalesce((select sum(p.amount_cents) from horsegpt.event_payments p where p.event_id = p_event and p.payer_id = p_user and p.status = 'paid'), 0)::bigint
+       + coalesce((select sum(n.fee_cents) from horsegpt.entries n where n.event_id = p_event and n.entrant_id = p_user and n.paid_how = 'office' and n.status not in ('scratched', 'cancelled')), 0)::bigint,
          (select count(*)::int from horsegpt.event_payments p where p.event_id = p_event and p.payer_id = p_user and p.status = 'paid');
 $$;
 
@@ -91,10 +104,17 @@ end $$;
 
 create or replace function horsegpt.refund_event_payment(p_payment_intent text)
 returns integer language plpgsql security definer set search_path = '' as $$
-declare v_n integer;
+declare v_n integer := 0; r record; o record;
 begin
-  update horsegpt.event_payments p set status = 'refunded', refunded_at = now() where p.payment_intent = p_payment_intent and p.status = 'paid';
-  get diagnostics v_n = row_count;
+  for r in update horsegpt.event_payments p set status = 'refunded', refunded_at = now() where p.payment_intent = p_payment_intent and p.status = 'paid' returning p.event_id, p.payer_id loop
+    v_n := v_n + 1;
+    select * into o from horsegpt.event_owed_by(r.event_id, r.payer_id);
+    if o.paid_cents < o.total_cents then
+      perform set_config('horsegpt.event_intake', 'on', true);
+      update horsegpt.entries n set status = 'entered' where n.event_id = r.event_id and n.entrant_id = r.payer_id and n.status = 'paid' and n.paid_how = 'card';
+      perform set_config('horsegpt.event_intake', 'off', true);
+    end if;
+  end loop;
   return v_n;
 end $$;
 

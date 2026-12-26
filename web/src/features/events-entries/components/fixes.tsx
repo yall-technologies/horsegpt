@@ -32,7 +32,7 @@ export function EditRows({ rows, tz, named }: { rows: Edit[]; tz: string; named?
 }
 export function Fixes({ event, rows, tz }: { event: { id: string; slug: string }; rows: Edit[]; tz: string }) {
   return (
-    <Section id="fix" title="Something wrong here?" sub="Send the right date, place or time. The organizer decides; on a listed event, other members agreeing does.">
+    <Section id="fix" title="Something wrong here?" sub="Send the right date, place or time. The organizer decides. On an event listed from another site, it changes once enough members agree.">
       {rows.length > 0 && <EditRows rows={rows} tz={tz} />}
       <details className="rounded-[14px] border border-line bg-card px-4 py-1"><summary className="flex min-h-12 cursor-pointer items-center font-semibold">Fix or report this event</summary><div className="pb-3"><FixForm event={event} tz={tz} /></div></details>
     </Section>

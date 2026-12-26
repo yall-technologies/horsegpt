@@ -31,7 +31,7 @@ export function MonthView({ rows, month, today, day, f }: { rows: Found[]; month
                 return (
                   <td key={d} className="p-0 align-top">
                     <Link href={`${link({ day: d })}#day`} scroll={false} aria-current={d === day ? "date" : undefined}
-                      className={cx("grid min-h-14 content-start gap-1 rounded-[10px] border p-1.5 no-underline hover:bg-soft md:min-h-28", d === day ? "border-teal bg-teal-soft" : "border-line bg-card", !inMonth && "opacity-60")}>
+                      className={cx("grid min-h-14 content-start gap-1 rounded-[10px] border p-1.5 no-underline hover:bg-soft md:min-h-28", d === day ? "border-teal bg-teal-soft" : inMonth ? "border-line bg-card" : "border-transparent bg-side")}>
                       <span className={cx("text-[14px] num", d === today && "font-bold text-teal-dark underline")}>{Number(d.slice(DAY_AT))}</span>
                       {on.length > 0 && <span className="text-[13.5px] font-bold md:hidden">{on.length}<span className="sr-only"> {on.length === 1 ? "event" : "events"}</span></span>}
                       <span className="hidden gap-1 md:grid">

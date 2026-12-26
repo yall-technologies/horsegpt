@@ -19,7 +19,7 @@ export function PlanSection({ page, tz, horses }: { page: EventPage; tz: string;
     <Section id="plan" title="Show-day plan" sub="Work back from your run: when to feed, leave, tack up and warm up. Add it to your phone's calendar.">
       <Card>
         <EventForm action={planAction} hidden={{ slug: e.slug, event: e.id, tz }} submit="Make my plan">
-          <div className="grid gap-3 md:grid-cols-3">
+          <div className="grid items-start gap-3 md:grid-cols-3">
             {active.length > 0 && (
               <Field label="For entry" htmlFor="pl-entry" hint="Uses the draw time when the office has posted one.">
                 <Select id="pl-entry" name="entry" defaultValue="">

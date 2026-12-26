@@ -95,6 +95,24 @@ await check("a test card payment is saved once, a real card is refused, and paid
   await signIn(s.owner);
   must((await rows(`select 1 from horsegpt.event_payments`)).length === 2, "the office sees them");
 });
+await check("an entry the office marked paid is never asked for again, and a card refund opens the entries back up", async () => {
+  const s = await show(); const [cash, card] = [await member(), await member()];
+  for (const m of [cash, card]) { await signIn(m); await db.query(...enter(s.event, [line(s, "One")])); }
+  const left = async (m) => { await signIn(m); const o = await one(`select * from horsegpt.my_event_owed($1)`, [s.event]); return Number(o.total_cents) - Number(o.paid_cents); };
+  await mustFail(`update horsegpt.entries set paid_how = 'office' where entrant_id = $1`, [card], /permission denied/);
+  await signIn(s.owner);
+  await db.query(`update horsegpt.entries set status = 'paid' where entrant_id = $1`, [cash]);
+  await db.query(`update horsegpt.entries set status = 'checked_in' where entrant_id = $1`, [cash]);
+  must((await left(cash)) === 0 && (await left(card)) === 5000, "cash stays paid after check-in");
+  await as("service_role");
+  await db.query(`select horsegpt.record_event_payment('cs_test_r1', $1, $2, 5000, 'usd', 'pi_r1')`, [s.event, card]);
+  must((await left(card)) === 0, "card counted once");
+  await as("service_role");
+  await db.query(`select horsegpt.refund_event_payment('pi_r1')`);
+  must((await left(card)) === 5000, "owed again");
+  await asOwner();
+  must((await one(`select status from horsegpt.entries where entrant_id = $1`, [card])).status === "entered", "open again");
+});
 await check("notices start off; once on, each goes out once: last call to those not entered, and new matches to a saved search", async () => {
   const s = await show(); const [a, b] = [await member(), await member()];
   await signIn(s.owner);

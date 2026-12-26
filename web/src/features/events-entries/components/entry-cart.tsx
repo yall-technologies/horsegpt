@@ -52,7 +52,7 @@ export function EntryCart({ event, classes, horses, rider, max, pre, last }: Pro
         </div>
       )}
       <div className="flex flex-wrap items-center gap-2">
-        <Button type="submit" disabled={busy} aria-busy={busy}>{busy ? "Working…" : lines.length === 1 ? "Send entry" : `Send ${lines.length} entries`}</Button>
+        <Button type="submit" variant="primary" disabled={busy} aria-busy={busy}>{busy ? "Working…" : lines.length === 1 ? "Send entry" : `Send ${lines.length} entries`}</Button>
         {lines.length < max && <Button variant="secondary" icon="plus" onClick={() => { setLines((all) => [...all, blankLine(next, { ...usual, rider: all.at(-1)?.rider ?? rider })]); setNext((n) => n + 1); }}>Add another entry</Button>}
         <p className="text-[15px] text-muted num" aria-live="polite">Adds {money(cartTotal(lines, classes))} to what you owe.</p>
       </div>
@@ -69,7 +69,7 @@ function LineFields({ l, first, title, classes, horses, edit, drop }: { l: Line;
   return (
     <fieldset className={cx("grid gap-3", title && "rounded-[14px] border border-line p-3")}>
       {title && <legend className="px-1 font-semibold">{title}</legend>}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid items-start gap-3 md:grid-cols-2">
         <Field label="Class" htmlFor={id("class")}>
           <Select id={id("class")} required value={l.classId} onChange={(e) => edit({ classId: e.target.value })}>
             <option value="" disabled>Pick a class</option>

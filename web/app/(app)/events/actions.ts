@@ -6,7 +6,7 @@ import { isYmd, safeTz, zonedToUtc } from "@/lib/care-dates";
 import { isKind } from "@/lib/events-core";
 import { isState } from "@core/config/states";
 import {
-  addEntryExtra, bookStall, cancelStall, changeEntry, deleteDraft, deletePlan, enterClass, removeEntryExtra, saveDraft, savePlan, setRsvp, setWatch, shift,
+  addEntryExtra, bookStall, cancelStall, changeEntry, deleteDraft, deletePlan, removeEntryExtra, saveDraft, savePlan, setRsvp, setWatch, shift,
 } from "@/lib/data/events";
 
 export type FormResult = { ok: boolean; message: string } | null;
@@ -26,25 +26,6 @@ const slugOf = (f: FormData) => {
   const s = str(f, "slug", 90);
   return /^[a-z0-9-]{3,90}$/.test(s) ? s : "";
 };
-
-export async function enterAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const eventId = uuid(f.get("event"));
-  const classId = uuid(f.get("class"));
-  const slug = slugOf(f);
-  if (!eventId || !slug) return { ok: false, message: "That event wasn't found." };
-  if (!classId) return { ok: false, message: "Pick a class to enter." };
-  const horse = str(f, "horse", 60);
-  const animalId = uuid(horse);
-  const typed = str(f, "horse_name", 120);
-  if (!animalId && !typed) return { ok: false, message: "Pick your horse, or type the horse's name." };
-  const pref = str(f, "start_pref", 10);
-  const r = await enterClass({
-    eventId, classId, animalId, horseName: animalId ? null : typed, riderName: str(f, "rider_name", 120) || null,
-    startPref: ["early", "middle", "late"].includes(pref) ? pref : "none", notes: str(f, "notes", 500) || null,
-  });
-  if (!r.ok) return { ok: false, message: r.error };
-  return done(slug, "Entry sent to the show office. It's on your total below.");
-}
 
 export async function scratchAction(_: FormResult, f: FormData): Promise<FormResult> {
   const id = uuid(f.get("entry"));

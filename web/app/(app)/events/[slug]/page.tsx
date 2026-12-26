@@ -198,6 +198,6 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
 
 function ClassRules({ rules, spots }: { rules?: { min_age: number | null; max_age: number | null; needs_membership: string | null; entry_limit: number | null }; spots?: number }) {
   const words = rules ? [ageWords({ minAge: rules.min_age, maxAge: rules.max_age }), rules.needs_membership && `Needs ${rules.needs_membership}`,
-    rules.entry_limit != null && `${rules.entry_limit} entries at most${spots != null ? `, ${spots > 0 ? `${spots} left` : "full"}` : ""}`].filter(Boolean) : [];
+    rules.entry_limit != null && `${rules.entry_limit} ${rules.entry_limit === 1 ? "entry" : "entries"} at most${spots != null ? `, ${spots > 0 ? `${spots} left` : "full"}` : ""}`].filter(Boolean) : [];
   return words.length ? <p className="text-[15px]">{words.join(" · ")}</p> : null;
 }

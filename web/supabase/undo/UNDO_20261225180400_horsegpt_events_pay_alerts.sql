@@ -1,5 +1,8 @@
 -- Undo of 20261225180400_horsegpt_events_pay_alerts.sql. Put the older web version back first.
 delete from core.node_sources where home_table in ('event_payments', 'event_notices');
+drop trigger if exists entries_paid_how on horsegpt.entries;
+drop function if exists horsegpt.entry_paid_how();
+alter table horsegpt.entries drop column if exists paid_how;
 drop function if exists horsegpt.event_owed_by(uuid, uuid);
 drop function if exists horsegpt.my_event_owed(uuid);
 drop function if exists horsegpt.record_event_payment(text, uuid, uuid, integer, text, text);

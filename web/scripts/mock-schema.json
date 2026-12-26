@@ -1730,7 +1730,8 @@
    "scratched_at",
    "created_at",
    "updated_at",
-   "terms_agreed_at"
+   "terms_agreed_at",
+   "paid_how"
   ],
   "entry_extras": [
    "id",
@@ -12326,6 +12327,14 @@
    }
   ],
   "entry_gave_up_spot": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "entry_paid_how": [
    {
     "args": [],
     "required": [],

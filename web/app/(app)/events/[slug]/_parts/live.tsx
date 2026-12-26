@@ -80,7 +80,8 @@ export function LiveSection({ page, tz, follow, classById, run }: { page: EventP
                       <span className="num">#{d.draw_position}</span><span>{d.rider_name} · {d.horse_name}</span>
                       {d.back_number && <span className="text-muted">Back #{d.back_number}</span>}
                       {d.ride_at && <span className="ml-auto text-muted num">{clock(d.ride_at, tz)}</span>}
-                      {isMineInDraw(d, l.classId, page.entries) ? <span className="text-[13.5px] text-gold-ink">You</span> : hit(d.rider_name, d.horse_name) && <span className="text-[13.5px] text-gold-ink">Following</span>}
+                      {isMineInDraw(d, l.classId, page.entries) && <span className="text-[13.5px] text-gold-ink">You</span>}
+                      {hit(d.rider_name, d.horse_name) && <span className="text-[13.5px] text-gold-ink">Following</span>}
                     </li>
                   ))}
                 </ol>

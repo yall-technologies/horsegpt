@@ -23,6 +23,6 @@ export async function fixAction(_: FormResult, f: FormData): Promise<FormResult>
   if (!value) return say(false, "Add the right answer.");
   if (field === "report" && !note) return say(false, "Say what's wrong, so we can look into it.");
   const r = await change<string>("event_edit_send", { p_event: event, p_field: field, p_value: value, p_note: note || null });
-  const said = field === "report" ? "Thanks. We'll look at it." : r.ok && r.id === "taken" ? "Fixed. Thanks." : r.ok && r.id === "agreed" ? "Someone else said the same. Your vote is counted." : "Sent. It changes when the organizer or another member agrees.";
+  const said = field === "report" ? "Thanks. We'll look at it." : r.ok && r.id === "taken" ? "Fixed. Thanks." : r.ok && r.id === "agreed" ? "Someone else said the same. Your vote is counted." : "Sent. It changes when the organizer takes it, or enough members agree.";
   return after(r, said, `/events/${slug(f)}`, "/admin/events");
 }
