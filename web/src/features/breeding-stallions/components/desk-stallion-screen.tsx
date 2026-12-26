@@ -19,6 +19,7 @@ import { DeskNotYours } from "./desk-not-yours";
 import { DeskRules } from "./desk-rules";
 import { DeskSeasons } from "./desk-seasons";
 import { DeskStanding } from "./desk-standing";
+import { loadSeasons } from "../services/load-seasons";
 import { yearOf } from "../domain/year-of";
 
 const TABS = [["bookings", "Bookings"], ["seasons", "Seasons"], ["page", "His page"], ["rights", "Rights"], ["semen", "Semen"]] as const;
@@ -32,9 +33,12 @@ export async function DeskStallionScreen({ animalId, tab }: { animalId: string; 
   if (s.state === "error") return <div className="mx-auto mt-4 max-w-[900px]"><ErrorState title="This stallion didn't load" body="Nothing is lost. Try again in a minute." /></div>;
   if (!s.horse) return <EmptyState className="mx-auto mt-4 max-w-[900px]" icon="horse" title="Not one of your stallions" body="Only his owner, manager or standing farm sees this page." action={{ label: "Back to breeding", href: "/breeding" }} />;
   const h = s.horse, d = s.details;
-  const [bookings, mine] = await Promise.all([listBreedings({ stallionId: h.id }), loadMyStallions()]);
+  const [bookings, mine, seasons] = await Promise.all([listBreedings({ stallionId: h.id }), loadMyStallions(), loadSeasons(h.id)]);
   const season = bookings.rows.filter((b) => b.season_year >= year);
   const sum = seasonSum(season);
+  // This season's fee is what members pay; the standing fee fills in when the season has none.
+  const now = seasons.rows.find((x) => x.season_year === year && x.fee_cents != null);
+  const fee = now?.fee_cents ?? d?.fee_cents, feeYear = now?.season_year ?? d?.fee_year;
   const current = TABS.find(([k]) => k === tab)?.[0] ?? "bookings";
   const desk = mine.rows.find((x) => x.id === h.id);
   const addHref = `/breeding/new?stallion=${h.id}`;
@@ -48,7 +52,7 @@ export async function DeskStallionScreen({ animalId, tab }: { animalId: string; 
         action={<ButtonLink href={addHref} variant="primary" icon="plus">Add a booking</ButtonLink>} />
       <DeskLinks id={h.id} name={h.name} year={year} />
       <dl className="grid grid-cols-2 gap-3 rounded-[16px] border border-line bg-card p-4 md:grid-cols-4 md:p-5">
-        <Fact label="Stud fee">{d?.fee_cents != null ? `${money(d.fee_cents)}${d.fee_year ? ` (${d.fee_year})` : ""}` : "Not set"}</Fact>
+        <Fact label="Stud fee">{fee != null ? `${money(fee)}${feeYear ? ` (${feeYear})` : ""}` : "Not set"}</Fact>
         <Fact label="Bookings this season">{sum.booked}</Fact>
         <Fact label="Fees still owed">{money(sum.owedCents)}</Fact>
         <Fact label="Directory">{d?.accepting_bookings ? "Taking bookings" : "Hidden"}</Fact>

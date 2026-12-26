@@ -10,7 +10,7 @@ export function PublicStallionMore({ s }: { s: StallionPage }) {
     <section aria-labelledby="more-h" className="grid gap-2">
       <h2 id="more-h">More about him</h2>
       <ul className="grid gap-2 sm:grid-cols-2">
-        <li><EntityLinkCard name={s.name} kind="horse" /></li>
+        <li className="empty:hidden"><EntityLinkCard name={s.name} kind="horse" /></li>
         <li><Link href={s.sireKey ? `/sires/${encodeURIComponent(s.sireKey)}` : `/sires?q=${encodeURIComponent(s.name)}`} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line bg-card px-4 text-ink no-underline hover:bg-side hover:text-ink">
           <Icon name="ribbon" className="text-teal" /><span className="flex-1 font-semibold">Offspring results (sire page)</span><Icon name="chevronRight" className="text-muted" /></Link></li>
         <li><Link href={`/horses?q=${encodeURIComponent(s.name)}`} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line bg-card px-4 text-ink no-underline hover:bg-side hover:text-ink">

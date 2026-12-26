@@ -23,8 +23,8 @@ const SHIPPED_KINDS: SemenKind[] = ["fresh_cooled", "frozen"];
 const linkClass = "inline-flex min-h-12 items-center font-semibold";
 
 /** Where a booking stands, what can be done next, and the rebreed when she came up open or lost. */
-export async function BookingStatus({ b, today, parent = false }: { b: Breeding; today: string; parent?: boolean }) {
-  const again = (b.status === "open" || b.status === "lost") && Boolean(b.stallion_animal_id);
+export async function BookingStatus({ b, today, side, parent = false }: { b: Breeding; today: string; side: "mare" | "stallion" | null; parent?: boolean }) {
+  const again = (b.status === "open" || b.status === "lost") && Boolean(b.stallion_animal_id) && (b.booking_state === "accepted" || side === "stallion");
   if (!b.asked_at && !again) return null;
   return (
     <>

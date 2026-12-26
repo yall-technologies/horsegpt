@@ -83,7 +83,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
   return (
     <div className="mx-auto grid max-w-[900px] gap-6">
       <p><Link href="/breeding" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Breeding</Link></p>
-      <PageHeader title={title} sub={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge status={b.status} /><span>{methodLabel(b.method)} · {b.season_year} season{b.recipient_name ? ` · carried by ${b.recipient_name}` : ""}</span></span>} />
+      <PageHeader title={title} sub={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge status={b.status} asked={b.booking_state} /><span>{methodLabel(b.method)} · {b.season_year} season{b.recipient_name ? ` · carried by ${b.recipient_name}` : ""}</span></span>} />
       {sp.new && <p role="status" className="-mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Tracking started.{lb ? " The first check is on your calendar." : " Add the breeding date once she's bred."}{sp.w4 ? " The fee and recipient mare will save once that part is switched on." : ""}</p>}
       {sp.new && keeps && b.status !== "cancelled" && b.status !== "foaled" && (
         <div className="-mt-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-side px-3 py-2">
@@ -99,7 +99,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
       {sp.requested && <p role="status" className="-mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Booking request sent to the stallion side. Track her breeding here.</p>}
       {recs.state === "error" && <ErrorState title="Checks and records didn't load" body="The breeding is safe. Try again in a minute to see its records." />}
 
-      <BookingStatus b={b} today={today} parent={side === "mare" && children.people.includes(b.created_by)} />
+      <BookingStatus b={b} today={today} side={side} parent={side === "mare" && children.people.includes(b.created_by)} />
 
       {!keeps && <p className="text-muted">You can read this breeding. Whoever keeps the mare or the stallion logs her checks and dates.</p>}
 

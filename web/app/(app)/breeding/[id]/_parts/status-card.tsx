@@ -38,7 +38,7 @@ export function StatusCard({ b, today, count, due, nextPlanned, isMare, hidden, 
         </>
       ) : b.status === "booked" ? (
         <div className="grid gap-3">
-          <p className="text-[19px] font-bold">Booked, not bred yet</p>
+          <p className="text-[19px] font-bold">{b.booking_state && b.booking_state !== "accepted" ? "Not bred yet" : "Booked, not bred yet"}</p>
           <p className="text-muted">Add the date when she&apos;s bred. The due date and checks follow from it.</p>
           <ActionForm action={addBredDateAction} submit="Save breeding date" hidden={hidden}>
             <Field label="Bred on" htmlFor="bd-on"><TextInput id="bd-on" name="on" type="date" max={today} required /></Field>

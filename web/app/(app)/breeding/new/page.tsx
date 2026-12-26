@@ -43,7 +43,7 @@ export default async function NewBreedingPage({ searchParams }: { searchParams: 
   return (
     <div className="mx-auto grid max-w-[720px] gap-4">
       <p><Link href="/breeding" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Breeding</Link></p>
-      <PageHeader title="Track a breeding" sub="HorseGPT counts down to the due date, plans her pregnancy checks and puts them on your calendar." />
+      <PageHeader title={preset?.source === "directory" ? "Request a breeding" : "Track a breeding"} sub="HorseGPT counts down to the due date, plans her pregnancy checks and puts them on your calendar." />
       {horses.state === "error" && <ErrorState title="Your horses can't be read right now" body="You can still type the mare's name. Try again in a minute to pick from your horses." />}
       <NewBreedingForm mares={mares} stallions={stallions.rows.map((s) => ({ id: s.id, label: horseLabel(s) }))} defaultMare={defaultMare} defaultMareName={defaultMareName} defaultDate={date}
         preset={preset} today={today} thisYear={Number(today.slice(0, 4))} />

@@ -160,7 +160,7 @@ function BoardCard({ it, today, rules }: { it: BoardItem; today: string; rules: 
       <div className="grid min-w-0 gap-1">
         <div className="flex flex-wrap items-center gap-2">
           <span className="text-[19px] font-bold long-text">{it.mareLabel}</span>
-          <StatusBadge status={b.status} />
+          <StatusBadge status={b.status} asked={b.booking_state} />
           {it.side === "stallion" && <span className="text-[14px] text-muted">(your stallion&apos;s booking)</span>}
         </div>
         <p className="text-[15px] text-muted long-text">

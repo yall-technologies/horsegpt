@@ -22,5 +22,5 @@ export async function saveStallionRules(_: Result, f: FormData): Promise<Result>
   const up = await sb.from("stallion_details").update(row).eq("animal_id", animal).select("animal_id");
   const made = !up.error && !up.data?.length ? await sb.from("stallion_details").insert({ animal_id: animal, ...row }) : up;
   if (made.error) return refuse("That didn't save. Only his owner, an editor or his manager can change it.");
-  return saved("Saved.");
+  return saved("Members see the changes on his page now.");
 }

@@ -21,7 +21,7 @@ export async function ContractSend({ id, b }: { id: string; b: Breeding | null }
   const season = seasons?.rows.find((s) => s.season_year === b?.season_year);
   return (
     <>
-      <Section id="send-h" title="Send the contract" sub="This is not legal advice. Have an attorney read the wording.">
+      <Section id="send-h" title="Send the contract">
         {!b ? (
           <p>This booking&apos;s details can&apos;t be opened from your account, so a contract can&apos;t be sent from here.</p>
         ) : !ready ? (

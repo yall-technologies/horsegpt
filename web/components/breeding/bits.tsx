@@ -9,7 +9,12 @@ const STATUS_TONE: Record<BreedingStatus, "neutral" | "ok" | "warn" | "danger" |
   booked: "neutral", bred: "teal", in_foal: "ok", open: "warn", lost: "danger", foaled: "ok", cancelled: "neutral",
 };
 
-export function StatusBadge({ status }: { status: BreedingStatus }) {
+const ASKED_WORDS: Partial<Record<string, string>> = { waiting: "Waiting for an answer", waitlisted: "On the waiting list" };
+
+/** Where she is. A request nobody has accepted yet says so instead of "Booked". */
+export function StatusBadge({ status, asked = null }: { status: BreedingStatus; asked?: string | null }) {
+  const waiting = status === "booked" && asked ? ASKED_WORDS[asked] : null;
+  if (waiting) return <Badge tone="warn">{waiting}</Badge>;
   return <Badge tone={STATUS_TONE[status] ?? "neutral"}>{STATUS_WORDS[status] ?? status}</Badge>;
 }
 
