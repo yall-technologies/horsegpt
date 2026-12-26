@@ -4,7 +4,7 @@
 # Nothing runs until web/vercel.json lists the addresses (a change of its own) and CRON_SECRET is set in Vercel.
 # From then on real reminder and notice emails go out, for what comes after that first round only.
 bundle: 20261225_timed_jobs
-branch: claude/project-thread-a8e5v6
+branch: claude/project-thread-xbl4vd
 after_live_entry: "20261225139900"
 apply_in_order:
   - file: migrations/20261225139910_horsegpt_site_jobs.sql
