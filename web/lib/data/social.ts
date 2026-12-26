@@ -12,7 +12,7 @@ import { extrasOf, type EventCard, type FeedPost, type MediaItem, type PostRow, 
 // Every read returns Loaded<T> ({ rows, state }): "missing" when the function/table isn't there (screens show
 // "not switched on yet"), "error" when the call failed.
 //
-// Reads: social_feed(tab, key, ref, before, skip, limit), social_notifications(limit),
+// Reads: social_feed(tab, key, ref, before, skip, limit), social_posts(scope, before, limit, post, author), social_notifications(limit),
 //   social_relation(user), social_follow_list(user, which, limit), social_my_mutes(), my_notification_prefs(),
 //   note_list(kind, id), who_has_me().
 // Posts and comments are written in @features/social-feed. Other writes go straight to the tables under row security:
@@ -87,6 +87,12 @@ export async function listPosts(a: FeedAsk): Promise<Loaded<FeedPost>> {
 }
 export const listFeed = (scope: "following" | "everyone", before?: string | null) => listPosts({ tab: scope, before });
 export const getPost = (id: string) => listPosts({ tab: "post", ref: id, limit: 1 });
+export type PostLine = { id: string; author_name: string; body: string | null; audience: string };
+/** One post as a plain line, for what a repost starts from: no photos signed, no polls or counts. */
+export async function getPostLine(id: string): Promise<PostLine | null> {
+  const sb = await supabaseServer();
+  return (await loadRows<PostLine>(sb.rpc("social_posts", { p_scope: "post", p_post: id, p_limit: 1 }))).rows[0] ?? null;
+}
 export const listMemberPosts = (userId: string, before?: string | null) => listPosts({ tab: "author", ref: userId, before });
 
 export async function listNotifications(limit = 60): Promise<Loaded<Notification>> {

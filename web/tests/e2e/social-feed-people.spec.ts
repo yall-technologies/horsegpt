@@ -188,4 +188,6 @@ test("a part Admin switches off leaves no button behind", async ({ page }) => {
     for (const name of ["Explore", "Videos", "My numbers"]) await expect(page.getByRole("navigation", { name: "More of the feed" }).getByRole("link", { name })).toHaveCount(0);
     await expect.poll(async () => { await page.goto("/feed/videos"); return page.getByText("Videos are switched off right now").count(); }, { timeout: 40_000, intervals: [2000] }).toBe(1);
   } finally { await flip(true); }
+  // The running site keeps a switch for a few seconds, so wait until it is back before the next test needs it.
+  await expect.poll(async () => { await page.goto("/feed"); return page.getByRole("link", { name: "Add story" }).count(); }, { timeout: 70_000, intervals: [2000] }).toBe(1);
 });

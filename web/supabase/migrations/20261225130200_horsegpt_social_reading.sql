@@ -261,7 +261,7 @@ returns setof jsonb language sql stable security definer set search_path = '' as
     from horsegpt.post_cards(array(select f.id from f order by f.n)) with ordinality o(c, n) join f on f.id = (o.c ->> 'id')::uuid order by o.n;
 $$;
 
--- The older name, for anything that still asks for it: the same lists and the same cards.
+-- A post as one plain line, without polls, photos or counts of what I did: what a repost starts from. The web version before this one lists posts with it too.
 create or replace function horsegpt.social_posts(p_scope text, p_before timestamptz default null, p_limit integer default 20, p_post uuid default null, p_author uuid default null)
 returns table (id uuid, author uuid, author_name text, author_member_no bigint, mine boolean, body text, media text[], audience text, team_profile_id uuid, team_name text, share_kind text, share_ref uuid,
   share_snapshot jsonb, created_at timestamptz, comments integer, reactions jsonb, my_reaction text, tags jsonb, reason text, hidden boolean, hidden_reason text)
@@ -273,33 +273,35 @@ language sql stable security definer set search_path = '' as $$
       share_snapshot jsonb, created_at timestamptz, comments integer, reactions jsonb, my_reaction text, tags jsonb, reason text, hidden boolean, hidden_reason text);
 $$;
 
+-- The comments this member may see on a post, oldest first: words, name and marks an admin left. No number asked for means all of them.
+create or replace function horsegpt.social_comments(p_post uuid, p_limit integer default 50)
+returns table (id uuid, post_id uuid, author uuid, author_name text, author_member_no bigint, body text, created_at timestamptz, mine boolean, hidden boolean, hidden_reason text)
+language sql stable security definer set search_path = '' as $$
+  select c.id, c.post_id, c.author, coalesce(case when p.group_id is null then horsegpt.display_name(c.author) else horsegpt.safe_name(c.author) end, 'Member'), horsegpt.member_no_of(c.author), c.body, c.created_at,
+         c.author = (select auth.uid()), c.hidden_at is not null, case when c.hidden_at is not null then horsegpt.social_hidden_reason('comment', c.id, c.author) end
+    from horsegpt.post_comments c join horsegpt.posts p on p.id = c.post_id
+   where c.post_id = p_post and horsegpt.is_member() and horsegpt.post_open(p) and horsegpt.comment_open(c)
+   order by c.created_at limit case when p_limit is not null then greatest(1, p_limit) end;
+$$;
+
 -- Comments with their replies, likes and marks. Sorted oldest, newest or most liked first; pinned always on top; a reply sits under its comment.
 create or replace function horsegpt.comment_cards(p_post uuid, p_sort text default 'oldest', p_limit integer default 50)
 returns setof jsonb language sql stable security definer set search_path = '' as $$
   with me as (select (select auth.uid()) as uid),
   seen as (
-    select c.*, (select count(*)::int from horsegpt.comment_likes l where l.comment_id = c.id) as likes from horsegpt.post_comments c
-     where c.post_id = p_post and horsegpt.is_member() and horsegpt.can_see_post(p_post) and horsegpt.comment_open(c)),
+    select c.*, b.author_name, b.mine, b.hidden_reason, (select count(*)::int from horsegpt.comment_likes l where l.comment_id = c.id) as likes
+      from horsegpt.social_comments(p_post, null) b join horsegpt.post_comments c on c.id = b.id),
   top as (
     select s.id, row_number() over (order by s.pinned_at desc nulls last, case when p_sort = 'top' then s.likes end desc nulls last, case when p_sort = 'newest' then s.created_at end desc nulls last, s.created_at) as nth
       from seen s where s.parent_id is null)
-  select jsonb_build_object('id', c.id, 'parent_id', c.parent_id, 'author', c.author, 'author_name', coalesce(case when p.group_id is null then horsegpt.display_name(c.author) else horsegpt.safe_name(c.author) end, 'Member'), 'body', c.body, 'created_at', c.created_at,
-           'mine', c.author = me.uid, 'hidden', c.hidden_at is not null, 'hidden_reason', case when c.hidden_at is not null then horsegpt.social_hidden_reason('comment', c.id, c.author) end,
+  select jsonb_build_object('id', c.id, 'parent_id', c.parent_id, 'author', c.author, 'author_name', c.author_name, 'body', c.body, 'created_at', c.created_at,
+           'mine', c.mine, 'hidden', c.hidden_at is not null, 'hidden_reason', c.hidden_reason,
            'photo', c.photo, 'pinned', c.pinned_at is not null, 'edited', c.edited_at is not null, 'tucked', c.tucked_at is not null and (c.author = me.uid or p.author = me.uid),
            'likes', c.likes, 'i_like', exists (select 1 from horsegpt.comment_likes l where l.comment_id = c.id and l.user_id = me.uid),
            'poster', c.author = p.author and p.as_profile is null, 'poster_likes', exists (select 1 from horsegpt.comment_likes l where l.comment_id = c.id and l.user_id = p.author))
     from seen c join top t on t.id = coalesce(c.parent_id, c.id) join horsegpt.posts p on p.id = p_post cross join me
    where t.nth <= greatest(1, least(coalesce(p_limit, 50), 500))
    order by t.nth, c.parent_id is not null, c.created_at;
-$$;
-
-create or replace function horsegpt.social_comments(p_post uuid, p_limit integer default 50)
-returns table (id uuid, post_id uuid, author uuid, author_name text, author_member_no bigint, body text, created_at timestamptz, mine boolean, hidden boolean, hidden_reason text)
-language sql stable security definer set search_path = '' as $$
-  select r.id, p_post, r.author, r.author_name, horsegpt.member_no_of(r.author), r.body, r.created_at, r.mine, r.hidden, r.hidden_reason
-    from horsegpt.comment_cards(p_post, 'oldest', p_limit) c
-    cross join lateral jsonb_to_record(c) as r(id uuid, author uuid, author_name text, body text, created_at timestamptz, mine boolean, hidden boolean, hidden_reason text)
-   order by r.created_at;
 $$;
 
 -- The row of stories: my own first, then people and pages I follow, unseen before seen. Muted, snoozed and hidden people stay out.

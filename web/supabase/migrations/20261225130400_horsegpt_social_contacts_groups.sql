@@ -131,14 +131,14 @@ begin
     from (select now() - interval '30 days' as since) d);
 end $$;
 
--- Marks beside a name in a group: new this month, and whoever posts and comments most.
+-- Marks beside a name in a group: new lately, and whoever posts and comments most.
 create or replace function horsegpt.group_badges(p_group uuid)
 returns table (user_id uuid, badge text) language sql stable security definer set search_path = '' as $$
-  select m.user_id, 'new' from horsegpt.group_members m where horsegpt.in_group(p_group) and m.group_id = p_group and m.status = 'active' and m.role = 'member' and m.joined_at > now() - interval '30 days'
+  select m.user_id, 'new' from horsegpt.group_members m where horsegpt.in_group(p_group) and m.group_id = p_group and m.status = 'active' and m.role = 'member' and m.joined_at > now() - interval '1 day' * horsegpt.setting_int('group_badge_days', 30)
   union all
-  (select x.who, 'top' from (select p.author as who from horsegpt.posts p where p.group_id = p_group and p.state = 'live' and p.created_at > now() - interval '30 days'
-      union all select c.author from horsegpt.post_comments c join horsegpt.posts p on p.id = c.post_id where p.group_id = p_group and c.created_at > now() - interval '30 days') x
-    where horsegpt.in_group(p_group) group by 1 having count(*) >= 5 order by count(*) desc, 1 limit 3);
+  (select x.who, 'top' from (select p.author as who from horsegpt.posts p where p.group_id = p_group and p.state = 'live' and p.created_at > now() - interval '1 day' * horsegpt.setting_int('group_badge_days', 30)
+      union all select c.author from horsegpt.post_comments c join horsegpt.posts p on p.id = c.post_id where p.group_id = p_group and c.created_at > now() - interval '1 day' * horsegpt.setting_int('group_badge_days', 30)) x
+    where horsegpt.in_group(p_group) group by 1 having count(*) >= horsegpt.setting_int('group_top_min', 5) order by count(*) desc, 1 limit horsegpt.setting_int('group_top_shown', 3));
 $$;
 
 -- How my posts, or a page's, did. Only totals: nobody is named.

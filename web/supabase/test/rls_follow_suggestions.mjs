@@ -1,4 +1,4 @@
-// Who Find people offers before a name is typed (migration 20261224199100_horsegpt_follow_suggestions.sql). Run AS the signed-in role.
+// Who Find people offers before a name is typed (migration 20261225129900_horsegpt_follow_suggestions.sql). Run AS the signed-in role.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_follow_suggestions.mjs
 import { check, db, as, asOwner, mustFail, finish } from "./harness/rls-harness.mjs";
 import { assert, one, member, birthDate, page } from "./harness/profiles_social-helpers.mjs";

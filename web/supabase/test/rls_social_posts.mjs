@@ -203,4 +203,16 @@ await check("likes and views can be hidden from others, and limits come from Adm
   same((await feed(a, "mystories")).length, 1, "one story");
 });
 
+await check("a shared card says what the record says, not what was sent", async () => {
+  const [me, reader] = [await member(), await member()];
+  await enter(me);
+  const show = await val("insert into horsegpt.events (owner_id, name, slug, starts_on, status) values ($1, 'Sample Card Show', 'sample-card-show', current_date, 'draft') returning id", [me]);
+  const forged = { share_kind: "event", share_ref: show, share_snapshot: { name: "Forged", slug: "forged" } };
+  const id = await write(me, { ...forged, body: "" });
+  same((await card(reader, id)).share_snapshot.name, "Sample Card Show", "the show's own name");
+  await enter(me);
+  await mustFail("select horsegpt.post_write($1)", [{ ...forged, body: "x", share_kind: "result" }], /HG_NOT_FOUND/);
+  await mustFail("insert into horsegpt.posts (author, body, audience, share_kind, share_ref, share_snapshot) values ($1, 'x', 'everyone', 'result', gen_random_uuid(), '{\"place\": 1}')", [me], /HG_NOT_FOUND/);
+});
+
 await finish();

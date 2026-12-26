@@ -278,7 +278,10 @@ export const SETTINGS = {
   trending_days: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 90 },
   trending_shown: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 50 },
   trending_people_min: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 100 },
-  follow_contact_min_age: { table: S, kind: "integer", owner: "social-feed", min: 13, max: 21 },
+  follow_contact_min_age: { table: S, kind: "integer", owner: "social-feed", min: 18, max: 21 },
   group_questions_max: { table: S, kind: "integer", owner: "social-feed", min: 0, max: 10 },
+  group_badge_days: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 365 },
+  group_top_min: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 1000 },
+  group_top_shown: { table: S, kind: "integer", owner: "social-feed", min: 0, max: 50 },
   social_hubs: { table: S, kind: "text", owner: "social-feed", maxLength: 4000 },
 } as const satisfies Record<string, PolicySpec>;

@@ -1,7 +1,7 @@
 -- Find people offers members and pages worth following before anything is typed: who already follows you, and who the people you
 -- follow also follow. Uses the same rules as the name search and the follow lists: no blocked or muted member, no private follow,
 -- and a rider under 18 only to someone already connected with them.
--- Additive. Undo: supabase/undo/UNDO_20261224199100_horsegpt_follow_suggestions.sql
+-- Additive. Undo: supabase/undo/UNDO_20261225129900_horsegpt_follow_suggestions.sql
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('follow_suggestions_shown', '10'::jsonb, false, true, 'How many members and pages Find people offers before a name is typed. 0 shows none.', 'integer', 0, 50, null, false, 'People to follow, shown', 'Social', 'rows')

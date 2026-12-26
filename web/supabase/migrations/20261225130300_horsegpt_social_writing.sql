@@ -1,10 +1,26 @@
 -- Everything a member does with posts, comments, lists and choices. Each limit comes from Admin settings.
 -- Undo: supabase/undo/UNDO_20261225130300_horsegpt_social_writing.sql
 
--- Hashtags are read out of the words, and what a live post said before an edit is kept.
+-- What a shared result or show says on a post, read from its own record. Null when this member can't see it. Riders are never named (children ride too).
+create or replace function horsegpt.share_facts(p_kind text, p_ref uuid)
+returns jsonb language sql stable security definer set search_path = '' as $$
+  select case p_kind
+    when 'event' then (select jsonb_build_object('name', e.name, 'slug', e.slug, 'starts_on', e.starts_on) from horsegpt.events e where e.id = p_ref and horsegpt.can_view_event(e.id))
+    when 'result' then (select jsonb_build_object('place', x.place, 'time_text', x.time_text, 'horse_name', x.horse_name, 'event_name', coalesce(e.name, 'Result'), 'class_name', c.name, 'event_date', e.starts_on)
+      from horsegpt.results x left join horsegpt.events e on e.id = x.event_id left join horsegpt.classes c on c.id = x.class_id
+     where x.id = p_ref and (horsegpt.can_run_event(x.event_id) or (x.status in ('unofficial', 'official', 'corrected')
+       and (horsegpt.result_public_ok(x.id, x.event_id, x.class_id, x.data_source_id, x.rider_profile_id, x.rider_opt_in, x.rider_name, x.horse_name, x.animal_id, x.registry_horse_id)
+         or (x.rider_profile_id is not null and horsegpt.owns_profile(x.rider_profile_id)) or (x.animal_id is not null and horsegpt.can_edit_animal(x.animal_id)))))) end;
+$$;
+
+-- Hashtags are read out of the words, what a live post said before an edit is kept, and a shared card says what the record says, whatever was sent.
 create or replace function horsegpt.posts_words()
 returns trigger language plpgsql security definer set search_path = '' as $$
 begin
+  if tg_op = 'INSERT' and new.share_kind in ('result', 'event') and (select auth.uid()) is not null then
+    new.share_snapshot := horsegpt.share_facts(new.share_kind, new.share_ref);
+    if new.share_snapshot is null then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
+  end if;
   if tg_op = 'INSERT' or new.body is distinct from old.body then
     new.topics := coalesce((select array_agg(x.t order by x.n) from (
       select lower(m[1]) as t, min(n) as n from regexp_matches(coalesce(new.body, ''), '#([[:alnum:]_]{2,40})', 'g') with ordinality r(m, n)
@@ -97,7 +113,7 @@ begin
   v_name := coalesce((select pr.name from horsegpt.profiles pr where pr.id = p.as_profile), horsegpt.display_name(p.author), 'A member');
   if p.group_id is not null then
     select * into g from horsegpt.groups x where x.id = p.group_id;
-    for r in select m.user_id from horsegpt.group_members m where m.group_id = p.group_id and m.status = 'active' and m.user_id <> p.author limit 500 loop
+    for r in select m.user_id from horsegpt.group_members m where m.group_id = p.group_id and m.status = 'active' and m.user_id <> p.author limit horsegpt.setting_int('social_bell_max', 500) loop
       perform horsegpt.notify(r.user_id, 'comments', 'group_post', 'New post in ' || g.name, null, '/groups/' || g.slug, p.author, 'post', p.id);
     end loop;
   elsif p.kind = 'post' and v_aud in ('everyone', 'followers') then
@@ -435,7 +451,7 @@ begin
   else raise exception 'HG_BAD_KIND' using errcode = '22023'; end if;
 end $$;
 
-revoke all on function horsegpt.posts_words(), horsegpt.post_place(uuid, text), horsegpt.post_announce(uuid, boolean), horsegpt.post_write(jsonb), horsegpt.post_go_live(uuid, timestamptz), horsegpt.posts_publish_due(),
+revoke all on function horsegpt.share_facts(text, uuid), horsegpt.posts_words(), horsegpt.post_place(uuid, text), horsegpt.post_announce(uuid, boolean), horsegpt.post_write(jsonb), horsegpt.post_go_live(uuid, timestamptz), horsegpt.posts_publish_due(),
   horsegpt.post_do(uuid, text), horsegpt.story_highlight_set(uuid, text), horsegpt.poll_vote(uuid, integer), horsegpt.post_keep(uuid, text), horsegpt.posts_seen(uuid[], integer, boolean, boolean),
   horsegpt.watch_history_clear(), horsegpt.feed_choice_set(text, text, text, boolean, integer), horsegpt.my_feed_choices(), horsegpt.social_list_save(text, boolean), horsegpt.social_list_drop(uuid),
   horsegpt.social_list_put(uuid, uuid, boolean), horsegpt.my_people(), horsegpt.social_lists_leave(uuid), horsegpt.social_prefs_set(text, text, boolean, boolean), horsegpt.comment_write(uuid, text, uuid, text),

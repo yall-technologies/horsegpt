@@ -22553,6 +22553,20 @@
     ]
    }
   ],
+  "share_facts": [
+   {
+    "args": [
+     "p_kind",
+     "p_ref"
+    ],
+    "required": [
+     "p_kind",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "share_link_create": [
    {
     "args": [
