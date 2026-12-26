@@ -8,7 +8,9 @@ const IN_WORDS = new Map(Array.from({ length: LAST_IN_WORDS + 1 }, (_, n) => [nu
 const TOKENS = /\d+(?:,\d{3})+(?:\.\d+)?|\d+(?:\.\d+)?|\p{L}+/gu;
 const HALVES: Record<string, string> = { "½": "1/2", "¼": "1/4", "¾": "3/4" };
 const FRACTION = /(?:(\d+)[\s-]+)?(?<![\d./])(\d)\/(\d)(?![\d/])/g; // "1/2", "1 1/2", not a date
-const HALF = /(?<!\band (?:a )?)\b(?:half an?|a half|half)[ -](?=hour|day)/g, QUARTER = /\b(three )?(?:a )?quarters? (?:of an? )?(?=hour)/g, AND_A_HALF = /\ban? (hour|day) and a half\b/g, COUPLE = /\ba couple of (?=minutes|hours|days)/g; // "half an hour", "a couple of hours"
+// "half an hour", "half-an-hour", "a couple of hours"
+const HALF = /(?<!\band[\s-]+(?:a[\s-]+)?)\b(?:half[\s-]+an?|a[\s-]+half|half)[\s-]+(?=hour|day)/g, QUARTER = /\b(three[\s-]+)?(?:a[\s-]+)?quarters?[\s-]+(?:of[\s-]+an?[\s-]+)?(?=hour)/g;
+const AND_A_HALF = /\ban?[\s-]+(hour|day)[\s-]+and[\s-]+a[\s-]+half\b/g, COUPLE = /\ba[\s-]+couple[\s-]+of[\s-]+(?=minutes|hours|days)/g;
 // "for an hour" is a time, "30 miles an hour" and "twice a day" are not.
 const ONE = /\b(for|after|within|wait|than|over|under|about|least|most|another|in) an? (?=minute|hour|day)\b/g;
 const BETWEEN = new Set(["to", "or", "and"]); // "3 to 4 hours"

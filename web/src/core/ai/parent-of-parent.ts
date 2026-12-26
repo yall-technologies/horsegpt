@@ -1,4 +1,5 @@
 import { isFurtherBack } from "./further-back.ts";
+import { ofAnotherHorse } from "./other-horse.ts";
 import { placesOf } from "./source-words.ts";
 
 // How English joins a parent to a foal. "By X", "a son of X" and "a daughter of X" belong to the horse named just before them.
@@ -9,23 +10,6 @@ const NO_PARENT = /(?<!sir)ed$|(?:id|v|riv)en$|own$/; // "owned by", "ridden by"
 const TITLE_WORDS = 3; // "by the great champion X"
 const PAIR = 2; // names
 const FURTHER_BACK = /^(?:grand.*|damsire|maternal|paternal|broodmare)$/;
-
-const HORSE = new Set(["colt", "filly", "mare", "gelding", "stallion", "horse", "foal", "son", "daughter"]);
-const HORSES = /^(?:colts|fillies|mares|geldings|stallions|horses|foals|sons|daughters)$/;
-const ARTICLES = new Set(["a", "an", "the", "another"]);
-const IS_THAT_HORSE = /^(?:is|was|and|as|\d+)$/; // "ECHO is a colt by KITE", "ECHO, 2015, a colt by KITE"
-const LOOKS = 4; // words: "a big young bay colt"
-
-/** "ECHO beat a colt by KITE": the colt is another horse. `i` is where "by", "out", "son" or "daughter" stands. */
-function ofAnotherHorse(words: readonly string[], from: number, i: number): boolean {
-  let noun = HORSE.has(words[i]!) ? i : i - 1;
-  while (noun >= from && (words[noun] === "sired" || words[noun] === "is" || words[noun] === "was")) noun -= 1;
-  if (noun < from) return false;
-  if (HORSES.test(words[noun]!)) return true;
-  if (!HORSE.has(words[noun]!)) return false;
-  for (let at = noun - 1; at >= Math.max(from, noun - LOOKS); at -= 1) if (ARTICLES.has(words[at]!)) return at > from && !IS_THAT_HORSE.test(words[at - 1]!);
-  return false;
-}
 
 const relates = (words: readonly string[], i: number) => RELATION.has(words[i]!) && !(words[i] === "by" && NO_PARENT.test(words[i - 1] ?? ""));
 
