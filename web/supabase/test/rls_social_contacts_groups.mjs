@@ -2,19 +2,12 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_social_contacts_groups.mjs
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { birthDate, linkParent, member, page } from "./harness/profiles_social-helpers.mjs";
-import { befriend, card, doTo, enter, follow, ids, same, sees, setting, val, write } from "./harness/social-helpers.mjs";
+import { befriend, card, doTo, enter, follow, ids, same, sees, setting, val, write, group, rules } from "./harness/social-helpers.mjs";
 
 const PAGE_LIST = "select name, email from horsegpt.page_contacts($1)";
 const contacts = async (uid, id) => { await enter(uid); return (await db.query(PAGE_LIST, [id])).rows; };
 const share = async (uid, id, on = true) => { await enter(uid); await db.query("select horsegpt.follow_contact_set($1, $2)", [id, on]); };
 const kid = (years) => member({ is_18_plus: false, birth_date: birthDate(years) });
-async function group(owner, { rule = "open", people = [] } = {}) {
-  await enter(owner);
-  const g = (await db.query("select * from horsegpt.group_create('Sample riders', 'club', null, $1)", [rule])).rows[0];
-  for (const p of people) { await enter(p); await db.query("select horsegpt.group_join($1)", [g.id]); }
-  return g.id;
-}
-const rules = async (owner, id, { questions = [], approve = false, links = false } = {}) => { await enter(owner); await db.query("select horsegpt.group_rules_set($1, 'Be kind', $2, $3, $4)", [id, questions, approve, links]); };
 
 await check("following shares nothing until the member says yes, and only the page's own people get the list", async () => {
   const [owner, a, b, staff] = [await member(), await member({ first_name: "Sample", last_name: "Follower" }), await member(), await member()];

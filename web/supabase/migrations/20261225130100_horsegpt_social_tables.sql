@@ -110,6 +110,9 @@ create table if not exists horsegpt.post_edits (
   id uuid primary key default gen_random_uuid(),
   post_id uuid not null references horsegpt.posts (id) on delete cascade,
   body text,
+  circle text not null,
+  circle_ref uuid,
+  group_id uuid,
   replaced_at timestamptz not null default now()
 );
 create index if not exists post_edits_post_idx on horsegpt.post_edits (post_id, replaced_at desc);
@@ -171,14 +174,14 @@ create policy social_list_people_mine on horsegpt.social_list_people for select 
 create policy post_saves_mine on horsegpt.post_saves for select to authenticated using (user_id = (select auth.uid()));
 create policy post_votes_mine on horsegpt.post_votes for select to authenticated using (user_id = (select auth.uid()));
 create policy post_views_mine on horsegpt.post_views for select to authenticated using (user_id = (select auth.uid()));
-create policy post_edits_seen on horsegpt.post_edits for select to authenticated using (horsegpt.can_see_post(post_id));
 create policy comment_likes_mine on horsegpt.comment_likes for select to authenticated using (user_id = (select auth.uid()));
 create policy feed_choices_mine on horsegpt.feed_choices for select to authenticated using (user_id = (select auth.uid()));
 
 revoke all on horsegpt.social_prefs, horsegpt.social_lists, horsegpt.social_list_people, horsegpt.post_saves, horsegpt.post_votes, horsegpt.post_views,
   horsegpt.post_edits, horsegpt.comment_likes, horsegpt.feed_choices, horsegpt.follow_contacts from public, anon, authenticated;
 grant select on horsegpt.social_prefs, horsegpt.social_lists, horsegpt.social_list_people, horsegpt.post_saves, horsegpt.post_votes, horsegpt.post_views,
-  horsegpt.post_edits, horsegpt.comment_likes, horsegpt.feed_choices, horsegpt.follow_contacts to authenticated;
+  horsegpt.comment_likes, horsegpt.feed_choices, horsegpt.follow_contacts to authenticated;
+grant select (id, post_id, body, replaced_at) on horsegpt.post_edits to authenticated;
 grant select, insert, update, delete on horsegpt.social_prefs, horsegpt.social_lists, horsegpt.social_list_people, horsegpt.post_saves, horsegpt.post_votes,
   horsegpt.post_views, horsegpt.post_edits, horsegpt.comment_likes, horsegpt.feed_choices, horsegpt.follow_contacts to service_role;
 
@@ -189,7 +192,7 @@ comment on table horsegpt.social_list_people is 'Who is on a member''s list.';
 comment on table horsegpt.post_saves is 'Posts a member saved, and the folder each is in.';
 comment on table horsegpt.post_votes is 'One vote per member on a post''s poll. Others see only the totals.';
 comment on table horsegpt.post_views is 'Which posts a member has seen, for the caught-up line, watch history, story viewers and the poster''s numbers.';
-comment on table horsegpt.post_edits is 'What a post said before each edit, shown behind Edited.';
+comment on table horsegpt.post_edits is 'What a post said before each edit, and who it was for then. Shown behind Edited to the people it was for.';
 comment on table horsegpt.comment_likes is 'Who liked a comment.';
 comment on table horsegpt.feed_choices is 'What a member asked their feed to do: snooze, hide or restrict somebody, follow a hashtag, more or less of one, not interested.';
 

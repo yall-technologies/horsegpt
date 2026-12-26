@@ -2,6 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@core/ui/button";
+import { postHome } from "../domain/post-home";
 import { sendPostFile } from "../domain/post-files-send";
 import { sendLive } from "../domain/web-rtc";
 import { useRecorder, type Recording } from "./use-recorder";
@@ -17,7 +18,7 @@ async function tell<T>(body: object): Promise<T> {
 }
 
 /** Goes live from this phone, and keeps the recording as the replay when the host ends it. */
-export function PhoneLive({ post, soundOnly, host, started }: { post: string; soundOnly: boolean; host: boolean; started: boolean }) {
+export function PhoneLive({ post, page, soundOnly, host, started }: { post: string; page?: string; soundOnly: boolean; host: boolean; started: boolean }) {
   const router = useRouter();
   const view = useRef<HTMLVideoElement>(null), line = useRef<RTCPeerConnection | null>(null), mine = useRef<MediaStream | null>(null);
   const [state, setState] = useState<"off" | "starting" | "on" | "saving">("off");
@@ -25,7 +26,7 @@ export function PhoneLive({ post, soundOnly, host, started }: { post: string; so
   const hangUp = () => { line.current?.close(); line.current = null; mine.current?.getTracks().forEach((t) => t.stop()); mine.current = null; };
   async function keep(r: Recording) {
     hangUp();
-    try { await tell({ what: "replay", post, path: await sendPostFile(post, r.blob, r.name, REPLAY_MB), seconds: r.seconds }); } catch (e) { setError(`The replay wasn't saved. ${e instanceof Error ? e.message : ""}`); }
+    try { await tell({ what: "replay", post, path: await sendPostFile(`${await postHome({ page })}/${post}`, r.blob, r.name, REPLAY_MB), seconds: r.seconds }); } catch (e) { setError(`The replay wasn't saved. ${e instanceof Error ? e.message : ""}`); }
     setState("off");
     router.refresh();
   }

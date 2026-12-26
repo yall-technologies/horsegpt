@@ -42,6 +42,14 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.posts p where p.id = p_post and horsegpt.post_open(p));
 $$;
 
+-- Older words show to the people they were written for who can still see the post, and always to the writer.
+create or replace function horsegpt.post_edit_open(p_edit uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.post_edits e join horsegpt.posts p on p.id = e.post_id where e.id = p_edit and (p.author = (select auth.uid())
+    or (horsegpt.post_open(p) and horsegpt.post_open(jsonb_populate_record(p, jsonb_build_object('circle', e.circle, 'circle_ref', e.circle_ref, 'group_id', e.group_id))))));
+$$;
+create policy post_edits_seen on horsegpt.post_edits for select to authenticated using (horsegpt.post_edit_open(id));
+
 -- Who wrote a post. For a page's post only the writer, the page's own people and admins get a name.
 create or replace function horsegpt.post_author(p_post uuid)
 returns uuid language sql stable security definer set search_path = '' as $$
@@ -134,7 +142,8 @@ returns setof jsonb language sql stable security definer set search_path = '' as
       'can_share', coalesce(p.circle, p.audience) = 'everyone' and p.kind = 'post',
       'views', case when p.author = me.id then (select count(*)::int from horsegpt.post_views v where v.post_id = p.id and v.user_id <> me.id) end,
       'seen', exists (select 1 from horsegpt.post_views v where v.post_id = p.id and v.user_id = me.id),
-      'i_follow', horsegpt.follows_member(me.id, p.author), 'friends', horsegpt.are_friends(me.id, p.author))
+      'i_follow', case when p.as_profile is null then horsegpt.follows_member(me.id, p.author) else exists (select 1 from horsegpt.follows f where f.follower = me.id and f.target_kind = 'profile' and f.target_id = p.as_profile) end,
+      'friends', p.as_profile is null and horsegpt.are_friends(me.id, p.author))
   from unnest(p_ids) with ordinality x(id, n)
   join horsegpt.posts p on p.id = x.id
   cross join (select (select auth.uid()) as id) me
@@ -156,7 +165,7 @@ returns table (id uuid, why text) language sql stable security definer set searc
     select p.*, p as whole, coalesce(p.circle, p.audience) as aud from horsegpt.posts p, me
      where p.kind = 'post' and p.state = 'live' and (p.hidden_at is null or p.author = me.uid)
        and horsegpt.test_row_visible(p.author)
-       and not exists (select 1 from horsegpt.mutes m where m.muter = me.uid and ((m.target_kind = 'member' and m.target_id = p.author) or (m.target_kind = 'profile' and m.target_id = p.as_profile)))
+       and not exists (select 1 from horsegpt.mutes m where m.muter = me.uid and ((m.target_kind = 'member' and p.as_profile is null and m.target_id = p.author) or (m.target_kind = 'profile' and m.target_id = p.as_profile)))
        and not exists (select 1 from horsegpt.post_tags t join horsegpt.mutes m on m.muter = me.uid and m.target_kind = 'profile' and m.target_id = t.tag_id where t.post_id = p.id and t.tag_kind = 'profile')
        and not exists (select 1 from horsegpt.feed_choices x where x.user_id = me.uid and x.choice in ('not_for_me', 'snooze', 'hide') and (x.until is null or x.until > now())
              and x.target = case x.target_kind when 'post' then p.id::text when 'member' then case when p.as_profile is null then p.author::text end when 'profile' then p.as_profile::text end)
@@ -356,10 +365,10 @@ returns setof jsonb language sql stable security definer set search_path = '' as
     order by v.last_at desc limit greatest(1, least(coalesce(p_limit, 20), 100))));
 $$;
 
-revoke all on function horsegpt.are_friends(uuid, uuid), horsegpt.speaks_for_page(uuid), horsegpt.post_open(horsegpt.posts), horsegpt.comment_open(horsegpt.post_comments), horsegpt.may_comment(uuid),
+revoke all on function horsegpt.post_edit_open(uuid), horsegpt.are_friends(uuid, uuid), horsegpt.speaks_for_page(uuid), horsegpt.post_open(horsegpt.posts), horsegpt.comment_open(horsegpt.post_comments), horsegpt.may_comment(uuid),
   horsegpt.poll_card(horsegpt.posts), horsegpt.post_cards(uuid[]), horsegpt.feed_ids(text, text, uuid, timestamptz, integer, integer), horsegpt.social_feed(text, text, uuid, timestamptz, integer, integer),
   horsegpt.comment_cards(uuid, text, integer), horsegpt.story_tray(), horsegpt.story_cards(uuid, text), horsegpt.story_highlights(uuid), horsegpt.story_viewers(uuid), horsegpt.topics_trending(),
   horsegpt.my_watch_history(timestamptz, integer) from public, anon, authenticated;
-grant execute on function horsegpt.comment_open(horsegpt.post_comments), horsegpt.may_comment(uuid), horsegpt.speaks_for_page(uuid), horsegpt.social_feed(text, text, uuid, timestamptz, integer, integer),
+grant execute on function horsegpt.post_edit_open(uuid), horsegpt.comment_open(horsegpt.post_comments), horsegpt.may_comment(uuid), horsegpt.speaks_for_page(uuid), horsegpt.social_feed(text, text, uuid, timestamptz, integer, integer),
   horsegpt.comment_cards(uuid, text, integer), horsegpt.story_tray(), horsegpt.story_cards(uuid, text), horsegpt.story_highlights(uuid), horsegpt.story_viewers(uuid), horsegpt.topics_trending(),
   horsegpt.my_watch_history(timestamptz, integer) to authenticated;

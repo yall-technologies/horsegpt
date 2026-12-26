@@ -13,6 +13,24 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.post_extras x join horsegpt.posts p on p.id = x.post_id where x.post_id = p_post and x.anonymous and p.group_id is not null);
 $$;
 
+-- The name a post goes out under.
+create or replace function horsegpt.post_by(p horsegpt.posts)
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce((select pr.name from horsegpt.profiles pr where pr.id = p.as_profile), case when horsegpt.post_nameless(p.id) then 'A group member' else horsegpt.display_name(p.author) end, 'A member');
+$$;
+-- A members-only post is for whoever pays its writer, or the owner of the page it is from.
+create or replace function horsegpt.post_pays(p horsegpt.posts, p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.members_only) or horsegpt.pays_member(coalesce((select pr.owner_id from horsegpt.profiles pr where pr.id = p.as_profile), p.author), p_user);
+$$;
+-- Older words also stay with paying members when they were written for them.
+create or replace function horsegpt.post_edit_open(p_edit uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.post_edits e join horsegpt.posts p on p.id = e.post_id where e.id = p_edit and (p.author = (select auth.uid())
+    or (horsegpt.post_open(p) and horsegpt.post_open(jsonb_populate_record(p, jsonb_build_object('circle', e.circle, 'circle_ref', e.circle_ref, 'group_id', e.group_id)))
+        and (not e.members_only or horsegpt.is_admin() or horsegpt.pays_member(coalesce((select pr.owner_id from horsegpt.profiles pr where pr.id = p.as_profile), p.author), (select auth.uid()))))));
+$$;
+
 -- In a group for paying members, whoever isn't paying is not in it: not the posts, not the files, not the chat. Its owner and admins always are.
 create or replace function horsegpt.group_role(p_group uuid)
 returns text language sql stable security definer set search_path = '' as $$
@@ -36,8 +54,7 @@ returns boolean language sql stable security definer set search_path = '' as $$
       or (horsegpt.is_member()
           and (p.state = 'live' or (p.state = 'waiting' and horsegpt.group_admin(p.group_id)))
           and (p.kind = 'post' or p.expires_at > now() or p.highlight is not null)
-          and (not exists (select 1 from horsegpt.post_extras x where x.post_id = p.id and x.members_only)
-               or horsegpt.is_admin() or horsegpt.pays_member(coalesce((select pr.owner_id from horsegpt.profiles pr where pr.id = p.as_profile), p.author), (select auth.uid())))
+          and (horsegpt.is_admin() or horsegpt.post_pays(p, (select auth.uid())))
           and (p.as_profile is null or horsegpt.social_page_visible(p.as_profile) or horsegpt.is_admin())
           and case when p.circle is null then horsegpt.post_visible(p.author, p.audience, p.team_profile_id, p.hidden_at)
                 else (horsegpt.is_admin() and p.state = 'live')
@@ -101,7 +118,7 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       'reminded', exists (select 1 from horsegpt.post_people r where r.post_id = l.post_id and r.user_id = me.id and r.part = 'remind'),
       'my_part', (select r.part from horsegpt.post_people r where r.post_id = l.post_id and r.user_id = me.id and r.part in ('host', 'speaker', 'moderator') and r.said <> 'no' order by r.part limit 1),
       'my_said', (select r.said from horsegpt.post_people r where r.post_id = l.post_id and r.user_id = me.id and r.part in ('host', 'speaker', 'moderator') and r.said <> 'no' order by r.part limit 1),
-      'talking', coalesce((select jsonb_agg(jsonb_build_object('name', coalesce(horsegpt.display_name(r.user_id), 'Member'), 'watch', r.watch_url, 'host', r.part = 'host', 'me', r.user_id = me.id) order by r.part, r.added_at)
+      'talking', coalesce((select jsonb_agg(jsonb_build_object('name', case when r.part = 'host' then horsegpt.post_by(p) else coalesce(horsegpt.display_name(r.user_id), 'Member') end, 'watch', r.watch_url, 'host', r.part = 'host', 'me', r.user_id = me.id) order by r.part, r.added_at)
         from horsegpt.post_people r where r.post_id = l.post_id and r.part in ('host', 'speaker') and r.said = 'yes'), '[]'::jsonb)) from horsegpt.post_lives l where l.post_id = p.id),
     'with', (select jsonb_agg(jsonb_build_object('name', coalesce(horsegpt.display_name(w.user_id), 'Member'), 'handle', horsegpt.member_no_of(w.user_id)) order by w.added_at) from horsegpt.post_people w
       where w.post_id = p.id and w.part = 'coauthor' and w.said = 'yes' and horsegpt.account_active(w.user_id) and not horsegpt.blocked_either(w.user_id)),
@@ -178,7 +195,8 @@ returns setof jsonb language sql stable security definer set search_path = '' as
       'can_share', coalesce(p.circle, p.audience) = 'everyone' and p.kind = 'post',
       'views', case when p.author = me.id then (select count(*)::int from horsegpt.post_views v where v.post_id = p.id and v.user_id <> me.id) end,
       'seen', exists (select 1 from horsegpt.post_views v where v.post_id = p.id and v.user_id = me.id),
-      'i_follow', not (a.on_it and not s.shown) and horsegpt.follows_member(me.id, p.author), 'friends', not (a.on_it and not s.shown) and horsegpt.are_friends(me.id, p.author),
+      'i_follow', case when p.as_profile is null then not (a.on_it and not s.shown) and horsegpt.follows_member(me.id, p.author) else exists (select 1 from horsegpt.follows f where f.follower = me.id and f.target_kind = 'profile' and f.target_id = p.as_profile) end,
+      'friends', p.as_profile is null and not (a.on_it and not s.shown) and horsegpt.are_friends(me.id, p.author),
       'more', horsegpt.post_more(p.id))
   from unnest(p_ids) with ordinality x(id, n)
   join horsegpt.posts p on p.id = x.id
@@ -202,7 +220,7 @@ returns table (id uuid, why text) language sql stable security definer set searc
     select p.*, p as whole, coalesce(p.circle, p.audience) as aud from horsegpt.posts p, me
      where p.kind = 'post' and p.state = 'live' and (p.hidden_at is null or p.author = me.uid)
        and horsegpt.test_row_visible(p.author)
-       and not exists (select 1 from horsegpt.mutes m where m.muter = me.uid and ((m.target_kind = 'member' and m.target_id = p.author) or (m.target_kind = 'profile' and m.target_id = p.as_profile)))
+       and not exists (select 1 from horsegpt.mutes m where m.muter = me.uid and ((m.target_kind = 'member' and p.as_profile is null and m.target_id = p.author) or (m.target_kind = 'profile' and m.target_id = p.as_profile)))
        and not exists (select 1 from horsegpt.post_tags t join horsegpt.mutes m on m.muter = me.uid and m.target_kind = 'profile' and m.target_id = t.tag_id where t.post_id = p.id and t.tag_kind = 'profile')
        and not exists (select 1 from horsegpt.feed_choices x where x.user_id = me.uid and x.choice in ('not_for_me', 'snooze', 'hide') and (x.until is null or x.until > now())
              and x.target = case x.target_kind when 'post' then p.id::text when 'member' then case when p.as_profile is null then p.author::text end when 'profile' then p.as_profile::text end)
@@ -329,61 +347,24 @@ begin
    where x.id = p_post;
 end $$;
 
-create or replace function horsegpt.post_announce(p_post uuid, p_tags boolean)
+-- A notice names nobody on a page's post or one without a name, and keeps a members-only post's words to those who pay.
+create or replace function horsegpt.post_tell(p horsegpt.posts, p_user uuid, p_category text, p_kind text, p_title text, p_body text, p_link text default null)
 returns void language plpgsql security definer set search_path = '' as $$
-declare p horsegpt.posts%rowtype; v_by uuid; v_name text; v_aud text; g horsegpt.groups%rowtype; r record;
+declare v_named boolean := p.as_profile is null and not horsegpt.post_nameless(p.id);
 begin
-  select * into p from horsegpt.posts x where x.id = p_post;
-  if p.id is null or p.state <> 'live' then return; end if;
-  v_aud := coalesce(p.circle, p.audience);
-  v_by := case when not horsegpt.post_nameless(p.id) then p.author end;
-  v_name := coalesce((select pr.name from horsegpt.profiles pr where pr.id = p.as_profile), case when v_by is not null then horsegpt.display_name(p.author) end, 'A member');
-  if p.group_id is not null then
-    select * into g from horsegpt.groups x where x.id = p.group_id;
-    for r in select m.user_id from horsegpt.group_members m where m.group_id = p.group_id and m.status = 'active' and m.user_id <> p.author limit horsegpt.setting_int('social_bell_max', 500) loop
-      perform horsegpt.notify(r.user_id, 'comments', 'group_post', 'New post in ' || g.name, null, '/groups/' || g.slug, v_by, 'post', p.id);
-    end loop;
-  elsif p.kind = 'post' and v_aud in ('everyone', 'followers') then
-    for r in select f.follower from horsegpt.follows f where f.alerts and f.follower <> p.author
-              and ((p.as_profile is null and f.target_kind = 'member' and f.target_id = p.author) or (f.target_kind = 'profile' and f.target_id = p.as_profile))
-              limit horsegpt.setting_int('social_bell_max', 500) loop
-      perform horsegpt.notify(r.follower, 'follows', 'new_post', v_name || ' posted', left(p.body, 140), '/posts/' || p.id, p.author, 'post', p.id);
-    end loop;
-  end if;
-  if p.quote_of is not null and v_aud = 'everyone' then
-    perform horsegpt.notify((select q.author from horsegpt.posts q where q.id = p.quote_of), 'mentions', 'reposted', v_name || ' shared your post', left(p.body, 140), '/posts/' || p.id, p.author, 'post', p.id);
-  end if;
-  if p_tags then
-    for r in select t.tag_id from horsegpt.post_tags t where t.post_id = p.id and t.tag_kind = 'member' loop
-      perform horsegpt.notify(r.tag_id, 'mentions', 'mentioned', 'You were tagged in a post', null, '/posts/' || p.id, v_by, 'post', p.id);
-    end loop;
-  end if;
+  if not v_named and (p_user = p.author or exists (select 1 from horsegpt.blocks b where (b.blocker, b.blocked) in ((p_user, p.author), (p.author, p_user)))) then return; end if;
+  perform horsegpt.notify(p_user, p_category, p_kind, p_title, case when horsegpt.post_pays(p, p_user) then p_body end, coalesce(p_link, '/posts/' || p.id), case when v_named then p.author end, 'post', p.id);
 end $$;
-
-create or replace function horsegpt.on_social_insert()
-returns trigger language plpgsql security definer set search_path = '' as $$
-declare p horsegpt.posts%rowtype; v_to uuid;
-begin
-  select * into p from horsegpt.posts x where x.id = new.post_id;
-  if p.id is null or p.state <> 'live' then return null; end if;
-  if tg_table_name = 'post_comments' then
-    if new.parent_id is not null then select c.author into v_to from horsegpt.post_comments c where c.id = new.parent_id; end if;
-    if v_to is not null and v_to <> p.author then
-      perform horsegpt.notify(v_to, 'comments', 'new_reply', 'New reply to your comment', left(new.body, 140), '/posts/' || new.post_id, new.author, 'post', new.post_id);
-    end if;
-    if not exists (select 1 from horsegpt.feed_choices x where x.user_id = p.author and x.choice = 'restrict' and x.target = new.author::text) then
-      perform horsegpt.notify(p.author, 'comments', 'new_comment', 'New comment on your post', left(new.body, 140), '/posts/' || new.post_id, new.author, 'post', new.post_id);
-    end if;
-  elsif tg_table_name = 'post_reactions' then
-    if not exists (select 1 from horsegpt.notifications n where n.user_id = p.author and n.kind = 'new_reaction' and n.ref_id = p.id and n.read_at is null) then
-      perform horsegpt.notify(p.author, 'reactions', 'new_reaction', case when p.kind = 'story' then 'Someone reacted to your story' else 'Someone reacted to your post' end, null,
-        '/posts/' || new.post_id, new.user_id, 'post', new.post_id);
-    end if;
-  elsif tg_table_name = 'post_tags' and new.tag_kind = 'member' then
-    perform horsegpt.notify(new.tag_id, 'mentions', 'mentioned', 'You were tagged in a post', null, '/posts/' || new.post_id, case when not horsegpt.post_nameless(p.id) then p.author end, 'post', new.post_id);
-  end if;
-  return null;
-end $$;
+-- The folder a post's files belong in: the page's, the group's for a post without a name, else the writer's own.
+create or replace function horsegpt.post_home(p_post uuid, p_page uuid)
+returns text language sql stable security definer set search_path = '' as $$
+  select coalesce('page/' || p_page::text, (select 'group/' || p.group_id::text from horsegpt.posts p where p.id = p_post and horsegpt.post_nameless(p.id)), (select auth.uid())::text);
+$$;
+create or replace function horsegpt.post_file_free(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select not exists (select 1 from horsegpt.posts p join horsegpt.groups g on g.id = p.group_id left join horsegpt.post_extras x on x.post_id = p.id
+    where p.state in ('live', 'waiting') and g.approve_posts and (p_name = any (p.media) or p_name = any (x.more_media) or p_name in (x.file_path, x.sound_path)));
+$$;
 
 create or replace function horsegpt.group_badges(p_group uuid)
 returns table (user_id uuid, badge text) language sql stable security definer set search_path = '' as $$
@@ -510,7 +491,7 @@ returns table (on_day date, seconds integer, streak integer) language sql stable
   select d.on_day, d.seconds, (select count(*)::int from d r where r.run = (select l.run from d l where l.on_day >= current_date - 1 order by l.on_day desc limit 1)) from d where d.on_day > current_date - 7 order by 1 desc;
 $$;
 
-revoke all on function horsegpt.pays_member(uuid, uuid), horsegpt.post_nameless(uuid), horsegpt.group_members_pay(), horsegpt.live_state(horsegpt.post_lives), horsegpt.set_open(uuid), horsegpt.note_shows(horsegpt.post_notes),
+revoke all on function horsegpt.pays_member(uuid, uuid), horsegpt.post_pays(horsegpt.posts, uuid), horsegpt.post_by(horsegpt.posts), horsegpt.post_nameless(uuid), horsegpt.group_members_pay(), horsegpt.live_state(horsegpt.post_lives), horsegpt.set_open(uuid), horsegpt.note_shows(horsegpt.post_notes),
   horsegpt.post_more(uuid), horsegpt.membership_card(uuid), horsegpt.set_cards(text, uuid, uuid), horsegpt.my_friend_asks(), horsegpt.note_cards(uuid), horsegpt.link_list(uuid, uuid),
   horsegpt.map_spots(double precision, double precision, double precision, double precision), horsegpt.my_places(), horsegpt.near_now(double precision, double precision), horsegpt.life_moments(), horsegpt.my_time()
   from public, anon, authenticated;

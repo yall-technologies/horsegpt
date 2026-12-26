@@ -1,4 +1,5 @@
 -- Undo of 20261225130200_horsegpt_social_reading.sql. Put the older web version back first. Undo 20261225130300 and later first. Stories, page and group posts and drafts stay with their writers only.
+drop policy if exists post_edits_seen on horsegpt.post_edits;
 drop policy if exists post_comments_open on horsegpt.post_comments;
 drop policy if exists post_comments_allowed on horsegpt.post_comments;
 drop index if exists horsegpt.posts_media_idx;
@@ -134,4 +135,5 @@ drop function if exists horsegpt.comment_open(horsegpt.post_comments);
 drop function if exists horsegpt.feed_ids(text, text, uuid, timestamp with time zone, integer, integer);
 drop function if exists horsegpt.post_cards(uuid[]);
 drop function if exists horsegpt.poll_card(horsegpt.posts);
+drop function if exists horsegpt.post_edit_open(uuid);
 drop function if exists horsegpt.post_open(horsegpt.posts);

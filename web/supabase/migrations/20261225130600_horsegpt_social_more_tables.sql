@@ -260,9 +260,18 @@ returns boolean language sql stable security definer set search_path = '' as $$
 $$;
 revoke all on function horsegpt.post_file_ok(text) from public, anon, authenticated;
 grant execute on function horsegpt.post_file_ok(text) to authenticated, service_role;
+-- A group's folder: files on a post without a name, so their place doesn't say whose they are. Path: group/<group id>/<post id>/<file>.
+alter table horsegpt.post_edits add column if not exists members_only boolean not null default false;
+create or replace function horsegpt.group_file_mine(p_name text)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select split_part(p_name, '/', 1) = 'group' and exists (select 1 from horsegpt.groups g where g.id::text = split_part(p_name, '/', 2) and g.allow_anonymous and horsegpt.in_group(g.id));
+$$;
+revoke all on function horsegpt.group_file_mine(text) from public, anon, authenticated;
+grant execute on function horsegpt.group_file_mine(text) to authenticated, service_role;
+create policy horsegpt_post_media_group_insert on storage.objects for insert to authenticated with check (bucket_id = 'post-media' and horsegpt.group_file_mine(name));
 create policy horsegpt_post_files_select on storage.objects for select to authenticated
-  using (bucket_id = 'post-files' and horsegpt.is_member() and ((storage.foldername(name))[1] = (select auth.uid())::text or horsegpt.post_file_ok(name)));
+  using (bucket_id = 'post-files' and horsegpt.is_member() and ((storage.foldername(name))[1] = (select auth.uid())::text or horsegpt.page_file_mine(name) or horsegpt.post_file_ok(name)));
 create policy horsegpt_post_files_insert on storage.objects for insert to authenticated
-  with check (bucket_id = 'post-files' and horsegpt.is_member() and (storage.foldername(name))[1] = (select auth.uid())::text);
+  with check (bucket_id = 'post-files' and horsegpt.is_member() and ((storage.foldername(name))[1] = (select auth.uid())::text or horsegpt.page_file_mine(name) or horsegpt.group_file_mine(name)));
 create policy horsegpt_post_files_delete on storage.objects for delete to authenticated
-  using (bucket_id = 'post-files' and (storage.foldername(name))[1] = (select auth.uid())::text);
+  using (bucket_id = 'post-files' and (storage.foldername(name))[1] = (select auth.uid())::text and horsegpt.post_file_free(name));

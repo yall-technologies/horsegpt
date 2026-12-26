@@ -7,6 +7,7 @@ import { Button, buttonClass } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
 import { audienceAllowed, forTimeBox, type ComposeChoices, type ComposeRun, type ComposeStart, type ResultCard } from "../domain/compose";
 import { toSend, type Extras } from "../domain/extras";
+import { postHome } from "../domain/post-home";
 import { AttachField } from "./attach-field";
 import { AudienceField } from "./audience-field";
 import { ClipField } from "./clip-field";
@@ -48,6 +49,8 @@ export function ComposeForm({ start, choices, result, run }: { start: ComposeSta
   const [error, setError] = useState<string | null>(null);
   const story = start.kind === "story";
   const clipUrl = choices.more.video && !x.live ? photos.files.find((f) => f.video)?.url ?? (file.held?.kind === "video" ? file.held.url : null) : null;
+  // A post that went up without a name stays that way.
+  const nameless = x.nameless || (start.live && start.extras.nameless);
   const empty = !body.trim() && !photos.files.length && !result && !file.held;
   const noVideo = run !== null && !photos.files.some((f) => f.video);
   const left = choices.limits.length - body.length;
@@ -59,7 +62,8 @@ export function ComposeForm({ start, choices, result, run }: { start: ComposeSta
     setError(null);
     id.current ||= crypto.randomUUID();
     try {
-      const [media, long, over] = [await photos.sendAll(id.current), await file.sendUp(id.current), await voice.sendUp(id.current)];
+      const home = await postHome({ page, group: nameless ? start.group?.id : undefined });
+      const [media, long, over] = [await photos.sendAll(id.current, home), await file.sendUp(id.current, home), await voice.sendUp(id.current, home)];
       const firstOf = (...kinds: string[]) => tags.links.find((l) => kinds.includes(l.kind))?.id;
       const res = await fetch("/api/posts", {
         method: "POST", headers: { "content-type": "application/json" },

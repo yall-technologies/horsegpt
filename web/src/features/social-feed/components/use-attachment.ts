@@ -2,7 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import type { SentFile } from "../domain/extras";
 import { kindOfFile, secondsOf } from "../domain/attachment";
-import { sendPostFile } from "../domain/post-files-send";
+import { rehome } from "../domain/post-home";
+import { POST_FILES_BUCKET, sendPostFile } from "../domain/post-files-send";
 
 export type Attached = { kind: SentFile["kind"]; name: string; seconds: number | null; url: string | null; path: string | null; file: Blob | null };
 
@@ -17,9 +18,9 @@ export function useAttachment(start: (SentFile & { url?: string | null }) | null
     made.current.push(url);
     setHeld({ kind, name, url, file, path: null, seconds: seconds ?? await secondsOf(url, kind) });
   }
-  async function sendUp(post: string): Promise<SentFile | null> {
+  async function sendUp(post: string, home: string): Promise<SentFile | null> {
     if (!held) return null;
-    const path = held.path ?? (held.file ? await sendPostFile(post, held.file, held.name, maxMb) : null);
+    const path = held.path ? await rehome(POST_FILES_BUCKET, held.path, home, post) : held.file ? await sendPostFile(`${home}/${post}`, held.file, held.name, maxMb) : null;
     if (!path) return null;
     setHeld({ ...held, path });
     return { path, kind: held.kind, name: held.name, seconds: held.seconds };

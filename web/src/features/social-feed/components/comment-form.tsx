@@ -3,6 +3,7 @@ import { useActionState, useEffect, useId, useRef, useState } from "react";
 import { buttonClass } from "@core/ui/button";
 import { Icon } from "@core/ui/icons";
 import { writeComment, type CommentState } from "../actions/write-comment";
+import { postHome } from "../domain/post-home";
 import { sendPostFile } from "../domain/post-files-send";
 import { RecordButton } from "./record-button";
 
@@ -19,7 +20,7 @@ export function CommentForm({ postId, max, parent, quote }: { postId: string; ma
   const [problem, setProblem] = useState<string | null>(null);
   const held = voice && !(said.done && voice.from !== said) ? voice.path : null; // a sent voice note isn't sent twice
   useEffect(() => { if (said.done) form.current?.reset(); }, [said]);
-  const keep = (blob: Blob, name: string) => sendPostFile(`c-${postId}`, blob, name, VOICE_MB).then((path) => { setVoice({ path, from: said }); setProblem(null); }, (e: unknown) => setProblem(e instanceof Error ? e.message : null));
+  const keep = (blob: Blob, name: string) => postHome({}).then((home) => sendPostFile(`${home}/c-${postId}`, blob, name, VOICE_MB)).then((path) => { setVoice({ path, from: said }); setProblem(null); }, (e: unknown) => setProblem(e instanceof Error ? e.message : null));
   return (
     <form ref={form} action={run} className="grid gap-2">
       <input type="hidden" name="post" value={postId} />

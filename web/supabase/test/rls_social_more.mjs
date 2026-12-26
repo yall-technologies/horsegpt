@@ -2,7 +2,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_social_more.mjs
 import { randomUUID } from "node:crypto";
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
-import { admin, birthDate, member } from "./harness/profiles_social-helpers.mjs";
+import { admin, birthDate, member, page } from "./harness/profiles_social-helpers.mjs";
 import { befriend, card, enter, follow, ids, same, sees, setting, val, write } from "./harness/social-helpers.mjs";
 
 const flag = async (key, on) => { await asOwner(); await db.query("update horsegpt.feature_flags set enabled = $2 where key = $1", [key, on]); };
@@ -95,6 +95,50 @@ await check("a live: reminders go out when it starts, guests are asked, an adult
   same((await card(fan, id)).more.live.state, "ended", "nobody ended it");
   await setting("live_min_followers", 5);
   await enter(host); await mustFail("select horsegpt.post_write_more($1)", [{ id: randomUUID(), body: "x", audience: "everyone", extras: { live: {} } }], /HG_LIVE_FOLLOWERS/);
+});
+
+await check("files on a post without a name sit with the group, and nothing about the post points at its writer", async () => {
+  const [boss, writer, reader, out] = [await member(), await member(), await member(), await member()];
+  const g = await group(boss, "allow_anonymous = true"); await flag("social_anonymous", true);
+  await join(writer, g); await join(reader, g);
+  const id = randomUUID(), at = (who, n) => `${who}/${id}/${n}`, home = `group/${g}`, put = (bucket, name) => db.query("insert into storage.objects (bucket_id, name) values ($1, $2)", [bucket, name]);
+  await enter(out); await mustFail("insert into storage.objects (bucket_id, name) values ('post-media', $1)", [at(home, "1.jpg")], /row-level security/);
+  await enter(writer); await put("post-media", at(home, "1.jpg")); await put("post-files", at(home, "call.m4a"));
+  const post = (who) => ({ id, body: "x", audience: "group", ref: g, media: [at(who, "1.jpg")], extras: { anonymous: true, file: { path: at(who, "call.m4a"), kind: "sound" } } });
+  await mustFail("select horsegpt.post_write_more($1)", [post(writer)], /HG_NOT_YOURS/);
+  await run(writer, "select horsegpt.post_write_more($1)", [post(home)]);
+  same([(await card(reader, id)).media, JSON.stringify(await card(reader, id)).includes(writer)], [[at(home, "1.jpg")], false], "to a reader");
+  await enter(reader); same(Number(await val("select count(*) from storage.objects where name like $1", [`${home}/%`])), 2, "the files open");
+  await enter(out); same(Number(await val("select count(*) from storage.objects where name like $1", [`${home}/%`])), 0, "outside");
+  await enter(reader); same(JSON.stringify((await db.query("select * from horsegpt.notifications where ref_id = $1", [id])).rows).includes(writer), false, "the notice");
+});
+
+await check("words written for paying members stay with them after the post opens to everybody, and what a post carries waits for a group's admin too", async () => {
+  const [star, fan, other, boss] = [await member(), await member(), await member(), await member()];
+  await flag("social_memberships", true); await plan(star); await pays(fan, star); await follow(other, star);
+  await enter(other); await db.query("update horsegpt.follows set alerts = true where target_id = $1", [star]);
+  const id = await more(star, { members_only: true }, { body: "the paid lesson" });
+  await enter(other); same((await db.query("select title, body from horsegpt.notifications where ref_id = $1", [id])).rows.map((r) => r.body), [null], "the notice says no more than that there is one");
+  await more(star, {}, { id, body: "open to all" });
+  const older = async (who) => { await enter(who); return (await db.query("select body from horsegpt.post_edits where post_id = $1", [id])).rows.map((r) => r.body); };
+  same([await older(fan), await older(other), await older(star)], [["the paid lesson"], [], ["the paid lesson"]], "older words");
+  const g = await group(boss, "approve_posts = true, block_links = true"); await join(star, g); await join(fan, g);
+  const two = await more(star, {}, { audience: "group", ref: g }); await run(boss, "select horsegpt.post_do($1, 'approve')", [two]);
+  same(await sees(fan, two), true, "let in");
+  await enter(star); await mustFail("select horsegpt.post_write_more($1)", [{ id: two, body: "Sample words", audience: "group", ref: g, extras: { captions: ["www.example.test"] } }], /HG_NO_LINKS/);
+  await more(star, { more_media: [`${star}/p/9.jpg`] }, { id: two, audience: "group", ref: g });
+  same(await sees(fan, two), false, "waits again");
+});
+
+await check("a page's live and its notices go out under the page's name", async () => {
+  const [owner, fan, guest] = [await member(), await member(), await member()];
+  const farm = await page(owner, "farm", "members"); await befriend(owner, guest);
+  const id = await more(owner, { live: { kind: "video", link: "https://example.test/v", starts_at: new Date(Date.now() + 3600e3).toISOString() } }, { page: farm });
+  await part(fan, id, "remind"); await part(owner, id, "ask_speaker", guest);
+  await run(owner, "select horsegpt.live_do($1, 'start')", [id]);
+  const seen = await card(fan, id);
+  same([seen.more.live.talking.map((t) => t.name), JSON.stringify(seen).includes(owner)], [["Test Page"], false], "the card");
+  for (const who of [fan, guest]) { await enter(who); const n = (await db.query("select title, actor from horsegpt.notifications where ref_id = $1", [id])).rows; same([n.length, n[0].actor, n[0].title.startsWith("Test Page")], [1, null, true], "the notice"); }
 });
 
 await check("another member's sound or video is used only when everybody may see it and they allow it", async () => {

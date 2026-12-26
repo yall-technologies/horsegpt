@@ -1,10 +1,10 @@
 -- Everything a member does with what the social feed adds. Each limit comes from Admin settings, and each function checks who is asking.
 -- Undo: supabase/undo/UNDO_20261225130800_horsegpt_social_more_writing.sql
 
--- A file must be in the member's own folder, whichever bucket it is in.
-create or replace function horsegpt.own_file(p_path text)
+-- A post's file sits in the folder that post's files belong in.
+create or replace function horsegpt.post_file_home(p_post uuid, p_page uuid, p_path text)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select p_path is null or (p_path like (select auth.uid())::text || '/%' and p_path not like '%..%');
+  select p_path is null or (starts_with(p_path, horsegpt.post_home(p_post, p_page) || '/') and p_path not like '%..%');
 $$;
 
 -- What a post carries, checked piece by piece. Nothing sent means nothing kept, so an edit sends all of it again.
@@ -13,16 +13,17 @@ returns void language plpgsql security definer set search_path = '' as $$
 declare
   v_me uuid := (select auth.uid()); p horsegpt.posts%rowtype; g horsegpt.groups%rowtype; l jsonb := x -> 'live'; v_with uuid;
   v_media text[] := array(select jsonb_array_elements_text(coalesce(x -> 'more_media', '[]'))); v_sound uuid := (x ->> 'sound_of')::uuid; v_beside uuid := (x ->> 'beside')::uuid;
-  v_clip jsonb := case when jsonb_typeof(x -> 'clip') = 'object' then x -> 'clip' end;
+  v_clip jsonb := case when jsonb_typeof(x -> 'clip') = 'object' then x -> 'clip' end; v_page uuid;
 begin
   select * into p from horsegpt.posts o where o.id = p_post and o.author = v_me;
+  v_page := case when p.state in ('live', 'waiting') then p.as_profile else (x ->> 'page')::uuid end;
   if p.id is null then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   select * into g from horsegpt.groups o where o.id = p.group_id;
-  if cardinality(v_media) + cardinality(p.media) > horsegpt.setting_int('post_photos_max', 30) then raise exception 'HG_TOO_MANY_FILES' using errcode = '22023'; end if;
-  if exists (select 1 from unnest(v_media) m where not horsegpt.own_file(m)) or not horsegpt.own_file(x -> 'file' ->> 'path') or not horsegpt.own_file(x ->> 'sound_path') then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
+  if cardinality(v_media) + (x ->> 'photos')::int > horsegpt.setting_int('post_photos_max', 30) then raise exception 'HG_TOO_MANY_FILES' using errcode = '22023'; end if;
+  if g.block_links and not horsegpt.group_admin(g.id) and x::text ~* '(https?://|www\.)' then raise exception 'HG_NO_LINKS' using errcode = '22023'; end if;
   if coalesce((x ->> 'anonymous')::boolean, false) and not (g.id is not null and g.allow_anonymous and horsegpt.flag_on('social_anonymous')) then raise exception 'HG_NO_NAMELESS' using errcode = '22023'; end if;
   if coalesce((x ->> 'members_only')::boolean, false) and (p.group_id is not null or p.kind = 'post' and coalesce(x ->> 'audience', p.circle, p.audience) not in ('everyone', 'followers')
-     or not exists (select 1 from horsegpt.learn_creator_plans c where c.creator_id = coalesce((select pr.owner_id from horsegpt.profiles pr where pr.id = p.as_profile), v_me) and c.active)
+     or not exists (select 1 from horsegpt.learn_creator_plans c where c.creator_id = coalesce((select pr.owner_id from horsegpt.profiles pr where pr.id = v_page), v_me) and c.active)
      or not horsegpt.flag_on('social_memberships') and not exists (select 1 from horsegpt.post_extras o where o.post_id = p_post and o.members_only)) then raise exception 'HG_NO_PLAN' using errcode = '22023'; end if;
   if x ->> 'topic' is not null and not (x ->> 'topic' = any (coalesce(g.topics, '{}'))) then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
   if greatest(jsonb_array_length(coalesce(v_clip -> 'chapters', '[]')), jsonb_array_length(coalesce(v_clip -> 'words', '[]'))) > horsegpt.setting_int('post_clip_marks_max', 30) then
@@ -42,10 +43,12 @@ begin
     array(select left(jsonb_array_elements_text(coalesce(x -> 'captions', '[]')), 200)), x -> 'file' ->> 'path', x -> 'file' ->> 'kind', left(x -> 'file' ->> 'name', 120), (x -> 'file' ->> 'seconds')::int,
     v_clip, x ->> 'sound_path', v_sound, v_beside, case when v_beside is not null then coalesce(x ->> 'beside_how', 'side') end, (x ->> 'listing')::uuid,
     nullif(left(btrim(coalesce(x ->> 'paid_with', '')), 80), ''), (x ->> 'paid_with_page')::uuid, case when jsonb_typeof(x -> 'sticker') = 'object' then x -> 'sticker' end, (x ->> 'lat')::double precision, (x ->> 'lng')::double precision)
-  on conflict (post_id) do update set members_only = excluded.members_only, anonymous = e.anonymous or excluded.anonymous, made_with_ai = excluded.made_with_ai, no_remix = excluded.no_remix, recommends = excluded.recommends,
+  on conflict (post_id) do update set members_only = excluded.members_only, anonymous = excluded.anonymous or (e.anonymous and p.state in ('live', 'waiting')), made_with_ai = excluded.made_with_ai, no_remix = excluded.no_remix, recommends = excluded.recommends,
     topic = excluded.topic, tone = excluded.tone, more_media = excluded.more_media, more_alts = excluded.more_alts, captions = excluded.captions, file_path = excluded.file_path, file_kind = excluded.file_kind,
     file_name = excluded.file_name, file_seconds = excluded.file_seconds, clip = excluded.clip, sound_path = excluded.sound_path, sound_of = excluded.sound_of, beside = excluded.beside, beside_how = excluded.beside_how,
     listing_id = excluded.listing_id, paid_with = excluded.paid_with, paid_with_page = excluded.paid_with_page, sticker = excluded.sticker, lat = excluded.lat, lng = excluded.lng;
+  -- Looked at after it is kept: a post without a name keeps its files with its group.
+  if exists (select 1 from unnest(v_media || (x -> 'file' ->> 'path') || (x ->> 'sound_path')) m where not horsegpt.post_file_home(p_post, v_page, m)) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   if jsonb_typeof(l) = 'object' then
     if not horsegpt.flag_on('social_live') or p.kind <> 'post' then raise exception 'HG_CLOSED' using errcode = '22023'; end if;
     if exists (select 1 from horsegpt.accounts a where a.user_id = v_me and a.adult_on is not null and a.adult_on - interval '18 years' > current_date - interval '1 year' * horsegpt.setting_int('live_min_age', 13)) then raise exception 'HG_LIVE_AGE' using errcode = '42501'; end if;
@@ -69,16 +72,30 @@ end $$;
 -- Saves a post and what it carries in one step. It is a draft until both are in, so nobody sees half of it.
 create or replace function horsegpt.post_write_more(p jsonb)
 returns text language plpgsql security definer set search_path = '' as $$
-declare v_id uuid := (p ->> 'id')::uuid; v_state text; r record;
+declare v_id uuid := (p ->> 'id')::uuid; v_state text; r record; o horsegpt.posts%rowtype; g horsegpt.groups%rowtype; v_was horsegpt.post_extras%rowtype; v_now horsegpt.post_extras%rowtype;
 begin
   if v_id is null then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
-  if not exists (select 1 from horsegpt.posts o where o.id = v_id) then perform horsegpt.post_write(p || '{"state": "draft"}'::jsonb); end if;
-  if jsonb_typeof(p -> 'extras') = 'object' then perform horsegpt.post_extras_put(v_id, (p -> 'extras') || jsonb_build_object('audience', p ->> 'audience')); end if;
+  select * into v_was from horsegpt.post_extras x where x.post_id = v_id;
+  -- Its files are looked at once the post says whose folder they belong in.
+  if not exists (select 1 from horsegpt.posts x where x.id = v_id) then perform horsegpt.post_write(p || '{"state": "draft", "body": "-", "media": [], "alts": []}'::jsonb); end if;
+  if jsonb_typeof(p -> 'extras') = 'object' then perform horsegpt.post_extras_put(v_id, (p -> 'extras') || jsonb_build_object('audience', p ->> 'audience', 'page', p ->> 'page', 'photos', jsonb_array_length(coalesce(p -> 'media', '[]')))); end if;
+  select * into v_now from horsegpt.post_extras x where x.post_id = v_id;
   v_state := horsegpt.post_write(p);
+  if v_was.members_only then update horsegpt.post_edits e set members_only = true where e.post_id = v_id; end if;
+  select * into o from horsegpt.posts x where x.id = v_id;
+  select * into g from horsegpt.groups x where x.id = o.group_id;
+  if v_state = 'live' and g.approve_posts and not horsegpt.group_admin(g.id) and v_was is distinct from v_now then
+    -- What a post carries is looked at like its words.
+    v_state := 'waiting';
+    perform horsegpt.post_place(v_id, v_state);
+    for r in select m.user_id from horsegpt.group_members m where m.group_id = g.id and m.status = 'active' and m.role in ('owner', 'admin') loop
+      perform horsegpt.notify(r.user_id, 'invites', 'group_post_waiting', 'A post is waiting in ' || g.name, null, '/groups/' || g.slug || '?show=waiting', o.author, 'group', g.id);
+    end loop;
+  end if;
   if v_state = 'live' then
     for r in select w.id, w.user_id from horsegpt.post_people w where w.post_id = v_id and w.part = 'coauthor' and w.said = 'asked'
        and not exists (select 1 from horsegpt.notifications n where n.user_id = w.user_id and n.kind = 'coauthor_asked' and n.ref_id = v_id) loop
-      perform horsegpt.notify(r.user_id, 'mentions', 'coauthor_asked', coalesce(horsegpt.display_name((select auth.uid())), 'A member') || ' says you made a post together', null, '/feed/' || v_id, (select auth.uid()), 'post', v_id);
+      perform horsegpt.post_tell(o, r.user_id, 'mentions', 'coauthor_asked', horsegpt.post_by(o) || ' says you made a post together', null);
     end loop;
   end if;
   return v_state;
@@ -104,7 +121,7 @@ begin
       raise exception 'HG_RATE_LIMIT: % at most', horsegpt.setting_int('live_speakers_max', 8) using errcode = '54000';
     end if;
     insert into horsegpt.post_people (post_id, user_id, part) values (p_post, p_user, replace(p_what, 'ask_', '')) on conflict (post_id, user_id, part) do update set said = case when post_people.said = 'no' then 'asked' else post_people.said end;
-    perform horsegpt.notify(p_user, 'invites', 'live_asked', coalesce(horsegpt.display_name(v_me), 'A member') || case when p_what = 'ask_speaker' then ' asked you to talk on a live' else ' asked you to help with the chat of a live' end, left(p.body, 140), '/feed/' || p_post, v_me, 'post', p_post);
+    perform horsegpt.post_tell(p, p_user, 'invites', 'live_asked', horsegpt.post_by(p) || case when p_what = 'ask_speaker' then ' asked you to talk on a live' else ' asked you to help with the chat of a live' end, left(p.body, 140));
   elsif p_what in ('yes', 'no') then
     update horsegpt.post_people w set said = p_what, stream_id = null, watch_url = null where w.post_id = p_post and w.user_id = v_me and w.part in ('coauthor', 'speaker', 'moderator');
     if not found then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
@@ -115,14 +132,15 @@ end $$;
 -- The host starts and ends a live. Starting tells whoever asked for a reminder.
 create or replace function horsegpt.live_do(p_post uuid, p_what text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); l horsegpt.post_lives%rowtype; r record;
+declare v_me uuid := (select auth.uid()); l horsegpt.post_lives%rowtype; w_post horsegpt.posts%rowtype; r record;
 begin
+  select * into w_post from horsegpt.posts x where x.id = p_post;
   select o.* into l from horsegpt.post_lives o join horsegpt.posts p on p.id = o.post_id where o.post_id = p_post and p.author = v_me and p.state = 'live' for update of o;
   if l.id is null then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   if p_what = 'start' and l.state = 'soon' then
     update horsegpt.post_lives o set state = 'live', started_at = now() where o.id = l.id;
     for r in select w.user_id from horsegpt.post_people w where w.post_id = p_post and w.part = 'remind' limit horsegpt.setting_int('social_bell_max', 500) loop
-      perform horsegpt.notify(r.user_id, 'follows', 'live_now', coalesce(horsegpt.display_name(v_me), 'A member') || ' is live now', (select left(p.body, 140) from horsegpt.posts p where p.id = p_post), '/feed/' || p_post, v_me, 'post', p_post);
+      perform horsegpt.post_tell(w_post, r.user_id, 'follows', 'live_now', horsegpt.post_by(w_post) || ' is live now', left(w_post.body, 140));
     end loop;
   elsif p_what = 'end' and l.state <> 'ended' then
     update horsegpt.post_lives o set state = 'ended', ended_at = now() where o.id = l.id;
@@ -141,7 +159,7 @@ end $$;
 create or replace function horsegpt.live_replay_set(p_post uuid, p_path text, p_seconds integer)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
-  if p_path is null or not horsegpt.own_file(p_path) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
+  if p_path is null or not horsegpt.post_file_home(p_post, (select o.as_profile from horsegpt.posts o where o.id = p_post), p_path) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   update horsegpt.post_extras x set file_path = p_path, file_kind = case when l.kind = 'sound' then 'sound' else 'video' end, file_name = 'Replay', file_seconds = greatest(0, least(coalesce(p_seconds, 0), 360000))
     from horsegpt.post_lives l join horsegpt.posts p on p.id = l.post_id where x.post_id = p_post and l.post_id = p_post and p.author = (select auth.uid()) and l.state = 'ended';
   if not found then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
@@ -297,7 +315,7 @@ returns void language sql security definer set search_path = '' as $$
   update horsegpt.group_members m set kept_on_top = coalesce(p_on, false) where m.group_id = p_group and m.user_id = (select auth.uid()) and m.status = 'active';
 $$;
 
-revoke all on function horsegpt.own_file(text), horsegpt.post_extras_put(uuid, jsonb), horsegpt.post_write_more(jsonb), horsegpt.post_part(uuid, text, uuid), horsegpt.live_do(uuid, text), horsegpt.live_stream_set(uuid, text, text),
+revoke all on function horsegpt.post_file_home(uuid, uuid, text), horsegpt.post_extras_put(uuid, jsonb), horsegpt.post_write_more(jsonb), horsegpt.post_part(uuid, text, uuid), horsegpt.live_do(uuid, text), horsegpt.live_stream_set(uuid, text, text),
   horsegpt.live_replay_set(uuid, text, integer), horsegpt.set_save(text, text, text, uuid), horsegpt.set_drop(uuid), horsegpt.set_put(uuid, uuid, boolean), horsegpt.set_person(uuid, uuid, boolean), horsegpt.friend_ask(uuid, text),
   horsegpt.note_write(uuid, text, text), horsegpt.note_do(uuid, text), horsegpt.post_boost(uuid), horsegpt.links_save(uuid, jsonb), horsegpt.day_add(integer), horsegpt.break_set(integer),
   horsegpt.group_more_set(uuid, boolean, boolean, text[]), horsegpt.group_keep(uuid, boolean) from public, anon, authenticated;

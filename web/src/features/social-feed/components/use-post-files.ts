@@ -5,6 +5,7 @@ import { withoutLocation } from "@core/photos/strip-location";
 import { supabaseBrowser } from "@core/supabase/client";
 import { isPostMediaType } from "@/lib/social-core";
 import type { ComposeStart } from "../domain/compose";
+import { rehome, sentBefore } from "../domain/post-home";
 import { withLook, type Look } from "../domain/photo-look";
 
 export type PostFile = { key: string; name: string; video: boolean; url: string | null; alt: string; caption: string; shape: CropShape; look: Look; state: "ready" | "sending" | "failed"; path?: string; file?: File; original?: File };
@@ -42,12 +43,13 @@ export function usePostFiles(start: ComposeStart["files"], most: number) {
     } catch (e) { setProblem(e instanceof Error ? e.message : "That photo can't be edited here."); }
   }
 
-  async function sendOne(user: string, post: string, f: PostFile): Promise<string> {
-    if (f.path || !f.file) return f.path ?? "";
+  async function sendOne(home: string, post: string, f: PostFile): Promise<string> {
+    if (f.path) return rehome(BUCKET, f.path, home, post);
+    if (!f.file) return "";
     patch(f.key, { state: "sending" });
-    const path = `${user}/${post}/${f.key.slice(0, KEY_LENGTH)}-${f.name.replace(/[^\w.-]+/g, "_").slice(-NAME_LENGTH)}`;
+    const path = `${home}/${post}/${f.key.slice(0, KEY_LENGTH)}-${f.name.replace(/[^\w.-]+/g, "_").slice(-NAME_LENGTH)}`;
     const { error } = await supabaseBrowser().storage.from(BUCKET).upload(path, await withoutLocation(f.file), { contentType: f.file.type, upsert: false });
-    if (error && !/exists|duplicate/i.test(error.message)) {
+    if (error && !sentBefore(error.message)) {
       patch(f.key, { state: "failed" });
       throw new Error(/not found/i.test(error.message) ? "Photo and video storage isn't switched on yet, so nothing was posted." : `${f.name} didn't upload. Check your signal and tap again: what already went up isn't sent twice.`);
     }
@@ -56,12 +58,9 @@ export function usePostFiles(start: ComposeStart["files"], most: number) {
   }
 
   /** Sends what hasn't gone up yet, all at once, and answers with every file's place in order. */
-  async function sendAll(post: string): Promise<{ path: string; alt: string; caption: string }[]> {
+  async function sendAll(post: string, home: string): Promise<{ path: string; alt: string; caption: string }[]> {
     if (!files.length) return [];
-    const { data } = await supabaseBrowser().auth.getUser();
-    const user = data.user?.id;
-    if (!user) throw new Error("Sign in again to post.");
-    const sent = await Promise.allSettled(files.map((f) => sendOne(user, post, f)));
+    const sent = await Promise.allSettled(files.map((f) => sendOne(home, post, f)));
     const failed = sent.find((s) => s.status === "rejected");
     if (failed) throw failed.reason;
     return files.map((f, i) => ({ path: (sent[i] as PromiseFulfilledResult<string>).value, alt: f.alt.trim(), caption: f.caption.trim() }));
