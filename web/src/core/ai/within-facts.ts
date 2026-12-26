@@ -1,64 +1,73 @@
+import { amounts, measured, readNumbers, singular, type Read } from "./amounts.ts";
 import type { AnswerEvent } from "./answer-event.ts";
 import type { CheckRules } from "./check-rules.ts";
-import { numberInWords } from "./number-in-words.ts";
 import { plain } from "./words-in.ts";
 
-// A web page may say a horse can stand in a trailer for 24 hours, and an AI may repeat it. Where vet schools gave the hours,
-// an answer gives no others: the software takes the sentence out, whatever the AI made of its instructions.
-const LAST_IN_WORDS = 99;
-const IN_WORDS = new Map(Array.from({ length: LAST_IN_WORDS + 1 }, (_, n) => [numberInWords(n), n] as const));
+// A web page may say a horse can stand in a trailer for 24 hours, and an AI may repeat it. Where vet schools gave the time,
+// an answer gives no other: the software takes the sentence out, whatever the AI made of its instructions.
 const PIECES = /(?<=[.!?;])\s+/;
+const SENTENCES = /(?<=[.!?;])\s+|\\n|\n/;
 const LETTER = /\p{L}/u;
-const BETWEEN = new Set(["to", "or", "and"]); // "3 to 4 hours"
+/** How many minutes each is, so "90 minutes" and "1.5 hours" are the same time. */
+const HOUR = 60, DAY = 1440;
+const MINUTES: Record<string, number> = { minute: 1, min: 1, hour: HOUR, hr: HOUR, day: DAY, week: 7 * DAY, month: 30 * DAY };
+const SHORT: Record<string, string> = { min: "minute", hr: "hour", milligram: "mg", microgram: "mcg", gram: "g", milliliter: "ml", cc: "ml" };
 
-const singular = (word: string) => word.replace(/s$/, "");
 const listed = (setting: string) => setting.split(",").map((w) => plain(w).join(" ")).filter(Boolean);
+const unitsOf = (setting: string) => new Set(listed(setting).map(singular));
+const sameUnit = (unit: string) => SHORT[unit] ?? unit;
+/** One amount as text, times in minutes: what two ways to say the same thing have in common. */
+const key = ({ value, unit }: { value: number; unit: string }) => (MINUTES[unit] ? `${value * MINUTES[unit]!} minutes` : `${value} ${sameUnit(unit)}`);
 
-/** The words of a text, with every number as a number: "twenty-four hours" and "24 hours" read the same. */
-function readNumbers(text: string): (string | number)[] {
-  const words = plain(text), out: (string | number)[] = [];
-  for (let i = 0; i < words.length; i++) {
-    const two = IN_WORDS.get(`${words[i]} ${words[i + 1]}`), one = IN_WORDS.get(words[i]!);
-    if (two !== undefined) { out.push(two); i++; } else out.push(one ?? (/^\d+$/.test(words[i]!) ? Number(words[i]) : words[i]!));
-  }
-  return out;
+export type HeldRules = Pick<CheckRules, "careUnits" | "careKeep" | "careDoses" | "careIndexes" | "nearWords" | "notMatched">;
+/** The facts from vet schools ("" when the question brought none), the question, and everything else the AI was given. */
+export type Behind = { facts: string; question: string; sources: string };
+
+/** What an answer may not say: a time beside the vet schools' own, a dose or a heat index that nothing it was given holds. */
+function wrongIn({ facts, question, sources }: Behind, rules: HeldRules): (piece: string) => { any: boolean; amount: boolean } {
+  const times = unitsOf(rules.careUnits), doses = unitsOf(rules.careDoses), allTimes = new Set([...times, ...Object.keys(MINUTES)]);
+  const factWords = readNumbers(facts), asked = readNumbers(question);
+  const own = [...amounts(factWords, allTimes), ...amounts(asked, allTimes)], known = new Set(own.map(key));
+  const used = new Set([...amounts(factWords, times), ...amounts(asked, times)].map(({ unit }) => sameUnit(unit))); // the facts give no days: nothing to hold days to
+  const behind = [facts, question, sources].flatMap((text) => text.split(SENTENCES)).map(readNumbers);
+  const given = new Set(facts ? behind.flatMap((words) => amounts(words, doses)).map(key) : []);
+  const indexes = listed(rules.careIndexes).map((name) => name.split(" "));
+  const indexed = indexes.map((name) => new Set(behind.flatMap((words) => measured(words, name, rules.nearWords, allTimes))));
+  const wrongTime = (words: Read) => amounts(words, times).some((amount) => used.has(sameUnit(amount.unit)) && !known.has(key(amount)));
+  const wrongAmount = (words: Read) => (!!facts && amounts(words, doses).some((amount) => !given.has(key(amount))))
+    || indexes.some((name, i) => measured(words, name, rules.nearWords, allTimes).some((value) => !indexed[i]!.has(value)));
+  return (piece) => { const words = readNumbers(piece), amount = wrongAmount(words); return { amount, any: amount || (!!facts && wrongTime(words)) }; };
 }
 
-/** The numbers that stand right before one of the units, both ends of a range included. */
-function amounts(text: string, units: ReadonlySet<string>): number[] {
-  const words = readNumbers(text);
-  return words.flatMap((word, at) => {
-    if (typeof word === "number" || !units.has(singular(word))) return [];
-    const [last, before, further] = words.slice(0, at).reverse(), from = typeof before === "string" && BETWEEN.has(before) ? further : before;
-    return typeof last !== "number" ? [] : typeof from === "number" ? [from, last] : [last];
-  });
-}
-
-/** The answer without the sentences that give hours the facts don't. Hours from the question may be named, and a sentence
- *  Admin says always stays, such as when to call the vet, is kept. "Vets say 24 hours is fine" is not one of those. */
-export function withinFacts(answer: string, facts: string, question: string, rules: Pick<CheckRules, "careUnits" | "careKeep">): string {
-  const units = new Set(listed(rules.careUnits).map(singular)), keep = listed(rules.careKeep);
-  const known = new Set([...amounts(facts, units), ...amounts(question, units)]);
-  if (!known.size) return answer; // the facts give no hours: there is nothing to hold the answer to
-  const stays = (piece: string) => amounts(piece, units).every((n) => known.has(n)) || keep.some((w) => ` ${plain(piece).join(" ")} `.includes(` ${w} `));
-  return answer.split("\n").flatMap((line) => {
+/** The answer without those sentences. One Admin says always stays, such as when to call the vet, is kept, and when its dose
+ *  or heat index has no source the answer says so. "Vets say 24 hours is fine" is not one of those. */
+export function withinFacts(answer: string, behind: Behind, rules: HeldRules): string {
+  const keep = listed(rules.careKeep), wrong = wrongIn(behind, rules);
+  let unsure = false;
+  const stays = (piece: string) => {
+    const found = wrong(piece), always = keep.some((w) => ` ${plain(piece).join(" ")} `.includes(` ${w} `));
+    if (always && found.amount) unsure = true;
+    return always || !found.any;
+  };
+  const held = answer.split("\n").flatMap((line) => {
     const pieces = line.split(PIECES), kept = pieces.filter(stays);
     if (kept.length === pieces.length) return [line];
     return kept.some((piece) => LETTER.test(piece)) ? [kept.join(" ")] : [];
   }).join("\n").trim();
+  return unsure && !held.includes(rules.notMatched) ? `${held}\n\n${rules.notMatched}` : held;
 }
 
-/** Passes an answer on, and at its end writes it once more when it gave hours the facts don't. */
-export async function* heldToFacts(parts: AsyncGenerator<AnswerEvent>, facts: string, question: string, rules: Pick<CheckRules, "careUnits" | "careKeep">, trace: string[]): AsyncGenerator<AnswerEvent> {
+/** Passes an answer on, and at its end writes it once more when it gave a time, dose or heat index it may not. */
+export async function* heldToFacts(parts: AsyncGenerator<AnswerEvent>, behind: () => Behind, rules: HeldRules, trace: string[]): AsyncGenerator<AnswerEvent> {
   let screen = "";
   for await (const ev of parts) {
     if (ev.type === "step") screen = "";
     if (ev.type === "text") screen += ev.text;
     yield ev;
   }
-  const held = facts ? withinFacts(screen, facts, question, rules) : screen;
+  const held = withinFacts(screen, behind(), rules);
   if (held === screen || held === screen.trim()) return;
-  trace.push("care-hours:taken-out");
+  trace.push("care-amounts:taken-out");
   yield { type: "step" };
   if (held) yield { type: "text", text: held };
 }

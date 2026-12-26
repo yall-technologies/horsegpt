@@ -1,7 +1,8 @@
 import { MARKS, type CheckRules } from "./check-rules.ts";
 import { joinedIn, namesOf } from "./joined-in.ts";
 import { numberInWords } from "./number-in-words.ts";
-import { piecesInOrder } from "./pieces-in-order.ts";
+import { quotedParent } from "./quoted-parent.ts";
+import { placesOf, sourceWords } from "./source-words.ts";
 import { plain, wordList } from "./words-in.ts";
 
 // Reads what the AI wrote when it checked its own answer: a worklist, a line of ===, then OK or the corrected answer.
@@ -78,18 +79,15 @@ export function shown(item: string, lines: Review["lines"], given: string): bool
   });
 }
 
-/** Parents and foals that no source joins: the words the AI copied are not one unbroken piece of a source that holds a word
- *  like "sire" or "by", and no place in the sources names both horses with such a word either. */
-export function unprovenParents(lines: Review["lines"], given: string, asked: string, rules: Pick<CheckRules, "parentWords" | "nearWords">): string[] {
-  const parent = wordList(rules.parentWords);
-  const pages = plain(given), runTogether = pages.join("");
+type ParentRules = Pick<CheckRules, "parentWords" | "nearWords" | "skipWords" | "notWords">;
+
+/** Parents and foals that no source joins: the words the AI copied don't stand in a source as a sentence that gives this
+ *  horse a parent or foal, and no place in the sources names both horses with a word like "sire" or "by" either. */
+export function unprovenParents(lines: Review["lines"], given: string, asked: string, rules: ParentRules): string[] {
+  const parent = wordList(rules.parentWords), pages = sourceWords(given), runTogether = pages.words.join(""), notWords = new Set(wordList(rules.notWords));
   const joins = new Set([...parent.filter((w) => !w.includes(" ")), "by", "out"]);
-  // The copied piece holds a word like "sire", or both horses: a pedigree table names no relation.
-  const holdsBoth = (words: string, said: string) => { const names = namesOf(said, joins); return names.length > 1 && names.every((name) => ` ${plain(words).join(" ")} `.includes(` ${name.join(" ")} `)); };
   const inQuestion = new Set(plain(asked)), verb = new Set(["is", "was"]), before = new Set([...joins, ...verb]);
-  /** A quotation with a gap has to name every horse the question didn't. */
-  const namesNew = (words: string, said: string) => namesOf(said, joins).filter((name) => !name.every((w) => inQuestion.has(w))).every((name) => ` ${plain(words).join(" ")} `.includes(` ${name.join(" ")} `));
-  const copied = (words: string | null, said: string) => !!words && (holdsOne(words, [...parent, "by"]) || holdsBoth(words, said)) && (runTogether.includes(plain(words).join("")) || (namesNew(words, said) && piecesInOrder(words, pages, rules.nearWords)));
+  const copied = (words: string | null, said: string) => !!words && quotedParent({ said, words, asked, pages, runTogether, joins, near: rules.nearWords, skipWords: new Set(wordList(rules.skipWords)), notWords });
   // "She is also the dam of X", in quotation marks, when no page says it: the proof was invented, so the line proves nothing.
   const madeUp = (words: string | null) => !!words && holdsOne(words, parent) && words.split(LEFT_OUT).map((piece) => plain(piece).join("")).some((piece) => !runTogether.includes(piece));
   /** "X is a sire", about the horse in the question alone, names nobody's parent, and "a foal's pulse" is no horse at all:
@@ -99,8 +97,17 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
     return namesOf(said, joins).some((name) => !name.every((w) => inQuestion.has(w))
       && (name.length > 1 || before.has(at(name[0]!, -1)) || verb.has(at(name[0]!, 1))));
   };
-  return lines.filter(({ said }) => holdsOne(said, parent) && namesAnother(said))
-    .filter(({ said, words }) => !copied(words, said) && (madeUp(words) || !joinedIn(said, asked, pages, joins, rules.nearWords))).map(({ said }) => said);
+  /** "ECHO is by KITE" gives a parent too, without any of Admin's words. "Owned by KITE" doesn't: "by" has to follow the horse. */
+  const saysBy = (said: string) => {
+    const all = plain(said), names = namesOf(said, joins);
+    return names.some((foal) => placesOf(foal, all).some((at) => {
+      let i = at + foal.length;
+      if (verb.has(all[i] ?? "")) i += 1;
+      return all[i] === "by" && names.some((name) => name !== foal && placesOf(name, all).includes(i + 1));
+    }));
+  };
+  return lines.filter(({ said }) => (holdsOne(said, parent) || saysBy(said)) && namesAnother(said))
+    .filter(({ said, words }) => !copied(words, said) && (madeUp(words) || !joinedIn(said, asked, pages, joins, rules.nearWords, notWords))).map(({ said }) => said);
 }
 
 // A name, an amount or a step of a scale can be wrong. "Keep clean water in front of them" is plain good advice.
@@ -114,7 +121,7 @@ export const withoutWords = (lines: Review["lines"], rules: Pick<CheckRules, "ke
 const PARTS_OF_A_LINE = /[\n;()]+|(?<=[.!?,])\s+/;
 
 /** How many parents an answer names that no source joins. To compare two answers with, not to judge one by. */
-export const parentDoubts = (answer: string, given: string, asked: string, rules: Pick<CheckRules, "parentWords" | "nearWords">): number =>
+export const parentDoubts = (answer: string, given: string, asked: string, rules: ParentRules): number =>
   unprovenParents(answer.split(PARTS_OF_A_LINE).map((said) => ({ said, words: null })), given, asked, { ...rules, parentWords: `${rules.parentWords}, by` }).length;
 
 const PIECES = /\n+|(?<=[.!?])\s+/;

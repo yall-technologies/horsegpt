@@ -61,7 +61,7 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
         start,
         writeNow: (talk) => start({ messages: askAgain([], talk, dials.writeNow), tools: false, think: hasTime() }),
         stopped: () => opts.signal.aborted, hasTime,
-      }), opts.facts ?? "", askedLast(opts.messages), checks, so.trace);
+      }), () => ({ facts: opts.facts ?? "", question: askedLast(opts.messages), sources: [opts.system, JSON.stringify(opts.messages), ...so.given].join("\n") }), checks, so.trace);
       // One line per answer for the logs: how the steps ended, which tools failed and the total time. No member text.
       console.info("chat steps", slot.label, so.wrote ? "wrote" : "no-text", `${Date.now() - t0}ms`, so.trace.join(" "));
       const backup = errors.length > 0;

@@ -1,0 +1,67 @@
+// A parent or foal is only shown by a sentence about that horse, not by a word like "dam" that stands near its name.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { unprovenParents } from "../../src/core/ai/review-reply.ts";
+import { RULES } from "./chat-check-rules.mjs";
+
+/** Is the statement in doubt, with the words the AI copied for it (null: none) and this page? */
+const doubted = (said, words, text, asked) => unprovenParents([{ said, words }], JSON.stringify({ text }), asked, RULES).length > 0;
+
+test("a quotation that runs into the next sentence shows no foal of the horse named there", () => {
+  const page = "SAMPLE KESTREL ran in 2016. She is the dam of SAMPLE FOX. SAMPLE ECHO won at Tulsa.", asked = "What foals does Sample Kestrel have?";
+  for (const words of ["She is the dam of ... SAMPLE ECHO", "She is the dam of … SAMPLE ECHO won", "She is the dam of SAMPLE FOX. SAMPLE ECHO won", "She is the dam of", null])
+    assert.ok(doubted("Sample Kestrel is the dam of Sample Echo", words, page, asked), String(words));
+  for (const words of ["She is the dam of SAMPLE FOX", "SAMPLE KESTREL ... the dam of SAMPLE FOX", null])
+    assert.ok(!doubted("Sample Kestrel is the dam of Sample Fox", words, page, asked), String(words));
+});
+
+test("the parent of a parent is not the horse's own parent", () => {
+  const asked = "Who is the sire of Sample Echo?", quotes = (page) => [page, page.slice(page.indexOf("SAMPLE HAWK")), "SAMPLE ECHO is by ... SAMPLE KITE", null];
+  for (const page of ["SAMPLE ECHO is by SAMPLE HAWK, out of a mare by SAMPLE KITE.", "SAMPLE ECHO is by SAMPLE HAWK, out of SAMPLE LADY, by SAMPLE KITE.", "SAMPLE ECHO is by SAMPLE HAWK, a son of SAMPLE KITE.", "SAMPLE ECHO is by SAMPLE HAWK and out of a daughter of the great SAMPLE KITE."])
+    for (const words of quotes(page)) {
+      for (const said of ["Sample Echo is by Sample Kite", "Sire: Sample Kite", "Sample Kite is the sire of Sample Echo"]) assert.ok(doubted(said, words, page, asked), `${said} | ${words} | ${page}`);
+      if (words !== quotes(page)[2]) assert.ok(!doubted("Sire: Sample Hawk", words, page, asked), `${words} | ${page}`);
+    }
+});
+
+test("a true parent still stands, however the page says it", () => {
+  const asked = "Tell me about Sample Echo's parents";
+  for (const [said, page] of [
+    ["Sample Echo is by Sample Kite", "SAMPLE ECHO, owned by SAMPLE RANCH, is by SAMPLE KITE."],
+    ["Sample Echo is by Sample Kite", "SAMPLE ECHO is out of SAMPLE LADY and by SAMPLE KITE."],
+    ["Sample Echo is by Sample Kite", "SAMPLE FOX is by SAMPLE HAWK, SAMPLE ECHO is by SAMPLE KITE."],
+    ["Sire: Sample Kite", "SAMPLE ECHO. Sire: SAMPLE KITE. Dam: SAMPLE LADY."],
+    ["Sire: Mr. Sample Kite", "SAMPLE ECHO is sired by MR. SAMPLE KITE."],
+    ["Dam: Sample Lady", "SAMPLE ECHO is by SAMPLE KITE out of SAMPLE LADY."],
+    ["Sample Lady is by Sample Kite", "SAMPLE ECHO is by SAMPLE HAWK, out of SAMPLE LADY, by SAMPLE KITE."],
+  ]) for (const words of [page, null]) assert.ok(!doubted(said, words, page, asked), `${said} | ${words}`);
+});
+
+test("a grandparent said as one stands", () => {
+  const page = "SAMPLE ECHO is by SAMPLE HAWK, out of a mare by SAMPLE KITE.", asked = "How is Sample Echo bred?";
+  for (const said of ["Sample Echo is by Sample Hawk, out of a mare by Sample Kite", "Sample Echo's dam is by Sample Kite", "Sample Kite is the sire of Sample Echo's dam", "The sire of the dam is Sample Kite"])
+    for (const words of [page, null]) assert.ok(!doubted(said, words, page, asked), `${said} | ${words}`);
+});
+
+test("a statement that only says \"by\" is checked, and \"by\" about people is not a parent", () => {
+  assert.ok(doubted("Sample Echo is by Sample Chant", null, "SAMPLE ECHO is by SAMPLE HAWK.", "How is Sample Echo bred?"));
+  assert.ok(!doubted("Sample Echo is owned by Sample Ranch", null, "", "Who owns Sample Echo?"));
+});
+
+test("a quotation may not skip a parent word or a word like \"not\"", () => {
+  const asked = "What foals does Sample Kestrel have?", said = "Sample Kestrel is the dam of Sample Echo", quote = "SAMPLE KESTREL is the dam of ... SAMPLE ECHO";
+  for (const page of ["SAMPLE KESTREL is the dam of SAMPLE FOX, not SAMPLE ECHO.", "SAMPLE KESTREL is the dam of SAMPLE FOX, never of SAMPLE ECHO.", "SAMPLE KESTREL is the dam of SAMPLE FOX, by SAMPLE ECHO.", "SAMPLE KESTREL is the dam of SAMPLE FOX. SAMPLE ECHO won."])
+    for (const words of [quote, page, null]) assert.ok(doubted(said, words, page, asked), `${words} | ${page}`);
+  for (const page of ["SAMPLE KESTREL is not the dam of SAMPLE ECHO.", "SAMPLE KESTREL isn't the dam of SAMPLE ECHO."]) for (const words of [page, null]) assert.ok(doubted(said, words, page, asked), page);
+  const list = "SAMPLE KESTREL is the dam of SAMPLE FOX, SAMPLE BIRD (No. 4 in the world) and SAMPLE ECHO.", plain = "SAMPLE KESTREL is the dam of SAMPLE FOX, SAMPLE BIRD and SAMPLE ECHO.";
+  for (const words of [quote, plain, null]) assert.ok(!doubted(said, words, plain, asked), String(words));
+  assert.ok(!doubted(said, list, list, asked));
+});
+
+test("a sire is not a dam, and a foal is not its own parent", () => {
+  const page = "SAMPLE ECHO: sire SAMPLE KITE, dam SAMPLE LADY.", asked = "Who are Sample Echo's parents?";
+  for (const [said, words] of [["Sire: Sample Lady", page], ["Sample Echo is by Sample Lady", null], ["Dam: Sample Kite", page], ["Sample Echo is out of Sample Kite", null]]) assert.ok(doubted(said, words, page, asked), said);
+  for (const said of ["Sire: Sample Kite", "Dam: Sample Lady", "Sample Lady is the dam of Sample Echo"]) for (const words of [page, null]) assert.ok(!doubted(said, words, page, asked), said);
+  for (const words of ["SAMPLE KITE is by SAMPLE ECHO", null]) assert.ok(doubted("Sample Echo is by Sample Kite", words, "SAMPLE KITE is by SAMPLE ECHO.", asked), String(words));
+  assert.ok(!doubted("Sample Echo is by Sample Kite", null, "SAMPLE ECHO has not raced and is by SAMPLE KITE.", asked));
+});
