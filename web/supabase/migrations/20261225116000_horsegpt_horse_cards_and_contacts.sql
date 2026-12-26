@@ -39,13 +39,13 @@ create table if not exists horsegpt_lockbox.horse_person_contacts (
 );
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_cards_on', 'true'::jsonb, true, true, 'On: owners can make a link to a horse''s card that anyone can open. Off: no card opens.', 'boolean', null, null, null, false, 'Horse cards', 'Horses', null),
+  ('horse_cards_on', 'true'::jsonb, false, true, 'On: owners can make a link to a horse''s card that anyone can open. Off: no card opens.', 'boolean', null, null, null, false, 'Horse cards', 'Horses', null),
   ('horse_cards_max', '20'::jsonb, false, true, 'How many cards one horse can have open at once.', 'integer', 1, 500, null, false, 'Open cards for one horse', 'Horses', 'cards'),
-  ('horse_card_days_first', '7'::jsonb, true, true, 'How many days a new card stays open unless its maker picks another day.', 'integer', 1, 365, null, false, 'Days a card stays open', 'Horses', 'days'),
-  ('horse_card_days_max', '365'::jsonb, true, true, 'The longest a card can stay open.', 'integer', 1, 3650, null, false, 'Longest a card stays open', 'Horses', 'days'),
+  ('horse_card_days_first', '7'::jsonb, false, true, 'How many days a new card stays open unless its maker picks another day.', 'integer', 1, 365, null, false, 'Days a card stays open', 'Horses', 'days'),
+  ('horse_card_days_max', '365'::jsonb, false, true, 'The longest a card can stay open.', 'integer', 1, 3650, null, false, 'Longest a card stays open', 'Horses', 'days'),
   ('horse_card_lines', '10'::jsonb, false, true, 'How many results, and how many milestones, a card shows.', 'integer', 1, 100, null, false, 'Lines on a card', 'Horses', 'lines'),
-  ('horse_views_days', '30'::jsonb, true, true, 'How many days back the owner''s count of page visits goes.', 'integer', 1, 365, null, false, 'Days of page visits counted', 'Horses', 'days'),
-  ('horse_news_days', '14'::jsonb, true, true, 'How many days back the news from followed horses goes.', 'integer', 1, 365, null, false, 'Days of followed horse news', 'Horses', 'days')
+  ('horse_views_days', '30'::jsonb, false, true, 'How many days back the owner''s count of page visits goes.', 'integer', 1, 365, null, false, 'Days of page visits counted', 'Horses', 'days'),
+  ('horse_news_days', '14'::jsonb, false, true, 'How many days back the news from followed horses goes.', 'integer', 1, 365, null, false, 'Days of followed horse news', 'Horses', 'days')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind,

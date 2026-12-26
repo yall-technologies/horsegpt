@@ -31,12 +31,12 @@ create table if not exists horsegpt.horse_record_answers (
 create index if not exists idx_horse_record_answers_by on horsegpt.horse_record_answers (answered_by);
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_dna_kinds', '"Parentage, HYPP, HERDA, GBED, PSSM1, MH, IMM, Lethal white (OLWS), Color, Other"'::jsonb, true, true, 'The DNA tests offered in the list, with commas between them. Members can type any other.', 'text', null, null, 600, false, 'DNA tests offered', 'Horses', null),
-  ('horse_dna_labs', '"UC Davis VGL, Etalon"'::jsonb, true, true, 'The DNA labs offered in the list, with commas between them. Members can type any other.', 'text', null, null, 600, false, 'DNA labs offered', 'Horses', null),
+  ('horse_dna_kinds', '"Parentage, HYPP, HERDA, GBED, PSSM1, MH, IMM, Lethal white (OLWS), Color, Other"'::jsonb, false, true, 'The DNA tests offered in the list, with commas between them. Members can type any other.', 'text', null, null, 600, false, 'DNA tests offered', 'Horses', null),
+  ('horse_dna_labs', '"UC Davis VGL, Etalon"'::jsonb, false, true, 'The DNA labs offered in the list, with commas between them. Members can type any other.', 'text', null, null, 600, false, 'DNA labs offered', 'Horses', null),
   ('horse_dna_max', '100'::jsonb, false, true, 'How many DNA tests one horse can have.', 'integer', 1, 1000, null, false, 'DNA tests on one horse', 'Horses', 'tests'),
-  ('horse_dna_shown_first', 'false'::jsonb, true, true, 'On: a new DNA result starts out showing to everyone who can see the horse. Off: it starts out hidden until the member shows it.', 'boolean', null, null, null, false, 'New DNA results show to others', 'Horses', null),
-  ('horse_record_least', '60'::jsonb, true, true, 'How sure a registry record has to be, in percent, before a member is asked if it is their horse.', 'integer', 50, 100, null, false, 'Sureness before asking about a record', 'Horses', 'percent'),
-  ('horse_deadline_days', '180'::jsonb, true, true, 'How many days ahead program deadlines show on a horse.', 'integer', 1, 730, null, false, 'Program deadlines shown ahead', 'Horses', 'days')
+  ('horse_dna_shown_first', 'false'::jsonb, false, true, 'On: a new DNA result starts out showing to everyone who can see the horse. Off: it starts out hidden until the member shows it.', 'boolean', null, null, null, false, 'New DNA results show to others', 'Horses', null),
+  ('horse_record_least', '60'::jsonb, false, true, 'How sure a registry record has to be, in percent, before a member is asked if it is their horse.', 'integer', 50, 100, null, false, 'Sureness before asking about a record', 'Horses', 'percent'),
+  ('horse_deadline_days', '180'::jsonb, false, true, 'How many days ahead program deadlines show on a horse.', 'integer', 1, 730, null, false, 'Program deadlines shown ahead', 'Horses', 'days')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind,

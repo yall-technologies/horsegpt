@@ -13,7 +13,7 @@ create index if not exists idx_horse_result_videos_result on horsegpt.horse_resu
 create index if not exists idx_horse_result_videos_by on horsegpt.horse_result_videos (tied_by);
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_videos_first', '12'::jsonb, true, true, 'How many of a horse''s videos show before "Show more".', 'integer', 1, 200, null, false, 'Horse videos shown first', 'Horses', 'videos')
+  ('horse_videos_first', '12'::jsonb, false, true, 'How many of a horse''s videos show before "Show more".', 'integer', 1, 200, null, false, 'Horse videos shown first', 'Horses', 'videos')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'

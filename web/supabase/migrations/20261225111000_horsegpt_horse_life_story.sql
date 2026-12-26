@@ -29,11 +29,11 @@ create table if not exists horsegpt.horse_life (
 create index if not exists idx_horse_life_by on horsegpt.horse_life (updated_by);
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
-  ('horse_milestones_max', '300'::jsonb, true, true, 'How many milestones one horse can have.', 'integer', 1, 5000, null, false, 'Milestones on one horse', 'Horses', 'milestones'),
-  ('horse_milestones_pinned_max', '5'::jsonb, true, true, 'How many milestones can be pinned to the top of a horse''s story.', 'integer', 0, 50, null, false, 'Pinned milestones', 'Horses', 'milestones'),
-  ('horse_milestone_kinds', '"Win, Title or award, First show, Started under saddle, Foal, Training, New home, Other"'::jsonb, true, true, 'The kinds a member picks from when adding a milestone, with commas between them.', 'text', null, null, 600, false, 'Kinds of milestone', 'Horses', null),
-  ('horse_birthday_days_ahead', '30'::jsonb, true, true, 'How many days before a horse''s birthday it shows on My Horses. 0 turns birthdays off.', 'integer', 0, 365, null, false, 'Birthdays shown ahead', 'Horses', 'days'),
-  ('horse_story_rows', '60'::jsonb, true, true, 'How many lines of a horse''s story show before Show more.', 'integer', 5, 500, null, false, 'Story lines shown first', 'Horses', 'lines')
+  ('horse_milestones_max', '300'::jsonb, false, true, 'How many milestones one horse can have.', 'integer', 1, 5000, null, false, 'Milestones on one horse', 'Horses', 'milestones'),
+  ('horse_milestones_pinned_max', '5'::jsonb, false, true, 'How many milestones can be pinned to the top of a horse''s story.', 'integer', 0, 50, null, false, 'Pinned milestones', 'Horses', 'milestones'),
+  ('horse_milestone_kinds', '"Win, Title or award, First show, Started under saddle, Foal, Training, New home, Other"'::jsonb, false, true, 'The kinds a member picks from when adding a milestone, with commas between them.', 'text', null, null, 600, false, 'Kinds of milestone', 'Horses', null),
+  ('horse_birthday_days_ahead', '30'::jsonb, false, true, 'How many days before a horse''s birthday it shows on My Horses. 0 turns birthdays off.', 'integer', 0, 365, null, false, 'Birthdays shown ahead', 'Horses', 'days'),
+  ('horse_story_rows', '60'::jsonb, false, true, 'How many lines of a horse''s story show before Show more.', 'integer', 5, 500, null, false, 'Story lines shown first', 'Horses', 'lines')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'my-horses', s.category, s.value_kind,
