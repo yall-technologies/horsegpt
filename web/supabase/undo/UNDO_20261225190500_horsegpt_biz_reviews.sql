@@ -1,0 +1,26 @@
+-- Undo for 20261225190500_horsegpt_biz_reviews: puts back the functions that were there before and takes away the new ones.
+begin;
+drop function if exists horsegpt.my_directory_data();
+drop function if exists horsegpt.admin_sponsor_add(text,text,text,date,text);
+drop function if exists horsegpt.listing_state(text);
+drop function if exists horsegpt.admin_listing_state(text,text,text,text);
+drop function if exists horsegpt.admin_biz_decide(text,uuid,boolean,text);
+drop function if exists horsegpt.admin_biz_waiting();
+drop function if exists horsegpt.biz_sponsored(text,text);
+drop function if exists horsegpt.biz_numbers(uuid,integer);
+drop function if exists horsegpt.biz_search_drop(uuid);
+drop function if exists horsegpt.biz_search_save(text,text,text,text);
+drop function if exists horsegpt.biz_my_vote(uuid);
+drop function if exists horsegpt.biz_faves_list(integer,text);
+drop function if exists horsegpt.biz_fave_vote(uuid);
+drop function if exists horsegpt.biz_wants_list(uuid,text);
+drop function if exists horsegpt.biz_want_answer(uuid,uuid,text);
+drop function if exists horsegpt.biz_want_save(jsonb);
+drop function if exists horsegpt.biz_review_points(uuid);
+drop function if exists horsegpt.biz_reviews_of(uuid,integer);
+drop function if exists horsegpt.biz_review_flag(uuid,text,text);
+drop function if exists horsegpt.biz_review_reply(uuid,text);
+drop function if exists horsegpt.biz_review_drop(uuid);
+drop function if exists horsegpt.biz_review_save(uuid,jsonb);
+drop function if exists horsegpt.biz_used(uuid,uuid);
+commit;

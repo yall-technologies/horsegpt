@@ -72,4 +72,12 @@ export const SWITCHES = {
   scraper_kill: { table: F, kind: B, owner: "admin-studio", whenOff: "Ingestion scrapers can run" },
   maintenance_mode: { table: F, kind: B, owner: "admin-studio", whenOff: "The site stays open" },
   graph_layer_on: { table: F, kind: B, owner: "admin-studio", whenOff: "UUID graph and metafields stay hidden" },
+  directory_quotes: { table: F, kind: B, owner: "directory-services", whenOff: "Quote buttons are hidden; requests already sent stay readable" },
+  directory_reviews: { table: F, kind: B, owner: "directory-services", whenOff: "Reviews are hidden and can't be written" },
+  directory_wants: { table: F, kind: B, owner: "directory-services", whenOff: "Who do you recommend is hidden" },
+  directory_faves: { table: F, kind: B, owner: "directory-services", whenOff: "Barn Faves is hidden" },
+  directory_travel_days: { table: F, kind: B, owner: "directory-services", whenOff: "Travel days are hidden" },
+  directory_workbooks: { table: F, kind: B, owner: "directory-services", whenOff: "Clients and workbooks are hidden" },
+  directory_deals: { table: F, kind: B, owner: "directory-services", whenOff: "Deals are hidden" },
+  directory_sponsored: { table: F, kind: B, owner: "directory-services", whenOff: "No sponsored businesses show" },
 } as const satisfies Record<string, PolicySpec>;

@@ -1,0 +1,23 @@
+# The Directory and Services app: business pages, quotes, jobs, clients, visit workbooks, booking rules, reviews and staff screens.
+# Six change files, run in this order before the code. No listing, page or booking that exists today is changed by them.
+bundle: 20261225_directory_services
+branch: claude/project-thread-whj01x
+apply_in_order:
+  - file: migrations/20261225190000_horsegpt_biz_rules.sql
+    does: The directory's Admin settings at their starting values, eight switches, and the lists pages choose words from (tags, services, review points, papers, ways to pay, visit forms).
+    undo: undo/UNDO_20261225190000_horsegpt_biz_rules.sql
+  - file: migrations/20261225190100_horsegpt_biz_tables.sql
+    does: Twenty-five new tables and a few new columns on booking offers and bookings, each readable only by the member or business it belongs to. The undo deletes what was kept in them and leaves listings, pages and bookings.
+    undo: undo/UNDO_20261225190100_horsegpt_biz_tables.sql
+  - file: migrations/20261225190200_horsegpt_biz_pages.sql
+    does: What a visitor sees on a business page, what the business changes, finding a pro with filters, suggested fixes, and saving any page to my pros. Replaces one function (saving a page); the undo puts it back.
+    undo: undo/UNDO_20261225190200_horsegpt_biz_pages.sql
+  - file: migrations/20261225190300_horsegpt_biz_work.sql
+    does: Quote requests, quotes, jobs from yes to paid, a business's own clients and visit workbooks. No money moves. Asking is for adults.
+    undo: undo/UNDO_20261225190300_horsegpt_biz_work.sql
+  - file: migrations/20261225190400_horsegpt_biz_booking.sql
+    does: Each pro's own booking rules, days off, a waiting list, packs, moving a booking and missed visits. Replaces three booking functions; the undo puts them back.
+    undo: undo/UNDO_20261225190400_horsegpt_biz_booking.sql
+  - file: migrations/20261225190500_horsegpt_biz_reviews.sql
+    does: Reviews, recommendations asked and answered, yearly favorites, saved searches, a business's numbers, labeled sponsors (switched off), and staff decisions, each logged.
+    undo: undo/UNDO_20261225190500_horsegpt_biz_reviews.sql

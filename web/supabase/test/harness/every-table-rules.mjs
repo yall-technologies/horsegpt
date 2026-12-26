@@ -30,6 +30,7 @@ export const OPENED_BY = {
   ai_presets: { enabled: [true] },
   animals: { visibility: ["members"] },
   auctions: { status: ["live", "closed"] },
+  biz_terms: { state: ["live"] },
   booking_offers: { active: [true] },
   events: { status: ["published", "live", "results_in", "final", "cancelled"] },
   facts: { visibility: ["members"] },
