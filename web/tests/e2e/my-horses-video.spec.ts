@@ -11,8 +11,10 @@ test("add a video, put it on a result, and watch it from the story", async ({ br
   const email = await signUpMember(page, "video");
   const [{ id: me }] = await sql<{ id: string }>(`select id from auth.users where email = $1`, [email]);
   const [{ id }] = await sql<{ id: string }>(`insert into horsegpt.animals (owner_id, name, barn_name) values ($1, 'Sample Quick Turn', 'Quick') returning id`, [me]);
-  const [{ id: result }] = await sql<{ id: string }>(`insert into horsegpt.results (animal_id, horse_name, event_id, class_id, place, time_text, recorded_by)
-    select $1, 'Sample Quick Turn', c.event_id, c.id, 1, '15.234', $2 from horsegpt.classes c join horsegpt.events e on e.id = c.event_id where e.starts_on is not null limit 1 returning id`, [id, me]);
+  const [{ id: event }] = await sql<{ id: string }>(`insert into horsegpt.events (owner_id, name, slug, kind, starts_on, status)
+    values ($1, 'Sample Video Jackpot', 'sample-video-' || $2::text, 'jackpot', '2025-04-05', 'draft') returning id`, [me, id]);
+  const [{ id: result }] = await sql<{ id: string }>(`with c as (insert into horsegpt.classes (event_id, name) values ($1, 'Open barrels') returning id)
+    insert into horsegpt.results (animal_id, horse_name, event_id, class_id, place, time_text, recorded_by) select $2, 'Sample Quick Turn', $1, c.id, 1, '15.234', $3 from c returning id`, [event, id, me]);
   await page.goto(`/horses/a-${id}?tab=photos`, { waitUntil: "networkidle" });
   await page.getByText("Add a video", { exact: true }).click();
   await page.getByRole("button", { name: "Add video" }).click();

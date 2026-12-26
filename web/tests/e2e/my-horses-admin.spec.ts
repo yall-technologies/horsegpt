@@ -14,6 +14,7 @@ test("the Owner changes a horse setting, with a reason, and it is saved", async 
   const before = Number(await value());
   try {
     await page.goto("/admin/settings", { waitUntil: "networkidle" });
+    await page.locator("summary", { has: page.getByRole("heading", { name: "Horses", exact: true }) }).click();
     const form = page.locator("form").filter({ has: page.getByLabel("Days of followed horse news", { exact: true }) });
     await form.getByLabel("Days of followed horse news", { exact: true }).fill(String(before + 1));
     await form.getByLabel(/^Reason/).fill("Sample check of the horse settings");
