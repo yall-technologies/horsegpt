@@ -1,76 +1,61 @@
 import type { Metadata } from "next";
-import Link from "next/link";
-import { listUploads } from "../services/list-uploads";
-import { linksFor } from "../services/links-for";
-import { readQueueLater } from "../services/read-queue-later";
-import { db } from "@core/data/db";
-import type { LinkRef } from "../domain/links";
-import { LinkEditor } from "./links/link-picker";
-import { Badge } from "@core/ui/badge";
+import { getTz } from "@core/config/tz";
+import { getT } from "@core/i18n/server";
+import { liveNumbers } from "@core/policy/live";
 import { ButtonLink } from "@core/ui/button";
-import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
-import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
+import { Tabs } from "@core/ui/tabs";
+import { addDays, todayIn } from "@/lib/care-dates";
+import type { LinkRef } from "../domain/links";
+import { VIEWS, type LibraryPaper, type View } from "../domain/library";
+import { findPapers, missingPapers, paperKinds, paperRoom } from "../services/library";
+import { linksFor } from "../services/links-for";
+import { myHorseChoices } from "../services/my-horse-choices";
+import { readQueueLater } from "../services/read-queue-later";
+import { libraryHref, readQuery, type LibraryParams, type LibraryQuery } from "./library/address";
+import { FindForm } from "./library/find-form";
+import { MissingList } from "./library/missing-list";
+import { PaperList } from "./library/paper-list";
+import { RoomLine } from "./library/room-line";
 
-export const uploadsMetadata: Metadata = { title: "Uploads" };
+export const uploadsMetadata: Metadata = { title: "Papers" };
+const WAITING = ["queued", "reading", "failed"];
 
-const STATUS = {
-  reading: { label: "Reading", tone: "neutral" }, needs_review: { label: "Needs your review", tone: "warn" },
-  saved: { label: "Saved", tone: "ok" }, lines: { label: "Lines to check", tone: "warn" }, failed: { label: "Couldn't read", tone: "danger" }, cancelled: { label: "Nothing saved", tone: "neutral" },
-} as const;
-
-export async function UploadsPage() {
-  const r = await listUploads();
-  const header = <PageHeader title="Uploads" sub="Papers, reports, photos and videos you added, and what each one made." action={<ButtonLink href="/chat?attach=1" variant="primary" icon="plus" size="sm">Add files</ButtonLink>} />;
-  if (!r.ok) return <>{header}<ErrorState title={r.missing ? "Uploads aren't switched on yet" : "Uploads can't be read right now"} body={r.error} /></>;
-  if (!r.data.length) return <>{header}<EmptyState icon="doc" title="Nothing added yet" body="Add papers, photos or videos and I'll file them." action={{ label: "Add files in chat", href: "/chat?attach=1" }} /></>;
-  if (r.data.some((u) => u.status === "reading" || u.status === "failed")) await readQueueLater();
-  const links = await linksFor("upload", r.data.map((u) => u.id));
-  // The horse a saved upload was filed to (uploads.animal_id), by name, so each file says where it went.
-  const horseIds = [...new Set(r.data.map((u) => u.record_id).filter((x): x is string => Boolean(x)))];
-  const horses = new Map<string, string>();
-  if (horseIds.length) {
-    const { sb } = await db();
-    const { data } = await sb.from("animals").select("id,name,barn_name").in("id", horseIds.slice(0, 200));
-    for (const h of (data ?? []) as { id: string; name: string; barn_name: string | null }[]) horses.set(h.id, h.barn_name?.trim() || h.name);
-  }
-  // One list of what each file is tied to: the horse it was filed to first, then any links the member added.
-  const tiedTo = (u: { id: string; record_id: string | null }): LinkRef[] => {
-    const own = links.get(u.id) ?? [];
-    if (!u.record_id || own.some((l) => l.kind === "horse" && l.id === u.record_id)) return own;
-    return [{ kind: "horse", id: u.record_id, label: horses.get(u.record_id) ?? "Horse record" }, ...own];
+/** What each file is tied to: the horse it was filed to first, then any links the member added. */
+async function tiesOf(papers: LibraryPaper[]): Promise<(p: LibraryPaper) => LinkRef[]> {
+  const links = await linksFor("upload", [...new Set(papers.filter((p) => p.mine).map((p) => p.batch_id ?? p.id))]);
+  return (p) => {
+    const own = links.get(p.batch_id ?? p.id) ?? [];
+    if (!p.animal_id || own.some((l) => l.kind === "horse" && l.id === p.animal_id)) return own;
+    return [{ kind: "horse", id: p.animal_id, label: p.animal_name ?? "" }, ...own];
   };
+}
+
+async function Library({ q, view }: { q: LibraryQuery; view: Exclude<View, "missing"> }) {
+  const [t, tz, { paper_expiring_days: soon }, found] = await Promise.all([getT(), getTz(), liveNumbers(["paper_expiring_days"]), findPapers({ ...q, view })]);
+  if (found.state !== "ok") return <ErrorState title={t(found.state === "missing" ? "papers.notOn" : "papers.loadFail")} body={t("papers.loadFailBody")} />;
+  if (found.rows.some((p) => p.mine && WAITING.includes(p.status))) await readQueueLater();
+  const today = todayIn(tz);
+  return <PaperList papers={found.rows} more={found.more} links={await tiesOf(found.rows)} q={q} days={{ today, soonBy: addDays(today, soon) }} t={t} />;
+}
+
+async function Missing({ hasHorses }: { hasHorses: boolean }) {
+  const [t, missing] = await Promise.all([getT(), missingPapers()]);
+  if (missing.state !== "ok") return <ErrorState title={t(missing.state === "missing" ? "papers.notOn" : "papers.loadFail")} body={t("papers.loadFailBody")} />;
+  return <MissingList missing={missing} hasHorses={hasHorses} t={t} />;
+}
+
+export async function UploadsPage({ searchParams }: { searchParams: Promise<LibraryParams> }) {
+  const q = readQuery(await searchParams);
+  const [t, horses, kinds, room] = await Promise.all([getT(), myHorseChoices(), paperKinds(), paperRoom()]);
   return (
     <>
-      {header}
-      <p className="mb-3 text-muted">Under each file you can see which horse, farm, business or animal it belongs to, and change it.</p>
-      <ul className="grid grid-cols-1 gap-2">
-        {r.data.map((u) => {
-          const lines = u.status === "saved" && u.lines_waiting;
-          const s = STATUS[lines ? "lines" : u.status] ?? STATUS.reading;
-          const href = u.status === "saved" && u.record_id && !lines ? `/horses/a-${u.record_id}` : `/uploads/${u.id}`;
-          return (
-            <li key={u.id} className="grid gap-1">
-              <Link href={href} className="flex min-h-16 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-side">
-                <Icon name="doc" className="text-teal-dark" />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{u.files.map((f) => f.name).join(", ")}</span>
-                  <span className="block text-[14.5px] text-muted">{new Date(u.created_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</span>
-                </span>
-                <Badge tone={s.tone}>{s.label}</Badge>
-                <Icon name="chevronRight" className="text-muted" />
-              </Link>
-              <div className="px-2 pb-2">
-                {u.record_id && (
-                  <p className="text-[14.5px] text-muted">Filed to <Link href={`/horses/a-${u.record_id}?tab=files`} className="font-semibold text-teal underline">{horses.get(u.record_id) ?? "a horse record"}</Link>.</p>
-                )}
-                <LinkEditor source="upload" sourceId={u.id} initial={tiedTo(u)} path="/uploads" />
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+      <PageHeader title={t("papers.title")} sub={t("papers.sub")} action={<ButtonLink href="/chat?attach=1" variant="primary" icon="plus" size="sm">{t("papers.addFiles")}</ButtonLink>} />
+      <Tabs label={t("papers.title")} current={q.view} items={VIEWS.map((v) => ({ key: v, href: libraryHref({ view: v }), label: t(`papers.view.${v}`) }))} />
+      {q.view !== "missing" && <FindForm key={libraryHref(q)} q={q} kinds={kinds} horses={horses} t={t} />}
+      {q.view === "missing" ? <Missing hasHorses={horses.length > 0} /> : <Library q={q} view={q.view} />}
+      <RoomLine room={room} t={t} />
     </>
   );
 }

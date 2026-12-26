@@ -31,6 +31,7 @@ const PUBLIC = new Set([
   "app/api/cron/jobs/route.ts",
   "app/api/calendar-feed/[token]/route.ts",
   "app/api/care-share/[token]/route.ts",
+  "app/api/paper-share/[token]/route.ts",
   "app/auth/callback/route.ts",
   "app/(app)/id/[uuid]/route.ts",
 ]);
