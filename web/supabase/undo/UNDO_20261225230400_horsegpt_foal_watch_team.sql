@@ -10,6 +10,7 @@ drop function if exists horsegpt.foal_alarm_take(uuid);
 drop function if exists horsegpt.foal_alarm_raise(uuid, text);
 drop function if exists horsegpt.foal_alarm_start(uuid, text, uuid, text);
 drop function if exists horsegpt.foal_watch_tell(uuid, text, text, text, uuid);
+drop function if exists horsegpt.foal_watch_who(uuid);
 drop function if exists horsegpt.foal_watch_remove(uuid, uuid);
 drop function if exists horsegpt.foal_watch_add(uuid, uuid);
 drop function if exists horsegpt.foal_watch_level(uuid);

@@ -57,6 +57,7 @@ drop function if exists horsegpt.breeding_booking_withdraw(uuid);
 drop function if exists horsegpt.breeding_booking_answer(uuid, text, text);
 drop function if exists horsegpt.stallion_side_tell(uuid, text, text, text, text, uuid);
 drop function if exists horsegpt.stallion_places_left(uuid, int);
+drop function if exists horsegpt.stallion_booked(uuid, int, int);
 drop function if exists horsegpt.guard_breeding_answer();
 drop function if exists horsegpt.breeding_note_ok(uuid);
 drop function if exists horsegpt.horses_by_reg_number(text[]);

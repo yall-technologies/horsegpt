@@ -72,14 +72,17 @@ begin
   delete from horsegpt.foal_watch_people w where w.breeding_id = p_breeding and w.user_id = p_user;
 end $$;
 
--- Tells everyone who runs or is on this mare's watch. Urgent, so it goes under safety.
+-- Everyone who runs or is on this mare's watch.
+create or replace function horsegpt.foal_watch_who(p_breeding uuid)
+returns setof uuid language sql stable security definer set search_path = '' as $$
+  select w.who from (select b.created_by as who from horsegpt.breedings b where b.id = p_breeding
+          union select a.owner_id from horsegpt.breedings b join horsegpt.animals a on a.id = b.mare_animal_id where b.id = p_breeding
+          union select p.user_id from horsegpt.foal_watch_people p where p.breeding_id = p_breeding) w where w.who is not null;
+$$;
+-- Tells all of them. Urgent, so it goes under safety.
 create or replace function horsegpt.foal_watch_tell(p_breeding uuid, p_kind text, p_title text, p_body text, p_actor uuid)
 returns void language sql security definer set search_path = '' as $$
-  select horsegpt.notify(w.who, 'safety', p_kind, p_title, p_body, '/breeding/watch/' || p_breeding::text, p_actor, 'breeding', p_breeding)
-    from (select b.created_by as who from horsegpt.breedings b where b.id = p_breeding
-          union select a.owner_id from horsegpt.breedings b join horsegpt.animals a on a.id = b.mare_animal_id where b.id = p_breeding
-          union select p.user_id from horsegpt.foal_watch_people p where p.breeding_id = p_breeding) w
-   where w.who is not null;
+  select horsegpt.notify(w, 'safety', p_kind, p_title, p_body, '/breeding/watch/' || p_breeding::text, p_actor, 'breeding', p_breeding) from horsegpt.foal_watch_who(p_breeding) w;
 $$;
 create or replace function horsegpt.foal_alarm_start(p_breeding uuid, p_source text, p_by uuid, p_note text)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -97,6 +100,8 @@ returns uuid language plpgsql security definer set search_path = '' as $$
 begin
   if horsegpt.foal_watch_level(p_breeding) < 1 then raise exception 'HG_NOT_FOUND: you are not on that watch' using errcode = '42501'; end if;
   if not horsegpt.horse_switch('foal_alarms_on') then raise exception 'HG_OFF: alarms are switched off' using errcode = '22023'; end if;
+  -- Someone on her team I may not write to, under the under-18 rules: the alarm still rings, without my words.
+  if exists (select 1 from horsegpt.foal_watch_who(p_breeding) w where w <> (select auth.uid()) and horsegpt.youth_message_rule((select auth.uid()), w) <> 'ok') then p_note := null; end if;
   return horsegpt.foal_alarm_start(p_breeding, 'person', (select auth.uid()), p_note);
 end $$;
 create or replace function horsegpt.foal_alarm_take(p_alarm uuid)
@@ -184,7 +189,7 @@ create policy foal_alarms_select on horsegpt.foal_alarms for select to authentic
 revoke all on horsegpt.foal_watch_people, horsegpt.foal_alarms, horsegpt_lockbox.foal_devices from public, anon, authenticated;
 grant select on horsegpt.foal_watch_people, horsegpt.foal_alarms to authenticated;
 grant select, insert, update, delete on horsegpt.foal_watch_people, horsegpt.foal_alarms to service_role;
-revoke all on function horsegpt.foal_watch_level(uuid), horsegpt.foal_watch_add(uuid, uuid), horsegpt.foal_watch_remove(uuid, uuid), horsegpt.foal_watch_tell(uuid, text, text, text, uuid), horsegpt.foal_alarm_start(uuid, text, uuid, text), horsegpt.foal_alarm_raise(uuid, text),
+revoke all on function horsegpt.foal_watch_who(uuid), horsegpt.foal_watch_level(uuid), horsegpt.foal_watch_add(uuid, uuid), horsegpt.foal_watch_remove(uuid, uuid), horsegpt.foal_watch_tell(uuid, text, text, text, uuid), horsegpt.foal_alarm_start(uuid, text, uuid, text), horsegpt.foal_alarm_raise(uuid, text),
   horsegpt.foal_alarm_take(uuid), horsegpt.foal_alarm_end(uuid, text), horsegpt.foal_device(uuid, boolean, boolean), horsegpt.foal_device_call(text, boolean), horsegpt.my_foal_watches(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.foal_watch_level(uuid), horsegpt.foal_watch_add(uuid, uuid), horsegpt.foal_watch_remove(uuid, uuid), horsegpt.foal_alarm_raise(uuid, text), horsegpt.foal_alarm_take(uuid), horsegpt.foal_alarm_end(uuid, text),
   horsegpt.foal_device(uuid, boolean, boolean), horsegpt.my_foal_watches(uuid) to authenticated;
