@@ -264,7 +264,8 @@ begin
   if pg_trigger_depth() = 1 and horsegpt._msg_link(old.sender_id) is not null
      and (old.hidden_at is not null or (select auth.uid()) is distinct from old.sender_id or horsegpt.is_minor_account(old.sender_id) or horsegpt.is_minor_account(old.to_user_id)
        or exists (select 1 from horsegpt.reports r where r.target_id = old.id and r.target_kind = 'group_message' and r.status = 'open')
-       or (old.to_user_id is null and exists (select 1 from horsegpt._msg_people(old.barn_id) as w (id) where horsegpt.is_minor_account(w.id)))) then
+       or (old.to_user_id is null and exists (select 1 from horsegpt._msg_people(old.barn_id) as w (id) where horsegpt.is_minor_account(w.id)))
+       or old.to_user_id is null and exists (select 1 from horsegpt_lockbox.minor_chats_left m where m.chat = old.barn_id and old.created_at <= m.left_at)) then
     insert into horsegpt_lockbox.msg_removed (message_id, chat, sender_link, body, attachments, earlier, to_user, created_at)
     values (old.id, old.barn_id, horsegpt._msg_link(old.sender_id), old.body, coalesce((select x.attachments from horsegpt_lockbox.msg_extras x where x.message_id = old.id), '[]'::jsonb),
             coalesce((select jsonb_agg(e.body order by e.replaced_at) from horsegpt_lockbox.msg_edits e where e.message_id = old.id), '[]'::jsonb), old.to_user_id, old.created_at)
@@ -291,7 +292,8 @@ begin
     raise exception 'HG_NOT_ALLOWED: only your own message' using errcode = '42501';
   end if;
   v_keep := o.reported or o.hidden or not v_mine or horsegpt.is_minor_account(o.sender)
-         or exists (select 1 from horsegpt._msg_people(o.chat) as w (id) where horsegpt.is_minor_account(w.id));
+         or exists (select 1 from horsegpt._msg_people(o.chat) as w (id) where horsegpt.is_minor_account(w.id))
+         or exists (select 1 from horsegpt_lockbox.minor_chats_left m where m.chat = o.chat and o.created_at <= m.left_at);
   if o.store = 'barn' then
     delete from horsegpt.barn_messages where id = p_id;
   elsif v_keep then

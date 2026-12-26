@@ -8,7 +8,7 @@ apply_in_order:
     does: Every number and switch of the Messages app, as Admin settings. Changes no saved row.
     undo: undo/UNDO_20261225140000_horsegpt_messages_settings.sql
   - file: migrations/20261225140100_horsegpt_messages_tables.sql
-    does: Fourteen locked tables for replies, reactions, pins, polls, messages for later, page replies and a parent's choices, and three empty columns, on private chats and barn messages. Chat files may also be voice notes, and open for people in a group or barn chat and a linked parent.
+    does: Fourteen locked tables for replies, reactions, pins, polls, messages for later, page replies and a parent's choices, and three empty columns, on private chats and barn messages. Chat files may also be voice notes, and open for people in a group or barn chat and a linked parent. One added stricter rule keeps a sent file with its message.
     undo: undo/UNDO_20261225140100_horsegpt_messages_tables.sql
   - file: migrations/20261225140200_horsegpt_messages_reading.sql
     does: Functions that list chats and read, search and follow one chat, for the signed-in member only. Read times follow the member's own choice everywhere. Changes no saved row.
@@ -20,8 +20,11 @@ apply_in_order:
     does: Members write to a page and its owner answers as the page, with saved and automatic replies and updates to followers. A seller with a live ad gets first messages without a request. Copies any old BarnLine chat into Messages (there were none on Dec 26); the old rows stay.
     undo: undo/UNDO_20261225140400_horsegpt_messages_pages.sql
   - file: migrations/20261225140500_horsegpt_messages_parent.sql
-    does: A linked parent sees every kind of chat a child is in, deleted messages included, and can turn private messages or group chats off. Changes no saved row.
+    does: A linked parent sees every kind of chat a child is in, deleted messages included, and what was said in a group or barn chat before the child left it, and can turn private messages or group chats off. One locked table notes when a child left a chat, filled once for children already off a barn team.
     undo: undo/UNDO_20261225140500_horsegpt_messages_parent.sql
   - file: migrations/20261225140600_horsegpt_messages_reports.sql
     does: Barn messages and page updates can be reported, and staff read a reported message with its earlier words. Changes no saved row.
     undo: undo/UNDO_20261225140600_horsegpt_messages_reports.sql
+  - file: migrations/20261225140700_horsegpt_closed_accounts.sql
+    does: The job that removes closed accounts for good, off unless the owner turns it on, no longer stops on a member who owns a horse, a group or a barn with a team. Changes no saved row.
+    undo: undo/UNDO_20261225140700_horsegpt_closed_accounts.sql

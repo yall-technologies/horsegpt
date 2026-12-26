@@ -368,7 +368,28 @@ create or replace function horsegpt.msg_folder_parent(p_folder text) returns boo
 begin
   return exists (select 1 from horsegpt_lockbox.guardian_links g join horsegpt_lockbox.links l on l.link_id = g.minor_link
     where g.guardian_link = horsegpt_lockbox.my_link() and g.approved_at is not null and g.ended_at is null
-      and horsegpt.is_minor_account(l.user_id) and horsegpt._msg_kind(l.user_id, p_folder::uuid) is not null);
+      and horsegpt.is_minor_account(l.user_id) and exists (select 1 from horsegpt._parent_chats(l.user_id) c where c.chat = p_folder::uuid and c.until = 'infinity'));
+exception when others then return false;
+end $$;
+-- A sent file belongs to its message: which messages of its chat hold it, and when they were sent. The folder is the chat's own name.
+create or replace function horsegpt._msg_file_at(p_name text) returns timestamptz language plpgsql stable security definer set search_path = '' as $$
+declare v_chat uuid := split_part(p_name, '/', 1)::uuid; v_has jsonb := jsonb_build_array(jsonb_build_object('path', p_name));
+begin
+  return (select min(q.at) from (
+    select d.created_at as at from horsegpt_lockbox.dm_messages d where d.thread_id = v_chat and d.attachments @> v_has
+    union all select o.created_at from horsegpt_lockbox.msg_extras x cross join lateral horsegpt._msg_one(x.message_id) o where x.chat = v_chat and x.attachments @> v_has
+    union all select r.created_at from horsegpt_lockbox.msg_removed r where r.chat = v_chat and r.attachments @> v_has) q);
+exception when others then return null;
+end $$;
+create or replace function horsegpt.msg_file_free(p_name text) returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt._msg_file_at(p_name) is null;
+$$;
+-- After a child is taken out of a chat, the parent still opens the files sent before that, one by one.
+create or replace function horsegpt.msg_file_parent(p_name text) returns boolean language plpgsql stable security definer set search_path = '' as $$
+begin
+  return exists (select 1 from horsegpt_lockbox.guardian_links g join horsegpt_lockbox.links l on l.link_id = g.minor_link cross join lateral horsegpt._parent_chats(l.user_id) c
+    where g.guardian_link = horsegpt_lockbox.my_link() and g.approved_at is not null and g.ended_at is null and horsegpt.is_minor_account(l.user_id)
+      and c.chat = split_part(p_name, '/', 1)::uuid and horsegpt._msg_file_at(p_name) <= c.until);
 exception when others then return false;
 end $$;
 do $$ begin
@@ -378,11 +399,12 @@ do $$ begin
     create policy horsegpt_msg_media_select on storage.objects for select to authenticated using (bucket_id = 'dm-media'
       and horsegpt.msg_folder_ok((storage.foldername(name))[1]));
     create policy horsegpt_msg_media_parent on storage.objects for select to authenticated using (bucket_id = 'dm-media'
-      and horsegpt.msg_folder_parent((storage.foldername(name))[1]));
+      and (horsegpt.msg_folder_parent((storage.foldername(name))[1]) or horsegpt.msg_file_parent(name)));
+    create policy horsegpt_msg_media_kept on storage.objects as restrictive for delete to authenticated using (bucket_id <> 'dm-media' or horsegpt.msg_file_free(name));
   end if;
 end $$;
 update storage.buckets set allowed_mime_types = array(select distinct m from unnest(allowed_mime_types
   || array['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/x-m4a']) m order by m) where id = 'dm-media';
 
-revoke all on function horsegpt._msg_link(uuid), horsegpt._msg_kind(uuid, uuid), horsegpt.msg_kind(uuid), horsegpt._msg_people(uuid), horsegpt._msg_touch(uuid), horsegpt._msg_parent_off(uuid, uuid, boolean), horsegpt._msg_may(uuid, uuid), horsegpt._msg_slice(uuid, text, timestamptz, timestamptz, int, text, boolean), horsegpt._msg_name(uuid, uuid), horsegpt._msg_one(uuid), horsegpt._msg_seen(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text) from public, anon, authenticated;
-grant execute on function horsegpt.msg_kind(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text) to authenticated;
+revoke all on function horsegpt._msg_link(uuid), horsegpt._msg_kind(uuid, uuid), horsegpt.msg_kind(uuid), horsegpt._msg_people(uuid), horsegpt._msg_touch(uuid), horsegpt._msg_parent_off(uuid, uuid, boolean), horsegpt._msg_may(uuid, uuid), horsegpt._msg_slice(uuid, text, timestamptz, timestamptz, int, text, boolean), horsegpt._msg_name(uuid, uuid), horsegpt._msg_one(uuid), horsegpt._msg_seen(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text), horsegpt._msg_file_at(text), horsegpt.msg_file_free(text), horsegpt.msg_file_parent(text) from public, anon, authenticated;
+grant execute on function horsegpt.msg_kind(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text), horsegpt.msg_file_free(text), horsegpt.msg_file_parent(text) to authenticated;

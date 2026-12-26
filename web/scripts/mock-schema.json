@@ -6781,6 +6781,20 @@
     "type": "boolean"
    }
   ],
+  "_in_team_chat": [
+   {
+    "args": [
+     "p_kind",
+     "m"
+    ],
+    "required": [
+     "p_kind",
+     "m"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "_msg_alerts": [
    {
     "args": [
@@ -6835,6 +6849,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "_msg_file_at": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
    }
   ],
   "_msg_files": [
@@ -7193,6 +7219,23 @@
      "occurs_at",
      "occurs_end",
      "idx"
+    ]
+   }
+  ],
+  "_parent_chats": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "chat",
+     "kind",
+     "until"
     ]
    }
   ],
@@ -15164,7 +15207,8 @@
      "kind",
      "title",
      "last_at",
-     "messages"
+     "messages",
+     "left_at"
     ]
    }
   ],
@@ -16859,6 +16903,14 @@
    }
   ],
   "keep_inviter_rollup": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "keep_left_chat": [
    {
     "args": [],
     "required": [],
@@ -19695,6 +19747,30 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "msg_file_free": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "msg_file_parent": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "msg_folder_ok": [

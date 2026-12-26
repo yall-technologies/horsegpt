@@ -18,6 +18,7 @@ export async function ChildChatPage({ params, searchParams }: { params: Promise<
     <div className="max-w-3xl">
       <p className="mb-2"><Link href={`/parent/${teen}`} className="inline-flex min-h-11 items-center">Back to {t.display_name}</Link></p>
       <PageHeader title={`${t.display_name} and ${chat.title}`} sub="Read only. This look is recorded." />
+      {chat.left_at ? <p className="mb-3 text-muted">{t.display_name} is no longer in this chat. You see what was said until then.</p> : null}
       <ChildChat teen={teen} name={t.display_name} chat={thread} before={before && !Number.isNaN(Date.parse(before)) ? before : null} />
     </div>
   );

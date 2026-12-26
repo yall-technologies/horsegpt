@@ -46,7 +46,7 @@ export type ChatRules = {
 };
 export type Result<T = null> = { ok: true; data: T } | { ok: false; error: string; code?: string };
 export type SavedMessage = { id: string; chat: string; title: string; sender_name: string; mine: boolean; body: string; created_at: string; covers: boolean };
-export type ChildChat = { chat: string; kind: ChatKind; title: string; last_at: string | null; messages: number };
+export type ChildChat = { chat: string; kind: ChatKind; title: string; last_at: string | null; messages: number; left_at: string | null };
 export type ChildMessage = {
   id: string; from_teen: boolean; sender_name: string; body: string | null; attachments: ChatFile[]; card: ChatCard | null; created_at: string; removed: boolean; edited_at: string | null; earlier: string[];
 };

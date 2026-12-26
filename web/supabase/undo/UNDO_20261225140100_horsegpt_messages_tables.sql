@@ -2,7 +2,11 @@
 drop policy if exists horsegpt_msg_media_insert on storage.objects;
 drop policy if exists horsegpt_msg_media_select on storage.objects;
 drop policy if exists horsegpt_msg_media_parent on storage.objects;
+drop policy if exists horsegpt_msg_media_kept on storage.objects;
 update storage.buckets set allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp', 'video/mp4', 'video/quicktime', 'application/pdf'] where id = 'dm-media';
+drop function if exists horsegpt.msg_file_parent(text);
+drop function if exists horsegpt.msg_file_free(text);
+drop function if exists horsegpt._msg_file_at(text);
 drop function if exists horsegpt.msg_folder_parent(text);
 drop function if exists horsegpt.msg_folder_ok(text);
 drop function if exists horsegpt._msg_seen(uuid);

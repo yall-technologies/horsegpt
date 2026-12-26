@@ -19,7 +19,7 @@ export async function ChildChats({ teen, name }: { teen: string; name: string })
           {chats.rows.map((c) => (
             <li key={c.chat}>
               <Link href={`/parent/${teen}/messages/${c.chat}`} className="grid min-h-14 gap-x-3 gap-y-1 rounded-[14px] border border-line bg-card px-4 py-3 text-ink no-underline hover:bg-soft sm:flex sm:items-center">
-                <span className="grid min-w-0 flex-1"><span className="truncate font-semibold">{c.kind === "direct" ? `With ${c.title}` : c.title}</span><span className="text-[14px] text-muted">{KIND[c.kind]}</span></span>
+                <span className="grid min-w-0 flex-1"><span className="truncate font-semibold">{c.kind === "direct" ? `With ${c.title}` : c.title}</span><span className="text-[14px] text-muted">{KIND[c.kind]}{c.left_at ? <>, no longer in it since <LocalTime iso={c.left_at} show="due" /></> : null}</span></span>
                 <span className="text-[14px] text-muted tabular-nums">{c.messages} {c.messages === 1 ? "message" : "messages"}{c.last_at ? <>, last <LocalTime iso={c.last_at} show="due" /></> : null}</span>
               </Link>
             </li>
