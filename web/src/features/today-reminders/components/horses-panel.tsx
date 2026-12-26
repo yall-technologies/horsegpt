@@ -24,7 +24,7 @@ export function HorsesPanel({ horses, names, items, today, shown, t, lang }: { h
               <span className="grid min-w-0 flex-1 gap-0.5">
                 <span className="font-bold long-text">{names.get(h.id)}</span>
                 <span className="text-[15px] text-muted long-text">
-                  {[h.barnName && h.barnName !== h.name ? h.name : null, h.breed, h.color, h.foalYear].filter(Boolean).join(" · ") || t("today.noDetails")}
+                  {[h.barnName && !names.get(h.id)?.includes(h.name) ? h.name : null, h.breed, h.color, h.foalYear].filter(Boolean).join(" · ") || t("today.noDetails")}
                 </span>
                 <HorseStatus next={items.find((o) => o.animalIds.includes(h.id)) ?? null} today={today} lang={lang} />
               </span>
