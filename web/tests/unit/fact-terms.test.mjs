@@ -38,3 +38,9 @@ test("JSON is found in a model reply with fences or words around it", async () =
   assert.equal(parseJsonObject("no json here"), null);
   assert.deepEqual(parseJsonObject('{bad} then {"facts": []}'), { facts: [] });
 });
+
+test("a word inside another word is no match", () => {
+  const fact = (value) => scoreFact(["gait", "score"], { subject_ref: "Sample Echo", field: "note", value });
+  assert.equal(fact("litigaited and underscored"), 0);
+  assert.equal(fact("Gaits and scores"), 1);
+});

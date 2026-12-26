@@ -52,7 +52,9 @@ export {
 export { BACKUP_BADGE, nextProvider } from "./failover";
 export { recordUsage, type Usage, type UsageCtx } from "./usage";
 export { answer } from "./answer";
-export { streamAnswer, type AnswerEvent } from "./stream-answer";
+export { streamAnswer } from "./stream-answer";
+export { wholeAnswer } from "./whole-answer";
+export type { AnswerEvent } from "./answer-event";
 export { readStructured } from "./read-structured";
 export { extractJson } from "./extract-json";
 export { webSearch, type WebHit, type Recency, type SearchReport } from "./web-search";

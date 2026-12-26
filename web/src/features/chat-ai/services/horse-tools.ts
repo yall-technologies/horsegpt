@@ -37,7 +37,7 @@ export function horseTools(actions: Action[]): ToolSet {
         const none = nothingOn({ any, failed: Boolean(story.failed), horse: rec.name, nothing: "Nothing is on this horse's record yet. The member can add to it on the horse's page." });
         if (none) return none;
         return { horse: rec.name, breed: rec.breed, sex: rec.sex, color: rec.color, foaled: rec.foaled, status: life?.status, about: life?.about, seasons: story.seasons.map(({ cents, ...s }) => ({ ...s, won: `$${cents / 100}` })),
-          lines: items.slice(0, TIMELINE_MOST).map((i) => ({ day: i.day, what: i.label, title: i.title, note: i.note })), lines_not_shown: Math.max(0, items.length - TIMELINE_MOST),
+          lines: items.slice(0, TIMELINE_MOST).map((i) => ({ day: i.yearOnly ? i.day.split("-")[0] : i.day, what: i.label, title: i.title, note: i.note })), lines_not_shown: Math.max(0, items.length - TIMELINE_MOST),
           problem: story.failed ? "Part of the story didn't load. Say so." : undefined };
       },
     }),
