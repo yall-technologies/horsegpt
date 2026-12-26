@@ -63,7 +63,9 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
   const parent = wordList(rules.parentWords);
   const pages = plain(given), runTogether = pages.join("");
   const joins = new Set([...parent.filter((w) => !w.includes(" ")), "by", "out"]);
-  const copied = (words: string | null) => !!words && holdsOne(words, [...parent, "by"]) && runTogether.includes(plain(words).join(""));
+  // The copied piece holds a word like "sire", or both horses: a pedigree table names no relation.
+  const holdsBoth = (words: string, said: string) => { const names = namesOf(said, joins); return names.length > 1 && names.every((name) => ` ${plain(words).join(" ")} `.includes(` ${name.join(" ")} `)); };
+  const copied = (words: string | null, said: string) => !!words && (holdsOne(words, [...parent, "by"]) || holdsBoth(words, said)) && runTogether.includes(plain(words).join(""));
   const inQuestion = new Set(plain(asked)), verb = new Set(["is", "was"]), before = new Set([...joins, ...verb]);
   /** "X is a sire", about the horse in the question alone, names nobody's parent, and "a foal's pulse" is no horse at all:
    *  a name of one word counts only right after a word like "by", or right before "is". */
@@ -73,7 +75,7 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
       && (name.length > 1 || before.has(at(name[0]!, -1)) || verb.has(at(name[0]!, 1))));
   };
   return lines.filter(({ said }) => holdsOne(said, parent) && namesAnother(said))
-    .filter(({ said, words }) => !copied(words) && !joinedIn(said, asked, pages, joins, rules.nearWords)).map(({ said }) => said);
+    .filter(({ said, words }) => !copied(words, said) && !joinedIn(said, asked, pages, joins, rules.nearWords)).map(({ said }) => said);
 }
 
 // A name, an amount or a step of a scale can be wrong. "Keep clean water in front of them" is plain good advice.
