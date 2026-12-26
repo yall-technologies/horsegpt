@@ -7,6 +7,7 @@ import { isUuid, KIND_LABEL, STATUS_LABEL } from "@/lib/market/core";
 import { Badge, EmptyState, Icon, PageHeader } from "@core/ui";
 import { Failed } from "@/components/market/bits";
 import { AdForm } from "@/components/market/ad-form";
+import { AdHeldNote, adOwnState, adSettingList } from "@features/marketplace/server";
 
 export const metadata: Metadata = { title: "Edit ad" };
 
@@ -16,7 +17,7 @@ export default async function EditAdPage({ params }: { params: Promise<{ id: str
   if (!me) redirect(`/sign-in?next=/market/${id}/edit`);
   const back = <Link href="/market/mine" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />My ads</Link>;
   if (!isUuid(id)) return <div className="mx-auto max-w-[760px]">{back}<NotYours /></div>;
-  const [{ listing: l, state }, profiles] = await Promise.all([getMyListing(id), myProfiles()]);
+  const [{ listing: l, state }, profiles, breeds, disciplines, held] = await Promise.all([getMyListing(id), myProfiles(), adSettingList("market_breeds"), adSettingList("market_disciplines"), adOwnState(id)]);
   if (state === "error") return <div className="mx-auto max-w-[760px]">{back}<Failed what="this ad" href={`/market/${id}/edit`} /></div>;
   if (!l) return <div className="mx-auto max-w-[760px]">{back}<NotYours /></div>;
   const s = (v: unknown) => (v == null ? "" : String(v));
@@ -24,7 +25,8 @@ export default async function EditAdPage({ params }: { params: Promise<{ id: str
     <div className="mx-auto grid max-w-[760px] gap-1">
       {back}
       <PageHeader title="Edit your ad" sub={<span className="inline-flex flex-wrap items-center gap-2">{KIND_LABEL[l.kind]} <Badge>{STATUS_LABEL[l.status]}</Badge></span>} />
-      <AdForm kind={l.kind} userId={me.userId} listingId={l.id} newId={l.id} horses={[]} profiles={profiles}
+      <AdHeldNote parentOk={held.parent_ok} hidden={Boolean(held.hidden_at)} />
+      <AdForm breeds={breeds} disciplines={disciplines} kind={l.kind} userId={me.userId} listingId={l.id} newId={l.id} horses={[]} profiles={profiles}
         photos={l.photos.map((p) => ({ path: p.path, url: p.url ?? null }))}
         values={{
           title: l.title, description: l.description ?? "", price: l.price_cents == null ? "" : String(l.price_cents / 100), price_mode: l.price_mode ?? "",

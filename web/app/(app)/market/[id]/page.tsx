@@ -5,8 +5,8 @@ import {
   ageLabel, detailPairs, draftInquiry, isFeatured, isHorseKind, isUuid, KIND_LABEL, nextStatuses, NO_PAYMENT_NOTE, placeLine, priceLabel, ratingLabel, sinceWords, STATUS_LABEL, titleWord, usd,
 } from "@/lib/market/core";
 import { researchPrompt } from "@/lib/market/intent";
-import { ChipMatch } from "@features/marketplace/server";
-import { OwnerProof } from "@features/marketplace/server";
+import { AdBuyerPanel, AdHeldNote, AdMarketFacts, adOwnState, ChipMatch, OwnerProof } from "@features/marketplace/server";
+import { readLiveFlag } from "@core/policy/live-flag";
 import { Badge, ButtonLink, EmptyState, Icon, buttonClass, cx } from "@core/ui";
 import { Failed, Notice, PhotoBox, Stars } from "@/components/market/bits";
 import { ContactPanel } from "@/components/market/contact-panel";
@@ -27,8 +27,9 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   if (!l) return <Gone />;
 
   const horse = isHorseKind(l.kind);
-  const [verified, records, mine] = await Promise.all([
+  const [verified, records, mine, offersOn, own] = await Promise.all([
     sellerVerified(l.seller_profile_slug), horse ? sharedRecords(l) : Promise.resolve(null), l.is_mine ? Promise.resolve(null) : myInquiriesFor([l.id]),
+    readLiveFlag("market_offers"), l.is_mine ? adOwnState(l.id) : Promise.resolve(null),
   ]);
   const threadId = mine?.rows.find((q) => q.dm_thread_id)?.dm_thread_id ?? null;
   const live = l.status === "active";
@@ -44,7 +45,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
   return (
     <article className="mx-auto grid max-w-[1080px] gap-4">
       <div>{back}</div>
-      {posted && (l.status === "active" ? <Notice>Your ad is live. Buyers can find it now. Share the link or feature it to show it first.</Notice> : <Notice tone="gold">Saved as a draft. Publish it from My ads when you&rsquo;re ready.</Notice>)}
+      {own && <AdHeldNote parentOk={own.parent_ok} hidden={Boolean(own.hidden_at)} />}
+      {posted && (!own?.parent_ok || own.parent_ok === "yes") && (l.status === "active" ? <Notice>Your ad is live. Buyers can find it now. Share the link or feature it to show it first.</Notice> : <Notice tone="gold">Saved as a draft. Publish it from My ads when you&rsquo;re ready.</Notice>)}
       {!live && <p className="notice"><span className="font-semibold">{STATUS_LABEL[l.status] ?? "Not live"}.</span> {l.is_mine ? "Only you can see this ad right now." : "This ad isn't taking questions right now."}</p>}
 
       <div className="grid gap-5 lg:grid-cols-[1fr_360px] lg:items-start">
@@ -130,6 +132,8 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
               ) : <p className="text-[15px]">Records shared by seller, but none are on file yet. Ask the seller for vet records and X-rays.</p>}
             </section>
           )}
+
+          <AdMarketFacts ad={l} />
         </div>
 
         <aside className="grid gap-4 lg:sticky lg:top-2" aria-label={l.is_mine ? "Your ad" : "Contact the seller"}>
@@ -151,12 +155,14 @@ export default async function ListingPage({ params, searchParams }: { params: Pr
                 </div>
                 <SaveButton id={l.id} saved={Boolean(l.saved)} title={l.title} withLabel />
               </div>
-              {live ? <ContactPanel listingId={l.id} title={l.title} horse={horse} threadId={threadId} autoAsk={ask === "1"}
+              {live ? <ContactPanel listingId={l.id} title={l.title} horse={horse} threadId={threadId} autoAsk={ask === "1"} offers={offersOn}
                   draft={draftInquiry({ title: l.title, horse, disciplines: l.disciplines })} />
                 : <p className="text-[15px]">This ad isn&rsquo;t live, so the seller isn&rsquo;t taking questions on it. <Link href="/market" className="underline">See other ads</Link></p>}
               <p className="text-[14.5px] text-muted">{NO_PAYMENT_NOTE} Never send money before you&rsquo;ve seen the horse or item.</p>
             </div>
           )}
+
+          {!l.is_mine && <AdBuyerPanel ad={l} />}
 
           <section aria-labelledby="seller-h" className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
             <h2 id="seller-h" className="text-[13px] font-semibold uppercase tracking-wide text-muted">Seller</h2>
@@ -205,7 +211,7 @@ function Gone() {
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       {back}
-      <EmptyState icon="search" title="This ad isn't here anymore" body="It may have sold or been taken down by the seller." action={{ label: "Browse the marketplace", href: "/market" }} />
+      <EmptyState icon="search" title="This ad isn't here anymore" body="It may have sold, have a deal in progress, or been taken down by the seller." action={{ label: "Browse the marketplace", href: "/market" }} />
     </div>
   );
 }

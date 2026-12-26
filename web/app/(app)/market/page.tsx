@@ -2,8 +2,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { matchesForYou, markAlertSeen, myAlerts, searchListings } from "@/lib/data/market";
-import { activeFilterCount, describeFilters, filtersToQuery, isUuid, SECTION_LABEL, marketHref, NO_PAYMENT_NOTE, PAGE_SIZE, parseFilters, TABS, tabOf } from "@/lib/market/core";
+import { activeFilterCount, describeFilters, EMPTY_FILTERS, filtersToQuery, isUuid, SECTION_LABEL, marketHref, NO_PAYMENT_NOTE, PAGE_SIZE, parseFilters, TABS, tabOf } from "@/lib/market/core";
 import { noteEmptySearch } from "@core/data/note-empty-search";
+import { readLiveFlag } from "@core/policy/live-flag";
+import { BrowseNotes, pickLists, placePoint } from "@features/marketplace/server";
 import { ButtonLink, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { CardGrid, Failed, ListingCard, MarketNav, NotOn } from "@/components/market/bits";
 import { intentAction, parseIntent } from "@/lib/market/intent";
@@ -26,13 +28,16 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
   if (ask && asked?.flow === "browse") redirect(marketHref(asked.filters));
   if (ask && !asked) redirect(marketHref(parseFilters({}), { q: ask.slice(0, 80) }));
   const askAction = asked ? intentAction(asked) : null;
-  const f = parseFilters(sp);
+  const asTyped = parseFilters(sp);
+  const [soldOn, boardsOn, lists] = await Promise.all([readLiveFlag("market_sold_prices"), readLiveFlag("market_group_boards"), pickLists()]);
+  const f = { ...asTyped, sold: asTyped.sold && soldOn, group: boardsOn ? asTyped.group : "" };
+  const place = await placePoint(f.near);
   const alertId = typeof sp.alert === "string" && isUuid(sp.alert) ? sp.alert : null;
   if (alertId) await markAlertSeen(alertId);
-  const plain = activeFilterCount(f) === 0 && !f.kind && f.page === 1;
-  const [r, alerts] = await Promise.all([searchListings(f), plain ? myAlerts() : Promise.resolve(null)]);
+  const plain = activeFilterCount(f) === 0 && !f.kind && !f.sold && !f.group && f.page === 1;
+  const [r, alerts] = await Promise.all([searchListings(f, undefined, place.point), plain ? myAlerts() : Promise.resolve(null)]);
   // Stallion service: also list stallions members stand at stud (their stallion pages) and breeding stations from the business directory.
-  const ssOn = f.kind === "stallion_service";
+  const ssOn = f.kind === "stallion_service" && !f.sold && !f.group;
   const ship = ssOn && typeof sp.ship === "string" && ["fresh_cooled", "frozen", "live_cover", "ai_on_farm"].includes(sp.ship) ? sp.ship : "";
   const [standing, stations] = ssOn ? await Promise.all([
     stallionDirectory(f.q, 50),
@@ -51,6 +56,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
   const tab = tabOf(f.kind);
   const tabDef = TABS.find((t) => t.key === tab)!;
   const n = activeFilterCount(f);
+  const form = { f, ship, soldOn, ...lists };
   const query = filtersToQuery({ ...f, page: 1 });
 
   return (
@@ -111,20 +117,21 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
       <div className="grid gap-5 md:grid-cols-[260px_1fr] md:items-start">
         <aside className="hidden md:block md:sticky md:top-2" aria-label="Filters">
           <h2 className="mb-2 text-[17px]">Filters</h2>
-          <FilterForm f={f} idp="fl" ship={ship} />
+          <FilterForm idp="fl" {...form} />
         </aside>
 
         <div className="grid min-w-0 gap-3">
           <div className="md:hidden">
-            <Collapse summary={<><Icon name="filter" />Filters and sort{n ? ` (${n} on)` : ""}</>}><FilterForm f={f} idp="fp" ship={ship} /></Collapse>
+            <Collapse summary={<><Icon name="filter" />Filters and sort{n ? ` (${n} on)` : ""}</>}><FilterForm idp="fp" {...form} /></Collapse>
           </div>
+          <BrowseNotes f={f} asked={{ sold: asTyped.sold, group: Boolean(asTyped.group) }} soldOn={soldOn} boardsOn={boardsOn} problem={place.problem} />
           {r.state === "error" ? <Failed what="the marketplace" href={marketHref(f)} />
             : r.state === "missing" ? <NotOn what="The marketplace" action={{ label: "Post the first ad", href: "/market/new" }} />
             : !r.rows.length && extras === 0 ? (
-              <EmptyState icon="search" title={n || f.kind ? "No ads match these filters" : "No ads yet"}
-                body={n || f.kind ? "Try fewer filters, or save this search and we'll show you new matches as they're posted." : "Be the first: post a horse, tack or a trailer in about two minutes."}
-                action={n || f.kind ? { label: "Clear filters", href: "/market" } : { label: "Post an ad", href: "/market/new" }}>
-                {(n > 0 || f.kind) && <div className="w-full max-w-xs"><SaveSearch query={query} label={describeFilters(f)} /></div>}
+              <EmptyState icon="search" title={f.sold ? "No sold ads match" : n || f.kind || f.group ? "No ads match these filters" : "No ads yet"}
+                body={f.sold ? "Try fewer filters to see more of what has sold." : n || f.kind || f.group ? "Try fewer filters, or save this search and we'll show you new matches as they're posted." : "Be the first: post a horse, tack or a trailer in about two minutes."}
+                action={n || f.kind || f.group || f.sold ? { label: "Clear filters", href: marketHref(EMPTY_FILTERS) } : { label: "Post an ad", href: "/market/new" }}>
+                {!f.sold && (n > 0 || f.kind) && <div className="w-full max-w-xs"><SaveSearch query={query} label={describeFilters(f)} /></div>}
               </EmptyState>
             ) : (
               <>
@@ -134,7 +141,7 @@ export default async function MarketPage({ searchParams }: { searchParams: Promi
                 {r.rows.length > 0 && (<>
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="flex-1 text-[15px] text-muted num" role="status">{total > r.rows.length || f.page > 1 ? `Showing ${from} to ${to} of ${total.toLocaleString()}` : `${total} ad${total === 1 ? "" : "s"}`} · {describeFilters(f)}</p>
-                  <div className="w-full md:w-auto"><SaveSearch query={query} label={describeFilters(f)} /></div>
+                  {!f.sold && <div className="w-full md:w-auto"><SaveSearch query={query} label={describeFilters(f)} /></div>}
                 </div>
                 <CardGrid label="Ads">{r.rows.map((c) => <li key={c.id}><ListingCard c={c} /></li>)}</CardGrid>
                 </>)}

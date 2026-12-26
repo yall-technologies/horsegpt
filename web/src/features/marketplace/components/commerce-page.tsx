@@ -1,28 +1,39 @@
 import "server-only";
-import { PageHeader, Card, EntityShell, ButtonLink } from "@core/ui";
+import type { ReactNode } from "react";
+import { PageHeader, Card, EmptyState, EntityShell, ButtonLink } from "@core/ui";
+import { readLiveFlag } from "@core/policy/live-flag";
+import { Failed } from "@/components/market/bits";
 import { getMe, supabaseServer } from "@core/supabase/server";
+import { myShop, shopProducts } from "../data/shop-read";
 import { CounterTopBooth } from "./countertop-booth";
 
 const BARE_20 = 20;
 
 export async function CounterTopPage() {
-  const me = await getMe();
-  const sb = await supabaseServer();
-  const tickets = ((await sb.from("countertop_tickets").select("id, quote_cents, status").limit(BARE_20)).data ?? []) as
-    { id: string; quote_cents: number; status: string }[];
+  if (!(await readLiveFlag("market_booth"))) {
+    return <Booth><EmptyState icon="farm" title="Booth sales aren't switched on right now" action={{ label: "Go to the marketplace", href: "/market" }} /></Booth>;
+  }
+  const { shop, failed, userId } = await myShop();
+  if (!userId) return <Booth><EmptyState icon="farm" title="Sign in to use the booth" action={{ label: "Sign in", href: "/signin" }} /></Booth>;
+  if (failed) return <Booth><Failed what="your shop" href="/pos" /></Booth>;
+  if (!shop) return <Booth><EmptyState icon="farm" title="Open a shop first" body="The booth sells what's in your shop." action={{ label: "Open a shop", href: "/shop/manage" }} /></Booth>;
+  const products = await shopProducts(shop.id);
+  const items = products.rows.flatMap((p) => p.shop_variants.map((v) => ({ variant: v.id, title: v.label ? `${p.title} (${v.label})` : p.title, price_cents: v.price_cents, stock: v.stock })));
   return (
-    <div className="grid gap-4">
-      <PageHeader title="CounterTop" sub="Offline-first booth POS with quote-to-pay." />
-      <EntityShell entityType="listing_offer_order" entityUuid={me?.userId ?? ""} title="Booth" role="Owner" claimed={Boolean(me)}>
-        <CounterTopBooth />
-        <Card>
-          <p className="mb-2">Saved booth tickets</p>
-          <ul className="grid gap-1">{tickets.map((t) => <li key={t.id}>{t.status}: {t.quote_cents}</li>)}</ul>
-        </Card>
-      </EntityShell>
-    </div>
+    <Booth sub={shop.name}>
+      {products.failed ? <Failed what="your products" href="/pos" />
+        : !items.length ? <EmptyState icon="farm" title="Nothing to sell yet" body="Put a product on sale in your shop and it shows here." action={{ label: "Go to my shop", href: "/shop/manage" }} />
+        : <CounterTopBooth shop={shop.id} items={items} />}
+    </Booth>
   );
 }
+
+const Booth = ({ sub = "Sell at your booth, with or without signal.", children }: { sub?: string; children: ReactNode }) => (
+  <div className="mx-auto grid w-full min-w-0 max-w-[900px] content-start gap-4">
+    <PageHeader title="Booth sales" sub={sub} action={<ButtonLink href="/shop/manage">My shop</ButtonLink>} />
+    {children}
+  </div>
+);
 
 export async function CrewPayPage() {
   const me = await getMe();
@@ -72,25 +83,6 @@ export async function FarmFundPage() {
         <Card>
           <p>Send a verified packet to a lender without copying raw tax IDs.</p>
           <ul className="mt-2 grid gap-1">{rows.map((r) => <li key={r.id}>{r.status}</li>)}</ul>
-        </Card>
-      </EntityShell>
-    </div>
-  );
-}
-
-export async function DealPapersPage() {
-  const me = await getMe();
-  const sb = await supabaseServer();
-  const rows = ((await sb.from("dealpapers").select("id, kind, status").limit(BARE_20)).data ?? []) as
-    { id: string; kind: string; status: string }[];
-  return (
-    <div className="grid gap-4">
-      <PageHeader title="DealPapers" sub="Contracts, waivers, and bills of sale with renewal alerts and in-app signing." />
-      <EntityShell entityType="contract_legal_waiver" entityUuid={me?.userId ?? ""} title="Papers" role="Owner" claimed={Boolean(me)}>
-        <Card>
-          <p>A settled TradingPost sale writes a signed bill of sale here.</p>
-          <ul className="mt-2 grid gap-1">{rows.map((r) => <li key={r.id}>{r.kind}: {r.status}</li>)}</ul>
-          <ButtonLink href="/market">TradingPost</ButtonLink>
         </Card>
       </EntityShell>
     </div>

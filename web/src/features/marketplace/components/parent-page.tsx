@@ -1,0 +1,56 @@
+import "server-only";
+import Link from "next/link";
+import { redirect } from "next/navigation";
+import { db } from "@core/data/db";
+import { ConfirmButton, EmptyState, PageHeader } from "@core/ui";
+import { MarketNav, Notice } from "@/components/market/bits";
+import { usd } from "@/lib/market/core";
+import { answerAsParent } from "../actions/parent-answer";
+import { readRows } from "../data/call";
+import { AdActForm } from "./ad-act-form";
+import { Box, linkClass } from "./section";
+
+type Waiting = { what: "ad" | "offer" | "order"; id: string; listing_id: string | null; title: string; cents: number | null; child: string };
+
+const WANTS = { ad: "Wants to post an ad", offer: "Wants to make an offer", order: "Wants to order from a shop" } as const;
+const PRICE = { ad: "Asking price", offer: "Offer", order: "Order total" } as const;
+
+/** What a linked child is waiting on a parent to say yes or no to. */
+export async function ParentPage({ searchParams }: { searchParams: Promise<{ done?: string }> }) {
+  const { done } = await searchParams;
+  const { userId } = await db();
+  if (!userId) redirect("/sign-in?next=/market/parent");
+  const { rows, failed } = await readRows<Waiting>("market_parent_waiting");
+
+  return (
+    <div className="mx-auto grid max-w-[760px] gap-4">
+      <div className="grid gap-1">
+        <PageHeader title="Waiting for your yes" sub="Your child's ads, offers and shop orders wait here until you answer." />
+        <MarketNav current="browse" />
+      </div>
+      {done === "yes" && <Notice>You said yes.</Notice>}
+      {done === "no" && <Notice tone="gold">You said no.</Notice>}
+      {failed && <p role="alert">This didn&rsquo;t load. Refresh to try again.</p>}
+      {!failed && !rows.length && <EmptyState icon="check" title="Nothing is waiting for you" body="When a child linked to your account wants to post, offer or order, it shows here." />}
+      <ul className="grid gap-3" aria-label="Waiting for your answer">
+        {rows.map((w) => (
+          <li key={w.id} aria-label={w.title}>
+            <Box>
+              <p className="text-[18px] font-semibold long-text" data-no-translate>{w.child}</p>
+              <p className="font-semibold">{WANTS[w.what]}</p>
+              <p className="long-text" data-no-translate>{w.title}</p>
+              {w.cents !== null && <p><span className="text-muted">{PRICE[w.what]}</span> <span className="font-bold num">{usd(Number(w.cents))}</span></p>}
+              {w.listing_id && <Link href={`/market/${w.listing_id}`} className={`${linkClass} inline-flex min-h-11 items-center`}>See the ad</Link>}
+              <AdActForm action={answerAsParent} className="grid gap-2">
+                <input type="hidden" name="what" value={w.what} />
+                <input type="hidden" name="item" value={w.id} />
+                <ConfirmButton className="btn btn-primary" name="answer" value="yes" label="Say yes" confirmLabel="Confirm yes" />
+                <ConfirmButton className="btn btn-secondary" name="answer" value="no" label="Say no" confirmLabel="Confirm no" />
+              </AdActForm>
+            </Box>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}

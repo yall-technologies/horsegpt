@@ -17,6 +17,7 @@ const WORDS: [RegExp, string][] = [
   [/HG_EXPIRED/, "That price has run out. Ask the seller for a new one."],
   [/HG_TAKEN/, "Somebody else has a deal on this ad right now. Save it, and you'll see if it comes back."],
   [/HG_THEIR_TURN/, "It's the other side's turn to answer."],
+  [/HG_ANSWERED: you already sent this ad/, "You already sent them that ad."],
   [/HG_ANSWERED/, "That was already answered. Refresh the page."],
   [/HG_USE_PROBLEM/, "Money or the item already changed hands. Report a problem instead."],
   [/HG_USE_DECIDE/, "This one was paid by card. Release it or refund the buyer."],

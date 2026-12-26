@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { getPageState } from "@/lib/data/page-people";
 import type { FileItem, HealthItem } from "@/lib/data/horses";
-import { filtersFromAlert, newSince, findArgs, type Filters, type InquiryKind, type Point, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
+import { filtersFromAlert, findArgs, pointFromAlert, type Filters, type InquiryKind, type Point, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
 import { isMissing, loadRows, type Loaded } from "@core/data/safe";
 
 // Marketplace reads and writes (Wave 4 contract Doc https://docs.google.com/document/d/1W9c1COi9jnZBxIAjaYGAV7Vc1Z_AXrfth4AJ_u8CFtA, section B). Reads return { rows, state }:
@@ -147,46 +147,14 @@ export async function setSaved(listingId: string, on: boolean): Promise<Result<b
   return error ? fail(error, "Saving ads") : ok(on);
 }
 
-export type SavedAd = { listing_id: string; created_at: string; listing: Card | null };
-export async function mySaves(): Promise<Loaded<SavedAd>> {
-  const { sb, uid } = await me();
-  if (!uid) return { rows: [], state: "ok" };
-  const s = await loadRows<{ listing_id: string; created_at: string }>(sb.from("listing_saves").select("listing_id,created_at").eq("user_id", uid).order("created_at", { ascending: false }).limit(100));
-  if (s.state !== "ok" || !s.rows.length) return { rows: [], state: s.state };
-  const l = await loadRows<Listing>(sb.from("listings")
-    .select("id,kind,title,price_cents,price_mode,breed,sex,color,foal_year,city,state,photos,featured_until,status,created_at")
-    .in("id", s.rows.map((r) => r.listing_id)));
-  const byId = new Map(l.rows.map((x) => [x.id, fixListing(x)]));
-  const urls = await signPaths(l.rows.map((x) => fixListing(x).photos[0]?.path ?? ""));
-  return {
-    state: l.state,
-    rows: s.rows.map((r) => {
-      const x = byId.get(r.listing_id);
-      const live = x && x.status === "active";
-      const photo = x?.photos[0]?.path ?? null;
-      return { ...r, listing: x && live ? { id: x.id, kind: x.kind, title: x.title, price_cents: x.price_cents, price_mode: x.price_mode, breed: x.breed, sex: x.sex,
-        color: x.color, foal_year: x.foal_year, city: x.city, state: x.state, photo_path: photo, photo_url: photo ? urls.get(photo) ?? null : null,
-        featured: Boolean(x.featured_until && Date.parse(x.featured_until) > Date.now()), saved: true, seller_label: "", created_at: x.created_at, total_count: 0 } : null };
-    }),
-  };
-}
-
 // ---------- Saved searches (buyer matching) ----------
 
-export type Alert = { id: string; label: string; filters: Record<string, unknown>; created_at: string; last_matched_at: string | null };
-export type AlertWithCount = Alert & { newCount: number; state: Loaded<Card>["state"] };
+export type Alert = { id: string; label: string; filters: Record<string, unknown>; created_at: string; last_matched_at: string | null; how_often: string };
 
 export async function myAlerts(): Promise<Loaded<Alert>> {
   const { sb, uid } = await me();
   if (!uid) return { rows: [], state: "ok" };
-  return loadRows<Alert>(sb.from("listing_alerts").select("id,label,filters,created_at,last_matched_at").eq("owner_id", uid).order("created_at", { ascending: false }).limit(20));
-}
-
-export async function alertsWithCounts(alerts: Alert[]): Promise<AlertWithCount[]> {
-  return Promise.all(alerts.map(async (a) => {
-    const r = await searchListings({ ...filtersFromAlert(a.filters), sort: "new", page: 1 }, 50);
-    return { ...a, newCount: newSince(r.rows, a.last_matched_at ?? a.created_at).length, state: r.state };
-  }));
+  return loadRows<Alert>(sb.from("listing_alerts").select("id,label,filters,created_at,last_matched_at,how_often").eq("owner_id", uid).order("created_at", { ascending: false }).limit(20));
 }
 
 // Ads that match the member's saved searches, newest first, for "Matches for you".
@@ -194,7 +162,7 @@ export async function matchesForYou(alerts: Alert[], max = 8): Promise<Card[]> {
   const seen = new Set<string>();
   const out: Card[] = [];
   for (const a of alerts.slice(0, 3)) {
-    const r = await searchListings({ ...filtersFromAlert(a.filters), sort: "new", page: 1 }, max);
+    const r = await searchListings({ ...filtersFromAlert(a.filters), sort: "new", page: 1 }, max, pointFromAlert(a.filters));
     for (const c of r.rows) if (!seen.has(c.id)) { seen.add(c.id); out.push(c); }
   }
   return out.sort((x, y) => y.created_at.localeCompare(x.created_at)).slice(0, max);

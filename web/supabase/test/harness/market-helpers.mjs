@@ -1,5 +1,5 @@
 // Shared by the Marketplace's database tests (20261225210000 to 210400). Made-up people and ads only.
-import { asOwner, db } from "./rls-harness.mjs";
+import { as, asOwner, db, mustFail } from "./rls-harness.mjs";
 import { birthDate, linkParent, member as signUp } from "./profiles_social-helpers.mjs";
 import { enter, setting, val } from "./social-helpers.mjs";
 import { ad as makeAd, member } from "./wave4-helpers.mjs";
@@ -44,3 +44,27 @@ export async function product(owner, shopId, { title = "Sample halter", price_ce
   await asOwner();
   return { id, size: await val("select id from horsegpt.shop_variants where product_id = $1", [id]) };
 }
+
+export const assert = (ok, msg) => { if (!ok) throw new Error(msg); };
+export const q = async (sql, args = []) => { await asOwner(); return (await db.query(sql, args)).rows; };
+export const one = async (sql, args = []) => (await q(sql, args))[0];
+/** The call must be refused. who: a member id, "anon" for signed out. */
+export async function no(who, pattern, sql, args = []) {
+  if (who === "anon") { await asOwner(); await as("anon", null); } else await enter(who);
+  await mustFail(sql, args, pattern);
+}
+export const fnSql = (fn, args) => `select horsegpt.${fn}(${args.map((_, i) => `$${i + 1}`).join(", ")})`;
+export const nope = (who, pattern, fn, ...args) => no(who, pattern, fnSql(fn, args), args);
+export const service = async (fn, ...args) => { await asOwner(); await as("service_role", null); return val(fnSql(fn, args), args); };
+export const block = (a, b) => q("insert into horsegpt.blocks (blocker, blocked) values ($1, $2)", [a, b]);
+export const offer = (buyer, listing, cents = 400000, note = null, deposit = null) => run(buyer, "market_offer_make", listing, cents, note, deposit);
+export const answer = (who, id, what, cents = null) => run(who, "market_offer_answer", id, what, cents, null);
+/** A seller, a buyer and a deal at the asking price. */
+export async function deal(set = {}) {
+  const seller = await member();
+  const buyer = await member();
+  const listing = await ad(seller, set);
+  const id = await run(buyer, "market_buy", listing, null);
+  return { seller, buyer, listing, id };
+}
+export const lines = (...l) => JSON.stringify(l.map(([variant, qty]) => ({ variant, qty })));

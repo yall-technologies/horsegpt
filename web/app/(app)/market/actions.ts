@@ -5,14 +5,15 @@ import { redirect } from "next/navigation";
 import { answer } from "@core/ai";
 import { aiReaderStop } from "@core/policy/ai-reader-gate";
 import { getMe } from "@core/supabase/server";
-import { holdAdPhotos, readAdPhotos } from "@features/marketplace/server";
+import { liveText } from "@core/policy/live";
+import { holdAdPhotos, placePoint, readAdPhotos } from "@features/marketplace/server";
 import {
   addAlert, addReview, contactSeller, getMyListing, removeAlert, replyToReview, saveListing, setLeadStatus, setListingStatus, setSaved,
   startFeature, type Photo,
 } from "@/lib/data/market";
 import {
   AD_SYSTEM, adPrompt, alertFilters, checkAd, cleanAd, describeFilters, draftAd, isInquiryKind, isKind, isLeadStatus, isUuid, LISTING_STATUSES,
-  parseFilters, PHOTO_MAX, priceToCents, readDetails, type AdErrors, type AdFacts, type AdInput, type ListingStatus,
+  parseFilters, PHOTO_MAX, priceToCents, readDetails, sectionOf, type AdErrors, type AdFacts, type AdInput, type ListingStatus,
 } from "@/lib/market/core";
 
 export type Done = { ok: boolean; message: string } | null;
@@ -31,10 +32,11 @@ export async function toggleSaveAction(listingId: string, on: boolean): Promise<
 
 export async function saveSearchAction(_: Done, form: FormData): Promise<Done> {
   const f = parseFilters(Object.fromEntries(new URLSearchParams(String(form.get("query") ?? "")).entries()));
-  const r = await addAlert(describeFilters(f), alertFilters(f));
+  const { point, problem } = await placePoint(f.near);
+  const r = await addAlert(describeFilters(f), alertFilters(f, point));
   if (!r.ok) return { ok: false, message: r.error };
   revalidatePath("/market/saved");
-  return { ok: true, message: "Saved. New ads that match show up under Saved, with a count of new matches." };
+  return { ok: true, message: problem ? "Saved. We couldn't find that place, so this search isn't limited by distance." : "Saved. New ads that match show up under Saved, with a count of new matches." };
 }
 
 export async function removeAlertAction(form: FormData) {
@@ -113,7 +115,7 @@ export async function reviewAction(_: Done, form: FormData): Promise<Done> {
   if (!Number.isInteger(rating) || rating < 1 || rating > 5) return { ok: false, message: "Pick 1 to 5 stars." };
   if (body.length > 1000) return { ok: false, message: "Reviews can be up to 1,000 characters." };
   const r = await addReview(seller, listing, rating, body);
-  if (!r.ok) return { ok: false, message: r.error };
+  if (!r.ok) return { ok: false, message: r.error.startsWith("You can review") ? "You can review a seller after a deal with them is finished." : r.error };
   revalidatePath(`/market/sellers/${seller}`);
   const from = String(form.get("from") ?? "");
   redirect(`/market/sellers/${seller}?reviewed=1${isUuid(from) ? `&l=${from}` : ""}`);
@@ -140,9 +142,11 @@ export async function writeAdAction(facts: AdFacts): Promise<{ ok: boolean; text
   if (!me) return { ok: false, text: "", note: "Sign in again to write an ad." };
   const stop = await aiReaderStop();
   if (stop) return { ok: true, text: draftAd(f), note: `${stop} Here's a plain first draft from your facts. Read it and add what makes this one special.` };
+  // Admin's own instructions for the writer, with the built-in ones when there are none.
+  const system = (await liveText("market_ad_prompt").catch(() => "")) || AD_SYSTEM;
   try {
     const r = await Promise.race([
-      answer({ system: AD_SYSTEM, messages: [{ role: "user", content: `Write the ad from these facts.\n${adPrompt(f)}` }], tools: {}, usage: { userId: me.userId } }),
+      answer({ system, messages: [{ role: "user", content: `Write the ad from these facts.\n${adPrompt(f)}` }], tools: {}, usage: { userId: me.userId } }),
       new Promise<never>((_, no) => setTimeout(() => no(new Error("slow")), 25_000)),
     ]);
     const text = cleanAd(r.text ?? "");
@@ -195,6 +199,9 @@ export async function saveAdAction(_: AdState, form: FormData): Promise<AdState>
     dam: s("dam"), city: s("city"), state: s("state").toUpperCase(), video_url: s("video_url"), photoCount: kept.length + added.length,
   };
   const errors = checkAd(input, publish);
+  // The database needs a photo for equipment and stock too; say so before anything is sent to it.
+  const details = readDetails(kind, s);
+  if (publish && !input.photoCount && !["tack", "property", "feed"].includes(sectionOf(kind, details.category))) errors.photos ??= "Add at least one photo before you publish. Ads with photos get far more questions.";
   if (Object.keys(errors).length) return { errors, message: "A few things need fixing before the ad can be saved." };
 
   const photos: Photo[] = [...kept, ...added];
@@ -210,7 +217,7 @@ export async function saveAdAction(_: AdState, form: FormData): Promise<AdState>
     breed: horse ? input.breed || null : null, sex: horse ? input.sex || null : null, color: horse ? input.color || null : null,
     foal_year: horse && input.foal_year ? Number(input.foal_year) : null, height_hands: horse && input.height ? Number(input.height) : null,
     disciplines: horse ? input.disciplines : [], sire: horse ? input.sire || null : null, dam: horse ? input.dam || null : null,
-    city: input.city.slice(0, 60) || null, state: input.state || null, details: readDetails(kind, s), photos, video_url: input.video_url || null,
+    city: input.city.slice(0, 60) || null, state: input.state || null, details, photos, video_url: input.video_url || null,
     share_records: horse && form.get("share_records") === "yes",
   };
   const r = await saveListing(ad, isNew);
