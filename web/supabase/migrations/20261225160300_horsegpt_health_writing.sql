@@ -275,7 +275,7 @@ begin
     else
       insert into horsegpt.horse_shares (animal_id, user_id, role, can_see_health, can_see_money, can_edit, granted_by, expires_at)
       values (q.animal_id, q.asker_id, case when q.why in ('vet', 'trainer') then q.why else 'other' end, true, false, false, v_me, v_until)
-      on conflict (animal_id, user_id) do update set role = excluded.role, can_see_health = true, can_see_money = false, can_edit = false, health_areas = '{}',
+      on conflict (animal_id, user_id) do update set can_see_health = true, role = excluded.role, can_see_money = false, can_edit = false, health_areas = '{}',
         granted_by = excluded.granted_by, revoked_at = null, expires_at = excluded.expires_at, health_until = null;
     end if;
   end if;
@@ -312,7 +312,7 @@ begin
     values (v_inv.barn_id, v_me, v_inv.role, v_inv.can_see_health, v_inv.can_see_money, v_inv.can_edit,
             v_inv.all_horses, v_inv.horse_ids, v_inv.created_by, v_inv.created_at, now(), v_inv.health_areas)
     on conflict (barn_id, user_id) do update
-      set role = excluded.role, can_see_health = excluded.can_see_health, can_see_money = excluded.can_see_money,
+      set can_see_health = excluded.can_see_health, role = excluded.role, can_see_money = excluded.can_see_money,
           can_edit = excluded.can_edit, all_horses = excluded.all_horses, horse_ids = excluded.horse_ids,
           invited_by = excluded.invited_by, accepted_at = now(), removed_at = null, acts_for_owner = false,
           health_areas = excluded.health_areas;
@@ -329,7 +329,7 @@ begin
     values (v_inv.animal_id, v_me, v_inv.role, v_inv.can_see_health, v_inv.can_see_money, v_inv.can_edit, v_inv.created_by,
             v_inv.health_areas)
     on conflict (animal_id, user_id) do update
-      set role = excluded.role, can_see_health = excluded.can_see_health, can_see_money = excluded.can_see_money,
+      set can_see_health = excluded.can_see_health, role = excluded.role, can_see_money = excluded.can_see_money,
           can_edit = excluded.can_edit, granted_by = excluded.granted_by, revoked_at = null, expires_at = null, health_until = null,
           health_areas = excluded.health_areas;
   end if;
