@@ -1,0 +1,25 @@
+# The Learn app and knowledge vaults: notes, lesson questions, reviews, certificates, study cards, a daily goal, live lessons, programs, assigned courses, how-tos.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261226_learn_app
+branch: claude/project-thread-acmsu1
+after_live_entry: "20261224230400"
+apply_in_order:
+  - file: migrations/20261226030000_horsegpt_learn_rules.sql
+    does: 34 Admin settings and 9 switches for Learn and vaults. The three AI switches start off. Changes no saved row.
+    undo: undo/UNDO_20261226030000_horsegpt_learn_rules.sql
+  - file: migrations/20261226030100_horsegpt_learn_tables.sql
+    does: Seventeen new closed tables, one new column on courses, and four on the empty how-to table. Changes no saved row.
+    undo: undo/UNDO_20261226030100_horsegpt_learn_tables.sql
+  - file: migrations/20261226030200_horsegpt_learn_teaching.sql
+    does: What a teacher can do (order lessons, change questions, handouts, programs, numbers). Followers are told once, in the app only, when a course goes up. Changes no saved row.
+    undo: undo/UNDO_20261226030200_horsegpt_learn_teaching.sql
+  - file: migrations/20261226030300_horsegpt_learn_studying.sql
+    does: What a learner can do (notes, questions, reviews, cards, daily goal, certificates, class hours). Finishing a lesson or quiz now also counts for the day. Changes no saved row.
+    undo: undo/UNDO_20261226030300_horsegpt_learn_studying.sql
+  - file: migrations/20261226030400_horsegpt_learn_together.sql
+    does: Teacher pages, live lessons, assigned courses, paths, the parent's view, reports and one search. Changes no saved row.
+    undo: undo/UNDO_20261226030400_horsegpt_learn_together.sql
+  - file: migrations/20261226030500_horsegpt_vaults_and_how_tos.sql
+    does: Knowledge vaults that open, search and take documents out, and saving how-tos. Changes no saved row.
+    undo: undo/UNDO_20261226030500_horsegpt_vaults_and_how_tos.sql
+undo_in_order: [20261226030500, 20261226030400, 20261226030300, 20261226030200, 20261226030100, 20261226030000]
