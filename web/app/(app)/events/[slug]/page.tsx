@@ -6,6 +6,7 @@ import { eventPhase } from "@/lib/event-status";
 import { getTz } from "@core/config/tz";
 import { getMe } from "@core/supabase/server";
 import { pickId } from "@features/chat-ai";
+import { PostsAbout } from "@features/social-feed/server";
 import { safeTz, todayIn } from "@/lib/care-dates";
 import { canScratch, dateRange, KIND_LABEL, money, when } from "@/lib/events-core";
 import { Badge } from "@core/ui/badge";
@@ -30,11 +31,11 @@ import { StallSection } from "./_parts/stalls";
 export const metadata: Metadata = { title: "Event" };
 
 const SECTIONS = [["live", "Live"], ["bill", "Show bill"], ["enter", "Enter"], ["owe", "What you owe"], ["stalls", "Stalls and RV"], ["papers", "Health papers"],
-  ["plan", "Show-day plan"], ["volunteer", "Volunteer"], ["spectators", "Spectators"], ["going", "Who's going"], ["rides", "Rides"], ["questions", "Questions"], ["fix", "Fix it"]] as const;
+  ["plan", "Show-day plan"], ["volunteer", "Volunteer"], ["spectators", "Spectators"], ["going", "Who's going"], ["rides", "Rides"], ["questions", "Questions"], ["fix", "Fix it"], ["posts", "Posts"]] as const;
 
-export default async function EventDetail({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ follow?: string; class?: string; horse?: string; shift?: string; paid?: string }> }) {
+export default async function EventDetail({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ follow?: string; class?: string; horse?: string; shift?: string; paid?: string; before?: string }> }) {
   const { slug } = await params;
-  const { follow = "", class: classParam, horse: horseParam, shift: shiftParam, paid } = await searchParams;
+  const { follow = "", class: classParam, horse: horseParam, shift: shiftParam, paid, before } = await searchParams;
   const { page, failed } = await getEventPage(slug);
   if (failed) return <ErrorState title="This event can't be read right now" body="Nothing is lost. Try again in a minute." />;
   if (!page) {
@@ -177,6 +178,8 @@ export default async function EventDetail({ params, searchParams }: { params: Pr
       {!outsideOnly && <VolunteerSection page={page} tz={tz} preShift={preShift} />}
       <SpectatorSection page={page} mapUrl={mapUrl} tickets={bits.more.tickets} />
       <EventParts part="people" e={e} bits={bits} tz={tz} going={going} entered={activeEntries.length > 0} />
+
+      <PostsAbout id={e.id} name={e.name} base={`/events/${e.slug}`} q={{ before }} write={e.status === "draft" ? undefined : "event"} />
 
       {page.sponsors.length > 0 && (
         <section aria-labelledby="sp-h" className="grid gap-2">

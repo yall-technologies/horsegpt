@@ -119,12 +119,42 @@ begin
 end $$;
 
 -- ---------- Saved searches ----------
+-- Is this a search the finder could have made? Only its own filters, each of the right type, so the timed job can always read it.
+create or replace function horsegpt.event_search_ok(p jsonb)
+returns boolean language plpgsql immutable set search_path = '' as $$
+declare k text; v jsonb; t text; n numeric;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' then return false; end if;
+  for k, v in select x.key, x.value from jsonb_each(p) x loop
+    t := jsonb_typeof(v);
+    if k in ('states', 'kinds', 'disciplines') then
+      if t <> 'array' then return false; end if;
+      if jsonb_array_length(v) > 200 or exists (select 1 from jsonb_array_elements(v) x where jsonb_typeof(x) <> 'string' or char_length(x #>> '{}') > 80) then return false; end if;
+    elsif k in ('q', 'who', 'sort') then
+      if t <> 'string' or char_length(v #>> '{}') > 80 then return false; end if;
+    elsif k in ('from', 'to') then
+      if t <> 'string' or (v #>> '{}') !~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}$' then return false; end if;
+      perform (v #>> '{}')::date;
+    elsif k in ('lat', 'lng', 'miles', 'added') then
+      if t <> 'number' then return false; end if;
+      n := (v #>> '{}')::numeric;
+      if (k = 'lat' and abs(n) > 90) or (k = 'lng' and abs(n) > 180) or (k = 'miles' and (n <= 0 or n > 25000))
+         or (k = 'added' and (n < 0 or n > 1000000000 or n <> trunc(n))) then return false; end if;
+    elsif k = 'open' then
+      if t <> 'boolean' then return false; end if;
+    else return false;
+    end if;
+  end loop;
+  return true;
+exception when data_exception then return false;
+end $$;
+
 create or replace function horsegpt.event_search_save(p_name text, p_filters jsonb, p_weekly boolean)
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_id uuid;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
-  if char_length(btrim(coalesce(p_name, ''))) not between 2 and 120 or jsonb_typeof(p_filters) <> 'object' then raise exception 'HG_BAD_VALUE' using errcode = '22023'; end if;
+  if char_length(btrim(coalesce(p_name, ''))) not between 2 and 120 or not horsegpt.event_search_ok(p_filters) then raise exception 'HG_BAD_VALUE' using errcode = '22023'; end if;
   update horsegpt.saved_alerts a set filters = p_filters, weekly = p_weekly, paused = false where a.owner_id = v_me and a.target_kind = 'event' and a.filters is not null and lower(a.query) = lower(btrim(p_name)) returning a.id into v_id;
   if v_id is null then
     insert into horsegpt.saved_alerts (owner_id, query, target_kind, filters, weekly, last_checked_at) values (v_me, btrim(p_name), 'event', p_filters, p_weekly, now()) returning id into v_id;
@@ -192,9 +222,16 @@ begin
             where a.target_kind = 'event' and a.filters is not null and not a.paused
               and (not a.weekly or extract(dow from now())::int = horsegpt.setting_int('event_digest_weekday'))
             order by a.last_checked_at nulls first limit greatest(0, v_max - v_n) loop
-    select count(*)::int into v_hits from horsegpt.events e
-     where e.status = 'published' and e.hidden_at is null and coalesce(e.ends_on, e.starts_on) >= current_date and (r.weekly or e.created_at > r.since)
-       and (e.source_key is null or horsegpt.flag_on('events_outside_on')) and horsegpt.event_fits(e, r.filters);
+    -- A search with a value that can't be read is paused, so it never holds up anyone else's notices.
+    begin
+      select count(*)::int into v_hits from horsegpt.events e
+       where e.status = 'published' and e.hidden_at is null and coalesce(e.ends_on, e.starts_on) >= current_date and (r.weekly or e.created_at > r.since)
+         and (e.source_key is null or horsegpt.flag_on('events_outside_on')) and horsegpt.event_fits(e, r.filters);
+    exception when data_exception then
+      update horsegpt.saved_alerts set paused = true, last_checked_at = now() where id = r.id;
+      raise warning 'Saved event search % was paused: %', r.id, sqlerrm;
+      continue;
+    end;
     if v_hits > 0 then
       v_n := v_n + horsegpt.event_tell(r.uid, case when r.weekly then 'week' else 'match' end, r.id::text || ':' || case when r.weekly then v_week else to_char(now(), 'YYYY-MM-DD') end, null,
         case when r.weekly then v_hits || ' coming up for "' || r.query || '"' else v_hits || case when v_hits = 1 then ' new event for "' else ' new events for "' end || r.query || '"' end, null, '/events/alerts?open=' || r.id);
@@ -206,7 +243,7 @@ begin
 end $$;
 
 revoke all on function horsegpt.event_owed_by(uuid, uuid), horsegpt.my_event_owed(uuid), horsegpt.record_event_payment(text, uuid, uuid, integer, text, text), horsegpt.refund_event_payment(text),
-  horsegpt.event_search_save(text, jsonb, boolean), horsegpt.event_fits(horsegpt.events, jsonb), horsegpt.event_tell(uuid, text, text, uuid, text, text, text), horsegpt.event_notices_run() from public, anon, authenticated;
+  horsegpt.event_search_ok(jsonb), horsegpt.event_search_save(text, jsonb, boolean), horsegpt.event_fits(horsegpt.events, jsonb), horsegpt.event_tell(uuid, text, text, uuid, text, text, text), horsegpt.event_notices_run() from public, anon, authenticated;
 grant execute on function horsegpt.my_event_owed(uuid), horsegpt.event_search_save(text, jsonb, boolean) to authenticated;
 grant execute on function horsegpt.record_event_payment(text, uuid, uuid, integer, text, text), horsegpt.refund_event_payment(text), horsegpt.event_notices_run() to service_role;
 

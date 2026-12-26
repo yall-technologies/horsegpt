@@ -1,5 +1,4 @@
 {
-  "/areas/[slug]": {"address": "select '/areas/health'"},
   "/travel/trips/[id]": {
     "make": [
       "insert into horsegpt.trips (created_by, title, leave_on, return_on, from_state, to_states, destination, notes) select :member, 'Sample show trip', current_date + 7, current_date + 9, 'TX', array['OK'], 'Sample Arena', 'Pack extra hay.' where not exists (select 1 from horsegpt.trips where created_by = :member)"

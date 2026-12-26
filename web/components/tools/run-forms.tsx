@@ -6,6 +6,7 @@ import { Button } from "@core/ui/button";
 import { cx } from "@core/ui/cx";
 import { PATTERNS, divisionBands, divisionFor, formatMs, parseTime } from "@/lib/tools/runs";
 import { useToolAction } from "./use-tool-action";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 // Type in a run from a show (or one timed on another clock).
 export function ManualRunForm({ horses, today }: { horses: { id: string; name: string }[]; today: string }) {
@@ -24,7 +25,7 @@ export function ManualRunForm({ horses, today }: { horses: { id: string; name: s
         </Field>
         <Field label="Horse" htmlFor={`${id}-h`}>
           <Select id={`${id}-h`} name="horse" defaultValue={horses[0]?.id ?? ""}>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
             <option value="">No horse (or not on my list)</option>
           </Select>
         </Field>

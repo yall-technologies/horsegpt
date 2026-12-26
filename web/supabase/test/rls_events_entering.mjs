@@ -135,4 +135,61 @@ await check("notices start off; once on, each goes out once: last call to those 
   const got = (await rows(`select user_id, title from horsegpt.notifications where kind in ('event_last_call', 'event_match') order by title`)).map((r) => r.title);
   must(got[0].startsWith('1 new event for "Breakaway in Oklahoma"') && got[1].startsWith("Last call for entries: Sample Creek"), JSON.stringify(got));
 });
+await check("a saved search takes only the finder's own filters, each of the right type", async () => {
+  await signIn(await member());
+  const save = (f) => [`select horsegpt.event_search_save('Sample search', $1, false) id`, [f]];
+  const bad = ['{"added":"x"}', '{"added":"500"}', '{"added":1.5}', '{"added":-1}', '{"added":1e400}', '{"states":"abc"}', '{"states":null}', '{"states":[1]}', '{"kinds":{}}', '{"disciplines":[["a"]]}',
+    '{"from":"abc"}', '{"from":"2027-02-30"}', '{"to":20270101}', '{"to":"infinity"}', '{"lat":91}', '{"lng":"x"}', '{"miles":0}', '{"open":"yes"}', '{"q":7}', '{"other":1}', '[]', 'null', null];
+  for (const f of bad) await mustFail(...save(f), /HG_BAD_VALUE/);
+  must((await rows(`select 1 from horsegpt.saved_alerts`)).length === 0, "nothing odd was saved");
+  const all = { q: "sooner", states: ["OK"], kinds: ["show"], disciplines: ["Breakaway roping"], from: "2027-01-01", to: "2027-12-31", lat: 35.5, lng: -97.5, miles: 100, added: 500, open: true, who: "saved", sort: "near" };
+  must((await one(...save(JSON.stringify(all)))).id, "every filter the finder has is kept");
+});
+await check("one saved search that can't be read is paused, and everyone else still gets notices and waiting-list offers", async () => {
+  const s = await show({ cls: { entry_limit: 1 } }); const [a, b, c, good] = [await member(), await member(), await member(), await member()];
+  const odd = ['{"added":"x"}', '{"states":"abc"}', '{"from":"abc"}', '{"states":null}', '{"lat":1e400,"lng":1,"miles":5}'];
+  await signIn(good);
+  await db.query(`select horsegpt.event_search_save('Sample good', '{"states":["OK"]}', false)`);
+  // Put in past the check, the way an older row could be.
+  await asOwner();
+  for (const f of odd) await db.query(`insert into horsegpt.saved_alerts (owner_id, query, target_kind, filters) values ($1, 'Sample odd', 'event', $2)`, [await member(), f]);
+  await db.query(`update horsegpt.saved_alerts set last_checked_at = now() - case when query = 'Sample odd' then interval '2 hours' else interval '1 hour' end`);
+  await takeIn([{ ref: "1", name: "Sample Sooner Show", starts_on: "2099-01-01", state: "OK", lat: 35.5, lng: -97.5 }]);
+  await asOwner();
+  await db.query(`update horsegpt.events set lat = 35.5, lng = -97.5 where state = 'OK'`);
+  await signIn(a);
+  const id = (await one(...enter(s.event, [line(s, "Sample A")]))).ids[0];
+  for (const m of [b, c]) { await signIn(m); await db.query(`select horsegpt.waitlist_join($1, null, 'Sample', null)`, [s.cls]); }
+  await asOwner();
+  await db.query(`update horsegpt.event_waitlist set created_at = now() + interval '1 second' where user_id = $1`, [c]);
+  await signIn(a);
+  await db.query(`update horsegpt.entries set status = 'scratched' where id = $1`, [id]);
+  await asOwner();
+  await db.query(`update horsegpt.event_waitlist set offered_until = now() - interval '1 minute' where user_id = $1`, [b]);
+  await flag("event_alerts", true);
+  await as("service_role");
+  await db.query(`select horsegpt.event_notices_run()`);
+  await asOwner();
+  must((await rows(`select 1 from horsegpt.notifications where user_id = $1 and kind = 'event_match'`, [good])).length === 1, "the good search got its notice");
+  must((await one(`select status from horsegpt.event_waitlist where user_id = $1`, [c])).status === "offered", "the offer moved on");
+  const kept = await rows(`select query, paused from horsegpt.saved_alerts`);
+  must(kept.length === odd.length + 1 && kept.every((k) => k.paused === (k.query === "Sample odd")), JSON.stringify(kept));
+});
+await check("two copies of a horse put together: outside entries go with it and come back, and a copy waiting in line stops it", async () => {
+  const s = await show({ cls: { entry_limit: 1 } }); const [a, me] = [await member(), await member()];
+  await signIn(a);
+  await db.query(...enter(s.event, [line(s, "Sample A")]));
+  await signIn(me);
+  const horse = async () => (await one(`insert into horsegpt.animals (name) values ('Sample Twin') returning id`)).id;
+  const [kept, copy] = [await horse(), await horse()];
+  await db.query(`select horsegpt.outside_entry_save(null, jsonb_build_object('event_name', 'Sample Away Show', 'starts_on', current_date + 9, 'animal_id', $1::uuid))`, [copy]);
+  const at = async () => (await one(`select animal_id from horsegpt.outside_entries`)).animal_id;
+  await db.query(`select horsegpt.waitlist_join($1, $2, null, null)`, [s.cls, copy]);
+  await mustFail(`select horsegpt.horse_merge($1, $2)`, [kept, copy], /HG_BUSY: event_waitlist/);
+  await asOwner(); await db.query(`update horsegpt.event_waitlist set status = 'left' where user_id = $1`, [me]); await signIn(me);
+  const { r } = await one(`select horsegpt.horse_merge($1, $2) r`, [kept, copy]);
+  must(r.moved === 1 && (await at()) === kept, "the outside entry moved to the horse that is kept");
+  await db.query(`select horsegpt.horse_unmerge($1)`, [r.id]);
+  must((await at()) === copy, "and went back when it was taken apart");
+});
 await finish();

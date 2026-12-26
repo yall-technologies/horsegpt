@@ -19,6 +19,7 @@ import { producerTools } from "@features/producer-office/server";
 import { askedAbout } from "@features/uploads-documents/server";
 import { aboutMember } from "./about-member";
 import { agentTools } from "./agent-tools";
+import { horseTools } from "./horse-tools";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 import { pageNote } from "../domain/page-helper";
 import { getLang } from "@core/i18n/server";
@@ -179,12 +180,13 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
-  const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
+  const system = (await systemPrompt(isLang(savedLang) ? savedLang : deviceLang, routed?.off)) + (parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "") + (appRecords ?? "") + (mine ?? "") + (saved ?? "") + (specialistNote ? `\n${specialistNote}` : "");
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
   const built: ToolSet = apiOwner ? {} : {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
+    ...horseTools(actions),
     ...agentTools(actions, () => conversationId),
     ...(await producerTools(sb, cite)), // show office lookups; none while their switch is off
   };

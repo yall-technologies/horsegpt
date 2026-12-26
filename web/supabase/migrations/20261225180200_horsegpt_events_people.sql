@@ -117,8 +117,9 @@ alter table horsegpt.outside_entries force row level security;
 create policy event_questions_read on horsegpt.event_questions for select to authenticated
   using (asked_by = (select auth.uid()) or horsegpt.can_staff_event(event_id)
          or (hidden_at is null and horsegpt.can_view_event(event_id) and not horsegpt.blocked_either(asked_by)));
+-- The note, the sender and who decided are for the sender and the office only. Everyone else sees an open correction through event_edits_open.
 create policy event_edits_read on horsegpt.event_edits for select to authenticated
-  using (sent_by = (select auth.uid()) or horsegpt.can_run_event(event_id) or (field <> 'report' and status <> 'declined' and horsegpt.can_view_event(event_id)));
+  using (sent_by = (select auth.uid()) or horsegpt.can_run_event(event_id));
 create policy event_edit_votes_mine on horsegpt.event_edit_votes for select to authenticated using (user_id = (select auth.uid()));
 create policy event_venue_reviews_read on horsegpt.event_venue_reviews for select to authenticated
   using (user_id = (select auth.uid()) or (select horsegpt.is_admin()) or (hidden_at is null and (select horsegpt.is_member()) and not horsegpt.blocked_either(user_id)));

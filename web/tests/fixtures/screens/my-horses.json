@@ -1,0 +1,58 @@
+{
+  "/horses/[id]/audience": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/cards": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/dna": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/passport": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/pedigree": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/people/history": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/people/sell/paper": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/poster": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/record": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/safety": {
+    "under": "/horses/[id]"
+  },
+  "/horses/[id]/same": {
+    "under": "/horses/[id]"
+  },
+  "/profiles/[slug]/people/history": {
+    "under": "/profiles/[slug]"
+  },
+  "/areas/[slug]": {
+    "address": "select '/areas/horses'"
+  },
+  "/tools/calculators/[slug]": {
+    "address": "select '/tools/calculators/weight'"
+  },
+  "/card/[token]": {
+    "as": "visitor",
+    "make": [
+      "insert into horsegpt.horse_cards (animal_id, label, ends_on, created_by) select (select id from horsegpt.animals where owner_id = :member order by created_at limit 1), 'Sample hauler', current_date + 7, :member where not exists (select 1 from horsegpt.horse_cards where label = 'Sample hauler')"
+    ],
+    "address": "select '/card/' || token from horsegpt.horse_cards where label = 'Sample hauler' limit 1"
+  },
+  "/tag/[token]": {
+    "as": "visitor",
+    "make": [
+      "insert into horsegpt.horse_tags (animal_id) select (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) where not exists (select 1 from horsegpt.horse_tags where animal_id = (select id from horsegpt.animals where owner_id = :member order by created_at limit 1))"
+    ],
+    "address": "select '/tag/' || token from horsegpt.horse_tags where animal_id = (select id from horsegpt.animals where owner_id = :member order by created_at limit 1)"
+  }
+}

@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { Card } from "@core/ui";
 import { saveRecordAction } from "../actions/save-record";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type HorseOption = { id: string; label: string };
 type Props = { defaultAnimalId?: string; horses?: HorseOption[] };
@@ -39,7 +40,7 @@ export function RecordForm({ defaultAnimalId = "", horses = [] }: Props) {
           Horse (optional)
           <select className="input min-h-12" name="animal_id" defaultValue={initialHorse}>
             <option value="">None (farm-wide brand)</option>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)}
+            <HorseOptions horses={horses.map((h) => ({ id: h.id, name: h.label }))} />
           </select>
         </label>
         <button className="inline-flex min-h-12 items-center font-semibold underline" type="submit">Save</button>

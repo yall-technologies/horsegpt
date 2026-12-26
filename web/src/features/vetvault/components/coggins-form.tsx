@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { COGGINS_RESULTS } from "../config/coggins";
 import { saveCogginsAction } from "../actions/save-coggins";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type HorseOption = { id: string; label: string };
 type Props = { defaultAnimalId?: string; horses?: HorseOption[] };
@@ -38,7 +39,7 @@ export function CogginsForm({ defaultAnimalId = "", horses = [] }: Props) {
         Horse
         <select className="input min-h-12" name="animal" defaultValue={initialHorse} disabled={!hasHorses} required>
           {hasHorses ? (
-            horses.map((h) => <option key={h.id} value={h.id}>{h.label}</option>)
+            <HorseOptions horses={horses.map((h) => ({ id: h.id, name: h.label }))} />
           ) : (
             <option value="">No horses in your barn yet</option>
           )}
