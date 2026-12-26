@@ -1,4 +1,5 @@
 // horsegpt.system_settings keys. Bounds match each row's min/max (change file 20261219042000); the row wins live.
+import { BREEDING_SETTINGS } from "./settings-breeding";
 import { MY_HORSES_SETTINGS } from "./settings-my-horses";
 import { SOCIAL_SETTINGS } from "./settings-social";
 import type { PolicySpec } from "./types";
@@ -6,6 +7,7 @@ import type { PolicySpec } from "./types";
 const S = "system_settings" as const;
 
 export const SETTINGS = {
+  ...BREEDING_SETTINGS,
   ...MY_HORSES_SETTINGS,
   ...SOCIAL_SETTINGS,
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
@@ -110,7 +112,6 @@ export const SETTINGS = {
   vision_match_photos: { table: S, kind: "integer", owner: "video-ai", min: 1, max: 12 },
   max_seats: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 5000 },
   upload_route_mib: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 100 },
-  gestation_days: { table: S, kind: "integer", owner: "breeding-stallions", min: 300, max: 400 },
   payout_first_pct: { table: S, kind: "integer", owner: "events-entries", min: 0, max: 100 },
   sms_quiet_start_hour: { table: S, kind: "integer", owner: "crm", min: 0, max: 23 },
   sms_quiet_end_hour: { table: S, kind: "integer", owner: "crm", min: 0, max: 23 },

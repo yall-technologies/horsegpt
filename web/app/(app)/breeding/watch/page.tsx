@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { shortDate, timeIn, todayIn, ymdIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { PHASE_WORDS, dueFrom } from "@/lib/breeding/dates";
+import { breedingRules } from "@features/breeding-stallions/server";
+import { dueFrom } from "@/lib/breeding/dates";
 import {
   CHECK_HOURS, FOAL_WATCH_SOURCES, VET_LINE, nextCheckAt, readiness, signWords, watchFromRecords, watchGroup, type Level,
 } from "@/lib/breeding/foal-watch";
@@ -25,17 +26,17 @@ export const metadata: Metadata = { title: "Foal watch" };
 const TONE: Record<Level, "neutral" | "warn" | "danger"> = { far: "neutral", close: "warn", likely: "danger" };
 const SRC_NUM = Object.fromEntries(FOAL_WATCH_SOURCES.map((s, i) => [s.id, i + 1]));
 
-// Foal watch: every mare of mine in the foal-watch window (day 320 on) or past her due date, what her signs say,
-// and the one-tap places to log a sign and set night checks. Mares due within 30 days are listed as coming up.
+// Foal watch: every mare of mine in the foal-watch window  or past her due date, what her signs say,
+// and the one-tap places to log a sign and set night checks. Mares due soon are listed as coming up.
 export default async function FoalWatchPage() {
   const tz = await getTz();
   const today = todayIn(tz);
-  const [all, horses, stallions] = await Promise.all([listBreedings(), myHorses(), myStallions()]);
+  const [all, horses, stallions, rules] = await Promise.all([listBreedings(), myHorses(), myStallions(), breedingRules()]);
   const mine = new Set([...horses.rows, ...stallions.rows].map((h) => h.id));
   const records = await listBreedingRecords([...mine]);
-  const items = all.rows.map((b) => boardItem(b, records.rows, mine, today)).filter((i) => i.side === "mare" && i.count);
-  const watch = items.filter((i) => watchGroup(i.count) === "watch").sort((a, b) => (a.count!.daysToDue - b.count!.daysToDue));
-  const soon = items.filter((i) => watchGroup(i.count) === "soon").sort((a, b) => (a.count!.daysToDue - b.count!.daysToDue));
+  const items = all.rows.map((b) => boardItem(b, records.rows, mine, today, rules)).filter((i) => i.side === "mare" && i.count);
+  const watch = items.filter((i) => watchGroup(i.count, rules.watchDays) === "watch").sort((a, b) => (a.count!.daysToDue - b.count!.daysToDue));
+  const soon = items.filter((i) => watchGroup(i.count, rules.watchDays) === "soon").sort((a, b) => (a.count!.daysToDue - b.count!.daysToDue));
   const now = new Date();
   const anyMare = horses.rows.length > 0;
 
@@ -55,7 +56,7 @@ export default async function FoalWatchPage() {
 
             {!watch.length && !soon.length && (
               <EmptyState icon="heart" title="No mares on foal watch right now"
-                body={items.length || all.rows.length ? "A mare shows here from 20 days before her due date. Mares due within 30 days show as coming up." : anyMare ? "Track a breeding and HorseGPT counts down to the due date. Foal watch starts 20 days before it." : "Add your mare to My horses first, then track her breeding."}
+                body={items.length || all.rows.length ? `A mare shows here from ${rules.typical - rules.early} days before her due date. Mares due within ${rules.watchDays} days show as coming up.` : anyMare ? "Track a breeding and HorseGPT counts down to the due date and starts the foal watch before it." : "Add your mare to My horses first, then track her breeding."}
                 action={anyMare ? { label: "Track a breeding", href: "/breeding/new" } : { label: "Add a horse", href: "/horses" }} />
             )}
 
@@ -76,7 +77,7 @@ export default async function FoalWatchPage() {
                       <li key={it.breeding.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5">
                         <div className="min-w-0">
                           <p className="font-semibold long-text">{it.mareLabel}</p>
-                          <p className="text-[15px] text-muted num">{it.count!.words} · foal watch from {shortDate(dueFrom(lb).foalWatch, today)}</p>
+                          <p className="text-[15px] text-muted num">{it.count!.words} · foal watch from {shortDate(dueFrom(lb, rules).foalWatch, today)}</p>
                         </div>
                         <Link href={`/breeding/${it.breeding.id}`} className="inline-flex min-h-11 items-center font-semibold">Open her timeline</Link>
                       </li>
@@ -118,7 +119,7 @@ function MareCard({ it, records, now, tz, today }: { it: BoardItem; records: Bre
         <div className="min-w-0">
           <h3 className="text-[22px] long-text"><Link href={`/breeding/${b.id}`} className="text-ink no-underline hover:underline">{it.mareLabel}</Link></h3>
           <p className="text-[19px] font-bold num">{c.words}</p>
-          <p className="text-[15px] text-muted num">Day {c.daysPregnant} · {PHASE_WORDS[c.phase]}</p>
+          <p className="text-[15px] text-muted num">Day {c.daysPregnant} · {c.phaseWords}</p>
         </div>
         <Badge tone={TONE[r.level]}>{r.level === "far" ? "Not close yet" : r.level === "close" ? "Getting close" : "Likely soon"}</Badge>
       </div>

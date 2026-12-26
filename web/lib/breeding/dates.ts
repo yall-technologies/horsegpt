@@ -10,8 +10,20 @@ export function dayDiff(a: string, b: string) { return Math.round((parse(b).getT
 export const isDay = (s: unknown): s is string =>
   typeof s === "string" && /^\d{4}-\d{2}-\d{2}$/.test(s) && !Number.isNaN(parse(s).getTime()) && fmt(parse(s)) === s;
 
-/** Mares carry about 340 days; most foal between 320 and 370 days. */
-export const GESTATION = { typical: 340, early: 320, late: 370 } as const;
+/** The day counts behind every date here. Admin changes them (Breeding settings); these are the starting values. */
+export type BreedingRules = {
+  typical: number; early: number; late: number; checkDays: number[]; shotDays: number[]; preFoalShotDays: number;
+  cycleDays: number; heatDays: number; watchDays: number; standMinutes: number; nurseMinutes: number; placentaMinutes: number;
+};
+export const START_RULES: BreedingRules = {
+  typical: 340, early: 320, late: 370, checkDays: [14, 30, 45, 60], shotDays: [150, 210, 270], preFoalShotDays: 35,
+  cycleDays: 21, heatDays: 5, watchDays: 30, standMinutes: 60, nurseMinutes: 120, placentaMinutes: 180,
+};
+/** "14, 30, 60" as day counts, smallest first. Anything that isn't a believable day is left out. */
+export const dayList = (text: string, fallback: number[]): number[] => {
+  const days = [...new Set(text.split(/[^0-9]+/).filter(Boolean).map(Number).filter((d) => d > 0 && d < 420))].sort((a, b) => a - b);
+  return days.length ? days : fallback;
+};
 
 /** The last breeding (or ovulation) date of a list of bred dates. */
 export function lastBred(dates: (string | null | undefined)[]): string | null {
@@ -19,84 +31,88 @@ export function lastBred(dates: (string | null | undefined)[]): string | null {
   return ok.length ? (ok[ok.length - 1] ?? "") : null;
 }
 
-export type Due = { due: string; early: string; late: string; foalWatch: string };
+export type Due = { due: string; early: string; late: string; foalWatch: string; typical: number };
 
-/** Due date and normal range from the last breeding date. Foal watch starts at the early end (day 320). */
-export function dueFrom(lastBredOn: string): Due {
+/** Due date and normal range from the last breeding date. Foal watch starts at the early end. */
+export function dueFrom(lastBredOn: string, r: BreedingRules = START_RULES): Due {
   return {
-    due: plusDays(lastBredOn, GESTATION.typical),
-    early: plusDays(lastBredOn, GESTATION.early),
-    late: plusDays(lastBredOn, GESTATION.late),
-    foalWatch: plusDays(lastBredOn, GESTATION.early),
+    due: plusDays(lastBredOn, r.typical), early: plusDays(lastBredOn, r.early), late: plusDays(lastBredOn, r.late),
+    foalWatch: plusDays(lastBredOn, r.early), typical: r.typical,
   };
 }
+/** The breeding day a vet's own due date counts back to, so every other date matches it. */
+export const bredDayFor = (dueOn: string, r: BreedingRules = START_RULES) => plusDays(dueOn, -r.typical);
 
 export type Countdown = {
   daysToDue: number;         // negative once past the due date
   daysPregnant: number;
   phase: "early" | "middle" | "late" | "foal_watch" | "overdue" | "past_range";
   words: string;             // "212 days to go", "Due today", "6 days past the due date"
+  phaseWords: string;        // "Foal watch"
 };
 
 /** Plain-words countdown to the due date for a mare bred on lastBredOn, as of today. */
-export function countdown(lastBredOn: string, today: string): Countdown {
-  const d = dueFrom(lastBredOn);
+export function countdown(lastBredOn: string, today: string, r: BreedingRules = START_RULES): Countdown {
+  const d = dueFrom(lastBredOn, r);
   const daysToDue = dayDiff(today, d.due);
   const daysPregnant = dayDiff(lastBredOn, today);
   const phase: Countdown["phase"] = today > d.late ? "past_range" : daysToDue < 0 ? "overdue" : today >= d.foalWatch ? "foal_watch"
     : daysPregnant >= 230 ? "late" : daysPregnant >= 110 ? "middle" : "early";
   const words = daysToDue > 1 ? `${daysToDue} days to go` : daysToDue === 1 ? "Due tomorrow" : daysToDue === 0 ? "Due today"
     : `${-daysToDue} day${daysToDue === -1 ? "" : "s"} past the due date`;
-  return { daysToDue, daysPregnant, phase, words };
+  return { daysToDue, daysPregnant, phase, words, phaseWords: phaseWords(phase, r.late) };
 }
 
-export const PHASE_WORDS: Record<Countdown["phase"], string> = {
+const phaseWords = (phase: Countdown["phase"], late: number) => ({
   early: "Early pregnancy",
   middle: "Mid pregnancy",
   late: "Last trimester",
   foal_watch: "Foal watch",
-  overdue: "Past the due date (still normal up to day 370)",
-  past_range: "Past day 370: call your vet",
-};
+  overdue: `Past the due date (still normal up to day ${late})`,
+  past_range: `Past day ${late}: call your vet`,
+})[phase];
 
 export type PlannedCheck = { key: string; day: number; on: string; label: string; why: string; recordKind: "ultrasound" | "pregnancy_check" | "vaccine_note" };
 
+const CHECK_WORDS: [upTo: number, tail: string, why: string][] = [
+  [20, "ultrasound", "Is she in foal? Twins are easiest to fix now."],
+  [35, "check (heartbeat)", "Heartbeat seen; early loss is most common before this."],
+  [50, "check", "Catches a loss while there is still time to breed again."],
+  [Infinity, "check", "Confirms the pregnancy is holding."],
+];
+const DAYS_PER_MONTH = 30;
+
 /**
- * The usual check plan after a breeding (common guidance; the member's vet may use another plan):
- * 14 to 16 days first ultrasound (pregnant? twins?), about 30 days heartbeat, about 60 days confirm,
- * rhino (EHV-1) shots at 5, 7 and 9 months, pre-foaling shots 4 to 6 weeks before the due date.
+ * The usual check plan after a breeding (common guidance; the member's vet may use another plan): pregnancy checks,
+ * the pregnant mare's rhino (EHV-1) shots and pre-foaling shots before the due date. The days are Admin settings.
  */
-export function checkPlan(lastBredOn: string): PlannedCheck[] {
-  const due = dueFrom(lastBredOn).due;
+export function checkPlan(lastBredOn: string, r: BreedingRules = START_RULES): PlannedCheck[] {
   return [
-    { key: "d14", day: 14, on: plusDays(lastBredOn, 14), label: "14-day ultrasound", why: "Is she in foal? Twins are easiest to fix now.", recordKind: "ultrasound" },
-    { key: "d30", day: 30, on: plusDays(lastBredOn, 30), label: "30-day check (heartbeat)", why: "Heartbeat seen; early loss is most common before this.", recordKind: "pregnancy_check" },
-    { key: "d60", day: 60, on: plusDays(lastBredOn, 60), label: "60-day check", why: "Confirms the pregnancy is holding.", recordKind: "pregnancy_check" },
-    { key: "m5", day: 150, on: plusDays(lastBredOn, 150), label: "Rhino (EHV-1) shot, month 5", why: "Usual pregnant-mare shot. Ask your vet.", recordKind: "vaccine_note" },
-    { key: "m7", day: 210, on: plusDays(lastBredOn, 210), label: "Rhino (EHV-1) shot, month 7", why: "Usual pregnant-mare shot. Ask your vet.", recordKind: "vaccine_note" },
-    { key: "m9", day: 270, on: plusDays(lastBredOn, 270), label: "Rhino (EHV-1) shot, month 9", why: "Usual pregnant-mare shot. Ask your vet.", recordKind: "vaccine_note" },
-    { key: "pre", day: GESTATION.typical - 35, on: plusDays(due, -35), label: "Pre-foaling shots", why: "4 to 6 weeks before foaling, so the foal gets protection from the first milk.", recordKind: "vaccine_note" },
+    ...r.checkDays.map((day): PlannedCheck => {
+      const [, tail, why] = need(CHECK_WORDS.find(([upTo]) => day <= upTo), "check words");
+      return { key: `d${day}`, day, on: plusDays(lastBredOn, day), label: `${day}-day ${tail}`, why, recordKind: tail === "ultrasound" ? "ultrasound" : "pregnancy_check" };
+    }),
+    ...r.shotDays.map((day): PlannedCheck => ({ key: `s${day}`, day, on: plusDays(lastBredOn, day), label: `Rhino (EHV-1) shot, month ${Math.round(day / DAYS_PER_MONTH)}`, why: "Usual pregnant-mare shot. Ask your vet.", recordKind: "vaccine_note" })),
+    { key: "pre", day: r.typical - r.preFoalShotDays, on: plusDays(lastBredOn, r.typical - r.preFoalShotDays), label: "Pre-foaling shots", why: "Before foaling, so the foal gets protection from the first milk.", recordKind: "vaccine_note" },
   ];
 }
 
-/** The next planned check that hasn't been done, given the days already checked (by day number, within 5 days). */
-export function nextCheck(lastBredOn: string, doneDays: number[], today: string): PlannedCheck | null {
-  const plan = checkPlan(lastBredOn).filter((c) => c.recordKind !== "vaccine_note");
-  for (const c of plan) {
-    if (doneDays.some((d) => Math.abs(d - c.day) <= 7)) continue;
-    if (dayDiff(c.on, today) > 21) continue; // long past and never logged: don't nag
-    return c;
-  }
-  return null;
+const CHECK_SLACK = 7;   // a check this many days early or late still counts as that one
+const CHECK_GIVE_UP = 21; // long past and never logged: don't nag
+
+/** The next planned check that hasn't been done, given the days already checked. A later check covers the ones before it. */
+export function nextCheck(lastBredOn: string, doneDays: number[], today: string, r: BreedingRules = START_RULES): PlannedCheck | null {
+  return checkPlan(lastBredOn, r).find((c) => c.recordKind !== "vaccine_note" && !doneDays.some((d) => d >= c.day - CHECK_SLACK) && dayDiff(c.on, today) <= CHECK_GIVE_UP) ?? null;
 }
+export const checkDone = (c: PlannedCheck, doneDays: number[]) => c.recordKind !== "vaccine_note" && doneDays.some((d) => Math.abs(d - c.day) <= CHECK_SLACK);
 
-/** Heat cycles: about every 21 days (18 to 24), heat lasts 4 to 7 days. Foal heat 7 to 12 days after foaling. */
-export const CYCLE = { days: 21, min: 18, max: 24, heatDays: 5 } as const;
+const CYCLE_SPREAD = 3; // days either side of the usual cycle
 
-export function nextHeat(lastHeatStart: string, today: string): { on: string; from: string; to: string; daysAway: number } {
-  let on = plusDays(lastHeatStart, CYCLE.days);
-  while (on < today && dayDiff(on, today) > CYCLE.max - CYCLE.days) on = plusDays(on, CYCLE.days);
-  return { on, from: plusDays(on, CYCLE.min - CYCLE.days), to: plusDays(on, CYCLE.max - CYCLE.days), daysAway: dayDiff(today, on) };
+/** The next heat after the last one. `cycle` is the mare's own average when she has one, else the Admin number. */
+export function nextHeat(lastHeatStart: string, today: string, cycle: number = START_RULES.cycleDays): { on: string; from: string; to: string; daysAway: number } {
+  let on = plusDays(lastHeatStart, cycle);
+  while (on < today && dayDiff(on, today) > CYCLE_SPREAD) on = plusDays(on, cycle);
+  return { on, from: plusDays(on, -CYCLE_SPREAD), to: plusDays(on, CYCLE_SPREAD), daysAway: dayDiff(today, on) };
 }
 
 export function foalHeat(foaledOn: string) { return { from: plusDays(foaledOn, 7), to: plusDays(foaledOn, 12) }; }
@@ -113,10 +129,16 @@ export function averageCycle(heatStarts: string[]): number | null {
 
 export type Milestone = { key: string; label: string; on: string; why: string };
 
+/** "Stands within 1 hour, nurses within 2, placenta out within 3 hours." */
+export function firstHours(r: BreedingRules = START_RULES): string {
+  const t = (m: number) => (m % 60 === 0 ? `${m / 60} hour${m === 60 ? "" : "s"}` : `${m} minutes`);
+  return `Stands within ${t(r.standMinutes)}, nurses within ${t(r.nurseMinutes)}, placenta out within ${t(r.placentaMinutes)}.`;
+}
+
 /** Usual foal milestones after foaling (common guidance; follow your vet). */
-export function foalMilestones(foaledOn: string): Milestone[] {
+export function foalMilestones(foaledOn: string, r: BreedingRules = START_RULES): Milestone[] {
   return [
-    { key: "stand", label: "Standing and nursing", on: foaledOn, why: "Stands within 1 hour, nurses within 2, placenta out within 3." },
+    { key: "stand", label: "Standing and nursing", on: foaledOn, why: firstHours(r) },
     { key: "igg", label: "IgG test", on: plusDays(foaledOn, 1), why: "12 to 24 hours after birth: did the foal get enough first milk?" },
     { key: "vet", label: "First vet check", on: plusDays(foaledOn, 1), why: "Foal and mare checked in the first day." },
     { key: "shots", label: "First shots", on: plusDays(foaledOn, 120), why: "Usually from 4 to 6 months when the mare was vaccinated. Ask your vet." },

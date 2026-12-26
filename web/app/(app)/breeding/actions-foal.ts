@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
+import { breedingRules } from "@features/breeding-stallions/server";
 import { foalMilestones, isDay, plusDays } from "@/lib/breeding/dates";
 import { cleanCameraUrl, isCheckHours, signWords, typedNumber, hasAnySign, type Signs } from "@/lib/breeding/foal-watch";
 import { addBreedingEvent, addBreedingRecord, addFoalAnimal, closeBreedingEvents, updateBreeding } from "@/lib/data/breeding";
@@ -45,7 +46,7 @@ export async function recordFoalingAction(_: BreedingResult, f: FormData): Promi
     await closeBreedingEvents(b.id, ["due", "foal_watch", "check"]);
     // Foal milestones on the calendar (on the foal when it's in My horses, else on the mare).
     const holder = foalId ?? b.mare_animal_id;
-    for (const m of foalMilestones(on)) {
+    for (const m of foalMilestones(on, await breedingRules())) {
       if (m.key === "stand" || m.on < today) continue;
       await addBreedingEvent({ breedingId: b.id, animalId: holder, kind: "milestone", title: `${name || `${b.mare_name ?? "Mare"}'s foal`}: ${m.label}`, on: m.on, tz, recordKind: m.key === "register" ? "foal_registration" : "foal_check" }).catch(() => null);
     }

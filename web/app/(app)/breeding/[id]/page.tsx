@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { longDate, shortDate, todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
+import { breedingRules } from "@features/breeding-stallions/server";
 import {
-  ageMonths, checkPlan, countdown, dayDiff, dueFrom, foalHeat, foalMilestones, growthWords, iggFlag, lastBred, nextHeat,
+  ageMonths, averageCycle, bredDayFor, checkDone, checkPlan, countdown, dayDiff, dueFrom, firstHours, foalHeat, foalMilestones, growthWords, iggFlag, lastBred, nextCheck, nextHeat,
   typicalWeight,
 } from "@/lib/breeding/dates";
 import {
@@ -22,7 +23,7 @@ import { addBredDateAction, addCheckAction, addHeatAction } from "../actions";
 import { addFoalMilestoneAction, recordFoalingAction } from "../actions-foal";
 import { statusAction } from "../actions-ops";
 import { MoreSection } from "./_parts/more-section";
-import { buildTimeline, shiftBack } from "./_parts/timeline-lib";
+import { buildTimeline } from "./_parts/timeline-lib";
 
 import { need } from "@core/data/need";
 export const metadata: Metadata = { title: "Breeding timeline" };
@@ -41,21 +42,24 @@ export default async function BreedingTimeline({ params, searchParams }: { param
       body="It may have been removed, or it belongs to someone else." action={{ label: "Back to breeding", href: "/breeding" }} />;
   }
   const b = r.row;
-  const [horses, recs, contracts] = await Promise.all([
+  const [horses, recs, contracts, rules] = await Promise.all([
     myHorses(),
     listBreedingRecords([b.mare_animal_id, b.foal_animal_id, b.stallion_animal_id, b.recipient_animal_id]),
     listBreedingContracts(),
+    breedingRules(),
   ]);
   const mine = recordsFor(recs.rows, b.id);
   const heats = b.mare_animal_id ? recs.rows.filter((x) => x.kind === "heat_cycle" && x.animal_id === b.mare_animal_id) : [];
+  const own = averageCycle(heats.map((h) => h.occurred_on));
+  const cycle = own ?? rules.cycleDays;
   const lb = lastBred(b.bred_dates);
   const live = b.status === "bred" || b.status === "in_foal";
-  const due = lb ? { ...dueFrom(lb), ...(b.due_on ? { due: b.due_on } : {}) } : null;
-  const count = live && lb ? countdown(b.due_on ? shiftBack(b.due_on) : lb, today) : null;
+  const due = lb ? { ...dueFrom(lb, rules), ...(b.due_on ? { due: b.due_on } : {}) } : null;
+  const count = live && lb ? countdown(b.due_on ? bredDayFor(b.due_on, rules) : lb, today, rules) : null;
   const checks = mine.filter((x) => x.kind === "pregnancy_check" || x.kind === "ultrasound");
   const doneDays = lb ? checks.map((c) => dayDiff(lb, c.occurred_on)) : [];
-  const plan = lb ? checkPlan(lb) : [];
-  const nextPlanned = live ? plan.find((c) => c.recordKind !== "vaccine_note" && !doneDays.some((d) => Math.abs(d - c.day) <= 7) && dayDiff(c.on, today) <= 21) ?? null : null;
+  const plan = lb ? checkPlan(lb, rules) : [];
+  const nextPlanned = live && lb ? nextCheck(lb, doneDays, today, rules) : null;
   const isMare = horses.rows.some((h) => h.id === b.mare_animal_id || (b.recipient_animal_id && h.id === b.recipient_animal_id));
   const mareName = b.mare_name ?? "Mare";
   const title = `${mareName} × ${b.stallion_name ?? "stallion"}`;
@@ -72,7 +76,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
     <div className="mx-auto grid max-w-[900px] gap-6">
       <p><Link href="/breeding" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Breeding</Link></p>
       <PageHeader title={title} sub={<span className="inline-flex flex-wrap items-center gap-2"><StatusBadge status={b.status} /><span>{methodLabel(b.method)} · {b.season_year} season{b.recipient_name ? ` · carried by ${b.recipient_name}` : ""}</span></span>} />
-      {sp.new && <p role="status" className="-mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Tracking started.{lb ? " The 14-day ultrasound is on your calendar." : " Add the breeding date once she's bred."}{sp.w4 ? " The fee and recipient mare will save once that part is switched on." : ""}</p>}
+      {sp.new && <p role="status" className="-mt-3 rounded-[12px] border border-[#B9D8BF] bg-ok-soft px-3 py-2">Tracking started.{lb ? " The first check is on your calendar." : " Add the breeding date once she's bred."}{sp.w4 ? " The fee and recipient mare will save once that part is switched on." : ""}</p>}
       {sp.new && b.status !== "cancelled" && b.status !== "foaled" && (
         <div className="-mt-3 flex flex-wrap items-center gap-3 rounded-[12px] border border-line bg-side px-3 py-2">
           <span className="min-w-0 flex-1 text-[15px]">Saved by mistake? One tap takes it back: the checks come off your calendar.</span>
@@ -122,7 +126,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
         ) : (
           <div className="grid gap-1">
             <p className="text-[19px] font-bold">{b.status === "open" ? "Not in foal this time" : b.status === "lost" ? "Pregnancy lost" : "Cancelled"}</p>
-            {b.status === "open" && heats[0] && <p className="text-muted">Next heat likely around {shortDate(nextHeat(heats[0].occurred_on, today).on, today)}.</p>}
+            {b.status === "open" && heats[0] && <p className="text-muted">Next heat likely around {shortDate(nextHeat(heats[0].occurred_on, today, cycle).on, today)}.</p>}
             {b.status === "open" && <p className="text-muted">Bred her again? Add the new date below and the countdown starts over.</p>}
           </div>
         )}
@@ -132,7 +136,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
         <Section id="plan-h" title="Check plan" sub="Common guidance from the last breeding date. Your vet's plan comes first.">
           <ol className="divide-y divide-line rounded-[16px] border border-line bg-card">
             {plan.map((c) => {
-              const done = c.recordKind !== "vaccine_note" && doneDays.some((d) => Math.abs(d - c.day) <= 7);
+              const done = checkDone(c, doneDays);
               return (
                 <li key={c.key} className="flex items-start gap-3 px-4 py-3 md:px-5">
                   <span aria-hidden="true" className={`mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full border ${done ? "border-ok bg-ok text-white" : "border-line bg-side"}`}>{done ? <Icon name="check" size={14} /> : null}</span>
@@ -193,7 +197,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
                   <Field label="Biggest follicle (mm, optional)" htmlFor="h-f"><TextInput id="h-f" name="follicle_mm" inputMode="numeric" maxLength={3} /></Field>
                 </div>
                 <Field label="Notes" htmlFor="h-n"><TextArea id="h-n" name="notes" maxLength={1000} /></Field>
-                {heats.length > 0 && <p className="text-[15px] text-muted">Last heat {shortDate(need(heats[0], "heats[0]").occurred_on, today)}. Cycles run about 21 days (18 to 24).</p>}
+                {heats.length > 0 && <p className="text-[15px] text-muted">Last heat {shortDate(need(heats[0], "heats[0]").occurred_on, today)}. {own ? `Her own cycle runs about ${own} days.` : `Cycles run about ${cycle} days.`}</p>}
               </ActionForm>
             </Disclosure>
           )}
@@ -208,7 +212,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
                   <Field label="Foal's name (optional)" htmlFor="f-name" hint="Adds the foal to My horses with the sire and dam." className="md:col-span-2"><TextInput id="f-name" name="foal_name" maxLength={120} autoComplete="off" aria-describedby="f-name-hint" /></Field>
                 </div>
                 <Field label="Notes" htmlFor="f-notes"><TextArea id="f-notes" name="notes" maxLength={1000} /></Field>
-                <GuidanceNote>Foal stands within 1 hour, nurses within 2; placenta out within 3. Call your vet if any is late.</GuidanceNote>
+                <GuidanceNote>{firstHours(rules)} Call your vet if any is late.</GuidanceNote>
               </ActionForm>
             </Disclosure>
           )}
@@ -218,7 +222,7 @@ export default async function BreedingTimeline({ params, searchParams }: { param
       {b.status === "foaled" && b.foaled_on && (
         <Section id="foal-h" title="Foal milestones and growth">
           <ul className="grid gap-2 md:grid-cols-2">
-            {foalMilestones(b.foaled_on).filter((m) => m.key !== "stand").map((m) => {
+            {foalMilestones(b.foaled_on, rules).filter((m) => m.key !== "stand").map((m) => {
               const done = foalRecs.find((x) => x.details.milestone === m.key || (m.key === "register" && x.kind === "foal_registration"));
               const igg = done && typeof done.details.igg_mg_dl === "number" ? iggFlag(Number(done.details.igg_mg_dl)) : null;
               return (

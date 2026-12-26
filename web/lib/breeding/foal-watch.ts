@@ -154,11 +154,11 @@ export function cleanCameraUrl(raw: string): string | null | undefined {
 }
 
 export type WatchGroup = "watch" | "soon";
-/** On watch: foal watch window, overdue or past day 370. Coming up: last trimester and due within 30 days. */
-export function watchGroup(c: Countdown | null): WatchGroup | null {
+/** On watch: foal watch window, overdue or past the normal range. Coming up: last trimester and due within `days`. */
+export function watchGroup(c: Countdown | null, days = 30): WatchGroup | null {
   if (!c) return null;
   if (c.phase === "foal_watch" || c.phase === "overdue" || c.phase === "past_range") return "watch";
-  if (c.phase === "late" && c.daysToDue <= 30) return "soon";
+  if (c.phase === "late" && c.daysToDue <= days) return "soon";
   return null;
 }
 

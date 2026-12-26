@@ -2,11 +2,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { todayIn, shortDate, longDate } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { dueFrom, nextHeat } from "@/lib/breeding/dates";
+import { breedingRules } from "@features/breeding-stallions/server";
+import { averageCycle, dueFrom, nextHeat, type BreedingRules } from "@/lib/breeding/dates";
 import { watchGroup } from "@/lib/breeding/foal-watch";
 import {
   boardItem, boardOrder, horseLabel, isMareLike, listBreedingRecords, listBreedings, myHorses, myStallions, soonest, methodLabel,
-  type BoardItem, type BreedingRecord,
+  type BoardItem,
 } from "@/lib/data/breeding";
 import { ButtonLink } from "@core/ui/button";
 import { Card } from "@core/ui/card";
@@ -27,22 +28,22 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
   const today = todayIn(tz);
   const thisYear = Number(today.slice(0, 4));
   const season = /^\d{4}$/.test(sp.season ?? "") ? Number(sp.season) : null;
-  const [all, horses, stallions] = await Promise.all([listBreedings(), myHorses(), myStallions()]);
+  const [all, horses, stallions, rules] = await Promise.all([listBreedings(), myHorses(), myStallions(), breedingRules()]);
   const mine = new Set([...horses.rows, ...stallions.rows].map((h) => h.id));
   const records = await listBreedingRecords([...mine]);
   const seasons = [...new Set([thisYear + 1, thisYear, ...all.rows.map((b) => b.season_year)])].sort((a, b) => b - a);
   // The board shows live breedings from any season (a mare bred last spring foals this one), else the picked season.
   const live = (s: string) => s === "booked" || s === "bred" || s === "in_foal";
   const shown = all.rows.filter((b) => (season ? b.season_year === season : live(b.status) || b.season_year >= thisYear || (b.status === "foaled" && b.foaled_on && b.foaled_on >= `${thisYear - 1}-07-01`)));
-  const items = shown.map((b) => boardItem(b, records.rows, mine, today)).sort(boardOrder);
-  const top = soonest(items, today, 2);
-  const onWatch = all.rows.filter((b) => live(b.status)).map((b) => boardItem(b, records.rows, mine, today)).filter((i) => i.side === "mare" && watchGroup(i.count) === "watch").length;
+  const items = shown.map((b) => boardItem(b, records.rows, mine, today, rules)).sort(boardOrder);
+  const top = soonest(items, today, 2, rules);
+  const onWatch = all.rows.filter((b) => live(b.status)).map((b) => boardItem(b, records.rows, mine, today, rules)).filter((i) => i.side === "mare" && watchGroup(i.count, rules.watchDays) === "watch").length;
   const mares = horses.rows.filter((h) => h.sex === "mare");
   const anyMare = horses.rows.some((h) => isMareLike(h));
   const bredMares = new Set(all.rows.filter((b) => live(b.status)).map((b) => b.mare_animal_id));
   const openMares = mares.filter((m) => !bredMares.has(m.id));
-  const heats = new Map<string, BreedingRecord>();
-  for (const r of records.rows) if (r.kind === "heat_cycle" && !heats.has(r.animal_id)) heats.set(r.animal_id, r);
+  const heats = new Map<string, string[]>();
+  for (const r of records.rows) if (r.kind === "heat_cycle") heats.set(r.animal_id, [...(heats.get(r.animal_id) ?? []), r.occurred_on]);
 
   const checked = sp.checked ? items.find((i) => i.breeding.id === sp.checked) ?? null : null;
   const failed = all.state === "error";
@@ -116,7 +117,7 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
                   action={anyMare ? { label: "Track a breeding", href: "/breeding/new" } : { label: "Add a horse", href: "/horses" }} />
               ) : (
                 <ul className="grid gap-3">
-                  {items.map((it) => <li key={it.breeding.id}><BoardCard it={it} today={today} /></li>)}
+                  {items.map((it) => <li key={it.breeding.id}><BoardCard it={it} today={today} rules={rules} /></li>)}
                 </ul>
               )}
             </section>
@@ -127,7 +128,7 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
                 <ul className="divide-y divide-line rounded-[16px] border border-line bg-card">
                   {openMares.map((m) => {
                     const h = heats.get(m.id);
-                    const nh = h ? nextHeat(h.occurred_on, today) : null;
+                    const nh = h?.[0] ? nextHeat(h[0], today, averageCycle(h) ?? rules.cycleDays) : null;
                     return (
                       <li key={m.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 md:px-5">
                         <div className="min-w-0">
@@ -187,7 +188,7 @@ export default async function BreedingPage({ searchParams }: { searchParams: Pro
 
 const pill = (on: boolean) => `inline-flex min-h-11 items-center rounded-full border px-3.5 font-semibold no-underline ${on ? "border-ink bg-ink text-white hover:text-white" : "border-line bg-card text-ink hover:bg-soft hover:text-ink"}`;
 
-function BoardCard({ it, today }: { it: BoardItem; today: string }) {
+function BoardCard({ it, today, rules }: { it: BoardItem; today: string; rules: BreedingRules }) {
   const b = it.breeding;
   const lb = it.lastBredOn;
   return (
@@ -201,7 +202,7 @@ function BoardCard({ it, today }: { it: BoardItem; today: string }) {
         <p className="text-[15px] text-muted long-text">
           {b.recipient_name ? `Carried by ${b.recipient_name} · ` : ""}× {it.stallionLabel} · {methodLabel(b.method)}{lb ? ` · last bred ${shortDate(lb, today)}` : ""}
         </p>
-        {it.count && lb ? <div className="mt-2 max-w-md"><DueCountdown compact count={it.count} due={{ ...dueFrom(lb), due: it.due ?? dueFrom(lb).due }} today={today} /></div> : null}
+        {it.count && lb ? <div className="mt-2 max-w-md"><DueCountdown compact count={it.count} due={{ ...dueFrom(lb, rules), ...(it.due ? { due: it.due } : {}) }} today={today} /></div> : null}
         {b.status === "foaled" && b.foaled_on && <p className="mt-1">Foaled {longDate(b.foaled_on)}{b.foal_sex && b.foal_sex !== "unknown" ? `: ${b.foal_sex}` : ""}{b.foal_color ? `, ${b.foal_color.toLowerCase()}` : ""}</p>}
       </div>
       <div className="grid gap-1 text-[15px] md:min-w-56 md:text-right">
