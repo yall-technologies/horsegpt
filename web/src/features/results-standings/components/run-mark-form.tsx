@@ -1,5 +1,6 @@
 import { ActionForm } from "@/components/community/action-form";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
+import { HorseOptions } from "@/components/horses/horse-options";
 import { saveMark } from "../actions/save-mark";
 import type { Mark } from "../data/members";
 
@@ -18,7 +19,7 @@ export function RunMarkForm({ token, label, date, mark, horses }: { token: strin
           <Field label="My horse" htmlFor="mark-animal">
             <Select id="mark-animal" name="animal" defaultValue={mark?.animal_id ?? ""}>
               <option value="">Not one of my horses</option>
-              {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+              <HorseOptions horses={horses} />
             </Select>
           </Field>
         )}

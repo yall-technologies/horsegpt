@@ -11,6 +11,7 @@ import { FormDialog, Note } from "./kit";
 import { ButtonLink } from "@core/ui";
 
 import { need } from "@core/data/need";
+import { HorseOptions } from "@/components/horses/horse-options";
 /** Extra facts for the board: who fed and when, which feedings are late, and what changed in the last 3 days (by plan id). */
 export type BoardInfo = { fedBy: Record<string, string>; late: string[]; changes: Record<string, { text: string; tone: string }[]> };
 
@@ -137,7 +138,7 @@ export function FeedPlans({ plans, horses }: { plans: (FeedPlan & { upcoming?: n
       <FormDialog open={adding !== null} onClose={() => setAdding(null)} title="Add feed" action={addFeedItemAction} submitLabel="Add to plan" onDone={(r) => { setNote(r); setAdding(null); }}>
         {adding !== null && (
           <>
-            <Field label="Horse" htmlFor="fd-horse"><Select id="fd-horse" name="horse" defaultValue={adding === "any" ? need(horses[0], "horses[0]").id : adding}>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
+            <Field label="Horse" htmlFor="fd-horse"><Select id="fd-horse" name="horse" defaultValue={adding === "any" ? need(horses[0], "horses[0]").id : adding}><HorseOptions horses={horses} /></Select></Field>
             <div className="grid grid-cols-2 gap-3">
               <Field label="Feeding" htmlFor="fd-time"><Select id="fd-time" name="time" defaultValue="morning">{TIMES.map((t) => <option key={t} value={t}>{TIME_LABEL[t]}</option>)}</Select></Field>
               <Field label="Kind" htmlFor="fd-kind"><Select id="fd-kind" name="kind" defaultValue="hay">{FEED_KINDS.map((k) => <option key={k} value={k}>{(k[0] ?? "").toUpperCase() + k.slice(1)}</option>)}</Select></Field>

@@ -18,6 +18,11 @@ import { setAdStatusAction } from "./set-ad-status";
 import { addTrainingPlanAction } from "./add-training-plan";
 import { addStockAction } from "./add-stock";
 import { logStockUseAction } from "./log-stock-use";
+import { addMilestoneAction } from "./add-milestone";
+import { writeHorseStoryAction } from "./write-horse-story";
+import { shareHorseCardAction } from "./share-horse-card";
+import { reportHorseMissingAction } from "./report-horse-missing";
+import { followHorseAction } from "./follow-horse";
 
 // Everything the member's AI can do in HorseGPT, one file per action in this folder. Each one calls the same
 // data functions the app's own screens use, with the member's own sign-in, so row security decides what they may touch.
@@ -46,6 +51,11 @@ export const AGENT_ACTIONS = {
   add_training_plan: addTrainingPlanAction,
   add_stock: addStockAction,
   log_stock_use: logStockUseAction,
+  add_milestone: addMilestoneAction,
+  write_horse_story: writeHorseStoryAction,
+  share_horse_card: shareHorseCardAction,
+  report_horse_missing: reportHorseMissingAction,
+  follow_horse: followHorseAction,
 } satisfies Record<string, AnyAgentAction>;
 
 export type AgentKey = keyof typeof AGENT_ACTIONS;

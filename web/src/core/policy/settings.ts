@@ -1,9 +1,13 @@
 // horsegpt.system_settings keys. Bounds match each row's min/max (change file 20261219042000); the row wins live.
+import { MY_HORSES_SETTINGS } from "./settings-my-horses";
+import { SOCIAL_SETTINGS } from "./settings-social";
 import type { PolicySpec } from "./types";
 
 const S = "system_settings" as const;
 
 export const SETTINGS = {
+  ...MY_HORSES_SETTINGS,
+  ...SOCIAL_SETTINGS,
   grace_days: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 60 },
   quota_timezone: { table: S, kind: "timezone", owner: "chat-ai", maxLength: 64 },
   renewal_terms_version: { table: S, kind: "text", owner: "plans-billing", maxLength: 60 },
@@ -52,6 +56,16 @@ export const SETTINGS = {
   ai_model_list_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 2, max: 25 },
   payout_face_id: { table: S, kind: "text", owner: "accounts-signin", maxLength: 13 },
   payout_face_id_minutes: { table: S, kind: "integer", owner: "accounts-signin", min: 1, max: 60 },
+  cash_request_max_cents: { table: S, kind: "integer", owner: "plans-billing", min: 100, max: 10_000_000 },
+  cash_requests_a_day: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 500 },
+  cash_split_people: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 100 },
+  cash_request_days: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 365 },
+  cash_remind_hours: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 720 },
+  cash_note_letters: { table: S, kind: "integer", owner: "plans-billing", min: 10, max: 280 },
+  cash_send_max_cents: { table: S, kind: "integer", owner: "plans-billing", min: 100, max: 10_000_000 },
+  cash_send_day_max_cents: { table: S, kind: "integer", owner: "plans-billing", min: 100, max: 10_000_000 },
+  cash_send_age: { table: S, kind: "integer", owner: "plans-billing", min: 13, max: 18 },
+  cash_notice: { table: S, kind: "text", owner: "plans-billing", maxLength: 400 },
   ad_photo_match: { table: S, kind: "text", owner: "marketplace", maxLength: 4 },
   ad_photo_match_bits: { table: S, kind: "integer", owner: "marketplace", min: 0, max: 64 },
   hauler_check_days: { table: S, kind: "integer", owner: "travel-hauling", min: 0, max: 90 },
@@ -95,8 +109,6 @@ export const SETTINGS = {
   vision_daily_limit: { table: S, kind: "integer", owner: "video-ai", min: 1, max: 500 },
   vision_match_photos: { table: S, kind: "integer", owner: "video-ai", min: 1, max: 12 },
   max_seats: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 5000 },
-  follow_daily_limit: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 2000 },
-  feed_page_size: { table: S, kind: "integer", owner: "social-feed", min: 5, max: 100 },
   upload_route_mib: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 100 },
   gestation_days: { table: S, kind: "integer", owner: "breeding-stallions", min: 300, max: 400 },
   payout_first_pct: { table: S, kind: "integer", owner: "events-entries", min: 0, max: 100 },
@@ -124,10 +136,6 @@ export const SETTINGS = {
   wave_rollout_throttle: { table: S, kind: "integer", owner: "admin-studio", min: 0, max: 100 },
   turnstile_on: { table: S, kind: "boolean", owner: "accounts-signin" },
   delete_closed_accounts: { table: S, kind: "boolean", owner: "accounts-signin" },
-  sale_needs_co_owners: { table: S, kind: "boolean", owner: "my-horses" },
-  owner_change_wait_days: { table: S, kind: "integer", owner: "my-horses" },
-  horse_owners_max: { table: S, kind: "integer", owner: "my-horses" },
-  owner_one_share_only: { table: S, kind: "boolean", owner: "my-horses" },
   graph_max_hops: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 12 },
   graph_page_size: { table: S, kind: "integer", owner: "admin-studio", min: 5, max: 100 },
   graph_health_alert_drift: { table: S, kind: "integer", owner: "admin-studio", min: 1, max: 1000 },
@@ -160,7 +168,6 @@ export const SETTINGS = {
   private_messages_per_day: { table: S, kind: "integer", owner: "messages", min: 1, max: 10_000 },
   chat_documents_max: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 100_000 },
   gift_tries_per_hour: { table: S, kind: "integer", owner: "clubs", min: 1, max: 1000 },
-  emergency_contacts_max: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 200 },
   event_claims_per_day: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 1000 },
   fan_scores_per_day: { table: S, kind: "integer", owner: "events-entries", min: 1, max: 10_000 },
   featured_ad_orders_per_day: { table: S, kind: "integer", owner: "marketplace", min: 1, max: 1000 },
@@ -186,12 +193,8 @@ export const SETTINGS = {
   quiz_tries_per_day: { table: S, kind: "integer", owner: "learn", min: 1, max: 10_000 },
   voice_notes_per_day: { table: S, kind: "integer", owner: "learn", min: 1, max: 5000 },
   seller_messages_per_day: { table: S, kind: "integer", owner: "marketplace", min: 1, max: 1000 },
-  meet_choices_per_day: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 10_000 },
   ai_memories_max: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 10_000 },
   new_pages_per_day: { table: S, kind: "integer", owner: "horsepages", min: 1, max: 1000 },
-  new_horses_per_day: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 5000 },
-  posts_per_day: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 1000 },
-  comments_per_day: { table: S, kind: "integer", owner: "social-feed", min: 1, max: 10_000 },
   bids_per_hour: { table: S, kind: "integer", owner: "marketplace", min: 1, max: 5000 },
   chat_projects_max: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 10_000 },
   record_votes_per_day: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 1000 },
