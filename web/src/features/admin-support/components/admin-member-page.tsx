@@ -6,6 +6,7 @@ import { REASON_LABEL } from "@features/trust-safety";
 import { Card, ErrorState, PageHeader } from "@core/ui";
 import { Section, StatusBadge, day } from "./bits";
 import { MemberShares } from "./member-shares";
+import { MemberPayments } from "./member-payments";
 import { ReasonForm } from "./reason-form";
 import { correctInviterAction } from "../services/correct-inviter-action";
 import { memberStatusAction } from "../services/member-status-action";
@@ -82,6 +83,7 @@ export async function AdminMember({ params }: { params: Promise<{ no: string }> 
           </Section>
 
           <MemberShares userId={a.user_id} status={a.status} />
+          <MemberPayments userId={a.user_id} />
 
           <Section id="reports" title="Reports">
             <div className="grid gap-4 md:grid-cols-2">

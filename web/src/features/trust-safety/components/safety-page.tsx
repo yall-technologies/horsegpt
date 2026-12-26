@@ -3,7 +3,9 @@ import Link from "next/link";
 import { myBlocks, myReports } from "@features/admin-support/server";
 import { listMutes } from "@/lib/data/social";
 import { REASON_LABEL } from "../config/report-reasons";
+import { MUTE_KIND_LABEL } from "../config/mute-kinds";
 import { Card, ErrorState, PageHeader } from "@core/ui";
+import { HiddenItems } from "./hidden-items";
 import { BlockButton } from "./block-button";
 import { MuteButton } from "@/components/social/toggle-forms";
 
@@ -35,7 +37,7 @@ export async function Safety() {
         <h2 id="reports">Your reports</h2>
         {reports.state === "error" ? <ErrorState title="Your reports didn't load" body="Reload the page to try again." />
           : reports.rows.length === 0 ? (
-            <Card tone="cream"><p>You haven&rsquo;t reported anything. To report a post, comment, message, page, horse or member, open it and tap <strong>Report</strong>.</p></Card>
+            <Card tone="cream"><p>You haven&rsquo;t reported anything. To report a post, comment, message, ad, group, page, horse or member, open it and tap <strong>Report</strong>.</p></Card>
           ) : (
             <ul className="grid gap-2">
               {reports.rows.map((r) => {
@@ -55,6 +57,8 @@ export async function Safety() {
           )}
         <p className="text-[15px] text-muted">A person reviews every report. There&apos;s a limit on how many you can send in a day. If anyone is in danger, call 911 first.</p>
       </section>
+
+      <HiddenItems />
 
       <section aria-labelledby="blocked" className="mb-8 grid gap-3">
         <h2 id="blocked">Members you blocked</h2>
@@ -80,15 +84,15 @@ export async function Safety() {
         {mutes.state === "error" ? <ErrorState title="Your mute list didn't load" body="Reload the page to try again." />
           : mutes.state === "missing" ? <Card tone="cream"><p>Muting isn&rsquo;t switched on yet.</p></Card>
           : mutes.rows.length === 0 ? (
-            <Card tone="cream"><p>You haven&rsquo;t muted anyone. Muting hides someone&rsquo;s posts from your feed without blocking them. Open their member page and tap <strong>Mute</strong>.</p></Card>
+            <Card tone="cream"><p>You haven&rsquo;t muted anyone. Muting quiets a person, page, group or private chat without blocking anyone. Open it and tap <strong>Mute</strong>. They aren&rsquo;t told.</p></Card>
           ) : (
             <ul className="grid gap-2">
               {mutes.rows.map((m) => (
                 <li key={`${m.target_kind}-${m.target_id}`} className="flex flex-wrap items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3">
                   <span className="min-w-0 flex-1">
                     {m.handle ? <Link href={`/members/${m.handle}`} className="font-semibold underline">{m.name}</Link>
-                      : m.slug ? <Link href={`/profiles/${m.slug}`} className="font-semibold underline">{m.name}</Link> : <span className="font-semibold">{m.name}</span>}
-                    <span className="block text-[14px] text-muted">{m.target_kind === "member" ? "Member" : "Page"} · muted {day(m.created_at)}</span>
+                      : m.slug ? <Link href={`/${m.target_kind === "group" ? "groups" : "profiles"}/${m.slug}`} className="font-semibold underline">{m.name}</Link> : <span className="font-semibold">{m.name}</span>}
+                    <span className="block text-[14px] text-muted">{MUTE_KIND_LABEL[m.target_kind]} · muted {day(m.created_at)}</span>
                   </span>
                   <MuteButton kind={m.target_kind} id={m.target_id} muted back="/safety" />
                 </li>

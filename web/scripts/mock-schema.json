@@ -2293,7 +2293,9 @@
    "status",
    "stripe_session",
    "created_at",
-   "paid_at"
+   "paid_at",
+   "payment_intent",
+   "refunded_at"
   ],
   "fundraisers": [
    "id",
@@ -2543,6 +2545,21 @@
    "herd_label",
    "status",
    "created_at"
+  ],
+  "hidden_items": [
+   "id",
+   "report_id",
+   "target_kind",
+   "target_id",
+   "owner",
+   "hidden_at",
+   "status",
+   "ask_note",
+   "asked_at",
+   "due_at",
+   "decided_at",
+   "decided_by",
+   "decision_note"
   ],
   "homestead_places": [
    "id",
@@ -3739,7 +3756,9 @@
    "created_at",
    "updated_at",
    "big_live_at",
-   "owner_page_slug"
+   "owner_page_slug",
+   "hidden_at",
+   "hidden_by"
   ],
   "management_areas": [
    "code",
@@ -3861,6 +3880,13 @@
    "upload_id",
    "created_at",
    "updated_at"
+  ],
+  "muted_places": [
+   "id",
+   "muter",
+   "target_kind",
+   "target_id",
+   "created_at"
   ],
   "mutes": [
    "muter",
@@ -4818,7 +4844,9 @@
    "reason",
    "requested_by",
    "created_at",
-   "updated_at"
+   "updated_at",
+   "paid_kind",
+   "paid_id"
   ],
   "registered_things": [
    "thing_uuid",
@@ -4914,7 +4942,9 @@
    "status",
    "created_at",
    "resolved_at",
-   "resolved_by"
+   "resolved_by",
+   "found_by_check",
+   "exact_kind"
   ],
   "research_jobs": [
    "id",
@@ -5409,6 +5439,14 @@
    "file_name",
    "note",
    "created_at"
+  ],
+  "scam_signs": [
+   "id",
+   "kind",
+   "sign",
+   "why",
+   "is_on",
+   "updated_at"
   ],
   "self_referral_guards": [
    "id",
@@ -7455,6 +7493,21 @@
     "type": "void"
    }
   ],
+  "admin_failed_notices": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "event_id",
+     "kind",
+     "problem",
+     "tries",
+     "sent_at"
+    ]
+   }
+  ],
   "admin_failed_uploads": [
    {
     "args": [
@@ -7617,6 +7670,22 @@
     ]
    }
   ],
+  "admin_log_notice_resend": [
+   {
+    "args": [
+     "p_event",
+     "p_result",
+     "p_reason"
+    ],
+    "required": [
+     "p_event",
+     "p_result",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "admin_member_detail": [
    {
     "args": [
@@ -7627,6 +7696,30 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "admin_member_payments": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "title",
+     "paid_cents",
+     "left_cents",
+     "currency",
+     "paid_at",
+     "can_refund",
+     "refund_id",
+     "refund_status"
+    ]
    }
   ],
   "admin_member_shares": [
@@ -7731,6 +7824,26 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_refund_again": [
+   {
+    "args": [
+     "p_refund",
+     "p_reason"
+    ],
+    "required": [
+     "p_refund",
+     "p_reason"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "refund_id",
+     "charge",
+     "payment_intent",
+     "amount_cents"
+    ]
    }
   ],
   "admin_registry_claims": [
@@ -8006,6 +8119,77 @@
     "type": "void"
    }
   ],
+  "admin_scam_sign_save": [
+   {
+    "args": [
+     "p_kind",
+     "p_sign",
+     "p_why",
+     "p_reason"
+    ],
+    "required": [
+     "p_kind",
+     "p_sign",
+     "p_why",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "admin_scam_sign_set": [
+   {
+    "args": [
+     "p_id",
+     "p_on",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_on",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_second_look_decide": [
+   {
+    "args": [
+     "p_id",
+     "p_action",
+     "p_note"
+    ],
+    "required": [
+     "p_id",
+     "p_action",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_second_looks": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "report_id",
+     "target_kind",
+     "target_id",
+     "reason",
+     "staff_note",
+     "owner_name",
+     "ask_note",
+     "asked_at",
+     "due_at",
+     "late"
+    ]
+   }
+  ],
   "admin_set_ai_account_key": [
    {
     "args": [
@@ -8265,6 +8449,30 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "admin_start_refund": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_amount_cents",
+     "p_reason"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_amount_cents",
+     "p_reason"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "refund_id",
+     "charge",
+     "payment_intent",
+     "amount_cents"
+    ]
    }
   ],
   "admin_stripe_events": [
@@ -11369,6 +11577,18 @@
     "type": "uuid"
    }
   ],
+  "chat_other": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "chat_quota": [
    {
     "args": [],
@@ -11495,6 +11715,22 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "chat_warnings": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "why"
+    ]
    }
   ],
   "check_assignees": [
@@ -12051,6 +12287,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "copies_verified_name": [
+   {
+    "args": [
+     "p_name",
+     "p_owner"
+    ],
+    "required": [
+     "p_name",
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "corral_create_post": [
@@ -14547,6 +14797,14 @@
     "type": "trigger"
    }
   ],
+  "guard_hidden_ad": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_hidden_and_limits": [
    {
     "args": [],
@@ -16347,6 +16605,18 @@
      "url",
      "kind"
     ]
+   }
+  ],
+  "knowledge_tenant_ok": [
+   {
+    "args": [
+     "p_tenant"
+    ],
+    "required": [
+     "p_tenant"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "known_fact_showable": [
@@ -18899,6 +19169,29 @@
     "type": "text"
    }
   ],
+  "member_payments": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "title",
+     "paid_cents",
+     "currency",
+     "paid_at",
+     "is_paid",
+     "charge",
+     "payment_intent"
+    ]
+   }
+  ],
   "member_profile": [
    {
     "args": [
@@ -19091,6 +19384,35 @@
      "expense_cents",
      "income_cents"
     ]
+   }
+  ],
+  "muted_by_me": [
+   {
+    "args": [
+     "p_member",
+     "p_profile"
+    ],
+    "required": [
+     "p_member"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "muted_place": [
+   {
+    "args": [
+     "p_user",
+     "p_ref_kind",
+     "p_ref_id"
+    ],
+    "required": [
+     "p_user",
+     "p_ref_kind",
+     "p_ref_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "my_announce_barns": [
@@ -19415,6 +19737,26 @@
      "my_status",
      "last_activity",
      "unread"
+    ]
+   }
+  ],
+  "my_hidden_items": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "target_kind",
+     "target_id",
+     "reason",
+     "status",
+     "hidden_at",
+     "ask_note",
+     "asked_at",
+     "due_at",
+     "decided_at"
     ]
    }
   ],
@@ -19784,6 +20126,18 @@
     "required": [],
     "returns": "rows",
     "type": "jsonb"
+   }
+  ],
+  "name_as_read": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "new_ads_per_day": [
@@ -22004,6 +22358,21 @@
     "type": "integer"
    }
   ],
+  "report_ad": [
+   {
+    "args": [
+     "p_id",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_id",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "report_item": [
    {
     "args": [
@@ -22016,6 +22385,18 @@
      "p_kind",
      "p_id",
      "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "reported_words": [
+   {
+    "args": [
+     "p_kind"
+    ],
+    "required": [
+     "p_kind"
     ],
     "returns": "value",
     "type": "text"
@@ -22985,6 +23366,66 @@
     "type": "horsegpt.known_facts"
    }
   ],
+  "scam_flag": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_owner",
+     "p_reason",
+     "p_why"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_owner",
+     "p_reason",
+     "p_why"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "scam_look_at_ad": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "scam_look_at_page": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "scam_reasons": [
+   {
+    "args": [
+     "p_text"
+    ],
+    "required": [
+     "p_text"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
+  "scam_sign_why": [
+   {
+    "args": [
+     "p_sign"
+    ],
+    "required": [
+     "p_sign"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "scrub_pii": [
    {
     "args": [
@@ -23022,6 +23463,22 @@
      "body",
      "score"
     ]
+   }
+  ],
+  "second_look_ask": [
+   {
+    "args": [
+     "p_kind",
+     "p_target",
+     "p_note"
+    ],
+    "required": [
+     "p_kind",
+     "p_target",
+     "p_note"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "self_referral_blocked": [
@@ -24943,6 +25400,35 @@
     "type": "timestamp with time zone"
    }
   ],
+  "svc_gift_paid": [
+   {
+    "args": [
+     "p_donation",
+     "p_session",
+     "p_amount",
+     "p_intent"
+    ],
+    "required": [
+     "p_donation",
+     "p_session",
+     "p_amount"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "svc_gift_refunded": [
+   {
+    "args": [
+     "p_intent"
+    ],
+    "required": [
+     "p_intent"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "svc_job_done": [
    {
     "args": [
@@ -25167,6 +25653,34 @@
     "type": "integer"
    }
   ],
+  "svc_notice_failed": [
+   {
+    "args": [
+     "p_event",
+     "p_error"
+    ],
+    "required": [
+     "p_event",
+     "p_error"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "svc_notice_settled": [
+   {
+    "args": [
+     "p_event",
+     "p_result"
+    ],
+    "required": [
+     "p_event",
+     "p_result"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "svc_pending_jobs": [
    {
     "args": [],
@@ -25227,6 +25741,22 @@
     "required": [
      "p_id",
      "p_result"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "svc_refund_answer": [
+   {
+    "args": [
+     "p_refund",
+     "p_ref",
+     "p_status"
+    ],
+    "required": [
+     "p_refund",
+     "p_ref",
+     "p_status"
     ],
     "returns": "void",
     "type": "void"
@@ -25632,6 +26162,14 @@
    }
   ],
   "tell_business_link": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "tell_hidden_owner": [
    {
     "args": [],
     "required": [],

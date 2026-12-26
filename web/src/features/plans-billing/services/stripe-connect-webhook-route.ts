@@ -4,6 +4,7 @@ import { supabaseService } from "@core/supabase/service";
 import { verifyStripeSignature } from "../domain/billing-rules";
 import { isConnectEvent, webhookDedupeKey } from "../domain/lane4-webhook";
 import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../domain/lane4-backoff";
+import { isRepeat } from "../domain/notice-result";
 import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
 import { rememberIdempotency } from "@core/idempotency";
@@ -35,7 +36,7 @@ export async function stripeConnectWebhookRoute(req: Request) {
 
   const dedupe = webhookDedupeKey("stripe", claimed.id);
   const existing = await svc.from("webhook_events").select("id, status").eq("event_id", claimed.id).maybeSingle();
-  if (existing.data && existing.data.status !== "failed") {
+  if (existing.data && isRepeat(existing.data.status)) {
     return NextResponse.json({ received: true, result: "duplicate" });
   }
   if (!existing.data) {
@@ -47,7 +48,7 @@ export async function stripeConnectWebhookRoute(req: Request) {
     });
     if (inserted.error?.code === "23505") {
       const raced = await svc.from("webhook_events").select("status").eq("event_id", claimed.id).maybeSingle();
-      if (raced.data?.status !== "failed") {
+      if (isRepeat(raced.data?.status)) {
         return NextResponse.json({ received: true, result: "duplicate" });
       }
     } else if (inserted.error) {

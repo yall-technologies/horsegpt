@@ -229,7 +229,7 @@ export async function exportMyData() {
   const [all, blocks, reports, tickets, requests] = await Promise.all([
     loadRows<Record<string, unknown>>(sb.rpc("my_data_export")),
     loadRows(sb.rpc("my_blocks")),
-    loadRows(sb.from("reports").select("target_kind,reason,note,status,created_at,resolved_at").eq("reporter", uid)),
+    loadRows(sb.from("reports").select("target_kind,exact_kind,reason,note,status,created_at,resolved_at").eq("reporter", uid)),
     loadRows(sb.from("support_tickets").select("id,ticket_no,topic,subject,status,created_at").eq("user_id", uid)),
     loadRows(sb.from("data_requests").select("kind,details,status,created_at,done_at").eq("user_id", uid)),
   ]);

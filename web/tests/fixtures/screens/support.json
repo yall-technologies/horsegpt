@@ -5,5 +5,12 @@
       "insert into horsegpt.support_messages (ticket_id, author_id, body) select id, :member, 'How do I add a second photo?' from horsegpt.support_tickets t where subject = 'Sample question about a horse page' and not exists (select 1 from horsegpt.support_messages where ticket_id = t.id)"
     ],
     "address": "select '/support/' || id from horsegpt.support_tickets where subject = 'Sample question about a horse page'"
+  },
+  "/admin/support/[id]": {
+    "make": [
+      "insert into horsegpt.support_tickets (user_id, topic, subject) select :member, 'horses', 'Sample question about a horse page' where not exists (select 1 from horsegpt.support_tickets where subject = 'Sample question about a horse page')",
+      "insert into horsegpt.support_messages (ticket_id, author_id, body) select id, :member, 'How do I add a second photo?' from horsegpt.support_tickets t where subject = 'Sample question about a horse page' and not exists (select 1 from horsegpt.support_messages where ticket_id = t.id)"
+    ],
+    "address": "select '/admin/support/' || id from horsegpt.support_tickets where subject = 'Sample question about a horse page'"
   }
 }

@@ -1,0 +1,25 @@
+# The safety part of release 4: private repairs, scam check, mute, report and block, a second look when staff hide something, and payment notices with refunds.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261226_safety
+branch: claude/project-thread-wg9iif
+after_live_entry: "20261225139990"
+apply_in_order:
+  - file: migrations/20261226100000_horsegpt_vault_walls.sql
+    does: Adds one function and two notebook rules, and replaces the notebook search function. Changes no saved row.
+    undo: undo/UNDO_20261226100000_horsegpt_vault_walls.sql
+  - file: migrations/20261226110000_horsegpt_scam_check.sql
+    does: Staff keep a list of scam signs. Live ads, new private messages and copied page names are checked against it, and members can report an ad. Changes no saved row.
+    undo: undo/UNDO_20261226110000_horsegpt_scam_check.sql
+  - file: migrations/20261226120000_horsegpt_mute_everywhere.sql
+    does: Adds a switch. A member can mute a group or one private chat, and a muted seller's ads leave the marketplace list. Changes no saved row.
+    undo: undo/UNDO_20261226120000_horsegpt_mute_everywhere.sql
+  - file: migrations/20261226130000_horsegpt_second_look.sql
+    does: Adds a switch. When staff hide something after a report, its owner is told why and can ask once for another look, and staff can put it back. Changes no saved row.
+    undo: undo/UNDO_20261226130000_horsegpt_second_look.sql
+  - file: migrations/20261226140000_horsegpt_payment_notices.sql
+    does: Adds a switch, one column and five functions, changes the two staff retry functions and lets the server save payment keys. Changes no saved row.
+    undo: undo/UNDO_20261226140000_horsegpt_payment_notices.sql
+  - file: migrations/20261226150000_horsegpt_refund_desk.sql
+    does: Adds a switch, two columns to refunds and one to gifts, six functions for giving money back from Admin, and gift totals that skip refunded gifts. Changes no saved row.
+    undo: undo/UNDO_20261226150000_horsegpt_refund_desk.sql
+undo_in_order: [20261226150000, 20261226140000, 20261226130000, 20261226120000, 20261226110000, 20261226100000]

@@ -1,10 +1,14 @@
-import { ReportBlock, PageHeader, Button, ButtonLink, EmptyState } from "@core/ui";
+import { PageHeader, Button, ButtonLink, EmptyState } from "@core/ui";
 import { getThread, listMessages, markRead } from "@/lib/data/messages";
 import { isUuid, YOUTH_RULE_TEXT } from "@/lib/social-core";
 import { MessageComposer } from "@/components/social/composers";
 import { deleteMessageAction } from "@/lib/data/social-actions";
+import { ReportSheet } from "@/components/social/report-sheet";
+import { ScamWarning, chatWarnings } from "@features/trust-safety/server";
 import { getMe } from "@core/supabase/server";
 import { readLiveFlag } from "@core/policy/live-flag";
+import { ChatSafety } from "./chat-safety";
+import { chatOther } from "../services/chat-other";
 import { loadThread } from "../services/load-thread";
 import { sendDm } from "../actions/send-dm";
 import { scrubDm } from "../domain/scrub-dm";
@@ -18,18 +22,21 @@ export async function ThreadPage({ params, searchParams }: { params: Promise<{ i
   const [{ id }, { note }] = await Promise.all([params, searchParams]);
   if (!isUuid(id)) return <PageHeader title="Conversation" sub="That chat link is not valid." />;
   const me = await getMe();
-  const barn = await loadThread(id);
+  const [barn, warn] = await Promise.all([loadThread(id), chatWarnings(id)]);
+  const who = <ScamWarning title="Check who this is" why={warn.person} />;
   if (barn.length > 0) {
     return (
       <div className="mx-auto grid max-w-[760px] gap-3">
-        <PageHeader title="BarnLine chat" sub="Private message. Report or block stays on this screen." />
-        <ReportBlock targetHref={`/messages/${id}`} />
+        <PageHeader title="BarnLine chat" sub="Private message. Mute, report or block right here." />
+        <ChatSafety chatId={id} otherId={barn.find((m) => m.sender_id !== me?.userId)?.sender_id ?? (await chatOther(id))} />
+        {who}
         <ol className="grid gap-2">
           {barn.map((m) => {
             const isMine = m.sender_id === me?.userId;
             return (
               <li key={m.id} className="rounded-[16px] border border-line bg-card px-4 py-3">
                 <p>{m.body}</p>
+                <ScamWarning why={warn.byMessage.get(m.id)} />
                 <p className="text-[14px] text-muted">{isMine ? "You" : "Member"}</p>
               </li>
             );
@@ -51,13 +58,16 @@ export async function ThreadPage({ params, searchParams }: { params: Promise<{ i
   if (!t.blocked) await markRead(id);
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
-      <PageHeader title={t?.other_name ?? "Conversation"} sub="Private message. Report or block stays on this screen."
+      <PageHeader title={t?.other_name ?? "Conversation"} sub="Private message. Mute, report or block right here."
         action={cash && t.other_handle && !t.blocked ? <ButtonLink href={`/wallet/request?${new URLSearchParams({ to: t.other_handle })}`} size="sm" icon="wallet">Ask for money</ButtonLink> : undefined} />
-      <ReportBlock targetHref={`/messages/${id}`} />
+      <ChatSafety chatId={id} otherId={t.other_id} blocked={t.blocked} />
+      {who}
       <ol className="grid gap-2">
         {msgs.rows.map((m) => (
           <li key={m.id} className="rounded-[16px] border border-line bg-card px-4 py-3">
             <p>{scrubDm(m.body).text}</p>
+            <ScamWarning why={warn.byMessage.get(m.id)} />
+            {!m.from_me && <ReportSheet kind="message" id={m.id} what="this message" compact />}
             <form action={deleteMessageAction}>
               <input type="hidden" name="message" value={m.id} />
               <input type="hidden" name="thread" value={id} />

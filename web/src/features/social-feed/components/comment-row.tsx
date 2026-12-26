@@ -3,7 +3,9 @@ import Link from "next/link";
 import { AppealForm } from "@/components/social/appeal-form";
 import { ReportSheet } from "@/components/social/report-sheet";
 import { initials, timeAgo } from "@/lib/social-core";
-import { REASON_LABEL } from "@features/trust-safety";
+import { MuteButton } from "@/components/social/toggle-forms";
+import { MutedFold, REASON_LABEL } from "@features/trust-safety";
+import type { IsMuted } from "@features/trust-safety/server";
 import { Avatar } from "@core/ui/avatar";
 import { Badge } from "@core/ui/badge";
 import { ConfirmButton } from "@core/ui/confirm-button";
@@ -19,7 +21,7 @@ import { QuickForm } from "./quick-form";
 import { RichText } from "./rich-text";
 
 const SMALL = "inline-flex min-h-12 cursor-pointer items-center gap-1.5 rounded-[12px] px-3 text-[15px] font-semibold text-ink hover:bg-soft";
-type Setting = { postId: string; myPost: boolean; canReply: boolean; max: number; now: Date };
+type Setting = { postId: string; myPost: boolean; canReply: boolean; max: number; now: Date; isMuted: IsMuted };
 
 const Do = ({ id, what, children, pressed }: { id: string; what: string; children: React.ReactNode; pressed?: boolean }) => (
   <QuickForm action={commentDo} hidden={{ comment: id, what }}><button type="submit" aria-pressed={pressed} className={SMALL}>{children}</button></QuickForm>
@@ -44,8 +46,9 @@ function MyTools({ c, s }: { c: Comment; s: Setting }) {
 
 /** One comment with what this member can do to it, and its replies under it. */
 export function CommentRow({ c, s, reply }: { c: Comment; s: Setting; reply?: boolean }) {
+  const muted = s.isMuted("member", c.author);
   return (
-    <li id={`c-${c.id}`} className={cx("flex gap-3", !reply && "rounded-[14px] border border-line bg-card p-3.5")}>
+    <li id={`c-${c.id}`}><MutedFold on={muted} name={c.author_name}><div className={cx("flex gap-3", !reply && "rounded-[14px] border border-line bg-card p-3.5")}>
       <Avatar initials={initials(c.author_name)} size={36} />
       <div className="grid min-w-0 flex-1 grid-cols-[minmax(0,1fr)] gap-1">
         <p className="flex flex-wrap items-center gap-x-1.5 text-[15px]">
@@ -71,10 +74,10 @@ export function CommentRow({ c, s, reply }: { c: Comment; s: Setting; reply?: bo
           )}
           {s.myPost && !reply && <Do id={c.id} what={c.pinned ? "unpin" : "pin"}>{c.pinned ? "Unpin" : "Pin"}</Do>}
           {s.myPost && !c.mine && <Do id={c.id} what={c.tucked ? "untuck" : "tuck"}>{c.tucked ? "Show to everyone" : "Hide from others"}</Do>}
-          {c.mine ? <MyTools c={c} s={s} /> : <ReportSheet kind="comment" id={c.id} what="this comment" compact />}
+          {c.mine ? <MyTools c={c} s={s} /> : <><ReportSheet kind="comment" id={c.id} what="this comment" compact /><MuteButton kind="member" id={c.author} muted={muted} back={`/feed/${s.postId}`} /></>}
         </div>
         {c.replies.length > 0 && <ul className="mt-2 grid gap-3 border-l-2 border-line pl-3">{c.replies.map((r) => <CommentRow key={r.id} c={r} s={s} reply />)}</ul>}
       </div>
-    </li>
+    </div></MutedFold></li>
   );
 }
