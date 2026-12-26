@@ -1,4 +1,5 @@
 "use server";
+import { limitIn } from "@core/policy";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
@@ -123,7 +124,7 @@ export async function addHorseFiles(animalId: string, kind: string, title: strin
       p_kind_hint: k, p_animal_id: animalId, p_visibility: "team", p_batch_id: batch, p_source: "horse_page",
     });
     if (error) {
-      if (/HG_UPLOAD_LIMIT/.test(error.message ?? "")) return { error: "That's 200 files today, the daily limit. Add the rest tomorrow.", added };
+      if (/HG_UPLOAD_LIMIT/.test(error.message ?? "")) return { error: `That's ${limitIn(error.message) ?? "all your"} files today, the daily limit. Add the rest tomorrow.`, added };
       return { error: `${f.name} didn't save. Check your signal and try again.`, added };
     }
     const row = (Array.isArray(data) ? data[0] : data) as { upload_id: string; duplicate: boolean };

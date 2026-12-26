@@ -1,8 +1,0 @@
-{
-  "/ai/do/[id]": {
-    "make": [
-      "insert into horsegpt.agent_actions (user_id, action, risk, status, summary, args) select :member, 'post_listing', 'confirm', 'pending', 'Post an ad for SAMPLE DUSTY ECHO at $8,500', '{\"title\": \"SAMPLE DUSTY ECHO\"}' where not exists (select 1 from horsegpt.agent_actions where user_id = :member and action = 'post_listing')"
-    ],
-    "address": "select '/ai/do/' || id from horsegpt.agent_actions where user_id = :member and action = 'post_listing' order by created_at limit 1"
-  }
-}
