@@ -5,6 +5,7 @@ import type { ModelChoice } from "./model-route";
 import { recordUsage, type UsageCtx } from "./usage";
 import { NoModelAvailable } from "./models";
 import { trySlots } from "./try-slots";
+import { serviceDown } from "./service-down";
 import { parseJsonObject } from "./parse-json";
 
 // Fills a schema from one message (text, a photo or a PDF), starting with the vision model.
@@ -12,6 +13,7 @@ import { parseJsonObject } from "./parse-json";
 // instructions and the reply is parsed and checked here. A model that can't read the input is skipped.
 export async function readStructured<T extends z.ZodType>(opts: { system: string; messages: ModelMessage[]; schema: T; choice?: ModelChoice; usage?: UsageCtx; repair?: (raw: unknown) => unknown }) {
   const errors: string[] = [];
+  let down = true;
   const shape = JSON.stringify(z.toJSONSchema(opts.schema));
   const system = `${opts.system}\nReply with ONLY one JSON object, no other words, that matches this JSON schema:\n${shape}`;
   for await (const { slot } of trySlots("vision")) {
@@ -23,12 +25,14 @@ export async function readStructured<T extends z.ZodType>(opts: { system: string
       let checked = opts.schema.safeParse(raw);
       if (!checked.success && opts.repair && raw) checked = opts.schema.safeParse(opts.repair(raw));
       if (checked.success) return { output: checked.data as z.infer<T>, model: slot.label };
+      down = false;
       errors.push(`${slot.label}: reply did not match the schema${raw ? ` (${checked.error.issues.slice(0, 2).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")})` : " (not JSON)"}`);
     } catch (e) {
       slot.failed?.(e);
+      if (!serviceDown(e)) down = false;
       errors.push(`${slot.label}: ${(e as Error).message.slice(0, 200)}`);
       await recordUsage({ label: slot.label, billing: slot.billing, account: slot.account, route: "vision", job: "read", ms: Date.now() - t0, outcome: "failed" }, opts.usage);
     }
   }
-  throw new NoModelAvailable(errors.join(" | "));
+  throw new NoModelAvailable(errors.join(" | "), down);
 }

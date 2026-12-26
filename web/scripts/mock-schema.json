@@ -2022,7 +2022,8 @@
    "started_at",
    "finished_at",
    "error",
-   "created_at"
+   "created_at",
+   "ai_down_since"
   ],
   "fact_change_log": [
    "id",
@@ -2976,6 +2977,19 @@
    "note",
    "created_at",
    "row_uuid"
+  ],
+  "job_watch": [
+   "id",
+   "job_name",
+   "label",
+   "every_minutes",
+   "state",
+   "waiting_since",
+   "mark",
+   "first_seen",
+   "moved_at",
+   "told_at",
+   "checked_at"
   ],
   "kill_switch_stepup": [
    "id",
@@ -12740,6 +12754,14 @@
     ]
    }
   ],
+  "email_cutoff": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
   "email_hash": [
    {
     "args": [
@@ -13033,6 +13055,18 @@
     "required": [],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "extraction_put_back": [
+   {
+    "args": [
+     "p_job"
+    ],
+    "required": [
+     "p_job"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "fact_add": [
@@ -16293,6 +16327,22 @@
     "type": "text"
    }
   ],
+  "job_work_left": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "job_name",
+     "label",
+     "every_minutes",
+     "waiting_since",
+     "drops_after",
+     "mark"
+    ]
+   }
+  ],
   "keep_created_by": [
    {
     "args": [],
@@ -18795,6 +18845,14 @@
      "residence_state",
      "photo_path"
     ]
+   }
+  ],
+  "member_emails_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "member_handle_of": [
@@ -22802,6 +22860,14 @@
     "type": "integer"
    }
   ],
+  "run_jobs_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "safe_name": [
    {
     "args": [
@@ -25168,6 +25234,39 @@
     "type": "integer"
    }
   ],
+  "svc_notice_email_result": [
+   {
+    "args": [
+     "p_ids",
+     "p_sent"
+    ],
+    "required": [
+     "p_ids",
+     "p_sent"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "svc_notice_emails": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "email",
+     "title",
+     "body",
+     "link"
+    ]
+   }
+  ],
   "svc_pending_jobs": [
    {
     "args": [],
@@ -25231,6 +25330,41 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "svc_reminder_email_result": [
+   {
+    "args": [
+     "p_id",
+     "p_due_at",
+     "p_error"
+    ],
+    "required": [
+     "p_id",
+     "p_due_at",
+     "p_error"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "svc_reminder_emails": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "email",
+     "kind",
+     "title",
+     "due_at"
+    ]
    }
   ],
   "svc_research_log": [
@@ -25301,6 +25435,36 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "svc_rule_page_read": [
+   {
+    "args": [
+     "p_url",
+     "p_status",
+     "p_hash",
+     "p_excerpt"
+    ],
+    "required": [
+     "p_url",
+     "p_status",
+     "p_hash",
+     "p_excerpt"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "svc_rule_pages_due": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "url",
+     "timeout_ms"
+    ]
    }
   ],
   "svc_search_record": [
