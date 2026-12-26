@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useActionState } from "react";
 import { fmtDay } from "@/lib/care-dates";
-import { Button } from "@core/ui";
+import { ConfirmButton, buttonClass } from "@core/ui";
 import { removeFollower } from "../actions/remove-follower";
 import type { StoryState } from "../domain/milestone";
 import { Said } from "./said";
@@ -20,7 +20,7 @@ export function FollowerList({ animalId, followers }: { animalId: string; follow
         {followers.map((f) => (
           <li key={f.user_id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-2">
             <span className="long-text"><Link href={`/messages/new?to=${f.user_id}`} className="inline-flex min-h-11 items-center font-semibold underline" aria-label={`Message ${f.name}`}>{f.name}</Link> <span className="text-muted">since {fmtDay(f.followed_at.slice(0, DAY))}</span></span>
-            <form action={remove}><input type="hidden" name="animal" value={animalId} /><input type="hidden" name="user" value={f.user_id} /><Button type="submit" disabled={removing} aria-label={`Take off ${f.name}`}>Take off</Button></form>
+            <form action={remove}><input type="hidden" name="animal" value={animalId} /><input type="hidden" name="user" value={f.user_id} /><ConfirmButton className={buttonClass("secondary")} label="Take off" confirmLabel="Tap again to take off" aria={`Take off ${f.name}`} disabled={removing} /></form>
           </li>
         ))}
       </ul>

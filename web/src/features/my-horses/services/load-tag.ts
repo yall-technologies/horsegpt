@@ -2,7 +2,7 @@ import "server-only";
 import { supabaseServer } from "@core/supabase/server";
 import { loadRows } from "@core/data/safe";
 
-export type HorseTag = { token: string; is_on: boolean; note: string | null; contact_ids: string[]; vet_ids: string[] };
+export type HorseTag = { token: string; is_on: boolean; picks_hidden: boolean; note: string | null; contact_ids: string[]; vet_ids: string[] };
 
 /** The horse's tag for the people who manage it, without what an earlier owner wrote on it. Everyone else gets nothing. */
 export async function loadTag(animalId: string): Promise<{ tag: HorseTag | null; canManage: boolean; failed: boolean }> {

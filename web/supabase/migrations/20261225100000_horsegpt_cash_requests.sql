@@ -52,7 +52,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('cash_split_people', '20'::jsonb, false, true, 'The most other people one bill can be split with.', 'integer', 1, 100, null, false, 'People in a split', 'Yalls Cash', 'people'),
   ('cash_request_days', '30'::jsonb, false, true, 'How many days a money request stays open. A change counts for new requests.', 'integer', 1, 365, null, false, 'A request stays open', 'Yalls Cash', 'days'),
   ('cash_remind_hours', '24'::jsonb, false, true, 'How long a member waits before reminding someone about a request, and between reminders.', 'integer', 1, 720, null, false, 'Wait between reminders', 'Yalls Cash', 'hours'),
-  ('cash_note_letters', '140'::jsonb, false, true, 'The longest note on a request or a payment.', 'integer', 20, 500, null, false, 'Longest note', 'Yalls Cash', 'letters')
+  ('cash_note_letters', '140'::jsonb, false, true, 'The longest note on a request or a payment.', 'integer', 20, 280, null, false, 'Longest note', 'Yalls Cash', 'letters')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'plans-billing', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'high'

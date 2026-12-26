@@ -33,11 +33,10 @@ $$;
 create or replace function horsegpt.sale_parents(p_seller uuid, p_buyer uuid)
 returns setof uuid language sql stable security definer set search_path = '' as $$
   with parents as (
-    select distinct gl.user_id as id from horsegpt.accounts a
-      join horsegpt_lockbox.links l on l.user_id = a.user_id
+    select distinct gl.user_id as id from horsegpt_lockbox.links l
       join horsegpt_lockbox.guardian_links g on g.minor_link = l.link_id and g.approved_at is not null and g.ended_at is null
       join horsegpt_lockbox.links gl on gl.link_id = g.guardian_link
-     where a.user_id = p_seller and (a.age_group = '13_17' or a.is_18_plus is false) and coalesce(horsegpt.account_active(gl.user_id), false))
+     where l.user_id = p_seller and horsegpt.is_minor_account(p_seller) and coalesce(horsegpt.account_active(gl.user_id), false))
   select p.id from parents p
    where horsegpt.horse_switch('horse_sale_needs_parent') and not exists (select 1 from parents b where b.id = p_buyer);
 $$;

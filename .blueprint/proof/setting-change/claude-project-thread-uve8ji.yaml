@@ -1,0 +1,10 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/project-thread-uve8ji
+roadmap_item: S-3-03-04
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "commit", "ref": "web/src/core/policy/settings-my-horses.ts"}, {"kind": "commit", "ref": "web/src/core/policy/settings-social.ts"}, {"kind": "gate_log", "ref": "python3 scripts/policy_check.py: every settings key is listed, 0 problems"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The dead ends check finds 0 settings with no editor. The new rows were not opened by hand in Admin"}]}
+  ST-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "by": "session_01VXTDa1Ti2ksKR22ikjcdn4", "ref": "Handoffs rows of 2026-12-26 15:09 UTC (edited tests signed by name) and 15:42 UTC (this commit)", "verdict": "VERIFIED for commit 84157647cd0f292d406a4efe386e62772aef6f43", "signs": ["web/supabase/test/rls_profiles_social_3.mjs", "web/tests/e2e/ask-ai-actions.spec.ts", "web/tests/e2e/wave3-results.spec.ts", "web/tests/fixtures/screens/horses.json", "web/tests/fixtures/screens/results.json", "web/tests/unit/api-guard.test.mjs", "web/tests/unit/lane2-sql-contract.test.mjs", "web/tests/unit/moved-screens.test.mjs", "web/tests/unit/social-core.test.mjs", "web/tests/unit/lane2-statbook.test.mjs", "web/tests/unit/lane3-stablebook.test.mjs"]}]}

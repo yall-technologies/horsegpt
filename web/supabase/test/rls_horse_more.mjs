@@ -62,6 +62,13 @@ await check("on: a parent's no ends the sale, a pending or ended link can't answ
   expect(await say(p, id, false) === "declined" && await owner(h) === teen, "a no should end it");
   const mine = await horse(adult); expect(await say(b, await offer(adult, mine, b)) === "accepted", "an adult's sale waited");
 });
+await check("on: age follows the birthday, so a member who turned 18 sells on their own", async () => {
+  await set("horse_sale_needs_parent", true);
+  const p = await member(), b = await member(); const teen = await teenOf(p);
+  const turns = async (days) => { await asOwner(); await db.query(`alter table horsegpt.accounts disable trigger accounts_guard_age`); await db.query(`update horsegpt.accounts set adult_on = current_date + $2::int where user_id = $1`, [teen, days]); };
+  await turns(30); expect(await say(b, await offer(teen, await horse(teen), b)) === "waiting", "a teen by birth date should wait");
+  await turns(-1); expect(await say(b, await offer(teen, await horse(teen), b)) === "accepted", "an 18-year-old still waits");
+});
 await check("on: a parent who buys the horse, or who co-owns it, says yes once", async () => {
   await set("horse_sale_needs_parent", true);
   const p = await member(), b = await member(); const teen = await teenOf(p);

@@ -6,6 +6,7 @@ create table if not exists horsegpt.horse_tags (
   animal_id uuid not null unique references horsegpt.animals (id) on delete cascade,
   token text not null unique default translate(encode(extensions.gen_random_bytes(18), 'base64'), '+/=', '-_') check (token ~ '^[A-Za-z0-9_-]{20,40}$'),
   is_on boolean not null default true,
+  picks_hidden boolean not null default false, -- switched on for an alert by someone who can't change the tag: the horse shows, the owner's note and numbers don't
   note text check (char_length(note) <= 500),
   contact_ids uuid[] not null default '{}',
   vet_ids uuid[] not null default '{}',
@@ -65,6 +66,20 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select coalesce((select s.value = 'true'::jsonb from horsegpt.system_settings s where s.key = p_key), false);
 $$;
 
+-- Tells every linked parent when a member under 18 has phone numbers where anyone with the link reads them. p_who is whose numbers they are.
+-- Kinnon, Dec 26 2026: allow it and tell their parent. An adult, or a teen with no linked parent, sends nothing.
+create or replace function horsegpt.tell_parent_of_numbers(p_animal uuid, p_what text, p_link text, p_who uuid)
+returns void language plpgsql security definer set search_path = '' as $$
+declare v_horse text;
+begin
+  if p_who is null or not horsegpt.is_minor_account(p_who) then return; end if;
+  select left(coalesce(a.barn_name, a.name), 80) into v_horse from horsegpt.animals a where a.id = p_animal;
+  perform horsegpt.notify(p.user_id, 'safety', 'child_shared_numbers', left(horsegpt.display_name(p_who), 80) || ' put phone numbers on a ' || p_what || ' for ' || v_horse,
+      'Anyone who opens the link sees them. Open it to check what shows.', p_link, p_who)
+    from (select distinct lp.user_id from horsegpt_lockbox.links lm join horsegpt_lockbox.guardian_links g on g.minor_link = lm.link_id
+            join horsegpt_lockbox.links lp on lp.link_id = g.guardian_link
+           where lm.user_id = p_who and g.approved_at is not null and g.ended_at is null) p;
+end $$;
 -- Whether someone has this horse today: its owner, or on it with at least that right, themselves or through a page they own. 2 can edit, 3 manages.
 create or replace function horsegpt.horse_held_by(p_animal uuid, p_user uuid, p_least int)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -83,18 +98,23 @@ $$;
 -- Makes or changes the tag. Only the owner's own contacts and vets can go on it. A new code turns every printed tag off.
 create or replace function horsegpt.horse_tag_save(p_animal uuid, p_on boolean, p_note text, p_contacts uuid[], p_vets uuid[], p_new_code boolean default false)
 returns text language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_token text; v_contacts uuid[]; v_vets uuid[];
+declare v_me uuid := (select auth.uid()); v_token text; v_contacts uuid[]; v_vets uuid[]; v_old horsegpt.horse_tags;
 begin
   if v_me is null or not horsegpt.can_manage_animal(p_animal) then raise exception 'Only an owner can change the tag' using errcode = '42501'; end if;
   if not horsegpt.horse_switch('horse_tags_on') then raise exception 'HG_OFF: tags are switched off' using errcode = '22023'; end if;
   select coalesce(array_agg(c.id), '{}') into v_contacts from horsegpt_lockbox.emergency_contacts c where c.user_id = v_me and c.id = any (coalesce(p_contacts, '{}'));
   select coalesce(array_agg(p.id), '{}') into v_vets from horsegpt.providers p
    where p.kind = 'vet' and p.id = any (coalesce(p_vets, '{}')) and ((p.barn_id is null and p.created_by = v_me) or (p.barn_id is not null and horsegpt.barn_can(p.barn_id, 'any')));
+  select t.* into v_old from horsegpt.horse_tags t where t.animal_id = p_animal for update;
   insert into horsegpt.horse_tags as t (animal_id, is_on, note, contact_ids, vet_ids, saved_by)
   values (p_animal, p_on, nullif(btrim(coalesce(p_note, '')), ''), v_contacts, v_vets, v_me)
-  on conflict (animal_id) do update set is_on = excluded.is_on, note = excluded.note, contact_ids = excluded.contact_ids, vet_ids = excluded.vet_ids, saved_by = v_me, updated_at = now(),
+  on conflict (animal_id) do update set is_on = excluded.is_on, note = excluded.note, contact_ids = excluded.contact_ids, vet_ids = excluded.vet_ids, saved_by = v_me, picks_hidden = false, updated_at = now(),
     token = case when p_new_code then translate(encode(extensions.gen_random_bytes(18), 'base64'), '+/=', '-_') else t.token end
   returning token into v_token;
+  -- Saving the same tag again tells nobody twice: only numbers that weren't showing before, or a new link, count as news.
+  if p_on and cardinality(v_contacts) > 0 and (v_old.animal_id is null or not v_old.is_on or v_old.picks_hidden or v_old.token <> v_token or v_old.saved_by is distinct from v_me or not v_contacts <@ v_old.contact_ids) then
+    perform horsegpt.tell_parent_of_numbers(p_animal, 'tag', '/tag/' || v_token, v_me);
+  end if;
   return v_token;
 end $$;
 
@@ -111,14 +131,14 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       'alert', (select jsonb_build_object('kind', x.kind, 'seen_on', x.seen_on, 'place', x.place, 'details', x.details)
                   from horsegpt.horse_alerts x where x.animal_id = a.id and x.found_at is null and horsegpt.horse_alert_stands(x.id)))
     from horsegpt.horse_tags t join horsegpt.animals a on a.id = t.animal_id
-   cross join lateral (select horsegpt.horse_held_by(a.id, t.saved_by, 3) as ok) k
+   cross join lateral (select horsegpt.horse_held_by(a.id, t.saved_by, 3) and not t.picks_hidden as ok) k
    where t.token = p_token and t.is_on and a.hidden_at is null and horsegpt.horse_switch('horse_tags_on');
 $$;
 
 -- The tag as its form shows it. A new owner sees the code that is on the halter and whether it opens, not what the last owner wrote or picked.
 create or replace function horsegpt.horse_tag_mine(p_animal uuid)
-returns table (token text, is_on boolean, note text, contact_ids uuid[], vet_ids uuid[]) language sql stable security definer set search_path = '' as $$
-  select t.token, t.is_on, case when k.ok then t.note end, case when k.ok then t.contact_ids else '{}' end, case when k.ok then t.vet_ids else '{}' end
+returns table (token text, is_on boolean, picks_hidden boolean, note text, contact_ids uuid[], vet_ids uuid[]) language sql stable security definer set search_path = '' as $$
+  select t.token, t.is_on, k.ok and t.picks_hidden, case when k.ok then t.note end, case when k.ok then t.contact_ids else '{}' end, case when k.ok then t.vet_ids else '{}' end
     from horsegpt.horse_tags t cross join lateral (select horsegpt.horse_held_by(t.animal_id, t.saved_by, 3) as ok) k
    where t.animal_id = p_animal and horsegpt.can_manage_animal(p_animal);
 $$;
@@ -152,9 +172,10 @@ begin
 end $$;
 
 -- Posts the horse as missing or stolen, or changes the open post. The poster needs a tag to scan, so one is switched on.
+-- An owner's post switches it on as they left it. Anyone else's shows the horse only, until an owner saves the tag, and nothing they picked is lost.
 create or replace function horsegpt.horse_alert_post(p_animal uuid, p_kind text, p_seen_on date, p_place text, p_details text)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_id uuid; v_new boolean; v_name text;
+declare v_me uuid := (select auth.uid()); v_id uuid; v_new boolean; v_name text; v_mine boolean := horsegpt.can_manage_animal(p_animal); v_old horsegpt.horse_tags; v_tag horsegpt.horse_tags;
 begin
   if v_me is null or not horsegpt.can_edit_animal(p_animal) then raise exception 'Only owners and editors can post this' using errcode = '42501'; end if;
   if not horsegpt.horse_switch('horse_alerts_on') then raise exception 'HG_OFF: alerts are switched off' using errcode = '22023'; end if;
@@ -165,8 +186,14 @@ begin
   select p_animal, p_kind, p_seen_on, btrim(p_place), nullif(btrim(coalesce(p_details, '')), ''), v_me, a.owner_id from horsegpt.animals a where a.id = p_animal
   on conflict (animal_id) where found_at is null do update set kind = excluded.kind, seen_on = excluded.seen_on, place = excluded.place, details = excluded.details, created_by = excluded.created_by, for_owner = excluded.for_owner
   returning x.id, x.xmax = 0 into v_id, v_new;
+  select t.* into v_old from horsegpt.horse_tags t where t.animal_id = p_animal for update;
   insert into horsegpt.horse_tags as t (animal_id, saved_by) select a.id, a.owner_id from horsegpt.animals a where a.id = p_animal
-  on conflict (animal_id) do update set is_on = true, updated_at = now();
+  on conflict (animal_id) do update set is_on = true, picks_hidden = case when v_mine then false when t.is_on then t.picks_hidden else true end, updated_at = now()
+  returning t.* into v_tag;
+  -- The numbers belong to whoever saved the tag, so that member's parent hears when an alert puts them back on show.
+  if cardinality(v_tag.contact_ids) > 0 and not v_tag.picks_hidden and (not v_old.is_on or v_old.picks_hidden) and horsegpt.horse_held_by(p_animal, v_tag.saved_by, 3) then
+    perform horsegpt.tell_parent_of_numbers(p_animal, 'tag', '/tag/' || v_tag.token, v_tag.saved_by);
+  end if;
   if v_new and horsegpt.horse_switch('horse_alert_tell_followers') then
     select coalesce(a.barn_name, a.name) into v_name from horsegpt.animals a where a.id = p_animal;
     perform horsegpt.notify(f.follower, 'safety', 'horse_alert', left(v_name, 120) || ' is ' || p_kind, 'Last seen: ' || btrim(p_place), '/horses/a-' || p_animal::text, v_me)
@@ -206,7 +233,7 @@ grant select on horsegpt.horse_alerts to authenticated;
 grant select (id, animal_id, token, is_on, created_at, updated_at) on horsegpt.horse_tags to authenticated;
 grant select, insert, update, delete on horsegpt.horse_tags, horsegpt.horse_alerts to service_role;
 
-revoke all on function horsegpt.horse_switch(text), horsegpt.horse_held_by(uuid, uuid, int), horsegpt.horse_alert_stands(uuid), horsegpt.horse_tag_mine(uuid), horsegpt.horse_tag_save(uuid, boolean, text, uuid[], uuid[], boolean), horsegpt.horse_tag_open(text), horsegpt.horse_tag_tell(text, text, text, text, text),
+revoke all on function horsegpt.tell_parent_of_numbers(uuid, text, text, uuid), horsegpt.horse_switch(text), horsegpt.horse_held_by(uuid, uuid, int), horsegpt.horse_alert_stands(uuid), horsegpt.horse_tag_mine(uuid), horsegpt.horse_tag_save(uuid, boolean, text, uuid[], uuid[], boolean), horsegpt.horse_tag_open(text), horsegpt.horse_tag_tell(text, text, text, text, text),
   horsegpt.horse_tag_inbox(uuid), horsegpt.horse_alert_post(uuid, text, date, text, text), horsegpt.horse_alert_found(uuid), horsegpt.horse_alerts_open() from public, anon, authenticated;
 grant execute on function horsegpt.horse_alert_stands(uuid), horsegpt.horse_tag_mine(uuid), horsegpt.horse_tag_save(uuid, boolean, text, uuid[], uuid[], boolean), horsegpt.horse_tag_inbox(uuid), horsegpt.horse_alert_post(uuid, text, date, text, text),
   horsegpt.horse_alert_found(uuid), horsegpt.horse_alerts_open() to authenticated;

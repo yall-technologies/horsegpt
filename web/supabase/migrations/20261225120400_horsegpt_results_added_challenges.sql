@@ -20,14 +20,17 @@ on conflict (key) do nothing;
 -- What one added run says, as one fingerprint. When its facts change the key changes, so marks on the old facts no longer count.
 create or replace function horsegpt.app_run_key(r horsegpt.app_runs)
 returns text language sql immutable set search_path = '' as $$
-  select encode(sha256(convert_to(concat_ws('|', 'app_run', r.id, r.event_name, r.class_name, r.division, extract(epoch from r.run_on), r.horse_name, r.rider_name,
-    r.time_text, r.time_seconds, r.score, r.place, r.money_cents), 'UTF8')), 'hex');
+  select encode(sha256(convert_to(concat_ws('|', 'app_run', r.id, r.event_name, r.discipline, r.class_name, r.division, extract(epoch from r.run_on), r.horse_name, r.rider_name,
+    r.time_text, r.time_seconds, r.score, r.points, r.place, r.money_cents), 'UTF8')), 'hex');
 $$;
 
+-- A run its rider ties to another horse, rider or show is another claim too, even under the same words. A horse or show that was deleted clears its own tie
+-- from inside a trigger, and that alone changes nothing the show said.
 create or replace function horsegpt.app_run_recheck()
 returns trigger language plpgsql set search_path = '' as $$
 begin
-  if new.verification = old.verification and old.verification in ('verified', 'pending') and horsegpt.app_run_key(new) <> horsegpt.app_run_key(old) then
+  if new.verification = old.verification and old.verification in ('verified', 'pending') and (horsegpt.app_run_key(new) <> horsegpt.app_run_key(old)
+     or (pg_catalog.pg_trigger_depth() = 1 and (new.animal_id, new.rider_profile_id, new.event_id) is distinct from (old.animal_id, old.rider_profile_id, old.event_id))) then
     new.verification := 'unverified'; new.verified_by := null; new.verified_at := null;
   end if;
   return new;
@@ -75,6 +78,7 @@ create table if not exists horsegpt.result_challenge_entries (
   ref text not null check (char_length(ref) between 1 and 120),
   name text not null check (char_length(name) between 1 and 120),
   joined_at timestamptz not null default now(),
+  left_at timestamptz, -- who left after the start keeps their pick here, so coming back brings the same one
   unique (challenge_id, user_id)
 );
 create index if not exists result_challenge_entries_user_idx on horsegpt.result_challenge_entries (user_id);
@@ -88,10 +92,10 @@ comment on table horsegpt.result_challenge_entries is 'Who joined a challenge, a
 create or replace function horsegpt.in_challenge(p_id uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.result_challenges c where c.id = p_id and c.owner_id = (select auth.uid()))
-      or exists (select 1 from horsegpt.result_challenge_entries e where e.challenge_id = p_id and e.user_id = (select auth.uid()));
+      or exists (select 1 from horsegpt.result_challenge_entries e where e.challenge_id = p_id and e.left_at is null and e.user_id = (select auth.uid()));
 $$;
 create policy result_challenges_mine on horsegpt.result_challenges for select to authenticated using (horsegpt.in_challenge(id));
-create policy result_challenge_entries_mine on horsegpt.result_challenge_entries for select to authenticated using (horsegpt.in_challenge(challenge_id));
+create policy result_challenge_entries_mine on horsegpt.result_challenge_entries for select to authenticated using (left_at is null and horsegpt.in_challenge(challenge_id));
 
 create or replace function horsegpt.result_challenge_start(p_name text, p_from date, p_to date)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -109,35 +113,44 @@ begin
   return v_id;
 end $$;
 
--- What somebody with the link sees before joining: its name, dates and points, and never who is in it.
+-- What somebody with the link sees before joining: its name, dates and points, and never who is in it. Once it has started, a member who picked also gets their own pick back.
 create or replace function horsegpt.result_challenge_peek(p_code text)
-returns table (id uuid, name text, starts_on date, ends_on date, points_run smallint, points_check smallint, points_win smallint, people bigint, joined boolean)
+returns table (id uuid, name text, starts_on date, ends_on date, points_run smallint, points_check smallint, points_win smallint, people bigint, joined boolean, held_kind text, held_src text, held_ref text, held_name text)
 language sql stable security definer set search_path = '' as $$
-  select c.id, c.name, c.starts_on, c.ends_on, c.points_run, c.points_check, c.points_win, count(e.id), coalesce(bool_or(e.user_id = (select auth.uid())), false)
-    from horsegpt.result_challenges c left join horsegpt.result_challenge_entries e on e.challenge_id = c.id where horsegpt.is_member() and c.code = p_code group by c.id;
+  select c.id, c.name, c.starts_on, c.ends_on, c.points_run, c.points_check, c.points_win, count(e.id) filter (where e.left_at is null),
+         coalesce(bool_or(e.user_id = (select auth.uid()) and e.left_at is null), false), max(h.kind), max(h.src), max(h.ref), max(h.name)
+    from horsegpt.result_challenges c left join horsegpt.result_challenge_entries e on e.challenge_id = c.id
+    left join horsegpt.result_challenge_entries h on h.id = e.id and h.user_id = (select auth.uid()) and c.starts_on <= current_date
+   where horsegpt.is_member() and c.code = p_code group by c.id;
 $$;
 
+-- A pick can change until the first day and is held from then on, also for someone who left and comes back.
 create or replace function horsegpt.result_challenge_join(p_code text, p_kind text, p_src text, p_ref text, p_name text)
 returns uuid language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); v_id uuid;
+declare v_me uuid := (select auth.uid()); v_id uuid; v_held boolean;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
-  select c.id into v_id from horsegpt.result_challenges c where c.code = p_code and c.ends_on >= current_date for update;
+  select c.id, c.starts_on <= current_date into v_id, v_held from horsegpt.result_challenges c where c.code = p_code and c.ends_on >= current_date for update;
   if v_id is null then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
-  if (select count(*) from horsegpt.result_challenge_entries e where e.challenge_id = v_id and e.user_id <> v_me) >= horsegpt.setting_int('challenge_people_max') then
+  if v_held and exists (select 1 from horsegpt.result_challenge_entries e where e.challenge_id = v_id and e.user_id = v_me and (e.kind, e.src, e.ref) is distinct from (p_kind, p_src, p_ref)) then
+    raise exception 'HG_HELD' using errcode = '22023';
+  end if;
+  if (select count(*) from horsegpt.result_challenge_entries e where e.challenge_id = v_id and e.left_at is null and e.user_id <> v_me) >= horsegpt.setting_int('challenge_people_max') then
     raise exception 'HG_FULL' using errcode = '54000';
   end if;
   insert into horsegpt.result_challenge_entries (challenge_id, user_id, kind, src, ref, name) values (v_id, v_me, p_kind, p_src, p_ref, left(p_name, 120))
-  on conflict (challenge_id, user_id) do update set kind = excluded.kind, src = excluded.src, ref = excluded.ref, name = excluded.name;
+  on conflict (challenge_id, user_id) do update set kind = excluded.kind, src = excluded.src, ref = excluded.ref, name = excluded.name, left_at = null;
   return v_id;
 end $$;
 
--- The one who started it ends it for everyone; anybody else leaves.
+-- The one who started it ends it for everyone; anybody else leaves. After the start their pick is kept, unseen by the others.
 create or replace function horsegpt.result_challenge_leave(p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
 begin
   delete from horsegpt.result_challenges c where c.id = p_id and c.owner_id = (select auth.uid());
-  if not found then delete from horsegpt.result_challenge_entries e where e.challenge_id = p_id and e.user_id = (select auth.uid()); end if;
+  if found then return; end if;
+  delete from horsegpt.result_challenge_entries e using horsegpt.result_challenges c where c.id = p_id and c.starts_on > current_date and e.challenge_id = c.id and e.user_id = (select auth.uid());
+  update horsegpt.result_challenge_entries e set left_at = now() where e.challenge_id = p_id and e.user_id = (select auth.uid()) and e.left_at is null;
 end $$;
 
 revoke all on horsegpt.result_challenges, horsegpt.result_challenge_entries from public, anon, authenticated;

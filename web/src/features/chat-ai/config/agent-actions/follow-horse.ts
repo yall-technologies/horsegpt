@@ -7,7 +7,7 @@ import { str } from "./kit";
 import { define } from "./types";
 
 export const followHorseAction = define({
-  key: "follow_horse", label: "Follow a horse", area: "horses", risk: "auto", reach: "private",
+  key: "follow_horse", label: "Follow a horse", area: "horses", risk: "auto", reach: "private", startsOff: true,
   describe: "Follow a horse on HorseGPT so its news shows for the member. Use its whole registered or barn name.",
   input: z.object({ horse: str(HORSE_TEXT.name) }),
   preview: async (a) => `Follow ${a.horse}`,

@@ -32,13 +32,13 @@ async function refusal(sql, params) {
   try { await db.query(sql, params); await db.query("release savepoint s"); return null; }
   catch (e) { await db.query("rollback to savepoint s"); return e.message; }
 }
-async function member() {
+async function member(age = { is_18_plus: true }) {
   await asOwner();
   const id = randomUUID();
   const email = `${id}@example.test`;
   const { code } = await one(`insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash($1)) returning code`, [email]);
   await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`,
-    [id, email, { invite_code: code, first_name: "Test", last_name: "Rider", residence_state: "UT", is_18_plus: true }]);
+    [id, email, { invite_code: code, first_name: "Test", last_name: "Rider", residence_state: "UT", ...age }]);
   return id;
 }
 async function horse(owner, visibility = "members") {
@@ -54,6 +54,42 @@ const tell = async (token, body = "Found by the creek", visitor = randomUUID()) 
 };
 const save = (id, { on = true, contacts = [], vets = [], fresh = false } = {}) => one(`select horsegpt.horse_tag_save($1, $2, 'No penicillin', $3::uuid[], $4::uuid[], $5) as token`, [id, on, contacts, vets, fresh]);
 const contact = async () => (await one(`select horsegpt.emergency_contact_save('Sample Friend', '8015550100', 'friend', null) as id`)).id;
+
+/** Links a new under-18 member to a new parent. */
+async function teenAndParent() {
+  const teen = await member({ age_group: "13_17" }); const parent = await member();
+  await asOwner();
+  for (const u of [parent, teen]) await db.query(`insert into horsegpt_lockbox.links (user_id) values ($1) on conflict do nothing`, [u]);
+  await db.query(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
+    select p.link_id, t.link_id, now() from horsegpt_lockbox.links p, horsegpt_lockbox.links t where p.user_id = $1 and t.user_id = $2`, [parent, teen]);
+  return { teen, parent };
+}
+const told = async (who) => { await asOwner(); return (await db.query(`select title, body, link from horsegpt.notifications where user_id = $1 and kind = 'child_shared_numbers'`, [who])).rows; };
+
+await check("a parent is told once when their teen puts phone numbers on a tag, and again only for a new number or a new link", async () => {
+  const { teen, parent } = await teenAndParent(); const id = await horse(teen);
+  await as(teen); const a = await contact(); const b = await contact();
+  await save(id); assert((await told(parent)).length === 0, "told about a tag with no numbers");
+  await as(teen); await save(id, { on: false, contacts: [a] }); assert((await told(parent)).length === 0, "told about a tag that is off");
+  await as(teen); const { token } = await save(id, { contacts: [a] });
+  let n = await told(parent);
+  assert(n.length === 1 && n[0].link === `/tag/${token}` && n[0].title.includes("Sample Dusty Echo"), `the parent got ${JSON.stringify(n)}`);
+  assert(!JSON.stringify(n).includes("8015550100"), "the notice holds the number itself");
+  await as(teen); await save(id, { contacts: [a] }); assert((await told(parent)).length === 1, "told twice for the same tag");
+  await as(teen); await save(id, { contacts: [a, b] }); assert((await told(parent)).length === 2, "not told about a second number");
+  await as(teen); const fresh = await save(id, { contacts: [a, b], fresh: true });
+  n = await told(parent); assert(n.length === 3 && n.some((x) => x.link === `/tag/${fresh.token}`), "not told about the new link");
+});
+
+await check("no notice for an adult's tag, or to a parent whose link has ended", async () => {
+  const me = await member(); const id = await horse(me); await as(me); await save(id, { contacts: [await contact()] });
+  await asOwner(); assert((await count(`select 1 from horsegpt.notifications where kind = 'child_shared_numbers' and actor = $1`, [me])) === 0, "an adult's tag told someone");
+  const { teen, parent } = await teenAndParent(); await asOwner();
+  await db.query(`update horsegpt_lockbox.guardian_links set ended_at = now() where guardian_link = (select link_id from horsegpt_lockbox.links where user_id = $1)`, [parent]);
+  const theirs = await horse(teen); await as(teen); assert((await save(theirs, { contacts: [await contact()] })).token, "a teen with no linked parent couldn't save a tag");
+  assert((await told(parent)).length === 0, "told a parent whose link has ended");
+  await as(teen); assert((await refusal(`select horsegpt.tell_parent_of_numbers($1, 'tag', '/x', $2)`, [theirs, teen]))?.includes("permission denied"), "a member can send this notice by hand");
+});
 
 await check("a tag shows only what its owner picked, and only their own contacts", async () => {
   const me = await member(); const other = await member();
@@ -191,6 +227,54 @@ await check("an alert shows to members with a tag to scan, once per horse, until
   await as(other); assert((await refusal(`select horsegpt.horse_alert_found($1)`, [id]))?.includes("Only owners"), "a stranger closed it");
   await as(me); await db.query(`select horsegpt.horse_alert_found($1)`, [id]);
   await as(other); assert(await count(`select 1 from horsegpt.horse_alerts_open() where animal_id = $1`, [id]) === 0, "a found horse still shows");
+});
+
+const alertFor = (id) => one(`select horsegpt.horse_alert_post($1, 'missing', current_date, 'Creek', null) as id`, [id]);
+/** A member who can change the horse, but not its tag ("edit"), or a second owner ("manage"). */
+async function helper(id, permission) {
+  const who = await member(); await asOwner();
+  await db.query(`insert into horsegpt.animal_ties (animal_id, party_user_id, role, permission, status) values ($1, $2, 'co_owner', $3, 'active')`, [id, who, permission]);
+  return who;
+}
+
+await check("an owner's alert switches their tag back on as they left it, and their parent hears when that shows a teen's numbers", async () => {
+  const { teen, parent } = await teenAndParent(); const id = await horse(teen);
+  await as(teen); const { token } = await save(id, { on: false, contacts: [await contact()] });
+  assert((await told(parent)).length === 0, "told about a tag that is off");
+  await as(teen); await alertFor(id);
+  assert((await openTag(token)).contacts.length === 1, "the owner's own picks didn't come back");
+  const n = await told(parent); assert(n.length === 1 && n[0].link === `/tag/${token}`, `the parent got ${JSON.stringify(n)}`);
+  await as(teen); await alertFor(id); assert((await told(parent)).length === 1, "told twice for the same numbers");
+  const other = await teenAndParent(); const theirs = await horse(other.teen);
+  await as(other.teen); await save(theirs, { on: false, contacts: [await contact()] });
+  await as(await helper(theirs, "manage")); await alertFor(theirs);
+  assert((await told(other.parent)).length === 1, "not told when a second owner's alert put the teen's numbers on show");
+});
+
+await check("a new owner's alert doesn't tell the last owner's parent, because the last owner's numbers don't show", async () => {
+  const { teen, parent } = await teenAndParent(); const next = await member(); const id = await horse(teen);
+  await as(teen); const { token } = await save(id, { on: false, contacts: [await contact()] });
+  await sell(id, next);
+  await as(next); await alertFor(id);
+  const t = await openTag(token); assert(t.alert && t.contacts.length === 0 && t.note === null, `the tag shows ${JSON.stringify(t)}`);
+  assert((await told(parent)).length === 0, "the parent was told about numbers nobody sees");
+});
+
+await check("someone who can't change the tag switches it on without the owner's picks, and an owner's save brings them back", async () => {
+  const { teen, parent } = await teenAndParent(); const id = await horse(teen); const editor = await helper(id, "edit");
+  await as(teen); const c = await contact(); const { token } = await save(id, { on: false, contacts: [c] });
+  await as(editor); await alertFor(id);
+  let t = await openTag(token);
+  assert(t?.alert && t.name === "Sample Dusty Echo", "the poster has no tag to scan");
+  assert(t.contacts.length === 0 && t.vets.length === 0 && t.note === null, `the tag shows ${JSON.stringify(t)}`);
+  assert((await told(parent)).length === 0, "the parent was told about numbers nobody sees");
+  await as(editor); await alertFor(id); assert((await openTag(token)).contacts.length === 0, "a second post showed them");
+  await as(teen); const kept = await one(`select * from horsegpt.horse_tag_mine($1)`, [id]);
+  assert(kept.contact_ids.length === 1 && kept.note === "No penicillin" && kept.picks_hidden, "the owner's picks were lost, or the form doesn't say they are hidden");
+  await save(id, { contacts: [c] }); t = await openTag(token);
+  assert(t.contacts.length === 1 && t.note === "No penicillin", "the owner's save didn't bring them back");
+  assert((await told(parent)).length === 1, "the parent wasn't told once they showed");
+  await as(editor); await alertFor(id); assert((await openTag(token)).contacts.length === 1, "an alert hid the picks on a tag the owner has on");
 });
 
 await check("followers are told only when Admin switches it on", async () => {

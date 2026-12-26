@@ -69,10 +69,11 @@ test("make papers, check them signed out, and see them change, get replaced and 
 test("ask for a DNA test, staff enter a match, and new papers say the parents were checked", async ({ browser }) => {
   const use = test.info().project.use;
   const page = await (await browser.newContext(use)).newPage();
+  const colt = `Sample Tested Colt ${Date.now()}`;
   const email = await signUpMember(page, "dnaorder");
   const [{ id: me }] = await sql<{ id: string }>(`select id from auth.users where email = $1`, [email]);
   const [{ id }] = await sql<{ id: string }>(
-    `insert into horsegpt.animals (owner_id, name, sex, color, foal_year, sire, dam, visibility) values ($1, 'Sample Tested Colt', 'colt', 'Bay', 2024, 'Sample Sire', 'Sample Dam', 'members') returning id`, [me]);
+    `insert into horsegpt.animals (owner_id, name, sex, color, foal_year, sire, dam, visibility) values ($1, $2, 'colt', 'Bay', 2024, 'Sample Sire', 'Sample Dam', 'members') returning id`, [me, colt]);
   const staff = await (await browser.newContext(use)).newPage();
   const staffEmail = await signUpMember(staff, "dnastaff");
   const [{ id: admin }] = await sql<{ id: string }>(`select id from auth.users where email = $1`, [staffEmail]);
@@ -88,7 +89,7 @@ test("ask for a DNA test, staff enter a match, and new papers say the parents we
     await expect(order).toContainText("Asked for", { timeout: 20_000 });
 
     await open(staff, "/admin/dna");
-    const row = staff.getByTestId("admin-dna-order").filter({ hasText: "Sample Tested Colt" });
+    const row = staff.getByTestId("admin-dna-order").filter({ hasText: colt });
     await row.getByLabel("Lab number").fill("SAMPLE-1");
     await row.getByLabel("Reason (saved in the audit log)").first().fill("Sample arranged with the lab");
     await row.getByRole("button", { name: "Ready for the sample" }).click();

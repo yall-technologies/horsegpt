@@ -75,6 +75,11 @@ export function messageBlockedReason(code: string | null | undefined, name: stri
   }
 }
 
+/** The most one file on a post can weigh: the "post-media" storage box's own limit (a unit test keeps the two the same). */
+export const POST_FILE_MAX_MB = 50;
+export const postFileTooBig = (bytes: number) => bytes > POST_FILE_MAX_MB * 1024 * 1024;
+export const POST_FILE_TOO_BIG = `A file over ${POST_FILE_MAX_MB} MB can't go on a post. Trim the video or pick a smaller file.`;
+
 // Post media are storage paths ("<user>/<post>/<n>-<file name>"). Kind from the file ending.
 export type MediaKind = "photo" | "video";
 export function mediaKind(path: string): MediaKind {

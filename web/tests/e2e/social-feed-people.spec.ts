@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { test, expect } from "@playwright/test";
 import { sql } from "./helpers";
-import { another, card, follow, good, post, seedPage, signUp, tag } from "./social-seed";
+import { another, card, follow, good, PHOTO, post, seedPage, signUp, tag } from "./social-seed";
 
 // The social feed's pages, groups, contact sharing, settings and numbers on the real database.
 
@@ -60,6 +60,26 @@ test("posting as a page: it goes out under the page's name, and only its team ge
   await page.goto(`/feed/insights?page=${farm.id}`);
   await expect(page.getByRole("heading", { name: `How ${farm.name} is doing` })).toBeVisible();
   await good(page, "page numbers");
+  await fan.close();
+});
+
+test("a photo on a draft of mine goes along when the draft becomes a page's post, and names only the page", async ({ page, browser }) => {
+  const owner = await signUp(page, "pagephoto"), fan = await another(browser, "photofan");
+  const farm = await seedPage(owner.id, "Sample Photo Farm"), words = `New arena sand ${tag()}`;
+  await follow(fan.id, farm.id, "profile");
+  await page.goto("/feed/new");
+  await page.getByLabel("Your post").fill(words);
+  await page.locator('input[type="file"]').setInputFiles(PHOTO);
+  await page.getByRole("button", { name: "Save as draft" }).click();
+  await expect(page).toHaveURL(/show=drafts/);
+  const id = (await sql(`select id from horsegpt.posts where body = '${words}'`))[0].id;
+  await page.goto(`/feed/new?edit=${id}`);
+  await page.getByLabel("Post as").selectOption(farm.id);
+  await page.getByRole("button", { name: "Post", exact: true }).click();
+  await expect(page.getByRole("heading", { name: farm.name })).toBeVisible();
+  await fan.page.goto(`/feed/${id}`);
+  await expect(card(fan.page, words).locator("img").first()).toHaveAttribute("src", new RegExp(`/page/${farm.id}/`));
+  expect(await fan.page.content()).not.toContain(owner.id);
   await fan.close();
 });
 

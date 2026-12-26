@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { Fragment } from "react";
 import { fmtDay } from "@/lib/care-dates";
 import { horsePage } from "@/lib/horse-ref";
 import type { WeekHorse, WeekItem } from "../domain/week";
@@ -14,7 +15,7 @@ function Rows({ title, items }: { title: string; items: WeekItem[] }) {
       <ul className="divide-y divide-line">
         {items.map((i) => (
           <li key={i.id}><Link href={i.href} className={`block min-h-12 px-4 py-3 text-ink no-underline hover:bg-side hover:text-ink ${i.urgent ? "bg-error-soft" : ""}`}>
-            {i.parts.map((p, n) => <span key={n} className="mr-1 long-text">{p}</span>)}
+            {i.parts.map((p, n) => <Fragment key={n}>{n > 0 && " "}<span className="long-text">{p}</span></Fragment>)}
             <span className="block text-[15px] text-muted tabular-nums">{fmtDay(i.at.slice(0, DAY))}</span></Link></li>
         ))}
       </ul>
