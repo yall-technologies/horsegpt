@@ -135,4 +135,21 @@ await check("notices start off; once on, each goes out once: last call to those 
   const got = (await rows(`select user_id, title from horsegpt.notifications where kind in ('event_last_call', 'event_match') order by title`)).map((r) => r.title);
   must(got[0].startsWith('1 new event for "Breakaway in Oklahoma"') && got[1].startsWith("Last call for entries: Sample Creek"), JSON.stringify(got));
 });
+await check("two copies of a horse put together: outside entries go with it and come back, and a copy waiting in line stops it", async () => {
+  const s = await show({ cls: { entry_limit: 1 } }); const [a, me] = [await member(), await member()];
+  await signIn(a);
+  await db.query(...enter(s.event, [line(s, "Sample A")]));
+  await signIn(me);
+  const horse = async () => (await one(`insert into horsegpt.animals (name) values ('Sample Twin') returning id`)).id;
+  const [kept, copy] = [await horse(), await horse()];
+  await db.query(`select horsegpt.outside_entry_save(null, jsonb_build_object('event_name', 'Sample Away Show', 'starts_on', current_date + 9, 'animal_id', $1::uuid))`, [copy]);
+  const at = async () => (await one(`select animal_id from horsegpt.outside_entries`)).animal_id;
+  await db.query(`select horsegpt.waitlist_join($1, $2, null, null)`, [s.cls, copy]);
+  await mustFail(`select horsegpt.horse_merge($1, $2)`, [kept, copy], /HG_BUSY: event_waitlist/);
+  await asOwner(); await db.query(`update horsegpt.event_waitlist set status = 'left' where user_id = $1`, [me]); await signIn(me);
+  const { r } = await one(`select horsegpt.horse_merge($1, $2) r`, [kept, copy]);
+  must(r.moved === 1 && (await at()) === kept, "the outside entry moved to the horse that is kept");
+  await db.query(`select horsegpt.horse_unmerge($1)`, [r.id]);
+  must((await at()) === copy, "and went back when it was taken apart");
+});
 await finish();
