@@ -5,6 +5,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { join, relative } from "node:path";
 import { askAgain, RecordsFault } from "../../lib/ask-again.ts";
 import { readRules } from "../../lib/best-results.ts";
+import { newestYear } from "../../lib/sales/latest.ts";
 import { sourceWords } from "../../lib/source-words.ts";
 import { questionFrom, showsToAsk } from "../../src/features/results-standings/domain/daily-question.ts";
 
@@ -60,6 +61,24 @@ function* files(dir) {
     else if (/\.(tsx?|json)$/.test(f.name)) yield at;
   }
 }
+// Answers like the sale records do: a page past the end has no rows, so it has no total either.
+const salesOf = (counts) => async ({ year, limit = 25, offset = 0 }) => {
+  const rows = Array.from({ length: counts[year] ?? 0 }, (_, i) => `${year}-${i}`).slice(offset, offset + limit);
+  return { state: "ok", rows, total: rows.length ? counts[year] : 0 };
+};
+test("every page of the newest sales is of the same year, also in January before the first sale", async () => {
+  const page = async (counts, offset) => (await newestYear(salesOf(counts), 2027, { limit: 25, offset })).rows;
+  const january = { 2026: 60 };
+  assert.equal((await page(january, 0))[0], "2026-0");
+  assert.equal((await page(january, 25))[0], "2026-25", "page 2 goes on where page 1 stopped");
+  assert.deepEqual((await page(january, 50)).length, 10);
+  const spring = { 2027: 30, 2026: 60 };
+  assert.equal((await page(spring, 25))[0], "2027-25");
+  assert.deepEqual(await page(spring, 50), [], "past the end of this year never turns into last year");
+  const down = await newestYear(async () => ({ state: "error", rows: [], total: 0 }), 2027, { offset: 25 });
+  assert.equal(down.state, "error");
+});
+
 test("no member screen shows the company's name", () => {
   const web = new URL("../../", import.meta.url).pathname;
   const found = ["app", "components", "lib", "src"].flatMap((d) => [...files(join(web, d))]).map((f) => [relative(web, f), f]).filter(([at]) => !MAY.some((m) => m.test(at)))
