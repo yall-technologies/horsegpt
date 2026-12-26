@@ -2,7 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe, supabaseServer } from "@core/supabase/server";
-import { REASON_LABEL, REPORT_REASONS, safeBack } from "@features/trust-safety";
+import { REASON_LABEL, REPORT_REASONS, isMuteKind, safeBack } from "@features/trust-safety";
 import { COMMENT_MAX, MESSAGE_MAX, NOTE_MAX, NOTIF_CATEGORIES, appealText, isReaction, isUuid } from "@/lib/social-core";
 import {
   addComment, deleteComment, deletePost, reactToPost, readAllNotifications, setContactOptOut, setFollowRow, setMute, setNote, setPref,
@@ -96,10 +96,10 @@ export async function followMemberAction(form: FormData) {
 }
 
 export async function muteAction(form: FormData) {
-  const kind = form.get("kind") === "profile" ? "profile" : "member";
+  const kind = form.get("kind");
   const id = String(form.get("id") ?? "");
   const on = form.get("on") === "1";
-  if (isUuid(id)) await setMute(kind, id, on);
+  if (isMuteKind(kind) && isUuid(id)) await setMute(kind, id, on);
   revalidatePath("/", "layout");
   redirect(safeBack(form.get("back"), "/safety"));
 }
@@ -160,8 +160,8 @@ export async function appealAction(_: FormState, form: FormData): Promise<FormSt
   return { done: true };
 }
 
-// ---- reporting a post, comment, message or member (report_item takes all of these) ----
-const KINDS = ["post", "comment", "message", "member"] as const;
+// ---- reporting a post, comment, message or member (report_item takes these) or an ad (report_ad) ----
+const KINDS = ["post", "comment", "message", "member", "listing"] as const;
 export async function reportSocialAction(_: FormState, form: FormData): Promise<FormState> {
   const kind = String(form.get("kind") ?? "");
   const id = String(form.get("id") ?? "");
@@ -171,11 +171,12 @@ export async function reportSocialAction(_: FormState, form: FormData): Promise<
   if (!REPORT_REASONS.some(([v]) => v === reason)) return { error: "Pick a reason from the list." };
   const sb = await supabaseServer();
   try {
-    const { error } = await sb.rpc("report_item", { p_kind: kind, p_id: id, p_reason: reason, p_note: note || null });
+    const why = { p_id: id, p_reason: reason, p_note: note || null };
+    const { error } = kind === "listing" ? await sb.rpc("report_ad", why) : await sb.rpc("report_item", { p_kind: kind, ...why });
     if (error) {
       const m = error.message ?? "";
       if (m.includes("HG_REPORT_LIMIT")) return { error: "You've sent all the reports you can today. You can send more tomorrow, or email support@horsegpt.com." };
-      if (m.includes("HG_OWN_ITEM")) return { error: "You can't report your own post or message." };
+      if (m.includes("HG_OWN_ITEM")) return { error: "You can't report something of your own." };
       if (m.includes("HG_NOT_FOUND")) return { error: "That's no longer here, so there's nothing to report." };
       return { error: "The report didn't send. Try again." };
     }

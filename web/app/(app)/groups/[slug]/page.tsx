@@ -6,6 +6,8 @@ import { initials } from "@/lib/social-core";
 import { Avatar, Badge, Button, ButtonLink, Card, EmptyState, Icon, Tabs } from "@core/ui";
 import { buttonClass } from "@core/ui/button";
 import { BlockButton } from "@features/trust-safety";
+import { myMutes } from "@features/trust-safety/server";
+import { MuteButton } from "@/components/social/toggle-forms";
 import { ConfirmButton } from "@core/ui/confirm-button";
 import { LoadFailed } from "@/components/social/states";
 import { GroupPostCard, YoungBadge } from "@/components/groups/cards";
@@ -28,10 +30,11 @@ export default async function GroupPageRoute({ params, searchParams }: { params:
   if (!g) return <div className="mx-auto max-w-[760px]">{back}<NotHere notOn={page.state === "missing"} /></div>;
   const show = sp.show === "members" ? "members" : "posts";
   const member = g.my_status === "active";
+  const isMuted = await myMutes();
   return (
     <div className="mx-auto grid max-w-[760px] gap-3">
       <div>{back}</div>
-      <Header g={g} />
+      <Header g={g} muted={isMuted("group", g.id)} />
       {member ? (
         <>
           <Tabs label="Group sections" current={show} items={[
@@ -49,7 +52,7 @@ export default async function GroupPageRoute({ params, searchParams }: { params:
   );
 }
 
-function Header({ g }: { g: GroupPage }) {
+function Header({ g, muted }: { g: GroupPage; muted: boolean }) {
   const where = [g.city, g.state].filter(Boolean).join(", ");
   return (
     <header className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
@@ -62,6 +65,7 @@ function Header({ g }: { g: GroupPage }) {
           </p>
           <div className="mt-1 flex flex-wrap gap-1.5">
             {g.visibility === "hidden" && <Badge>Hidden from search</Badge>}
+            {muted && <Badge>Muted</Badge>}
             {g.my_role === "owner" && <Badge tone="teal">You run this group</Badge>}
             {g.my_role === "admin" && <Badge tone="teal">You&rsquo;re an admin</Badge>}
             {g.animal_name && <Badge tone="gold">Owners of {g.animal_name}</Badge>}
@@ -83,6 +87,7 @@ function Header({ g }: { g: GroupPage }) {
           start={{ about: g.about, joinRule: g.join_rule, hidden: g.visibility === "hidden", city: g.city, state: g.state, donateUrl: g.donate_url }} />
       )}
       <div className="flex flex-wrap items-start gap-2 border-t border-line pt-3" aria-label="Safety">
+        {(g.my_status === "active" || muted) && <MuteButton kind="group" id={g.id} muted={muted} back={`/groups/${g.slug}`} label={muted ? "Unmute group" : "Mute group"} />}
         {g.my_role !== "owner" && <ReportButton kind="group" id={g.id} what="this group" />}
         {g.my_role !== "owner" && <BlockButton userId={g.owner_id} back="/groups" label="Block the group's owner" />}
         {g.my_role === "owner" && (
@@ -130,7 +135,7 @@ function JoinBar({ g }: { g: GroupPage }) {
 
 async function Posts({ g, before }: { g: GroupPage; before?: string }) {
   const b = before && !Number.isNaN(Date.parse(before)) ? before : null;
-  const [posts, rides] = await Promise.all([groupPosts(g.id, b), recentRides()]);
+  const [posts, rides, isMuted] = await Promise.all([groupPosts(g.id, b), recentRides(), myMutes()]);
   const now = new Date();
   const last = posts.rows.at(-1);
   return (
@@ -152,7 +157,7 @@ async function Posts({ g, before }: { g: GroupPage; before?: string }) {
         ) : (
           <>
             {b && <Link href={`/groups/${g.slug}`} className="inline-flex min-h-12 items-center font-semibold">Back to the newest posts</Link>}
-            <ul className="grid gap-3">{posts.rows.map((p) => <li key={p.id}><GroupPostCard post={p} slug={g.slug} now={now} /></li>)}</ul>
+            <ul className="grid gap-3">{posts.rows.map((p) => <li key={p.id}><GroupPostCard post={p} slug={g.slug} now={now} muted={isMuted("member", p.author)} /></li>)}</ul>
             {posts.rows.length >= POSTS_PAGE && last && (
               <Link href={`/groups/${g.slug}?before=${encodeURIComponent(last.created_at)}`}
                 className="inline-flex min-h-12 items-center justify-center rounded-[12px] border-[1.5px] border-line font-semibold text-ink no-underline hover:bg-soft">
@@ -166,7 +171,7 @@ async function Posts({ g, before }: { g: GroupPage; before?: string }) {
 }
 
 async function Members({ g }: { g: GroupPage }) {
-  const list = await groupMembers(g.id);
+  const [list, isMuted] = await Promise.all([groupMembers(g.id), myMutes()]);
   const admin = g.my_role === "owner" || g.my_role === "admin";
   const requests = list.rows.filter((m) => m.status === "requested");
   const active = list.rows.filter((m) => m.status === "active");
@@ -185,18 +190,18 @@ async function Members({ g }: { g: GroupPage }) {
           {admin && requests.length > 0 && (
             <section aria-labelledby="req-h" className="grid gap-2">
               <h2 id="req-h" className="text-[18px]">Asked to join ({requests.length})</h2>
-              <ul className="grid gap-2">{requests.map((m) => <li key={m.user_id}><MemberRow m={m} g={g} admin={admin} /></li>)}</ul>
+              <ul className="grid gap-2">{requests.map((m) => <li key={m.user_id}><MemberRow m={m} g={g} admin={admin} muted={isMuted("member", m.user_id)} /></li>)}</ul>
             </section>
           )}
           <section aria-labelledby="mem-h" className="grid gap-2">
             <h2 id="mem-h" className="text-[18px]">Members ({active.length})</h2>
             <p className="text-[14.5px] text-muted">Being in the same group doesn&rsquo;t open private messages with members under 18. Use the group chat.</p>
-            <ul className="grid gap-2">{active.map((m) => <li key={m.user_id}><MemberRow m={m} g={g} admin={admin} /></li>)}</ul>
+            <ul className="grid gap-2">{active.map((m) => <li key={m.user_id}><MemberRow m={m} g={g} admin={admin} muted={isMuted("member", m.user_id)} /></li>)}</ul>
           </section>
           {admin && invited.length > 0 && (
             <section aria-labelledby="inv-h" className="grid gap-2">
               <h2 id="inv-h" className="text-[18px]">Invited ({invited.length})</h2>
-              <ul className="grid gap-2">{invited.map((m) => <li key={m.user_id}><MemberRow m={m} g={g} admin={admin} /></li>)}</ul>
+              <ul className="grid gap-2">{invited.map((m) => <li key={m.user_id}><MemberRow m={m} g={g} admin={admin} muted={isMuted("member", m.user_id)} /></li>)}</ul>
             </section>
           )}
         </>
@@ -205,7 +210,7 @@ async function Members({ g }: { g: GroupPage }) {
   );
 }
 
-function MemberRow({ m, g, admin }: { m: GroupMember; g: GroupPage; admin: boolean }) {
+function MemberRow({ m, g, admin, muted }: { m: GroupMember; g: GroupPage; admin: boolean; muted: boolean }) {
   const hidden = <><input type="hidden" name="group" value={g.id} /><input type="hidden" name="slug" value={g.slug} /><input type="hidden" name="user" value={m.user_id} /></>;
   return (
     <div className="grid gap-2 rounded-[16px] border border-line bg-card p-3">
@@ -239,6 +244,7 @@ function MemberRow({ m, g, admin }: { m: GroupMember; g: GroupPage; admin: boole
               <ConfirmButton label="Remove" confirmLabel="Tap again to remove" className={buttonClass("ghost", "sm")} /></form>
           )}
           <ReportButton kind="member" id={m.user_id} what={m.display_name} compact />
+          <MuteButton kind="member" id={m.user_id} muted={muted} back={`/groups/${g.slug}`} />
           <BlockButton userId={m.user_id} back={`/groups/${g.slug}`} label="Block" />
         </div>
       )}

@@ -125,16 +125,20 @@ export async function invitesMadeBy(userId: string) {
     .eq("created_by", userId).order("created_at", { ascending: false }).limit(100));
 }
 
+type ReportRow = ReportAbout & { exact_kind: string | null };
+const ABOUT = "id,target_kind,exact_kind,reason,note,status,created_at";
+// An ad is saved as a post with the exact word beside it.
+const exact = (r: Loaded<ReportRow>): Loaded<ReportAbout> => ({ ...r, rows: r.rows.map((x) => ({ ...x, target_kind: x.exact_kind ?? x.target_kind })) });
 export type ReportAbout = { id: string; target_kind: string; reason: string; note: string | null; status: string; created_at: string };
 export async function reportsAbout(userId: string) {
   const sb = await supabaseServer();
-  return loadRows<ReportAbout>(sb.from("reports").select("id,target_kind,reason,note,status,created_at")
-    .eq("target_owner", userId).order("created_at", { ascending: false }).limit(BARE_50));
+  return exact(await loadRows<ReportRow>(sb.from("reports").select(ABOUT)
+    .eq("target_owner", userId).order("created_at", { ascending: false }).limit(BARE_50)));
 }
 export async function reportsBy(userId: string) {
   const sb = await supabaseServer();
-  return loadRows<ReportAbout>(sb.from("reports").select("id,target_kind,reason,note,status,created_at")
-    .eq("reporter", userId).order("created_at", { ascending: false }).limit(BARE_50));
+  return exact(await loadRows<ReportRow>(sb.from("reports").select(ABOUT)
+    .eq("reporter", userId).order("created_at", { ascending: false }).limit(BARE_50)));
 }
 
 // Names and numbers for a set of members (for "who used this invite", "who added this").

@@ -8,12 +8,14 @@ import { DataTable, FilterLinks, NotOnYet, Section, StatusBadge, td, when } from
 import { PhotoMatches } from "./photo-matches";
 import { BidFlags } from "./bid-flags";
 import { ReasonForm } from "./reason-form";
+import { ScamSigns } from "./scam-signs";
 import { resolveReportAction } from "../services/resolve-report-action";
 
 export const metadata: Metadata = { title: "Reports (admin)" };
 
-const KIND: Record<string, string> = { profile: "Page", animal: "Horse", member: "Member", post: "Post", comment: "Comment", message: "Message",
+const KIND: Record<string, string> = { profile: "Page", listing: "Ad", animal: "Horse", member: "Member", post: "Post", comment: "Comment", message: "Message",
   group: "Group", group_post: "Group post", group_message: "Group chat message", meet_profile: "Meet card", barn_announcement: "Barn announcement" };
+const CHECK = "Automatic check"; // how admin_reports names a report nobody sent
 const TABS: [ReportStatus, string][] = [["open", "Waiting for a decision"], ["hidden", "Hidden"], ["no_action", "Left up"]];
 
 type AdminReportsProps = { searchParams: Promise<{ status?: string; done?: string; n?: string }> };
@@ -26,7 +28,7 @@ async function renderAdminReports(searchParams: AdminReportsProps["searchParams"
   const bodies = new Map(await Promise.all(queue.rows.map(async (r) => [r.id, await reportedBody(r)] as const)));
   return (
     <>
-      <PageHeader title="Reports" sub="Pages, horses and members that members reported. Decide each one with a reason; every decision is logged." />
+      <PageHeader title="Reports" sub="Ads, pages, horses and members that members reported or the scam check found. Decide each one with a reason; every decision is logged." />
       {(done === "hide" || done === "no_action") && (
         <p role="status" className="mb-4 rounded-[12px] border border-ok-line bg-ok-soft px-4 py-3 font-semibold text-ok">
           {done === "hide" ? "Hidden from members." : "Left up. The member who reported it sees it was reviewed."}
@@ -38,7 +40,7 @@ async function renderAdminReports(searchParams: AdminReportsProps["searchParams"
         {queue.state === "error" ? <ErrorState title="Reports didn't load" body="Reload the page to try again." />
           : queue.state === "missing" ? <NotOnYet what="The report queue" />
           : queue.rows.length === 0 ? <EmptyState icon="flag" title={status === "open" ? "No open reports" : "Nothing here yet"}
-              body={status === "open" ? "When a member reports a page, a horse or a member, it shows up here." : "Decided reports show up here."} />
+              body={status === "open" ? "When a member reports something, or an ad looks like a scam, it shows up here." : "Decided reports show up here."} />
           : (
             <ul className="grid gap-3">
               {queue.rows.map((r) => (
@@ -55,7 +57,7 @@ async function renderAdminReports(searchParams: AdminReportsProps["searchParams"
                     <dl className="grid grid-cols-[max-content_1fr] gap-x-4 gap-y-1 text-[15px]">
                       {bodies.get(r.id) && <><dt className="font-semibold">What was reported</dt><dd className="whitespace-pre-wrap long-text">{bodies.get(r.id)!.author}: {bodies.get(r.id)!.body}</dd></>}
                       <dt className="font-semibold">Reason</dt><dd>{REASON_LABEL[r.reason] ?? r.reason}</dd>
-                      {r.note && <><dt className="font-semibold">Their note</dt><dd className="whitespace-pre-wrap long-text">{r.note}</dd></>}
+                      {r.note && <><dt className="font-semibold">{r.reporter_name === CHECK ? "Why" : "Their note"}</dt><dd className="whitespace-pre-wrap long-text">{r.note}</dd></>}
                       <dt className="font-semibold">Reported by</dt><dd>{r.reporter_name}</dd>
                       <dt className="font-semibold">Owner</dt><dd>{r.owner_name}</dd>
                       <dt className="font-semibold">When</dt><dd className="tabular-nums">{when(r.created_at)}{r.resolved_at && ` · decided ${when(r.resolved_at)}`}</dd>
@@ -66,7 +68,7 @@ async function renderAdminReports(searchParams: AdminReportsProps["searchParams"
                         reasonLabel="Your reason (saved in the log)" reasonHint="5 to 500 letters. The member who reported it sees only the outcome."
                         buttons={[
                           { value: "no_action", label: "Leave it up" },
-                          { value: "hide", label: r.target_kind === "member" ? "Hide all their pages and horses" : "Hide it from members", variant: "danger", confirm: "Tap again to hide it" },
+                          { value: "hide", label: r.target_kind === "listing" ? "Take the ad down" : r.target_kind === "member" ? "Hide all their pages and horses" : "Hide it from members", variant: "danger", confirm: "Tap again to hide it" },
                         ]} />
                     )}
                   </Card>
@@ -77,6 +79,7 @@ async function renderAdminReports(searchParams: AdminReportsProps["searchParams"
       </Section>
       <PhotoMatches />
       <BidFlags />
+      <ScamSigns />
       <Section id="log" title="Decision log" sub="Newest first. Nobody can change this list.">
         {log.state === "error" ? <ErrorState title="The log didn't load" body="Reload the page to try again." />
           : log.rows.length === 0 ? <p className="text-muted">No decisions yet.</p>

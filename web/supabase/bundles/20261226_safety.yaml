@@ -7,4 +7,10 @@ apply_in_order:
   - file: migrations/20261226100000_horsegpt_vault_walls.sql
     does: Adds one function and two notebook rules, and replaces the notebook search function. Changes no saved row.
     undo: undo/UNDO_20261226100000_horsegpt_vault_walls.sql
-undo_in_order: [20261226100000]
+  - file: migrations/20261226110000_horsegpt_scam_check.sql
+    does: Staff keep a list of scam signs. Live ads, new private messages and copied page names are checked against it, and members can report an ad. Changes no saved row.
+    undo: undo/UNDO_20261226110000_horsegpt_scam_check.sql
+  - file: migrations/20261226120000_horsegpt_mute_everywhere.sql
+    does: A member can mute a group or one private chat, and a muted seller's ads leave the marketplace list. Changes no saved row.
+    undo: undo/UNDO_20261226120000_horsegpt_mute_everywhere.sql
+undo_in_order: [20261226120000, 20261226110000, 20261226100000]

@@ -9,7 +9,9 @@ import { PostCard, RichText } from "@/components/social/post-card";
 import { CommentForm } from "@/components/social/composers";
 import { ReportSheet } from "@/components/social/report-sheet";
 import { AppealForm } from "@/components/social/appeal-form";
-import { REASON_LABEL } from "@features/trust-safety";
+import { MutedFold, REASON_LABEL } from "@features/trust-safety";
+import { myMutes } from "@features/trust-safety/server";
+import { MuteButton } from "@/components/social/toggle-forms";
 import { LoadFailed } from "@/components/social/states";
 
 export const metadata: Metadata = { title: "Post" };
@@ -20,7 +22,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
   const back = <Link href="/feed" className="mb-2 inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />Feed</Link>;
   if (!isUuid(id)) return <div className="mx-auto max-w-[680px]">{back}<Gone /></div>;
   const limit = Math.min(200, Math.max(20, Number(sp.c) || 20));
-  const [post, comments] = await Promise.all([getPost(id), listComments(id, limit)]);
+  const [post, comments, isMuted] = await Promise.all([getPost(id), listComments(id, limit), myMutes()]);
   const p = post.rows[0];
   if (post.state === "error") return <div className="mx-auto max-w-[680px]">{back}<LoadFailed what="this post" href={`/feed/${id}`} /></div>;
   if (!p) return <div className="mx-auto max-w-[680px]">{back}<Gone notOn={post.state === "missing"} /></div>;
@@ -44,7 +46,7 @@ export default async function PostPage({ params, searchParams }: { params: Promi
         ) : (
           <ul className="grid gap-2">
             {comments.rows.map((c) => (
-              <li key={c.id} id={`c-${c.id}`} className="flex gap-3 rounded-[14px] border border-line bg-card p-3.5">
+              <li key={c.id} id={`c-${c.id}`}><MutedFold on={isMuted("member", c.author_id)} name={c.author_name}><div className="flex gap-3 rounded-[14px] border border-line bg-card p-3.5">
                 <Avatar initials={initials(c.author_name)} size={36} />
                 <div className="grid min-w-0 flex-1 gap-1">
                   <p className="text-[15px]">
@@ -65,11 +67,14 @@ export default async function PostPage({ params, searchParams }: { params: Promi
                         <ConfirmButton label="Delete" confirmLabel="Tap again to delete" className="inline-flex min-h-12 items-center rounded-[12px] px-3 font-semibold text-error hover:bg-error-soft" />
                       </form>
                     ) : (
-                      <ReportSheet kind="comment" id={c.id} what="this comment" compact />
+                      <>
+                        <ReportSheet kind="comment" id={c.id} what="this comment" compact />
+                        <MuteButton kind="member" id={c.author_id} muted={isMuted("member", c.author_id)} back={`/feed/${p.id}`} />
+                      </>
                     )}
                   </div>
                 </div>
-              </li>
+              </div></MutedFold></li>
             ))}
           </ul>
         )}

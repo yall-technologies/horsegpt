@@ -3527,7 +3527,9 @@
    "created_at",
    "updated_at",
    "big_live_at",
-   "owner_page_slug"
+   "owner_page_slug",
+   "hidden_at",
+   "hidden_by"
   ],
   "management_areas": [
    "code",
@@ -3649,6 +3651,13 @@
    "upload_id",
    "created_at",
    "updated_at"
+  ],
+  "muted_places": [
+   "id",
+   "muter",
+   "target_kind",
+   "target_id",
+   "created_at"
   ],
   "mutes": [
    "muter",
@@ -4646,7 +4655,9 @@
    "status",
    "created_at",
    "resolved_at",
-   "resolved_by"
+   "resolved_by",
+   "found_by_check",
+   "exact_kind"
   ],
   "research_jobs": [
    "id",
@@ -5056,6 +5067,14 @@
    "file_name",
    "note",
    "created_at"
+  ],
+  "scam_signs": [
+   "id",
+   "kind",
+   "sign",
+   "why",
+   "is_on",
+   "updated_at"
   ],
   "self_referral_guards": [
    "id",
@@ -7610,6 +7629,40 @@
      "p_description",
      "p_enabled",
      "p_sort",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_scam_sign_save": [
+   {
+    "args": [
+     "p_kind",
+     "p_sign",
+     "p_why",
+     "p_reason"
+    ],
+    "required": [
+     "p_kind",
+     "p_sign",
+     "p_why",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "admin_scam_sign_set": [
+   {
+    "args": [
+     "p_id",
+     "p_on",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_on",
      "p_reason"
     ],
     "returns": "void",
@@ -10646,6 +10699,18 @@
     "type": "uuid"
    }
   ],
+  "chat_other": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "chat_quota": [
    {
     "args": [],
@@ -10772,6 +10837,22 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "chat_warnings": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "message_id",
+     "why"
+    ]
    }
   ],
   "check_assignees": [
@@ -11244,6 +11325,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "copies_verified_name": [
+   {
+    "args": [
+     "p_name",
+     "p_owner"
+    ],
+    "required": [
+     "p_name",
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "corral_create_post": [
@@ -13588,6 +13683,14 @@
    }
   ],
   "guard_haul_limit": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_hidden_ad": [
    {
     "args": [],
     "required": [],
@@ -17631,6 +17734,35 @@
     ]
    }
   ],
+  "muted_by_me": [
+   {
+    "args": [
+     "p_member",
+     "p_profile"
+    ],
+    "required": [
+     "p_member"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "muted_place": [
+   {
+    "args": [
+     "p_user",
+     "p_ref_kind",
+     "p_ref_id"
+    ],
+    "required": [
+     "p_user",
+     "p_ref_kind",
+     "p_ref_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "my_announce_barns": [
    {
     "args": [],
@@ -18271,6 +18403,18 @@
      "created_at",
      "batch_id"
     ]
+   }
+  ],
+  "name_as_read": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "new_ads_per_day": [
@@ -20308,6 +20452,21 @@
     "type": "integer"
    }
   ],
+  "report_ad": [
+   {
+    "args": [
+     "p_id",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_id",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "report_item": [
    {
     "args": [
@@ -21036,6 +21195,66 @@
     ],
     "returns": "rows",
     "type": "horsegpt.known_facts"
+   }
+  ],
+  "scam_flag": [
+   {
+    "args": [
+     "p_kind",
+     "p_id",
+     "p_owner",
+     "p_reason",
+     "p_why"
+    ],
+    "required": [
+     "p_kind",
+     "p_id",
+     "p_owner",
+     "p_reason",
+     "p_why"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "scam_look_at_ad": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "scam_look_at_page": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "scam_reasons": [
+   {
+    "args": [
+     "p_text"
+    ],
+    "required": [
+     "p_text"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
+  "scam_sign_why": [
+   {
+    "args": [
+     "p_sign"
+    ],
+    "required": [
+     "p_sign"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "scrub_pii": [
