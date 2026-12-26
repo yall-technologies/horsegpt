@@ -1,18 +1,30 @@
--- The site's own timed jobs run again: reminder emails, notice emails, the weekly look at each rule-book page, and the papers waiting to be read. Additive, except one
--- function that now also skips emails too old to send. Undo: supabase/undo/UNDO_20261224219200_horsegpt_site_jobs.sql
+-- The site's own timed jobs run again: reminder emails, notice emails, the weekly look at each rule-book page, and the papers waiting to be read. Additive, except two
+-- functions: one now also skips emails too old to send, one reads which notice emails start on from a setting. Undo: supabase/undo/UNDO_20261224219200_horsegpt_site_jobs.sql
 -- How it runs: the site's scheduler (web/vercel.json) calls the job addresses. Nothing here starts by itself.
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('member_emails', '"on"'::jsonb, false, true, 'on: reminders and notices also go out by email, as each member chose. off: none are sent; everything stays in the app.', 'text', null, null, 3, false, 'Reminder and notice emails', 'Notifications', null),
   ('notice_email_wait_minutes', '5'::jsonb, false, true, 'A notice is emailed only if it is still unread in the app after this long.', 'integer', 0, 1440, null, false, 'Wait before emailing a notice', 'Notifications', 'minutes'),
   ('upload_reader_wait_minutes', '30'::jsonb, false, false, 'When the AI is down, how long a waiting file rests before it is tried again. The try doesn''t count against it.', 'integer', 1, 1440, null, false, 'Wait when the AI is down', 'Uploads', 'minutes'),
-  ('email_give_up_hours', '24'::jsonb, false, true, 'A reminder or notice that couldn''t be emailed for this long is not emailed any more. It stays in the app.', 'integer', 1, 168, null, false, 'Give up on an email after', 'Notifications', 'hours')
+  ('email_give_up_hours', '24'::jsonb, false, true, 'A reminder or notice that couldn''t be emailed for this long is not emailed any more. It stays in the app.', 'integer', 1, 168, null, false, 'Give up on an email after', 'Notifications', 'hours'),
+  ('notice_emails_start_on', '"messages, safety, account"'::jsonb, false, true, 'Kinds of notice emailed to members who haven''t chosen for themselves. Use these words with commas: messages, follows, mentions, comments, reactions, results_alerts, invites, invite_reminders, reminders, safety, account. none: no kind.', 'text', null, null, 200, false, 'Notice emails that start on', 'Notifications', null)
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, case when s.category = 'Uploads' then 'uploads-documents' else 'today-reminders' end, s.category, s.value_kind,
        case when s.value_kind = 'integer' then jsonb_build_object('min', s.min_value, 'max', s.max_value) else jsonb_build_object('max_length', s.max_length) end,
        s.unit, s.label, s.description, 'medium'
-  from horsegpt.system_settings s where s.key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours', 'upload_reader_wait_minutes')
+  from horsegpt.system_settings s where s.key in ('member_emails', 'notice_email_wait_minutes', 'email_give_up_hours', 'upload_reader_wait_minutes', 'notice_emails_start_on')
 on conflict (key) do nothing;
+
+-- What a member is told about, and how. Their own choice wins; before they choose, Admin's list says which kinds are emailed.
+-- The settings page and every sender read this one function.
+create or replace function horsegpt.notification_pref(p_user uuid, p_category text)
+returns table (in_app boolean, email boolean) language sql stable security definer set search_path = '' as $$
+  select coalesce(np.in_app, p_category <> 'invite_reminders'),
+         coalesce(np.email, p_category = any (regexp_split_to_array(lower(coalesce(
+           (select btrim(s.value #>> '{}') from horsegpt.system_settings s where s.key = 'notice_emails_start_on'), 'messages, safety, account')), '\s*,\s*')))
+  from (select 1) one
+  left join horsegpt.notification_prefs np on np.user_id = p_user and np.category = p_category;
+$$;
 
 create or replace function horsegpt.member_emails_on()
 returns boolean language sql stable security definer set search_path = '' as $$

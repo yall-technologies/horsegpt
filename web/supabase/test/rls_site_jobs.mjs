@@ -65,6 +65,27 @@ await check("a safety email follows the member's own choice, and the member can 
   await asOwner();
 });
 
+await check("which notice emails start on is an Admin setting, the member's page shows the same, and their own choice wins", async () => {
+  const [fresh, chose] = [await member(), await member()];
+  const set = (v) => db.query("update horsegpt.system_settings set value = to_jsonb($1::text) where key = 'notice_emails_start_on'", [v]);
+  const shown = async (uid) => {
+    await as("authenticated", uid);
+    const on = (await db.query("select category from horsegpt.my_notification_prefs() where email order by 1")).rows.map((r) => r.category).join();
+    await asOwner();
+    return on;
+  };
+  await db.query("insert into horsegpt.notification_prefs (user_id, category, in_app, email) values ($1, 'messages', true, true)", [chose]);
+  assert((await shown(fresh)) === "account,messages,safety", await shown(fresh));
+  await set("Safety , account");
+  assert((await shown(fresh)) === "account,safety", await shown(fresh));
+  const quiet = await one("select horsegpt.notify($1, 'messages', 'new_message', 'Hello')", [fresh]);
+  const loud = await one("select horsegpt.notify($1, 'messages', 'new_message', 'Hello')", [chose]);
+  const state = (id) => one("select email_state from horsegpt.notifications where id = $1", [id]);
+  assert((await state(quiet)) === "none" && (await state(loud)) === "pending", "the setting or the member's choice was ignored");
+  await set("none");
+  assert((await shown(fresh)) === "" && (await shown(chose)) === "messages", "none left a kind on, or the member's choice was lost");
+});
+
 await check("a rule page: first look is quiet, a change or a missing page tells every admin once", async () => {
   const boss = await admin();
   const url = "https://rules.example.test/book";

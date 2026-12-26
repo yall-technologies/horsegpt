@@ -77,6 +77,7 @@ export const SETTINGS = {
   daysheet_calendar_ahead_days: { table: S, kind: "integer", owner: "today-reminders", min: 7, max: 90 },
   daysheet_upcoming_limit: { table: S, kind: "integer", owner: "today-reminders", min: 10, max: 200 },
   member_emails: { table: S, kind: "text", owner: "today-reminders", maxLength: 3 },
+  notice_emails_start_on: { table: S, kind: "text", owner: "today-reminders", maxLength: 200 },
   notice_email_wait_minutes: { table: S, kind: "integer", owner: "today-reminders", min: 0, max: 1440 },
   email_give_up_hours: { table: S, kind: "integer", owner: "today-reminders", min: 1, max: 168 },
   upload_reader_wait_minutes: { table: S, kind: "integer", owner: "uploads-documents", min: 1, max: 1440 },
