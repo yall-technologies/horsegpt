@@ -22,10 +22,13 @@ export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
         const asked = hits.find((h) => h.name.toUpperCase() === name.trim().toUpperCase());
         const parents = asked ? parentLines(asked.name, (await getPedigree(asked.horse_id).catch(() => [])).filter((a) => a.path.length === 1)) : [];
         const alike = asked ? hits.filter((h) => h.name.toUpperCase() === asked.name.toUpperCase()).length : 0;
-        return hits.map((h) => ({
-          ...h, ...registryWords(h), ...(h === asked ? { horses_listed_with_this_name: alike, ...(parents.length ? { parents } : {}) } : {}),
+        if (!hits.length) return { found: 0, note: `No horse in the registry has a name like ${name}. Call web_search before you say it can't be found.` };
+        const horses = hits.map((h) => ({
+          ...h, ...registryWords(h), ...(h === asked ? { horses_listed_with_this_name: alike, ...(parents.length ? { parents } : { parents_note: "The registry doesn't give its parents. Call web_search for them." }) } : {}),
           source: cite(`${h.name}, registry record`, `/horses/${encodeURIComponent(h.horse_id)}?name=${encodeURIComponent(h.name)}`),
         }));
+        // Names that only sound alike are no answer about the horse that was asked for.
+        return asked ? horses : { partly: true, note: `No horse is registered as exactly ${name}. These only have names like it. Call web_search before you say it can't be found.`, horses };
       } catch (e) { return registryError(e); }
     },
   }),

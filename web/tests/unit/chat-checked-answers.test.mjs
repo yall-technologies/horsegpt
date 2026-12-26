@@ -209,16 +209,28 @@ test("an AI that leaves the words out has not said there are none", async () => 
   assert.equal((await run([first(), pass(step("Walk 10 to 15 minutes | 104\n===\nOK"))], true, undefined, undefined, page)).screen, care);
 });
 
-test("NOT FOUND on the main line is written out, even where the AI says OK and words it another way", async () => {
-  const said = "You have to ride the same horse in every round.", honest = "I could not find a rule on changing horses.";
-  const r = await run([pass(step("", "web_search"), step(said)), pass(step("Sample Rodeo Group makes riders keep one horse | 104 | NOT FOUND\n===\nOK")), pass(step(honest))]);
-  assert.equal(r.screen, honest);
-});
-
 test("a corrected pedigree without a worklist is used when fewer of its parents are unproven; copied notes never are", async () => {
   const page = "Sample Bar: sire Sample Sugar, dam Sample Flit. " + "word ".repeat(40) + " Sample Leo won.", wrong = "Sample Bar is by Sample Leo [104].", right = "Sample Bar is by Sample Sugar [104].";
   const looked = () => pass([{ type: "start-step" }, { type: "tool-call", toolName: "web_search" }, { type: "tool-result", toolName: "web_search", output: page }, { type: "finish-step", finishReason: "tool-calls" }], step(wrong));
   const real = (text) => text.includes("[104]");
   assert.equal((await run([looked(), pass(step(right))], true, real)).screen, right);
   assert.equal((await run([looked(), pass(step("Member notes: this member keeps a horse and is on the free plan."))], true, real)).screen, wrong);
+});
+
+test("a doubt about something the answer never says changes nothing", async () => {
+  const care = "Walk the horse until it breathes easily [104].", list = "No parents of Sample Echo were listed | NOT FOUND\n===\nOK";
+  const r = await run([pass(step("", "web_search"), step(care)), pass(step(list))]);
+  assert.deepEqual([r.screen, r.rounds.length], [care, 2]);
+});
+
+test("a second reading that goes on and on is stopped, and its list counts as far as it got", async () => {
+  const cutShort = (text) => pass([{ type: "start-step" }, { type: "text-delta", text }, { type: "finish-step", finishReason: "length" }]);
+  const list = "sire: Sample High Grove | 104 | Sample High Grove is the sire\n".repeat(30);
+  assert.equal((await run([pass(step("", "web_search"), step(GOOD)), cutShort(list)])).screen, GOOD);
+  assert.equal((await run([pass(step("", "web_search"), step(GOOD)), cutShort(`${list}===\nIt is by Sam`)])).screen, GOOD);
+});
+
+test("a year no source gives is written out, whatever the AI says about it", async () => {
+  const r = await run([pass(step("", "web_search"), step("It ran in 2016 and 1996.")), OK(), pass(step("It ran in 2016."))]);
+  assert.equal(r.screen, "It ran in 2016.");
 });

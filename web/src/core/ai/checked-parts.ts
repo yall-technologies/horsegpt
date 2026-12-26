@@ -1,6 +1,6 @@
 import type { ModelMessage, TextStreamPart, ToolSet } from "ai";
 import type { AnswerEvent } from "./answer-event.ts";
-import type { CheckRules } from "./check-rules.ts";
+import { MARKS, type CheckRules } from "./check-rules.ts";
 import { lookItUp, readAgain, writeWithout, type Round } from "./checked-again.ts";
 import { parentDoubts, reviewReply, stillSays, unprovenParents, withoutSaying, withoutWords } from "./review-reply.ts";
 import { unsupported } from "./unsupported.ts";
@@ -17,6 +17,7 @@ type Checks = {
   lookUp?: () => Promise<string>;
   stopped: () => boolean; hasTime: (leastMs?: number) => boolean;
 };
+const YEAR = /^(?:1[89]|20)\d\d$/;
 const CHECKING: AnswerEvent = { type: "tool", name: "check_answer" };
 
 /** Writes the answer, then reads it against what the lookups gave back. The member reads the first one meanwhile. */
@@ -70,15 +71,16 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   if (!rules.review || (!missing.length && !so.looked)) { yield* doubt(missing.length > 0); return; }
   if (!c.hasTime(rules.readMs)) { so.trace.push("review:no-time"); yield* line(rules.notRead); return; }
 
-  /** One more round nobody sees. Null when it ran out of time or failed: the answer so far stays. */
+  /** One more round nobody sees. Null when it ran out of time or failed: the answer so far stays. A worklist that went on
+   *  and on is stopped, and counts as far as it got. */
   const quietly = async (round: Round) => {
     const reply = nothingYet(), quiet = c.start(round);
     talk.push(...round.messages.slice(talk.length));
     try {
       for await (const ev of writtenParts(reply, quiet, () => Promise.reject(new Error("nothing written")), c.stopped, c.lookups, c.beside, c.ownListings)) void ev;
-      if (reply.cut) return null;
+      if (reply.cut && reply.trace.includes("out-of-time")) return null;
       talk.push(...await quiet.responseMessages);
-      return reply.text;
+      return reply.cut ? `${reply.text.split(MARKS.divider)[0]}\n${MARKS.divider}\n${MARKS.ok}` : reply.text;
     } catch (e) {
       if (c.stopped()) throw e;
       return null;
@@ -104,10 +106,12 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   // is taken out. For more of them, or where the cut would take the answer itself, it is written once more without them.
   const own = withoutWords(lines, rules.keepWords);
   const doubted = [...new Set([...unprovenParents(lines, given, question, rules), ...own])];
-  const unproven = doubted.filter((said) => stillSays(so.text, said, question) || (!better && own.includes(said)));
+  // A year is right or wrong: no source can say it "in other words", as one may a name or an amount.
+  const years = missing.filter((item) => YEAR.test(item) && so.text.includes(item));
+  const unproven = [...doubted.filter((said) => stillSays(so.text, said, question)), ...years];
   let settled = true;
   if (unproven.length) {
-    const still = (text: string) => unproven.some((said) => stillSays(text, said, question));
+    const still = (text: string) => years.some((year) => text.includes(year)) || unproven.some((said) => stillSays(text, said, question));
     const cut = withoutSaying(so.text, unproven, question);
     const cutWorks = cut !== so.text && !still(cut) && cut.length >= so.text.length * rules.rewriteShare;
     let how = "kept";

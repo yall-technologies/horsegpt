@@ -45,10 +45,10 @@ export async function* streamAnswer(opts: AnswerOpts & { signal: AbortSignal }):
     try {
       const base = () => ({ model: slot.model, system: opts.system, maxRetries: 0, onError: () => {}, // errors arrive in the stream below
         timeout: { totalMs: Math.max(1, endsAt - Date.now()), firstChunkMs: dials.firstWordMs } });
-      const start = ({ messages, tools, think }: Round) => {
+      const start = ({ messages, tools, think, mostTokens }: Round) => {
         const looking = { tools: opts.tools, repairToolCall: rightLookup(opts.kinds?.onlyRead ?? []), stopWhen: [isStepCount(dials.maxSteps), answeredBeside(beside)], prepareStep: stepTools(dials) };
         const clock = thinksInTime(opts.signal, endsAt - checks.leastMs - Date.now());
-        const pass = streamText({ ...base(), ...(think ? clock.watch : { abortSignal: opts.signal }), messages, ...(tools ? looking : {}), ...(think ? {} : { providerOptions: NO_THINKING }) });
+        const pass = streamText({ ...base(), ...(think ? clock.watch : { abortSignal: opts.signal }), messages, ...(mostTokens && !think ? { maxOutputTokens: mostTokens } : {}), ...(tools ? looking : {}), ...(think ? {} : { providerOptions: NO_THINKING }) });
         passes.push(pass);
         clocks.push(clock);
         return think ? { fullStream: pass.fullStream, get responseMessages() { return Promise.resolve(clock.said); } } : pass;
