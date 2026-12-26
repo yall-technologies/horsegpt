@@ -1,5 +1,7 @@
 """Policy law: every horsegpt.system_settings and feature_flags key the change files create is listed in
-web/src/core/policy (settings.ts, switches.ts), and the registry names no key the database lacks. Exits 1 on drift."""
+web/src/core/policy (settings.ts, switches.ts), and the registry names no key the database lacks. Exits 1 on drift.
+A list may be kept in parts: settings.ts spreads settings-<app>.ts into its own list. A part counts only when it is both
+imported and spread there, so a part nothing uses is still reported."""
 
 import re
 import sys
@@ -18,7 +20,16 @@ DUMPED = re.compile(
     r"json_populate_record\(null::horsegpt\.\1, E?'\{\"key\":\"([a-z_0-9]+)\""
 )
 ENTRY = re.compile(r"^\s*([a-z_0-9]+): \{ table: ", re.M)
+PART = re.compile(r'^import \{ ([A-Z_]+) \} from "\./([a-z]+-[a-z-]+)";$', re.M)
 FILES = {"system_settings": "settings.ts", "feature_flags": "switches.ts"}
+
+
+def registry_text(fname: str, folder: Path = POL) -> str:
+    """One list's own lines, followed by those of every part it really spreads."""
+    text = (folder / fname).read_text()
+    stem = fname.removesuffix(".ts")
+    parts = [f"{file}.ts" for name, file in PART.findall(text) if file.startswith(f"{stem}-") and f"\n  ...{name},\n" in text]
+    return "\n".join([text, *((folder / part).read_text() for part in parts)])
 
 
 def main() -> int:
@@ -30,7 +41,7 @@ def main() -> int:
             db[table].add(key)
     problems = []
     for table, fname in FILES.items():
-        reg = set(ENTRY.findall((POL / fname).read_text()))
+        reg = set(ENTRY.findall(registry_text(fname)))
         problems += [f"{table}.{k}: in the database, missing from core/policy/{fname}" for k in sorted(db[table] - reg)]
         extra = sorted(reg - db[table])
         problems += [f"{table}.{k}: in core/policy/{fname}, never created by a change file" for k in extra]
