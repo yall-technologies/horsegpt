@@ -6416,6 +6416,20 @@
    "status",
    "created_at"
   ],
+  "video_clips": [
+   "id",
+   "source_id",
+   "draw_no",
+   "horse_name",
+   "rider_name",
+   "start_s",
+   "end_s",
+   "claimed_by",
+   "claim_state",
+   "animal_id",
+   "claimed_at",
+   "created_at"
+  ],
   "video_comments": [
    "id",
    "training_log_id",
@@ -6423,7 +6437,128 @@
    "at_ms",
    "body",
    "drawing",
+   "created_at",
+   "parent_id",
+   "voice_path",
+   "voice_ms"
+  ],
+  "video_event_sources": [
+   "id",
+   "event_name",
+   "event_id",
+   "stream_url",
+   "association",
+   "filming_rule",
+   "permission_proof",
+   "claim_fee_cents",
+   "ad_fee_percent",
+   "ad_member_percent",
+   "enabled",
+   "created_by",
    "created_at"
+  ],
+  "video_mark_edits": [
+   "id",
+   "run_id",
+   "part",
+   "spot",
+   "old_ms",
+   "new_ms",
+   "by_user",
+   "created_at"
+  ],
+  "video_models": [
+   "id",
+   "key",
+   "name",
+   "used_for",
+   "licence",
+   "licence_url",
+   "proof",
+   "cleared",
+   "enabled",
+   "updated_at"
+  ],
+  "video_patterns": [
+   "id",
+   "key",
+   "name",
+   "turn_word",
+   "sizes",
+   "sort",
+   "active",
+   "created_at"
+  ],
+  "video_run_marks": [
+   "id",
+   "run_id",
+   "part",
+   "spot",
+   "at_ms",
+   "plus_minus_ms",
+   "x",
+   "y",
+   "how",
+   "edited_by",
+   "updated_at"
+  ],
+  "video_run_notes": [
+   "id",
+   "run_id",
+   "asked_by",
+   "kind",
+   "at_ms",
+   "question",
+   "answer",
+   "model",
+   "created_at"
+  ],
+  "video_run_reports": [
+   "id",
+   "run_id",
+   "reporter",
+   "reason",
+   "note",
+   "status",
+   "closed_by",
+   "closed_at",
+   "created_at"
+  ],
+  "video_runs": [
+   "id",
+   "log_id",
+   "owner_id",
+   "animal_id",
+   "audience",
+   "audience_by",
+   "run_on",
+   "arena",
+   "arena_key",
+   "place",
+   "event_name",
+   "ground",
+   "pattern",
+   "size",
+   "tags",
+   "fps",
+   "with_mount",
+   "start_ms",
+   "finish_ms",
+   "video_ms",
+   "plus_minus_ms",
+   "splits_ms",
+   "official_ms",
+   "official_from",
+   "official_note",
+   "official_run_id",
+   "best_ms",
+   "numbers",
+   "angle_of",
+   "poster_path",
+   "hidden_at",
+   "hidden_by",
+   "created_at",
+   "updated_at"
   ],
   "video_shares": [
    "id",
@@ -8376,6 +8511,241 @@
      "invites_sent",
      "invites_accepted",
      "paid_signups"
+    ]
+   }
+  ],
+  "admin_video_claim_answer": [
+   {
+    "args": [
+     "p_clip",
+     "p_yes",
+     "p_reason"
+    ],
+    "required": [
+     "p_clip",
+     "p_yes",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_video_claims": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "event_name",
+     "draw_no",
+     "horse_name",
+     "rider_name",
+     "claimer",
+     "claimed_horse",
+     "claimed_at"
+    ]
+   }
+  ],
+  "admin_video_clips_cut": [
+   {
+    "args": [
+     "p_source",
+     "p_rows",
+     "p_reason"
+    ],
+    "required": [
+     "p_source",
+     "p_rows",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "admin_video_model_set": [
+   {
+    "args": [
+     "p_id",
+     "p_licence",
+     "p_proof",
+     "p_cleared",
+     "p_enabled",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_licence",
+     "p_proof",
+     "p_cleared",
+     "p_enabled",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_video_models": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "key",
+     "name",
+     "used_for",
+     "licence",
+     "licence_url",
+     "proof",
+     "cleared",
+     "enabled"
+    ]
+   }
+  ],
+  "admin_video_pattern_save": [
+   {
+    "args": [
+     "p_key",
+     "p_name",
+     "p_turn_word",
+     "p_sizes",
+     "p_active",
+     "p_sort",
+     "p_reason"
+    ],
+    "required": [
+     "p_key",
+     "p_name",
+     "p_turn_word",
+     "p_sizes",
+     "p_active",
+     "p_sort",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_video_patterns": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "key",
+     "name",
+     "turn_word",
+     "sizes",
+     "active",
+     "sort"
+    ]
+   }
+  ],
+  "admin_video_report_close": [
+   {
+    "args": [
+     "p_report",
+     "p_hide",
+     "p_reason"
+    ],
+    "required": [
+     "p_report",
+     "p_hide",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_video_reports": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "log_id",
+     "reason",
+     "note",
+     "reporter_name",
+     "owner_name",
+     "horse_name",
+     "hidden",
+     "created_at",
+     "same_run"
+    ]
+   }
+  ],
+  "admin_video_run_unhide": [
+   {
+    "args": [
+     "p_log",
+     "p_reason"
+    ],
+    "required": [
+     "p_log",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_video_runs_hidden": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "log_id",
+     "owner_name",
+     "horse_name",
+     "run_on",
+     "hidden_at"
+    ]
+   }
+  ],
+  "admin_video_source_save": [
+   {
+    "args": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "admin_video_sources": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "event_name",
+     "stream_url",
+     "association",
+     "filming_rule",
+     "permission_proof",
+     "claim_fee_cents",
+     "ad_fee_percent",
+     "ad_member_percent",
+     "enabled",
+     "clips",
+     "waiting",
+     "created_at"
     ]
    }
   ],
@@ -14712,6 +15082,14 @@
     "type": "trigger"
    }
   ],
+  "guard_training_video": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "guard_travel_stop_limit": [
    {
     "args": [],
@@ -14721,6 +15099,14 @@
    }
   ],
   "guard_venue_pins": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_video_comment": [
    {
     "args": [],
     "required": [],
@@ -26416,6 +26802,472 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "video_admin_need": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "video_arenas": [
+   {
+    "args": [
+     "p_words",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "arena_key",
+     "arena",
+     "place",
+     "runs",
+     "horses",
+     "last_on",
+     "patterns"
+    ]
+   }
+  ],
+  "video_audience_rank": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "video_board": [
+   {
+    "args": [
+     "p_arena",
+     "p_pattern",
+     "p_size"
+    ],
+    "required": [
+     "p_arena",
+     "p_pattern"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "video_can_comment": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_clean_tags": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "text[]"
+   }
+  ],
+  "video_clip_claim": [
+   {
+    "args": [
+     "p_clip",
+     "p_animal"
+    ],
+    "required": [
+     "p_clip",
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "video_clip_list": [
+   {
+    "args": [
+     "p_words",
+     "p_mine"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "event_name",
+     "draw_no",
+     "horse_name",
+     "rider_name",
+     "start_s",
+     "end_s",
+     "stream_url",
+     "claim_state",
+     "mine",
+     "fee_cents",
+     "animal_id"
+    ]
+   }
+  ],
+  "video_comment_list": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "parent_id",
+     "at_ms",
+     "body",
+     "drawing",
+     "voice_path",
+     "voice_ms",
+     "created_at",
+     "author_name",
+     "mine",
+     "by_rider",
+     "by_coach"
+    ]
+   }
+  ],
+  "video_file_open": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_log_locked": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_log_open": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_mark_set": [
+   {
+    "args": [
+     "p_log",
+     "p_part",
+     "p_spot",
+     "p_at_ms",
+     "p_x",
+     "p_y"
+    ],
+    "required": [
+     "p_log",
+     "p_part",
+     "p_spot",
+     "p_at_ms"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "video_me_ok": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_model_ok": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_note_save": [
+   {
+    "args": [
+     "p_log",
+     "p_kind",
+     "p_at_ms",
+     "p_question",
+     "p_answer",
+     "p_model"
+    ],
+    "required": [
+     "p_log",
+     "p_kind",
+     "p_at_ms",
+     "p_question",
+     "p_answer",
+     "p_model"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "video_official_matches": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "from_kind",
+     "result_id",
+     "official_ms",
+     "run_on",
+     "event_name",
+     "class_name",
+     "place"
+    ]
+   }
+  ],
+  "video_on_this_day": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "video_owner_ok": [
+   {
+    "args": [
+     "p_owner"
+    ],
+    "required": [
+     "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_recap": [
+   {
+    "args": [
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_from",
+     "p_to"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "horse_name",
+     "pattern",
+     "runs",
+     "arenas",
+     "best_ms",
+     "best_log",
+     "first_ms",
+     "last_ms",
+     "logs"
+    ]
+   }
+  ],
+  "video_run_audience": [
+   {
+    "args": [
+     "p_log",
+     "p_audience"
+    ],
+    "required": [
+     "p_log",
+     "p_audience"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "video_run_cards": [
+   {
+    "args": [
+     "p_runs"
+    ],
+    "required": [
+     "p_runs"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_id",
+     "log_id",
+     "mine",
+     "owner_name",
+     "owner_no",
+     "animal_id",
+     "horse_name",
+     "run_on",
+     "arena",
+     "arena_key",
+     "place",
+     "event_name",
+     "ground",
+     "pattern",
+     "size",
+     "tags",
+     "best_ms",
+     "video_ms",
+     "official_ms",
+     "splits_ms",
+     "audience",
+     "poster_path",
+     "video_path",
+     "is_best",
+     "created_at"
+    ]
+   }
+  ],
+  "video_run_edit": [
+   {
+    "args": [
+     "p_log",
+     "p"
+    ],
+    "required": [
+     "p_log",
+     "p"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "video_run_get": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "video_run_list": [
+   {
+    "args": [
+     "p_scope",
+     "p_want",
+     "p_limit",
+     "p_skip"
+    ],
+    "required": [
+     "p_scope"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "video_run_official": [
+   {
+    "args": [
+     "p_log",
+     "p_from",
+     "p_result",
+     "p_ms"
+    ],
+    "required": [
+     "p_log",
+     "p_from"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "video_run_open": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "video_run_report": [
+   {
+    "args": [
+     "p_log",
+     "p_reason",
+     "p_note"
+    ],
+    "required": [
+     "p_log",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "video_run_save": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "video_streak": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "visibility_default_audience": [
