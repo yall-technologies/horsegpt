@@ -14,7 +14,7 @@ test("nothing ticked gives no risk level at all, and never reads as good news", 
 
 test("saving an empty check says it was saved with nothing ticked", () => {
   assert.equal(savedWords("Pepper", laminitisCheck([], [])), "Check saved, with nothing ticked.");
-  assert.equal(savedWords("Pepper", laminitisCheck([], ["breed"])), "Check saved to Pepper's record: Low risk from what you ticked.");
+  assert.equal(savedWords("Pepper", laminitisCheck([], ["breed"])), "Check saved to Pepper's record: No signs ticked.");
 });
 
 test("an old saved check that said low with nothing ticked is read as nothing ticked", () => {

@@ -98,7 +98,7 @@ test("laminitis: tick signs and risks, see the result change, always says not a 
   await expect(page.getByText(/not a diagnosis/i).first()).toBeVisible();
   await checkA11y(page, "laminitis-nothing-ticked");
   await page.getByLabel("Pony, miniature, Morgan").check();
-  await expect(page.getByRole("heading", { name: "Low risk from what you ticked" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "No signs ticked" })).toBeVisible();
   await page.getByLabel("Cresty neck or fat pads").check();
   await page.getByLabel("Overweight (body score 7 or more of 9)").check();
   await expect(page.getByRole("heading", { name: "Higher risk: take steps now" })).toBeVisible();

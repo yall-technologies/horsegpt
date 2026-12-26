@@ -66,7 +66,7 @@ export const TOPICS_B: FirstAidTopic[] = [
     callVet: ["Any of these: standing rocked back, a pounding pulse at the ankle, hot hooves, reluctance to move or pick up a foot, short stilted steps.", "Obel grade 3 or 4 (reluctant or refuses to move): call now."],
     tellVet: ["Which feet and how strong the pulse is, and the heat.", "The Obel grade, and when the signs began.", "Any past laminitis, Cushing's or insulin resistance, new feed or new grass.", "Recent steroid medicine or illness."],
     sources: [{ label: "The Horse: the Obel grading system", href: "https://thehorse.com/114874/", checked: CHECKED }, UMN],
-    sourceNote: "The Obel scale is described at The Horse. The steps are conservative standard advice; the Penn Vet and extension pages give no first-aid list for it, so we kept it to: call, don't move, soft footing, no grass.",
+    sourceNote: "The Obel scale is described at The Horse. The steps are conservative standard advice; the pages we used give no first-aid list for it, so we kept it to: call, don't move, soft footing, no grass.",
   },
   {
     slug: "fracture", title: "Broken leg or won't put weight on a leg", short: "Keep your horse still and splint before moving it.", icon: "alert",
