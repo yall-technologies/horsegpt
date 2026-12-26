@@ -13,9 +13,10 @@ import { EmptyState } from "@core/ui/empty-state";
 import { ErrorState } from "@core/ui/error-state";
 import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
+import { EventDepth, SharePage } from "@features/results-standings/server";
 import { ResultsTabs } from "@/components/results/results-tabs";
 import { MoneyCell } from "@/components/results/money-cell";
-import { SRC_LABEL, count, day, historyHref, param, timeOrScore, usd } from "@/components/results/format";
+import { SRC_LABEL, count, day, eventHref, historyHref, param, timeOrScore, usd } from "@/components/results/format";
 
 export const metadata: Metadata = { title: "Event results" };
 
@@ -98,6 +99,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
         sub={<>{[when, where || null, head?.discipline ?? null, SRC_LABEL[src]].filter(Boolean).join(" · ")}
           {head?.source_url && <> · <a href={head.source_url} target="_blank" rel="noopener noreferrer" className="underline">Source<span className="sr-only"> (opens a new tab)</span></a></>}</>} />
       <ResultsTabs current="find" />
+      <SharePage path={eventHref(src, ref)} what={title} />
       {pl.data.length > 0 && (
         <section aria-labelledby="ev-sum" className="grid gap-3 rounded-[16px] border border-line bg-card p-4 md:p-5">
           <h2 id="ev-sum" className="text-[19px]">About this event</h2>
@@ -132,6 +134,7 @@ export default async function EventResultsPage({ params, searchParams }: { param
         </section>
       )}
       <EventPageDetails page={{ ...page, producer: page.producer ?? det?.producer ?? null, venue: page.venue ?? head?.venue ?? det?.venue ?? null }} town={town} />
+      <EventDepth groups={shown} lines={long ? pl.data.filter((p) => p.class_name === one?.[1][0]?.class_name) : pl.data} />
       {!pl.data.length ? (
         <EmptyState icon="ribbon" title="No placings listed yet" body="We know about this event but don't hold its placings yet." />
       ) : (

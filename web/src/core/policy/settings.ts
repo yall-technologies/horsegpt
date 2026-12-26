@@ -215,4 +215,6 @@ export const SETTINGS = {
   best_highest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
   best_lowest_sports: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
   best_skip_sources: { table: S, kind: "text", owner: "results-standings", maxLength: 2000 },
+  results_rows_shown: { table: S, kind: "integer", owner: "results-standings", min: 20, max: 1000 },
+  results_form_runs: { table: S, kind: "integer", owner: "results-standings", min: 1, max: 30 },
 } as const satisfies Record<string, PolicySpec>;
