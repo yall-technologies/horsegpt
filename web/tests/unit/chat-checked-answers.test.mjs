@@ -3,7 +3,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { unsupported as compare } from "../../src/core/ai/unsupported.ts";
 import { checkedParts } from "../../src/core/ai/checked-parts.ts";
-import { reviewReply, unprovenParents, withoutWords } from "../../src/core/ai/review-reply.ts";
+import { reviewReply, shown, unprovenParents, withoutWords } from "../../src/core/ai/review-reply.ts";
+import { numberInWords } from "../../src/core/ai/number-in-words.ts";
 import { isSmallTalk } from "../../src/features/chat-ai/domain/small-talk.ts";
 import { nothingYet } from "../../src/core/ai/written-parts.ts";
 import { RULES } from "./chat-check-rules.mjs";
@@ -239,11 +240,21 @@ test("an answer the AI only calls OK still carries the warning for a dose or a p
   const kept = async (said, reply = "OK") => (await run([pass(step("", "web_search"), step(said)), pass(step(reply))])).screen;
   for (const said of ["Give 45 grams of bute.", BAD, "Give 8 grams of bute.", "**45 grams of bute a day**", "**Sire: Sample Nobody Here**", "- **Give 3-5 ml twice a day**"]) assert.equal(await kept(said), said + NOT_MATCHED, said);
   for (const fine of [GOOD, "**What to do first**\nCall the vet.", "Check 3 things, then call the vet."]) assert.equal(await kept(fine), fine);
-  // Shown in the source's own words, it needs no warning. Words no source holds, or about something else, show nothing.
-  const rounded = "It earned $110,000.", list = (words) => `It earned $110,000 | 104 | ${words}\n===\nOK`;
-  assert.equal(await kept(rounded, list("Sample Cee Bee's Girl. Earned $109,702.50")), rounded);
-  assert.equal(await kept(rounded, list("Earned $110,000 by the end of 2016")), rounded + NOT_MATCHED);
-  assert.equal(await kept(rounded, list("Sample High Grove is the sire")), rounded + NOT_MATCHED);
+});
+
+test("a quotation shows a number only when it holds that same number, and a name only when it holds the whole name", async () => {
+  const page = "Bute dose 2 grams twice a day. Resting pulse 28 to 44. Give the paste for five days. Sample High Grove is the sire.";
+  const line = (said, words) => [{ said, words }], held = (item, said, words) => shown(item, line(said, words), page);
+  const DOSE = "Bute dose 2 grams twice a day";
+  assert.ok(!held("45", "Give 45 grams of bute twice a day", DOSE));
+  assert.ok(!held("8", "Give 8 grams of bute twice a day", DOSE));
+  assert.ok(!held("60", "A resting pulse is 60 to 80", "Resting pulse 28 to 44") && !held("80", "A resting pulse is 60 to 80", "Resting pulse 28 to 44"));
+  assert.ok(held("5", "Give it 5 days", "Give the paste for five days"));
+  assert.ok(!held("5", "Give it 5 days", "Give the gel for five days")); // no page says this
+  assert.ok(!held("Sample Missy Baba", "Sire: Sample Missy Baba", "Sample High Grove is the sire"));
+  const said = "Give 45 grams of bute twice a day.", quote = "Sample Cee Bee's Girl. Earned $109,702.50";
+  assert.equal((await run([pass(step("", "web_search"), step(said)), pass(step(`${said} | 104 | ${quote}\n===\nOK`))])).screen, said + NOT_MATCHED);
+  assert.deepEqual([5, 45, 120, 1500].map(numberInWords), ["five", "forty five", "one hundred twenty", "one thousand five hundred"]);
 });
 
 test("a warning that a dose is toxic is never taken out", () => {
