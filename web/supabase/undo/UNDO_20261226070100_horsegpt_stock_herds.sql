@@ -1,0 +1,23 @@
+-- Undo of 20261226070100_horsegpt_stock_herds.sql. Put the older web version back first. This removes what members saved in the new parts.
+drop trigger if exists stock_animals_guard on horsegpt.stock_animals;
+drop policy if exists stock_animals_team on horsegpt.stock_animals;
+drop policy if exists stock_use_team on horsegpt.stock_use_log;
+drop policy if exists stock_health_team on horsegpt.stock_health_notes;
+drop policy if exists stock_words_mine on horsegpt.stock_words;
+drop policy if exists stock_herds_see on horsegpt.stock_herds;
+drop policy if exists stock_herd_animals_see on horsegpt.stock_herd_animals;
+drop policy if exists stock_moves_see on horsegpt.stock_moves;
+delete from core.node_sources where home_table in ('stock_words', 'stock_herds', 'stock_herd_animals', 'stock_moves');
+alter table horsegpt.stock_animals drop column if exists barn_id, drop column if exists name, drop column if exists official_id, drop column if exists breed, drop column if exists use_other, drop column if exists sex_other, drop column if exists status_label, drop column if exists status_note, drop column if exists sire_id, drop column if exists dam_id, drop column if exists sire_name, drop column if exists dam_name, drop column if exists brand_id, drop column if exists bought_on, drop column if exists bought_from, drop column if exists import_ref;
+drop table if exists horsegpt.stock_moves, horsegpt.stock_herd_animals, horsegpt.stock_herds, horsegpt.stock_words cascade;
+drop function if exists horsegpt.stock_import(jsonb, uuid, uuid, uuid);
+drop function if exists horsegpt.stock_herd_move(uuid, text, date);
+drop function if exists horsegpt.stock_herd_put(uuid, uuid[], boolean);
+drop function if exists horsegpt.stock_herd_save(uuid, jsonb);
+drop function if exists horsegpt.stock_word_remove(uuid);
+drop function if exists horsegpt.stock_word_add(text, text, text);
+drop function if exists horsegpt.stock_status_set(uuid[], text, text, date, text);
+drop function if exists horsegpt.stock_save(uuid, jsonb);
+drop function if exists horsegpt.stock_animals_guard();
+drop function if exists horsegpt.stock_can(uuid, text);
+drop function if exists horsegpt.stock_right(uuid, uuid, text);

@@ -1,0 +1,21 @@
+# The Cattle and Stock app. Five change files, run in this order before the code of this branch.
+bundle: 20261226_cattle_stock
+branch: claude/project-thread-qql287
+after_live_entry: "20261224199500"
+apply_in_order:
+  - file: migrations/20261226070000_horsegpt_stock_rules.sql
+    does: Adds the app's numbers, lists, switches and the tally sheet prompt as Admin settings. Changes no saved row.
+    undo: undo/UNDO_20261226070000_horsegpt_stock_rules.sql
+  - file: migrations/20261226070100_horsegpt_stock_herds.sql
+    does: Adds more details to stock, the barn team's rights, a member's own words, herds, pasture moves and importing a list. Changes no saved row.
+    undo: undo/UNDO_20261226070100_horsegpt_stock_herds.sql
+  - file: migrations/20261226070200_horsegpt_stock_work.sql
+    does: Adds logging for a whole herd, care with due days and hold times, weights, breeding, head checks, costs and undo. Changes no saved row.
+    undo: undo/UNDO_20261226070200_horsegpt_stock_work.sql
+  - file: migrations/20261226070300_horsegpt_stock_jobs_sales.sql
+    does: Adds stock jobs and ties stock to a Marketplace ad, so a sold ad marks its animals sold. Changes no saved row.
+    undo: undo/UNDO_20261226070300_horsegpt_stock_jobs_sales.sql
+  - file: migrations/20261226070400_horsegpt_brands.sql
+    does: Adds registration, renewal and inspections to brands. Changes no saved row.
+    undo: undo/UNDO_20261226070400_horsegpt_brands.sql
+undo_in_order: [20261226070400, 20261226070300, 20261226070200, 20261226070100, 20261226070000]

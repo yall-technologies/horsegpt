@@ -1,0 +1,27 @@
+-- Undo of 20261226070200_horsegpt_stock_work.sql. Put the older web version back first. This removes what members saved in the new parts.
+drop policy if exists stock_care_see on horsegpt.stock_care;
+drop policy if exists stock_care_lists_mine on horsegpt.stock_care_lists;
+drop policy if exists stock_weights_see on horsegpt.stock_weights;
+drop policy if exists stock_breeding_see on horsegpt.stock_breeding;
+drop policy if exists stock_checks_see on horsegpt.stock_checks;
+drop policy if exists stock_costs_see on horsegpt.stock_costs;
+update horsegpt.calendar_events set status = 'cancelled' where source_table = 'stock_care' and status = 'open';
+delete from core.node_sources where home_table in ('stock_care', 'stock_care_lists', 'stock_weights', 'stock_breeding', 'stock_checks', 'stock_costs');
+alter table horsegpt.stock_use_log drop column if exists herd_id, drop column if exists event_id, drop column if exists event_name, drop column if exists logged_by, drop column if exists batch_id;
+alter table horsegpt.stock_health_notes drop column if exists logged_by, drop column if exists batch_id;
+drop table if exists horsegpt.stock_costs, horsegpt.stock_checks, horsegpt.stock_breeding, horsegpt.stock_weights, horsegpt.stock_care_lists, horsegpt.stock_care cascade;
+drop function if exists horsegpt.stock_care_due(integer);
+drop function if exists horsegpt.stock_line_remove(text, uuid);
+drop function if exists horsegpt.stock_undo(uuid);
+drop function if exists horsegpt.stock_cost_add(uuid[], uuid, jsonb, uuid);
+drop function if exists horsegpt.stock_check_add(uuid, uuid[], jsonb, date, text, uuid);
+drop function if exists horsegpt.stock_breeding_add(uuid, jsonb);
+drop function if exists horsegpt.stock_due_date(text, date);
+drop function if exists horsegpt.stock_weight_add(jsonb, date, uuid);
+drop function if exists horsegpt.stock_care_list_remove(uuid);
+drop function if exists horsegpt.stock_care_list_save(text, jsonb);
+drop function if exists horsegpt.stock_care_add(uuid[], uuid, jsonb, uuid);
+drop function if exists horsegpt.stock_reminder_settle(uuid[]);
+drop function if exists horsegpt.stock_note_add(uuid[], date, text, uuid);
+drop function if exists horsegpt.stock_use_add(uuid[], uuid, jsonb, uuid);
+drop function if exists horsegpt.stock_picked(uuid[], uuid, text);

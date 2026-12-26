@@ -1,0 +1,20 @@
+-- Undo of 20261226070300_horsegpt_stock_jobs_sales.sql. Put the older web version back first. This removes what members saved in the new parts.
+drop trigger if exists listings_stock_follow on horsegpt.listings;
+drop policy if exists stock_jobs_see on horsegpt.stock_jobs;
+drop policy if exists stock_job_bills_see on horsegpt.stock_job_bills;
+drop policy if exists stock_job_animals_see on horsegpt.stock_job_animals;
+drop policy if exists stock_ads_see on horsegpt.stock_ads;
+update horsegpt.calendar_events set status = 'cancelled' where source_table = 'stock_jobs' and status = 'open';
+delete from core.node_sources where home_table in ('stock_jobs', 'stock_job_bills', 'stock_job_animals', 'stock_ads');
+alter table horsegpt.stock_use_log drop column if exists job_id;
+drop table if exists horsegpt.stock_ads, horsegpt.stock_job_animals, horsegpt.stock_job_bills, horsegpt.stock_jobs cascade;
+drop function if exists horsegpt.stock_sold(uuid[], date, bigint, text, uuid);
+drop function if exists horsegpt.stock_ad_gone();
+drop function if exists horsegpt.stock_ad_follow();
+drop function if exists horsegpt.stock_ad_make(uuid[], uuid, jsonb);
+drop function if exists horsegpt.stock_job_remove(uuid);
+drop function if exists horsegpt.stock_job_use(uuid, uuid[], jsonb, uuid);
+drop function if exists horsegpt.stock_job_tick(uuid, uuid[], text, boolean);
+drop function if exists horsegpt.stock_job_put(uuid, uuid[], uuid, boolean);
+drop function if exists horsegpt.stock_job_save(uuid, jsonb);
+drop function if exists horsegpt.stock_job_can(uuid, text);

@@ -1,0 +1,111 @@
+// Cattle and stock: jobs, Marketplace sales and brands (migrations 20261226070300 and 070400).
+// Usage: DATABASE_URL=postgres://... node supabase/test/rls_stock_jobs.mjs
+import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
+import { event, horse, member } from "./harness/screen_gaps-helpers.mjs";
+import { count, flag, hand, herd, must, one, ranch, ref, rows, signIn } from "./harness/stock-helpers.mjs";
+
+const job = async (body, id = null) => (await one(`select horsegpt.stock_job_save($1, $2) id`, [id, body])).id;
+const ad = (ids, more = {}) => [`select horsegpt.stock_ad_make($1, null, $2) id`, [ids, { title: "Two roping steers", price_cents: "150001", state: "TX", ...more }]];
+await check("a job takes its name and day from the event, loads, comes home and leaves the calendar", async () => {
+  const r = await ranch(); const producer = await member(); const ev = await event(producer); const team = await hand(r.at);
+  await signIn(r.owner);
+  const id = await job({ event_id: ev.event, barn_id: r.at, head_wanted: 2 });
+  const j = await one(`select name, starts_on::text s from horsegpt.stock_jobs`);
+  must(j.name === "Sample Jackpot" && j.s === "2026-11-01", JSON.stringify(j));
+  must((await one(`select horsegpt.stock_job_put($1, $2, null, true) n`, [id, [r.a, r.b]])).n === 2, "two going");
+  await signIn(team);
+  await mustFail(`select horsegpt.stock_job_put($1, $2, null, false)`, [id, [r.a]], /HG_NOT_FOUND/);
+  const tick = (ids, what, on = true) => db.query(`select horsegpt.stock_job_tick($1, $2, $3, $4)`, [id, ids, what, on]);
+  const status = async () => (await one(`select status from horsegpt.stock_jobs`)).status;
+  await tick([], "loaded"); must((await status()) === "out", "out");
+  must((await one(`select horsegpt.stock_job_use($1, '{}', '{"used_on":"2026-11-01","runs":4}', $2) n`, [id, ref()])).n === 2, "runs for both");
+  must((await count("stock_use_log where job_id is not null and event_id is not null")) === 2, "tied to the job and event");
+  await tick([r.a], "back"); must((await status()) === "out", "one still out");
+  await tick([r.b], "back"); must((await status()) === "back", "all home");
+  await tick([r.b], "back", false); must((await status()) === "out", "a tick taken back");
+  await tick([], "back");
+  await asOwner();
+  must((await one(`select status from horsegpt.calendar_events where source_table = 'stock_jobs'`)).status === "done", "off the calendar");
+});
+await check("what a job charges is read only by those who may see money, and a stranger sees no job", async () => {
+  const r = await ranch(); const [edits, money] = [await hand(r.at, { edit: true }), await hand(r.at, { money: true })]; const stranger = await member();
+  await signIn(r.owner);
+  const body = { name: "Sample ranch hire", starts_on: "2027-01-05", barn_id: r.at }; const id = await job({ ...body, bill: { per_head_cents: "2500" } });
+  await signIn(edits);
+  must((await count("stock_jobs")) === 1 && (await count("stock_job_bills")) === 0, "job yes, bill no");
+  await job({ ...body, bill: { per_head_cents: "1" } }, id);
+  await signIn(money);
+  must((await one(`select per_head_cents c from horsegpt.stock_job_bills`)).c === "2500", "unchanged and seen");
+  await signIn(stranger);
+  must((await count("stock_jobs")) + (await count("stock_job_bills")) === 0, "none");
+  await mustFail(`select horsegpt.stock_job_save($1, $2)`, [id, { name: "x", starts_on: "2027-01-05" }], /HG_NOT_FOUND/);
+  await mustFail(`select horsegpt.stock_job_remove($1)`, [id], /HG_NOT_FOUND/);
+  await flag("stock_jobs", false); await signIn(r.owner);
+  await mustFail(`select horsegpt.stock_job_save(null, $1)`, [body], /HG_OFF/);
+});
+await check("an ad starts as a draft, and sold marks the animals and splits the price to the cent", async () => {
+  const r = await ranch(); const id = (await one(...ad([r.a, r.b]))).id;
+  const l = await one(`select status, kind, details from horsegpt.listings where id = $1`, [id]);
+  must(l.status === "draft" && l.kind === "equipment" && l.details.stock_head === 2, JSON.stringify(l));
+  await mustFail(...ad([r.a]), /HG_ALREADY_FOR_SALE/);
+  await db.query(`update horsegpt.listings set status = 'sold' where id = $1`, [id]);
+  must((await count(`stock_animals where status = 'sold' and not for_sale`)) === 2, "both sold");
+  must((await rows(`select cents from horsegpt.stock_costs where money_in order by cents desc`)).map((x) => x.cents).join() === "75001,75000", "split");
+  await db.query(`update horsegpt.listings set status = 'withdrawn' where id = $1`, [id]);
+  must((await count(`stock_costs where money_in`)) === 2, "a sold ad put away keeps the sale");
+});
+await check("a sale put back up takes the sold mark and the money off again, and a deleted ad takes For sale off", async () => {
+  const r = await ranch(); const id = (await one(...ad([r.a]))).id;
+  await db.query(`update horsegpt.listings set status = 'sold' where id = $1`, [id]);
+  await db.query(`update horsegpt.listings set status = 'draft' where id = $1`, [id]);
+  must((await count(`stock_animals where status = 'sold'`)) === 0 && (await count("stock_costs")) === 0, "back");
+  await db.query(`delete from horsegpt.listings where id = $1`, [id]);
+  must((await count(`stock_animals where for_sale`)) === 0, "off");
+});
+await check("only the owner sells, never sold stock, and medicine still in the animal must be faced first", async () => {
+  const r = await ranch(); const edits = await hand(r.at, { edit: true });
+  await signIn(edits);
+  await mustFail(...ad([r.a]), /HG_OWNER_SELLS/);
+  await signIn(r.owner);
+  await db.query(`select horsegpt.stock_care_add($1, null, $2, $3)`, [[r.a], { kind: "Vet", given_on: (await one(`select current_date::text d`)).d, hold_days: 21 }, ref()]);
+  await mustFail(...ad([r.a, r.b]), /HG_ON_HOLD: 1/);
+  must((await one(...ad([r.a, r.b], { sell_anyway: true }))).id, "the owner decides");
+  await db.query(`select horsegpt.stock_sold($1, current_date, 90000, 'Sample Buyer', $2)`, [[r.own], ref()]);
+  await mustFail(...ad([r.own]), /HG_GONE/);
+  must((await one(`select status_note n from horsegpt.stock_animals where id = $1`, [r.own])).n === "To Sample Buyer", "to whom");
+  await flag("stock_to_market", false); await signIn(r.owner);
+  await mustFail(...ad([r.b]), /HG_OFF/);
+});
+await check("a brand's renewal sits on the calendar ahead of the day, and moves with it", async () => {
+  const r = await ranch(); const team = await hand(r.at); const stranger = await member(); await signIn(r.owner);
+  const put = async (id, days) => (await one(`select horsegpt.brand_save($1, jsonb_build_object('brand_label', 'Bar S', 'state', 'TX', 'barn_id', $2::text, 'renews_on', (current_date + $3::int)::text)) id`, [id, r.at, days])).id;
+  const id = await put(null, 90); await put(id, 100);
+  const e = await rows(`select (starts_at at time zone tz)::date - current_date d, title from horsegpt.calendar_events where source_table = 'brandbook_marks' and status = 'open'`);
+  must(e.length === 1 && e[0].d === 40 && e[0].title === "Renew brand: Bar S", JSON.stringify(e));
+  await signIn(team);
+  must((await count("brandbook_marks")) === 1, "the team sees it");
+  await mustFail(`select horsegpt.brand_save($1, '{"brand_label":"X"}')`, [id], /HG_NOT_FOUND/);
+  await signIn(stranger);
+  must((await count("brandbook_marks")) === 0, "a stranger doesn't");
+  await mustFail(`select horsegpt.brand_remove($1)`, [id], /HG_NOT_FOUND/);
+  await signIn(r.owner);
+  await put(id, -1);
+  must((await one(`select status from horsegpt.brandbook_marks`)).status === "expired", "ran out");
+});
+await check("an inspection names only stock and horses the member keeps", async () => {
+  const r = await ranch(); const other = await member(); const [mine, theirs] = [await horse(r.owner), await horse(other)]; await signIn(r.owner);
+  const mark = (await one(`select horsegpt.brand_save(null, $1) id`, [{ brand_label: "Bar S", barn_id: r.at }])).id;
+  const put = (stock, horses) => one(`select horsegpt.brand_inspection_save(null, $1, $2, $3) id`, [{ inspected_on: "2026-12-01", brand_id: mark, certificate: "S-1", head: "2" }, stock, horses]);
+  const id = (await put([r.a, r.b], [mine, theirs])).id;
+  must((await count("brand_inspection_animals")) === 3, "two head and one horse");
+  const b = await one(`select status, inspected_on::text d from horsegpt.brandbook_marks`); must(b.status === "inspected" && b.d.startsWith("2026-12-01"), JSON.stringify(b));
+  await signIn(other);
+  must((await count("brand_inspections")) + (await count("brand_inspection_animals")) === 0, "none seen");
+  await mustFail(`select horsegpt.brand_inspection_save(null, $1, '{}', '{}')`, [{ inspected_on: "2026-12-01", brand_id: mark }], /HG_NOT_FOUND/);
+  await mustFail(`select horsegpt.brand_inspection_remove($1)`, [id], /HG_NOT_FOUND/);
+  await signIn(r.owner);
+  await db.query(`select horsegpt.brand_inspection_remove($1)`, [id]);
+  must((await count("brand_inspection_animals")) === 0, "gone");
+  await herd({}, []);
+});
+await finish();
