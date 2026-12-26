@@ -44,7 +44,7 @@ run "typescript" npx tsc --noEmit --pretty false
 run "eslint" npx eslint --max-warnings 0 "$LINT_TARGET"
 run "boundaries" npx depcruise "${CRUISE[@]}" --config .dependency-cruiser.cjs
 run "client-doors" python3 "$ROOT/scripts/client_door.py"
-run "server-functions" npx deno check supabase/functions/*/index.ts
+run "server-functions" npx deno check supabase/functions/*/index.ts supabase/yalls-backend/functions/*/index.ts
 run "python-lint" ruff check "$ROOT"
 run "manifests" python3 "$ROOT/scripts/manifest_check.py"
 run "events" python3 "$ROOT/scripts/events_check.py"
