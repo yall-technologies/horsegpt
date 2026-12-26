@@ -7,6 +7,7 @@ import { TIMES, TIME_LABEL } from "@/lib/barn-shared";
 import { check, goalPlan, KEEPERS, MARE_NOTE, monthly, needs, NUTRIENT_SOURCES, supply, TYPICAL_FEEDS, type Feed, type FeedKind, type Keeper } from "@/lib/nutrients";
 import type { Work } from "@/lib/ration";
 import { kgToLb, lbToKg, type WeightUnit } from "@/lib/units";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type Horse = { id: string; name: string };
 type Row = { key: number; preset: string; name: string; kind: FeedKind; amount: string; dm: string; de: string; cp: string; nsc: string; ca: string; p: string; price: string; pack: string };
@@ -155,7 +156,7 @@ export function NutrientCheck({ weightLb, work, meals, horses, unit }: { weightL
               <h3 className="text-[17px] font-bold">Save these feeds to the feed plan</h3>
               {horses.length === 0 ? <p className="text-muted">Add a horse first, then you can save this.</p> : (
                 <>
-                  <Field label="Horse" htmlFor={`${id}-sh`}><Select id={`${id}-sh`} value={horse} onChange={(e) => setHorse(e.target.value)}>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
+                  <Field label="Horse" htmlFor={`${id}-sh`}><Select id={`${id}-sh`} value={horse} onChange={(e) => setHorse(e.target.value)}><HorseOptions horses={horses} /></Select></Field>
                   <fieldset className="flex flex-wrap gap-2"><legend className="mb-1 font-semibold">Feedings</legend>
                     {TIMES.map((t) => (<label key={t} className="inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-[12px] border-[1.5px] border-line px-3 has-[:checked]:border-teal has-[:checked]:bg-teal-soft"><input type="checkbox" className="h-5 w-5" checked={times.includes(t)} onChange={(e) => setTimes(e.target.checked ? [...times, t] : times.filter((x) => x !== t))} />{TIME_LABEL[t]}</label>))}
                   </fieldset>

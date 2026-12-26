@@ -5,7 +5,8 @@ import { Card, EmptyState, Icon, PageHeader } from "@core/ui";
 import { OptOutForm } from "@/components/social/opt-out-form";
 import { LoadFailed } from "@/components/social/states";
 
-const ROLE: Record<string, string> = { client: "Client", staff: "Staff", vet: "Vet", viewer: "Viewer", admin: "Team admin", manager: "Manager", farrier: "Farrier", trainer: "Trainer" };
+const ROLE: Record<string, string> = { client: "Client", staff: "Staff", vet: "Vet", viewer: "Viewer", admin: "Team admin", manager: "Manager", farrier: "Farrier", trainer: "Trainer", follower: "You shared your contact" };
+const FROM = { barn: "barn care", team: "team", follow: "a page you follow" } as const;
 const day = (s: string) => new Date(s).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
 
 // SOC-12: which farms and businesses on HorseGPT list you, and one switch to opt out of all of them.
@@ -30,7 +31,7 @@ export async function WhoHasMePage() {
                 <li key={`${r.source}-${r.page_id}`} className="flex flex-wrap items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-3">
                   <span className="min-w-0 flex-1">
                     {r.page_slug ? <Link href={`/profiles/${r.page_slug}`} className="font-semibold underline">{r.page_name}</Link> : <span className="font-semibold">{r.page_name}</span>}
-                    <span className="block text-[14px] text-muted">{ROLE[r.role] ?? r.role} · {r.source === "barn" ? "barn care" : "team"} · since {day(r.since)}</span>
+                    <span className="block text-[14px] text-muted">{ROLE[r.role] ?? r.role} · {FROM[r.source]} · since {day(r.since)}</span>
                   </span>
                 </li>
               ))}
@@ -40,7 +41,7 @@ export async function WhoHasMePage() {
             <h2 id="optout-h" className="text-[18px]">{list.optedOut ? "You've opted out" : "Opt out of all businesses"}</h2>
             <p>{list.optedOut
               ? "No business can list you as a client. Places where you work (staff, vet, manager) stay."
-              : `This takes you off ${clients.length === 1 ? "1 client list" : `${clients.length} client lists`} now and stops any business adding you as a client. Places where you work (staff, vet, manager) stay. Your own horses and records don't change.`}</p>
+              : `This takes you off ${clients.length === 1 ? "1 client list" : `${clients.length} client lists`} now and stops any business adding you as a client. Contact you shared with pages you follow is taken back too. Places where you work (staff, vet, manager) stay. Your own horses and records don't change.`}</p>
             <OptOutForm optedOut={list.optedOut} />
           </section>
         </div>

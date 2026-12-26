@@ -28,6 +28,8 @@ async function makeWorld(p: Page): Promise<World> {
   const [{ id: memberId }] = await sql<{ id: string }>("select id from auth.users where email = $1", [email]);
   // Many questions in one run: Pro (300 AI uses a day) instead of Free's 3.
   await sql("insert into horsegpt.plan_grants (user_id, plan_slug, reason) values ($1, 'pro', 'e2e: Ask AI actions') on conflict (user_id) do update set plan_slug = 'pro'", [memberId]);
+  // The horse story and sharing tools start off in Admin > AI tools; this run tries them switched on.
+  await sql("update horsegpt.ai_tool_registry set enabled = true where tool_key = 'horse_story_and_sharing'");
   // An upcoming show with one open class, owned by someone else (triggers off for these seeded rows only).
   const owner = randomUUID();
   const eventSlug = `${tag}-ai-test-show`;
@@ -48,14 +50,17 @@ async function makeWorld(p: Page): Promise<World> {
   return { tag, memberId, horse: `AI TEST ${tag.toUpperCase()}`, eventSlug, classId };
 }
 
+// A horse's own AI tools start switched off in Admin > AI tools, so this run turns them on and puts them back.
+const horseTools = (on: boolean) => sql("update horsegpt.ai_tool_registry set enabled = $1 where tool_key = 'horse_story_and_sharing'", [on]);
 test.describe.configure({ mode: "serial" });
 test.beforeAll(async ({ browser }: { browser: Browser }, info) => {
   test.setTimeout(90_000);
   const ctx = await browser.newContext({ ...info.project.use, baseURL: process.env.BASE_URL ?? "http://localhost:3000" });
   page = await ctx.newPage();
   w = await makeWorld(page);
+  await horseTools(true);
 });
-test.afterAll(async () => { await page?.context().close(); });
+test.afterAll(async () => { await horseTools(false); await page?.context().close(); });
 
 type Logged = { id: string; status: string; summary: string; result: { table?: string; id?: string; ids?: string[] } | null; error: string | null };
 async function lastLog(action: string, since?: string): Promise<Logged | undefined> {
@@ -76,7 +81,7 @@ async function askOn(path: string, words: string, action: string, args: Record<s
   // This file asks ~25 questions back to back; the real 10-a-minute safety limit (chat_quota) would stop it.
   // Age this test database's recent question stamps so the limit stays on but this run isn't throttled.
   await sql("update horsegpt_lockbox.question_log set asked_at = asked_at - interval '2 minutes' where asked_at > now() - interval '2 minutes'");
-  await page.goto(path);
+  await page.goto(path, { waitUntil: "networkidle" });
   await page.getByTestId("page-helper-open").first().click();
   const panel = page.getByTestId("page-helper");
   await panel.getByPlaceholder("Ask, or tell me what to do").fill(`${words} MOCKTOOL ${action} ${JSON.stringify(args)}`);
@@ -126,6 +131,65 @@ test("horse and barn care actions save for real and Undo takes them back", async
   await savedThenUndone("/money", "Spent 45 on fly spray", "add_expense", { amount: 45, kind: "supplements", vendor: "TEST store" });
 });
 
+test("a horse's own actions: story, About text, follow, a card to share, missing alert", async () => {
+  test.setTimeout(300_000);
+  await savedThenUndone("/horses", "She won her first futurity today", "add_milestone", { horse: w.horse, title: "TEST first futurity win", date: "today" });
+
+  const [{ id }] = await sql<{ id: string }>("select id from horsegpt.animals where owner_id = $1 and name = $2", [w.memberId, w.horse]);
+  const about = () => sql<{ about: string | null }>("select about from horsegpt.horse_life where animal_id = $1", [id]).then((r) => r[0]?.about ?? null);
+  const { card: story } = await askOn("/horses", "Write his story", "write_horse_story", { horse: w.horse, about: "TEST a sorrel gelding who loves the trailer." }, "done");
+  expect(await about()).toBe("TEST a sorrel gelding who loves the trailer.");
+  await story.getByRole("button", { name: "Undo" }).click();
+  await expect(story).toHaveAttribute("data-status", "undone", { timeout: 15_000 });
+  expect(await about(), "Undo puts back what was there").toBeNull();
+
+  // Another member's horse, found by its whole name.
+  const [{ owner_id: other }] = await sql<{ owner_id: string }>("select owner_id from horsegpt.events where slug = $1", [w.eventSlug]);
+  const [{ id: theirs }] = await sql<{ id: string }>("insert into horsegpt.animals (owner_id, name, visibility) values ($1, $2, 'members') returning id", [other, `Sample Followed ${w.tag}`]);
+  const follows = () => sql("select 1 from horsegpt.follows where follower = $1 and target_kind = 'animal' and target_id = $2", [w.memberId, theirs]).then((r) => r.length);
+  const { card: follow } = await askOn("/horses", "Follow that horse", "follow_horse", { horse: `Sample Followed ${w.tag}` }, "done");
+  expect(await follows()).toBe(1);
+  await follow.getByRole("button", { name: "Undo" }).click();
+  await expect(follow).toHaveAttribute("data-status", "undone", { timeout: 15_000 });
+  expect(await follows()).toBe(0);
+
+  const cards = () => sql<{ stopped_at: string | null }>("select stopped_at from horsegpt.horse_cards where animal_id = $1", [id]);
+  const { card: share } = await askOn("/horses", "Make a card for the buyer", "share_horse_card", { horse: w.horse, for: "Sample Buyer", days: 3, parts: ["results"] }, "pending");
+  expect(await cards(), "no card before Confirm").toHaveLength(0);
+  await share.getByRole("button", { name: "Confirm" }).click();
+  await expect(share).toHaveAttribute("data-status", "done", { timeout: 15_000 });
+  expect((await cards())[0].stopped_at).toBeNull();
+  await share.getByRole("button", { name: "Undo" }).click();
+  await expect(share).toHaveAttribute("data-status", "undone", { timeout: 15_000 });
+  expect((await cards())[0].stopped_at, "Undo closes the link").not.toBeNull();
+
+  const alerts = () => sql<{ found_at: string | null }>("select found_at from horsegpt.horse_alerts where animal_id = $1", [id]);
+  const { card: missing } = await askOn("/horses", "He got out last night", "report_horse_missing", { horse: w.horse, last_seen_at: "Sample Road, Stephenville", date: "yesterday" }, "pending");
+  expect(await alerts(), "nothing posted before Confirm").toHaveLength(0);
+  await missing.getByRole("button", { name: "Confirm" }).click();
+  await expect(missing).toHaveAttribute("data-status", "done", { timeout: 15_000 });
+  expect((await alerts())[0].found_at).toBeNull();
+  await missing.getByRole("button", { name: "Undo" }).click();
+  await expect(missing).toHaveAttribute("data-status", "undone", { timeout: 15_000 });
+  expect((await alerts())[0].found_at, "Undo closes the alert").not.toBeNull();
+});
+
+test("the AI reads a horse's story and pedigree, and puts up the button to hand it over", async () => {
+  test.setTimeout(120_000);
+  await page.goto("/horses", { waitUntil: "networkidle" });
+  await page.getByTestId("page-helper-open").first().click();
+  const panel = page.getByTestId("page-helper");
+  for (const [tool, args, button] of [["horse_timeline", {}, "Open"], ["explain_pedigree", {}, "Pedigree of"], ["horse_screen", { screen: "sell" }, "Hand over or sell"]] as const) {
+    await sql("update horsegpt_lockbox.question_log set asked_at = asked_at - interval '2 minutes' where asked_at > now() - interval '2 minutes'");
+    await panel.getByPlaceholder("Ask, or tell me what to do").fill(`About my horse MOCKTOOL ${tool} ${JSON.stringify({ horse: w.horse, ...args })}`);
+    await panel.getByRole("button", { name: "Send" }).click();
+    await expect(panel.getByRole("link", { name: `${button} ${w.horse}` }), tool).toBeVisible({ timeout: 30_000 });
+    await expect(panel.getByText(`Mock reply after ${tool}`), `${tool}: the whole answer is in`).toBeVisible({ timeout: 30_000 });
+  }
+  await panel.getByRole("link", { name: /^Hand over or sell/ }).click();
+  await expect(page).toHaveURL(/\/people\/sell/, { timeout: 30_000 });
+});
+
 test("calendar actions: add, move, mark done, each with Undo", async () => {
   test.setTimeout(240_000);
   const title = `TEST farrier ${w.tag}`;
@@ -137,7 +201,7 @@ test("calendar actions: add, move, mark done, each with Undo", async () => {
   await savedThenUndone("/calendar", "Farrier is done", "mark_item_done", { item: title }, true);
 
   // Then the calendar item's own Undo, from its card in the AI activity page: the item is gone.
-  await page.goto(`/ai/do/${log.id}`);
+  await page.goto(`/ai/do/${log.id}`, { waitUntil: "networkidle" });
   const own = page.getByTestId("agent-card").first();
   await own.getByRole("button", { name: "Undo" }).click();
   await expect(own).toHaveAttribute("data-status", "undone", { timeout: 15_000 });
@@ -194,7 +258,7 @@ test("marketplace: saved search with Undo; ad and status change wait for Confirm
   expect((await sql<{ status: string }>("select status from horsegpt.listings where id = $1", [listing.id]))[0].status).toBe(listing.status);
 
   // Take the TEST ad itself back down with its own Undo.
-  await page.goto(`/ai/do/${ad.id}`);
+  await page.goto(`/ai/do/${ad.id}`, { waitUntil: "networkidle" });
   const adOwn = page.getByTestId("agent-card").first();
   await adOwn.getByRole("button", { name: "Undo" }).click();
   await expect(adOwn).toHaveAttribute("data-status", "undone", { timeout: 15_000 });
@@ -223,7 +287,7 @@ test("add_horse Undo removes the horse, and every AI action is covered here", as
   // Undo the very first card: it lives in the activity list.
   const horseLog = (await sql<{ id: string; result: { id: string } }>(
     "select id, result from horsegpt.agent_actions where user_id = $1 and action = 'add_horse' and status = 'done'", [w.memberId]))[0];
-  await page.goto(`/ai/do/${horseLog.id}`);
+  await page.goto(`/ai/do/${horseLog.id}`, { waitUntil: "networkidle" });
   const card = page.getByTestId("agent-card").first();
   await expect(card).toHaveAttribute("data-status", "done");
   await card.getByRole("button", { name: "Undo" }).click();
