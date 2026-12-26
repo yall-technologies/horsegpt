@@ -9,13 +9,14 @@ import { BodyPicker } from "./body-map";
 
 const SHOWN_FIRST = 3;
 
-function Box({ field, id, value }: { field: CareField; id: string; value?: string }) {
-  const spec = fieldSpec(field);
-  const common = { id: `${id}-${field}`, name: field, defaultValue: value ?? "", "aria-describedby": spec.hint ? `${id}-${field}-hint` : undefined };
+function Box({ field, kind, id, value = "" }: { field: CareField; kind?: string; id: string; value?: string }) {
+  const spec = fieldSpec(field, kind), choices = spec.choices ?? [];
+  const known = choices.find((c) => c.value.toLowerCase() === value.toLowerCase())?.value;
+  const common = { id: `${id}-${field}`, name: field, required: spec.required, defaultValue: known ?? value, "aria-describedby": spec.hint ? `${id}-${field}-hint` : undefined };
   return (
     <Field label={spec.label} hint={spec.hint} htmlFor={common.id}>
       {spec.type === "choice" ? (
-        <Select {...common}><option value="">Not written down</option>{spec.choices?.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</Select>
+        <Select {...common}><option value="" disabled={spec.required}>{spec.required ? "Pick one" : "Not written down"}</option>{value && !known && <option value={value}>{value}</option>}{choices.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}</Select>
       ) : <TextInput {...common} type={spec.type === "date" ? "date" : "text"} maxLength={BOX_LETTERS} autoComplete="off" />}
     </Field>
   );
@@ -30,11 +31,11 @@ export function RecordBoxes({ kind, spots, id, values = {}, skip = [] }: { kind:
   return (
     <>
       {fields.includes("spots") && spots.length > 0 && <div className="md:col-span-2"><BodyPicker spots={spots} picked={picked} onChange={setPicked} name="spots" /></div>}
-      {first.map((f) => <Box key={f} field={f} id={id} value={values[f]} />)}
+      {first.map((f) => <Box key={f} field={f} kind={kind?.key} id={id} value={values[f]} />)}
       {more.length > 0 && (
         <details className="rounded-[12px] border border-line md:col-span-2" open={more.some((f) => values[f])}>
           <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold">More to write down</summary>
-          <div className="grid gap-4 p-4 pt-2 md:grid-cols-2">{more.map((f) => <Box key={f} field={f} id={id} value={values[f]} />)}</div>
+          <div className="grid gap-4 p-4 pt-2 md:grid-cols-2">{more.map((f) => <Box key={f} field={f} kind={kind?.key} id={id} value={values[f]} />)}</div>
         </details>
       )}
     </>

@@ -22,11 +22,11 @@ export function StateRules({ states, rules, today, staleDays }: { states: string
                 <p className="text-[15px] text-muted">{r.source?.url ? <Out href={r.source.url}>{r.source.label}</Out> : r.source?.label}{r.source?.checkedOn ? `, read ${longDate(r.source.checkedOn)}.` : "."}</p>
                 {ruleIsStale(r.source?.checkedOn, today, staleDays) && <p className="font-semibold">We haven&apos;t looked at this rule in a while. Check with the state before you haul.</p>}
               </>
-            ) : <p>We haven&apos;t read this state&apos;s rule yet, so the check goes by the usual US rule. Look it up before you haul: <Out href={APHIS_STATE_RULES_URL}>USDA list of every state&apos;s rules</Out>.</p>}
+            ) : <p>We haven&apos;t read this state&apos;s rule yet, so the check goes by the usual US rule. Look it up before you haul.</p>}
           </div>
         );
       })}
-      <p className="text-[15px] text-muted">States change these rules, and a show or barn can ask for more. The state has the last word.</p>
+      <p className="text-[15px] text-muted">States change these rules, and a show or barn can ask for more. The state has the last word: <Out href={APHIS_STATE_RULES_URL}>USDA APHIS list of every state&apos;s rules</Out>.</p>
     </section>
   );
 }

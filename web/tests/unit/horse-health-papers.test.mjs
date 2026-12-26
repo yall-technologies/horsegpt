@@ -42,3 +42,9 @@ test("a rule nobody looked at lately says so", () => {
   assert.equal(ruleIsStale("2026-01-01", "2026-12-26", 180), true);
   assert.equal(ruleIsStale(null, "2026-12-26", 180), true);
 });
+test("a test still at the lab is not a good paper, and never hides the last answer", () => {
+  const waiting = paper("coggins", "2026-12-20", { result: "Waiting on the lab" }), good = paper("coggins", "2026-02-01", { result: "Negative" });
+  assert.equal(overall(checkPapers(newestPapers([waiting]).get("h"), trip(), [], N)), "waiting");
+  assert.equal(overall(checkPapers(newestPapers([waiting, good]).get("h"), trip(), [], N)), "ok");
+  assert.equal(overall(checkPapers(newestPapers([waiting, paper("coggins", "2026-02-01", { result: "Positive" })]).get("h"), trip(), [], N)), "positive");
+});

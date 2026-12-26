@@ -76,9 +76,12 @@ export const cogginsExpiry = (testedOn: string, months = COGGINS_MONTHS) => addM
 /** A result that says the horse has the disease. It never counts as a good paper, however new it is. */
 export const isPositive = (result: unknown) => /\bpos(itive)?\b/i.test(String(result ?? "")) && !/\b(not|non)[ -]?pos/i.test(String(result ?? ""));
 
-export type CogginsStatus = { expiresOn: string; days: number; state: "positive" | "expired" | "soon" | "ok" };
+/** A test the lab has not cleared yet. It is not a good paper until it comes back negative. */
+export const isWaiting = (result: unknown) => /\b(wait(ing)?|pending|suspect|inconclusive)\b/i.test(String(result ?? ""));
+
+export type CogginsStatus = { expiresOn: string; days: number; state: "positive" | "waiting" | "expired" | "soon" | "ok" };
 export function cogginsStatus(testedOn: string, today: string, soonDays = 45, o: { result?: unknown; months?: number; expiresOn?: string | null } = {}): CogginsStatus {
   const expiresOn = o.expiresOn ?? cogginsExpiry(testedOn, o.months);
   const days = daysBetween(today, expiresOn);
-  return { expiresOn, days, state: isPositive(o.result) ? "positive" : days < 0 ? "expired" : days <= soonDays ? "soon" : "ok" };
+  return { expiresOn, days, state: isPositive(o.result) ? "positive" : isWaiting(o.result) ? "waiting" : days < 0 ? "expired" : days <= soonDays ? "soon" : "ok" };
 }

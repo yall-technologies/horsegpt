@@ -6,7 +6,8 @@ import { Note } from "@/components/riding/dialog";
 import { COGGINS_STATE_NOTE, type Vaccine } from "@/lib/vaccines";
 import { Button } from "@core/ui/button";
 import { logShotAction } from "../actions/log-shot";
-import { COGGINS_RESULTS, SHOT_KINDS, type ShotKind } from "../domain/shot-entry";
+import { COGGINS_RESULTS } from "@/lib/care-fields";
+import { SHOT_KINDS, type ShotKind } from "../domain/shot-entry";
 import { HorseTicks } from "./horse-ticks";
 import { VaccineTicks } from "./vaccine-ticks";
 

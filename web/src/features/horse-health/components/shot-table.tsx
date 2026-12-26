@@ -2,7 +2,7 @@ import { longDate } from "@/lib/care-dates";
 import { kindLabel, type CareKind } from "@/lib/care-kinds";
 import type { CareRecord } from "@/lib/data/care";
 import type { Occurrence } from "@/lib/data/calendar";
-import { isPositive } from "@/lib/vaccines";
+import { isPositive, isWaiting } from "@/lib/vaccines";
 import type { HealthNumbers } from "../data/numbers";
 import { soonDaysFor } from "../domain/due-days";
 import { DueWord } from "./due-word";
@@ -22,7 +22,8 @@ export function ShotTable({ records, due, today, kinds, numbers }: { records: Ca
     return { r, label, nextOn: next?.on ?? r.nextDueOn ?? r.expiresOn ?? null, soonDays: soonDaysFor(r.kind, numbers) };
   });
   if (!rows.length) return null;
-  const word = (x: Row) => (x.r.kind === "coggins" && isPositive(x.r.details.result) ? <span className="font-semibold text-error">Positive</span> : <DueWord on={x.nextOn} today={today} soonDays={x.soonDays} />);
+  const word = (x: Row) => (x.r.kind === "coggins" && isPositive(x.r.details.result) ? <span className="font-semibold text-error">Positive</span>
+    : x.r.kind === "coggins" && isWaiting(x.r.details.result) ? <span className="font-semibold">At the lab</span> : <DueWord on={x.nextOn} today={today} soonDays={x.soonDays} />);
   return (
     <div className="overflow-hidden rounded-[16px] border border-line bg-card">
       <table className="hidden w-full text-left md:table">

@@ -84,6 +84,8 @@ await check("the badge is only for a good Coggins: a positive one or an old one 
   eq(await badge(), false, "none");
   await enter(w.O); await db.query(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details, created_at) values ($1, 'travel', 'coggins', current_date - 30, '{"result":"Negative"}', now() - interval '3 hours')`, [w.dash]);
   eq(await badge(), true, "good");
+  await enter(w.O); await db.query(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details) values ($1, 'travel', 'coggins', current_date - 5, '{"result":"Waiting on the lab"}')`, [w.dash]);
+  eq(await badge(), true, "a new test at the lab leaves the last answer standing");
   await enter(w.O); await db.query(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, details) values ($1, 'travel', 'coggins', current_date - 2, '{"result":"POSITIVE"}')`, [w.dash]);
   eq(await badge(), false, "positive");
   await enter(w.O); await db.query("delete from horsegpt.care_records where animal_id = $1", [w.dash]);

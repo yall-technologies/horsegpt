@@ -2,17 +2,17 @@ import { longDate } from "@/lib/care-dates";
 import type { CogginsStatus } from "@/lib/vaccines";
 import { Badge } from "@core/ui/badge";
 
-const TONE = { positive: "danger", expired: "danger", soon: "warn", ok: "ok" } as const;
+const TONE = { positive: "danger", waiting: "warn", expired: "danger", soon: "warn", ok: "ok" } as const;
 const days = (n: number) => `${n} day${n === 1 ? "" : "s"}`;
-const wordOf = (s: CogginsStatus) => (s.state === "positive" ? "Positive" : s.state === "expired" ? `Expired ${days(-s.days)} ago` : `${days(s.days)} left`);
+const wordOf = (s: CogginsStatus) => (s.state === "positive" ? "Positive" : s.state === "waiting" ? "At the lab" : s.state === "expired" ? `Expired ${days(-s.days)} ago` : `${days(s.days)} left`);
 
 /** The newest Coggins: when it was done, how long it counts, and a plain warning when it came back positive. */
 export function CogginsLine({ coggins }: { coggins: { testedOn: string; status: CogginsStatus } | null }) {
   if (!coggins) return <p className="text-muted">No Coggins test on file.</p>;
-  const { testedOn, status } = coggins, positive = status.state === "positive";
+  const { testedOn, status } = coggins, positive = status.state === "positive", counts = !positive && status.state !== "waiting";
   return (
     <>
-      <p className="flex flex-wrap items-center gap-2 text-[16px]">Tested {longDate(testedOn)}{!positive && `, good until ${longDate(status.expiresOn)}`} <Badge tone={TONE[status.state]}>{wordOf(status)}</Badge></p>
+      <p className="flex flex-wrap items-center gap-2 text-[16px]">Tested {longDate(testedOn)}{counts && `, good until ${longDate(status.expiresOn)}`} <Badge tone={TONE[status.state]}>{wordOf(status)}</Badge></p>
       {positive && <p role="alert" className="rounded-[10px] border border-error-line bg-error-soft p-3 font-semibold">This horse can&apos;t travel or show on this test. Keep it apart from other horses, and call your vet and your state&apos;s animal health office.</p>}
     </>
   );

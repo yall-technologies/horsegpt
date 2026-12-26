@@ -1,4 +1,5 @@
 import { addDays, addMonths, isYmd } from "../../../../lib/care-dates.ts";
+import { COGGINS_RESULTS } from "../../../../lib/care-fields.ts";
 import { rollNext } from "../../../../lib/due-rules.ts";
 import { parseEpg, reductionPercent, reductionWords, SHEDDER_WORDS } from "../../../../lib/parasite.ts";
 import { shotsFor, type ShotRecord, type ShotRules } from "../../../../lib/shots-view.ts";
@@ -8,7 +9,6 @@ import { cogginsExpiry, isPositive, vaccineByKey } from "../../../../lib/vaccine
 export const SHOT_KINDS = { vaccine: "Vaccine", deworm: "Deworming", fecal_count: "Fecal egg count", coggins: "Coggins test" } as const;
 export type ShotKind = keyof typeof SHOT_KINDS;
 export type ShotEntry = { kind: ShotKind; date: string; title: string; details: Record<string, unknown>; vaccineKeys: string[]; epg: number | null };
-export const COGGINS_RESULTS = ["Negative", "Positive", "Waiting on the lab"] as const;
 const PRODUCT = 120, LOT = 60, PERSON = 80, NOTES = 500, YEAR_MONTHS = 12, YEAR_LETTERS = 4, RECHECK_WEEKS = 2, WEEK = 7;
 
 export function readShot(f: { get: (k: string) => unknown; getAll: (k: string) => unknown[] }, today: string, rules: ShotRules): ShotEntry | string {

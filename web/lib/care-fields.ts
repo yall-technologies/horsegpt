@@ -1,7 +1,7 @@
 // Every box a health record can have beside its date and title. Which boxes a kind shows comes from Admin's health lists;
 // what each box is called and how it is typed is here, once, for the add form, the edit form and the record itself.
 export type CareFieldType = "text" | "date" | "choice" | "spots";
-export type CareFieldSpec = { label: string; hint?: string; type: CareFieldType; choices?: readonly { value: string; label: string }[] };
+export type CareFieldSpec = { label: string; hint?: string; type: CareFieldType; required?: boolean; choices?: readonly { value: string; label: string }[] };
 
 const SIDES = [{ value: "left", label: "Left" }, { value: "right", label: "Right" }, { value: "both", label: "Both sides" }] as const;
 const ROUTES = [
@@ -41,7 +41,13 @@ export const CARE_FIELDS = {
 
 export type CareField = keyof typeof CARE_FIELDS;
 export const isCareField = (k: string): k is CareField => Object.hasOwn(CARE_FIELDS, k);
-export const fieldSpec = (k: CareField): CareFieldSpec => CARE_FIELDS[k];
+
+/** What a lab can say about a Coggins, in the one set of words every form uses. */
+export const COGGINS_RESULTS = ["Negative", "Positive", "Waiting on the lab"] as const;
+const COGGINS_RESULT: CareFieldSpec = { label: "Result", hint: "What the lab said", type: "choice", required: true, choices: COGGINS_RESULTS.map((r) => ({ value: r, label: r })) };
+
+/** How a box is typed. A Coggins result is picked, never typed: whether the horse may travel hangs on it. */
+export const fieldSpec = (k: CareField, kind?: string): CareFieldSpec => (kind === "coggins" && k === "result" ? COGGINS_RESULT : CARE_FIELDS[k]);
 
 /** What a saved value says to a person: the choice's words, not its short code. */
 export function fieldWords(k: CareField, value: string): string {

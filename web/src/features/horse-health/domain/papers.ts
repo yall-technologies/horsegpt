@@ -1,5 +1,5 @@
 import { addDays, addMonths, daysBetween, longDate } from "../../../../lib/care-dates.ts";
-import { isPositive } from "../../../../lib/vaccines.ts";
+import { isPositive, isWaiting } from "../../../../lib/vaccines.ts";
 import type { TravelRule } from "./lists";
 
 // Will this horse's papers pass where it is going, on the day it goes? Pure, unit-tested in tests/unit/horse-health-papers.test.mjs.
@@ -7,15 +7,15 @@ export type HealthPaper = { id: string; animalId: string; kind: "coggins" | "hea
 export type PapersOnFile = Partial<Record<HealthPaper["kind"], HealthPaper>>;
 export type PaperNumbers = { daysheet_coggins_months: number; health_certificate_days: number; health_passport_months: number; health_paper_last_days: number; health_rule_stale_days: number };
 export type Trip = { on: string; from: string | null; to: string[] };
-export type PaperState = "ok" | "soon" | "expired" | "missing" | "positive" | "check";
+export type PaperState = "ok" | "soon" | "expired" | "missing" | "positive" | "waiting" | "check";
 export type PaperLine = { key: string; label: string; state: PaperState; words: string };
 
 const earliest = (...days: (string | null | undefined)[]) => days.filter((d): d is string => Boolean(d)).sort()[0] ?? null;
 
-/** The newest paper of each kind for every horse. Give the papers newest first. */
+/** The newest paper of each kind for every horse. Give the papers newest first. A test still at the lab never hides the last answer. */
 export function newestPapers(papers: HealthPaper[]): Map<string, PapersOnFile> {
   const out = new Map<string, PapersOnFile>();
-  for (const p of papers) { const mine = out.get(p.animalId) ?? {}; if (!mine[p.kind]) out.set(p.animalId, { ...mine, [p.kind]: p }); }
+  for (const p of papers) { const mine = out.get(p.animalId) ?? {}; if (!mine[p.kind] || (isWaiting(mine[p.kind]?.result) && !isWaiting(p.result))) out.set(p.animalId, { ...mine, [p.kind]: p }); }
   return out;
 }
 
@@ -32,6 +32,7 @@ function cogginsLine(p: HealthPaper | undefined, trip: Trip, n: PaperNumbers, mo
   const line = { key: "coggins", label: "Coggins test" };
   if (!p) return { ...line, state: "missing", words: "None on file." };
   if (isPositive(p.result)) return { ...line, state: "positive", words: `The test on ${longDate(p.date)} was positive. This horse can't travel or show. Call your vet and your state's animal health office.` };
+  if (isWaiting(p.result)) return { ...line, state: "waiting", words: `Tested ${longDate(p.date)}. It counts once the lab says negative.` };
   return { ...line, ...dated(cogginsUntil(p, n, months), trip.on, n.health_paper_last_days, `Tested ${longDate(p.date)}, good`) };
 }
 function certificateLine(p: HealthPaper | undefined, trip: Trip, n: PaperNumbers, days: number | null): PaperLine {
@@ -56,7 +57,7 @@ export function checkPapers(papers: PapersOnFile, trip: Trip, rules: TravelRule[
 }
 /** The word for the whole horse: the worst line wins. A permit to ask about never turns a horse red. */
 export function overall(lines: PaperLine[]): PaperState {
-  const order: PaperState[] = ["positive", "expired", "missing", "soon", "check", "ok"];
+  const order: PaperState[] = ["positive", "expired", "missing", "waiting", "soon", "check", "ok"];
   return order.find((s) => lines.some((l) => l.state === s)) ?? "ok";
 }
 /** A rule nobody has looked at in Admin's number of days says so. */
