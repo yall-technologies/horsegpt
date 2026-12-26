@@ -1,6 +1,8 @@
 import "server-only";
 import { db, savedError, type Saved } from "@core/data/db";
 
+const HORSES_MAX = 40, PHOTO_MAX_BYTES = 5_000_000;
+
 export type ChipHit = { animalId: string; name: string; mine: boolean };
 
 /** Looks a microchip (or tattoo / registration) number up among horses I can see. The number never comes back. */
@@ -38,7 +40,7 @@ export async function horsesForMatching(): Promise<MatchHorse[]> {
   const { sb, userId } = await db();
   if (!userId) return [];
   const { data } = await sb.from("animals").select("id,name,barn_name,breed,sex,color,markings,foal_year,photo_path")
-    .eq("owner_id", userId).is("hidden_at", null).order("name").limit(40);
+    .eq("owner_id", userId).is("hidden_at", null).order("name").limit(HORSES_MAX);
   return ((data ?? []) as { id: string; name: string; barn_name: string | null; breed: string | null; sex: string | null; color: string | null; markings: string | null; foal_year: number | null; photo_path: string | null }[])
     .map((h) => ({ id: h.id, name: h.name, callName: h.barn_name?.trim() || h.name, breed: h.breed, sex: h.sex, color: h.color, markings: h.markings, foalYear: h.foal_year, photoPath: h.photo_path }));
 }
@@ -47,6 +49,6 @@ export async function horsesForMatching(): Promise<MatchHorse[]> {
 export async function horsePhoto(path: string): Promise<Uint8Array | null> {
   const { sb } = await db();
   const { data, error } = await sb.storage.from("photos").download(path);
-  if (error || !data || data.size > 5_000_000) return null;
+  if (error || !data || data.size > PHOTO_MAX_BYTES) return null;
   return new Uint8Array(await data.arrayBuffer());
 }

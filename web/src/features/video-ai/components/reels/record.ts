@@ -2,6 +2,7 @@ import { bestOf, clipRange, clipType, SHAPES } from "../../domain/reel";
 import { drawCard, drawRun } from "./draw-frame";
 import type { Rig } from "./rig";
 import { NEW_EDIT, type ReelLook, type ReelRun, type RunEdit } from "./types";
+import { MS_PER_SECOND } from "../../domain/units";
 
 // Records the clip from the canvas while the real videos play. Only real video pictures go in.
 const FPS = 30;
@@ -64,12 +65,12 @@ export async function recordClip({ rig, canvas, runs, look, edits, signal, onPro
       if (!v) continue;
       const range = clipRange(run.startMs, run.finishMs), edit = edits[run.logId] ?? NEW_EDIT;
       await until(v, signal, () => v.readyState >= HAS_FACTS);
-      v.currentTime = range.fromMs / 1000;
+      v.currentTime = range.fromMs / MS_PER_SECOND;
       await until(v, signal, () => !v.seeking && v.readyState >= CAN_PLAY);
       drawRun(ctx, v, run, look, edit);
       await v.play().catch(() => { throw new Error(NO_PLAY); });
       await roll();
-      const end = range.toMs === null ? v.duration : Math.min(range.toMs / 1000, v.duration);
+      const end = range.toMs === null ? v.duration : Math.min(range.toMs / MS_PER_SECOND, v.duration);
       let last = v.currentTime, moved = performance.now();
       await eachFrame(signal, () => {
         const now = performance.now();
@@ -81,7 +82,7 @@ export async function recordClip({ rig, canvas, runs, look, edits, signal, onPro
         else {
           roll().catch(() => {}); // the first roll already proved the music plays
           drawRun(ctx, v, run, look, edit);
-          onProgress((i + Math.max(0, v.currentTime - range.fromMs / 1000) / (end - range.fromMs / 1000)) / parts);
+          onProgress((i + Math.max(0, v.currentTime - range.fromMs / MS_PER_SECOND) / (end - range.fromMs / MS_PER_SECOND)) / parts);
         }
         return false;
       });

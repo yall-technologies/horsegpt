@@ -4,6 +4,7 @@ import { clock } from "../domain/kinds";
 
 import { need } from "@core/data/need";
 import { Photo } from "@core/ui";
+import { MS_PER_SECOND } from "../domain/units";
 export type Moment = { atMs: number | null; note: string; frameUrl: string | null; frame: number };
 
 // The video with its AI observations under it. Tapping a time jumps the player there (paused), so you see
@@ -17,7 +18,7 @@ export function MomentPlayer({ videoUrl, moments, label }: { videoUrl: string | 
     const v = ref.current;
     if (v && m.atMs !== null) {
       v.pause();
-      v.currentTime = m.atMs / 1000;
+      v.currentTime = m.atMs / MS_PER_SECOND;
       v.scrollIntoView({ block: "nearest", behavior: "smooth" });
     }
   }

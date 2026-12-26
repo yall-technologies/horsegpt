@@ -9,7 +9,9 @@ import { useCamera, type CameraState } from "./use-camera";
 import { useRecorder, type Recording } from "./use-recorder";
 import { useVoiceGo } from "./use-voice-go";
 
-const COUNTDOWNS = [0, 3, 5, 10];
+const SHORT_S = 3, MIDDLE_S = 5, LONG_S = 10;
+
+const COUNTDOWNS = [0, SHORT_S, MIDDLE_S, LONG_S];
 const TROUBLE: Partial<Record<CameraState, string>> = {
   refused: "The camera is not allowed. On an iPhone, open Settings, then your browser, then Camera, and pick Allow. On Android, tap the lock beside the web address, then Permissions, and allow the camera. Then turn the camera on again. You can also add a video from this phone below.",
   missing: "No camera was found here. Film with your phone's camera, then add the video below.",

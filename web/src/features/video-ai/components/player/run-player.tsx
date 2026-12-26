@@ -13,6 +13,7 @@ import { RunPanels, type PlayerRun } from "./run-panels";
 import { useDrawing } from "./use-drawing";
 import { usePlayer } from "./use-player";
 import { ZoomFrame } from "./zoom-frame";
+import { MS_PER_SECOND } from "../../domain/units";
 
 /** A comment's drawing stays up only this close to its moment. */
 const NEAR_MS = 100;
@@ -48,7 +49,7 @@ export function RunPlayer({ logId, videoUrl: given, comments, voiceUrls, canDele
     pick: (take: (p: NPoint, atMs: number) => void) => { toPicture(); player.pause(); sketch.stop(); setShowing(null); setTapper({ take }); },
     stop: () => setTapper(null),
   };
-  const tap = tapper && (([x, y]: [number, number]) => { player.pause(); tapper.take({ x, y }, Math.round((videoRef.current?.currentTime ?? 0) * 1000)); });
+  const tap = tapper && (([x, y]: [number, number]) => { player.pause(); tapper.take({ x, y }, Math.round((videoRef.current?.currentTime ?? 0) * MS_PER_SECOND)); });
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">

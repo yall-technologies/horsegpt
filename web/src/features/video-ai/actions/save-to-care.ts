@@ -7,13 +7,16 @@ import { addLookToCare, careRecordForReview } from "@/lib/data/care-looks";
 import { getReview } from "../data/reviews";
 import { str, type FormResult } from "../domain/form";
 import { KINDS } from "../domain/kinds";
+import { ID_MAX } from "../domain/units";
+
+const FINDINGS_MAX = 2000;
 
 const asText = (v: unknown) => (typeof v === "string" ? v : "");
 const asList = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : []);
 
 /** Saves a hoof, saddle, body condition or gait look on the horse's care records (once). */
 export async function saveToCareAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const review = await getReview(str(f, "review", 40));
+  const review = await getReview(str(f, "review", ID_MAX));
   if (!review || !review.mine) return { ok: false, message: "That look isn't yours to save." };
   const care = KINDS[review.kind].careKind;
   if (!care) return { ok: false, message: "This kind of look isn't kept on care records." };
@@ -39,7 +42,7 @@ export async function saveToCareAction(_: FormResult, f: FormData): Promise<Form
   const saved = await addLookToCare({
     animalId: horse.id, area: care.area, kind: care.kind, title: `${care.label} (AI look)`,
     date: ymdIn(review.createdAt, tz) > todayIn(tz) ? todayIn(tz) : ymdIn(review.createdAt, tz),
-    details: { findings: findings.slice(0, 2000), ...(result ? { result } : {}), reviewId: review.id, source: "ai_review" },
+    details: { findings: findings.slice(0, FINDINGS_MAX), ...(result ? { result } : {}), reviewId: review.id, source: "ai_review" },
   });
   if (!saved.ok) return { ok: false, message: saved.error };
   revalidatePath(`/video/review/${review.id}`);

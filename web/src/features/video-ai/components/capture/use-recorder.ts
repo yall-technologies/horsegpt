@@ -2,6 +2,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { maxBytes, recorderType, VIDEO_MIME } from "../../domain/capture";
 
+const LOOKS_PER_SLICE = 4;
+
 const MS = 1000;
 const SLICE_MS = 1000;
 const BITS_PER_SECOND = 8_000_000;
@@ -60,7 +62,7 @@ export function useRecorder(stream: MediaStream | null, limits: { maxSeconds: nu
       const gone = (Date.now() - began) / MS;
       setSeconds(Math.floor(gone));
       if (limits.maxSeconds > 0 && gone >= limits.maxSeconds) stop();
-    }, SLICE_MS / 4);
+    }, SLICE_MS / LOOKS_PER_SLICE);
   }
 
   function start(countdown: number) {
@@ -73,7 +75,7 @@ export function useRecorder(stream: MediaStream | null, limits: { maxSeconds: nu
       const wait = Math.ceil((goAt - Date.now()) / MS);
       setLeft(wait);
       if (wait <= 0) { clear(); record(); }
-    }, SLICE_MS / 4);
+    }, SLICE_MS / LOOKS_PER_SLICE);
   }
 
   return { phase, left, seconds, start, stop };

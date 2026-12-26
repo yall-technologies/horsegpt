@@ -1,17 +1,16 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { BACKOFF_MS, CHUNK_BYTES, NoSignal, isNoSignal, planChunks, sendsInPieces, tusMetadata, waitedTooLong, worthRetrying } from "../../src/features/video-ai/domain/upload-plan.ts";
+import { BACKOFF_MS, CHUNK_BYTES, NoSignal, chunkEnd, isNoSignal, sendsInPieces, tusMetadata, waitedTooLong, worthRetrying } from "../../src/features/video-ai/domain/upload-plan.ts";
 
 test("pieces are exactly 6 MB, the last one holds the rest, and nothing is skipped", () => {
   assert.equal(CHUNK_BYTES, 6 * 1024 * 1024);
-  const size = 2 * CHUNK_BYTES + 5;
-  assert.deepEqual(planChunks(size), [{ from: 0, to: CHUNK_BYTES }, { from: CHUNK_BYTES, to: 2 * CHUNK_BYTES }, { from: 2 * CHUNK_BYTES, to: size }]);
-  assert.deepEqual(planChunks(CHUNK_BYTES), [{ from: 0, to: CHUNK_BYTES }]);
-  assert.deepEqual(planChunks(0), []);
+  const size = 2 * CHUNK_BYTES + 5, ends = [];
+  for (let at = 0; at < size; at = chunkEnd(at, size)) ends.push(chunkEnd(at, size));
+  assert.deepEqual(ends, [CHUNK_BYTES, 2 * CHUNK_BYTES, size]);
 });
 test("sending goes on from where the server got to", () => {
-  assert.deepEqual(planChunks(CHUNK_BYTES + 10, CHUNK_BYTES), [{ from: CHUNK_BYTES, to: CHUNK_BYTES + 10 }]);
-  assert.deepEqual(planChunks(10, 10), []);
+  assert.equal(chunkEnd(CHUNK_BYTES, CHUNK_BYTES + 10), CHUNK_BYTES + 10);
+  assert.equal(chunkEnd(3, 2 * CHUNK_BYTES), CHUNK_BYTES + 3);
 });
 test("only a video over one piece is sent in pieces", () => {
   assert.equal(sendsInPieces(CHUNK_BYTES), false);

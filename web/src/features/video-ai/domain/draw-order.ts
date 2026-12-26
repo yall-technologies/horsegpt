@@ -1,4 +1,5 @@
 // Reads a pasted draw order, one run on each line: draw number, horse, rider, start time (and a finish time when the list has one).
+const TIME_PARTS_MOST = 3;
 export const DRAW_ROWS_MAX = 2000;
 const DRAW_NO_MAX = 10000;
 const NAME_MAX = 120;
@@ -15,7 +16,7 @@ export type DrawOrder = { rows: DrawRow[]; errors: DrawError[] };
 /** A time in the video as seconds. Takes 75, 75.5, 1:15 or 1:02:15. Null when it is none of those. */
 export function parseTime(text: string): number | null {
   const parts = text.trim().split(":");
-  if (parts.length > 3) return null;
+  if (parts.length > TIME_PARTS_MOST) return null;
   let total = 0;
   for (const [i, part] of parts.entries()) {
     const last = i === parts.length - 1;

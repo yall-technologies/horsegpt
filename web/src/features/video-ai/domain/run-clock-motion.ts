@@ -1,5 +1,14 @@
 import { need } from "../../../core/data/need.ts";
 
+const BYTES_PER_PIXEL = 4;
+/** Gray from color, as whole numbers that add up to 256 (8 bits), rounded to the nearest. */
+const RED = 77, GREEN = 150, BLUE = 29, ROUND_UP = 128, WEIGHT_BITS = 8;
+/** Fitting the camera's move: how often bad matches are thrown out, and the fewest that must stay. */
+const PASSES = 4, MATCHES_LEAST = 6, NEAR_ZERO = 1e-6;
+const ZOOM_OUT_MOST = 0.8, ZOOM_IN_MOST = 1.25, MISS_LEAST_PX = 1.5, MISS_TIMES = 2.5;
+/** A zoom counts only when it is this big and fits this much better than a plain move. */
+const ZOOM_SEEN = 0.002, ZOOM_MUST_BEAT = 0.7, TEXTURE_LEAST = 4;
+
 export type Pt = { x: number; y: number }; // pixels in the analysis frame
 export type Frame = { t: number; g: Uint8Array }; // t = seconds on the video's own clock; g = grey pixels, row by row
 export type Motion = { s: number; tx: number; ty: number; ok: boolean }; // p_cur = s * p_prev + (tx, ty)
@@ -13,14 +22,14 @@ export function greyArea(px: Uint8ClampedArray, w: number, h: number, k: number)
   for (let y = 0; y < h; y++) {
     row.fill(0);
     for (let dy = 0; dy < k; dy++) {
-      let j = ((y * k + dy) * W) * 4;
+      let j = ((y * k + dy) * W) * BYTES_PER_PIXEL;
       for (let x = 0; x < w; x++) {
         let s = 0;
-        for (let dx = 0; dx < k; dx++, j += 4) s += (px[j] ?? 0) * 77 + (px[j + 1] ?? 0) * 150 + (px[j + 2] ?? 0) * 29;
+        for (let dx = 0; dx < k; dx++, j += BYTES_PER_PIXEL) s += (px[j] ?? 0) * RED + (px[j + 1] ?? 0) * GREEN + (px[j + 2] ?? 0) * BLUE;
         row[x] = (row[x] ?? 0) + s;
       }
     }
-    for (let x = 0; x < w; x++) g[y * w + x] = ((row[x] ?? 0) / n + 128) >> 8;
+    for (let x = 0; x < w; x++) g[y * w + x] = ((row[x] ?? 0) / n + ROUND_UP) >> WEIGHT_BITS;
   }
   return g;
 }
@@ -64,8 +73,8 @@ export function blockTexture(a: Uint8Array, w: number, x0: number, y0: number, b
 export function fitSimilarity(src: Pt[], dst: Pt[]): Motion {
   let keep = src.map((_, i) => i);
   let m: Motion = { s: 1, tx: 0, ty: 0, ok: false };
-  for (let pass = 0; pass < 4; pass++) {
-    if (keep.length < 6) return { ...m, ok: false };
+  for (let pass = 0; pass < PASSES; pass++) {
+    if (keep.length < MATCHES_LEAST) return { ...m, ok: false };
     let mx = 0, my = 0, nx = 0, ny = 0;
     for (const i of keep) { mx += need(src[i], "src[i]").x; my += need(src[i], "src[i]").y; nx += need(dst[i], "dst[i]").x; ny += need(dst[i], "dst[i]").y; }
     const n = keep.length; mx /= n; my /= n; nx /= n; ny /= n;
@@ -75,13 +84,13 @@ export function fitSimilarity(src: Pt[], dst: Pt[]): Motion {
       num += ax * (need(dst[i], "dst[i]").x - nx) + ay * (need(dst[i], "dst[i]").y - ny);
       den += ax * ax + ay * ay;
     }
-    let s = den > 1e-6 ? num / den : 1;
-    if (!Number.isFinite(s) || s < 0.8 || s > 1.25) s = 1; // a zoom this fast between two frames is a bad fit
+    let s = den > NEAR_ZERO ? num / den : 1;
+    if (!Number.isFinite(s) || s < ZOOM_OUT_MOST || s > ZOOM_IN_MOST) s = 1; // a zoom this fast between two frames is a bad fit
     m = { s, tx: nx - s * mx, ty: ny - s * my, ok: true };
     const res = keep.map((i) => Math.hypot(s * need(src[i], "src[i]").x + m.tx - need(dst[i], "dst[i]").x, s * need(src[i], "src[i]").y + m.ty - need(dst[i], "dst[i]").y));
     const sorted = [...res].sort((a, b) => a - b);
     const med = sorted[Math.floor(sorted.length / 2)] ?? 0;
-    const cut = Math.max(1.5, 2.5 * med);
+    const cut = Math.max(MISS_LEAST_PX, MISS_TIMES * med);
     const next = keep.filter((_, k) => (res[k] ?? 0) <= cut);
     if (next.length === keep.length) break;
     keep = next;
@@ -91,13 +100,13 @@ export function fitSimilarity(src: Pt[], dst: Pt[]): Motion {
 
 /** Shift only (median of the patch moves), unless shift + zoom explains the patches clearly better. */
 export function bestFit(src: Pt[], dst: Pt[]): Motion {
-  if (src.length < 6) return { s: 1, tx: 0, ty: 0, ok: false };
+  if (src.length < MATCHES_LEAST) return { s: 1, tx: 0, ty: 0, ok: false };
   const dx = src.map((p, i) => need(dst[i], "dst[i]").x - p.x), dy = src.map((p, i) => need(dst[i], "dst[i]").y - p.y);
   const med = (v: number[]) => { const q = [...v].sort((a, b) => a - b); return q[q.length >> 1] ?? 0; };
   const shift: Motion = { s: 1, tx: med(dx), ty: med(dy), ok: true };
   const err = (m: Motion) => med(src.map((p, i) => Math.hypot(m.s * p.x + m.tx - need(dst[i], "dst[i]").x, m.s * p.y + m.ty - need(dst[i], "dst[i]").y)));
   const zoom = fitSimilarity(src, dst);
-  return zoom.ok && Math.abs(zoom.s - 1) > 0.002 && err(zoom) < 0.7 * err(shift) ? zoom : shift;
+  return zoom.ok && Math.abs(zoom.s - 1) > ZOOM_SEEN && err(zoom) < ZOOM_MUST_BEAT * err(shift) ? zoom : shift;
 }
 
 /**
@@ -111,7 +120,7 @@ export function cameraMotion(prev: Uint8Array, cur: Uint8Array, w: number, h: nu
   const src: Pt[] = [], guess: Pt[] = [];
   for (let y0 = R; y0 + bs + R < P.h; y0 += step) {
     for (let x0 = R; x0 + bs + R < P.w; x0 += step) {
-      if (blockTexture(P.g, P.w, x0, y0, bs) < 4) continue; // flat dirt or sky: nothing to lock onto
+      if (blockTexture(P.g, P.w, x0, y0, bs) < TEXTURE_LEAST) continue; // flat dirt or sky: nothing to lock onto
       let best = Infinity, bdx = 0, bdy = 0;
       for (let dy = -R; dy <= R; dy++) for (let dx = -R; dx <= R; dx++) {
         const s = blockSad(P.g, C.g, P.w, x0, y0, bs, dx, dy);

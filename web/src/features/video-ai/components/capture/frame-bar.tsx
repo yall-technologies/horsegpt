@@ -1,6 +1,7 @@
 "use client";
 import type { Dispatch, SetStateAction } from "react";
 import { Button } from "@core/ui/button";
+import { TIME_DECIMALS } from "../../domain/units";
 
 const JUMP = 10;
 type Props = { id: string; i: number; count: number; atS: number; setI: Dispatch<SetStateAction<number>> };
@@ -11,7 +12,7 @@ export function FrameBar({ id, i, count, atS, setI }: Props) {
   return (
     <div className="grid gap-2">
       <label htmlFor={`${id}-scrub`} className="text-[15px]">
-        Frame {i + 1} of {count} · {atS.toFixed(3)} s in the video
+        Frame {i + 1} of {count} · {atS.toFixed(TIME_DECIMALS)} s in the video
       </label>
       <input id={`${id}-scrub`} type="range" min={0} max={Math.max(0, count - 1)} value={i} onChange={(e) => setI(Number(e.target.value))} className="min-h-11 w-full" data-testid="run-clock-scrub" />
       <div className="flex flex-wrap gap-2">

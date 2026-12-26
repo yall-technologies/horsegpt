@@ -4,10 +4,10 @@ import { Photo } from "@core/ui/photo";
 import type { Figure, FigurePoint } from "../../domain/run-types";
 import { spotName } from "../../domain/scorecard";
 import { clock } from "../../domain/kinds";
+import { WIDE } from "../../domain/units";
 
 const HORSE: [FigurePoint, FigurePoint][] = [["nose", "poll"], ["poll", "withers"], ["withers", "hip"], ["hip", "tail"], ["withers", "elbow"], ["elbow", "front_knee"], ["front_knee", "front_hoof"], ["elbow", "stifle"], ["hip", "stifle"], ["stifle", "hock"], ["hock", "hind_hoof"]];
 const RIDER: [FigurePoint, FigurePoint][] = [["rider_head", "rider_shoulder"], ["rider_shoulder", "rider_hip"], ["rider_hip", "rider_knee"], ["rider_knee", "rider_heel"]];
-const WIDE = 16 / 9;
 const HIGH = 1000;
 const PAD = 40;
 const DOT = 7;

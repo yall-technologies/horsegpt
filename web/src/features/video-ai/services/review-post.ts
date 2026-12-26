@@ -18,21 +18,24 @@ import type { StoredResult } from "../domain/schemas";
 import { need } from "@core/data/need";
 import { assertAiAllowed, AiBlocked } from "@core/ai";
 import { liveNumbers } from "@core/policy/live";
+import { BASE64_ROOM, DAY_MS, HOURS_4_MS, JPEG_START } from "../domain/units";
+
+const SHORT_MAX = 60, PATH_MAX = 300, LABEL_MAX = 80, MATCH_MOST = 20;
 
 
 const Body = z.object({
   kind: z.enum(REVIEW_KINDS as [ReviewKind, ...ReviewKind[]]),
   animalId: z.string().uuid().nullable().optional(),
   question: z.string().max(500).optional(),
-  discipline: z.string().max(60).optional(),
-  focus: z.array(z.string().max(60)).max(RIDE_FOCUS.length).optional(),
-  videoPath: z.string().max(300).nullable().optional(),
+  discipline: z.string().max(SHORT_MAX).optional(),
+  focus: z.array(z.string().max(SHORT_MAX)).max(RIDE_FOCUS.length).optional(),
+  videoPath: z.string().max(PATH_MAX).nullable().optional(),
   saveToLog: z.boolean().optional(),
   logKind: z.enum(["ride", "run"]).optional(),
   images: z.array(z.object({
-    data: z.string().max(Math.ceil(IMAGE_MAX_BYTES * 1.4)),
-    atMs: z.number().int().min(0).max(4 * 3600_000).nullable().optional(),
-    label: z.string().max(80),
+    data: z.string().max(Math.ceil(IMAGE_MAX_BYTES * BASE64_ROOM)),
+    atMs: z.number().int().min(0).max(HOURS_4_MS).nullable().optional(),
+    label: z.string().max(LABEL_MAX),
   })).min(1).max(VISION_MAX_IMAGES),
 });
 
@@ -65,14 +68,14 @@ export async function reviewPost(req: Request) {
   if (b.saveToLog && !b.videoPath) return err("Only a video can go on the training log.");
 
   const { sb } = await db();
-  const since = new Date(Date.now() - 86_400_000).toISOString();
+  const since = new Date(Date.now() - DAY_MS).toISOString();
   const { count } = await sb.from("ai_reviews").select("id", { count: "exact", head: true }).eq("user_id", me.userId).gte("created_at", since);
   if ((count ?? 0) >= DAILY_LIMIT) return err(`You've used today's ${DAILY_LIMIT} AI looks. More open up tomorrow.`, 429);
 
   const images: (VisionImage & { atMs: number | null })[] = [];
   for (const img of b.images) {
     const data = new Uint8Array(Buffer.from(img.data, "base64"));
-    if (data.length < 100 || data.length > IMAGE_MAX_BYTES || data[0] !== 0xff || data[1] !== 0xd8) return err("One of the pictures couldn't be read. Pick it again.");
+    if (data.length < 100 || data.length > IMAGE_MAX_BYTES || data[0] !== JPEG_START.first || data[1] !== JPEG_START.second) return err("One of the pictures couldn't be read. Pick it again.");
     const atMs = img.atMs ?? null;
     images.push({ data, atMs, label: atMs === null ? img.label : `${img.label} (at ${clock(atMs)} in the video)` });
   }
@@ -88,7 +91,7 @@ export async function reviewPost(req: Request) {
   let matchList: MatchHorse[] = [];
   const extra: VisionImage[] = [];
   if (b.kind === "markings") {
-    matchList = (await horsesForMatching()).slice(0, 20);
+    matchList = (await horsesForMatching()).slice(0, MATCH_MOST);
     if (matchList.length) {
       lines.push("The member's own horses (compare against these, by number):");
       matchList.forEach((h, i) => lines.push(`${i + 1}. ${h.callName}${h.callName !== h.name ? ` (${h.name})` : ""}: ${[h.color, h.sex, h.breed, h.foalYear ? `foaled ${h.foalYear}` : null].filter(Boolean).join(", ") || "no details"}. Markings on file: ${h.markings || "none written down"}.`));

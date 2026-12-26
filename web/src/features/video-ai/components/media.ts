@@ -4,6 +4,13 @@ import { limitProblem, VIDEO_MIME, videoExt, type VideoLimits } from "../domain/
 import { FRAME_MAX_PX, IMAGE_MAX_BYTES, PHOTO_MAX_PX } from "../domain/kinds";
 import { NoSignal, sendsInPieces, worthRetrying } from "../domain/upload-plan";
 import { sendInPieces, sendSession } from "./upload/resumable";
+import { MS_PER_SECOND } from "../domain/units";
+
+// A picture too big to send is saved again at a lower quality, step by step.
+const BYTES_PER_LETTER = 0.75, QUALITY_LOWEST = 0.4, QUALITY_STEP = 0.15;
+const STILLS_PER_SECOND = 10, HALF = 0.5;
+const BEFORE_END_S = 0.05, SAME_MOMENT_S = 0.01;
+const HTTP_MOVED = 300;
 
 // Everything here runs on the phone or laptop: frames are taken from the video IN THE BROWSER (a hidden
 // <video> seeks to each moment and draws it on a canvas, made smaller, as a JPEG), so only small still
@@ -29,15 +36,15 @@ function toJpeg(source: CanvasImageSource, w: number, h: number, maxPx: number):
   ctx.drawImage(source, 0, 0, cw, ch);
   let q = 0.8;
   let url = canvas.toDataURL("image/jpeg", q);
-  while (url.length * 0.75 > IMAGE_MAX_BYTES && q > 0.4) { q -= 0.15; url = canvas.toDataURL("image/jpeg", q); }
+  while (url.length * BYTES_PER_LETTER > IMAGE_MAX_BYTES && q > QUALITY_LOWEST) { q -= QUALITY_STEP; url = canvas.toDataURL("image/jpeg", q); }
   return url.slice(url.indexOf(",") + 1);
 }
 
 /** N moments spread evenly through the video, skipping the very first and last bit. */
 export function evenTimes(durationS: number, n: number): number[] {
   if (!Number.isFinite(durationS) || durationS <= 0) return [0];
-  const count = Math.max(1, Math.min(n, Math.floor(durationS * 10)));
-  return Array.from({ length: count }, (_, i) => Math.round(((i + 0.5) / count) * durationS * 1000));
+  const count = Math.max(1, Math.min(n, Math.floor(durationS * STILLS_PER_SECOND)));
+  return Array.from({ length: count }, (_, i) => Math.round(((i + HALF) / count) * durationS * MS_PER_SECOND));
 }
 
 function once(el: HTMLMediaElement, ev: string, ms = 15000) {
@@ -69,10 +76,10 @@ export async function extractFrames(src: string, timesMs: number[], onStep?: (do
   await once(v, "loadeddata");
   const out: Picture[] = [];
   for (const [i, t] of timesMs.entries()) {
-    const target = Math.min(t / 1000, Math.max(0, (v.duration || t / 1000) - 0.05));
-    if (Math.abs(v.currentTime - target) > 0.01) { v.currentTime = target; await once(v, "seeked"); }
+    const target = Math.min(t / MS_PER_SECOND, Math.max(0, (v.duration || t / MS_PER_SECOND) - BEFORE_END_S));
+    if (Math.abs(v.currentTime - target) > SAME_MOMENT_S) { v.currentTime = target; await once(v, "seeked"); }
     if (!v.videoWidth) throw new Error("This video couldn't be read here. Try an MP4 from your phone's camera.");
-    out.push({ data: toJpeg(v, v.videoWidth, v.videoHeight, FRAME_MAX_PX), atMs: Math.round(target * 1000) });
+    out.push({ data: toJpeg(v, v.videoWidth, v.videoHeight, FRAME_MAX_PX), atMs: Math.round(target * MS_PER_SECOND) });
     onStep?.(i + 1);
   }
   v.removeAttribute("src"); v.load();
@@ -105,7 +112,7 @@ async function sendWhole(path: string, body: Blob, contentType: string, onProgre
     xhr.setRequestHeader("cache-control", "max-age=3600");
     xhr.upload.onprogress = (e) => { if (e.lengthComputable) onProgress(e.loaded / e.total); };
     xhr.onload = () => {
-      if (xhr.status >= 200 && xhr.status < 300) { onProgress(1); resolve(); return; }
+      if (xhr.status >= 200 && xhr.status < HTTP_MOVED) { onProgress(1); resolve(); return; }
       const words = xhr.status === 413 ? "That video is too big to send. Trim it and try again." : /not found/i.test(xhr.responseText) ? "Video storage isn't switched on yet, so nothing was sent." : "The video didn't send. Check your signal and try again.";
       reject(worthRetrying(xhr.status) ? new NoSignal(words) : new Error(words));
     };

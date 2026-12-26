@@ -12,6 +12,8 @@ import type { HorseOption } from "./video-review-form";
 import { need } from "@core/data/need";
 import { useBrowserValue } from "@core/ui/use-browser-value";
 import { HorseOptions } from "@/components/horses/horse-options";
+
+const BARCODE_MIN = 9;
 type Detector = { detect: (src: ImageBitmapSource) => Promise<{ rawValue: string }[]> };
 type DetectorCtor = (new (o: { formats: string[] }) => Detector) & { getSupportedFormats?: () => Promise<string[]> };
 
@@ -35,7 +37,7 @@ export function ChipSearch({ horses }: { horses: HorseOption[] }) {
       const supported = (await D.getSupportedFormats?.()) ?? ["code_128", "code_39", "ean_13", "itf", "qr_code", "data_matrix"];
       const det = new D({ formats: supported });
       const found = await det.detect(await createImageBitmap(f));
-      const digits = found.map((b) => b.rawValue.replace(/[^0-9A-Za-z]/g, "")).find((v) => v.length >= 9);
+      const digits = found.map((b) => b.rawValue.replace(/[^0-9A-Za-z]/g, "")).find((v) => v.length >= BARCODE_MIN);
       if (digits) { setChip(digits); setScanNote(`Read ${digits} from the barcode. Check it matches the sticker, then search.`); }
       else setScanNote("No barcode found in that photo. Get closer, fill the frame with the sticker, or type the number.");
     } catch {

@@ -17,21 +17,24 @@
 import { need } from "../../../core/data/need.ts";
 import { type Frame, IDENTITY, type Motion, type Pt, apply, cameraMotion, carry, half } from "./run-clock-motion.ts";
 import { type Blob, movingBlob } from "./run-clock-blob.ts";
+
+/** The nose is looked for in this band of the horse's height, from the top. */
+const HEAD_FROM = 0.2, HEAD_TO = 0.72, EDGE_POINTS_LEAST = 5;
+/** The few points furthest out are dust or a hat: one in this many is left off, up to the most. */
+const TRIM_MOST = 3, TRIM_PART = 50;
+const ALONG_LINE = 0.15, STEPS_LEAST = 3, STILL_PX = 0.2, BLOB_LEAST_PX = 40;
+/** A frame shown twice: every 7th pixel is compared, and this much change on average makes it a new one. */
+const SAMPLE_EVERY = 7, CHANGED_LEAST = 0.3;
+const NEAR_MARK_S = 0.7, FIT_FRAMES_LEAST = 5, SAME_CROSSING_S = 0.1, AGREE_LEAST = 3;
+/** Turns a middle distance from the middle into a standard spread. */
+const MAD_TO_SPREAD = 1.4826;
 export { greyArea, cameraMotion, apply, invert, carry } from "./run-clock-motion.ts";
 export type { Pt, Frame, Motion } from "./run-clock-motion.ts";
 export { movingBlob } from "./run-clock-blob.ts";
 export type { Blob } from "./run-clock-blob.ts";
 
 export type LineMark = { frame: number; a: Pt; b: Pt }; // two points on the timer line in one frame
-export type BarrelMark = { frame: number; p: Pt };
 export type Crossing = { t: number; frameBefore: number; plusMinus: number; found: boolean; note?: string };
-export type BarrelTime = { t: number; frame: number; plusMinus: number; found: boolean; note?: string };
-export type RunResult = {
-  start: Crossing; finish: Crossing; barrels: BarrelTime[];
-  totalS: number | null; totalPlusMinus: number | null;
-  splitsS: number[] | null; // start->B1, B1->B2, B2->B3, B3->finish (seconds)
-  fps: number; frames: number;
-};
 
 export function side(a: Pt, b: Pt, p: Pt): number {
   const dx = b.x - a.x, dy = b.y - a.y;
@@ -46,14 +49,14 @@ export function side(a: Pt, b: Pt, p: Pt): number {
  */
 export function frontPoint(blob: Blob, w: number, u: Pt): Pt {
   const tall = Math.max(1, blob.bot - blob.top);
-  const yLo = blob.top + 0.2 * tall, yHi = blob.top + 0.72 * tall;
+  const yLo = blob.top + HEAD_FROM * tall, yHi = blob.top + HEAD_TO * tall;
   const idx: number[] = [];
   for (const i of blob.pts) { const y = (i / w) | 0; if (y >= yLo && y <= yHi) idx.push(i); }
-  const use = idx.length >= 5 ? idx : Array.from(blob.pts);
+  const use = idx.length >= EDGE_POINTS_LEAST ? idx : Array.from(blob.pts);
   const n = use.length;
   const proj = use.map((i) => (i % w) * u.x + ((i / w) | 0) * u.y);
   const sorted = [...proj].sort((p, q) => p - q);
-  const trim = Math.min(3, Math.floor(n / 50));
+  const trim = Math.min(TRIM_MOST, Math.floor(n / TRIM_PART));
   const cut = sorted[n - 1 - trim] ?? 0;
   // average the pixels at the very front (within 1 px of the cut) for a steadier point
   let sx = 0, sy = 0, c = 0;
@@ -65,7 +68,7 @@ export function frontPoint(blob: Blob, w: number, u: Pt): Pt {
 export function pastLine(a: Pt, b: Pt, f: Pt, u: Pt): number | null {
   const ex = b.x - a.x, ey = b.y - a.y;
   const den = u.x * ey - u.y * ex; // cross(u, e)
-  if (Math.abs(den) < 0.15 * Math.hypot(ex, ey)) return null; // moving almost along the line: no clean crossing
+  if (Math.abs(den) < ALONG_LINE * Math.hypot(ex, ey)) return null; // moving almost along the line: no clean crossing
   const lambda = ((a.x - f.x) * ey - (a.y - f.y) * ex) / den; // f + lambda*u lies on the line
   return -lambda;
 }
@@ -79,10 +82,10 @@ export function travelDirection(tr: Track, lo: number, hi: number): Pt | null {
     const moved = apply(need(tr.motions[i], "tr.motions[i]"), { x: b0.cx, y: b0.cy });
     vx.push(b1.cx - moved.x); vy.push(b1.cy - moved.y);
   }
-  if (vx.length < 3) return null;
+  if (vx.length < STEPS_LEAST) return null;
   const med = (v: number[]) => [...v].sort((p, q) => p - q)[Math.floor(v.length / 2)] ?? 0;
   const x = med(vx), y = med(vy), len = Math.hypot(x, y);
-  return len > 0.2 ? { x: x / len, y: y / len } : null;
+  return len > STILL_PX ? { x: x / len, y: y / len } : null;
 }
 
 // ---- the run ------------------------------------------------------------------------------------------
@@ -93,17 +96,10 @@ export function trackStep(tr: Track, frames: Frame[], i: number, w: number, h: n
   const m = cameraMotion(need(frames[i - 1], "frames[i - 1]").g, need(frames[i], "frames[i]").g, w, h);
   tr.motions[i] = m;
   const last = tr.blobs[i - 1] ?? (i >= 2 ? tr.blobs[i - 2] : null) ?? null;
-  tr.blobs[i] = movingBlob(need(frames[i - 1], "frames[i - 1]").g, need(frames[i], "frames[i]").g, w, h, m, 40, last ? apply(m, { x: last.cx, y: last.cy }) : null);
+  tr.blobs[i] = movingBlob(need(frames[i - 1], "frames[i - 1]").g, need(frames[i], "frames[i]").g, w, h, m, BLOB_LEAST_PX, last ? apply(m, { x: last.cx, y: last.cy }) : null);
 }
 
 export const newTrack = (): Track => ({ motions: [IDENTITY], blobs: [null] });
-
-/** Camera motion and the horse for every frame. frames[0] gets the identity. */
-export function track(frames: Frame[], w: number, h: number): Track {
-  const tr = newTrack();
-  for (let i = 1; i < frames.length; i++) trackStep(tr, frames, i, w, h);
-  return tr;
-}
 
 /** Drops frames that repeat the one before (screen recordings at 60 fps of 30 fps video). */
 export function dropRepeats(frames: Frame[]): Frame[] {
@@ -111,8 +107,8 @@ export function dropRepeats(frames: Frame[]): Frame[] {
     if (i === 0) return true;
     const p = need(frames[i - 1], "frames[i - 1]").g;
     let s = 0, n = 0;
-    for (let k = 0; k < f.g.length; k += 7) { s += Math.abs((f.g[k] ?? 0) - (p[k] ?? 0)); n++; }
-    return s / n > 0.3 && f.t > need(frames[i - 1], "frames[i - 1]").t;
+    for (let k = 0; k < f.g.length; k += SAMPLE_EVERY) { s += Math.abs((f.g[k] ?? 0) - (p[k] ?? 0)); n++; }
+    return s / n > CHANGED_LEAST && f.t > need(frames[i - 1], "frames[i - 1]").t;
   });
 }
 
@@ -130,7 +126,7 @@ export function lineCrossing(frames: Frame[], tr: Track, w: number, mark: LineMa
   const B = carry(tr.motions, mark.frame, mark.b, lo, hi);
   // which way the horse is going across the picture near this mark (start: in, finish: home)
   const near = (s: number) => { let i = mark.frame; while (i > lo && t0 - need(frames[i - 1], "frames[i - 1]").t <= s) i--; let j = mark.frame; while (j < hi && need(frames[j + 1], "frames[j + 1]").t - t0 <= s) j++; return [i, j]; };
-  const [nlo = 0, nhi = 0] = near(0.7);
+  const [nlo = 0, nhi = 0] = near(NEAR_MARK_S);
   const u = travelDirection(tr, nlo, nhi);
   if (!u) return { t: t0, frameBefore: mark.frame, plusMinus: windowS, found: false, note: "The horse wasn't seen moving near this mark." };
   // d(i) = how far the horse's front point (the nose, galloping) is past the line along its direction of travel
@@ -148,7 +144,7 @@ export function lineCrossing(frames: Frame[], tr: Track, w: number, mark: LineMa
   const found: { t: number; pm: number; n: number }[] = [];
   for (const c of pts) {
     const win = pts.filter((p) => Math.abs(p.t - c.t) <= half);
-    if (win.length < 5) continue;
+    if (win.length < FIT_FRAMES_LEAST) continue;
     const slopes: number[] = [];
     for (let i = 0; i < win.length; i++) for (let j = i + 1; j < win.length; j++) slopes.push((need(win[j], "win[j]").d - need(win[i], "win[i]").d) / (need(win[j], "win[j]").t - need(win[i], "win[i]").t));
     const beta = median(slopes);
@@ -157,7 +153,7 @@ export function lineCrossing(frames: Frame[], tr: Track, w: number, mark: LineMa
     const tz = -alpha / beta;
     if (Math.abs(tz - c.t) > half / 2) continue; // only trust a fit near its own middle
     const res = win.map((p) => Math.abs(p.d - (alpha + beta * p.t)));
-    const mad = median(res) * 1.4826;
+    const mad = median(res) * MAD_TO_SPREAD;
     // 95% +/-: the fit's spread turned into seconds, never less than the half-frame of straight-line math
     const step = (need(win[win.length - 1], "win[win.length - 1]").t - need(win[0], "win[0]").t) / (win.length - 1);
     found.push({ t: tz, pm: Math.max(step / 2, (2 * mad) / beta / Math.sqrt(win.length / 2)), n: win.length });
@@ -166,72 +162,18 @@ export function lineCrossing(frames: Frame[], tr: Track, w: number, mark: LineMa
   // group the fits that agree (within 0.1 s); the group nearest the mark is the crossing
   found.sort((p, q) => p.t - q.t);
   const groups: typeof found[] = [];
-  for (const f of found) { const g = groups[groups.length - 1]; if (g && f.t - need(g[g.length - 1], "g[g.length - 1]").t <= 0.1) g.push(f); else groups.push([f]); }
+  for (const f of found) { const g = groups[groups.length - 1]; if (g && f.t - need(g[g.length - 1], "g[g.length - 1]").t <= SAME_CROSSING_S) g.push(f); else groups.push([f]); }
   groups.sort((g1, g2) => Math.abs(median(g1.map((f) => f.t)) - t0) - Math.abs(median(g2.map((f) => f.t)) - t0));
   const g = need(groups[0], "groups[0]");
   const t = median(g.map((f) => f.t));
   const pm = median(g.map((f) => f.pm));
   let frameBefore = lo;
   while (frameBefore + 1 <= hi && need(frames[frameBefore + 1], "frames[frameBefore + 1]").t <= t) frameBefore++;
-  return { t, frameBefore, plusMinus: pm, found: true, dir: u, ...(g.length < 3 ? { note: "Only a short stretch of frames agreed on this crossing; check it." } : {}) };
+  return { t, frameBefore, plusMinus: pm, found: true, dir: u, ...(g.length < AGREE_LEAST ? { note: "Only a short stretch of frames agreed on this crossing; check it." } : {}) };
 }
 
 function median(v: number[]): number {
   const s = [...v].sort((p, q) => p - q);
   const m = s.length >> 1;
   return s.length % 2 ? (s[m] ?? 0) : ((s[m - 1] ?? 0) + (s[m] ?? 0)) / 2;
-}
-
-/** When the horse is closest to the barrel (its turn), within +/-windowS of the frame the barrel was tapped in. */
-export function barrelTime(frames: Frame[], tr: Track, w: number, mark: BarrelMark, windowS = 3.0): BarrelTime {
-  const t0 = need(frames[mark.frame], "frames[mark.frame]").t;
-  let lo = mark.frame, hi = mark.frame;
-  while (lo > 1 && t0 - need(frames[lo - 1], "frames[lo - 1]").t <= windowS) lo--;
-  while (hi < frames.length - 1 && need(frames[hi + 1], "frames[hi + 1]").t - t0 <= windowS) hi++;
-  const P = carry(tr.motions, mark.frame, mark.p, lo, hi);
-  let bestD = Infinity, bestI = -1;
-  const dist: { i: number; d: number }[] = [];
-  for (let i = lo; i <= hi; i++) {
-    const blob = tr.blobs[i];
-    if (!blob) continue;
-    const p = P.get(i)!;
-    // nearest horse pixel to the barrel (the turn hugs the barrel; the centre of the horse swings wide)
-    let nd = Infinity;
-    for (let k = 0; k < blob.pts.length; k += 2) {
-      const j = blob.pts[k] ?? 0;
-      const dd = Math.hypot((j % w) - p.x, ((j / w) | 0) - p.y);
-      if (dd < nd) nd = dd;
-    }
-    dist.push({ i, d: nd });
-    if (nd < bestD) { bestD = nd; bestI = i; }
-  }
-  if (bestI < 0) return { t: t0, frame: mark.frame, plusMinus: windowS, found: false, note: "The horse wasn't found near this barrel." };
-  // In the picture the horse covers the barrel for the whole turn, so "closest" is a stretch of frames, not one.
-  // The barrel time is the middle of the unbroken stretch around the closest frame (the turn), +/- half of it.
-  const tol = bestD * 1.15 + Math.max(2, w / 80);
-  const k0 = dist.findIndex((x) => x.i === bestI);
-  let a = k0, b = k0;
-  while (a > 0 && need(dist[a - 1], "dist[a - 1]").d <= tol) a--;
-  while (b < dist.length - 1 && need(dist[b + 1], "dist[b + 1]").d <= tol) b++;
-  const tA = need(frames[need(dist[a], "dist[a]").i], "frames[dist[a].i]").t, tB = need(frames[need(dist[b], "dist[b]").i], "frames[dist[b].i]").t;
-  const t = (tA + tB) / 2;
-  return { t, frame: need(dist[(a + b) >> 1], "dist[(a + b) >> 1]").i, plusMinus: Math.max(0.05, (tB - tA) / 2), found: true };
-}
-
-export function timeRun(frames: Frame[], w: number, h: number, marks: { start: LineMark; finish: LineMark; barrels: BarrelMark[] }, tr?: Track): RunResult {
-  const T = tr ?? track(frames, w, h);
-  const start = lineCrossing(frames, T, w, marks.start);
-  const finish = lineCrossing(frames, T, w, marks.finish);
-  const barrels = marks.barrels.map((b) => barrelTime(frames, T, w, b));
-  const span = frames.length > 1 ? need(frames[frames.length - 1], "frames[frames.length - 1]").t - need(frames[0], "frames[0]").t : 0;
-  const fps = span > 0 ? (frames.length - 1) / span : 0;
-  const ok = start.found && finish.found && finish.t > start.t;
-  const totalS = ok ? finish.t - start.t : null;
-  const totalPlusMinus = ok ? Math.hypot(start.plusMinus, finish.plusMinus) : null;
-  let splitsS: number[] | null = null;
-  if (ok && barrels.length > 0 && barrels.every((b) => b.found)) {
-    const marksT = [start.t, ...barrels.map((b) => b.t), finish.t];
-    if (marksT.every((v, i) => i === 0 || v > (marksT[i - 1] ?? 0))) splitsS = marksT.slice(1).map((v, i) => v - (marksT[i] ?? 0));
-  }
-  return { start, finish, barrels, totalS, totalPlusMinus, splitsS, fps, frames: frames.length };
 }

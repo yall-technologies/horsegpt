@@ -7,6 +7,8 @@ import { noSoundClaims } from "../domain/prompts";
 import { systemFor } from "./system-for";
 import { SCHEMAS } from "../domain/schemas";
 
+const MODEL_NAME_MAX = 80, ERROR_SHOWN = 300;
+
 // The one door to the model for video and photo looks. It only ever sends still IMAGES (JPEG frames the
 // phone took from the video, or photos the phone made smaller) - never raw video - in ONE call of at most
 // VISION_MAX_IMAGES pictures, and asks for a structured answer (zod schema). Model order is the same as
@@ -34,9 +36,9 @@ export async function runVision(opts: { kind: ReviewKind; images: VisionImage[];
     const parsed = schema.safeParse(output);
     if (!parsed.success) return { ok: false, error: "The AI's answer came back in a shape we couldn't use. Try again." };
     const answer = opts.kind === "gait" ? noSoundClaims(parsed.data) : parsed.data;
-    return { ok: true, answer: answer as Record<string, unknown>, model: model.slice(0, 80) };
+    return { ok: true, answer: answer as Record<string, unknown>, model: model.slice(0, MODEL_NAME_MAX) };
   } catch (e) {
-    console.error("[vision] model call failed:", (e as Error).message.slice(0, 300));
+    console.error("[vision] model call failed:", (e as Error).message.slice(0, ERROR_SHOWN));
     return { ok: false, error: "The AI is busy or couldn't be reached. Your pictures are saved on this screen: try again in a minute." };
   }
 }

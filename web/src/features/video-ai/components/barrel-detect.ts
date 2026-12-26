@@ -3,6 +3,13 @@ import { carry, type Frame, type Track } from "../domain/run-clock";
 import { decodeYolox, gatesWithSpread, pickHorse, type BarrelGates, type GateRow } from "../domain/barrel-gates";
 
 import { need } from "@core/data/need";
+
+const SHOW_WAIT_MS = 300;
+/** A hair past a frame's own time, so the video shows that frame and not the one before. */
+const INTO_FRAME_S = 0.001;
+const COLORS = 3, BYTES_PER_PIXEL = 4;
+/** The video width the distances in pickHorse were tuned at. */
+const TUNED_WIDTH = 640;
 // Finds the horse on the frames near each tapped barrel with a small horse detector that runs in this browser
 // (YOLOX-Tiny, Apache-2.0, ONNX Runtime Web, MIT). Nothing is uploaded. Only about 5 s of frames per barrel
 // are looked at, one real frame at a time (the video is moved to each frame's own timestamp), at full size,
@@ -44,7 +51,7 @@ async function showFrame(v: HTMLVideoElement, t: number): Promise<number | null>
     v.addEventListener("error", () => reject(new Error("The video stopped while finding the barrels.")), { once: true });
     v.currentTime = t;
   });
-  return Promise.race([shown, sleep(300).then(() => null)]);
+  return Promise.race([shown, sleep(SHOW_WAIT_MS).then(() => null)]);
 }
 
 export type BarrelMarkN = { frame: number; p: { x: number; y: number } }; // p in analysis pixels (w x h)
@@ -73,7 +80,7 @@ export async function barrelGates(
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
     if (!ctx) throw new Error("This browser can't make pictures. Try another browser.");
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = "high";
-    const input = new Float32Array(3 * SIZE * SIZE);
+    const input = new Float32Array(COLORS * SIZE * SIZE);
     const out: (BarrelResult | null)[] = [];
     // what each barrel was timed from, for checking a result against the hand-timed key (read in the browser console)
     const seen: { tap: number; rows: (GateRow & { painted: number | null })[] }[] = [];
@@ -94,7 +101,7 @@ export async function barrelGates(
         const bp = P.get(i);
         if (!bp) continue;
         const bx = bp.x * sx;
-        const painted = await showFrame(v, need(frames[i], "frames[i]").t + 0.001);
+        const painted = await showFrame(v, need(frames[i], "frames[i]").t + INTO_FRAME_S);
         // a different frame was painted than the one asked for: skip it rather than time it wrong
         if (painted != null && i > 0 && Math.abs(painted - need(frames[i], "frames[i]").t) > (need(frames[i], "frames[i]").t - need(frames[i - 1], "frames[i - 1]").t) / 2) continue;
         const detect = async (cx: number, cy: number) => {
@@ -103,15 +110,15 @@ export async function barrelGates(
           ctx.drawImage(v, x0, y0, side, side, 0, 0, SIZE, SIZE);
           const px = ctx.getImageData(0, 0, SIZE, SIZE).data;
           for (let k = 0, n = SIZE * SIZE; k < n; k++) { // BGR, 0-255, channels first
-            input[k] = px[k * 4 + 2] ?? 0; input[n + k] = px[k * 4 + 1] ?? 0; input[2 * n + k] = px[k * 4] ?? 0;
+            input[k] = px[k * BYTES_PER_PIXEL + 2] ?? 0; input[n + k] = px[k * BYTES_PER_PIXEL + 1] ?? 0; input[2 * n + k] = px[k * BYTES_PER_PIXEL] ?? 0;
           }
-          const res = await s.run({ [need(s.inputNames[0], "model input name")]: new ort.Tensor("float32", input, [1, 3, SIZE, SIZE]) });
+          const res = await s.run({ [need(s.inputNames[0], "model input name")]: new ort.Tensor("float32", input, [1, COLORS, SIZE, SIZE]) });
           const k = side / SIZE;
           return decodeYolox(need(res[(s.outputNames[0] ?? "")], "res[(s.outputNames[0] ?? \"\")]").data as Float32Array, SIZE).map((b) => ({ ...b, x0: b.x0 * k + x0, x1: b.x1 * k + x0, y0: b.y0 * k + y0, y1: b.y1 * k + y0 }));
         };
         let boxes = await detect(prev ? prev.cx : bx, prev ? prev.cy : bp.y * sy);
         if (!boxes.length && prev) boxes = await detect(bx, bp.y * sy); // lost it: look around the barrel again
-        const pick = pickHorse(boxes, prev?.cx ?? null, vw / 640);
+        const pick = pickHorse(boxes, prev?.cx ?? null, vw / TUNED_WIDTH);
         if (pick) {
           rows.push({ i, t: need(frames[i], "frames[i]").t, L: pick.x0 - bx, R: pick.x1 - bx, painted });
           prev = { cx: (pick.x0 + pick.x1) / 2, cy: (pick.y0 + pick.y1) / 2 };

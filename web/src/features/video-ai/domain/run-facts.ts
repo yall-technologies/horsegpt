@@ -1,8 +1,9 @@
 import { legRows, turnTimes } from "./scorecard.ts";
 import type { Pattern, RunDetail } from "./run-types.ts";
+import { TIME_DECIMALS } from "./units.ts";
 // A run's measured numbers as plain lines for the AI. No names of people, no place, no notes: only what was measured.
 const MS = 1000;
-const s = (ms: number) => `${(ms / MS).toFixed(3)} s`;
+const s = (ms: number) => `${(ms / MS).toFixed(TIME_DECIMALS)} s`;
 
 export function runFacts(run: RunDetail, best: RunDetail | null, pattern: Pattern | null): string {
   const lines = [`Pattern: ${pattern?.name ?? run.pattern}.`];

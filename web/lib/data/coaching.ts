@@ -13,7 +13,6 @@ import { loadRows, type Loaded } from "@core/data/safe";
 export const VIDEO_BUCKET = "care-files";
 /** A run saved in the video app keeps its video with the member's own records; a ride shared here is in care-files. */
 const bucketOf = (path: string) => (path.startsWith("user/") ? VIDEO_BUCKET : "records");
-export const VIDEO_MAX_BYTES = 500 * 1024 * 1024;
 
 export type CoachingRow = {
   log_id: string; role: "rider" | "coach"; on_date: string; what: string | null; horse_name: string | null; other_names: string | null;

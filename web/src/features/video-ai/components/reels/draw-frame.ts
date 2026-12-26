@@ -2,6 +2,12 @@ import { longDate } from "@/lib/care-dates";
 import { formatMs } from "@/lib/tools/runs";
 import { blurAt, clockAt, coverCrop, SHAPES, toClip } from "../../domain/reel";
 import type { ReelLook, ReelRun, RunEdit } from "./types";
+import { MS_PER_SECOND } from "../../domain/units";
+
+// The dark box behind words, in letter heights.
+const MARGINS_ACROSS = 4, BOX_PAD = 0.8, BOX_UP = 0.7, BOX_TALL = 1.4, LINES_APART = 1.1;
+// Where the words on the best time card go, measured from the big time.
+const ABOVE_TIME = 1.4, BELOW_TIME = 0.8, RUN_LINES_FROM = 1.4;
 
 // Paints the clip's pictures. The preview and the finished clip use the same code.
 const DARK = "#1d1b18";
@@ -12,14 +18,14 @@ const PATCH_CELLS = 6; // the face is shrunk to this many dots across, then stre
 const TIME_SIZE = 0.11, LINE_SIZE = 0.045, BRAND_SIZE = 0.032, CARD_TIME_SIZE = 0.17, MARGIN = 0.04, LINE_GAP = 1.35;
 
 function text(ctx: CanvasRenderingContext2D, words: string, y: number, size: number, bold: boolean, backed: boolean) {
-  const w = ctx.canvas.width, px = size * w, most = w * (1 - MARGIN * 4);
+  const w = ctx.canvas.width, px = size * w, most = w * (1 - MARGIN * MARGINS_ACROSS);
   ctx.font = `${bold ? "700" : "500"} ${px}px system-ui, sans-serif`;
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   if (backed) {
-    const box = Math.min(ctx.measureText(words).width, most) + px * 0.8;
+    const box = Math.min(ctx.measureText(words).width, most) + px * BOX_PAD;
     ctx.fillStyle = BACKING;
-    ctx.fillRect((w - box) / 2, y - px * 0.7, box, px * 1.4);
+    ctx.fillRect((w - box) / 2, y - px * BOX_UP, box, px * BOX_TALL);
   }
   ctx.fillStyle = LIGHT;
   ctx.fillText(words, w / 2, y, most);
@@ -57,7 +63,7 @@ export function drawRun(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, 
   if (!w || !h) return;
   const crop = coverCrop(w, h, width, height, edit.position);
   ctx.drawImage(video, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height);
-  const atMs = video.currentTime * 1000;
+  const atMs = video.currentTime * MS_PER_SECOND;
   const spot = blurAt(edit.spots, atMs);
   if (spot) {
     const p = toClip(spot, crop, w, h, width, height);
@@ -67,7 +73,7 @@ export function drawRun(ctx: CanvasRenderingContext2D, video: HTMLVideoElement, 
   if (clock !== null) text(ctx, formatMs(clock), width * TIME_SIZE, TIME_SIZE, true, true);
   const all = lines(run, look);
   const bottom = height - width * (MARGIN + BRAND_SIZE * 2);
-  all.forEach((l, i) => text(ctx, l, bottom - (all.length - 1 - i) * LINE_SIZE * LINE_GAP * 1.1 * width, LINE_SIZE, i === 0, true));
+  all.forEach((l, i) => text(ctx, l, bottom - (all.length - 1 - i) * LINE_SIZE * LINE_GAP * LINES_APART * width, LINE_SIZE, i === 0, true));
   brand(ctx);
 }
 
@@ -77,9 +83,9 @@ export function drawCard(ctx: CanvasRenderingContext2D, best: { run: ReelRun; ms
   ctx.fillStyle = DARK;
   ctx.fillRect(0, 0, width, height);
   const mid = height / 2;
-  text(ctx, "Best time", mid - width * CARD_TIME_SIZE, LINE_SIZE * 1.4, false, false);
+  text(ctx, "Best time", mid - width * CARD_TIME_SIZE, LINE_SIZE * ABOVE_TIME, false, false);
   text(ctx, formatMs(best.ms), mid, CARD_TIME_SIZE, true, false);
-  text(ctx, best.official ? "Official time" : "Time from the video", mid + width * CARD_TIME_SIZE * 0.8, LINE_SIZE, false, false);
-  lines(best.run, look).forEach((l, i) => text(ctx, l, mid + width * (CARD_TIME_SIZE * 1.4 + i * LINE_SIZE * LINE_GAP), LINE_SIZE, i === 0, false));
+  text(ctx, best.official ? "Official time" : "Time from the video", mid + width * CARD_TIME_SIZE * BELOW_TIME, LINE_SIZE, false, false);
+  lines(best.run, look).forEach((l, i) => text(ctx, l, mid + width * (CARD_TIME_SIZE * RUN_LINES_FROM + i * LINE_SIZE * LINE_GAP), LINE_SIZE, i === 0, false));
   brand(ctx);
 }

@@ -3,6 +3,8 @@ import { legTone, patternDrawing, type LegTone } from "../../domain/pattern-map"
 import type { PatternSize, TurnNumbers } from "../../domain/run-types";
 import { againstBest } from "./against-best";
 
+const LABEL_ABOVE = 6, LABEL_BELOW = 20;
+
 const STROKE: Record<LegTone, string> = { lost: "stroke-error", gained: "stroke-teal", even: "stroke-muted", none: "stroke-muted" };
 
 /** The arena from above, to the pattern's own size. A dashed leg lost time; the words below say the same. */
@@ -24,10 +26,10 @@ export function PatternMap({ size, rows, turns, turnWord }: { size: PatternSize 
           <g key={t.n}>
             {t.pocketR !== null && <circle cx={t.x} cy={t.y} r={t.pocketR} fill="none" className="stroke-ink" strokeWidth={1.5} strokeDasharray="3 3" />}
             <circle cx={t.x} cy={t.y} r={t.r} className="fill-gold stroke-ink" strokeWidth={1.5} />
-            <text x={t.x} y={t.y - t.r - 6} textAnchor="middle" fontSize={13} strokeWidth={4} paintOrder="stroke" className="fill-ink stroke-side">{turnWord} {t.n}</text>
+            <text x={t.x} y={t.y - t.r - LABEL_ABOVE} textAnchor="middle" fontSize={13} strokeWidth={4} paintOrder="stroke" className="fill-ink stroke-side">{turnWord} {t.n}</text>
           </g>
         ))}
-        <text x={map.width / 2} y={map.line.y + 20} textAnchor="middle" fontSize={13} className="fill-muted">Timer line</text>
+        <text x={map.width / 2} y={map.line.y + LABEL_BELOW} textAnchor="middle" fontSize={13} className="fill-muted">Timer line</text>
       </svg>
       <figcaption className="grid gap-1 text-[14px] text-muted">
         {compared && <ul>{legs.map((r) => <li key={r.name}>{r.name}: {againstBest(r.lostMs)}</li>)}</ul>}

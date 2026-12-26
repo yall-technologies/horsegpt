@@ -12,6 +12,7 @@ import { HandSync } from "./hand-sync";
 import { runLabel } from "./label";
 import { SyncChoice } from "./sync-choice";
 import { useSyncPlay } from "./use-sync-play";
+import { WIDE } from "../../domain/units";
 
 const MS = 1000;
 const DEFAULT_FPS = 30;
@@ -27,7 +28,7 @@ export function ComparePlayer({ a, b, aUrl, bUrl, speeds, turnWord }: Props) {
   const [mode, setMode] = useState(choices[0]?.spot ?? "hand");
   const [hand, setHand] = useState<Anchors>({ a: a.start_ms ?? 0, b: b.start_ms ?? 0 });
   const [dur, setDur] = useState({ a: 0, b: 0 });
-  const [shape, setShape] = useState({ a: 16 / 9, b: 16 / 9 });
+  const [shape, setShape] = useState({ a: WIDE, b: WIDE });
   const [failed, setFailed] = useState(false);
   const [speed, setSpeed] = useState(1);
   const [ghost, setGhost] = useState(false);

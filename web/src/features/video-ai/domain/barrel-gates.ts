@@ -1,4 +1,9 @@
 import { need } from "../../../core/data/need.ts";
+
+const FINE = 8, MIDDLE = 16, COARSE = 32;
+/** One row of the model's answer: the box (4 numbers), how sure it is, then a score for each of 80 classes. */
+const ROW = 85, HEIGHT_AT = 3, SURE_AT = 4, CLASSES_AT = 5;
+const SMOOTH_ROOM = 0.4, EDGE_PART = 0.04, OUTSIDE_COST = 10;
 // Barrel ENTRANCE and EXIT from the video, the way a hand-timed key does it.
 //
 // Gate = the upright line through the barrel in the picture (the plane through the camera and the barrel),
@@ -13,7 +18,7 @@ import { need } from "../../../core/data/need.ts";
 // This file is pure math so it can be unit-tested; the browser part is components/barrel-detect.ts.
 
 export const HORSE_CLASS = 17; // COCO "horse"
-export const YOLOX_STRIDES = [8, 16, 32] as const;
+export const YOLOX_STRIDES = [FINE, MIDDLE, COARSE] as const;
 
 export type Box = { x0: number; y0: number; x1: number; y1: number; score: number };
 
@@ -27,10 +32,10 @@ export function decodeYolox(out: ArrayLike<number>, size: number, minScore = 0.0
   for (const st of YOLOX_STRIDES) {
     const g = Math.round(size / st);
     for (let gy = 0; gy < g; gy++) for (let gx = 0; gx < g; gx++, k++) {
-      const o = k * 85;
-      const score = (out[o + 4] ?? 0) * (out[o + 5 + cls] ?? 0);
+      const o = k * ROW;
+      const score = (out[o + SURE_AT] ?? 0) * (out[o + CLASSES_AT + cls] ?? 0);
       if (!(score >= minScore)) continue;
-      const cx = ((out[o] ?? 0) + gx) * st, cy = ((out[o + 1] ?? 0) + gy) * st, w = Math.exp((out[o + 2] ?? 0)) * st, h = Math.exp((out[o + 3] ?? 0)) * st;
+      const cx = ((out[o] ?? 0) + gx) * st, cy = ((out[o + 1] ?? 0) + gy) * st, w = Math.exp((out[o + 2] ?? 0)) * st, h = Math.exp((out[o + HEIGHT_AT] ?? 0)) * st;
       boxes.push({ x0: cx - w / 2, y0: cy - h / 2, x1: cx + w / 2, y1: cy + h / 2, score });
     }
   }
@@ -71,7 +76,7 @@ export function steadyRows(rows: GateRow[]): GateRow[] {
     if (!a || !b || c.t - a.t > MAX_GAP_S || b.t - c.t > MAX_GAP_S) return c;
     const w = Math.max(1, (a.R - a.L + b.R - b.L) / 2);
     const fix = (pa: number, pc: number, pb: number) =>
-      pc < Math.min(pa, pb) - 0.4 * w || pc > Math.max(pa, pb) + 0.4 * w ? (pa + pb) / 2 : pc;
+      pc < Math.min(pa, pb) - SMOOTH_ROOM * w || pc > Math.max(pa, pb) + SMOOTH_ROOM * w ? (pa + pb) / 2 : pc;
     return { ...c, L: fix(a.L, c.L, b.L), R: fix(a.R, c.R, b.R) };
   });
 }
@@ -93,7 +98,7 @@ export function gatesFromRows(rows: GateRow[], tapT: number): BarrelGates {
   const clear: Gate[] = [], touch: Gate[] = [];
   // does the edge get past the line by h before coming back across it, from row j on?
   const holds = (j: number, edge: (x: GateRow) => number) => {
-    const h = 0.04 * Math.max(1, need(r[j], "r[j]").R - need(r[j], "r[j]").L);
+    const h = EDGE_PART * Math.max(1, need(r[j], "r[j]").R - need(r[j], "r[j]").L);
     for (let m = j; m < r.length; m++) {
       if (m > j && need(r[m], "r[m]").t - need(r[m - 1], "r[m - 1]").t > MAX_GAP_S) return false;
       const e = edge(need(r[m], "r[m]"));
@@ -117,7 +122,7 @@ export function gatesFromRows(rows: GateRow[], tapT: number): BarrelGates {
       const i0 = need(lead[j - 1], "lead[j - 1]").t, i1 = need(lead[j], "lead[j]").t, d = i1 - i0;
       if (d < MIN_TURN_S || d > MAX_TURN_S) continue;
       const outside = Math.max(0, i0 - tapT, tapT - i1); // 0 when the tap is inside the turn
-      const s = outside * 10 + Math.abs(tapT - (i0 + i1) / 2);
+      const s = outside * OUTSIDE_COST + Math.abs(tapT - (i0 + i1) / 2);
       if (!best || s < best.s) best = { s, inside: outside === 0, entrance: need(lead[j - 1], "lead[j - 1]"), exit: need(lead[j], "lead[j]") };
     }
     return best;

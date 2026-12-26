@@ -2,6 +2,8 @@
 import { greyArea, type Frame } from "../domain/run-clock";
 
 import { need } from "@core/data/need";
+
+const SHRINK_MOST = 4, HALF = 0.5;
 // Reads EVERY real frame of a video on the phone or laptop, small and grey, each with the time the video file
 // gives it (requestVideoFrameCallback's mediaTime = the frame's own timestamp). The video plays once, muted, at
 // normal speed so no frame is skipped. Nothing is uploaded.
@@ -34,7 +36,7 @@ export async function readFrames(src: string, onProgress?: (share: number) => vo
     // doesn't average), and the horse's edge then flickers from frame to frame: on a real run that
     // lost the start crossing. So we draw the frame k times bigger (k up to 4, never bigger than the video) and
     // average each k x k block ourselves: every source pixel counts, the same as a proper "area" shrink.
-    const k = Math.max(1, Math.min(4, Math.floor(v.videoWidth / w)));
+    const k = Math.max(1, Math.min(SHRINK_MOST, Math.floor(v.videoWidth / w)));
     const canvas = document.createElement("canvas");
     canvas.width = w * k; canvas.height = h * k;
     const ctx = canvas.getContext("2d", { willReadFrequently: true });
@@ -69,7 +71,7 @@ export async function readFrames(src: string, onProgress?: (share: number) => vo
     });
     onProgress?.(1);
     // if the file's first frame isn't at 0 s, the frame taken on load is that same first frame under the wrong time
-    if (frames.length > 2 && need(frames[1], "frames[1]").t - need(frames[0], "frames[0]").t < 0.5 * (need(frames[2], "frames[2]").t - need(frames[1], "frames[1]").t)) frames.shift();
+    if (frames.length > 2 && need(frames[1], "frames[1]").t - need(frames[0], "frames[0]").t < HALF * (need(frames[2], "frames[2]").t - need(frames[1], "frames[1]").t)) frames.shift();
     return { frames, w, h, skipped, duration };
   } finally {
     v.pause();

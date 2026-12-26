@@ -3,6 +3,7 @@ import type { Dispatch, ReactNode, SetStateAction } from "react";
 import { Button } from "@core/ui/button";
 import type { BarrelResult } from "./barrel-detect";
 import type { Result, Step } from "./run-clock-core";
+import { TIME_DECIMALS } from "../domain/units";
 
 type Props = {
   id: string; result: Result; ok: boolean; totalS: number | null; totalPm: number | null; bTimes: (BarrelResult | null)[]; splitsS: number[] | null;
@@ -17,7 +18,7 @@ export function RunClockResult({ id, result, ok, totalS, totalPm, bTimes, splits
           <h2 id={`${id}-res`} className="text-[19px]">Run time from the video</h2>
           {ok ? (
             <p className="text-[32px] font-bold leading-tight" data-testid="run-clock-total">
-              {totalS!.toFixed(3)} s <span className="text-[18px] font-semibold text-muted">± {totalPm!.toFixed(3)} s</span>
+              {totalS!.toFixed(TIME_DECIMALS)} s <span className="text-[18px] font-semibold text-muted">± {totalPm!.toFixed(TIME_DECIMALS)} s</span>
             </p>
           ) : (
             <p role="alert" className="rounded-[12px] border border-error-line bg-error-soft px-3 py-2">
@@ -26,16 +27,16 @@ export function RunClockResult({ id, result, ok, totalS, totalPm, bTimes, splits
           )}
           <ul className="grid gap-1 text-[15px]">
             <li>
-              <button type="button" className="underline" onClick={() => setI(result.start.frameBefore)}>Start</button>: nose crossed the line at {result.start.found ? `${result.start.t.toFixed(3)} s in the video (± ${result.start.plusMinus.toFixed(3)} s)` : "not found"}
+              <button type="button" className="underline" onClick={() => setI(result.start.frameBefore)}>Start</button>: nose crossed the line at {result.start.found ? `${result.start.t.toFixed(TIME_DECIMALS)} s in the video (± ${result.start.plusMinus.toFixed(TIME_DECIMALS)} s)` : "not found"}
             </li>
             <li>
-              <button type="button" className="underline" onClick={() => setI(result.finish.frameBefore)}>Finish</button>: nose crossed the line at {result.finish.found ? `${result.finish.t.toFixed(3)} s in the video (± ${result.finish.plusMinus.toFixed(3)} s)` : "not found"}
+              <button type="button" className="underline" onClick={() => setI(result.finish.frameBefore)}>Finish</button>: nose crossed the line at {result.finish.found ? `${result.finish.t.toFixed(TIME_DECIMALS)} s in the video (± ${result.finish.plusMinus.toFixed(TIME_DECIMALS)} s)` : "not found"}
             </li>
             {bTimes.map((b, k) => b && (
               <li key={k}>
                 <button type="button" className="underline" onClick={() => setI(b.frame)}>Barrel {k + 1}</button>:{" "}
                 {b.found && b.entrance && b.exit
-                  ? <span data-testid={`run-clock-barrel-${k + 1}`}>in at {b.entrance.t.toFixed(3)} s, out at {b.exit.t.toFixed(3)} s (turn {b.t.toFixed(3)} s ± {b.plusMinus.toFixed(3)} s)</span>
+                  ? <span data-testid={`run-clock-barrel-${k + 1}`}>in at {b.entrance.t.toFixed(TIME_DECIMALS)} s, out at {b.exit.t.toFixed(TIME_DECIMALS)} s (turn {b.t.toFixed(TIME_DECIMALS)} s ± {b.plusMinus.toFixed(TIME_DECIMALS)} s)</span>
                   : <span>not found{b.note ? ` (${b.note})` : ""}</span>}
               </li>
             ))}

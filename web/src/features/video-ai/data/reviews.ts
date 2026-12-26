@@ -4,6 +4,8 @@ import { isReviewKind, type ReviewKind } from "../domain/kinds";
 import type { StoredFrame, StoredResult } from "../domain/schemas";
 import { stripLocation } from "@core/photos/strip-location";
 
+const RIDE_LOOKS_SHOWN = 5, PICTURES_KEPT = 12;
+
 // Video and photo AI data. Tables (horsegpt schema):
 //   ai_reviews (wave 6): id, user_id, animal_id, training_log_id, kind, media_paths[], question, result jsonb, model, created_at
 //     row security: the asker, plus anyone who can see that horse's training area. Insert and delete only (no update).
@@ -61,7 +63,7 @@ export async function getReview(id: string): Promise<Review | null> {
 export async function reviewsForLog(logId: string): Promise<Review[]> {
   const { sb, userId } = await db();
   if (!userId) return [];
-  const { data } = await sb.from("ai_reviews").select(REVIEW_COLS).eq("training_log_id", logId).order("created_at", { ascending: false }).limit(5);
+  const { data } = await sb.from("ai_reviews").select(REVIEW_COLS).eq("training_log_id", logId).order("created_at", { ascending: false }).limit(RIDE_LOOKS_SHOWN);
   return ((data ?? []) as unknown as ReviewRow[]).map((r) => toReview(r, userId)).filter((r): r is Review => Boolean(r));
 }
 
@@ -73,7 +75,7 @@ export async function insertReview(r: {
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const { error } = await sb.from("ai_reviews").insert({
     id: r.id, user_id: userId, kind: r.kind, animal_id: r.animalId, training_log_id: r.trainingLogId,
-    media_paths: r.mediaPaths.slice(0, 12), question: r.question, result: r.result, model: r.model,
+    media_paths: r.mediaPaths.slice(0, PICTURES_KEPT), question: r.question, result: r.result, model: r.model,
   });
   if (error) return savedError(error, "insertReview");
   return { ok: true, id: r.id };

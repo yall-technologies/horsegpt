@@ -18,6 +18,15 @@ import { PatternPicker } from "./capture/pattern-picker";
 import { SaveRunForm } from "./capture/save-run-form";
 import { useRunDetails, type FormSetup, type PatternChoice } from "./capture/use-run-details";
 import { need } from "@core/data/need";
+import { WIDE } from "../domain/units";
+
+/** A hair past a frame's own time, so the video shows that frame and not the one before. */
+const INTO_FRAME_S = 0.001, SAME_FRAME_S = 0.0005;
+const FRAMES_LEAST = 20, BARREL_COUNT = 3;
+/** Where the slider starts for each line mark, as a part of the video. */
+const START_GUESS = 0.08, FINISH_GUESS = 0.9;
+/** The page gets a breath after this many frames, so it doesn't freeze. */
+const REST_EVERY = 15;
 
 const MS = 1000;
 // Time a barrel run from the video itself. Every real frame is read on this phone or laptop (nothing is
@@ -56,7 +65,7 @@ export function RunClockForm({ userId, findBarrels, angleOf = null, file: given,
   const splitsOn = SPLITS_ON && findBarrels && threeTurns;
   const [read, setRead] = useState<ReadVideo>({ frames: [], w: 0, h: 0, skipped: 0, tr: null });
   const viewer = useRef<HTMLVideoElement>(null);
-  const [aspect, setAspect] = useState(16 / 9);
+  const [aspect, setAspect] = useState(WIDE);
 
   useEffect(() => () => { if (src) URL.revokeObjectURL(src); }, [src]);
 
@@ -64,7 +73,7 @@ export function RunClockForm({ userId, findBarrels, angleOf = null, file: given,
   useEffect(() => {
     const v = viewer.current, f = read.frames[i];
     if (!v || !f) return;
-    if (Math.abs(v.currentTime - f.t) > 0.0005) v.currentTime = f.t + 0.001;
+    if (Math.abs(v.currentTime - f.t) > SAME_FRAME_S) v.currentTime = f.t + INTO_FRAME_S;
   }, [i, step, read]);
 
   async function pick(file: File | undefined) {
@@ -79,13 +88,13 @@ export function RunClockForm({ userId, findBarrels, angleOf = null, file: given,
     try {
       const r = await readFrames(url, setProgress);
       const frames = dropRepeats(r.frames);
-      if (frames.length < 20) throw new Error("That video is too short to time a run.");
+      if (frames.length < FRAMES_LEAST) throw new Error("That video is too short to time a run.");
       const long = videoProblem(file, { maxSeconds: rules.maxSeconds, seconds: need(frames[frames.length - 1], "last frame").t - need(frames[0], "first frame").t });
       if (long) throw new Error(long);
       setRead({ frames, w: r.w, h: r.h, skipped: r.skipped, tr: null });
       setAspect(r.w / r.h);
       setFrameCount(frames.length);
-      setI(Math.max(0, part ? frames.findIndex((f) => f.t >= part.from) : Math.min(frames.length - 1, Math.round(frames.length * 0.08))));
+      setI(Math.max(0, part ? frames.findIndex((f) => f.t >= part.from) : Math.min(frames.length - 1, Math.round(frames.length * START_GUESS))));
       setStep("start");
     } catch (e) {
       setError((e as Error).message);
@@ -124,7 +133,7 @@ export function RunClockForm({ userId, findBarrels, angleOf = null, file: given,
     const tr = newTrack();
     for (let k = 1; k < d.frames.length; k++) {
       trackStep(tr, d.frames, k, d.w, d.h);
-      if (k % 15 === 0) { setProgress(k / d.frames.length); await new Promise((r) => setTimeout(r, 0)); }
+      if (k % REST_EVERY === 0) { setProgress(k / d.frames.length); await new Promise((r) => setTimeout(r, 0)); }
     }
     setRead({ ...d, tr });
     const px = (p: NPt): Pt => ({ x: p.x * d.w, y: p.y * d.h });
@@ -150,7 +159,7 @@ export function RunClockForm({ userId, findBarrels, angleOf = null, file: given,
   const totalS = ok ? result!.finish.t - result!.start.t : null;
   const totalPm = ok ? Math.hypot(result!.start.plusMinus, result!.finish.plusMinus) : null;
   const bTimes = result?.barrels ?? [];
-  const allBarrels = ok && bTimes.length === 3 && bTimes.every((b) => b?.found) && bTimes.every((b, k) => b!.t > (k ? bTimes[k - 1]!.t : result!.start.t)) && bTimes[2]!.t < result!.finish.t;
+  const allBarrels = ok && bTimes.length === BARREL_COUNT && bTimes.every((b) => b?.found) && bTimes.every((b, k) => b!.t > (k ? bTimes[k - 1]!.t : result!.start.t)) && bTimes[2]!.t < result!.finish.t;
   const splitsS = splitsOn && allBarrels ? [result!.start.t, ...bTimes.map((b) => b!.t), result!.finish.t].slice(1).map((v, k, arr) => v - (k ? (arr[k - 1] ?? 0) : result!.start.t)) : null;
 
   // Barrel marks are left off a run whose pattern doesn't have three turns.
@@ -164,7 +173,7 @@ export function RunClockForm({ userId, findBarrels, angleOf = null, file: given,
   };
   const saved = timing();
   const nextFinishFrame = () => {
-    const end = part ? frames.findLastIndex((f) => f.t <= part.to) : Math.round(frameCount * 0.9);
+    const end = part ? frames.findLastIndex((f) => f.t <= part.to) : Math.round(frameCount * FINISH_GUESS);
     setI(Math.max(0, Math.min(frameCount - 1, end)));
   };
 
@@ -201,7 +210,7 @@ export function RunClockForm({ userId, findBarrels, angleOf = null, file: given,
             </div>
           )}
           <div className="relative w-full overflow-hidden rounded-[12px] bg-ink" style={{ aspectRatio: String(aspect) }}>
-            <video ref={viewer} src={src} muted playsInline preload="auto" className="absolute inset-0 h-full w-full" onLoadedData={() => { const v = viewer.current; const f = frames[i]; if (v && f) v.currentTime = f.t + 0.001; }}
+            <video ref={viewer} src={src} muted playsInline preload="auto" className="absolute inset-0 h-full w-full" onLoadedData={() => { const v = viewer.current; const f = frames[i]; if (v && f) v.currentTime = f.t + INTO_FRAME_S; }}
               onLoadedMetadata={(e) => { if (!Number.isFinite(e.currentTarget.duration)) e.currentTarget.currentTime = 1e7; }} />
             {step !== "timing" && step !== "barrels" && <ClockOverlay read={read} step={step} i={i} aspect={aspect} start={start} finish={finish} barrels={barrels} bIndex={bIndex} result={result} onTap={tap} />}
           </div>

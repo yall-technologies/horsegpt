@@ -9,6 +9,7 @@ import { DISCIPLINES, KINDS, RIDE_FOCUS, VIDEO_AUTO_FRAMES, VISION_MAX_IMAGES, c
 import { evenTimes, extractFrames, requestReview, uploadVideo, videoDuration, videoProblem } from "./media";
 import { useHydrated } from "@core/ui/use-hydrated";
 import { HorseOptions } from "@/components/horses/horse-options";
+import { MS_PER_SECOND } from "../domain/units";
 
 export type HorseOption = { id: string; name: string };
 type Phase = "idle" | "sending" | "looking";
@@ -59,7 +60,7 @@ export function VideoReviewForm({ kind, horses, defaultHorse }: { kind: "ride" |
   }
 
   function addMoment() {
-    const t = Math.round((player.current?.currentTime ?? 0) * 1000);
+    const t = Math.round((player.current?.currentTime ?? 0) * MS_PER_SECOND);
     setMoments((m) => (m.length >= VISION_MAX_IMAGES || m.some((x) => Math.abs(x - t) < 100) ? m : [...m, t].sort((a, b) => a - b)));
   }
 

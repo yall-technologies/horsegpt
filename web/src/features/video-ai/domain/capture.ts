@@ -1,8 +1,10 @@
 import type { NewRun, RunMark } from "./run-types.ts";
+import { BYTES_PER_MB } from "./units.ts";
+
+const CENTER = 0.5;
 // Rules for filming and adding videos: kinds of file, limits, the guide on the picture, and times marked by hand. Pure, unit-tested.
 
 const MS = 1000;
-const BYTES_PER_MB = 1024 * 1024;
 const BUCKET_MAX_MB = 500; // the "records" bucket's limit
 const LENGTH_SLACK_S = 1; // a recording stopped at the limit can read a moment over
 const USUAL_FPS = 30;
@@ -51,7 +53,7 @@ export function guideSpots(turns: [number, number][]): Spot[] {
   const wide = Math.max(HALF_WIDTH_FT, ...turns.map(([x]) => Math.abs(x)));
   return turns.map(([x, y]) => {
     const near = VIEW_BACK_FT / (VIEW_BACK_FT + Math.max(0, y));
-    return { x: 0.5 + (x / wide) * HALF_SPREAD * near, y: HORIZON + (GUIDE_LINE_Y - HORIZON) * near };
+    return { x: CENTER + (x / wide) * HALF_SPREAD * near, y: HORIZON + (GUIDE_LINE_Y - HORIZON) * near };
   });
 }
 

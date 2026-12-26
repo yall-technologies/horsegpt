@@ -13,8 +13,9 @@ import { IMAGE_MAX_BYTES, clock } from "../domain/kinds";
 import { runFacts } from "../domain/run-facts";
 import { askRun } from "./ask-run";
 import { runWrite } from "./run-write";
+import { BASE64_ROOM, DAY_MS, HOURS_4_MS, JPEG_START } from "../domain/units";
 
-const DAY_MS = 86_400_000, HOURS_4_MS = 14_400_000, BASE64_ROOM = 1.4, QUESTION_MAX = 500, PICTURES_MAX = 12, JPEG = [0xff, 0xd8] as const;
+const QUESTION_MAX = 500, PICTURES_MAX = 12;
 const Body = z.object({
   log: z.string().uuid(),
   task: z.enum(["notes", "frame"]),
@@ -43,7 +44,7 @@ export async function runQuestionPost(req: Request) {
   const n = await liveNumbers(["vision_daily_limit", "video_ai_frames"]);
   if ((await aiAsksSince(new Date(Date.now() - DAY_MS).toISOString())) >= n.vision_daily_limit) return err(`You've used today's ${n.vision_daily_limit} AI looks. More open up tomorrow.`, 429);
   const read = pictures.slice(0, task === "frame" ? 1 : n.video_ai_frames).map((p, i) => ({ data: new Uint8Array(Buffer.from(p.data, "base64")), label: `Picture ${i + 1}, at ${clock(p.atMs)} in the video` }));
-  if (read.some((p) => p.data.length > IMAGE_MAX_BYTES || p.data[0] !== JPEG[0] || p.data[1] !== JPEG[1])) return err("That picture couldn't be read. Try another moment.");
+  if (read.some((p) => p.data.length > IMAGE_MAX_BYTES || p.data[0] !== JPEG_START.first || p.data[1] !== JPEG_START.second)) return err("That picture couldn't be read. Try another moment.");
 
   const [best, patterns] = await Promise.all([run.best_log ? getRun(run.best_log) : null, listPatterns()]);
   const facts = runFacts(run, best, patterns.find((p) => p.key === run.pattern) ?? null);

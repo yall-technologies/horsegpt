@@ -1,5 +1,8 @@
 import type { Pattern, PatternSize, RunDetail, RunMark } from "./run-types";
 import { need } from "../../../core/data/need.ts";
+import { TIME_DECIMALS } from "./units.ts";
+
+const TURNS_MOST = 9;
 // The numbers on a run's scorecard. Pure math, unit-tested. Every distance is the straight line between two turns of the measured
 // pattern, so a speed here is a lowest speed: the horse always runs farther than the straight line.
 
@@ -47,7 +50,7 @@ export function mostLost(rows: LegRow[]): LegRow | null {
 /** Time in each turn, going in to coming out: by the rider's leg when both were marked, by the horse's front otherwise. */
 export function turnTimes(marks: RunMark[]): { turn: number; ms: number }[] {
   const out: { turn: number; ms: number }[] = [];
-  for (let k = 1; k <= 9; k++) {
+  for (let k = 1; k <= TURNS_MOST; k++) {
     for (const part of ["leg", "nose"] as const) {
       const at = (spot: string) => marks.find((m) => m.spot === spot && m.part === part)?.at_ms;
       const a = at(`b${k}_in`), b = at(`b${k}_out`);
@@ -72,7 +75,7 @@ const cell = (v: string | number | null) => {
   return /[",\n\r]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;
 };
 export const csv = (rows: (string | number | null)[][]) => rows.map((r) => r.map(cell).join(",")).join("\r\n") + "\r\n";
-const seconds = (ms: number | null) => (ms === null ? null : (ms / MS_PER_SECOND).toFixed(3));
+const seconds = (ms: number | null) => (ms === null ? null : (ms / MS_PER_SECOND).toFixed(TIME_DECIMALS));
 
 /** crossings.csv: every crossing of a run, in video time and run time. */
 export function crossingsCsv(run: Pick<RunDetail, "marks" | "start_ms">, turnWord: string): string {

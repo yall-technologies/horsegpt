@@ -1,5 +1,7 @@
 import { degreesAt } from "./drawing.ts";
 import type { Figure, FigurePoint, NPoint, TurnNumbers } from "./run-types.ts";
+
+const TENTHS = 10;
 // Estimates from taps on a paused picture. Points are shares of the picture; aspect is its width over its height.
 
 export const BARREL_INCHES = 34.5;
@@ -16,7 +18,7 @@ const pair = (p: NPoint): [number, number] => [p.x, p.y];
 export function pocketFeet(top: NPoint, bottom: NPoint, horse: NPoint, aspect: number): number | null {
   const barrel = far(top, bottom, aspect);
   if (barrel < SMALLEST_BARREL) return null;
-  return Math.round((far(bottom, horse, aspect) / barrel) * (BARREL_INCHES / INCHES_PER_FOOT) * 10) / 10;
+  return Math.round((far(bottom, horse, aspect) / barrel) * (BARREL_INCHES / INCHES_PER_FOOT) * TENTHS) / TENTHS;
 }
 
 /** The angle at the middle tap, in whole degrees. */

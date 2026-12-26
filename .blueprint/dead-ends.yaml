@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 313
+ceiling: 311
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -23,7 +23,6 @@ known:
     - "test-tooling"
     - "tools"
     - "travel-hauling"
-    - "video-ai"
   db-function-no-caller:
     - "add_later_set"
     - "admin_ack_alert"
@@ -270,7 +269,6 @@ known:
     - "web/lib/units-system.ts:unitsOr"
     - "web/lib/units.ts:METRIC_UNITS"
     - "web/lib/units.ts:convertText"
-    - "web/lib/vision/run-clock.ts:timeRun"
     - "web/lib/vitals.ts:usualNumbers"
     - "web/lib/withdrawal.ts:withdrawalByKey"
     - "web/src/core/access/layers.ts:ACCESS_TABLES_PLANNED"

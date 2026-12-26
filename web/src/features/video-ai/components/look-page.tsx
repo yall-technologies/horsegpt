@@ -13,6 +13,8 @@ import { longDate, ymdIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { KINDS } from "../domain/kinds";
 
+const QUESTION_SHOWN = 80;
+
 export const lookMetadata: Metadata = { title: "AI look" };
 
 // One saved look: the AI's answer, the pictures it saw (and the video, when you may play it), and the
@@ -35,7 +37,7 @@ export async function LookPage({ params }: { params: Promise<{ id: string }> }) 
         action={review.trainingLogId ? <ButtonLink href={`/video/${review.trainingLogId}`} variant="primary" icon="chat">Open coaching page</ButtonLink> : undefined}>
         <div className="mt-2 flex flex-wrap gap-2">
           <Badge tone="teal">AI look</Badge>
-          {review.question && <Badge>Asked about: {review.question.slice(0, 80)}</Badge>}
+          {review.question && <Badge>Asked about: {review.question.slice(0, QUESTION_SHOWN)}</Badge>}
         </div>
       </PageHeader>
       <div className="grid max-w-[1000px] gap-5">

@@ -2,6 +2,8 @@
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@core/ui/button";
 
+const LOOKS_PER_SECOND = 4;
+
 const MS = 1000;
 const TYPES = [{ type: "audio/mp4", ext: "m4a" }, { type: "audio/webm", ext: "webm" }];
 export type VoiceNote = { blob: Blob; url: string; ms: number; ext: string };
@@ -60,7 +62,7 @@ export function VoiceRecorder({ seconds, note, onNote }: { seconds: number; note
         const gone = performance.now() - began;
         setPassed(Math.min(seconds, Math.floor(gone / MS)));
         if (gone >= seconds * MS) stop();
-      }, MS / 4);
+      }, MS / LOOKS_PER_SECOND);
     } catch {
       release();
       setState("idle");

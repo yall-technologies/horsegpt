@@ -1,4 +1,5 @@
 // What a coach draws over a paused frame. Every point is a share (0 to 1) of the picture's width and height.
+const STROKES_MOST = 40, POINTS_MOST = 300, THOUSANDTHS = 1000;
 export const DRAW_TOOLS = ["pen", "arrow", "line", "angle", "circle"] as const;
 export type DrawTool = (typeof DRAW_TOOLS)[number];
 /** How many points a finished mark keeps: a line has two ends, an angle a corner in the middle, a circle its middle and its edge. */
@@ -16,12 +17,12 @@ export function parseDrawing(raw: string): Drawing | null {
     const d = JSON.parse(raw) as { strokes?: unknown };
     if (!Array.isArray(d.strokes)) return null;
     const strokes: Stroke[] = [];
-    for (const s of d.strokes.slice(0, 40) as { t?: unknown; pts?: unknown }[]) {
+    for (const s of d.strokes.slice(0, STROKES_MOST) as { t?: unknown; pts?: unknown }[]) {
       const tool = DRAW_TOOLS.find((t) => t === s.t);
       if (!tool || !Array.isArray(s.pts)) continue;
-      const pts = (s.pts as unknown[]).slice(0, 300)
+      const pts = (s.pts as unknown[]).slice(0, POINTS_MOST)
         .filter((p): p is [number, number] => Array.isArray(p) && p.length === 2 && p.every((n) => typeof n === "number" && n >= 0 && n <= 1))
-        .map(([x, y]) => [Math.round(x * 1000) / 1000, Math.round(y * 1000) / 1000] as [number, number]);
+        .map(([x, y]) => [Math.round(x * THOUSANDTHS) / THOUSANDTHS, Math.round(y * THOUSANDTHS) / THOUSANDTHS] as [number, number]);
       const first = pts[0], last = pts[pts.length - 1];
       const keeps = KEEPS[tool];
       if (pts.length < (keeps ?? 2) || !first || !last) continue;

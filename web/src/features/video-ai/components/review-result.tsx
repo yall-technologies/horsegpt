@@ -10,6 +10,8 @@ import { GaitWords } from "./gait-words";
 import { MomentPlayer, type Moment } from "./moment-player";
 import { Photo } from "@core/ui";
 
+const WORK_ON_SHOWN = 3, HENNEKE_TOP = 9;
+
 // Shows one AI look in plain sections. Every list is optional: a model that left something out just
 // leaves that section out.
 
@@ -75,7 +77,7 @@ export function ReviewResult({ review, urls }: { review: Review; urls: Record<st
             <Section title="What went well"><Bullets items={arr(r.went_well)} /></Section>
             <Section title="3 things to work on">
               <ol className="grid gap-3">
-                {arr<{ title?: string; why?: string; try_this?: string }>(r.work_on).slice(0, 3).map((w, i) => (
+                {arr<{ title?: string; why?: string; try_this?: string }>(r.work_on).slice(0, WORK_ON_SHOWN).map((w, i) => (
                   <li key={i} className="grid gap-0.5">
                     <span className="font-semibold">{i + 1}. {txt(w.title)}</span>
                     {txt(w.why) && <span>{txt(w.why)}</span>}
@@ -174,7 +176,7 @@ export function ReviewResult({ review, urls }: { review: Review; urls: Record<st
     }
     case "body_condition": {
       const r = a as Partial<BodyConditionResult>;
-      const score = typeof r.score === "number" ? Math.min(9, Math.max(1, r.score)) : null;
+      const score = typeof r.score === "number" ? Math.min(HENNEKE_TOP, Math.max(1, r.score)) : null;
       return (
         <div className="grid gap-4">
           {photos}

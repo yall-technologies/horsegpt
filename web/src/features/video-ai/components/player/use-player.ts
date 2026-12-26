@@ -1,10 +1,12 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { onSeek } from "../seek";
+import { WIDE } from "../../domain/units";
+
+const USUAL_FPS = 30;
 
 const MS = 1000;
-const WIDE = 16 / 9;
-const UNKNOWN_FRAME_MS = MS / 30;
+const UNKNOWN_FRAME_MS = MS / USUAL_FPS;
 /** Frame gaps outside this range are not a real frame rate (240 to 20 frames a second). */
 const SHORTEST_FRAME_MS = 4, LONGEST_FRAME_MS = 50;
 export type Loop = { a: number | null; b: number | null };

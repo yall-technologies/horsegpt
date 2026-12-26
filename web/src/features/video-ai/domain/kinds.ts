@@ -1,5 +1,8 @@
 // Video and photo AI: the kinds of look, what each needs, and the limits. Safe to import on the phone and
 // the server (no secrets, no model calls).
+import { MS_PER_SECOND, SECONDS_PER_MINUTE } from "./units.ts";
+
+const TWO_DIGITS = 10;
 
 /** Cost cap: every review is ONE model call with at most this many pictures (video frames or photos). */
 export const VISION_MAX_IMAGES = 12;
@@ -127,8 +130,8 @@ export const RIDE_FOCUS = [
 
 /** "0:04.2" from milliseconds. */
 export function clock(ms: number) {
-  const s = Math.max(0, ms) / 1000;
-  const m = Math.floor(s / 60);
-  const rest = s - m * 60;
-  return `${m}:${rest < 10 ? "0" : ""}${rest.toFixed(1)}`;
+  const s = Math.max(0, ms) / MS_PER_SECOND;
+  const m = Math.floor(s / SECONDS_PER_MINUTE);
+  const rest = s - m * SECONDS_PER_MINUTE;
+  return `${m}:${rest < TWO_DIGITS ? "0" : ""}${rest.toFixed(1)}`;
 }
