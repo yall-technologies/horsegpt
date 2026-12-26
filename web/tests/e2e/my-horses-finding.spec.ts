@@ -16,14 +16,14 @@ test("add many, star, group, move and save a search", async ({ browser }) => {
   await page.getByRole("link", { name: "Add many horses" }).click();
   await page.waitForLoadState("networkidle");
   const box = page.getByLabel(/One horse on each line/);
-  await box.fill("Sample Dusty Echo, Dusty, qh, mare, Bay, 2019\nSample Noble Grove, Bear, qh, gelding, Sorrel, 19");
+  await box.fill("Sample Copper Reed, Dusty, qh, mare, Bay, 2019\nSample Noble Grove, Bear, qh, gelding, Sorrel, 19");
   await page.getByRole("button", { name: "Add these horses" }).click();
   await expect(page.getByTestId("many-problems")).toContainText("Line 2");
   expect((await sql(`select 1 from horsegpt.animals where owner_id = $1`, [me])).length).toBe(0);
   await checkA11y(page, "horses-many");
   await shot(page, "horses-many");
   await expect(box).toHaveValue(/Sample Noble Grove/);
-  await box.fill("Sample Dusty Echo, Dusty, qh, mare, Bay, 2019\nSample Noble Grove, Bear, qh, gelding, Sorrel, 2015\nSample Third");
+  await box.fill("Sample Copper Reed, Dusty, qh, mare, Bay, 2019\nSample Noble Grove, Bear, qh, gelding, Sorrel, 2015\nSample Third");
   await page.getByRole("button", { name: "Add these horses" }).click();
   await expect(page.getByText("3 horses added.")).toBeVisible({ timeout: 20_000 });
 
@@ -56,7 +56,7 @@ test("add many, star, group, move and save a search", async ({ browser }) => {
   await open(page, "/horses");
   await page.getByRole("button", { name: "Sample string" }).click();
   await expect(page.getByRole("link", { name: /Sample Third/ })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /Sample Dusty Echo/ })).toBeVisible();
+  await expect(page.getByRole("link", { name: /Sample Copper Reed/ })).toBeVisible();
   await checkA11y(page, "horses-group");
   await shot(page, "horses-group");
 
