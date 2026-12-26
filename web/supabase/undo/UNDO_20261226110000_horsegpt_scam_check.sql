@@ -152,3 +152,5 @@ drop index if exists horsegpt.listings_hidden_by_idx;
 alter table horsegpt.listings drop column if exists hidden_at, drop column if exists hidden_by;
 delete from core.node_sources where home_table = 'scam_signs';
 drop table if exists horsegpt.scam_signs;
+delete from horsegpt.setting_definitions where key in ('scam_copied_ad_letters', 'scam_copied_name_letters', 'scam_chat_messages');
+delete from horsegpt.system_settings where key in ('scam_copied_ad_letters', 'scam_copied_name_letters', 'scam_chat_messages');

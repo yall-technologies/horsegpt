@@ -112,4 +112,26 @@ await check("only staff read or change the signs, each change is logged, and it 
   assert((await rows(`select 1 from horsegpt.audit_log where action like 'scam_sign.%'`)).length >= 2, "logged");
 });
 
+await check("the three numbers of the check are Admin settings and count at once", async () => {
+  const [a, b, c] = [await member(), await member(), await member()];
+  const set = async (key, value) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = to_jsonb($2::int) where key = $1`, [key, value]); };
+  const words = `Quiet ranch gelding, ${a.slice(0, 8)}`;
+  const worded = async (who) => { const id = await ad(who); await change(who, id, `description = '${words}'`); return id; };
+  await worded(a);
+  assert((await found(await worded(b))).length === 0, "a short copied ad is left alone at 80");
+  await set("scam_copied_ad_letters", 20);
+  assert((await found(await worded(c))).length === 1, "and found at 20");
+  await set("scam_copied_ad_letters", 80);
+  await as("authenticated", a);
+  const t = (await one(`select horsegpt.dm_open($1) t`, [b])).t;
+  for (const text of ["Pay in bitcoin", "See you Friday"]) await db.query(`select horsegpt.dm_send($1, $2, '[]', null)`, [t, text]);
+  await asOwner();
+  await db.query(`update horsegpt_lockbox.dm_messages set created_at = now() - interval '1 hour' where thread_id = $1 and body = 'Pay in bitcoin'`, [t]);
+  const warned = async () => { await as("authenticated", b); return (await rows(`select 1 from horsegpt.chat_warnings($1)`, [t])).length; };
+  assert((await warned()) === 1, "an older message is read at 50");
+  await set("scam_chat_messages", 1);
+  assert((await warned()) === 0, "and only the newest at 1");
+  await set("scam_chat_messages", 50);
+});
+
 await finish();

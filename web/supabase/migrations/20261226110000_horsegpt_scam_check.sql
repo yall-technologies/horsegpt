@@ -4,9 +4,19 @@
 -- 3) The person who GETS a private message sees a warning next to it. Staff never see a private message unless someone in the chat reports it.
 -- 4) A page that takes the same name as a verified page goes to staff.
 -- 5) An ad that staff hide stays down until staff show it again.
--- Adds one table, four columns and new functions; replaces three staff functions that change only where a line about ads says so.
+-- Adds three Admin settings, one table, four columns and new functions; replaces three staff functions that change only where a line about ads says so.
 -- report_item is left alone: ads have their own report_ad. Changes no saved row.
 -- Undo: supabase/undo/UNDO_20261226110000_horsegpt_scam_check.sql
+insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
+  ('scam_copied_ad_letters', '80'::jsonb, false, false, 'An ad with the same words as another member''s live ad goes to staff only when it is at least this long. Short ads often match by chance.', 'integer', 20, 2000, null, false, 'Copied ad: shortest ad checked', 'Reports', 'letters'),
+  ('scam_copied_name_letters', '5'::jsonb, false, false, 'A page with the same name as a verified page goes to staff only when the name is at least this long. Short names often match by chance.', 'integer', 2, 40, null, false, 'Copied name: shortest name checked', 'Reports', 'letters'),
+  ('scam_chat_messages', '50'::jsonb, false, false, 'How many of the newest messages in a chat are read for warning signs when a member opens it.', 'integer', 1, 500, null, false, 'Chat warnings: newest messages checked', 'Reports', 'messages')
+on conflict (key) do nothing;
+insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
+select s.key, 'admin-support', s.category, s.value_kind, jsonb_build_object('min', s.min_value, 'max', s.max_value), s.unit, s.label, s.description, 'low'
+  from horsegpt.system_settings s where s.key in ('scam_copied_ad_letters', 'scam_copied_name_letters', 'scam_chat_messages')
+on conflict (key) do nothing;
+
 create table if not exists horsegpt.scam_signs (
   id uuid primary key default gen_random_uuid(),
   kind text not null check (kind in ('words', 'link', 'built_in')),
@@ -93,7 +103,7 @@ create or replace function horsegpt.name_as_read(p_name text) returns text langu
 $$;
 create index if not exists profiles_verified_name_idx on horsegpt.profiles (horsegpt.name_as_read(name)) where verified_at is not null;
 create or replace function horsegpt.copies_verified_name(p_name text, p_owner uuid) returns boolean language sql stable security definer set search_path = '' as $$
-  select char_length(horsegpt.name_as_read(p_name)) >= 5 and exists (select 1 from horsegpt.profiles p
+  select char_length(horsegpt.name_as_read(p_name)) >= horsegpt.setting_int('scam_copied_name_letters') and exists (select 1 from horsegpt.profiles p
     where p.verified_at is not null and p.owner_id is distinct from p_owner and horsegpt.name_as_read(p.name) = horsegpt.name_as_read(p_name))
     and not exists (select 1 from horsegpt.profiles p where p.verified_at is not null and p.owner_id = p_owner and horsegpt.name_as_read(p.name) = horsegpt.name_as_read(p_name));
 $$;
@@ -115,7 +125,7 @@ declare v_why text[];
 begin
   if new.status <> 'active' then return null; end if;
   v_why := horsegpt.scam_reasons(concat_ws(chr(10), new.title, new.description, new.video_url));
-  if char_length(btrim(coalesce(new.description, ''))) >= 80 and exists (select 1 from horsegpt.listings l
+  if char_length(btrim(coalesce(new.description, ''))) >= horsegpt.setting_int('scam_copied_ad_letters') and exists (select 1 from horsegpt.listings l
        where l.status = 'active' and l.seller_id <> new.seller_id and l.expires_at > now() and md5(lower(btrim(l.description))) = md5(lower(btrim(new.description)))
          and (new.profile_id is null or l.profile_id is distinct from new.profile_id)) then
     v_why := array_remove(v_why || horsegpt.scam_sign_why('copied ad'), null);
@@ -149,7 +159,7 @@ begin
 end $$;
 create trigger zz_guard_hidden_ad before insert or update on horsegpt.listings for each row execute function horsegpt.guard_hidden_ad();
 
--- The warnings for messages I got in one chat, newest 50. A row without a message is about the other person's name.
+-- The warnings for messages I got in one chat, newest first, as many as the Admin setting says. A row without a message is about the other person's name.
 create or replace function horsegpt.chat_warnings(p_chat uuid) returns table (message_id uuid, why text[]) language plpgsql stable security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_link uuid := horsegpt_lockbox.my_link(); v_other uuid;
 begin
@@ -158,12 +168,12 @@ begin
     v_other := horsegpt.dm_other(p_chat);
     if horsegpt.blocked_by_me(v_other) then return; end if;
     return query select q.id, q.found from (select d.id, horsegpt.scam_reasons(d.body) found from horsegpt_lockbox.dm_messages d
-      where d.thread_id = p_chat and d.sender_link <> v_link and d.hidden_at is null order by d.created_at desc limit 50) q where cardinality(q.found) > 0;
+      where d.thread_id = p_chat and d.sender_link <> v_link and d.hidden_at is null order by d.created_at desc limit horsegpt.setting_int('scam_chat_messages')) q where cardinality(q.found) > 0;
   else
     select case when b.member_a = v_me then b.member_b else b.member_a end into v_other from horsegpt.barnline_threads b where b.id = p_chat and v_me in (b.member_a, b.member_b);
     if v_other is null then return; end if;
     return query select q.id, q.found from (select b.id, horsegpt.scam_reasons(b.body) found from horsegpt.barnline_messages b
-      where b.thread_id = p_chat and b.sender_id <> v_me order by b.created_at desc limit 50) q where cardinality(q.found) > 0;
+      where b.thread_id = p_chat and b.sender_id <> v_me order by b.created_at desc limit horsegpt.setting_int('scam_chat_messages')) q where cardinality(q.found) > 0;
   end if;
   return query select null::uuid, array[w.why] from horsegpt.accounts a, lateral (select horsegpt.scam_sign_why('copied name') why) w
     where a.user_id = v_other and w.why is not null and horsegpt.copies_verified_name(a.first_name || ' ' || a.last_name, v_other);
