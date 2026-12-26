@@ -1,4 +1,4 @@
 import { ListSkeleton } from "@/components/social/states";
 export default function Loading() {
-  return <ListSkeleton label="Loading fan games…" />;
+  return <ListSkeleton label="Loading the horse…" />;
 }
