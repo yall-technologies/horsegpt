@@ -1,5 +1,5 @@
-import { parseSetting } from "./parse-setting";
-import type { SettingKind } from "./setting-row";
+import { parseSetting } from "./parse-setting.ts";
+import type { SettingKind } from "./setting-row.ts";
 
 // Every rule the app runs on, as the rules page shows it. The database function admin_rules gives the rows.
 export type RuleSource = "setting" | "switch" | "feature" | "ai" | "commerce" | "show" | "rate" | "health" | "rulebook" | "refresh" | "visibility" | "prompt";
