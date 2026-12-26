@@ -2,8 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { filesHtml, messagePage, noteHtml, readNote } from "../../src/features/horse-health/domain/link-page.ts";
-
 import { snapshotHtml } from "../../lib/care-share.ts";
+
 const form = (o) => { const f = new FormData(); for (const [k, v] of Object.entries(o)) f.append(k, v); return f; };
 const BAD = `"><script>alert(1)</script>`;
 
