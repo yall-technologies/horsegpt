@@ -24,9 +24,9 @@ await check("an offer too low stays unseen by the seller, table and list", async
 await check("a teen's offer the parent refused is never shown to the seller", async () => {
   const { parent, teen } = await family();
   const seller = await member();
-  const o = await offer(teen, await ad(seller), 400000, "my private note");
+  const o = await offer(teen, await ad(seller), 400000);
   await run(parent, "market_offer_parent", o, false);
-  assert((await offersSeen(seller)).length === 0, "seller sees the refused offer and its note");
+  assert((await offersSeen(seller)).length === 0, "seller sees the refused offer");
 });
 await check("a teen's offer that ran out waiting for the parent is never shown to the seller", async () => {
   const { teen } = await family();

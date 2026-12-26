@@ -68,3 +68,22 @@ export async function deal(set = {}) {
   return { seller, buyer, listing, id };
 }
 export const lines = (...l) => JSON.stringify(l.map(([variant, qty]) => ({ variant, qty })));
+
+/** How many rows every table holds. Left out: the event log, which refuses deletes by design. */
+export async function rowCounts() {
+  const tables = await q("select format('%I.%I', schemaname, tablename) t from pg_tables where schemaname in ('horsegpt', 'horsegpt_lockbox', 'core', 'auth') and tablename <> 'outbound_events' order by 1");
+  const out = {};
+  for (const { t } of tables) out[t] = Number((await one(`select count(*) n from ${t}`)).n);
+  return out;
+}
+/** Takes out people and an ad a test had to save for good, with everything that hangs on them. */
+export async function wipe(people, listing) {
+  await q("delete from horsegpt.dealpapers where owner_id = any ($1::uuid[])", [people]);
+  await q("delete from horsegpt.listing_photo_hashes where listing_id = $1 or owner_id = any ($2::uuid[])", [listing, people]);
+  await q("delete from horsegpt.tradingpost_orders where listing_uuid = $1", [listing]);
+  await q("delete from horsegpt.listings where id = $1", [listing]);
+  const links = (await q("select id from horsegpt.invite_links where used_by = any ($1::uuid[]) or created_by = any ($1::uuid[])", [people])).map((r) => r.id);
+  await q("delete from auth.users where id = any ($1::uuid[])", [people]);
+  await q("delete from horsegpt.invite_links where id = any ($1::uuid[])", [links]);
+  await q("delete from horsegpt.inviter_rollups where user_id = any ($1::uuid[])", [people]);
+}

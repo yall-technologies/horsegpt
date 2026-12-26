@@ -1,7 +1,7 @@
 // Offers, deals, problems and money (20261225210200).
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_deals.mjs
-import { check, db, finish, mustFail } from "./harness/rls-harness.mjs";
-import { ad, answer, assert, block, call, deal, family, flag, member, no, nope, offer, one, q, row, run, save, service, setting, staff, told } from "./harness/market-helpers.mjs";
+import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
+import { ad, answer, assert, block, call, deal, family, flag, member, no, nope, offer, one, q, row, rowCounts, run, save, service, setting, staff, told, wipe } from "./harness/market-helpers.mjs";
 
 const listSql = "select * from horsegpt.market_offers_list($1)";
 await check("offers: make, tell, list, counter, take back, accept; wrong person, price and time refused", async () => {
@@ -82,7 +82,8 @@ await check("two buyers, one ad: the second is refused; internal deal functions 
   await nope(seller, /permission denied/, "market_refund_done", id);
   assert((await q("select 1 from horsegpt.tradingpost_orders where listing_uuid = $1", [listing])).length === 1, "one deal");
 });
-await check("two buyers at the same moment on two connections: one deal", async () => {
+await check("two buyers at the same moment on two connections: one deal, and nothing is left behind", async () => {
+  const before = await rowCounts();
   const seller = await member();
   const buyers = [await member(), await member()];
   const id = await ad(seller);
@@ -102,6 +103,14 @@ await check("two buyers at the same moment on two connections: one deal", async 
     finally { await c.end(); }
   }));
   assert(tries.filter((t) => t.status === "fulfilled").length === 1, "exactly one wins");
+  // This trial had to be saved for real, so it is taken out again: a later test file on the same database must not meet its people or emails.
+  await asOwner();
+  await db.query("begin");
+  await wipe([seller, ...buyers], id);
+  const after = await rowCounts();
+  const left = Object.keys(after).filter((t) => after[t] !== before[t]);
+  await db.query("commit");
+  assert(left.length === 0, `rows left in ${left.join(", ")}`);
 });
 await check("special price: seller only, lower only, savers only, runs out", async () => {
   const [seller, saver, other] = [await member(), await member(), await member()];
@@ -141,7 +150,8 @@ await check("cancel: a party with a reason, not after money moved; the ad goes b
   await nope("anon", /permission denied/, "market_deal_cancel", id, "x");
   await nope(buyer, /HG_REASON/, "market_deal_cancel", id, " ");
   await run(seller, "market_deal_step", id, "got_money");
-  await nope(seller, /HG_USE_PROBLEM/, "market_deal_cancel", id, "x");
+  assert((await run(seller, "market_deal_cancel", id, "x")) === "asked", "only asks once the money moved");
+  assert((await row("tradingpost_orders", id)).cancelled_at === null, "still on");
   await run(await staff(), "market_deal_cancel", id, "staff");
   assert((await row("listings", listing)).status === "active", "up again");
 });
