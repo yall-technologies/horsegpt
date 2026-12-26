@@ -16,7 +16,7 @@ export function EntryForm({ list, entry, next }: { list: RideList; entry: EntryV
   const [round, setRound] = useState(0);
   const [result, action, pending] = useActionState<FormResult, FormData>(async (prev, fd) => {
     const r = await saveListEntryAction(prev, fd).catch(() => ({ ok: false, message: "No signal. Nothing was saved: try again." }));
-    if (r?.ok) setRound((n) => n + 1);
+    if (r?.ok && !entry) setRound((n) => n + 1); // an empty form for the next one; a changed entry keeps what was typed
     return r;
   }, null);
   const id = useId();

@@ -280,6 +280,7 @@ test("Admin: change, add and check riding list entries; members can't open it", 
     await entry.getByRole("button", { name: "Save changes" }).click();
     await slow(entry.getByText(`${name} is changed.`)).toBeVisible();
     expect((await row())[0].active).toBe(false);
+    await expect(entry.getByLabel("On (members can see it)")).not.toBeChecked();
     const audit = await sql(`select 1 from horsegpt.audit_log where actor = $1 and action = 'ride_list.save'`, [me]);
     expect(audit).toHaveLength(2);
     await shot(page, info, "admin-lists");

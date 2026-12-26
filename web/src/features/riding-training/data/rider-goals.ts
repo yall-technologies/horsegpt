@@ -1,5 +1,7 @@
 import "server-only";
 import { db, loaded, savedError, type Loaded, type Saved } from "@core/data/db";
+import { rideList } from "./lists";
+import { suggestType, whereFor } from "../domain/goal-type";
 import type { GoalKind } from "../domain/ride-core";
 import { num } from "./rides";
 
@@ -19,13 +21,16 @@ export async function listGoals(): Promise<Loaded<Goal>> {
   const out = loaded((data ?? []) as Goal[], error, "listGoals");
   return { rows: out.rows.map((g) => ({ ...g, target: num(g.target) })), failed: out.failed };
 }
+/** Without an ownerApp (a goal the chat sets) the title decides which app and who it is for, as on the Goals page. */
 export async function addGoal(g: { animalId: string | null; kind: GoalKind; title: string; target: number | null; startsOn: string; endsOn: string | null;
   ownerApp?: string; subject?: string; goalType?: string | null }): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
+  const type = g.ownerApp ? null : suggestType(g.title, (await rideList("goal_type")).rows);
+  const where = g.ownerApp ? { app: g.ownerApp, subject: g.subject ?? null } : whereFor(type);
   const { data, error } = await sb.from("rider_goals").insert({
     user_id: userId, animal_id: g.animalId, kind: g.kind, title: g.title, target: g.target, starts_on: g.startsOn, ends_on: g.endsOn,
-    owner_app: g.ownerApp ?? null, subject: g.subject ?? null, goal_type: g.goalType ?? null,
+    owner_app: where.app, subject: where.subject, goal_type: g.goalType ?? type?.key ?? null,
   }).select("id").single();
   if (error || !data) return savedError(error, "addGoal");
   return { ok: true, id: (data as { id: string }).id };
