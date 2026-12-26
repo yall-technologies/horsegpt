@@ -104,7 +104,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   if (better) so.text = better;
   // What the AI itself found no words for, and a parent or foal no source joins, yet the answer still says it: one such line
   // is taken out. For more of them, or where the cut would take the answer itself, it is written once more without them.
-  const own = withoutWords(lines, rules.keepWords);
+  const own = withoutWords(lines, rules);
   const doubted = [...new Set([...unprovenParents(lines, given, question, rules), ...own])];
   // A year is right or wrong: no source can say it "in other words", as one may a name or an amount.
   const years = missing.filter((item) => YEAR.test(item) && so.text.includes(item));

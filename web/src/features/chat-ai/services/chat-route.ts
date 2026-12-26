@@ -9,6 +9,7 @@ import type { Citation } from "../domain/chat-types";
 import { buildTools, type Action } from "./build-tools";
 import { appHelpFor } from "../domain/app-help";
 import { livePrompt } from "@core/ai/prompts";
+import { careFactsFor } from "./care-facts-for";
 import { savedResearchFor } from "./saved-research-for";
 import { systemPrompt } from "./system-prompt";
 import { intentAction, parseIntent } from "@/lib/market/intent";
@@ -179,18 +180,19 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   // These lookups run side by side. Language: the member's saved setting, else this device's choice.
   // Horse wiki: HorseGPT's saved facts; app records: the horse named by the "Ask about this horse" button.
   const about = askedAbout(message);
-  const [prefs, saved, appRecords, mine, noGuess] = await Promise.all([
+  const [prefs, saved, appRecords, mine, care, noGuess] = await Promise.all([
     apiOwner ? Promise.resolve({ data: null }) : sb.rpc("settings_get"),
     savedResearchFor(message, citations).catch(() => null),
     !apiOwner && about ? appRecordsFor(sb, about, cite).catch(() => null) : Promise.resolve(null),
     !apiOwner ? aboutMember(sb, me, cite).catch(() => null) : Promise.resolve(null),
+    careFactsFor(message, cite).catch(() => ""),
     livePrompt("chat.no_guess"), // said beside each question, where a model weighs it most
   ]);
   const savedLang = ((Array.isArray(prefs.data) ? prefs.data[0] : prefs.data) as { language?: string | null } | null)?.language;
   const specialistNote = (routed?.specialists ?? []).map((s) => `${s.label}: ${s.prompt}`).join("\n");
   const appHelp = appHelpFor(message);
   const system = instructions([await systemPrompt(isLang(savedLang) ? savedLang : deviceLang), specialistNote ? `\n${specialistNote}` : ""],
-    [parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "", appRecords, mine, saved, appHelp, noGuess]);
+    [parsed.data.page ? pageNote(parsed.data.page, parsed.data.pageContext) : "", appRecords, mine, saved, care, appHelp, noGuess]);
   const usage = { userId: me.userId, conversationId };
   const allowed = scopedToolNames(routed?.tools ?? []);
   const built: ToolSet = apiOwner ? {} : {
