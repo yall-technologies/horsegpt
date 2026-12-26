@@ -28,7 +28,8 @@ def registry_text(fname: str, folder: Path = POL) -> str:
     """One list's own lines, followed by those of every part it really spreads."""
     text = (folder / fname).read_text()
     stem = fname.removesuffix(".ts")
-    parts = [f"{file}.ts" for name, file in PART.findall(text) if file.startswith(f"{stem}-") and f"\n  ...{name},\n" in text]
+    spread = [file for name, file in PART.findall(text) if f"\n  ...{name},\n" in text]
+    parts = [f"{file}.ts" for file in spread if file.startswith(f"{stem}-")]
     return "\n".join([text, *((folder / part).read_text() for part in parts)])
 
 
