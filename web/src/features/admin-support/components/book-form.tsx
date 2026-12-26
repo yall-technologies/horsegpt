@@ -19,7 +19,7 @@ export function BookForm({ held }: { held: { id: string; title: string }[] }) {
       <summary className="min-h-11 cursor-pointer content-center font-semibold">Add a rulebook</summary>
       <div className="mt-3">
         <ReasonForm action={addBookAction} hidden={{}} idPrefix={id} rows={1} buttons={[{ value: "add", label: "Read and add", variant: "primary" }]}>
-          <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid items-start gap-3 sm:grid-cols-2">
             {FIELDS.map((f) => (
               <div key={f.key} className={f.wide ? "field sm:col-span-2" : "field"}><label htmlFor={`${id}-${f.key}`}>{f.label}</label>
                 <input id={`${id}-${f.key}`} name={f.key} className="input" type={f.type} required={f.required}

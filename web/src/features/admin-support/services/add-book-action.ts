@@ -23,6 +23,7 @@ export async function addBookAction(_: FormState, f: FormData): Promise<FormStat
     p_title: book.title, p_organization: book.organization, p_publisher: book.publisher, p_year: book.year, p_url: book.url,
     p_kind: "rulebook", p_parts: parts, p_reason: why.reason, p_replaces: book.replaces,
   });
+  if (error?.message.includes("HG_ALREADY_HELD")) return { error: "We already hold the book at that address. To read it again, pick it under Takes the place of." };
   if (error) return { error: error.message.includes("older book is gone") ? "The older book is gone. Reload the page and try again." : "The book didn't save. Nothing was added. Try again." };
   revalidatePath("/admin/knowledge");
   return { done: `Added: ${read.pages} pages, ${parts.length} passages. The chat reads it from now on.` };
