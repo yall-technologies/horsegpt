@@ -55,6 +55,7 @@ export const SWITCHES = {
   app_database: { table: F, kind: B, owner: "core", whenOff: "Database tools stay admin-only" },
   app_mail_fleet: { table: F, kind: B, owner: "core", whenOff: "Mail fleet stays off in this app" },
   app_yalls_cash_wallet: { table: F, kind: B, owner: "core", whenOff: "Yalls Cash stays off in this app" },
+  cash_money_on: { table: F, kind: B, owner: "plans-billing", whenOff: "Members can ask for money and split bills, but nothing can be sent" },
   app_insurance: { table: F, kind: B, owner: "core", whenOff: "Insurance stays hidden" },
   app_contracts_legal: { table: F, kind: B, owner: "core", whenOff: "Contracts stay hidden" },
   app_jobs: { table: F, kind: B, owner: "directory-services", whenOff: "Jobs stay hidden" },
