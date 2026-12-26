@@ -1,16 +1,16 @@
 import "server-only";
 import { cache } from "react";
 import { loadRows } from "@core/data/safe";
-import { forgetCached, shortCached } from "@core/data/user-cache";
+import { shortCached } from "@core/data/user-cache";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { liveNumbers } from "@core/policy/live";
 import { supabaseServer } from "@core/supabase/server";
+import { storeCacheKey } from "../config/store-cache";
 import { fromMade, resolveApps } from "../domain/resolve-apps";
 import { seedRows } from "../domain/seed-rows";
 import type { AppRow, MadeAppRow, StoreData } from "../domain/types";
 
 const KEPT_MS = 15_000;
-const cacheKey = (userId: string) => `apps:${userId}`;
 // Used only when the settings can't be read; Admin's numbers win whenever they can.
 const UNREAD = { app_pins_max: 8, app_recent_max: 0 };
 
@@ -32,5 +32,4 @@ async function read(): Promise<StoreData> {
 }
 
 /** The Apps list for this member, with their own picks. Kept a few seconds; a change of theirs clears it. */
-export const loadStore = cache((userId: string): Promise<StoreData> => shortCached(cacheKey(userId), KEPT_MS, read));
-export const forgetStore = (userId: string) => forgetCached(cacheKey(userId));
+export const loadStore = cache((userId: string): Promise<StoreData> => shortCached(storeCacheKey(userId), KEPT_MS, read));

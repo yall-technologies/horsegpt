@@ -3,7 +3,8 @@ import { getMe } from "@core/supabase/server";
 import { entriesCsv, fileName } from "../domain/made-csv";
 import { isMadeId } from "../domain/made-id";
 import { allMadeEntries } from "./made-entries";
-import { myMadeData, openMadeApp } from "./made-apps";
+import { myMadeData } from "./my-made-data";
+import { openMadeApp } from "./open-made-app";
 
 const NO_STORE = "private, no-store";
 const plain = (words: string, status: number) => new Response(words, { status, headers: { "Cache-Control": NO_STORE } });

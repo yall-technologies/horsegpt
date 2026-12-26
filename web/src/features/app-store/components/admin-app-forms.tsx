@@ -1,6 +1,7 @@
 "use client";
+import { ruleHref } from "@features/admin-support";
+import { ButtonLink } from "@core/ui/button";
 import { adminSaveApp } from "../actions/admin-save-app";
-import { adminSaveShare } from "../actions/admin-save-share";
 import { adminSetSwitch } from "../actions/admin-set-switch";
 import type { AdminAppRow } from "../domain/admin-types";
 import { AdminAppChoices } from "./admin-app-choices";
@@ -9,7 +10,7 @@ import { AdminForm } from "./admin-form";
 
 const CARD = "grid gap-3 rounded-[16px] border border-line bg-card p-4";
 
-/** The three changes staff can make to one app. Each form starts again when the saved values change. */
+/** What staff can change about one app. Each form starts again when the saved values change. */
 export function AdminAppForms({ app }: { app: AdminAppRow }) {
   const key = app.app_key;
   return (
@@ -36,12 +37,9 @@ export function AdminAppForms({ app }: { app: AdminAppRow }) {
       {!app.always_on && app.switch_key !== null && (
         <section className={CARD}>
           <h2>Open it to a share of members first</h2>
-          <p className="text-muted">At 100 every member gets it. The rest see it as switched off. The same members stay in as the number grows.</p>
-          <AdminForm key={app.rollout_pct} action={adminSaveShare} hidden={{ key }} submit="Save share">
-            <label className="field"><span className="label">Percent of members (0 to 100)</span>
-              <input className="input" type="number" name="rollout_pct" inputMode="numeric" min={0} max={100} step={1} required defaultValue={app.rollout_pct} />
-            </label>
-          </AdminForm>
+          <p className="font-semibold">{app.some_only ? "It is on only for the members picked on its rule page." : <><span>Open to</span> <span className="num">{app.rollout_pct}%</span> <span>of members</span></>}</p>
+          <p className="text-muted">The rest see it as switched off. Change who gets it on the rule page, where every change is kept.</p>
+          <ButtonLink href={ruleHref({ source: "switch", rule_key: app.switch_key })} size="sm" className="justify-self-start">Change who gets it</ButtonLink>
         </section>
       )}
     </div>

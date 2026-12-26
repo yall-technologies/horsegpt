@@ -5,7 +5,7 @@ import type { AppTone } from "./types";
 export type AdminAppRow = {
   app_key: string; name: string; tagline: string; description: string; category: string; icon: string; tone: AppTone; home_path: string; sort_order: number;
   in_store: boolean; pinnable: boolean; always_on: boolean; audience: "members" | "admins"; default_pin: number | null;
-  approval: "placeholder" | "semi_approved" | "approved"; switch_key: string | null; enabled: boolean; rollout_pct: number; pinned_by: number; opened_30d: number;
+  approval: "placeholder" | "semi_approved" | "approved"; switch_key: string | null; enabled: boolean; rollout_pct: number; some_only: boolean; pinned_by: number; opened_30d: number;
 };
 /** One row of horsegpt.admin_mini_apps("waiting" | "live"). */
 export type AdminMadeRow = {

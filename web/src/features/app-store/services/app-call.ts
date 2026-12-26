@@ -1,7 +1,7 @@
 import "server-only";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { plainAppError } from "../domain/plain-error";
-import { forgetStore } from "./load-store";
+import { forgetStore } from "./forget-store";
 
 export type AppCallResult<T = null> = { ok: true; data: T } | { ok: false; error: string };
 

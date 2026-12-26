@@ -18,6 +18,7 @@ export function AdminAppLine({ app }: { app: AdminAppRow }) {
           <span className="flex flex-wrap gap-1.5">
             <Badge tone={app.enabled || app.always_on ? "ok" : "danger"}>{app.enabled || app.always_on ? "On" : "Off"}</Badge>
             {app.enabled && !app.always_on && app.rollout_pct < ALL && <Badge tone="warn"><span>Open to</span><span>{app.rollout_pct}%</span></Badge>}
+            {app.enabled && !app.always_on && app.some_only && <Badge tone="warn">Only some members</Badge>}
             {!app.in_store && <Badge>Not in the list</Badge>}
             {app.audience === "admins" && <Badge>Staff only</Badge>}
             {app.default_pin !== null && <Badge tone="teal"><span>Starting pin</span><span>{app.default_pin}</span></Badge>}

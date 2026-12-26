@@ -60,7 +60,7 @@ export function AppShell({
     setSheet(true);
   }, []);
   const closeFeedback = useCallback(() => setSheet(false), []);
-  const swipeHandlers = useSwipeNav();
+  const swipeHandlers = useSwipeNav(offApps);
 
   const shellUser = useMemo(
     () => ({

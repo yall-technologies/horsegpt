@@ -99,6 +99,8 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
     title: "Settings & Health",
     items: [
       { href: "/admin/settings", label: "Rules & Settings", keywords: "limits quotas thresholds switches flags toggles prompts editor controls apps" },
+      { href: "/admin/apps", label: "Apps", keywords: "store menu rename order pictures pins" },
+      { href: "/admin/apps/made", label: "Member-made Apps", keywords: "check approve pause reports shared" },
       { href: "/admin/staff", label: "Staff", keywords: "owner helper access refund limit" },
       { href: "/admin/locks", label: "Locks", keywords: "3-state hooks guard" },
       { href: "/admin/rules", label: "Build Checks", keywords: "rules block warn guardrails" },
