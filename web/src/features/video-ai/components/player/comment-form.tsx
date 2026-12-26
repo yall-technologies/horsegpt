@@ -45,7 +45,7 @@ export function CommentForm({ logId, atMs, strokes, replyTo, voiceSeconds, onPau
       <input type="hidden" name="parent" value={replyTo?.id ?? ""} />
       <input type="hidden" name="drawing" value={drawn.length ? JSON.stringify({ strokes: drawn }) : ""} />
       <label htmlFor={`${id}-body`} className="font-semibold">
-        {replyTo ? `Reply to ${replyTo.authorName} at ${clock(at)}` : `Comment at ${clock(at)}${drawn.length ? " with your drawing" : ""}`}
+        {replyTo ? `Reply to ${replyTo.mine ? "your comment" : replyTo.authorName} at ${clock(at)}` : `Comment at ${clock(at)}${drawn.length ? " with your drawing" : ""}`}
       </label>
       <textarea ref={box} id={`${id}-body`} name="body" value={body} onChange={(e) => setBody(e.target.value)} maxLength={2000} required={!note} onFocus={onPause}
         className="input min-h-20 py-3 text-[16.5px] md:text-base" placeholder="For example: eyes up to the next barrel here" />

@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { formatMs } from "@/lib/tools/runs";
 import { clampPan, type Comment } from "../../domain/drawing";
 import { clock } from "../../domain/kinds";
@@ -28,6 +28,7 @@ export function RunPlayer({ logId, videoUrl: given, comments, voiceUrls, canDele
   if (!videoUrl && given) setVideoUrl(given);
   const [videoRef, player] = usePlayer(videoUrl);
   const sketch = useDrawing();
+  const frame = useRef<HTMLDivElement>(null);
   const [view, setView] = useState<View>({ mirror: false, zoom: 1, pan: { x: 0, y: 0 } });
   const [layer, setLayer] = useState<SVGGElement | null>(null);
   const [tapper, setTapper] = useState<{ take: (p: NPoint, atMs: number) => void } | null>(null);
@@ -36,38 +37,40 @@ export function RunPlayer({ logId, videoUrl: given, comments, voiceUrls, canDele
 
   const change = (next: Partial<View>) => setView((v) => { const all = { ...v, ...next }; return { ...all, pan: clampPan(all.pan, all.zoom) }; });
   const pan = (x: number, y: number) => setView((v) => ({ ...v, pan: clampPan({ x: v.pan.x + x, y: v.pan.y + y }, v.zoom) }));
-  const startDrawing = () => { player.pause(); setTapper(null); setShowing(null); sketch.start(); };
-  const show = (c: Comment) => { player.pause(); player.seek(c.atMs); sketch.stop(); setShowing(c.id); };
+  const toPicture = () => frame.current?.scrollIntoView({ block: "nearest" });
+  const startDrawing = () => { toPicture(); player.pause(); setTapper(null); setShowing(null); sketch.start(); };
+  const show = (c: Comment) => { toPicture(); player.pause(); player.seek(c.atMs); sketch.stop(); setShowing(c.id); };
   const startMs = run?.startMs ?? null;
   const runClock = startMs === null ? clock(player.atMs) : player.atMs < startMs ? "Before the start" : `Run ${formatMs(player.atMs - startMs)}`;
   const shown = sketch.on ? sketch.shown : (!player.playing && comments.find((c) => c.id === showing && Math.abs(player.atMs - c.atMs) < NEAR_MS)?.drawing?.strokes) || [];
   const picture = {
     atMs: player.atMs, aspect: player.aspect, mirror: view.mirror, layer, picking: tapper !== null, seek: (ms: number) => { player.pause(); player.seek(ms); },
-    pick: (take: (p: NPoint, atMs: number) => void) => { player.pause(); sketch.stop(); setShowing(null); setTapper({ take }); },
+    pick: (take: (p: NPoint, atMs: number) => void) => { toPicture(); player.pause(); sketch.stop(); setShowing(null); setTapper({ take }); },
     stop: () => setTapper(null),
   };
   const tap = tapper && (([x, y]: [number, number]) => { player.pause(); tapper.take({ x, y }, Math.round((videoRef.current?.currentTime ?? 0) * 1000)); });
 
   return (
     <div className="grid grid-cols-[minmax(0,1fr)] gap-5 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
-      <div className="grid content-start gap-3">
-        {videoUrl ? (
-          <div role="group" aria-label="Video player. Space plays or pauses, arrows step one frame, shift and an arrow steps one second." tabIndex={0}
-            onKeyDown={(e) => playerKeys(e, player)} className="grid gap-3">
+      {videoUrl ? (
+        <div role="group" aria-label="Video player. Space plays or pauses, arrows step one frame, shift and an arrow steps one second." tabIndex={0}
+          onKeyDown={(e) => playerKeys(e, player)} className="grid content-start gap-3">
+          {/* The picture stays in sight while the tools under it are used. */}
+          <div ref={frame} className="top-16 z-10 scroll-mt-32 bg-main [@media(min-height:600px)]:sticky">
             <ZoomFrame aspect={player.aspect} view={view} clock={runClock} onDraw={sketch.on ? sketch.draw : null} onTap={tap} onPan={pan}>
               <video ref={videoRef} src={videoUrl} crossOrigin={canAskFrame ? "anonymous" : undefined} playsInline preload="metadata" className="h-full w-full" aria-label="Video of the run" />
               <DrawingLayer strokes={shown} aspect={player.aspect} mirror={view.mirror} panelRef={setLayer} />
             </ZoomFrame>
-            <Controls player={player} speeds={speeds} view={view} onView={change} />
           </div>
-        ) : (
-          <p className="rounded-[14px] border border-line bg-side p-4">
-            This video can only be played by the rider right now. {canComment ? "You can still read and add comments." : "You can still read the comments."}
-          </p>
-        )}
-        {videoUrl && canComment && <DrawTools sketch={sketch} onStart={startDrawing} />}
-        {videoUrl && <RunPanels logId={logId} videoUrl={videoUrl} run={run} canAskFrame={canAskFrame} picture={picture} onPause={player.pause} />}
-      </div>
+          {!sketch.on && <Controls player={player} speeds={speeds} view={view} onView={change} />}
+          {canComment && <DrawTools sketch={sketch} onStart={startDrawing} />}
+          <RunPanels logId={logId} videoUrl={videoUrl} run={run} canAskFrame={canAskFrame} picture={picture} onPause={player.pause} />
+        </div>
+      ) : (
+        <p className="content-start rounded-[14px] border border-line bg-side p-4">
+          This video can only be played by the rider right now. {canComment ? "You can still read and add comments." : "You can still read the comments."}
+        </p>
+      )}
 
       <div className="grid content-start gap-4">
         {canComment ? (

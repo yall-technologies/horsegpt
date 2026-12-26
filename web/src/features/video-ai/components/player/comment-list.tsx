@@ -53,7 +53,7 @@ function One({ c, logId, voiceUrls, canDelete, canComment, showing, onShow, onRe
         ? <audio controls preload="none" src={voice} className="w-full" aria-label={`Voice note from ${c.authorName}`} />
         : <p className="text-[14px] text-muted">This voice note can&apos;t be played right now. Reload the page to try again.</p>)}
       <div className="flex flex-wrap justify-end gap-2">
-        {canComment && <Button size="sm" variant="ghost" onClick={() => onReply(c)} aria-label={`Reply to ${c.authorName} at ${clock(c.atMs)}`}>Reply</Button>}
+        {canComment && <Button size="sm" variant="ghost" onClick={() => onReply(c)} aria-label={`Reply to ${c.mine ? "your comment" : c.authorName} at ${clock(c.atMs)}`}>Reply</Button>}
         {(c.mine || canDelete) && (
           <form action={deleteCommentAction}>
             <input type="hidden" name="id" value={c.id} />

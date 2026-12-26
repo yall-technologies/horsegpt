@@ -5,6 +5,8 @@ import type { View } from "./controls";
 
 /** A finger that moves less than this many pixels was a tap. */
 const TAP_SLOP_PX = 8;
+/** A tall video never fills more than this share of the screen, so the tools stay in reach. */
+const TALLEST_VH = 55;
 export type Phase = "down" | "move" | "up";
 
 type Props = {
@@ -52,8 +54,8 @@ export function ZoomFrame({ aspect, view, children, clock, onDraw, onTap, onPan 
 
   const busy = Boolean(onDraw || onTap);
   return (
-    <div className={`relative w-full overflow-hidden rounded-[14px] bg-black ${busy || view.zoom > 1 ? "touch-none" : ""} ${busy ? "cursor-crosshair" : ""}`}
-      style={{ aspectRatio: String(aspect) }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
+    <div className={`relative mx-auto w-full overflow-hidden rounded-[14px] bg-black ${busy || view.zoom > 1 ? "touch-none" : ""} ${busy ? "cursor-crosshair" : ""}`}
+      style={{ aspectRatio: String(aspect), maxWidth: `calc(${TALLEST_VH}vh * ${aspect})` }} onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up}>
       <div ref={stage} className="absolute inset-0" style={{ transform: `translate(${view.pan.x * 100}%, ${view.pan.y * 100}%) scale(${view.mirror ? -view.zoom : view.zoom}, ${view.zoom})` }}>
         {children}
       </div>

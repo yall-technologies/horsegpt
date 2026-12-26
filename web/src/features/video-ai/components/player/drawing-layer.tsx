@@ -36,7 +36,7 @@ function Shape({ s, aspect, mirror }: { s: Stroke; aspect: number; mirror: boole
 /** What is drawn over the picture, plus an empty group the open panel draws its own marks into. */
 export function DrawingLayer({ strokes, aspect, mirror, panelRef }: { strokes: Stroke[]; aspect: number; mirror: boolean; panelRef: (g: SVGGElement | null) => void }) {
   return (
-    <svg viewBox={`0 0 ${DRAW_WIDTH} ${DRAW_WIDTH / aspect}`} preserveAspectRatio="none" role="img" aria-label={strokes.length ? `Drawing on the picture, ${strokes.length} marks` : "Marks on the picture"}
+    <svg viewBox={`0 0 ${DRAW_WIDTH} ${DRAW_WIDTH / aspect}`} preserveAspectRatio="none" role="img" aria-label={strokes.length ? `Drawing on the picture, ${strokes.length} ${strokes.length === 1 ? "mark" : "marks"}` : "Marks on the picture"}
       className="pointer-events-none absolute inset-0 h-full w-full">
       {strokes.map((s, i) => <Shape key={i} s={s} aspect={aspect} mirror={mirror} />)}
       <g ref={panelRef} />

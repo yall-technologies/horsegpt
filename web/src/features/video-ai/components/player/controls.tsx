@@ -39,28 +39,33 @@ export function Controls({ player, speeds, view, onView }: { player: Player; spe
       <div role="group" aria-label="Playing speed" className="flex flex-wrap gap-2">
         {speeds.map((s) => <Button key={s} size="sm" variant={player.speed === s ? "primary" : "secondary"} aria-pressed={player.speed === s} onClick={() => player.setSpeed(s)}>{s}x</Button>)}
       </div>
-      <div role="group" aria-label="Loop" className="flex flex-wrap items-center gap-2">
-        <Button size="sm" onClick={() => player.setLoop((l) => ({ a: player.atMs, b: l.b !== null && l.b > player.atMs ? l.b : null }))}>Loop from here</Button>
-        <Button size="sm" onClick={() => player.setLoop((l) => ({ a: l.a ?? 0, b: player.atMs }))}>Loop to here</Button>
-        {(loop.a !== null || loop.b !== null) && <Button size="sm" variant="ghost" onClick={() => player.setLoop({ a: null, b: null })}>Stop the loop</Button>}
-        <span aria-live="polite" className="text-[14px] text-muted">
-          {looping(loop) ? `Looping ${clock(loop.a)} to ${clock(loop.b)}` : loop.a !== null ? `Loop starts at ${clock(loop.a)}. Now pick where it ends.` : ""}
-        </span>
-      </div>
-      <div role="group" aria-label="Picture" className="flex flex-wrap items-center gap-2">
-        <Button size="sm" variant={view.mirror ? "primary" : "secondary"} aria-pressed={view.mirror} onClick={() => onView({ mirror: !view.mirror })}>Flip</Button>
-        <Button size="sm" onClick={() => onView({ zoom: Math.max(1, view.zoom - 1) })} disabled={view.zoom <= 1}>Zoom out</Button>
-        <Button size="sm" onClick={() => onView({ zoom: Math.min(MAX_ZOOM, view.zoom + 1) })} disabled={view.zoom >= MAX_ZOOM}>Zoom in</Button>
-        <span aria-live="polite" className="text-[14px] text-muted">{view.zoom}x</span>
-      </div>
-      {view.zoom > 1 && (
-        <div role="group" aria-label="Move the zoomed picture" className="flex flex-wrap gap-2">
-          <Button size="sm" onClick={() => move(PAN_STEP, 0)}>Look left</Button>
-          <Button size="sm" onClick={() => move(-PAN_STEP, 0)}>Look right</Button>
-          <Button size="sm" onClick={() => move(0, PAN_STEP)}>Look up</Button>
-          <Button size="sm" onClick={() => move(0, -PAN_STEP)}>Look down</Button>
+      <details className="rounded-[12px] border border-line bg-card px-3">
+        <summary className="min-h-11 cursor-pointer content-center font-semibold">Loop, flip and zoom</summary>
+        <div className="grid gap-2 pb-3">
+          <div role="group" aria-label="Loop" className="flex flex-wrap items-center gap-2">
+            <Button size="sm" onClick={() => player.setLoop((l) => ({ a: player.atMs, b: l.b !== null && l.b > player.atMs ? l.b : null }))}>Loop from here</Button>
+            <Button size="sm" onClick={() => player.setLoop((l) => ({ a: l.a ?? 0, b: player.atMs }))}>Loop to here</Button>
+            {(loop.a !== null || loop.b !== null) && <Button size="sm" variant="ghost" onClick={() => player.setLoop({ a: null, b: null })}>Stop the loop</Button>}
+            <span aria-live="polite" className="text-[14px] text-muted">
+              {looping(loop) ? `Looping ${clock(loop.a)} to ${clock(loop.b)}` : loop.a !== null ? `Loop starts at ${clock(loop.a)}. Now pick where it ends.` : ""}
+            </span>
+          </div>
+          <div role="group" aria-label="Picture" className="flex flex-wrap items-center gap-2">
+            <Button size="sm" variant={view.mirror ? "primary" : "secondary"} aria-pressed={view.mirror} onClick={() => onView({ mirror: !view.mirror })}>Flip</Button>
+            <Button size="sm" onClick={() => onView({ zoom: Math.max(1, view.zoom - 1) })} disabled={view.zoom <= 1}>Zoom out</Button>
+            <Button size="sm" onClick={() => onView({ zoom: Math.min(MAX_ZOOM, view.zoom + 1) })} disabled={view.zoom >= MAX_ZOOM}>Zoom in</Button>
+            <span aria-live="polite" className="text-[14px] text-muted">{view.zoom}x</span>
+          </div>
+          {view.zoom > 1 && (
+            <div role="group" aria-label="Move the zoomed picture" className="flex flex-wrap gap-2">
+              <Button size="sm" onClick={() => move(PAN_STEP, 0)}>Look left</Button>
+              <Button size="sm" onClick={() => move(-PAN_STEP, 0)}>Look right</Button>
+              <Button size="sm" onClick={() => move(0, PAN_STEP)}>Look up</Button>
+              <Button size="sm" onClick={() => move(0, -PAN_STEP)}>Look down</Button>
+            </div>
+          )}
         </div>
-      )}
+      </details>
     </div>
   );
 }
