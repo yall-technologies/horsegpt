@@ -38,7 +38,7 @@ begin
   if v_user = (select auth.uid()) then raise exception 'HG_NOT_ALLOWED: not on your own account' using errcode = '42501'; end if;
   select * into v_was from horsegpt.admins where user_id = v_user for update;
   insert into horsegpt.admins (user_id, role, refund_limit_cents, granted_by) values (v_user, p_role, p_refund_limit_cents, (select auth.uid()))
-  on conflict (user_id) do update set role = excluded.role, refund_limit_cents = excluded.refund_limit_cents;
+  on conflict (user_id) do update set (role, refund_limit_cents) = (excluded.role, excluded.refund_limit_cents);
   perform horsegpt.audit_write('staff.save', 'member', v_user::text, case when v_was.user_id is null then null else jsonb_build_object('role', v_was.role, 'refund_limit_cents', v_was.refund_limit_cents) end,
                                jsonb_build_object('role', p_role, 'refund_limit_cents', p_refund_limit_cents), p_reason);
 end $$;

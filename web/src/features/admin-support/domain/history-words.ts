@@ -146,11 +146,12 @@ export function changeLines(was: unknown, became: unknown, action: string, names
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 export const isDay = (s: string | null | undefined): s is string => !!s && DAY.test(s) && !Number.isNaN(Date.parse(s)) && new Date(s).toISOString().startsWith(s);
 
+const HOUR_MS = 3_600_000;
 const DAY_MS = 86_400_000;
 const EARLY_UTC_HOUR = 6; // about midnight in the staff's Central time, before any clock change that day
 /** When a calendar day starts for staff (Central time), so "from" and "to" mean the days they picked. */
 export function dayStart(ymd: string): string {
-  const probe = new Date(Date.parse(ymd) + EARLY_UTC_HOUR * (DAY_MS / 24));
+  const probe = new Date(Date.parse(ymd) + EARLY_UTC_HOUR * HOUR_MS);
   const zone = new Intl.DateTimeFormat("en-US", { timeZone: "America/Chicago", timeZoneName: "longOffset" })
     .formatToParts(probe).find((p) => p.type === "timeZoneName")?.value ?? "";
   return new Date(`${ymd}T00:00:00${zone.replace("GMT", "") || "Z"}`).toISOString();

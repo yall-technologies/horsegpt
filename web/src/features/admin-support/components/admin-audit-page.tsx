@@ -11,12 +11,14 @@ import { HistorySaveFile } from "./history-save-file";
 
 export const auditLogMetadata: Metadata = { title: "History" };
 
+const SEARCH_MAX = 80;
+
 type Asked = Partial<Record<"q" | "who" | "kind" | "from" | "to" | "before", string>>;
 
 function filterFrom(p: Asked): HistoryFilter {
   const before = Number(p.before);
   return {
-    q: (p.q ?? "").trim().slice(0, 80),
+    q: (p.q ?? "").trim().slice(0, SEARCH_MAX),
     who: p.who && isId(p.who) ? p.who : "",
     kind: ACTION_KINDS.some(([k]) => k === p.kind) ? p.kind! : "",
     from: isDay(p.from) ? p.from : "",

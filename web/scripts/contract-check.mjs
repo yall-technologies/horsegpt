@@ -181,8 +181,8 @@ const seen = { rpc: new Set(), table: new Set(), bucket: new Set() };
 for (const path of [...files(join(ROOT, "lib")), ...files(join(ROOT, "app")), ...files(join(ROOT, "src/features/admin-support")), ...files(join(ROOT, "src/features/admin-studio"))]) {
   const file = relative(ROOT, path);
   const src = readFileSync(path, "utf8");
-  // Files that use the service key (lib/supabase/service) are not limited by the member's grants.
-  const service = /supabase\/service/.test(src);
+  // Files that use the service key (lib/supabase/service, or a timed job, which is handed that client) are not limited by the member's grants.
+  const service = /supabase\/service|core\/jobs\/timed-job/.test(src);
   // String constants in the file (const COLS = "a,b"), so .select(COLS) is checked too.
   const consts = new Map([...src.matchAll(/const\s+([A-Za-z_][A-Za-z0-9_]*)\s*=\s*(["'`])([^"'`$]*)\2\s*;/g)].map((x) => [x[1], x[3]]));
   const textOf = (a) => literal(a) ?? (a && consts.has(a.trim()) ? consts.get(a.trim()) : null);

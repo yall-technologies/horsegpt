@@ -2,7 +2,6 @@
 import "server-only";
 
 export { RulesDesk, rulesDeskMetadata } from "./components/rules-desk-page";
-export { listSettings } from "./services/list-settings";
 export { PlanLimitsPage, planLimitsMetadata } from "./components/plan-limits-page";
 export { listPlanLimits } from "./services/list-plan-limits";
 export { PhoneCountriesPage, phoneCountriesMetadata } from "./components/phone-countries-page";

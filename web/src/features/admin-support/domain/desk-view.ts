@@ -1,12 +1,15 @@
 // The support desk's words and address choices. Pure (no imports) so it can be unit tested.
 export const DESK_TABS = [["open", "Needs a reply"], ["waiting", "Waiting on member"], ["closed", "Closed"], ["all", "All"], ["feedback", "Tester feedback"]] as const;
 export const DESK_WHO = [["me", "Mine"], ["nobody", "Nobody's"], ["all", "Everybody's"]] as const;
-export const DAY_CHOICES = [7, 30, 90] as const;
+const WEEK = 7;
+const MONTH = 30;
+const QUARTER = 90;
+export const DAY_CHOICES = [WEEK, MONTH, QUARTER] as const;
 export const URGENCY = [["normal", "Normal"], ["high", "High"], ["urgent", "Urgent"]] as const;
 export const RATINGS = [["good", "Good"], ["okay", "Okay"], ["bad", "Bad"]] as const;
 export const RATING_WORD: Record<string, string> = Object.fromEntries(RATINGS);
 
-const DEFAULT_DAYS = 30;
+const DEFAULT_DAYS = MONTH;
 const HOURS_IN_DAY = 24;
 const DAYS_SHOWN_FROM = 48;
 const SEARCH_MAX = 80;
