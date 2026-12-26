@@ -41,7 +41,7 @@ export function CounterTopBooth() {
       headers: { "content-type": "application/json", "idempotency-key": ticket.offlineKey },
       body: JSON.stringify({ kind: "checkout", amount_cents: ticket.quoteCents }),
     });
-    setNote(res.ok ? "Quote sent to Yalls Pay." : "Quote could not pay.");
+    setNote(res.ok ? "Quote sent to checkout." : "Quote could not pay.");
   }
   return (
     <Card>

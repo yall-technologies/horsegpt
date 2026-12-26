@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { getBusiness } from "@/lib/directory";
 import {
   CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, typeLabel, directionsHref, ratingText, shortDate, smsHref, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, NON_EQUINE_LABEL, safeWebsite, telHref, websiteLabel,
@@ -11,6 +11,7 @@ import { BusinessMap } from "@/components/businesses/business-map";
 import { TrackOnView } from "@features/admin-support";
 import { trackAttrs } from "@features/admin-support";
 import { claimBusiness, linkMe, tieHorse, unlinkMe } from "@/lib/data/business-directory";
+import { getProfileBySlug } from "@/lib/data/page-people";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { US_STATES } from "@core/config/states";
 import { Badge, Button, ButtonLink, Card, EntityShell, Icon } from "@core/ui";
@@ -34,7 +35,11 @@ export default async function BusinessPage({ params, searchParams }: { params: P
   if (failed) {
     return <p role="alert" className="error-box mx-auto max-w-[760px]">This business didn&rsquo;t load. Check your signal and reload the page.</p>;
   }
-  if (!b) notFound();
+  if (!b) {
+    const { profile } = await getProfileBySlug(slug); // a page made in HorseGPT lives under /profiles, the listings we hold live here
+    if (profile) redirect(`/profiles/${slug}`);
+    notFound();
+  }
 
   const me = await getMe();
   const sb = await supabaseServer();

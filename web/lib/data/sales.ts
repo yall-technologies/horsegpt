@@ -34,6 +34,12 @@ export async function searchSales(s: SaleSearch): Promise<RegistryLoaded<SaleRes
   return { ...r, rows, total: rows[0]?.total_count ?? 0 };
 }
 
+/** The newest results when nothing is searched. The lookup answers nothing without a search, so this asks for the year, then the one before. */
+export async function latestSales(year: number, s: Pick<SaleSearch, "sort" | "limit" | "offset">) {
+  const now = await searchSales({ ...s, year });
+  return now.state === "ok" && !now.total && !s.offset ? searchSales({ ...s, year: year - 1 }) : now;
+}
+
 export async function saleCatalogs(q: string, year: number | null): Promise<RegistryLoaded<SaleCatalog>> {
   const r = await registryRows<SaleCatalog>("horsegpt_sale_catalogs", { p_q: q || null, p_year: year, p_limit: 50 });
   return { ...r, rows: r.rows.map((c) => ({ ...c, lots: Number(c.lots ?? 0), sold: Number(c.sold ?? 0), rno: Number(c.rno ?? 0), median_price: num(c.median_price), top_price: num(c.top_price) })) };
