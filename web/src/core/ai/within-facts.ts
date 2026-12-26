@@ -5,9 +5,9 @@ import { plain } from "./words-in.ts";
 
 // A web page may say a horse can stand in a trailer for 24 hours, and an AI may repeat it. Where vet schools gave the time,
 // an answer gives no other: the software takes the sentence out, whatever the AI made of its instructions.
-const PIECES = /(?<=[.!?;])\s+/;
+const PIECES = /(?<=[.!?])\s+/; // not at a semicolon: half a sentence left alone can say something else
 const SENTENCES = /(?<=[.!?;])\s+|\\n|\n/;
-const NOT_SHORT = ["isn t", "aren t", "wasn t", "don t"]; // "isn't", as plain words
+const NOT_SHORT = ["isn t", "aren t", "wasn t", "don t", "doesn t"]; // "isn't", as plain words
 const LETTER = /\p{L}/u;
 const TABLE = "|"; // how a table row starts: nothing is put inside one
 /** How many minutes each is, so "90 minutes" and "1.5 hours" are the same time. */
@@ -60,8 +60,11 @@ export function withinFacts(answer: string, behind: Behind, rules: HeldRules): s
     const found = wrong(piece), text = ` ${plain(piece).join(" ")} `, holds = (all: readonly string[]) => all.some((w) => text.includes(` ${w} `));
     if (!found.any) return "good";
     tellNow = now.length > 0;
+    // "You don't need to call" calms by itself; "fine" calms unless the sentence says "not fine".
+    const calms = holds(fine.filter((w) => not.some((no) => ` ${w} `.includes(` ${no} `)))) || (holds(fine) && !holds(not));
+    if (now.length && calms) return "out";
     const call = holds(callVet);
-    if (!call && !(holds(warnings) && (!holds(fine) || holds(not)))) return "out";
+    if (!call && !(holds(warnings) && !calms)) return "out";
     if (!call || found.amount) unsure = true;
     return "kept";
   };

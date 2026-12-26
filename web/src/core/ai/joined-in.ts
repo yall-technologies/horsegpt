@@ -1,6 +1,6 @@
 import { claimOf } from "./parent-claim.ts";
 import { roleAt } from "./parent-roles.ts";
-import { placesOf, sentenceAt, type SourceWords } from "./source-words.ts";
+import { fieldAt, placesOf, sentenceAt, type SourceWords } from "./source-words.ts";
 import { plain } from "./words-in.ts";
 
 const NAME = /\p{Lu}[\p{L}\d'’]*(?:[ -](?:(?:of|the|for|to|n|a|on) )*(?:\p{Lu}|\d)[\p{L}\d'’]*)*/gu;
@@ -28,7 +28,7 @@ export function joinedIn(said: string, asked: string, pages: SourceWords, joins:
     const joined = apart ? words.slice(start, later).some((word) => joins.has(word)) || roleAt(words, later, (later === a ? first : second).length) !== null
       : words.slice(from, end).some((word) => joins.has(word));
     return joined
-      && !claim.contradicts(words, apart ? start : foal, later === a ? first : second, later, [later === a ? second : first])
-      && !claim.contradicts(words, Math.min(a, b), later === a ? second : first, Math.min(a, b), [later === a ? first : second]);
+      && !claim.contradicts(words, apart ? start : foal, later === a ? first : second, later, [later === a ? second : first], fieldAt(pages, later))
+      && !claim.contradicts(words, Math.min(a, b), later === a ? second : first, Math.min(a, b), [later === a ? first : second], fieldAt(pages, Math.min(a, b)));
   }));
 }

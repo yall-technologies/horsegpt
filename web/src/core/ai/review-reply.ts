@@ -1,4 +1,6 @@
 import { MARKS, type CheckRules } from "./check-rules.ts";
+import { crossedIn } from "./crossed.ts";
+import { isFurtherBack } from "./further-back.ts";
 import { joinedIn, namesOf } from "./joined-in.ts";
 import { numberInWords } from "./number-in-words.ts";
 import { denied } from "./parent-roles.ts";
@@ -111,8 +113,10 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
   };
   /** "WREN is not the dam of ECHO" gives nobody a parent. */
   const saysNot = (said: string) => { const all = plain(said); return denied(all, 0, all.length, notWords); };
+  const crossed = (said: string) => (isFurtherBack(plain(said)) ? null : crossedIn(said, namesOf(said, joins), namesOf(asked, joins), given));
+  const shows = (said: string, words: string | null) => crossed(said) ?? (copied(words, said) || (!madeUp(words) && joinedIn(said, asked, pages, joins, rules.nearWords, notWords)));
   return lines.filter(({ said }) => (holdsOne(said, parent) || saysBy(said)) && namesAnother(said) && !saysNot(said))
-    .filter(({ said, words }) => !copied(words, said) && (madeUp(words) || !joinedIn(said, asked, pages, joins, rules.nearWords, notWords))).map(({ said }) => said);
+    .filter(({ said, words }) => !shows(said, words)).map(({ said }) => said);
 }
 
 // A name, an amount or a step of a scale can be wrong. "Keep clean water in front of them" is plain good advice.

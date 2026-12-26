@@ -1,7 +1,7 @@
 import { namesOf } from "./joined-in.ts";
 import { claimOf } from "./parent-claim.ts";
 import { piecesInOrder } from "./pieces-in-order.ts";
-import { placesOf, sentenceAt, sourceWords, type SourceWords } from "./source-words.ts";
+import { fieldAt, placesOf, sentenceAt, sourceWords, type SourceWords } from "./source-words.ts";
 import { plain } from "./words-in.ts";
 
 type Quoted = { said: string; words: string; asked: string; pages: SourceWords; runTogether: string; joins: ReadonlySet<string>; near: number; skipWords: ReadonlySet<string>; notWords: ReadonlySet<string> };
@@ -30,7 +30,7 @@ export function quotedParent({ said, words, asked, pages, runTogether, joins, ne
       // What stands before the other horse in the sentence is not about this one.
       const others = names.filter((other) => other !== name).concat(names.length > 1 ? [] : namesOf(asked, joins));
       const about = Math.max(start, ...others.flatMap((other) => placesOf(other, source.words.slice(start, at)).map((i) => start + i + other.length)));
-      return !claim.contradicts(source.words, about, name, at, others);
+      return !claim.contradicts(source.words, about, name, at, others, fieldAt(source, at));
     }));
   };
 
