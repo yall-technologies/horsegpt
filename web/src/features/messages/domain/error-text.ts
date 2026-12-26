@@ -1,4 +1,4 @@
-import { YOUTH_RULE_TEXT } from "@/lib/social-core";
+import { YOUTH_RULE_TEXT } from "../../../../lib/social-core.ts";
 
 export const PARENT_OFF_TEXT = "A parent turned these messages off. A linked parent can turn them back on from their own account.";
 const WAIT_TEXT = "They haven't answered yet. You can write again once they do.";

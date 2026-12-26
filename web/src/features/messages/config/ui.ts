@@ -16,7 +16,7 @@ export const HOUR_MS = 3_600_000;
 export const DAY_MS = 86_400_000;
 export const MB = 1_048_576;
 export const PEOPLE_IN_NEW_GROUP = 50;
-export const NOTE_SPEEDS = [1, 1.5, 2] as const;
+export const NOTE_SPEEDS = [1, 2] as const;
 export const MUTE_CHOICES = [
   { value: "8", label: "For 8 hours" },
   { value: "168", label: "For a week" },

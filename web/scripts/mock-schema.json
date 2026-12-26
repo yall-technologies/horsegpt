@@ -6391,6 +6391,342 @@
     "type": "boolean"
    }
   ],
+  "_msg_alerts": [
+   {
+    "args": [
+     "p_user",
+     "p_chat"
+    ],
+    "required": [
+     "p_user",
+     "p_chat"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "_msg_card": [
+   {
+    "args": [
+     "p_card"
+    ],
+    "required": [
+     "p_card"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "_msg_expected": [
+   {
+    "args": [
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_msg_files": [
+   {
+    "args": [
+     "p_from",
+     "p_chat",
+     "p_files"
+    ],
+    "required": [
+     "p_from",
+     "p_chat",
+     "p_files"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "_msg_kind": [
+   {
+    "args": [
+     "p_user",
+     "p_chat"
+    ],
+    "required": [
+     "p_user",
+     "p_chat"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "_msg_last_read": [
+   {
+    "args": [
+     "p_chat",
+     "p_kind"
+    ],
+    "required": [
+     "p_chat",
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "timestamp with time zone"
+   }
+  ],
+  "_msg_link": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "_msg_may": [
+   {
+    "args": [
+     "p_from",
+     "p_chat"
+    ],
+    "required": [
+     "p_from",
+     "p_chat"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "_msg_mine": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "chat",
+     "kind",
+     "title",
+     "other_id",
+     "page_id",
+     "my_page",
+     "state",
+     "link",
+     "photo",
+     "at"
+    ]
+   }
+  ],
+  "_msg_one": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "chat",
+     "store",
+     "sender",
+     "sender_link",
+     "body",
+     "created_at",
+     "hidden",
+     "reported"
+    ]
+   }
+  ],
+  "_msg_page_answers": [
+   {
+    "args": [
+     "p_chat",
+     "p_page",
+     "p_from",
+     "p_body"
+    ],
+    "required": [
+     "p_chat",
+     "p_page",
+     "p_from",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "_msg_pair": [
+   {
+    "args": [
+     "p_other",
+     "p_page"
+    ],
+    "required": [
+     "p_other",
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "_msg_parent_off": [
+   {
+    "args": [
+     "p_a",
+     "p_b",
+     "p_group"
+    ],
+    "required": [
+     "p_a",
+     "p_b",
+     "p_group"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_msg_people": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "rows",
+    "type": "uuid"
+   }
+  ],
+  "_msg_put": [
+   {
+    "args": [
+     "p_from",
+     "p_chat",
+     "p_body",
+     "p_extra",
+     "p_automatic"
+    ],
+    "required": [
+     "p_from",
+     "p_chat",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "_msg_seen": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "_msg_shows": [
+   {
+    "args": [
+     "p_what",
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_what",
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_msg_slice": [
+   {
+    "args": [
+     "p_chat",
+     "p_kind",
+     "p_before",
+     "p_after",
+     "p_limit",
+     "p_q",
+     "p_files"
+    ],
+    "required": [
+     "p_chat",
+     "p_kind",
+     "p_before",
+     "p_after",
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "mine",
+     "body",
+     "attachments",
+     "card",
+     "created_at",
+     "hidden"
+    ]
+   }
+  ],
+  "_msg_tell": [
+   {
+    "args": [
+     "p_from",
+     "p_chat",
+     "p_kind",
+     "p_mentions",
+     "p_all"
+    ],
+    "required": [
+     "p_from",
+     "p_chat",
+     "p_kind",
+     "p_mentions",
+     "p_all"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "_msg_touch": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "_msg_words": [
+   {
+    "args": [
+     "p_files",
+     "p_card"
+    ],
+    "required": [
+     "p_files",
+     "p_card"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "_occurrences": [
    {
     "args": [
@@ -13763,6 +14099,86 @@
     ]
    }
   ],
+  "guardian_msg_chats": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "chat",
+     "kind",
+     "title",
+     "last_at",
+     "messages"
+    ]
+   }
+  ],
+  "guardian_msg_list": [
+   {
+    "args": [
+     "p_teen",
+     "p_chat",
+     "p_before",
+     "p_limit"
+    ],
+    "required": [
+     "p_teen",
+     "p_chat"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "from_teen",
+     "sender_name",
+     "body",
+     "attachments",
+     "card",
+     "created_at",
+     "removed",
+     "edited_at",
+     "earlier"
+    ]
+   }
+  ],
+  "guardian_msg_rules": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "private_off",
+     "groups_off",
+     "set_at"
+    ]
+   }
+  ],
+  "guardian_msg_rules_set": [
+   {
+    "args": [
+     "p_teen",
+     "p_private_off",
+     "p_groups_off"
+    ],
+    "required": [
+     "p_teen",
+     "p_private_off",
+     "p_groups_off"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "guardian_my_teens": [
    {
     "args": [],
@@ -17619,6 +18035,524 @@
     ]
    }
   ],
+  "msg_close_poll": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "msg_delete": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "msg_edit": [
+   {
+    "args": [
+     "p_id",
+     "p_body"
+    ],
+    "required": [
+     "p_id",
+     "p_body"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "msg_folder_ok": [
+   {
+    "args": [
+     "p_folder"
+    ],
+    "required": [
+     "p_folder"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "msg_folder_parent": [
+   {
+    "args": [
+     "p_folder"
+    ],
+    "required": [
+     "p_folder"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "msg_head": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "chat",
+     "kind",
+     "title",
+     "other_id",
+     "link",
+     "photo",
+     "page_id",
+     "page_name",
+     "my_page",
+     "can_send",
+     "state",
+     "people",
+     "nickname",
+     "alerts",
+     "muted_until",
+     "pinned",
+     "archived",
+     "other_read_at",
+     "active_now",
+     "blocked",
+     "covers_contacts",
+     "can_manage",
+     "started_at",
+     "last_read_at"
+    ]
+   }
+  ],
+  "msg_history": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "body",
+     "replaced_at"
+    ]
+   }
+  ],
+  "msg_inbox": [
+   {
+    "args": [
+     "p_box",
+     "p_kind",
+     "p_q",
+     "p_unread",
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "chat",
+     "kind",
+     "title",
+     "other_id",
+     "link",
+     "photo",
+     "my_page",
+     "page_name",
+     "preview",
+     "last_at",
+     "last_mine",
+     "last_by",
+     "seen",
+     "unread",
+     "pinned",
+     "muted",
+     "archived",
+     "state"
+    ]
+   }
+  ],
+  "msg_kind": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "msg_later_add": [
+   {
+    "args": [
+     "p_chat",
+     "p_kind",
+     "p_body",
+     "p_due",
+     "p_repeats",
+     "p_message"
+    ],
+    "required": [
+     "p_chat",
+     "p_kind",
+     "p_body",
+     "p_due"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "msg_later_cancel": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "msg_later_list": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "chat",
+     "title",
+     "kind",
+     "body",
+     "due_at",
+     "repeats",
+     "status",
+     "why"
+    ]
+   }
+  ],
+  "msg_later_run": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "msg_list": [
+   {
+    "args": [
+     "p_chat",
+     "p_before",
+     "p_after",
+     "p_limit",
+     "p_only"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "sender",
+     "sender_name",
+     "mine",
+     "body",
+     "attachments",
+     "card",
+     "reply",
+     "reactions",
+     "votes",
+     "edited_at",
+     "pinned",
+     "saved",
+     "automatic",
+     "hidden",
+     "for_me",
+     "created_at"
+    ]
+   }
+  ],
+  "msg_mark": [
+   {
+    "args": [
+     "p_id",
+     "p_what",
+     "p_on"
+    ],
+    "required": [
+     "p_id",
+     "p_what",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "msg_my_pages": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "slug",
+     "waiting"
+    ]
+   }
+  ],
+  "msg_my_prefs": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "receipts",
+     "presence",
+     "who"
+    ]
+   }
+  ],
+  "msg_open_follower": [
+   {
+    "args": [
+     "p_page",
+     "p_user"
+    ],
+    "required": [
+     "p_page",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "msg_open_page": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "msg_people": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "user_id",
+     "name",
+     "role",
+     "is_me",
+     "can_message",
+     "read_at"
+    ]
+   }
+  ],
+  "msg_prefs_save": [
+   {
+    "args": [
+     "p_receipts",
+     "p_presence",
+     "p_who"
+    ],
+    "required": [
+     "p_receipts",
+     "p_presence",
+     "p_who"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "msg_pulse": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "changed_at",
+     "typing",
+     "other_read_at"
+    ]
+   }
+  ],
+  "msg_react": [
+   {
+    "args": [
+     "p_id",
+     "p_kind"
+    ],
+    "required": [
+     "p_id",
+     "p_kind"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "msg_read": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "msg_saved_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "chat",
+     "title",
+     "sender_name",
+     "mine",
+     "body",
+     "created_at"
+    ]
+   }
+  ],
+  "msg_search": [
+   {
+    "args": [
+     "p_q",
+     "p_chat"
+    ],
+    "required": [
+     "p_q"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "chat",
+     "kind",
+     "title",
+     "sender_name",
+     "mine",
+     "body",
+     "created_at"
+    ]
+   }
+  ],
+  "msg_send": [
+   {
+    "args": [
+     "p_chat",
+     "p_body",
+     "p_extra"
+    ],
+    "required": [
+     "p_chat",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "msg_set": [
+   {
+    "args": [
+     "p_chat",
+     "p_what",
+     "p_value"
+    ],
+    "required": [
+     "p_chat",
+     "p_what"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "msg_typing": [
+   {
+    "args": [
+     "p_chat"
+    ],
+    "required": [
+     "p_chat"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "msg_unread": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "chats",
+     "requests"
+    ]
+   }
+  ],
+  "msg_vote": [
+   {
+    "args": [
+     "p_id",
+     "p_choice",
+     "p_on"
+    ],
+    "required": [
+     "p_id",
+     "p_choice",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "my_announce_barns": [
    {
     "args": [],
@@ -18660,6 +19594,93 @@
     ]
    }
   ],
+  "page_reply_list": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "label",
+     "body",
+     "words"
+    ]
+   }
+  ],
+  "page_reply_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "page_reply_save": [
+   {
+    "args": [
+     "p_page",
+     "p_id",
+     "p_label",
+     "p_body",
+     "p_words"
+    ],
+    "required": [
+     "p_page",
+     "p_id",
+     "p_label",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_reply_setup_get": [
+   {
+    "args": [
+     "p_page"
+    ],
+    "required": [
+     "p_page"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "name",
+     "slug",
+     "hello",
+     "away_on",
+     "away",
+     "followers"
+    ]
+   }
+  ],
+  "page_reply_setup_save": [
+   {
+    "args": [
+     "p_page",
+     "p_hello",
+     "p_away_on",
+     "p_away"
+    ],
+    "required": [
+     "p_page",
+     "p_hello",
+     "p_away_on",
+     "p_away"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "page_search": [
    {
     "args": [
@@ -18685,6 +19706,62 @@
      "verified",
      "disambiguation"
     ]
+   }
+  ],
+  "page_update_remove": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "page_update_send": [
+   {
+    "args": [
+     "p_page",
+     "p_body"
+    ],
+    "required": [
+     "p_page",
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "page_updates": [
+   {
+    "args": [
+     "p_page",
+     "p_before"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "page_id",
+     "page_name",
+     "slug",
+     "photo",
+     "body",
+     "mine",
+     "fresh",
+     "created_at"
+    ]
+   }
+  ],
+  "page_updates_seen": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "pair_chat_rule": [

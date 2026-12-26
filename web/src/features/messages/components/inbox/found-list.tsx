@@ -14,7 +14,7 @@ export function FoundList({ rows, q }: { rows: FoundMessage[]; q: string }) {
           <li key={m.id}>
             <Link href={`/messages/${m.chat}?at=${encodeURIComponent(m.created_at)}#m-${m.id}`} className="grid gap-0.5 px-4 py-3 text-ink no-underline hover:bg-soft">
               <span className="flex justify-between gap-3 text-[14px] text-muted"><span className="truncate">{m.mine ? "You" : m.sender_name} in {m.title}</span><time dateTime={m.created_at} className="shrink-0">{timeAgo(m.created_at, now)}</time></span>
-              <span className="line-clamp-2 long-text">{m.kind === "direct" ? scrubDm(m.body).text : m.body}</span>
+              <span className="line-clamp-2 long-text" data-no-translate>{m.kind === "direct" ? scrubDm(m.body).text : m.body}</span>
             </Link>
           </li>
         ))}

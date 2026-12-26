@@ -25,7 +25,7 @@ export async function LaterPage() {
           {r.rows.map((l) => (
             <li key={l.id} className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
               <p className="text-[14.5px] text-muted">{l.kind === "send" ? "Message to " : "Reminder from "}<Link href={`/messages/${l.chat}`} className="font-semibold">{l.title}</Link></p>
-              <p className="whitespace-pre-wrap long-text">{l.body}</p>
+              <p className="whitespace-pre-wrap long-text" data-no-translate>{l.body}</p>
               <p className="font-semibold"><LocalTime iso={l.due_at} show="due" />{OFTEN[l.repeats] ? `, ${OFTEN[l.repeats]}` : ""}</p>
               {l.status === "failed" ? <p role="alert" className="error-box">It didn&rsquo;t send. {errorText(l.why ?? "", "Open the chat and send it yourself.")}</p> : null}
               <form action={cancelLater}><input type="hidden" name="id" value={l.id} /><ConfirmButton label={l.status === "failed" ? "Clear it" : "Cancel it"} confirmLabel="Tap again to confirm" className={buttonClass("secondary", "sm")} /></form>

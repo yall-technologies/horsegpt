@@ -35,7 +35,7 @@ export async function PageToolsPage({ params }: { params: Promise<{ page: string
         <p className="text-muted">Answers you give often. Use them from the plus sign in a chat. Add a few words, and the page answers by itself when a message has one of them.</p>
         {replies.length ? <ul className="grid gap-2">{replies.map((r) => (
           <li key={r.id} className="grid gap-1 rounded-[14px] border border-line bg-card p-3">
-            <p className="font-semibold">{r.label}</p><p className="whitespace-pre-wrap long-text">{r.body}</p>
+            <p className="font-semibold">{r.label}</p><p className="whitespace-pre-wrap long-text" data-no-translate>{r.body}</p>
             {r.words.length ? <p className="text-[14.5px] text-muted">Answers by itself to: {r.words.join(", ")}</p> : null}
             <form action={removePageReply}><input type="hidden" name="id" value={r.id} /><ConfirmButton label="Remove" confirmLabel="Tap again to remove" className={buttonClass("ghost", "sm")} /></form>
           </li>))}</ul> : null}
@@ -45,7 +45,7 @@ export async function PageToolsPage({ params }: { params: Promise<{ page: string
         <h2>Send news to your followers</h2>
         <UpdateForm key={sent[0]?.id} page={page} followers={setup.followers} max={n.message_length_max} perDay={n.page_updates_per_day} />
         {sent.length ? <ul className="grid gap-2">{sent.map((u) => (
-          <li key={u.id} className="grid gap-1 rounded-[14px] border border-line bg-card p-3"><p className="whitespace-pre-wrap long-text">{u.body}</p><p className="text-[14px] text-muted">{timeAgo(u.created_at, now)}</p>
+          <li key={u.id} className="grid gap-1 rounded-[14px] border border-line bg-card p-3"><p className="whitespace-pre-wrap long-text" data-no-translate>{u.body}</p><p className="text-[14px] text-muted">{timeAgo(u.created_at, now)}</p>
             <form action={removePageUpdate}><input type="hidden" name="id" value={u.id} /><ConfirmButton label="Take it back" confirmLabel="Tap again to take it back" className={buttonClass("ghost", "sm")} /></form></li>))}</ul> : null}
       </section>
     </div>

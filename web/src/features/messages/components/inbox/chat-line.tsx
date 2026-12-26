@@ -19,11 +19,11 @@ export function ChatLine({ r, now, on, slim }: { r: ChatRow; now: Date; on?: boo
       <Face title={r.title} kind={r.kind} photo={r.photo} size={slim ? AVATAR.head : AVATAR.row} />
       <span className="grid min-w-0 flex-1 gap-0.5">
         <span className="flex items-center gap-2">
-          <span className={cx("truncate", isNew ? "font-bold" : "font-semibold")}>{r.title}</span>
+          <span data-no-translate className={cx("truncate", isNew ? "font-bold" : "font-semibold")}>{r.title}</span>
           {r.pinned ? <Icon name="pin" size={ICON.small} aria-label="Pinned" aria-hidden={false} role="img" className="shrink-0 text-muted" /> : null}
           {r.muted ? <span className="shrink-0 text-[13px] text-muted">Muted</span> : null}
         </span>
-        {slim ? null : <span className={cx("truncate text-[15px]", isNew ? "text-ink" : "text-muted")}>{words ? `${by}${words}` : "No messages yet"}</span>}
+        {slim ? null : <span data-no-translate={words ? "" : undefined} className={cx("truncate text-[15px]", isNew ? "text-ink" : "text-muted")}>{words ? `${by}${words}` : "No messages yet"}</span>}
         {tag && !slim ? <span className="truncate text-[13.5px] text-muted">{tag}</span> : null}
       </span>
       <span className="grid shrink-0 justify-items-end gap-1">

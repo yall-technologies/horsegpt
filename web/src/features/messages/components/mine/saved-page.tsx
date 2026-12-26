@@ -19,7 +19,7 @@ export async function SavedPage() {
             <li key={m.id}>
               <Link href={`/messages/${m.chat}?at=${encodeURIComponent(m.created_at)}#m-${m.id}`} className="grid gap-0.5 px-4 py-3 text-ink no-underline hover:bg-soft">
                 <span className="text-[14px] text-muted">{m.mine ? "You" : m.sender_name} in {m.title}, {timeAgo(m.created_at, now)}</span>
-                <span className="line-clamp-3 long-text">{scrubDm(m.body).text}</span>
+                <span className="line-clamp-3 long-text" data-no-translate>{scrubDm(m.body).text}</span>
               </Link>
             </li>
           ))}

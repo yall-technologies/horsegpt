@@ -18,9 +18,10 @@ export function useChatFiles(chat: string, me: string, { files: most, fileMb }: 
   const upload = useCallback(async (p: Pick<PickedFile, "id" | "file" | "seconds">): Promise<ChatFile | null> => {
     change(p.id, { state: "sending" });
     const path = filePath(chat, me, p.file.name || "file", p.id);
-    const body = await withoutLocation(p.file).catch(() => null);
     const kind = fileKindOf(p.file.type);
-    const up = body && await supabaseBrowser().storage.from(BUCKET).upload(path, body, { contentType: p.file.type.split(";")[0] }).catch(() => null);
+    const store = supabaseBrowser().storage;
+    const send = async () => store.from(BUCKET).upload(path, await withoutLocation(p.file), { contentType: p.file.type.split(";")[0] });
+    const up = await send().catch(() => null);
     if (!up || !kind || (up.error && !/exists/i.test(up.error.message))) { change(p.id, { state: "failed" }); return null; }
     const sent: ChatFile = { kind, path, name: p.file.name, seconds: p.seconds };
     change(p.id, { state: "ready", sent });

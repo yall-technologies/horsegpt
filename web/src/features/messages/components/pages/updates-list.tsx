@@ -17,7 +17,7 @@ export async function UpdatesList() {
       {r.rows.map((u) => (
         <li key={u.id} className="grid gap-1 rounded-[16px] border border-line bg-card p-4">
           <p className="flex flex-wrap items-center gap-2"><Link href={`/profiles/${u.slug}`} className="font-semibold">{u.page_name}</Link>{u.fresh ? <Badge tone="teal">New</Badge> : null}<time dateTime={u.created_at} className="text-[14px] text-muted">{timeAgo(u.created_at, now)}</time></p>
-          <p className="whitespace-pre-wrap long-text">{u.body}</p>
+          <p className="whitespace-pre-wrap long-text" data-no-translate>{u.body}</p>
         </li>
       ))}
     </ul>
