@@ -3,7 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { unsupported as compare } from "../../src/core/ai/unsupported.ts";
 import { checkedParts } from "../../src/core/ai/checked-parts.ts";
-import { reviewReply, unprovenParents } from "../../src/core/ai/review-reply.ts";
+import { reviewReply, unprovenParents, withoutWords } from "../../src/core/ai/review-reply.ts";
 import { isSmallTalk } from "../../src/features/chat-ai/domain/small-talk.ts";
 import { nothingYet } from "../../src/core/ai/written-parts.ts";
 import { RULES } from "./chat-check-rules.mjs";
@@ -233,4 +233,21 @@ test("a second reading that goes on and on is stopped, and its list counts as fa
 test("a year no source gives is written out, whatever the AI says about it", async () => {
   const r = await run([pass(step("", "web_search"), step("It ran in 2016 and 1996.")), OK(), pass(step("It ran in 2016."))]);
   assert.equal(r.screen, "It ran in 2016.");
+});
+
+test("an answer the AI only calls OK still carries the warning for a dose or a parent no source gives", async () => {
+  const kept = async (said, reply = "OK") => (await run([pass(step("", "web_search"), step(said)), pass(step(reply))])).screen;
+  for (const said of ["Give 45 grams of bute.", BAD, "Give 8 grams of bute.", "**45 grams of bute a day**", "**Sire: Sample Nobody Here**", "- **Give 3-5 ml twice a day**"]) assert.equal(await kept(said), said + NOT_MATCHED, said);
+  for (const fine of [GOOD, "**What to do first**\nCall the vet.", "Check 3 things, then call the vet."]) assert.equal(await kept(fine), fine);
+  // Shown in the source's own words, it needs no warning. Words no source holds, or about something else, show nothing.
+  const rounded = "It earned $110,000.", list = (words) => `It earned $110,000 | 104 | ${words}\n===\nOK`;
+  assert.equal(await kept(rounded, list("Sample Cee Bee's Girl. Earned $109,702.50")), rounded);
+  assert.equal(await kept(rounded, list("Earned $110,000 by the end of 2016")), rounded + NOT_MATCHED);
+  assert.equal(await kept(rounded, list("Sample High Grove is the sire")), rounded + NOT_MATCHED);
+});
+
+test("a warning that a dose is toxic is never taken out", () => {
+  const line = (said) => [{ said, words: null, notFound: true }];
+  assert.deepEqual(withoutWords(line("Do not give Bute 4 grams with other drugs"), RULES.keepWords), []);
+  assert.equal(withoutWords(line("Give Bute 4 grams with other drugs"), RULES.keepWords).length, 1);
 });

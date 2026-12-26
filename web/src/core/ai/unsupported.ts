@@ -20,9 +20,13 @@ const SOURCE_NUMBER = /\\?"source\\?":\s*\d+/g; // ours, not a fact
 const spaced = (list: readonly string[]) => ` ${list.join(" ")} `;
 const numberKey = (text: string) => String(Number(text.replace(/[$,]/g, "")));
 
+const BOLD_LINE = /^\s*(?:[-*]|\d+\.)?\s*\*\*([^*\n]+)\*\*:?\s*$/gm;
+/** "**What to feed**" only names what comes next. "**45 grams a day**" and "**Sire: Leo**" are the answer itself. */
+const SAYS_SOMETHING = /\d|:\s*\S/;
+
 /** Only what the answer says: no headings, table heads, bold labels, source numbers, addresses or next questions. */
 const statements = (answer: string) => answer.replace(NEXT_QUESTIONS, "")
-  .replace(/^\s*\|.*\|\s*\n(?=\s*\|[\s:|-]+\|)/gm, "").replace(/^#+ .*$|^\s*(?:[-*]|\d+\.)?\s*\*\*[^*\n]+\*\*:?\s*$/gm, "")
+  .replace(/^\s*\|.*\|\s*\n(?=\s*\|[\s:|-]+\|)/gm, "").replace(/^#+ .*$/gm, "").replace(BOLD_LINE, (line, label: string) => (SAYS_SOMETHING.test(label) ? line : ""))
   .replace(/\]\([^)]*\)/g, "]").replace(/https?:\/\/\S+/g, "").replace(/\[[\d, ]+\]|\bsources? \d{3}\b(?:(?:,| and) \d{3}\b)*/g, "")
   .replace(/\*\*|__/g, "").replace(/[|()"“”;!?\n]|\. |, | [–—] /g, "$&\n");
 
@@ -31,7 +35,7 @@ function namesIn(text: string): string[] {
   return [...found, ...[...text.matchAll(ONE_WORD)].map((m) => m[1]!)].map((n) => n.replace(/['’]s$|[.'’&-]+$/, ""));
 }
 
-type Rules = Pick<CheckRules, "smallestNumber" | "percentNumbers" | "nearWords" | "plainWords">;
+type Rules = Pick<CheckRules, "smallestNumber" | "percentNumbers" | "nearWords" | "plainWords" | "doseWords">;
 const LONG_ENOUGH = 8; // letters
 const SAME_START = 6; // letters: "encephalitis" and "encephalomyelitis"
 const sameWord = (a: string, b: string) => a === b || (a.length >= SAME_START && b.startsWith(a.slice(0, SAME_START))) || (a.length > 2 && b.startsWith(a) && b.length > LONG_ENOUGH);
@@ -71,7 +75,11 @@ export function unsupported(answer: string, givenText: string, rules: Rules): st
   const givenNumbers = new Set((given.match(NUMBERS) ?? []).map(numberKey));
   const names = namesIn(said).filter((name) => !known(name, givenWords, describes)).filter((name) => !nearlyThere(words(name), givenList, runTogether, rules.nearWords));
   const shares = percentages([...givenNumbers].map(Number), rules.percentNumbers);
+  const units = new Set(rules.doseWords.split(",").map((unit) => unit.trim().toLowerCase()).filter(Boolean));
+  /** "8 grams": a dose counts however small the number is. */
+  const isDose = (after: string) => units.has(/^(?:\s*(?:[–-]|to|or)\s*[\d.,]+)?[\s-]*(\p{L}+)/u.exec(after)?.[1]?.toLowerCase() ?? "");
+  const doses = [...said.matchAll(NUMBERS)].filter((m) => isDose(m.input.slice(m.index + m[0].length))).map((m) => m[0].replace(/,$/, "")).filter((n) => !givenNumbers.has(numberKey(n)));
   const numbers = [...said.replace(ROUNDED, "").matchAll(NUMBERS)].filter((m) => !(shares.size && IN_PERCENT.test(m.input.slice(m.index)) && shares.has(Number(m[0]))) && !(Number(m[0]) < 1 && shares.has(toTenth(Number(m[0]) * PERCENT)))).map((m) => m[0].replace(/,$/, ""))
     .filter((n) => (n.startsWith("$") || n.includes(".") || Number(numberKey(n)) >= rules.smallestNumber) && !givenNumbers.has(numberKey(n)));
-  return [...new Set([...names, ...numbers])];
+  return [...new Set([...names, ...doses, ...numbers])];
 }

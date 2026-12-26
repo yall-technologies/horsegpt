@@ -57,6 +57,25 @@ export function reviewReply(reply: string, answer: string, rules: Reading): Revi
 const wordList = (setting: string) => setting.split(",").map((w) => plain(w).join(" ")).filter(Boolean);
 const holdsOne = (text: string, wanted: readonly string[]) => { const t = ` ${plain(text).join(" ")} `; return wanted.some((w) => t.includes(` ${w} `)); };
 
+const LONG_WORD = 4; // letters: shorter words tell nothing about what a line says
+const LEFT_OUT = /\.{2,}|…|\[[^\]]*\]/; // where a quotation skips words, or a source number stands in it
+const FEW = 2; // words: a quotation this short proves nothing
+
+/** Are these words, as the AI copied them, really in the sources? */
+export const quoted = (words: string | null, runTogether: string): boolean =>
+  !!words && plain(words).length > FEW && words.split(LEFT_OUT).every((piece) => runTogether.includes(plain(piece).join("")));
+
+/** Does the worklist show a source's own words for this name or number? The words must be in a source and be about the same
+ *  thing: for a name they hold part of it, for a number they hold a number and a word of what the answer said. */
+export function shown(item: string, lines: Review["lines"], given: string): boolean {
+  const own = plain(item), runTogether = plain(given).join(""), isNumber = /^\$?\d/.test(item);
+  return lines.some(({ said, words }) => {
+    if (!words || !` ${plain(said).join(" ")} `.includes(` ${own.join(" ")} `) || !quoted(words, runTogether)) return false;
+    const there = new Set(plain(words)), telling = (isNumber ? plain(said) : own).filter((word) => word.length >= LONG_WORD);
+    return telling.some((word) => there.has(word)) && (!isNumber || /\d/.test(words));
+  });
+}
+
 /** Parents and foals that no source joins: the words the AI copied are not one unbroken piece of a source that holds a word
  *  like "sire" or "by", and no place in the sources names both horses with such a word either. */
 export function unprovenParents(lines: Review["lines"], given: string, asked: string, rules: Pick<CheckRules, "parentWords" | "nearWords">): string[] {
@@ -92,7 +111,6 @@ export const parentDoubts = (answer: string, given: string, asked: string, rules
   unprovenParents(answer.split(PARTS_OF_A_LINE).map((said) => ({ said, words: null })), given, asked, { ...rules, parentWords: `${rules.parentWords}, by` }).length;
 
 const PIECES = /\n+|(?<=[.!?])\s+/;
-const LONG_WORD = 4; // letters: shorter words tell nothing about what a line says
 
 /** Does this piece of an answer say it? It has to hold every name and number of the statement, or, where that is too
  *  little to go by, every longer word. A list under a heading leaves out the horse it is about, so names from the question don't count. */
