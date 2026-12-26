@@ -37,7 +37,7 @@ export function SetReminderForm({ items }: { items: { id: string; label: string 
       <div className="grid gap-4 md:grid-cols-2">
         <Field label="Remind me" htmlFor="rem-when">
           <Select id="rem-when" name="when" defaultValue="day">
-            <option value="hour">An hour before</option><option value="day">The day before</option><option value="week">A week before</option><option value="both">A week before and the day before</option>
+            <option value="hour">An hour before</option><option value="day">The day before</option><option value="week">A week before</option><option value="both">A week before and the day before</option><option value="none">Stop reminding me</option>
           </Select>
         </Field>
         <Field label="Remind me by" htmlFor="rem-channel">
