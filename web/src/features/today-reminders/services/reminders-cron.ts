@@ -10,9 +10,19 @@ import { sendNotices } from "./send-notices";
 type Row = { id: string; email: string; kind: string; title: string; due_at: string };
 const WHY_NOT = "The email service refused this address";
 
-/** GET /api/cron/reminders, every 5 minutes (web/vercel.json): tells followers about new runs, then emails the reminders and notices that are waiting. */
+/** Followed results become notices first, so this round can email them too. If that part breaks, the emails still go out. */
+async function followersTold() {
+  try {
+    return await tellFollowers();
+  } catch (e) {
+    console.error("followers not told:", (e as Error).message);
+    return { looked: 0, told: 0 };
+  }
+}
+
+/** GET /api/cron/reminders, every 5 minutes (web/vercel.json): emails the reminders and notices that are waiting. */
 export const remindersCronGet = timedJob("emails", async (svc) => {
-  const results = await tellFollowers();
+  const results = await followersTold();
   const rules = await loadDaysheetRules();
   const { data, error } = await svc.rpc("svc_reminder_emails", { p_limit: rules.cronBatch });
   if (error) throw new Error(`reminder queue not read: ${error.code}`);
