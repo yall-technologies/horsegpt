@@ -120,6 +120,9 @@ test("a care sheet and a job for one horse show on the whiteboard and the walk",
   await expect(page.getByText("Stall rest until Friday")).toBeVisible();
   await fitsScreen(page);
   await checkA11y(page, "whiteboard");
+  await page.goto("/barn/turnout");
+  await expect(page.getByText("Pepper: Stall rest until Friday")).toBeVisible();
+  await expect(page.getByText("Pepper: Fly mask")).toBeVisible();
   await page.goto("/barn/walk");
   await page.getByRole("button", { name: "Next stall" }).click();
   await fitsScreen(page);
