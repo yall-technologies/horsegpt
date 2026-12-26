@@ -25,10 +25,10 @@ export async function HiddenItems() {
           {items.rows.map((r) => (
             <li key={r.id} className="grid gap-2 rounded-[14px] border border-line bg-card px-4 py-3">
               <p className="font-semibold">{KIND[r.target_kind] ?? "Something of yours"}</p>
-              <p className="text-[15px] text-muted">Reported for: {REASON_LABEL[r.reason] ?? r.reason} · hidden <span className="tabular-nums">{day(r.hidden_at)}</span></p>
+              <p className="text-[15px] text-muted">{r.reason && <>Why: {REASON_LABEL[r.reason] ?? r.reason} · </>}Hidden <span className="tabular-nums">{day(r.hidden_at)}</span></p>
               <p role="status">{STATUS[r.status](r)}.</p>
               {r.ask_note && <p className="whitespace-pre-wrap text-[15px] long-text">You wrote: {r.ask_note}</p>}
-              {r.status === "hidden" && <AppealForm kind={r.target_kind} id={r.target_id} reason={r.reason} />}
+              {r.status === "hidden" && <AppealForm kind={r.target_kind} id={r.target_id} reason={r.reason ?? "other"} />}
             </li>
           ))}
         </ul>

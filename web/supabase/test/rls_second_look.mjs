@@ -72,7 +72,23 @@ await check("the owner is told once, with the reason, and never who reported it 
   assert(item.status === "hidden" && item.reason === "spam" && more.length === 0, JSON.stringify([item, more]));
   assert((await told(owner, "item_hidden")).length === 1, "told more or less than once");
   assert(!JSON.stringify([item, await told(owner, "item_hidden")]).includes("Looks like spam"), "the staff note got out");
+  assert(!/report|someone/i.test(JSON.stringify(await told(owner, "item_hidden"))), "says that a member reported it");
   assert((await mine(other)).length === 0, "somebody else sees it");
+});
+await check("in a private chat the sender learns only that we hid it: no report, no reason", async () => {
+  const { owner, other, admin } = await people();
+  await as("authenticated", owner);
+  const chat = (await one(`select horsegpt.dm_open($1) t`, [other])).t;
+  const id = (await one(`select horsegpt.dm_send($1, 'Something rude', '[]', null) m`, [chat])).m;
+  await hide(admin, other, "message", id);
+  const [item] = await mine(owner);
+  const notes = await told(owner, "item_hidden");
+  assert(item.target_id === id && item.status === "hidden" && item.reason === null, JSON.stringify(item));
+  assert(notes.length === 1 && notes[0].title === "We hid your message" && !/report|someone|member|spam/i.test(JSON.stringify(notes)), JSON.stringify(notes));
+  await as("authenticated", owner);
+  assert((await one(`select horsegpt.second_look_ask('message', $1, null) as sent`, [id])).sent === true, "can still ask");
+  await as("authenticated", admin);
+  assert((await one(`select reason from horsegpt.admin_second_looks() where id = $1`, [item.id])).reason === "spam", "staff still see why");
 });
 await check("a second look can be asked once, only by the owner, and staff are told with a due time", async () => {
   const { owner, other, admin } = await people();

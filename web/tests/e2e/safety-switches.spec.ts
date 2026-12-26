@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { checkA11y, signUpMember, sql } from "./helpers";
 
 // Refunds, running a failed notice again and muting each have an Admin switch. Off takes the button away and keeps the page.
+// Refunds start off, so that switch goes back to off at the end.
 const KEYS = ["refund_desk", "notice_resend", "mute_everywhere"];
 const flip = (on: boolean) => sql(`update horsegpt.feature_flags set enabled = $1 where key = any($2)`, [on, KEYS]);
 const row = async (q: string, p: unknown[]) => (await sql<{ id: string }>(q, p))[0].id;
@@ -50,12 +51,14 @@ test("an admin can switch off refunds, running a notice again and muting a chat"
     await page.screenshot({ path: shot(`chat-${on ? "on" : "off"}`), fullPage: true });
   };
   try {
+    await flip(true);
     await see(true);
     await checkA11y(page, "chat-safety");
     await flip(false);
     await see(false);
   } finally {
     await flip(true);
+    await sql(`update horsegpt.feature_flags set enabled = false where key = 'refund_desk'`);
     await sql(`delete from horsegpt.admins where user_id = $1`, [admin]);
     await other.close();
   }

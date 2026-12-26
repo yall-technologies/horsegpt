@@ -101,7 +101,7 @@ export async function giftCases({ one, stripe, check, same, member, tag }) {
     const id = (await one(`insert into horsegpt.fundraiser_donations (fundraiser_id, donor_id, amount_cents, stripe_session, show_name) values ($1, $2, $3, $4, false) returning id`, [fund, member, cents, session])).id;
     return { id, session };
   };
-  const paid = (g, cents, id, payment_status = "paid") => stripe.keep(stripe.make(id, "checkout.session.completed", { id: g.session, payment_status, amount_total: cents, metadata: { donation_id: g.id, fundraiser_id: fund } }));
+  const paid = (g, cents, id, payment_status = "paid", type = "checkout.session.completed") => stripe.keep(stripe.make(id, type, { id: g.session, payment_status, amount_total: cents, metadata: { donation_id: g.id, fundraiser_id: fund } }));
   const status = async (id) => (await one(`select status from horsegpt.fundraiser_donations where id = $1`, [id])).status;
 
   await check("a paid gift counts once and the page owner is told once, however often Stripe says it", async () => {
@@ -116,6 +116,11 @@ export async function giftCases({ one, stripe, check, same, member, tag }) {
     same([(await stripe.send(e)).status, await status(g.id)], [500, "pending"], "gift");
     same((await one(`select result from horsegpt_lockbox.stripe_events where event_id = $1`, [e.id])).result, "error", "kept as failed");
     same(Number((await one(`select count(*) n from horsegpt.admin_alerts where kind = 'webhook_failed' and period_key = $1`, [e.id])).n), 1, "alert");
+  });
+  await check("a gift paid by bank debit counts when the money clears, days later", async () => {
+    const g = await gift(1200);
+    same([(await stripe.send(paid(g, 1200, `evt_debit${tag}`, "unpaid"))).result, await status(g.id)], ["gift_unpaid", "pending"], "at checkout");
+    same([(await stripe.send(paid(g, 1200, `evt_clear${tag}`, "paid", "checkout.session.async_payment_succeeded"))).result, await status(g.id)], ["gift_paid", "paid"], "when it clears");
   });
   await check("an unpaid checkout doesn't count as a gift", async () => {
     const g = await gift(700);

@@ -1,17 +1,16 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
-import { refundSaid, refundTrouble, type RefundAnswer, type StripeRefund } from "../domain/refund-answer";
+import { refundSaid, refundTrouble, type RefundAnswer } from "../domain/refund-answer";
+import { refundOnce, type RefundJob } from "../domain/refund-once";
 import { stripe } from "./stripe-request";
 
-export type RefundJob = { refund_id: string; charge: string | null; payment_intent: string | null; amount_cents: number };
+export type { RefundJob };
 
-/** Sends one refund to Stripe and saves the answer. The refund's own number is the repeat key, so asking twice never pays twice. */
+/** Sends one refund to Stripe, or finds the one already made, and saves the answer. */
 export async function sendRefund(job: RefundJob): Promise<{ answer: RefundAnswer; why?: string }> {
   let answer: RefundAnswer, why: string | undefined;
   try {
-    const from = job.payment_intent ? { payment_intent: job.payment_intent } : { charge: job.charge };
-    answer = refundSaid(await stripe<StripeRefund>("POST", "/refunds",
-      { ...from, amount: job.amount_cents, metadata: { refund_request_id: job.refund_id } }, `hg-refund-${job.refund_id}`));
+    answer = refundSaid(await refundOnce(stripe, job));
   } catch (e) {
     why = e instanceof Error ? e.message : "no answer";
     console.error("billing.refund", job.refund_id, why);

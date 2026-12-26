@@ -50,7 +50,8 @@ create function horsegpt.reported_words(p_kind text) returns text language sql i
 $$;
 revoke all on function horsegpt.reported_words(text) from public, anon, authenticated;
 
--- Runs once for each closed report; the open row makes sure the owner is told once.
+-- Runs once for each closed report; the open row makes sure the owner is told once. The note never says that a member reported it:
+-- in a private chat that can only be the other person.
 create function horsegpt.tell_hidden_owner() returns trigger language plpgsql security definer set search_path = '' as $$
 declare r horsegpt.reports%rowtype; v_id uuid;
 begin
@@ -61,16 +62,18 @@ begin
     on conflict (target_kind, target_id) where status in ('hidden', 'asked') do nothing returning id into v_id;
   if v_id is not null then
     perform horsegpt.notify(r.target_owner, 'safety', 'item_hidden', 'We hid your ' || horsegpt.reported_words(r.target_kind),
-      case when r.found_by_check then 'Our automatic check pointed it out' else 'Someone reported it' end || ' and a person on our team checked it. If you think that is a mistake, ask for a second look.', '/safety#hidden', null, 'hidden_item', v_id);
+      case when r.found_by_check then 'Our automatic check pointed it out and a person' else 'A person' end || ' on our team checked it. If you think that is a mistake, ask for a second look.', '/safety#hidden', null, 'hidden_item', v_id);
   end if;
   return new;
 end $$;
 revoke all on function horsegpt.tell_hidden_owner() from public, anon, authenticated;
 create trigger report_actions_tell_owner after insert on horsegpt.report_actions for each row when (new.action = 'hide') execute function horsegpt.tell_hidden_owner();
 
+-- In places with few people the reason would point at whoever picked it, so it stays empty there.
 create function horsegpt.my_hidden_items() returns table (id uuid, target_kind text, target_id uuid, reason text, status text, hidden_at timestamptz, ask_note text, asked_at timestamptz, due_at timestamptz, decided_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select h.id, h.target_kind, h.target_id, r.reason, h.status, h.hidden_at, h.ask_note, h.asked_at, h.due_at, h.decided_at
+  select h.id, h.target_kind, h.target_id,
+      case when h.target_kind not in ('message', 'group_message', 'group_post', 'group', 'barn_announcement') then r.reason end, h.status, h.hidden_at, h.ask_note, h.asked_at, h.due_at, h.decided_at
     from horsegpt.hidden_items h join horsegpt.reports r on r.id = h.report_id
    where h.owner = (select auth.uid()) and horsegpt.is_member() order by h.hidden_at desc limit horsegpt.setting_int('hidden_items_rows');
 $$;

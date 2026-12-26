@@ -21,6 +21,15 @@ await check("an ad with a warning sign goes to staff once; a careful ad and a dr
   assert((await found(await ad(s, { title: "Bitcoin mare", status: "draft" }))).length === 0, "a draft");
 });
 
+await check("a sign counts unless it is itself turned down, and a horse named Crypto is no sign", async () => {
+  await asOwner();
+  const why = async (text) => (await one(`select horsegpt.scam_reasons($1) w`, [text])).w;
+  for (const text of ["I do not have paypal so pay by gift card", "Not a problem just send a gift card", "No, send a gift card", "Why not pay with a gift card", "I can't do zelle, gift card only",
+    "No wire transfer, send a gift card", "I never got it so wire the money", "He is paid in crypto", "We accept crypto", "Cryptocurrency is fine"]) assert((await why(text)).length > 0, `missed: ${text}`);
+  for (const text of ["No wire transfers", "We don't take gift cards", "I will never ask for a verification code", "No wire transfers, gift cards or bitcoin", "We do not accept payment in crypto", "Can't take a cashier's check",
+    "Crypto, 2015 sorrel gelding, $5,000", "I'm interested in Crypto", "I'll take Crypto on Friday", "By Crypto, out of a Dash mare", "He is a cryptorchid"]) assert((await why(text)).length === 0, `wrongly flagged: ${text}`);
+});
+
 await check("the same words as another seller's live ad are flagged on the later ad only", async () => {
   const [a, b] = [await member(), await member()];
   const first = await ad(a), later = await ad(b);
@@ -54,7 +63,7 @@ await check("members report an ad; staff take it down and the seller can't put i
   await as("authenticated", s);
   await db.query(`update horsegpt.listings set status = 'active' where id = $1`, [id]);
   assert((await one(`select status from horsegpt.listings where id = $1`, [id])).status === "active", "the seller can put it up again");
-  const fine = await ad(s, { title: "Takes crypto" });
+  const fine = await ad(s, { title: "Accepts crypto" });
   await as("authenticated", boss);
   const auto = await one(`select * from horsegpt.admin_reports('open') where target_id = $1`, [fine]);
   assert(auto.reporter_name === "Automatic check", "says who found it");

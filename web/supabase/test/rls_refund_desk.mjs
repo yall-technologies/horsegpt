@@ -10,8 +10,10 @@ await db.connect();
 
 let passed = 0;
 const failures = [];
+let deskOn = true; // the refund switch starts off; most checks need it on
 async function check(name, fn) {
   await db.query("begin");
+  if (deskOn) await db.query(`update horsegpt.feature_flags set enabled = true where key = 'refund_desk'`);
   try { await fn(); passed++; console.log("ok   -", name); }
   catch (e) { failures.push(name); console.log("FAIL -", name, "\n      ", e.message); if (process.env.DEBUG) console.log(e.stack); }
   finally { await db.query("rollback"); }
@@ -74,6 +76,14 @@ async function paidGift(cents = 2500) {
 }
 const list = (uid) => rows(`select * from horsegpt.admin_member_payments($1)`, [uid]);
 
+deskOn = false;
+await check("the refund switch starts off, so no refund can start until it is turned on", async () => {
+  const g = await paidGift(), a = await staff();
+  await as("authenticated", a);
+  assert((await list(g.giver))[0].can_refund === false, "no button");
+  await mustFail(start, ["gift", g.id, 2500, WHY], /HG_REFUNDS_OFF/);
+});
+deskOn = true;
 await check("members and visitors can't see payments or start a refund", async () => {
   const g = await paidGift();
   for (const [role, uid] of [["authenticated", g.giver], ["anon", null]]) {

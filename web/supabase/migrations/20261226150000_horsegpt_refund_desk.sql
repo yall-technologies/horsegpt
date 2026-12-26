@@ -2,7 +2,7 @@
 -- Undo: supabase/undo/UNDO_20261226150000_horsegpt_refund_desk.sql
 
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
-  ('refund_desk', true, true, 'Staff can give money back from a member''s Admin page. Off: payments still show and no new refund can start. Asking Stripe again about one already sent still works.')
+  ('refund_desk', false, true, 'Staff can give money back from a member''s Admin page. Off: payments still show and no new refund can start. Asking Stripe again about one already sent still works.')
 on conflict (key) do nothing;
 
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
@@ -99,7 +99,7 @@ end $$;
 revoke all on function horsegpt.admin_start_refund(text, uuid, integer, text) from public, anon;
 grant execute on function horsegpt.admin_start_refund(text, uuid, integer, text) to authenticated;
 
--- 4. Stripe gave no answer: ask again about the same refund. The same number goes to Stripe, so it can't pay twice.
+-- 4. Stripe gave no answer: ask again about the same refund. The app first looks for this refund's number at Stripe and only sends it when it isn't there.
 create function horsegpt.admin_refund_again(p_refund uuid, p_reason text)
 returns table (refund_id uuid, charge text, payment_intent text, amount_cents integer)
 language plpgsql security definer set search_path = '' as $$

@@ -34,6 +34,7 @@ alter table horsegpt.scam_signs force row level security;
 create policy scam_signs_admin on horsegpt.scam_signs for select to authenticated using (horsegpt.is_admin());
 revoke all on horsegpt.scam_signs from public, anon, authenticated;
 grant select on horsegpt.scam_signs to authenticated;
+-- Crypto alone is not a sign: horses have that name, and a cryptorchid is a kind of stallion.
 insert into horsegpt.scam_signs (kind, sign, why) values
   ('words', 'gift card', 'Asks for gift cards. No real seller or buyer is paid that way.'),
   ('words', 'western union', 'Asks for money by Western Union. Money sent that way can''t be called back.'),
@@ -41,7 +42,18 @@ insert into horsegpt.scam_signs (kind, sign, why) values
   ('words', 'wire the money', 'Asks for a wire. A wire can''t be called back.'),
   ('words', 'wire transfer', 'Asks for a wire. A wire can''t be called back.'),
   ('words', 'bitcoin', 'Asks for bitcoin. It can''t be called back.'),
-  ('words', 'crypto', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'pay in crypto', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'pay with crypto', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'paid in crypto', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'paid with crypto', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'payment in crypto', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'deposit in crypto', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'accept crypto', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'accepts crypto', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'crypto wallet', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'crypto payment', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'cryptocurrency', 'Asks for crypto. It can''t be called back.'),
+  ('words', 'usdt', 'Asks for crypto. It can''t be called back.'),
   ('words', 'friends and family', 'Asks for a friends and family payment. Those have no buyer protection.'),
   ('words', 'cashier''s check', 'Talks about a cashier''s check. Fake ones are common; ask the bank named on it before you hand anything over.'),
   ('words', 'certified check', 'Talks about a certified check. Fake ones are common; ask the bank named on it before you hand anything over.'),
@@ -80,15 +92,25 @@ create or replace function horsegpt.scam_sign_why(p_sign text) returns text lang
   select s.why from horsegpt.scam_signs s where s.kind = 'built_in' and s.sign = p_sign and s.is_on;
 $$;
 
--- Why a text looks like a scam; empty when it doesn't. "No wire transfers" is a seller being careful, so a sign right after no, not, never, without or don't doesn't count.
+-- Why a text looks like a scam; empty when it doesn't. "No wire transfers" and "we don't take gift cards" are a seller being careful, so a sign that is itself
+-- turned down doesn't count. Only small words may stand between the "no" and the sign: "I do not have paypal so pay by gift card" still counts.
 create or replace function horsegpt.scam_reasons(p_text text) returns text[] language plpgsql stable security definer set search_path = '' as $$
 declare
   v text := regexp_replace(lower(translate(coalesce(p_text, ''), '‘’', '''''')), '\s+', ' ', 'g');
-  v_said text := regexp_replace(v, '\m(no|not|never|without|don''?t|won''?t)\M[^.!?;,]{0,30}', ' ', 'g');
+  v_signs text;
+  v_said text := v;
   v_hosts text[];
   v_out text[];
 begin
   select coalesce(array_agg(distinct m[1]), '{}') into v_hosts from regexp_matches(v, '(?:^|[^a-z0-9@.-])(?:https?://)?((?:[a-z0-9-]+\.)+[a-z]{2,24})(?![a-z0-9@-])', 'g') m;
+  select string_agg(regexp_replace(lower(btrim(s.sign)), '([][(){}.*+?^$|\\])', '\\\1', 'g'), '|' order by char_length(s.sign) desc) into v_signs
+    from horsegpt.scam_signs s where s.is_on and s.kind = 'words';
+  if v_signs is not null then
+    v_said := regexp_replace(v, '(?<!\mwhy )(?<!\mif )\m(?:no|not|never|without|don''?t|won''?t|doesn''?t|can''?t|cannot)'
+      || '(?: (?:accept|accepting|take|taking|use|using|do|doing|want|wanting|need|ask|asking|for|pay|paying|paid|payments?|send|sending|by|with|via|in|through|to|any|a|an|the|your|my|me|be|ever))*'
+      || ' (?:' || v_signs || ')[a-z]*'
+      || '(?:(?:, ?(?:' || v_signs || '|crypto|checks?|paypal|venmo|zelle)[a-z]*)*,? (?:or|nor) (?:any |a )?(?:' || v_signs || '|crypto|checks?|paypal|venmo|zelle)[a-z]*)?', ' ', 'g');
+  end if;
   select array_agg(distinct s.why) into v_out from horsegpt.scam_signs s
    where s.is_on and (
         (s.kind = 'words' and position(lower(btrim(s.sign)) in v_said) > 0)

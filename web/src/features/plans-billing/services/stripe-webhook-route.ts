@@ -12,6 +12,7 @@ import { handleTicketEvent } from "./handle-ticket-event";
 import { isHoldSession, type HoldSession } from "../domain/card-hold";
 import { confirmCardHold } from "./confirm-card-hold";
 import { handleGiftEvent } from "./handle-gift-event";
+import { paidLate } from "../domain/gift-from-session";
 import { sendAgain } from "../domain/notice-result";
 import { rememberIdempotency } from "@core/idempotency";
 
@@ -26,6 +27,7 @@ type StripeEvent = { id: string; type: string; livemode: boolean; created: numbe
 //  2a. card ticket sales (metadata kind=event_ticket) and their full refunds go to handle-ticket-event.ts and stop there;
 //  2b. Learn payments, memberships, refunds and disputes go to handle-learn-event.ts and stop there;
 //  2b2. a gift to a fundraiser (metadata donation_id) goes to handle-gift-event.ts and stops there;
+//  2b3. checkout.session.async_payment_succeeded (a bank debit that cleared) is read by 2a to 2c as a finished Checkout;
 //  2c. a Checkout for a barn invoice (metadata kind=barn_invoice) goes to apply-barn-invoice-payment.ts instead;
 //  2d. a card hold for an online sale (metadata kind=auction_hold) is recorded by confirm-card-hold.ts and stops there;
 //  3. hand it to horsegpt.stripe_apply_event, which records it once (duplicates answer "duplicate"),
@@ -56,7 +58,7 @@ export async function stripeWebhookRoute(req: Request) {
   try {
     const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`);
     seen = event;
-    const own = await ownBooks(svc, event);
+    const own = await ownBooks(svc, paidLate(event));
     if (own) {
       await svc.rpc("svc_notice_settled", { p_event: event.id, p_result: own });
       return NextResponse.json({ received: true, result: own });

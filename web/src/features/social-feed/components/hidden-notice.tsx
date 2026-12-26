@@ -10,7 +10,7 @@ export function HiddenNotice({ post, full }: { post: FeedPost; full?: boolean })
   return (
     <div role="status" className="grid gap-2 rounded-[14px] border border-gold-line bg-gold-soft p-3.5">
       <p className="flex items-center gap-2 font-semibold"><Icon name="eyeOff" size={20} className="text-gold-ink" />Hidden: only you can see this post</p>
-      <p className="text-[15.5px]">An admin hid it after a report. Rule it broke: <strong>{REASON_LABEL[post.hidden_reason ?? "other"] ?? "Something else"}</strong>.</p>
+      <p className="text-[15.5px]">An admin hid it. Rule it broke: <strong>{REASON_LABEL[post.hidden_reason ?? "other"] ?? "Something else"}</strong>.</p>
       <p className="text-[15px] text-muted">You can delete it and post again without the problem, or ask us to look again if you think we got it wrong.</p>
       {full ? <AppealForm kind="post" id={post.id} reason={post.hidden_reason ?? "other"} />
         : <Link href={`/feed/${post.id}`} className="inline-flex min-h-12 items-center font-semibold">Open it to delete or appeal</Link>}
