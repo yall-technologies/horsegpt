@@ -14,6 +14,7 @@ drop function if exists horsegpt.admin_second_looks(boolean);
 drop function if exists horsegpt.second_look_ask(uuid, text);
 drop function if exists horsegpt.my_hidden_items();
 drop function if exists horsegpt.hidden_tell_owner();
+drop function if exists horsegpt.second_look_can(text);
 delete from core.node_sources where home_table in ('second_looks', 'word_list');
 drop table if exists horsegpt.word_list;
 drop table if exists horsegpt.second_looks;

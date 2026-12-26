@@ -22,6 +22,9 @@ export function readRuleId(raw: string): { source: RuleSource; key: string } | n
 export const ruleId = (r: Pick<DeskRule, "source" | "rule_key">) => `${r.source}:${r.rule_key}`;
 export const ruleHref = (r: Pick<DeskRule, "source" | "rule_key">) => `/admin/settings?rule=${encodeURIComponent(ruleId(r))}`;
 
+/** A money switch that is off: only the Owner's two presses turn it on, so there is nothing to plan or ask for. */
+export const onByPressesOnly = (r: Pick<DeskRule, "source" | "money" | "value">) => r.source === "switch" && r.money && r.value !== true;
+
 /** The name staff read. A rule without one gets its key in plain words. */
 export function ruleName(r: Pick<DeskRule, "label" | "rule_key">): string {
   if (r.label) return r.label;

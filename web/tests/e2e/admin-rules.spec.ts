@@ -130,6 +130,8 @@ test("a helper can turn a money switch off, and only the Owner turns it on, with
     await expect(now.getByRole("status")).toBeVisible();
     expect(await isOn()).toBe(false);
     await helper.reload();
+    await expect(helper.getByText("Only the Owner can turn it on, so it can\u2019t be planned or asked for here.")).toBeVisible();
+    await expect(section(helper, "Ask the Owner")).toHaveCount(0);
     await now.getByRole("combobox").selectOption("true");
     await decide(now, "Save");
     await expect(now.getByRole("alert")).toBeVisible();
@@ -137,6 +139,9 @@ test("a helper can turn a money switch off, and only the Owner turns it on, with
 
     const owner = await openAdminAs(browser, OWNER, at);
     const mine = section(owner, "Change it now");
+    await expect(owner.getByText("You turn it on above, by pressing Save twice. It can\u2019t be planned for later.")).toBeVisible();
+    await checkA11y(owner, "a money switch that is off");
+    await fits(owner);
     await mine.getByRole("combobox").selectOption("true");
     await decide(mine, "Save");
     await expect(mine.getByRole("alert")).toContainText("Press Save again within 10 minutes");
@@ -144,6 +149,13 @@ test("a helper can turn a money switch off, and only the Owner turns it on, with
     await mine.getByRole("button", { name: "Save", exact: true }).click();
     await expect(mine.getByRole("status")).toHaveText("Saved. It works right away.");
     expect(await isOn()).toBe(true);
+    // Now it is on, a plan may turn it off; one that says on is refused in plain words.
+    await owner.reload();
+    const later = section(owner, "Change it later");
+    await later.getByRole("combobox").selectOption("true");
+    await later.getByLabel("When it should start").fill(central(DAY));
+    await decide(later, "Set for that time");
+    await expect(later.getByRole("alert")).toContainText("Only the Owner can turn this on, by pressing Save twice");
   } finally { await sql("update horsegpt.feature_flags set enabled = $2 where key = $1", [key, before]); }
 });
 

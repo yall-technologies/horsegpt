@@ -1,4 +1,7 @@
-import type { SwitchKey } from "@core/policy/live-flag";
+import type { SWITCHES } from "@core/policy/switches";
+
+// Named here, not taken from live-flag.ts: menus in the browser use this file, and that one is server-only.
+type SwitchKey = keyof typeof SWITCHES;
 
 // Which app each page belongs to, so turning an app off in Admin closes its pages and takes it off the menus. The one list of this:
 // the App Store reads it too, for the screens on an app's page and for counting opens.

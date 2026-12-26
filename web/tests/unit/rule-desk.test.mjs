@@ -1,7 +1,8 @@
 // The rules page: finding, naming and checking a rule, and which pages an app switch closes.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { alwaysOn, findRules, groupRules, parseRuleValue, readRuleId, ruleHref, ruleName, ruleRange, ruleValueWords } from "../../src/features/admin-support/domain/rule-desk.ts";
+import { alwaysOn, findRules, groupRules, onByPressesOnly, parseRuleValue, readRuleId, ruleHref, ruleName, ruleRange, ruleValueWords } from "../../src/features/admin-support/domain/rule-desk.ts";
+import { plainRefusal } from "../../src/features/admin-support/domain/plain-refusal.ts";
 import { appsOfPath, pathIsOff } from "../../src/core/switches/app-paths.ts";
 import { SWITCHES } from "../../src/core/policy/switches.ts";
 import { NAV } from "../../src/features/app-shell/config/nav.ts";
@@ -40,6 +41,14 @@ test("signing in, help and Admin can never be turned off", () => {
   assert.equal(alwaysOn(rule({ source: "switch", choices: ["true"] })), true);
   assert.equal(alwaysOn(rule({ source: "switch" })), false);
   for (const path of ["/sign-in", "/admin/settings", "/support", "/help", "/safety", "/plans", "/account", "/legal/privacy", "/parent"]) assert.equal((appsOfPath(path)[0] ?? null), null, path);
+});
+test("a money switch that is off can't be planned or asked for; one that is on, and any other switch, can", () => {
+  const sw = (more) => rule({ source: "switch", kind: "boolean", value: false, money: true, ...more });
+  assert.equal(onByPressesOnly(sw()), true);
+  assert.equal(onByPressesOnly(sw({ value: true })), false);
+  assert.equal(onByPressesOnly(sw({ money: false })), false);
+  assert.equal(onByPressesOnly(rule({ source: "commerce", money: true })), false);
+  assert.match(plainRefusal("HG_MONEY_ON: only the Owner turns on a money switch, with two presses"), /^Only the Owner can turn this on, by pressing Save twice/);
 });
 test("an app that is off closes its own pages and no others", () => {
   assert.equal(pathIsOff("/news/today?x=1", ["app_news"]), true);

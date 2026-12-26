@@ -22087,6 +22087,14 @@
     "type": "trigger"
    }
   ],
+  "payout_stop_learn": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "people_dispute_open": [
    {
     "args": [
@@ -24485,6 +24493,22 @@
     "type": "text[]"
    }
   ],
+  "rule_may": [
+   {
+    "args": [
+     "p_user",
+     "p_source",
+     "p_key"
+    ],
+    "required": [
+     "p_user",
+     "p_source",
+     "p_key"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "rule_problem": [
    {
     "args": [
@@ -24909,6 +24933,18 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "second_look_can": [
+   {
+    "args": [
+     "p_kind"
+    ],
+    "required": [
+     "p_kind"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "self_referral_blocked": [
@@ -27775,6 +27811,22 @@
     ],
     "required": [
      "p_owner"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ticket_late": [
+   {
+    "args": [
+     "p_status",
+     "p_due_at",
+     "p_solve_by"
+    ],
+    "required": [
+     "p_status",
+     "p_due_at",
+     "p_solve_by"
     ],
     "returns": "value",
     "type": "boolean"

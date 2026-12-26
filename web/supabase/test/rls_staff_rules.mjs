@@ -91,6 +91,42 @@ await check("a planned change is made at its time and not before, and another he
   await asService(); expect((await one(`select horsegpt.svc_rule_plans_run() n`)).n === 1, "didn't run");
   await as("authenticated", h); expect((await rule("ai", "specialist_parallel_max")).value === 7, "not changed");
 });
+const plan = (source, key, value, at) => one(`select horsegpt.admin_rule_plan($1, $2, $3::jsonb, $4, $5) s`, [source, key, JSON.stringify(value), WHY, at]);
+const IN_AN_HOUR = () => new Date(Date.now() + 36e5).toISOString();
+const runPlans = async () => { await asOwner(); await db.query(`update horsegpt.rule_plans set run_at = now() - interval '1 minute' where run_at is not null`); await asService(); return (await one(`select horsegpt.svc_rule_plans_run() n`)).n; };
+const plansNow = async () => { await asOwner(); return rows(`select rule_key, status, note from horsegpt.rule_plans order by asked_at, rule_key`); };
+await check("no plan, ask or yes ever turns a money switch on; a plan can turn one off", async () => {
+  const h = await admin("helper"), o = await admin("owner"); await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = false where key = 'cash_money_on'`);
+  const ask = `select horsegpt.admin_rule_plan('switch', 'cash_money_on', 'true', $1, $2)`;
+  await as("authenticated", o); await mustFail(ask, [WHY, IN_AN_HOUR()], /HG_MONEY_ON/); await as("authenticated", h); await mustFail(ask, [WHY, null], /HG_MONEY_ON/);
+  // One that got in some other way still can't: not by a yes, and not at its time.
+  await asOwner(); const { id } = await one(`insert into horsegpt.rule_plans (source, rule_key, value, reason, status, asked_by) values ('switch', 'cash_money_on', 'true', $1, 'waiting', $2) returning id`, [WHY, h]);
+  await db.query(`insert into horsegpt.rule_plans (source, rule_key, value, reason, status, asked_by, run_at) values ('switch', 'cash_money_on', 'true', $1, 'planned', $2, now())`, [WHY, o]);
+  await as("authenticated", o); await mustFail(`select horsegpt.admin_rule_decide($1, 'yes')`, [id], /HG_MONEY_ON/); expect((await runPlans()) === 0, "a plan turned it on");
+  await as("authenticated", o); expect((await rule("switch", "cash_money_on")).value === false, "money is on");
+  await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = true where key = 'cash_money_on'`);
+  await as("authenticated", o); await plan("switch", "cash_money_on", false, IN_AN_HOUR()); expect((await runPlans()) === 1, "off didn't run");
+  await as("authenticated", o); expect((await rule("switch", "cash_money_on")).value === false, "still on");
+});
+await check("taking somebody off staff calls off what they planned and asked for, and leaves what the Owner said yes to", async () => {
+  const h = await admin("helper"), o = await admin("owner"); await as("authenticated", h);
+  await plan("switch", "maintenance_mode", true, IN_AN_HOUR()); await plan("prompt", "chat.agent", "New agent words, long enough to keep.", null); await plan("prompt", "chat.system", "New main words, long enough to keep.", IN_AN_HOUR());
+  await as("authenticated", o); const yes = (await rows(`select * from horsegpt.admin_rule_plans()`)).find((p) => p.rule_key === "chat.system");
+  await db.query(`select horsegpt.admin_rule_decide($1, 'yes')`, [yes.id]); await db.query(`select horsegpt.admin_staff_remove($1, $2)`, [h, WHY]);
+  const by = Object.fromEntries((await plansNow()).map((p) => [p.rule_key, p.status]));
+  expect(by.maintenance_mode === "cancelled" && by["chat.agent"] === "cancelled" && by["chat.system"] === "planned", JSON.stringify(by));
+  expect((await runPlans()) === 1, "the wrong plans ran"); await as("authenticated", o);
+  expect((await rule("switch", "maintenance_mode")).value === false && (await rule("prompt", "chat.system")).value === "New main words, long enough to keep.", "not as decided");
+});
+await check("a plan asks at its time if the person may still change the rule", async () => {
+  const h = await admin("helper"), was = await admin("owner"); await as("authenticated", h); await plan("switch", "maintenance_mode", true, IN_AN_HOUR());
+  await as("authenticated", was); await plan("prompt", "chat.agent", "New agent words, long enough to keep.", IN_AN_HOUR());
+  // Gone or made a helper without the staff page, so nothing was called off.
+  await asOwner(); await db.query(`delete from horsegpt.admins where user_id = $1`, [h]); await db.query(`update horsegpt.admins set role = 'helper' where user_id = $1`, [was]);
+  expect((await runPlans()) === 0, "it ran"); const after = await plansNow();
+  expect(after.length === 2 && after.every((p) => p.status === "failed" && /may not change this rule anymore/.test(p.note)), JSON.stringify(after));
+  await as("authenticated", await admin("owner")); expect((await rule("switch", "maintenance_mode")).value === false, "the site closed");
+});
 await check("the Owner puts every rule back to a time, but never turns a money switch on that way", async () => {
   await asOwner(); const money = (await one(`select key from horsegpt.feature_flags where touches_money order by key limit 1`)).key;
   await db.query(`update horsegpt.feature_flags set enabled = true where key = $1`, [money]);
@@ -122,6 +158,22 @@ await check("closed for repairs closes the site for members and visitors, not st
   const closed = async () => (await one(`select horsegpt.app_state() s`)).s.closed, m = await member(), h = await admin();
   await as("authenticated", m); expect(await closed(), "member"); await as("anon", null); expect(await closed(), "visitor");
   await as("authenticated", h); expect(!(await closed()), "staff");
+});
+await check("the payout stop holds invite money, a creator's Learn sale and an inviter's share of one, and lets each go when it is off", async () => {
+  const [seller, buyer] = [await member(), await member()]; await asOwner(); await db.query(`set local session_replication_role = replica`); // rows by themselves, without the sale behind them
+  await db.query(`alter table horsegpt.creator_earnings drop constraint creator_earnings_purchase_id_fkey`); // undone with the test
+  const share = await one(`insert into horsegpt.affiliate_ledger (tx_id, recipient_id, payee_id, tier, split_bps, amount_cents) values (gen_random_uuid(), $1, $1, 1, 4000, 100) returning id`, [seller]);
+  const sale = await one(`insert into horsegpt.creator_earnings (creator_id, payee_id, entry_kind, source_kind, purchase_id, buyer_id, item_title, gross_cents, platform_fee_bps, platform_fee_cents, net_cents, creator_age_group, payout_route, available_on, test_mode, stripe_ref)
+    values ($1, $1, 'sale', 'course', gen_random_uuid(), $2, 'Course', 1000, 1000, 100, 900, '18_plus', 'member', current_date, false, 'stop-1') returning id`, [seller, buyer]);
+  const cut = await one(`insert into horsegpt.learn_affiliate_earnings (earning_id, tier, affiliate_id, payee_id, buyer_id, entry_kind, source_kind, platform_fee_cents, pool_bps, pool_cents, tier_bps, amount_cents, affiliate_age_group, payout_route, available_on, test_mode, stripe_ref)
+    values ($1, 1, $2, $2, $3, 'sale', 'course', 100, 3333, 33, 4000, 13, '18_plus', 'member', current_date, false, 'stop-1') returning id`, [sale.id, seller, buyer]);
+  await db.query(`set local session_replication_role = origin`);
+  const pay = [[`update horsegpt.affiliate_ledger set status = 'payable' where id = $1`, share.id], [`select horsegpt.svc_learn_mark_paid_out(array[$1::uuid], 'po_1')`, sale.id], [`select horsegpt.svc_learn_affiliate_mark_paid_out(array[$1::uuid], 'po_1')`, cut.id]];
+  await db.query(`update horsegpt.feature_flags set enabled = true where key = 'payout_freeze'`); for (const [sql, id] of pay) await mustFail(sql, [id], /HG_PAYOUTS_STOPPED/);
+  await db.query(`update horsegpt.creator_earnings set item_title = 'Course one' where id = $1`, [sale.id]); // anything but paying still works
+  await db.query(`update horsegpt.feature_flags set enabled = false where key = 'payout_freeze'`); for (const [sql, id] of pay) await db.query(sql, [id]);
+  expect((await one(`select status from horsegpt.affiliate_ledger where id = $1`, [share.id])).status === "payable", "invite money");
+  for (const [t, id] of [["creator_earnings", sale.id], ["learn_affiliate_earnings", cut.id]]) expect((await one(`select paid_out_at at from horsegpt.${t} where id = $1`, [id])).at, `${t} not paid`);
 });
 await check("the import stop holds every new import", async () => {
   await asOwner(); await db.query(`update horsegpt.feature_flags set enabled = true where key = 'scraper_kill'`);

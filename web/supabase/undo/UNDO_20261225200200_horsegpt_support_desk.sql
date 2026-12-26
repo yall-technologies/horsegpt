@@ -10,6 +10,7 @@ drop function if exists horsegpt.admin_sort_rule_save(uuid, jsonb, text);
 drop function if exists horsegpt.admin_sort_rules();
 drop function if exists horsegpt.admin_desk_set(uuid, uuid, text, text[]);
 drop function if exists horsegpt.admin_desk(text, text, text, integer);
+drop function if exists horsegpt.ticket_late(text, timestamptz, timestamptz);
 drop function if exists horsegpt.support_sort();
 delete from core.node_sources where home_table in ('support_desk', 'support_sort_rules');
 drop table if exists horsegpt.support_sort_rules;

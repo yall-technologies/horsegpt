@@ -128,4 +128,6 @@ export const SWITCHES = {
   social_contacts: { table: F, kind: B, owner: "social-feed", whenOff: "Nobody can share contact with a page, and owners see no list" },
   social_contact_download: { table: F, kind: B, owner: "social-feed", whenOff: "The download button is hidden" },
   social_insights: { table: F, kind: B, owner: "social-feed", whenOff: "The numbers page is hidden" },
+  second_looks: { table: F, kind: B, owner: "admin-support", whenOff: "Members aren't told when something of theirs is hidden and can't ask for a second look" },
+  word_list: { table: F, kind: B, owner: "admin-support", whenOff: "No post or comment is checked against the word list" },
 } as const satisfies Record<string, PolicySpec>;

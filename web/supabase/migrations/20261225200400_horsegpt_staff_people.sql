@@ -45,7 +45,7 @@ end $$;
 
 create or replace function horsegpt.admin_staff_remove(p_user uuid, p_reason text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_was horsegpt.admins%rowtype;
+declare v_was horsegpt.admins%rowtype; q record;
 begin
   if not horsegpt.is_owner() then raise exception 'HG_OWNER_ONLY' using errcode = '42501'; end if;
   if char_length(btrim(coalesce(p_reason, ''))) < horsegpt.audit_reason_min() then raise exception 'HG_REASON: write why' using errcode = '22023'; end if;
@@ -53,6 +53,14 @@ begin
   delete from horsegpt.admins where user_id = p_user returning * into v_was;
   if v_was.user_id is null then raise exception 'HG_NOT_FOUND: not on staff' using errcode = '22023'; end if;
   update horsegpt.support_desk set assigned_to = null where assigned_to = p_user;
+  -- What they asked for or planned is called off. A change an Owner who is still here said yes to stays.
+  for q in
+    update horsegpt.rule_plans x set status = 'cancelled', decided_by = (select auth.uid()), decided_at = now(), note = 'Called off: the person who planned it is no longer on staff.'
+     where (x.status = 'waiting' and x.asked_by = p_user) or (x.status = 'planned' and coalesce(x.decided_by, x.asked_by) = p_user)
+    returning x.source, x.rule_key, x.value, x.run_at
+  loop
+    perform horsegpt.audit_write('rule.cancelled', 'rule_plan', q.source || '/' || q.rule_key, null, jsonb_build_object('value', q.value, 'run_at', q.run_at), p_reason);
+  end loop;
   update horsegpt.support_sort_rules set assign_to = null where assign_to = p_user;
   perform horsegpt.audit_write('staff.remove', 'member', p_user::text, jsonb_build_object('role', v_was.role), null, p_reason);
 end $$;
@@ -85,7 +93,7 @@ begin
   perform horsegpt.audit_write('member.note_removed', 'member', v_member::text, jsonb_build_object('note', p_note), null, null);
 end $$;
 
--- What a member's own screens hold, for as long as the look lasts. Each opening is a line in the log.
+-- What a member's own screens hold, for as long as the look lasts. Each opening is a line in the log, and the first one tells the member.
 create or replace function horsegpt.admin_member_look(p_session uuid)
 returns jsonb language plpgsql security definer set search_path = '' as $$
 declare s horsegpt.impersonation_sessions%rowtype; v_out jsonb;
@@ -110,6 +118,11 @@ begin
     'switched_off', (select coalesce(jsonb_agg(f.key), '[]'::jsonb) from horsegpt.feature_flags f where f.key like 'app\_%' and not f.enabled))
     into v_out from horsegpt.accounts a where a.user_id = s.member_id;
   perform horsegpt.audit_write('impersonation.look', 'member', s.member_id::text, null, jsonb_build_object('session', s.id), null);
+  if not exists (select 1 from horsegpt.notifications n where n.user_id = s.member_id and n.kind = 'account_look' and n.ref_id = s.id) then
+    perform horsegpt.notify(s.member_id, 'safety', 'account_look', 'Staff looked at your account',
+      'Somebody on our staff opened a read-only look at your account. They wrote that you said yes. They can''t see your messages or papers, or change anything. If you didn''t say yes, tell us.',
+      '/support/new', null, 'account_look', s.id);
+  end if;
   return v_out;
 end $$;
 

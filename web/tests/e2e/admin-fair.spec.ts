@@ -41,6 +41,21 @@ test("a member asks for a second look at a hidden post, and another staff person
   } finally { await sql("delete from horsegpt.posts where id = $1", [post.id]); }
 });
 
+test("a member hidden as a whole is sent to support, and a hidden private message isn't listed", async ({ browser }) => {
+  const [rider, friend, helper] = [await idOf(RIDER), await idOf(FRIEND), await idOf(HELPER)];
+  const made = await sql<{ id: string }>(`insert into horsegpt.reports (reporter, target_kind, target_id, target_owner, reason, status, resolved_at, resolved_by)
+    values ($1, 'member', $2, $2, 'harassment', 'hidden', now(), $3), ($1, 'message', gen_random_uuid(), $2, 'spam', 'hidden', now(), $3) returning id`, [friend.id, rider.id, helper.id]);
+  try {
+    const page = await openAs(browser, RIDER, "/support/hidden");
+    const whole = page.getByRole("listitem").filter({ hasText: "It looked like bullying or harassment." });
+    await expect(whole).toContainText("email support@horsegpt.com");
+    await expect(whole.getByRole("button", { name: "Ask for a second look" })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Message", exact: true })).toHaveCount(0);
+    await checkA11y(page, "a member hidden as a whole");
+    await fits(page);
+  } finally { await sql("delete from horsegpt.reports where id = any ($1)", [made.map((r) => r.id)]); }
+});
+
 test("a listed word stops a post while the word list is on", async ({ browser }) => {
   const word = `zorkle${tag()}`;
   const rider = await idOf(RIDER);

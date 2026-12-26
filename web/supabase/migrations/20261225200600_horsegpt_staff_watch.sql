@@ -32,9 +32,9 @@ create or replace function horsegpt.watch_counts()
 returns table (rule_key text, amount integer, href text)
 language sql stable security definer set search_path = '' as $$
   select 'tickets_late', (select count(*)::integer from horsegpt.support_tickets t left join horsegpt.support_desk d on d.ticket_id = t.id
-                           where t.status = 'open' and coalesce(d.solve_by, t.created_at + make_interval(days => horsegpt.setting_int('support_first_reply_days'))) < now()), '/admin/support'
+                           where horsegpt.ticket_late(t.status, t.due_at, d.solve_by)), '/admin/support'
   union all select 'reports_waiting', (select count(*)::integer from horsegpt.reports r where r.status = 'open'), '/admin/reports'
-  union all select 'legal_late', (select count(*)::integer from horsegpt.legal_requests l where l.status = 'new' and l.created_at < now() - make_interval(hours => horsegpt.setting_int('legal_answer_hours'))), '/admin/legal'
+  union all select 'legal_late', (select count(*)::integer from horsegpt.legal_requests l where l.status in ('new', 'confirmed') and l.created_at < now() - make_interval(hours => horsegpt.setting_int('legal_answer_hours'))), '/admin/legal'
   union all select 'looks_waiting', (select count(*)::integer from horsegpt.second_looks s where s.status = 'open'), '/admin/second-looks'
   union all select 'dlq_open', (select count(*)::integer from core.event_dlq q where q.status = 'open'), '/admin/dlq'
   union all select 'api_error', (select count(*)::integer from horsegpt.ai_usage u where u.outcome = 'failed' and u.created_at > now() - interval '1 day'), '/admin/ai'
@@ -78,7 +78,8 @@ begin
       'new_suggestions', (select count(*) from horsegpt.area_suggestions s where s.created_at > now() - interval '1 day'),
       'ai_answers', (select count(*) from horsegpt.ai_usage u where u.created_at > now() - interval '1 day'),
       'ai_month_usd', round(horsegpt.svc_ai_month_cost(), 2),
-      'rule_changes', (select count(*) from horsegpt.audit_log l where l.at > now() - interval '1 day' and l.action like 'rule.%'),
+      'rule_changes', (select count(*) from horsegpt.audit_log l where l.at > now() - interval '1 day' and l.after is not null and l.action <> 'switch.confirm_requested'
+                        and l.target_kind <> 'rule_plan' and (l.target_kind in ('setting', 'switch', 'switch_audience', 'rulebook_setting', 'visibility_default') or l.target_kind like 'rule\_%')),
       'alerts', (select count(*) from horsegpt.admin_alerts a where a.created_at > now() - interval '1 day'),
       'links_to_fix', h.drift) into v_body;
     insert into horsegpt.evening_reports (report_day, body, drift, status) values (v_local::date, v_body, h.drift, 'ready') on conflict (report_day) do nothing;
