@@ -58,4 +58,3 @@ export function badgesOf(rules: Badge[], have: Record<BadgeKind, number>): { ear
   const next = waiting.filter((b, i) => waiting.findIndex((x) => x.kind === b.kind) === i).map((badge) => ({ badge, left: badge.from - have[badge.kind] }));
   return { earned: rules.filter((b) => have[b.kind] >= b.from), next };
 }
-export const WHAT_COUNTS: Record<BadgeKind, string> = { picks: "races picked", winners: "winners", exactas: "times first and second in order", surprises: "surprise winners", streak: "winners in a row", days: "days in a row" };

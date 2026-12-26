@@ -1,7 +1,7 @@
 // Unit tests for which parts of a race pick came in, and race-card CSV import. Points and boards: supabase/test/rls_racing_app.mjs.   node --test tests/unit
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { cleanOdds, csvCells, oddsValue, parseRaceCsv } from "../../src/features/racing-fan/domain/race-csv.ts";
+import { cleanOdds, csvCells, parseRaceCsv } from "../../src/features/racing-fan/domain/race-csv.ts";
 import { hitsOf } from "../../src/features/racing-fan/domain/hits.ts";
 
 const finish = { a: 1, b: 2, c: 3, d: 4 };
@@ -27,12 +27,7 @@ test("hits: two horses share first place", () => {
   assert.equal(hitsOf({ exactaFirst: "a", exactaSecond: "a" }, tie).exacta, false, "one horse cannot be both");
 });
 
-test("odds: values and cleaning", () => {
-  assert.equal(oddsValue("5-2"), 2.5);
-  assert.equal(oddsValue("5/2"), 2.5);
-  assert.equal(oddsValue("even"), 1);
-  assert.equal(oddsValue("20"), 20);
-  assert.equal(oddsValue("abc"), null);
+test("odds: cleaning", () => {
   assert.equal(cleanOdds(" 5/2 "), "5-2");
   assert.equal(cleanOdds("Even"), "1-1");
   assert.equal(cleanOdds("2.5"), null);

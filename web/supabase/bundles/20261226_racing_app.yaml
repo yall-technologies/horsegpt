@@ -3,7 +3,7 @@
 # The numbers are taken fresh just before this app's pull request, because the pipeline refuses older ones.
 bundle: 20261226_racing_app
 branch: claude/project-thread-ozjhvi
-after_live_entry: "20261225139940"
+after_live_entry: "20261225139900"
 apply_in_order:
   - file: migrations/20261226040000_horsegpt_race_rules.sql
     does: Adds 28 Admin settings and 8 switches for race picks. Points start at today's numbers. Reminders just before a race and the program line start off. Changes no saved row.
@@ -20,3 +20,4 @@ apply_in_order:
   - file: migrations/20261226040400_horsegpt_race_ai_lookups.sql
     does: Adds one row that lets the AI read races and a member's own picks. It starts off.
     undo: undo/UNDO_20261226040400_horsegpt_race_ai_lookups.sql
+undo_in_order: [20261226040400, 20261226040300, 20261226040200, 20261226040100, 20261226040000]

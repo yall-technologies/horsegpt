@@ -2,17 +2,6 @@ import { need } from "../../../core/data/need.ts";
 import { HORSE_MAX, PERSON_MAX, RUNNERS_MAX } from "../config/limits.ts";
 // A race card typed, pasted or read from a CSV file. Pure functions, unit-tested in tests/unit/race-picks.test.mjs.
 
-/** "5-2" or "5/2" -> 2.5 (to sort the favorite first); "even"/"1-1" -> 1. Null when it isn't odds. */
-export function oddsValue(ml: string | null | undefined): number | null {
-  if (!ml) return null;
-  const s = ml.trim().toLowerCase();
-  if (s === "even" || s === "evens") return 1;
-  const m = /^(\d{1,3})(?:[-/](\d{1,2}))?$/.exec(s);
-  if (!m) return null;
-  const b = m[2] ? Number(m[2]) : 1;
-  return b ? Number(m[1]) / b : null;
-}
-
 /** Morning line cleaned for saving ("5/2" -> "5-2", "even" -> "1-1"), or null when it isn't valid odds. */
 export function cleanOdds(ml: string | null | undefined): string | null {
   if (!ml || !ml.trim()) return null;
