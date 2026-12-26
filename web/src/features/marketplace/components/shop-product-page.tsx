@@ -8,7 +8,7 @@ import { getProduct, getShop, myShop, reminderDays, shopOrders } from "../data/s
 import { isUuid } from "../domain/form";
 import { linkClass } from "./section";
 import { AddToBasket } from "./shop-add";
-import { ShopFrame, ShopsOff } from "./shop-bits";
+import { ShopFrame, ShopsOff, VariantList } from "./shop-bits";
 import { ReorderForm } from "./shop-reorder";
 
 export async function ShopProductPage({ params }: { params: Promise<{ id: string }> }) {
@@ -37,7 +37,7 @@ export async function ShopProductPage({ params }: { params: Promise<{ id: string
           </ul>
         )}
         <div className="grid min-w-0 content-start gap-4">
-          {own ? <p><Link href={`/shop/manage?product=${product.id}`} className={linkClass}>This is in your shop. Change it</Link></p>
+          {own ? <><VariantList variants={product.shop_variants} /><p><Link href={`/shop/manage?product=${product.id}`} className={linkClass}>This is in your shop. Change it</Link></p></>
             : <AddToBasket shop={shop.id} variants={product.shop_variants} optionsName={product.options_name} low={limits.shop_low_stock} open={shop.open} />}
           {product.body && <p className="max-w-prose whitespace-pre-line long-text">{product.body}</p>}
           {!own && (bought || days !== null) && <ReorderForm product={product.id} days={days} />}

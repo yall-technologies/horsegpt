@@ -157,9 +157,13 @@ grant select, insert, update, delete on horsegpt.market_offers, horsegpt.market_
 -- ---------- Papers ----------
 create or replace function horsegpt.market_paper_words(p_key text, p jsonb)
 returns text language plpgsql stable security definer set search_path = '' as $$
-declare v text := horsegpt.setting(p_key) #>> '{}'; r record;
+declare v text := horsegpt.setting(p_key) #>> '{}'; r record; v_say text;
 begin
-  for r in select key, value from jsonb_each_text(p) loop v := replace(v, '{' || r.key || '}', coalesce(nullif(r.value, ''), 'none')); end loop;
+  for r in select key, value from jsonb_each_text(p) loop
+    v_say := coalesce(nullif(r.value, ''), 'none');
+    -- "Pat P." or "Pickup by June 1." at the end of a sentence keeps one full stop, not two.
+    v := replace(replace(v, '{' || r.key || '}.', regexp_replace(v_say, '[.[:space:]]+$', '') || '.'), '{' || r.key || '}', v_say);
+  end loop;
   return left(v, 12000);
 end $$;
 

@@ -21,6 +21,9 @@ await check("papers: words, fill, terms and signing; strangers, bad names, teens
   }
   await nope(seller, /HG_BAD_NAME/, "deal_paper_sign", p, "Sam");
   assert((await run(seller, "deal_paper_sign", p, "Sam Seller")) === "waiting", "one side");
+  await run(buyer, "deal_paper_terms", p, "Pickup by June 1.", "none");
+  const words = (await row("dealpapers", p)).body;
+  assert(words.includes("Pickup by June 1.") && !words.includes(".."), "a sentence ends with one full stop");
   await run(buyer, "deal_paper_terms", p, "Sold as is", "none");
   assert(!(await row("dealpapers", p)).owner_signed, "names cleared");
   await run(seller, "deal_paper_sign", p, "Sam Seller");

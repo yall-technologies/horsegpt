@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { Badge, EmptyState, PageHeader } from "@core/ui";
 import { MarketNav, PhotoBox } from "@/components/market/bits";
 import { usd } from "@/lib/market/core";
+import type { Variant } from "../domain/shop-types";
 import { linkClass } from "./section";
 
 /** Every shop screen: title, the Marketplace tabs and the two links to my own things. */
@@ -53,3 +54,16 @@ export function ShopCards({ items, label }: { items: ShopCardData[]; label: stri
     </ul>
   );
 }
+
+/** What the shop's owner sees on their own product, where a buyer has the "Add to basket" form. */
+export const VariantList = ({ variants }: { variants: Variant[] }) => (
+  <ul aria-label="Prices and stock" className="grid gap-1">
+    {variants.map((v) => (
+      <li key={v.id} className="flex flex-wrap items-baseline gap-x-3">
+        {v.label && <span className="long-text">{v.label}</span>}
+        <span className="text-[20px] font-bold num">{usd(v.price_cents)}</span>
+        {v.stock !== null && <span className="text-[15px] text-muted"><span>Left:</span> <span className="num">{v.stock}</span></span>}
+      </li>
+    ))}
+  </ul>
+);

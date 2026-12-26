@@ -194,6 +194,12 @@ test("a code works through its last day, and dates follow the reader's own clock
   // 9:30 PM on March 1 for this member, already March 2 on the server and in Chicago just before midnight.
   await sql("insert into horsegpt.shop_orders (shop_id, number, kind, pay_how, items_cents, total_cents, paid, status, placed_at, sold_at) values ($1, 1, 'online', 'direct', 1250, 1250, false, 'new', now(), '2026-03-02T05:30:00Z')", [s.shop]);
 
+  // My own product shows its price and stock, and the picked tab is in sight on a phone too.
+  await page.goto(`/shop/product/${s.product}`, { waitUntil: "networkidle" });
+  await expect(page.getByLabel("Prices and stock")).toContainText("$12.50");
+  await expect(page.getByLabel("Prices and stock")).toContainText("Left: 10");
+  await expect(page.getByRole("navigation", { name: "Marketplace" }).getByRole("link", { name: "Shops" })).toBeInViewport({ ratio: 0.9 });
+
   await page.goto("/shop/manage", { waitUntil: "networkidle" });
   await expect(page.getByText("Mar 1, 2026")).toBeVisible();
   const [soon] = await sql<{ day: string; words: string }>("select to_char(d, 'YYYY-MM-DD') as day, to_char(d, 'Mon FMDD, YYYY') as words from (select (now() at time zone $1)::date + 3 as d) x", [zone]);
