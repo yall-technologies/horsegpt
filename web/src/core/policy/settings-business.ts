@@ -1,6 +1,6 @@
 import type { PolicySpec } from "./types";
 
-const S = "system_settings";
+const S = "system_settings" as const;
 
 export const BUSINESS_SETTINGS = {
   page_offers_max: { table: S, kind: "integer", owner: "business-studio", min: 1, max: 1000 },

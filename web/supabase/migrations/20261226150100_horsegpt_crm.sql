@@ -75,11 +75,11 @@ grant select on horsegpt.crm_notes to authenticated;
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)
 values
-  ('crm_people', 'id', '{id}', 'person', 'crm_person', null, null, 'created_by', 'created_by', true, true, 'Somebody on a business page''s own contact list. A member''s phone and email are never copied here; they show only while the member shares them.'),
+  ('crm_people', 'id', '{id}', 'person', 'crm_person', null, null, 'created_by', 'created_by', true, true, 'Somebody on a business page''s own contact list. A member''s phone and email are never copied here. They show only while the member shares them.'),
   ('crm_notes', 'id', '{id}', 'document_artifact', 'crm_note', null, null, 'created_by', 'created_by', true, true, 'A note, call, visit or sale a page''s team wrote about somebody on its list. Only the team reads it.')
 on conflict (home_table) do nothing;
 create trigger crm_people_node after delete on horsegpt.crm_people for each row execute function core.sync_node_trigger();
-comment on table horsegpt.crm_people is 'Somebody on a business page''s own contact list. A member''s phone and email are never copied here; they show only while the member shares them.';
+comment on table horsegpt.crm_people is 'Somebody on a business page''s own contact list. A member''s phone and email are never copied here. They show only while the member shares them.';
 create trigger crm_notes_node after delete on horsegpt.crm_notes for each row execute function core.sync_node_trigger();
 comment on table horsegpt.crm_notes is 'A note, call, visit or sale a page''s team wrote about somebody on its list. Only the team reads it.';
 
