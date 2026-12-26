@@ -75,19 +75,26 @@ const FLYER = {
 // Results lookups (Wave 3): canned answers in the same shape as the real functions.
 const RR = JSON.parse(readFileSync(new URL("../tests/fixtures/results-read.json", import.meta.url), "utf8"));
 const NAMES = JSON.parse(readFileSync(new URL("../tests/fixtures/name-pages.json", import.meta.url), "utf8"));
+/** A made-up horse with six timed barrel runs, the newest at the sample show's winning time. */
+const REGULAR = Array.from({ length: 6 }, (_, i) => ({ ...RR.horse_barrel[0], event_date: `2024-0${6 - i}-01`, event_ref: `regular-${i}`, horse: "SAMPLE REGULAR", horse_ref: "sample regular", place: "4", money: null, time_sec: 14.873 + i }));
+/** A made-up finals board: 20 riders, $1,000 apart. */
+const WPRA_BOARD = Array.from({ length: 20 }, (_, i) => ({ ...RR.standings[0], rank: i + 1, kind: "rider", ref: `sample rider ${i + 1}`, name: `Sample Rider ${i + 1}`, money: (30 - i) * 1000, results: 10 }));
 function resultsRead(fn, b) {
   if (RUN_READS[fn]) return RUN_READS[fn](b);
   const has = (v, re) => re.test(String(v ?? ""));
   switch (fn) {
     case "horsegpt_results_find": return has(b.p_q, /^.{0,1}$/) ? [] : RR.find.filter((h) => h.name.toLowerCase().startsWith(String(b.p_q).toLowerCase().trim()));
-    case "horsegpt_results_for": return b.p_offset ? [] : b.p_ref === "two-sports-rider" ? TWO_SPORTS_RIDER : b.p_src === "prca" ? RR.rider_prca : b.p_src === "barrel" ? RR.horse_barrel : [];
+    case "horsegpt_results_for": return b.p_offset ? [] : b.p_ref === "two-sports-rider" ? TWO_SPORTS_RIDER : b.p_ref === "sample regular" ? REGULAR : b.p_src === "prca" ? RR.rider_prca : b.p_src === "barrel" ? RR.horse_barrel : [];
     case "horsegpt_events_find": return RR.events.filter((e) => (!b.p_q || e.name.toLowerCase().includes(String(b.p_q).toLowerCase()))
       && (!b.p_discipline || (b.p_discipline === "reining" ? e.src === "equine" : b.p_discipline === "barrel_racing" ? e.src !== "equine" : false)));
     case "horsegpt_event_get": return [...RR.events, ...LONG_SHOWS].filter((e) => e.src === b.p_src && e.ref === b.p_ref).map((e) => ({ ...e, venue: null }));
     case "horsegpt_event_details": return b.p_src === "barrel" && b.p_ref === "962" ? NAMES.event_details : [];
     case "horsegpt_events_at": return NAMES.events_at.filter((e) => [e.producer, e.venue, `${e.city}, ${e.state}`].includes(b.p_name));
+    case "horsegpt_result_leaders": return b.p_skip.includes("non member") ? Array.from({ length: 12 }, (_, i) => ({ ref: `sample ${b.p_kind} ${i + 1}`, name: `Sample ${b.p_kind} ${i + 1}`, runs: 900 - 10 * i, class_results: 950 - 10 * i, money: 120000 - 5000 * Math.min(i, 9), first_date: "2008-03-03", last_date: "2024-06-01", covered: ["rider", "horse"].includes(b.p_kind) ? 1 : 0.653 })).slice(0, b.p_limit) : [];
+    case "horsegpt_arena_leaders": return [1, 2, 3].map((i) => ({ ref: `sample ${b.p_kind} ${i}`, name: `Sample ${b.p_kind} ${i}`, runs: 40 - i, last_date: "2024-06-01" }));
+    case "horsegpt_source_latest": return [{ src: "barrel", latest: new Date().toISOString().slice(0, 10), events: 24000 }, { src: "prca", latest: "2024-07-20", events: 9000 }];
     case "horsegpt_standings_boards": return RR.boards;
-    case "horsegpt_standings": return b.p_board === "barrel_horses" ? RR.standings : [];
+    case "horsegpt_standings": return b.p_board === "barrel_horses" ? RR.standings : b.p_board === "wpra_barrels" ? WPRA_BOARD : [];
     case "horsegpt_disciplines": return RR.disciplines;
     case "horsegpt_programs_find": return RR.programs;
     case "horsegpt_program_items": return b.p_slug === "bfa" ? RR.program_items : [];

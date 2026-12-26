@@ -2,7 +2,7 @@
 import { PersonPicker } from "@/components/people/person-picker";
 import { useActionState, useEffect, useId, useRef, useState } from "react";
 import {
-  chatSendAction, createGroupAction, inviteAction, inviteOwnersAction, postAction, shareRideAction, type FormState,
+  chatSendAction, createGroupAction, inviteAction, inviteOwnersAction, shareRideAction, type FormState,
 } from "@/app/(app)/groups/actions";
 import { announceAction } from "@/app/(app)/barn-announcements/actions";
 import {
@@ -10,7 +10,9 @@ import {
   GROUP_POST_MAX, milesFromMeters, minutesText,
 } from "@/lib/groups-core";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
+import { postToGroup } from "@features/social-feed";
 import { GroupFields } from "./group-fields";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type Action = (s: FormState, f: FormData) => Promise<FormState>;
 
@@ -31,6 +33,7 @@ export function TextSend({ action, hidden, label, placeholder, max, sendLabel, r
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <label htmlFor={id} className="sr-only">{label}</label>
       {s.error && <p role="alert" className="error-box">{s.error}</p>}
+      {s.done && s.note && <p role="status" className="font-semibold text-ok">{s.note}</p>}
       <div className="flex items-end gap-2">
         <textarea ref={box} id={id} name="body" rows={rows} maxLength={max} required placeholder={placeholder} defaultValue={s.text ?? ""}
           key={s.text ?? "fresh"}
@@ -44,8 +47,8 @@ export function TextSend({ action, hidden, label, placeholder, max, sendLabel, r
   );
 }
 
-export function PostForm({ groupId, slug }: { groupId: string; slug: string }) {
-  return <TextSend action={postAction} hidden={{ group: groupId, slug }} label="Write a post for the group"
+export function PostForm({ groupId }: { groupId: string }) {
+  return <TextSend action={postToGroup} hidden={{ group: groupId }} label="Write a post for the group"
     placeholder="Share news, a question or a ride" max={GROUP_POST_MAX} sendLabel="Post" rows={3} />;
 }
 
@@ -159,7 +162,7 @@ export function NewGroupForm({ horses }: { horses: { id: string; name: string }[
           <label htmlFor={`${id}-horse`}>Which horse?</label>
           {horses.length ? (
             <select id={`${id}-horse`} name="animal" className="input" required>
-              {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+              <HorseOptions horses={horses} />
             </select>
           ) : <p className="notice">Add your horse first. Only an owner of the horse can start its owners group.</p>}
           <p className="hint">Owners on file for this horse can be invited in one tap after you start the group.</p>

@@ -13,6 +13,7 @@ import { BlockButton } from "@features/trust-safety";
 import { myMutes } from "@features/trust-safety/server";
 import { MuteButton } from "@/components/social/toggle-forms";
 import { FollowButton } from "@/components/profiles/follow-button";
+import { FollowedPage, PagePosts } from "@features/social-feed/server";
 import { HorseCard, horseLine } from "@/components/horses/horse-card";
 import { PeopleLists } from "@/components/people/people-lists";
 import { Badge, ButtonLink, Card, DynamicFields, EmptyState, Icon } from "@core/ui";
@@ -29,7 +30,7 @@ type Animal = { id: string; hidden_at: string | null; name: string; barn_name: s
 const SHORT: Record<string, string> = { farm: "farm", business: "business", rider: "rider", trainer: "trainer", event: "event", producer: "producer" };
 const stateName = (c: string | null) => US_STATES.find(([k]) => k === c)?.[1] ?? c;
 
-export default async function ProfileView({ params }: { params: Promise<{ slug: string }> }) {
+export default async function ProfileView({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ before?: string }> }) {
   const { slug } = await params;
   const me = await getMe();
   const sb = await supabaseServer();
@@ -100,6 +101,8 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
         </div>
       </header>
 
+      {!mine && follow.following && <FollowedPage page={p.id} name={p.name} />}
+
       {p.hidden_at && mine && (
         <p className="notice">An admin hid this page after a report, so other members can&rsquo;t see it. Questions? Email <a href="mailto:support@horsegpt.com">support@horsegpt.com</a>.</p>
       )}
@@ -165,6 +168,8 @@ export default async function ProfileView({ params }: { params: Promise<{ slug: 
               )}
             </section>
           )}
+
+          <PagePosts page={p} q={await searchParams} />
 
           <section aria-labelledby="people" className="grid gap-3">
             <h2 id="people">People</h2>

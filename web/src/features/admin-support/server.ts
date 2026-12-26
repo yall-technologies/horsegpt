@@ -18,6 +18,7 @@ export { AnswerTest } from "./components/admin-answer-test-page";
 export { AnswerTestRun } from "./components/admin-answer-test-run-page";
 export { AuditLog } from "./components/admin-audit-page";
 export { AdminBusiness } from "./components/admin-business-page";
+export { AdminCashPage } from "./components/admin-cash-page";
 export { AdminClaims } from "./components/admin-claims-page";
 export { AdminDataRequests } from "./components/admin-data-requests-page";
 export { AdminListingPage } from "./components/admin-directory-listing-page";

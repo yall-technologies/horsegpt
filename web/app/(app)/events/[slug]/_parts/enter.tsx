@@ -7,6 +7,7 @@ import { EventForm } from "@/components/events/event-form";
 import { changeEntryAction, enterAction, scratchAction } from "../../actions";
 
 import { Section } from "./section";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export function horseLabel(h: MyHorse) { return h.barn_name && h.barn_name !== h.name ? `${h.barn_name} (${h.name})` : h.name; }
 
@@ -37,7 +38,7 @@ export function EnterSection({ page, horses, tz, open, pre }: { page: EventPage;
                   <>
                     <Field label="Horse" htmlFor="en-horse" hint="Or pick Another horse and type its name.">
                       <Select id="en-horse" name="horse" defaultValue={pre.horseId ?? horses[0]?.id ?? ""}>
-                        {horses.map((h) => <option key={h.id} value={h.id}>{horseLabel(h)}</option>)}
+                        <HorseOptions horses={horses.map((h) => ({ id: h.id, name: horseLabel(h) }))} />
                         <option value="">Another horse (type the name)</option>
                       </Select>
                     </Field>

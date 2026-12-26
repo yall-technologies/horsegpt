@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 322
+ceiling: 312
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -17,11 +17,9 @@ known:
     - "directory-services"
     - "horse-health"
     - "learn"
-    - "my-horses"
     - "producer-office"
     - "racing-fan"
     - "riding-training"
-    - "social-feed"
     - "test-tooling"
     - "tools"
     - "travel-hauling"
@@ -63,14 +61,10 @@ known:
     - "ai_usage_log"
     - "animal_claim"
     - "animal_claim_with_code"
-    - "animal_identifier_remove"
-    - "animal_name_check"
     - "animal_search"
     - "answer_test_finish"
     - "answer_test_record"
     - "answer_test_start"
-    - "app_run_request_verify"
-    - "app_run_verify"
     - "apply_day_one_follows"
     - "area_helper_context"
     - "areas_overview"
@@ -215,7 +209,6 @@ known:
     - "web/components/barn/kit.tsx:useDo"
     - "web/components/entities/bits.tsx:UnclaimedBadge"
     - "web/components/market/forms.tsx:TextLink"
-    - "web/components/people/people-list.tsx:PeopleList"
     - "web/instrumentation.ts:onRequestError"
     - "web/lib/areas.ts:HOW_HELPERS_WORK"
     - "web/lib/auction.ts:bidErrorWords"
@@ -289,7 +282,6 @@ known:
     - "web/src/core/plans/replaces.ts:monthlyDifferenceCents"
     - "web/src/core/policy/audit-reason.ts:reasonMeetsMin"
     - "web/src/core/policy/invariants.ts:INVARIANTS"
-    - "web/src/core/supabase/api-guard.ts:requireApiMember"
     - "web/src/features/accounts-signin/config/redirect-allowlist.ts:redirectAllowed"
     - "web/src/features/accounts-signin/config/setup-choices.ts:YOUTH_ASSOCIATIONS"
     - "web/src/features/accounts-signin/domain/phone.ts:samePhone"
@@ -329,8 +321,6 @@ known:
     - "/community/jobs"
     - "/community/meet"
     - "/learn/paid"
-    - "/person/[slug]"
-    - "/posts/[id]"
     - "/print"
     - "/results/rider/[src]/[ref]"
     - "/tools/arena/new"

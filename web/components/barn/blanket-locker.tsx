@@ -5,6 +5,7 @@ import { saveBlanketAction, type ActionResult } from "@/app/(app)/tools/blankets
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { Badge, Button } from "@core/ui";
 import { blanketSize, levelOfFill, type OwnBlanket } from "@/lib/blanket";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type Horse = { id: string; name: string };
 const LEVEL_WORD = { sheet: "Sheet", light: "Light", medium: "Medium", heavy: "Heavy", none: "" } as const;
@@ -19,7 +20,7 @@ function BlanketForm({ b, horses, onDone }: { b: OwnBlanket | null; horses: Hors
         <Field label="Name" htmlFor={`${id}-n`}><TextInput id={`${id}-n`} name="name" defaultValue={b?.name ?? ""} maxLength={120} placeholder="Medium turnout, blue" required /></Field>
         <Field label="Fill (grams)" htmlFor={`${id}-f`} hint="0 for a sheet. On the tag or the brand's page: 100 is light, 150 to 225 medium, 250 to 400 heavy."><TextInput id={`${id}-f`} name="fill" type="number" inputMode="numeric" min={0} max={1000} defaultValue={b?.fillG ?? ""} required /></Field>
         <Field label="Size (inches)" htmlFor={`${id}-s`}><TextInput id={`${id}-s`} name="size" type="number" inputMode="numeric" min={40} max={95} defaultValue={b?.sizeIn ?? ""} placeholder="78" /></Field>
-        <Field label="Belongs to" htmlFor={`${id}-h`}><Select id={`${id}-h`} name="horse" defaultValue={b?.horseId ?? ""}><option value="">Any horse</option>{horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}</Select></Field>
+        <Field label="Belongs to" htmlFor={`${id}-h`}><Select id={`${id}-h`} name="horse" defaultValue={b?.horseId ?? ""}><option value="">Any horse</option><HorseOptions horses={horses} /></Select></Field>
       </div>
       <label className="flex min-h-12 items-center gap-3"><input type="checkbox" name="waterproof" className="h-5 w-5" defaultChecked={b?.waterproof ?? false} />Waterproof (a turnout blanket)</label>
       <FormNote result={r} />

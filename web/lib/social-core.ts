@@ -2,23 +2,29 @@
 // (safe in client and server code, and unit tested in tests/unit/social-core.test.mjs).
 import type { IconName } from "@core/ui/icons";
 
-// Who can see a post (posts.audience in the database: everyone | followers | team).
-// A farm-team post is sent as "team:<page id>" from the post form.
+// Who can see a post (posts.circle in the database). A farm team, one of my lists or a group is sent from the post
+// form with its id: "team:<page id>", "list:<list id>", "group:<group id>".
 export const AUDIENCES = [
   { value: "everyone", label: "Everyone on HorseGPT", hint: "Any signed-in member can see it. HorseGPT is invite-only, so it never shows on the open web." },
   { value: "followers", label: "My followers", hint: "Only people who follow you." },
+  { value: "friends", label: "My friends", hint: "Only people you follow who follow you back." },
+  { value: "list", label: "One of my lists", hint: "Only the people on a list you made, such as your Inner Circle. They aren't told which list." },
   { value: "team", label: "My farm team", hint: "Only the people on one farm or barn team you belong to." },
+  { value: "only_me", label: "Only me", hint: "Nobody else can see it." },
 ] as const;
-export type Audience = (typeof AUDIENCES)[number]["value"];
-export const AUDIENCE_LABEL: Record<string, string> = { everyone: "Everyone", followers: "Followers", team: "Farm team" };
+export type Audience = (typeof AUDIENCES)[number]["value"] | "group";
+export const AUDIENCE_LABEL: Record<string, string> = { everyone: "Everyone", followers: "Followers", friends: "Friends", list: "One of my lists", team: "Farm team", group: "This group", only_me: "Only me" };
+const PLAIN_AUDIENCES = ["everyone", "followers", "friends", "only_me"] as const;
+const NAMED_AUDIENCE = /^(team|list|group):(.+)$/;
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
 
-// "everyone" | "followers" | "team:<uuid>" -> { audience, team }; anything else -> null.
-export function parseAudience(v: unknown): { audience: Audience; team: string | null } | null {
-  if (v === "everyone" || v === "followers") return { audience: v, team: null };
-  if (typeof v === "string" && v.startsWith("team:") && isUuid(v.slice(5))) return { audience: "team", team: v.slice(5).toLowerCase() };
-  return null;
+// "friends" | "team:<uuid>" | "list:<uuid>" | "group:<uuid>" -> { audience, ref }; anything else -> null.
+export function parseAudience(v: unknown): { audience: Audience; ref: string | null } | null {
+  const plain = PLAIN_AUDIENCES.find((a) => a === v);
+  if (plain) return { audience: plain, ref: null };
+  const named = typeof v === "string" ? NAMED_AUDIENCE.exec(v) : null;
+  return named && isUuid(named[2]) ? { audience: named[1] as Audience, ref: named[2].toLowerCase() } : null;
 }
 export const isAudience = (v: unknown): boolean => parseAudience(v) !== null;
 
@@ -82,11 +88,8 @@ export function mediaName(path: string): string {
 export const POST_MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"];
 export const isPostMediaType = (t: string) => POST_MEDIA_TYPES.includes(t);
 
-export const POST_MAX = 3000;
-export const COMMENT_MAX = 1000;
 export const MESSAGE_MAX = 2000;
 export const NOTE_MAX = 4000;
-export const POST_FILES_MAX = 6;
 
 export function initials(name: string) {
   const parts = name.replace(/[^\p{L}\p{N} ]/gu, " ").trim().split(/\s+/).filter(Boolean);
@@ -112,16 +115,18 @@ export function ordinal(n: number) {
   return `${n}${s[(v - 20) % 10] ?? s[v] ?? s[0]}`;
 }
 
-// Splits text into plain parts and @handles, so handles can be shown as tags.
-export function splitHandles(text: string): { text: string; handle?: boolean }[] {
-  const out: { text: string; handle?: boolean }[] = [];
-  const re = /(^|[\s(])(@[A-Za-z0-9][A-Za-z0-9_.-]{1,40})/g;
+// Splits text into plain parts, @handles, #tags and web links, so each can be shown as what it is.
+export type TextPart = { text: string; is?: "handle" | "topic" | "link" };
+const SPECIAL = /(^|[\s(])(@[A-Za-z0-9][A-Za-z0-9_.-]{1,40}|#[\p{L}\p{N}_]{2,40}|https?:\/\/[^\s<>"]{3,500})/gu;
+export function splitText(text: string): TextPart[] {
+  const out: TextPart[] = [];
   let last = 0;
-  for (const m of text.matchAll(re)) {
+  for (const m of text.matchAll(SPECIAL)) {
+    const word = (m[2] ?? "").replace(/^(https?:.*?)[.,;:!?)]+$/, "$1");
     const at = (m.index ?? 0) + (m[1] ?? "").length;
     if (at > last) out.push({ text: text.slice(last, at) });
-    out.push({ text: (m[2] ?? ""), handle: true });
-    last = at + (m[2] ?? "").length;
+    out.push({ text: word, is: word.startsWith("@") ? "handle" : word.startsWith("#") ? "topic" : "link" });
+    last = at + word.length;
   }
   if (last < text.length) out.push({ text: text.slice(last) });
   return out;

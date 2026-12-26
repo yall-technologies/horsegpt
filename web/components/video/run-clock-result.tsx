@@ -5,6 +5,7 @@ import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import type { BarrelResult } from "./barrel-detect";
 import type { Result, Step } from "./run-clock-core";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 type Props = {
   id: string; result: Result; ok: boolean; totalS: number | null; totalPm: number | null; bTimes: (BarrelResult | null)[]; splitsS: number[] | null;
@@ -61,7 +62,7 @@ export function RunClockResult({ id, result, ok, totalS, totalPm, bTimes, splits
               <Field label="Horse" htmlFor={`${id}-horse`}>
                 <Select id={`${id}-horse`} name="horse" value={horse} onChange={(e) => setHorse(e.target.value)}>
                   <option value="">No horse</option>
-                  {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+                  <HorseOptions horses={horses} />
                 </Select>
               </Field>
               <Field label="Date of the run" htmlFor={`${id}-date`}>
