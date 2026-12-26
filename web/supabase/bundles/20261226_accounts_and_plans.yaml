@@ -1,0 +1,15 @@
+# Not run live.
+bundle: 20261226_accounts_and_plans
+branch: claude/project-thread-ymjm4r
+after_live_entry: "20261224223000"
+apply_in_order:
+  - file: migrations/20261226120000_horsegpt_proactive_cards.sql
+    does: Makes cards from a member's own records (Coggins, care, shows, entries closing, program dates, winnings, claims, missing facts), with done, later and turn off. Adds ten settings, one switch and columns; changes no saved row.
+    undo: undo/UNDO_20261226120000_horsegpt_proactive_cards.sql
+  - file: migrations/20261226120100_horsegpt_earned_questions.sql
+    does: Lets members earn extra AI questions for rating answers and filling in horse facts, used only after the day's plan questions are gone. Rewrites chat_quota with that one change. Tells somebody in the app when they are given a Business seat.
+    undo: undo/UNDO_20261226120100_horsegpt_earned_questions.sql
+  - file: migrations/20261226120200_horsegpt_plan_commissions.sql
+    does: Keeps what each person earns when somebody they invited pays for a plan, at the settled shares, held and taken back on refunds. Adds the shares to the event already sent. Adds the invite earnings screen's reads and the sharing words.
+    undo: undo/UNDO_20261226120200_horsegpt_plan_commissions.sql
+undo_in_order: [20261226120200, 20261226120100, 20261226120000]

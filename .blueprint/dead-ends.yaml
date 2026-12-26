@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 323
+ceiling: 316
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -96,7 +96,6 @@ known:
     - "competition_record"
     - "confirm_upload_rights"
     - "contract_sign"
-    - "create_team_invite"
     - "dm_answer_request"
     - "dm_requests"
     - "dm_thread_seen"
@@ -132,7 +131,6 @@ known:
     - "my_feed"
     - "my_horse_groups"
     - "my_share_link"
-    - "my_team_invites"
     - "personal_bests"
     - "plan_feature_matrix"
     - "project_add_item"
@@ -183,11 +181,6 @@ known:
     - "svc_learn_mark_paid_out"
     - "svc_mark_notice_sent"
     - "svc_research_log"
-    - "team_seat_accept"
-    - "team_seat_add"
-    - "team_seat_list"
-    - "team_seat_remove"
-    - "team_seat_set_role"
     - "upload_field_match"
     - "upload_payout_check"
     - "upload_reread"

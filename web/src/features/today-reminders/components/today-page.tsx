@@ -3,6 +3,7 @@ import Link from "next/link";
 import { DueList, HorseStatus } from "./due-list";
 import { AddDateForm } from "./add-date-form";
 import { MeToday } from "./me-today";
+import { AheadToday } from "@features/proactive-ai/server";
 import { RoundsToday } from "./rounds-today";
 import { BarnToday } from "./today-card";
 import { QuickLogBox } from "@/components/quick-log/quick-log-box";
@@ -61,6 +62,7 @@ export async function TodayPage() {
       )}
 
       <MeToday today={today} tz={tz} mine={mine} />
+      <AheadToday />
       <RidingToday today={today} />
       <BarnToday today={today} />
       <RoundsToday today={today} />

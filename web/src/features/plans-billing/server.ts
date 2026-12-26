@@ -26,3 +26,4 @@ export { walletReverseRoute } from "./services/wallet-reverse-route";
 export { PlansPage } from "./components/plans-page";
 export { PayPage } from "./components/pay-page";
 export { WalletPage } from "./components/wallet-page";
+export { TeamPage, teamMetadata } from "./components/team-page";

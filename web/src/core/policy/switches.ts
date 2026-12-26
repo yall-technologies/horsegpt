@@ -72,4 +72,6 @@ export const SWITCHES = {
   scraper_kill: { table: F, kind: B, owner: "admin-studio", whenOff: "Ingestion scrapers can run" },
   maintenance_mode: { table: F, kind: B, owner: "admin-studio", whenOff: "The site stays open" },
   graph_layer_on: { table: F, kind: B, owner: "admin-studio", whenOff: "UUID graph and metafields stay hidden" },
+  proactive_cards: { table: F, kind: B, owner: "proactive-ai", whenOff: "No cards that think ahead are made or shown" },
+  earn_questions: { table: F, kind: B, owner: "plans-billing", whenOff: "Extra questions can't be earned or used" },
 } as const satisfies Record<string, PolicySpec>;
