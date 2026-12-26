@@ -7,7 +7,7 @@ import { tidyCitations } from "../../src/features/chat-ai/domain/citations.ts";
 import { relevantHits } from "../../src/core/ai/search-filter.ts";
 import { memberLabel } from "../../src/core/ai/model-route.ts";
 
-const PRICES = JSON.parse(readFileSync(new URL("../../supabase/migrations/20261224219800_horsegpt_ai_answer_checks.sql", import.meta.url), "utf8").match(/value = '(\{"gpt.*?\}\})'::jsonb/)[1]);
+const PRICES = JSON.parse(readFileSync(new URL("../../supabase/migrations/20261224230300_horsegpt_ai_answer_checks.sql", import.meta.url), "utf8").match(/value = '(\{"gpt.*?\}\})'::jsonb/)[1]);
 
 test("cost uses the price table and never invents a price", () => {
   assert.equal(modelName("ollama/glm-5.4 (backup key)"), "glm-5.4");

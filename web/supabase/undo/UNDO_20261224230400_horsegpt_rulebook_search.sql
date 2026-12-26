@@ -1,4 +1,4 @@
--- Undoes 20261224219900. Put the older web version back first. Books that were loaded stay; a book that was replaced is read again.
+-- Undoes 20261224230400. Put the older web version back first. Books that were loaded stay; a book that was replaced is read again.
 drop function if exists horsegpt.admin_add_knowledge(text, text, text, integer, text, text, jsonb, text, uuid);
 create or replace function horsegpt.knowledge_search(p_q text, p_limit integer default 8)
 returns table (chunk_id uuid, source_id uuid, heading text, body text, rank real, title text, publisher text, year integer, url text, kind text)

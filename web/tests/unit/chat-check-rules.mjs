@@ -1,7 +1,7 @@
 // The checks' values as the change file puts them in Admin, so the tests run on what the site starts with.
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync(new URL("../../supabase/migrations/20261224219800_horsegpt_ai_answer_checks.sql", import.meta.url), "utf8");
+const sql = readFileSync(new URL("../../supabase/migrations/20261224230300_horsegpt_ai_answer_checks.sql", import.meta.url), "utf8");
 const unquote = (s) => s.replaceAll("''", "'");
 export const settings = Object.fromEntries([...sql.matchAll(/^\s+\('(\w+)', '((?:[^']|'')*)'::jsonb/gm)].map((m) => [m[1], JSON.parse(unquote(m[2]))]));
 export const prompts = Object.fromEntries([...sql.matchAll(/^\s+\('(chat\.\w+)', \$p\$([\s\S]*?)\$p\$/gm)].map((m) => [m[1], m[2]]));

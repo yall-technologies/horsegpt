@@ -1,4 +1,4 @@
--- Undoes 20261224219600: web search uses ollama.com accounts only again.
+-- Undoes 20261224230100: web search uses ollama.com accounts only again.
 create or replace function horsegpt.ai_search_accounts()
 returns table (account_id uuid, account_label text, share_of_traffic int, api_key text)
 language plpgsql stable security definer set search_path = '' as $$

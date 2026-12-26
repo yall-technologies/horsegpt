@@ -2,7 +2,7 @@
 -- same way (scripts/mac_ai). An account that only chats says so and is passed over; the app checks each address first.
 -- One server-only function changes: it no longer leaves out accounts at other addresses. No saved row changes.
 -- Order: the app code of this change goes live before anyone adds an account at another address.
--- Undo: supabase/undo/UNDO_20261224219600_horsegpt_ai_search_places.sql
+-- Undo: supabase/undo/UNDO_20261224230100_horsegpt_ai_search_places.sql
 create or replace function horsegpt.ai_search_accounts()
 returns table (account_id uuid, account_label text, share_of_traffic int, api_key text)
 language plpgsql stable security definer set search_path = '' as $$

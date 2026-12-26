@@ -3,7 +3,7 @@
 -- and what they tell the AI. Values start as they were in the code. The same checks run whichever model answers.
 -- The price list Admin already has gets the prices that were only in the code; a price Admin set stays as it is.
 -- Runs before the app code that reads it.
--- Undo: supabase/undo/UNDO_20261224219800_horsegpt_ai_answer_checks.sql
+-- Undo: supabase/undo/UNDO_20261224230300_horsegpt_ai_answer_checks.sql
 insert into horsegpt.system_settings
   (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('chat_check_lookup', 'true'::jsonb, false, false, 'When an AI answers from memory, the app looks the question up itself and has it answer again.', 'boolean', null, null, null, false, 'Look up answers from memory', 'AI answer checks', null),
