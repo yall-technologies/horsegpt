@@ -1,10 +1,12 @@
 """The settings list may be kept in parts; a part that nothing uses must not count."""
 
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
-from policy_check import ENTRY, registry_text
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+from policy_check import ENTRY, registry_text  # the folder above holds the check
 
 PART = 'export const PONY = {\n  pony_max: { table: S, kind: "integer" },\n};\n'
 LIST = """import {{ PONY }} from "./settings-pony";
