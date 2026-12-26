@@ -2,7 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DISCLAIMER, LAMINITIS_SOURCES, LAMINITIS_NUMBER_SOURCES, RISKS, SIGNS, laminitisCheck, OBEL, obelFor, footFlags, footScore, grazingRisk, monthsSince, testReminder,
-  TEST_REMINDER_MONTHS, toSavedCheck, compareChecks, ENDO_GUIDE, LEVEL_WORDS } from "../../lib/laminitis.ts";
+  TEST_REMINDER_MONTHS, toSavedCheck, compareChecks, ENDO_GUIDE, LEVEL_WORDS, savedWords } from "../../lib/laminitis.ts";
 
 test("nothing ticked gives no risk level at all, and never reads as good news", () => {
   const r = laminitisCheck([], []);
@@ -10,6 +10,11 @@ test("nothing ticked gives no risk level at all, and never reads as good news", 
   assert.equal(r.score, 0);
   assert.doesNotMatch(`${r.title} ${r.why} ${LEVEL_WORDS[r.level]}`, /risk|low|no signs/i);
   assert.ok(r.do.some((d) => /call your vet now/i.test(d)));
+});
+
+test("saving an empty check says it was saved with nothing ticked", () => {
+  assert.equal(savedWords("Pepper", laminitisCheck([], [])), "Check saved, with nothing ticked.");
+  assert.equal(savedWords("Pepper", laminitisCheck([], ["breed"])), "Check saved to Pepper's record: Low risk from what you ticked.");
 });
 
 test("an old saved check that said low with nothing ticked is read as nothing ticked", () => {

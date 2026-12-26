@@ -8,7 +8,7 @@ import { countySpot, healthLists } from "@features/horse-health/server";
 import { isState } from "@core/config/states";
 import { getTz } from "@core/config/tz";
 import { checkVital, readEntered, VITALS, ageGroupFor, callVetNow, examFlags, type VitalKey } from "@/lib/vitals";
-import { laminitisCheck, obelFor, footFlags, FEET, type FootLog } from "@/lib/laminitis";
+import { laminitisCheck, savedWords, obelFor, footFlags, FEET, type FootLog } from "@/lib/laminitis";
 
 // Writes for the health tools. Each returns plain words the screen shows (and reads out).
 export type ActionResult = { ok: boolean; message: string; id?: string } | null;
@@ -117,7 +117,7 @@ export async function saveLaminitisCheckAction(_: ActionResult, f: FormData): Pr
     });
     if (!saved.ok) return { ok: false, message: saved.error };
     refresh(horse.id);
-    return { ok: true, id: saved.id, message: `Check saved to ${callName(horse)}'s record: ${r.title}.` };
+    return { ok: true, id: saved.id, message: savedWords(callName(horse), r) };
   } catch { return { ok: false, message: OFFLINE }; }
 }
 
