@@ -7,7 +7,7 @@ import { reviewReply, shown, unprovenParents, withoutWords } from "../../src/cor
 import { numberInWords } from "../../src/core/ai/number-in-words.ts";
 import { isSmallTalk } from "../../src/features/chat-ai/domain/small-talk.ts";
 import { nothingYet } from "../../src/core/ai/written-parts.ts";
-import { RULES } from "./chat-check-rules.mjs";
+import { RULES, settings } from "./chat-check-rules.mjs";
 
 const NOT_MATCHED = `\n\n${RULES.notMatched}`, NOT_CHECKED = `\n\n${RULES.notChecked}`, NOT_READ = `\n\n${RULES.notRead}`;
 const unsupported = (answer, given) => compare(answer, given, RULES);
@@ -137,8 +137,8 @@ test("the review has to copy its source: the worklist is never shown, and a stat
 });
 
 test("thanks and hello need no source; a question does", () => {
-  for (const said of ["Thanks!", "good morning", "ok great"]) assert.ok(isSmallTalk(said), said);
-  for (const said of ["Hi, can I give bute daily?", "What shots does my horse need"]) assert.ok(!isSmallTalk(said), said);
+  for (const said of ["Thanks!", "good morning", "ok great"]) assert.ok(isSmallTalk(said, settings.chat_small_talk_words, settings.chat_small_talk_letters), said);
+  for (const said of ["Hi, can I give bute daily?", "What shots does my horse need"]) assert.ok(!isSmallTalk(said, settings.chat_small_talk_words, settings.chat_small_talk_letters), said);
 });
 
 test("a parent or foal needs one unbroken piece of the source that joins the two horses", () => {

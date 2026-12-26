@@ -11,13 +11,14 @@ insert into horsegpt.system_settings
   ('knowledge_each_book', '2'::jsonb, false, false, 'When a question names no association, each book shows this many passages before one book fills the list.', 'integer', 1, 8, null, false, 'Passages from each book first', 'Rulebooks', 'passages'),
   ('knowledge_part_letters', '1200'::jsonb, false, false, 'A new book is split into passages of up to this length. Books already loaded stay as they are.', 'integer', 400, 6000, null, false, 'Longest passage', 'Rulebooks', 'letters'),
   ('knowledge_book_megabytes', '25'::jsonb, false, false, 'A larger file is not read.', 'integer', 1, 60, null, false, 'Largest book file', 'Rulebooks', 'MB'),
+  ('knowledge_book_pages', '2000'::jsonb, false, false, 'A book with more pages than this is not read.', 'integer', 10, 5000, null, false, 'Most pages in a book', 'Rulebooks', 'pages'),
   ('knowledge_book_wait_seconds', '30'::jsonb, false, false, 'How long to wait for the site that holds the book, and then for its pages to be read.', 'integer', 5, 50, null, false, 'Longest wait for a book', 'Rulebooks', 'seconds')
 on conflict (key) do nothing;
 
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, case when s.key in ('knowledge_least_percent', 'knowledge_same_words', 'knowledge_each_book') then 'chat-ai' else 'admin-support' end, s.category, s.value_kind,
        jsonb_strip_nulls(jsonb_build_object('min', s.min_value, 'max', s.max_value, 'max_length', s.max_length)), s.unit, s.label, s.description, 'low'
-  from horsegpt.system_settings s where s.key in ('knowledge_least_percent', 'knowledge_same_words', 'knowledge_each_book', 'knowledge_part_letters', 'knowledge_book_megabytes', 'knowledge_book_wait_seconds')
+  from horsegpt.system_settings s where s.key in ('knowledge_least_percent', 'knowledge_same_words', 'knowledge_each_book', 'knowledge_part_letters', 'knowledge_book_megabytes', 'knowledge_book_pages', 'knowledge_book_wait_seconds')
 on conflict (key) do nothing;
 
 create or replace function horsegpt.knowledge_search(p_q text, p_limit integer default 8)

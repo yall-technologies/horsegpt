@@ -14,8 +14,8 @@ export async function addBookAction(_: FormState, f: FormData): Promise<FormStat
   if ("error" in why) return why;
   const book = parseBook((k) => String(f.get(k) ?? ""));
   if ("error" in book) return book;
-  const limits = await liveNumbers(["knowledge_book_megabytes", "knowledge_book_wait_seconds", "knowledge_part_letters"] as const);
-  const read = await readBook(book.url, { megabytes: limits.knowledge_book_megabytes, seconds: limits.knowledge_book_wait_seconds });
+  const limits = await liveNumbers(["knowledge_book_megabytes", "knowledge_book_wait_seconds", "knowledge_book_pages", "knowledge_part_letters"] as const);
+  const read = await readBook(book.url, { megabytes: limits.knowledge_book_megabytes, seconds: limits.knowledge_book_wait_seconds, pages: limits.knowledge_book_pages });
   if ("error" in read) return read;
   const parts = splitBook(read.text, limits.knowledge_part_letters);
   const sb = await supabaseServer();

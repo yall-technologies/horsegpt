@@ -1,4 +1,6 @@
 import type { ModelMessage } from "ai";
+import type { CheckRules } from "./check-rules.ts";
+import { plain, wordList } from "./words-in.ts";
 
 // Out of lookups, some models write the lookup as text ("<tool_call>web_search...") or only suggest next questions.
 // Neither is an answer: the code is never shown, and the model gets one more turn, without tools, to write it.
@@ -26,10 +28,9 @@ export function withoutLookupCode(text: string, lookups: readonly string[] = [],
 export const isWritten = (text: string, lookups: readonly string[] = []) => withoutLookupCode(text, lookups).split(FOLLOW_UPS)[0]!.trim().length > 0;
 
 // "I'll look this up for you." and nothing more: the model said what it would do and stopped.
-const PROMISE = /\b(?:i['’]?ll|i will|let me|i['’]?m going to|i am going to)\s+(?:now\s+)?(?:look|check|search|find|pull|dig|get|grab)\b/i;
-export const onlyPromises = (text: string, longest: number): boolean => {
-  const said = text.split(FOLLOW_UPS)[0]!.trim();
-  return said.length <= longest && PROMISE.test(said);
+export const onlyPromises = (text: string, rules: Pick<CheckRules, "promiseChars" | "promiseWords">): boolean => {
+  const said = text.split(FOLLOW_UPS)[0]!.trim(), words = ` ${plain(said).filter((w) => w !== "now").join(" ")} `;
+  return said.length <= rules.promiseChars && wordList(rules.promiseWords).some((w) => words.includes(` ${w} `));
 };
 
 /** The same talk again, ending with the note, minus the failed last try. */

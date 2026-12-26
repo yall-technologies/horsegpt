@@ -5,7 +5,7 @@ import { generateText, isStepCount, jsonSchema, tool } from "ai";
 import * as mocks from "ai/test";
 import { citer, FIRST_SOURCE } from "../../src/features/chat-ai/domain/source-numbers.ts";
 import { tidyCitations } from "../../src/features/chat-ai/domain/citations.ts";
-import { askAgain, isWritten, withoutLookupCode } from "../../src/core/ai/written-answer.ts";
+import { askAgain, isWritten, onlyPromises, withoutLookupCode } from "../../src/core/ai/written-answer.ts";
 import { RULES, prompts } from "./chat-check-rules.mjs";
 import { stepTools } from "../../src/core/ai/last-steps.ts";
 import { partsOf } from "../../src/core/ai/parts-of.ts";
@@ -118,4 +118,11 @@ test("a busy web search is asked once more; one that stays busy is not hammered 
 test("an account without credits is named so it rests", async () => {
   const r = await askSearch("k", Q, 5000, replies([402, "x"]).ask);
   assert.equal(keyVerdict(new Error(r.error)), "no_credits");
+});
+
+test("which words only promise to look is Admin's list", () => {
+  for (const said of ["I'll look this up for you.", "Let me now check that.", "I’m going to search for it."]) assert.ok(onlyPromises(said, RULES), said);
+  assert.ok(!onlyPromises("Dash For Cash was by Rocket Wrangler.", RULES));
+  assert.ok(!onlyPromises("I'll look this up for you.", { ...RULES, promiseWords: "hold on" }));
+  assert.ok(onlyPromises("Hold on a second.", { ...RULES, promiseWords: "hold on" }));
 });

@@ -36,7 +36,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   yield* writtenParts(so, pass, again(pass), c.stopped, c.lookups, c.beside, c.ownListings);
   if (so.cut) return;
 
-  const memory = !onlyButton() && (onlyPromises(so.text, rules.promiseChars) || (!so.looked && !(so.ownNone && !so.missed) && (so.partly || uncited())));
+  const memory = !onlyButton() && (onlyPromises(so.text, rules) || (!so.looked && !(so.ownNone && !so.missed) && (so.partly || uncited())));
   if (memory && rules.lookUp) {
     so.trace.push("check:unread");
     if (!c.hasTime()) { yield* line(rules.notChecked); return; }
@@ -125,7 +125,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
     if ((unproven.length > 1 || cut === null) && c.hasTime(rules.readMs)) {
       const without = await quietly(writeWithout(rules, talk, [...new Set([...unproven, ...unshown()])]));
       const again = without === null ? null : reviewReply(without, so.text, { ...rules, rewriteShare: 0 }).better; // short is fine: most of the answer could not be shown
-      if (again && !onlyPromises(again, rules.promiseChars)) {
+      if (again && !onlyPromises(again, rules)) {
         if (!doubts(again)) { so.text = again; how = "rewritten"; }
         // It took some of it out, and reads better than the first answer with holes in it: only the rest is cut.
         else if (doubts(again) < unproven.length) cut = trimmed(again) ?? cut;

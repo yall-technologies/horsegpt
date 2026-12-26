@@ -11,5 +11,5 @@ language sql stable security definer set search_path = '' as $$
   order by rank desc, c.seq
   limit greatest(1, least(coalesce(p_limit, 8), 20));
 $$;
-delete from horsegpt.setting_definitions where key in ('knowledge_least_percent', 'knowledge_same_words', 'knowledge_each_book', 'knowledge_part_letters', 'knowledge_book_megabytes', 'knowledge_book_wait_seconds');
-delete from horsegpt.system_settings where key in ('knowledge_least_percent', 'knowledge_same_words', 'knowledge_each_book', 'knowledge_part_letters', 'knowledge_book_megabytes', 'knowledge_book_wait_seconds');
+delete from horsegpt.setting_definitions where key in ('knowledge_least_percent', 'knowledge_same_words', 'knowledge_each_book', 'knowledge_part_letters', 'knowledge_book_megabytes', 'knowledge_book_pages', 'knowledge_book_wait_seconds');
+delete from horsegpt.system_settings where key in ('knowledge_least_percent', 'knowledge_same_words', 'knowledge_each_book', 'knowledge_part_letters', 'knowledge_book_megabytes', 'knowledge_book_pages', 'knowledge_book_wait_seconds');

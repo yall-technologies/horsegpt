@@ -4,11 +4,11 @@ import { pdfWords } from "@features/uploads-documents/server";
 
 export type Book = { text: string; pages: number } | { error: string };
 
-const PDF_START = "%PDF-", MS = 1000, BYTES_PER_MB = 1_048_576, MANY_PAGES = 2000, MANY_LETTERS = 6_000_000;
+const PDF_START = "%PDF-", MS = 1000, BYTES_PER_MB = 1_048_576, LETTERS_A_PAGE = 20_000;
 const OPENED = "Open the book yourself, then copy the address of the PDF.";
 
 /** Reads a rulebook PDF from its public web address: no private addresses, no redirects, and no file over the size limit. */
-export async function readBook(address: string, limits: { megabytes: number; seconds: number }): Promise<Book> {
+export async function readBook(address: string, limits: { megabytes: number; seconds: number; pages: number }): Promise<Book> {
   const at = await checkEndpoint(address);
   if (!at.ok) return { error: at.reason };
   let bytes: Uint8Array;
@@ -25,7 +25,8 @@ export async function readBook(address: string, limits: { megabytes: number; sec
     bytes = new Uint8Array(Buffer.concat(parts));
   } catch { return { error: "That site didn't answer in time. Try again." }; }
   if (new TextDecoder().decode(bytes.slice(0, PDF_START.length)) !== PDF_START) return { error: `That address isn't a PDF. ${OPENED}` };
-  const read = await pdfWords(bytes, { maxPages: MANY_PAGES, maxChars: MANY_LETTERS, enough: Infinity, limitMs: limits.seconds * MS });
+  const read = await pdfWords(bytes, { maxPages: limits.pages, maxChars: limits.pages * LETTERS_A_PAGE, enough: Infinity, limitMs: limits.seconds * MS });
+  if (read.pages > limits.pages) return { error: `That book has ${read.pages} pages, over the limit of ${limits.pages} in Settings.` };
   if ((read.pagesRead ?? 0) < read.pages) return { error: `Only ${read.pagesRead ?? 0} of ${read.pages} pages were read in time, so nothing was saved. Try again, or allow more seconds in Settings.` };
   return /[a-z]{3}/i.test(read.text) ? read : { error: "No words could be read in that PDF. It may be pictures of pages." };
 }

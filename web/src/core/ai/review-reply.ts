@@ -2,7 +2,7 @@ import { MARKS, type CheckRules } from "./check-rules.ts";
 import { joinedIn, namesOf } from "./joined-in.ts";
 import { numberInWords } from "./number-in-words.ts";
 import { piecesInOrder } from "./pieces-in-order.ts";
-import { plain } from "./words-in.ts";
+import { plain, wordList } from "./words-in.ts";
 
 // Reads what the AI wrote when it checked its own answer: a worklist, a line of ===, then OK or the corrected answer.
 const DIVIDER = /^[\s*]*={3,}[\s*]*$/m;
@@ -56,7 +56,6 @@ export function reviewReply(reply: string, answer: string, rules: Reading): Revi
   return { better: isAnswer && !stray ? verdict : null, lines };
 }
 
-const wordList = (setting: string) => setting.split(",").map((w) => plain(w).join(" ")).filter(Boolean);
 const holdsOne = (text: string, wanted: readonly string[]) => { const t = ` ${plain(text).join(" ")} `; return wanted.some((w) => t.includes(` ${w} `)); };
 
 const LONG_WORD = 4; // letters: shorter words tell nothing about what a line says

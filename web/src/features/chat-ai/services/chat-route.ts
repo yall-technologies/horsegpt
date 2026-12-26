@@ -100,10 +100,10 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
     handle: "", isAdmin: false, setupDone: true, planCode: null,
   } : session;
   if (!me) return NextResponse.json({ error: "Sign in to chat." }, { status: 401 });
-  const dials = await liveNumbers(["chat_question_max_chars", "chat_history_messages"] as const);
+  const dials = await liveNumbers(["chat_question_max_chars", "chat_history_messages", "chat_small_talk_letters"] as const);
   const parsed = bodyFor(dials.chat_question_max_chars).safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: `Type a question first (up to ${dials.chat_question_max_chars.toLocaleString("en-US")} characters).` }, { status: 400 });
-  const [deviceLang, emergencyWords] = await Promise.all([getLang(), liveText("ai_emergency_words")]);
+  const [deviceLang, emergencyWords, smallTalk] = await Promise.all([getLang(), liveText("ai_emergency_words"), liveText("chat_small_talk_words")]);
   const check = checkQuestion(scrubPii(parsed.data.message).text, emergencyWords, deviceLang);
   const message = check.text;
   const isBackupModel = (modelId: string | null) => Boolean(modelId && nextProvider("ollama") && BACKUP_BADGE && modelId.toLowerCase().includes("backup"));
@@ -273,7 +273,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
       }, BARE_1000);
       try {
         let model = "", unfinished = false;
-        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, kinds: lookupKinds(tools), lookUp: () => lookUpFor(messages, tools), facts: care, sourced: appHelp || parsed.data.page || isSmallTalk(message) ? undefined : (text) => sourcesOf(text).citations.length > 0 })) {
+        for await (const ev of streamAnswer({ system, messages, tools, choice, signal: stop.signal, usage, beside: BESIDE, kinds: lookupKinds(tools), lookUp: () => lookUpFor(messages, tools), facts: care, sourced: appHelp || parsed.data.page || isSmallTalk(message, smallTalk, dials.chat_small_talk_letters) ? undefined : (text) => sourcesOf(text).citations.length > 0 })) {
           if (ev.type === "step") { written.restart(); restart(); }
           else if (ev.type === "text") {
             const safe = written.add(ev.text);
