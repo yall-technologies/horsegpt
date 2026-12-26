@@ -1,7 +1,7 @@
 import type { Horse, Person, StopRow, StopStatus, StopView } from "./types";
 
 /** A saved time of day without its seconds. */
-const HOURS_AND_MINUTES = 5;
+export const HOURS_AND_MINUTES = 5;
 
 /** What one stop shows: its own words first, then what the horse or the person on it has. */
 export function stopView(s: StopRow, horses: readonly Horse[], people: readonly Person[]): StopView {

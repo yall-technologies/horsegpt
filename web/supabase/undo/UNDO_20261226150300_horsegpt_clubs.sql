@@ -1,4 +1,6 @@
 -- Undo of 20261226150300_horsegpt_clubs.sql.
+drop trigger if exists club_child_changed on horsegpt_lockbox.child_riders;
+drop function if exists horsegpt.club_child_changed();
 delete from core.node_sources where home_table in ('club_offices', 'club_riders', 'club_officers', 'club_meetings', 'club_marks', 'club_dues', 'club_projects', 'club_entries', 'club_camps', 'club_camp_riders', 'club_health', 'club_pickups', 'club_updates');
 drop table if exists horsegpt.club_updates cascade;
 drop table if exists horsegpt.club_pickups cascade;
@@ -13,6 +15,9 @@ drop table if exists horsegpt.club_meetings cascade;
 drop table if exists horsegpt.club_officers cascade;
 drop table if exists horsegpt.club_riders cascade;
 drop table if exists horsegpt.club_offices cascade;
+drop function if exists horsegpt.club_rider_people(uuid);
+drop function if exists horsegpt.club_leaders_tell(uuid, text, text, text, text, uuid);
+drop function if exists horsegpt.club_family_tell(uuid, text, text, text, text, uuid);
 drop function if exists horsegpt.club_board(uuid);
 drop function if exists horsegpt.club_export(uuid);
 drop function if exists horsegpt.club_update_send(uuid, uuid, text);

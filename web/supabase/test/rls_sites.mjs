@@ -51,7 +51,21 @@ await check("an own address stays off until switched on, and answers only after 
   await asOwner(); await db.query("update horsegpt.feature_flags set enabled = true where key = 'site_domains'"); await enter(owner); const key = await val("select horsegpt.site_domain_ask($1, 'Ranch.Example')", [id]); same(key.startsWith("horsegpt-site-"), true, "a key to add");
   await mustFail("select horsegpt.site_domain_ask($1, 'www.horsegpt.com')", [id], /HG_ADDRESS_TAKEN/); await mustFail("select horsegpt.site_domain_ok($1, 'ranch.example')", [id], /permission denied/);
   await service(); same(await val("select horsegpt.site_for_domain('ranch.example')"), null, "not proved"); await db.query("select horsegpt.site_domain_ok($1, 'ranch.example')", [id]); same(await val("select horsegpt.site_for_domain('RANCH.example')"), SITE.slug, "proved");
-  await enter(owner); await db.query("select horsegpt.site_domain_ask($1, 'other.example')", [id]); await service(); same(await val("select horsegpt.site_for_domain('other.example')"), null, "a new address starts over");
+  await enter(owner); await db.query("select horsegpt.site_domain_ask($1, 'www.other.example')", [id]); await service(); same(await val("select horsegpt.site_for_domain('other.example')"), null, "a new address starts over");
+});
+
+await check("a printed code opens the open website, or the member page when there is none; a member's question reaches the owner only", async () => {
+  const { owner, pg } = await shop(); const id = await save(owner, pg); const kit = await val("select horsegpt.kit_save($1, null, 'starter', 'Sample', 'Scan me')", [pg]); const code = await val("select code from horsegpt.studio_promo_kits where id = $1", [kit]);
+  await service(); same((await val("select horsegpt.kit_scan($1)", [code])).startsWith("/profiles/"), true, "no website open"); await enter(owner); await db.query("select horsegpt.site_publish($1, true)", [id]); await service(); same(await val("select horsegpt.kit_scan($1)", [code]), "/sites/sample-ranch?from=code", "the website");
+  await asOwner(); const x = await member(); await enter(x); await db.query("select horsegpt.yallsify_ask($1, 'What is the stud fee?')", [id]); await mustFail("select * from horsegpt.site_questions($1)", [pg], /HG_NOT_YOURS/);
+  await enter(owner); same((await db.query("select question from horsegpt.site_questions($1)", [pg])).rows, [{ question: "What is the stud fee?" }], "the owner reads it"); same(Number(await val("select count(*) from horsegpt.notifications where kind = 'site_question'")), 1, "told");
+});
+
+await check("reading an old page in is for the page's own people, counted by the day, and off with its switch", async () => {
+  const { owner, pg } = await shop(), { owner: other } = await shop(); const id = await save(owner, pg); await setting("site_imports_day", 2); await enter(owner);
+  for (let i = 0; i < 2; i += 1) await db.query("select horsegpt.site_import_take($1)", [id]); await mustFail("select horsegpt.site_import_take($1)", [id], /HG_DAY_LIMIT/);
+  await enter(other); await mustFail("select horsegpt.site_import_take($1)", [id], /HG_NOT_YOURS/); await asOwner(); await db.query("update horsegpt.yallsify_sites set import_day = current_date - 1 where id = $1", [id]); await enter(owner); await db.query("select horsegpt.site_import_take($1)", [id]);
+  await asOwner(); await db.query("update horsegpt.feature_flags set enabled = false where key = 'site_import'"); await enter(owner); await mustFail("select horsegpt.site_import_take($1)", [id], /HG_OFF/);
 });
 
 await finish();

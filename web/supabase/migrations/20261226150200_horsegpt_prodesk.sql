@@ -380,6 +380,8 @@ begin
   select x.animal_id, a.owner_id, a.name into h from horsegpt.pro_horses x join horsegpt.animals a on a.id = x.animal_id where x.id = v.pro_horse_id;
   if h.animal_id is null then raise exception 'HG_NO_OWNER_HORSE' using errcode = '22023'; end if;
   if horsegpt.blocked_either(h.owner_id) then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
+  -- A record carries typed words, so for an owner under 18 the same rule as a message holds.
+  if h.owner_id <> (select auth.uid()) and horsegpt.is_minor_account(h.owner_id) and horsegpt.youth_message_rule((select auth.uid()), h.owner_id) <> 'ok' then raise exception 'HG_YOUNG_OWNER' using errcode = '42501'; end if;
   select * into c from horsegpt.pro_consents x where x.page_id = v.page_id and x.animal_id = h.animal_id and x.owner_id = h.owner_id;
   if h.owner_id = (select auth.uid()) or (c.answer = 'yes' and c.ends_on >= current_date) then perform horsegpt.pro_visit_file(v.id); return 'yes'; end if;
   if c.answer = 'no' and c.ends_on >= current_date then raise exception 'HG_OWNER_SAID_NO' using errcode = '42501'; end if;
@@ -387,18 +389,18 @@ begin
   if c.id is null or c.answer <> 'asked' then
     insert into horsegpt.pro_consents (page_id, animal_id, owner_id) values (v.page_id, h.animal_id, h.owner_id)
     on conflict (page_id, animal_id, owner_id) do update set answer = 'asked', asked_at = now(), answered_at = null, ends_on = null returning * into c;
-    perform horsegpt.notify(h.owner_id, 'messages', 'pro_record', v_page.name || ' has a visit record for ' || h.name, 'Say yes and it goes on your horse''s record. You can say no.', '/pro/records', (select auth.uid()), 'pro_consent', c.id);
+    perform horsegpt.notify(w.who, 'messages', 'pro_record', v_page.name || ' has a visit record for ' || h.name, 'Say yes and it goes on your horse''s record. You can say no.', '/pro/records', (select auth.uid()), 'pro_consent', c.id) from horsegpt.member_and_parents(h.owner_id) as w(who);
   end if;
   update horsegpt.pro_visits x set sent = 'asked', updated_at = now() where x.id = v.id;
   return 'asked';
 end $$;
 
--- The owner's answer covers every visit waiting for that horse, and later ones until it runs out.
+-- The owner answers, or the linked parent of an owner under 18. The answer covers every visit waiting for that horse, and later ones until it runs out.
 create or replace function horsegpt.pro_consent_answer(p_consent uuid, p_yes boolean) returns integer
 language plpgsql security definer set search_path = '' as $$
 declare c horsegpt.pro_consents%rowtype; r record; n int := 0;
 begin
-  select * into c from horsegpt.pro_consents x where x.id = p_consent and x.owner_id = (select auth.uid()) for update;
+  select * into c from horsegpt.pro_consents x where x.id = p_consent and (select auth.uid()) in (select horsegpt.member_and_parents(x.owner_id)) for update;
   if not found or not exists (select 1 from horsegpt.animals a where a.id = c.animal_id and a.owner_id = c.owner_id) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   update horsegpt.pro_consents x set answer = case when p_yes then 'yes' else 'no' end, answered_at = now(), ends_on = current_date + horsegpt.setting_int('owner_consent_reask_days', 365) where x.id = c.id;
   for r in select v.id from horsegpt.pro_visits v join horsegpt.pro_horses h on h.id = v.pro_horse_id where v.page_id = c.page_id and h.animal_id = c.animal_id and v.sent = 'asked' order by v.visited_on loop
@@ -414,7 +416,7 @@ language sql stable security definer set search_path = '' as $$
     (select coalesce(jsonb_agg(jsonb_build_object('day', v.visited_on, 'work', v.work, 'found', v.found, 'means', v.means, 'plan', v.plan) order by v.visited_on desc), '[]') from horsegpt.pro_visits v join horsegpt.pro_horses h on h.id = v.pro_horse_id
       where v.page_id = c.page_id and h.animal_id = c.animal_id and v.sent = 'asked')
    from horsegpt.pro_consents c join horsegpt.profiles p on p.id = c.page_id join horsegpt.animals a on a.id = c.animal_id
-  where c.owner_id = (select auth.uid()) and a.owner_id = c.owner_id and horsegpt.is_member() order by (c.answer = 'asked') desc, c.asked_at desc;
+  where (select auth.uid()) in (select horsegpt.member_and_parents(c.owner_id)) and a.owner_id = c.owner_id and horsegpt.is_member() order by (c.answer = 'asked') desc, c.asked_at desc;
 $$;
 
 create or replace function horsegpt.pro_paper_save(p_page uuid, p jsonb) returns uuid

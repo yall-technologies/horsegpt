@@ -1,4 +1,4 @@
-import { readCells } from "./read-cells";
+import { readCells } from "./read-cells.ts";
 
 /** One row as crm_import reads it. */
 export type ImportRow = { name: string; phone: string; email: string; tag: string; about: string };

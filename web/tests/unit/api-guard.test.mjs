@@ -30,6 +30,7 @@ const PUBLIC = new Set([
   "app/api/care-share/[token]/route.ts",
   "app/auth/callback/route.ts",
   "app/(app)/id/[uuid]/route.ts",
+  "app/q/[code]/route.ts", // a printed code opens a public website or the member page, and names nobody
   "app/card/[token]/picture/route.ts", // the card's own link is the key; a closed card names no horse
 ]);
 

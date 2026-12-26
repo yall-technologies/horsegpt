@@ -6,13 +6,14 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('site_news_max', '200'::jsonb, false, false, 'How many news posts one website can keep.', 'integer', 1, 5000, null, false, 'News posts per website', 'Business', 'posts'),
   ('site_leads_visitor_day', '5'::jsonb, false, false, 'How many times one visitor can use contact forms on ranch websites in a day.', 'integer', 1, 100, null, false, 'Messages one visitor can send a day', 'Business', 'messages'),
   ('site_leads_site_day', '100'::jsonb, false, false, 'How many contact forms one website takes in a day before it stops, to keep out junk.', 'integer', 1, 10000, null, false, 'Messages one website takes a day', 'Business', 'messages'),
-  ('site_items_shown', '12'::jsonb, false, false, 'How many horses, sales, offers, shows and news posts each list on a website shows.', 'integer', 1, 100, null, false, 'Items in each list', 'Business', 'items')
+  ('site_items_shown', '12'::jsonb, false, false, 'How many horses, sales, offers, shows and news posts each list on a website shows.', 'integer', 1, 100, null, false, 'Items in each list', 'Business', 'items'),
+  ('site_imports_day', '20'::jsonb, false, false, 'How many old web pages can be read into one website in a day.', 'integer', 1, 1000, null, false, 'Old pages read a day', 'Business', 'pages')
 on conflict (key) do nothing;
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
 select s.key, 'yallsify', s.category, s.value_kind,
        case when s.value_kind = 'text' then jsonb_build_object('max_length', s.max_length) else jsonb_build_object('min', s.min_value, 'max', s.max_value) end,
        s.unit, s.label, s.description, 'low'
-  from horsegpt.system_settings s where s.key in ('sites_max', 'site_blocks_max', 'site_news_max', 'site_leads_visitor_day', 'site_leads_site_day', 'site_items_shown')
+  from horsegpt.system_settings s where s.key in ('sites_max', 'site_blocks_max', 'site_news_max', 'site_leads_visitor_day', 'site_leads_site_day', 'site_items_shown', 'site_imports_day')
 on conflict (key) do nothing;
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
   ('public_sites', true, false, 'Ranch websites open for people without an account.'),
@@ -34,6 +35,8 @@ alter table horsegpt.yallsify_sites
   add column if not exists domain text check (domain is null or domain ~ '^[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)+$'),
   add column if not exists domain_key text,
   add column if not exists domain_ok_at timestamptz,
+  add column if not exists import_day date,
+  add column if not exists import_count integer not null default 0 check (import_count >= 0),
   add column if not exists hidden_at timestamptz,
   add column if not exists updated_at timestamptz not null default now();
 create index if not exists yallsify_sites_page_idx on horsegpt.yallsify_sites (page_id);
@@ -148,7 +151,7 @@ begin
 end $$;
 create or replace function horsegpt.site_domain_ask(p_site uuid, p_domain text) returns text
 language plpgsql security definer set search_path = '' as $$
-declare v_key text := 'horsegpt-site-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 20); v_dom text := nullif(lower(btrim(coalesce(p_domain, ''))), '');
+declare v_key text := 'horsegpt-site-' || substr(replace(gen_random_uuid()::text, '-', ''), 1, 20); v_dom text := nullif(regexp_replace(lower(btrim(coalesce(p_domain, ''))), '^www\.', ''), '');
 begin
   if not horsegpt.flag_on('site_domains') then raise exception 'HG_OFF' using errcode = '42501'; end if;
   if v_dom ~ '(^|\.)horsegpt\.' then raise exception 'HG_ADDRESS_TAKEN' using errcode = '22023'; end if;
@@ -166,8 +169,21 @@ begin
 end $$;
 create or replace function horsegpt.site_for_domain(p_domain text) returns text
 language sql stable security definer set search_path = '' as $$
-  select s.slug from horsegpt.yallsify_sites s where s.domain = lower(p_domain) and s.domain_ok_at is not null and s.published and s.hidden_at is null and horsegpt.flag_on('site_domains');
+  select s.slug from horsegpt.yallsify_sites s where s.domain = regexp_replace(lower(p_domain), '^www\.', '') and s.domain_ok_at is not null and s.published and s.hidden_at is null and horsegpt.flag_on('site_domains');
 $$;
+-- One read of an old web page: counts it, and refuses when the switch is off, the site isn't yours or the day's number is used up.
+create or replace function horsegpt.site_import_take(p_site uuid) returns void
+language plpgsql security definer set search_path = '' as $$
+declare v_page uuid; v_used int; v_max int := horsegpt.setting_int('site_imports_day', 20);
+begin
+  if not horsegpt.flag_on('site_import') then raise exception 'HG_OFF' using errcode = '42501'; end if;
+  select s.page_id, case when s.import_day = current_date then s.import_count else 0 end into v_page, v_used from horsegpt.yallsify_sites s where s.id = p_site for update;
+  if v_page is null or not horsegpt.speaks_for_page(v_page) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
+  if v_used >= v_max then raise exception 'HG_DAY_LIMIT' using errcode = '54000'; end if;
+  update horsegpt.yallsify_sites s set import_day = current_date, import_count = v_used + 1 where s.id = p_site;
+end $$;
+revoke all on function horsegpt.site_import_take(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.site_import_take(uuid) to authenticated, service_role;
 
 create or replace function horsegpt.site_news_save(p_site uuid, p_news uuid, p_title text, p_body text, p_shown boolean default true, p_drop boolean default false) returns uuid
 language plpgsql security definer set search_path = '' as $$
@@ -256,6 +272,29 @@ begin
    where s.page_id = v_page and s.published and s.hidden_at is null and horsegpt.flag_on('public_sites') and horsegpt.site_public(s.slug) is not null order by s.updated_at desc limit 1;
   return coalesce(v_to, (select '/profiles/' || p.slug from horsegpt.profiles p where p.id = v_page));
 end $$;
+
+-- A member's question from the public website, now told to the people who run its page.
+create or replace function horsegpt.yallsify_ask(p_site uuid, p_question text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare v_id uuid; v_page uuid;
+begin
+  if not horsegpt.is_member() then raise exception 'HG_SIGNED_OUT: sign in to ask' using errcode = '42501'; end if;
+  select s.page_id into v_page from horsegpt.yallsify_sites s where s.id = p_site and s.hidden_at is null and (s.published or s.owner_id = (select auth.uid())) and not horsegpt.blocked_either(s.owner_id);
+  if not found then raise exception 'HG_NOT_FOUND: site' using errcode = '22023'; end if;
+  if (select count(*) from horsegpt.yallsify_questions q where q.asker_id = (select auth.uid()) and q.created_at > now() - interval '1 day') >= horsegpt.setting_int('page_questions_per_day', 20) then raise exception 'HG_DAY_LIMIT' using errcode = '54000'; end if;
+  insert into horsegpt.yallsify_questions (site_id, asker_id, question) values (p_site, (select auth.uid()), btrim(p_question)) returning id into v_id;
+  if v_page is not null then perform horsegpt.page_team_tell(v_page, 'site_question', 'New question from your website', left(btrim(p_question), 200), '/sites/mine/messages?page=' || v_page, 'site_question', v_id); end if;
+  return v_id;
+end $$;
+create or replace function horsegpt.site_questions(p_page uuid) returns table (id uuid, site_id uuid, who text, question text, created_at timestamptz)
+language plpgsql stable security definer set search_path = '' as $$
+begin
+  if not horsegpt.speaks_for_page(p_page) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
+  return query select q.id, q.site_id, coalesce(horsegpt.safe_name(q.asker_id), 'Someone who has left'), q.question, q.created_at
+    from horsegpt.yallsify_questions q join horsegpt.yallsify_sites s on s.id = q.site_id where s.page_id = p_page and not horsegpt.blocked_either(q.asker_id) order by q.created_at desc limit 200;
+end $$;
+revoke all on function horsegpt.site_questions(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.site_questions(uuid) to authenticated, service_role;
 
 create or replace function horsegpt.site_board(p_page uuid) returns jsonb
 language plpgsql stable security definer set search_path = '' as $$

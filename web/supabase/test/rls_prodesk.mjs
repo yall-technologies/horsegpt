@@ -2,7 +2,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_prodesk.mjs
 import { randomUUID } from "node:crypto";
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
-import { member, page } from "./harness/profiles_social-helpers.mjs";
+import { birthDate, linkParent, member, page } from "./harness/profiles_social-helpers.mjs";
 import { enter, same, setting, val } from "./harness/social-helpers.mjs";
 
 const office = async (trade = "vet") => { await asOwner(); const owner = await member(); const pg = await page(owner, "business", "members"); await db.query("select horsegpt.pro_desk_save($1, $2, null, null)", [pg, trade]); return { owner, pg }; };
@@ -74,6 +74,15 @@ await check("the drug log balances, needs a horse or a witness, and no line is e
   await enter(owner); await db.query("select horsegpt.pro_stock_save($1, $2, $3)", [pg, s, { name: "Sedative", controlled: false }]); same(await val("select controlled from horsegpt.pro_stock"), true, "can't be un-marked");
   await asOwner(); await db.query("update horsegpt.feature_flags set enabled = false where key = 'drug_log'"); await enter(owner); same((await db.query("select * from horsegpt.pro_stock_list($1)", [pg])).rows, [], "hidden while off");
   await asOwner(); await db.query("delete from horsegpt.profiles where id = $1", [pg]); same(Number(await val("select count(*) from horsegpt.pro_stock_moves")), 0, "closing the page takes its log with it");
+});
+
+await check("a record for an owner under 18 follows the message rule, and their linked parent reads and answers it", async () => {
+  const { owner: vet, pg } = await office(); await asOwner(); const teen = await member({ is_18_plus: false, birth_date: birthDate(15) }), dad = await member(), other = await member(); const a = await horse(teen); await asOwner(); await db.query("update horsegpt.animals set audience = 'public' where id = $1", [a]);
+  const h = await row(vet, pg, { animal_id: a }), v = await visit(vet, pg, h); await mustFail("select horsegpt.pro_visit_send($1)", [v], /HG_YOUNG_OWNER/);
+  await asOwner(); await linkParent(dad, teen); await enter(vet); await mustFail("select horsegpt.pro_visit_send($1)", [v], /HG_YOUNG_OWNER/);
+  await enter(teen); await db.query("insert into horsegpt.follows (target_kind, target_id) values ('member', $1)", [vet]); same(await sendIt(vet, v), "asked", "the teen follows the vet and has a parent here");
+  await enter(other); same((await db.query("select * from horsegpt.pro_consents_mine()")).rows, [], "nobody else"); await enter(dad); const c = (await db.query("select id from horsegpt.pro_consents_mine()")).rows[0].id; same(Number(await val("select count(*) from horsegpt.notifications where kind = 'pro_record'")), 1, "the parent is told");
+  same(await val("select horsegpt.pro_consent_answer($1, true)", [c]), 1, "and can say yes");
 });
 
 await finish();

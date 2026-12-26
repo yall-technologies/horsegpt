@@ -7,7 +7,7 @@ import { TRY_AGAIN } from "@core/desk/words";
 import { answerOf } from "../data/answer";
 import type { Answer, StopItem } from "../domain/visit-item";
 
-const STATUSES = new Set<string>(["planned", "done", "skipped", "gone"]);
+const STATUSES = new Set<string>(["planned", "started", "done", "skipped", "gone"]);
 
 export async function markStop(item: StopItem): Promise<Answer> {
   if (!isId(item.stop) || !STATUSES.has(item.status)) return { state: "refused", message: "Reload the page and try again." };

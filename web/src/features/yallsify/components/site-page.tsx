@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { myDeskPages } from "@core/desk/pages";
 import { getMe } from "@core/supabase/server";
 import { publicSite } from "../data/public-site";
 import { hasStallion } from "../data/stallion";
@@ -31,7 +32,7 @@ export async function SitePage({ params, searchParams }: Props) {
   const [{ slug }, { from, ask }] = await Promise.all([params, searchParams]);
   const [site, me] = await Promise.all([publicSite(slug), getMe()]);
   if (!site) notFound();
-  if (!ask) await countVisit(site.slug, from);
+  if (!ask && !(me && (await myDeskPages()).some((p) => p.slug === site.page_slug))) await countVisit(site.slug, from);
   const member = Boolean(me), stallion = member && (await hasStallion(site.id));
   return (
     <main id="main" className="mx-auto grid max-w-[760px] grid-cols-[minmax(0,1fr)] gap-8 p-4">

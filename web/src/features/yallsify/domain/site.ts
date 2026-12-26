@@ -4,6 +4,7 @@ export type Site = {
   id: string; page_id: string; slug: string; title: string; tagline: string | null; look: string; blocks: Block[];
   phone: string | null; email: string | null; address: string | null; hours: string | null;
   shows: string[]; contact_form: boolean; published: boolean; hidden_at: string | null;
+  domain: string | null; domain_key: string | null; domain_ok_at: string | null;
 };
 export const MAX = { slug: 40, title: 80, tagline: 160, phone: 30, email: 200, address: 200, hours: 300, blockTitle: 120, blockBody: 4000, newsTitle: 120, newsBody: 8000, name: 120, message: 2000, about: 160, question: 2000 } as const;
 export const MIN = { newsTitle: 3, name: 2, message: 2 } as const;

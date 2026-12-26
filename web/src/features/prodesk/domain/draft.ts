@@ -1,4 +1,4 @@
-import { NOTE_KEYS, type Notes } from "./visit-item";
+import { NOTE_KEYS, type Notes } from "./visit-item.ts";
 
 /** The AI's reply as the four boxes, or nothing when it isn't the shape asked for. */
 export function draftNotes(reply: string): Notes | null {

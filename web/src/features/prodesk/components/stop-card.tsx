@@ -22,8 +22,9 @@ export function StopCard({ stop: s, page, day, mark, up, down }: Props) {
         {s.place && <a href={mapHref(s.place)} target="_blank" rel="noreferrer" className="inline-flex min-h-12 items-center font-semibold">Open in maps</a>}
       </div>
       <div className="flex flex-wrap gap-2">
-        {open ? <><Button variant="primary" icon="check" onClick={() => mark(s, "done", "Done")}>Done</Button><Button onClick={() => mark(s, "skipped", "Not there")}>Not there</Button></>
+        {open ? <><Button variant="primary" icon="check" onClick={() => mark(s, "done", "Done")}>Done</Button>{s.status === "planned" && <Button onClick={() => mark(s, "started", "I'm here")}>I&rsquo;m here</Button>}<Button onClick={() => mark(s, "skipped", "Not there")}>Not there</Button></>
           : <Button onClick={() => mark(s, "planned", "Back to do")}>Put back to do</Button>}
+        <ButtonLink href={`/pro?page=${page}&day=${day}&stop=${s.id}`} icon="pencil">Change</ButtonLink>
         {up && <Button size="sm" variant="ghost" onClick={up}>Move up</Button>}
         {down && <Button size="sm" variant="ghost" onClick={down}>Move down</Button>}
         <form onSubmit={(e) => { e.preventDefault(); mark(s, "gone", "Take off"); }}><ConfirmButton label="Take off" confirmLabel="Tap again to take off" className="btn btn-danger min-h-12" aria={`Take off ${s.names}`} /></form>

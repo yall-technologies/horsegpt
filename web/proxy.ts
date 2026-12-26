@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { gateConfig, testerGate } from "@features/accounts-signin";
 import { openResultsPath } from "@features/results-standings";
+import { ownAddress, ownAddressStep } from "@features/yallsify";
 import {
   ADMIN_HOST,
   MEMBER_HOSTS,
@@ -18,6 +19,7 @@ import { movedTo } from "@core/config/moved-screens";
 import { NO_SEARCH, isSearchPage } from "@core/config/search-pages";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { authCookieOptions, requestHost } from "@core/supabase/cookie-options";
+import { siteAtAddress } from "@core/supabase/site-at-address";
 import { rewriteAtHandlePath } from "@core/graph/canonical-slugs";
 
 // Keeps the sign-in session fresh and sends signed-out visitors to the sign-in page.
@@ -31,7 +33,15 @@ const PUBLIC_API = [/^\/api\/stripe\/webhook$/, /^\/api\/webhooks\/stripe$/, /^\
 
 export async function proxy(request: NextRequest) {
   const host = requestHost(request.headers.get("host"));
-  if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host)) return new NextResponse("Not found", { status: 404 });
+  if (process.env.VERCEL_ENV === "production" && !PROD_HOSTS.has(host)) {
+    // A ranch's own web address shows its public website and nothing else. It never carries a sign-in.
+    const step = ownAddressStep(await siteAtAddress(ownAddress(host)), request.nextUrl.pathname);
+    if (!step) return new NextResponse("Not found", { status: 404 });
+    if ("go" in step) return NextResponse.redirect(`${step.go}${request.nextUrl.search}`);
+    const shown = NextResponse.rewrite(new URL(`${step.show}${request.nextUrl.search}`, request.url));
+    shown.headers.set("x-robots-tag", NO_SEARCH);
+    return shown;
+  }
   const pack = verticalPackForHost(host);
   const path = pathForHost(host, request.nextUrl.pathname);
   const studioRewrite = studioPathForHost(host, request.nextUrl.pathname);

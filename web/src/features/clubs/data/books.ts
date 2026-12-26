@@ -3,9 +3,9 @@ import { db } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
 
 export type Project = { id: string; group_id: string; rider_id: string; kind: string; title: string; animal_id: string | null; from_on: string; to_on: string; goals: string | null; story: string | null; status: "open" | "handed_in" | "signed"; signed_name: string | null; signed_at: string | null; leader_note: string | null };
-export type Entry = { id: string; rider_id: string; project_id: string | null; kind: string; day: string; what: string; minutes: number | null; cents: number | null; place: string | null; source: string; checked_name: string | null; checked_at: string | null };
+export type Entry = { id: string; rider_id: string; project_id: string | null; kind: string; day: string; what: string; minutes: number | null; cents: number | null; place: string | null; source: string; checked_name: string | null; checked_at: string | null; refused_at: string | null };
 const PROJECT = "id,group_id,rider_id,kind,title,animal_id,from_on,to_on,goals,story,status,signed_name,signed_at,leader_note";
-const ENTRY = "id,rider_id,project_id,kind,day,what,minutes,cents,place,source,checked_name,checked_at";
+const ENTRY = "id,rider_id,project_id,kind,day,what,minutes,cents,place,source,checked_name,checked_at,refused_at";
 
 export async function project(id: string): Promise<Project | null> {
   const { sb } = await db();

@@ -14,12 +14,36 @@ begin
   returning (select '/profiles/' || p.slug from horsegpt.profiles p where p.id = k.business_id) into v_to;
   return v_to;
 end $$;
+-- A question on a website goes back to being kept with no notice.
+CREATE OR REPLACE FUNCTION horsegpt.yallsify_ask(p_site uuid, p_question text)
+ RETURNS uuid
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+declare v_id uuid;
+begin
+  if not horsegpt.is_member() then
+    raise exception 'HG_SIGNED_OUT: sign in to ask' using errcode = '42501';
+  end if;
+  if not exists (select 1 from horsegpt.yallsify_sites s
+                  where s.id = p_site and (s.published or s.owner_id = (select auth.uid()))
+                    and not horsegpt.blocked_either(s.owner_id)) then
+    raise exception 'HG_NOT_FOUND: site' using errcode = '22023';
+  end if;
+  insert into horsegpt.yallsify_questions (site_id, asker_id, question)
+  values (p_site, (select auth.uid()), btrim(p_question))
+  returning id into v_id;
+  return v_id;
+end $function$;
+drop function if exists horsegpt.site_questions(uuid);
 drop function if exists horsegpt.site_board(uuid);
 drop function if exists horsegpt.site_lead_set(uuid, text);
 drop function if exists horsegpt.site_lead_add(text, jsonb, text);
 drop function if exists horsegpt.site_visit(text, text);
 drop function if exists horsegpt.site_public(text);
 drop function if exists horsegpt.site_news_save(uuid, uuid, text, text, boolean, boolean);
+drop function if exists horsegpt.site_import_take(uuid);
 drop function if exists horsegpt.site_for_domain(text);
 drop function if exists horsegpt.site_domain_ok(uuid, text);
 drop function if exists horsegpt.site_domain_ask(uuid, text);
@@ -39,8 +63,10 @@ alter table horsegpt.yallsify_sites drop column if exists contact_form;
 alter table horsegpt.yallsify_sites drop column if exists domain;
 alter table horsegpt.yallsify_sites drop column if exists domain_key;
 alter table horsegpt.yallsify_sites drop column if exists domain_ok_at;
+alter table horsegpt.yallsify_sites drop column if exists import_day;
+alter table horsegpt.yallsify_sites drop column if exists import_count;
 alter table horsegpt.yallsify_sites drop column if exists hidden_at;
 alter table horsegpt.yallsify_sites drop column if exists updated_at;
-delete from horsegpt.setting_definitions where app_id = 'yallsify' and key in ('sites_max', 'site_blocks_max', 'site_news_max', 'site_leads_visitor_day', 'site_leads_site_day', 'site_items_shown');
-delete from horsegpt.system_settings where key in ('sites_max', 'site_blocks_max', 'site_news_max', 'site_leads_visitor_day', 'site_leads_site_day', 'site_items_shown');
+delete from horsegpt.setting_definitions where app_id = 'yallsify' and key in ('sites_max', 'site_blocks_max', 'site_news_max', 'site_leads_visitor_day', 'site_leads_site_day', 'site_items_shown', 'site_imports_day');
+delete from horsegpt.system_settings where key in ('sites_max', 'site_blocks_max', 'site_news_max', 'site_leads_visitor_day', 'site_leads_site_day', 'site_items_shown', 'site_imports_day');
 delete from horsegpt.feature_flags where key in ('public_sites', 'site_import', 'site_domains');

@@ -7,10 +7,13 @@ import { CRM_WORDS } from "../domain/words";
 
 type Counts = { added: number; already: number; unreadable: number };
 
+const word = (row: unknown, key: keyof ImportRow): string => String((row as Partial<ImportRow> | null)?.[key] ?? "");
+const rowOf = (row: unknown): ImportRow => ({ name: word(row, "name"), phone: word(row, "phone"), email: word(row, "email"), tag: word(row, "tag"), about: word(row, "about") });
+
 function rowsOf(json: string): ImportRow[] | null {
   try {
     const rows: unknown = JSON.parse(json);
-    return Array.isArray(rows) && rows.length ? (rows as ImportRow[]) : null;
+    return Array.isArray(rows) && rows.length ? rows.map(rowOf) : null;
   } catch {
     return null;
   }

@@ -12,3 +12,5 @@ export const CAMP_STATES: readonly Choice[] = [
   { code: "closed", name: "Closed" }, { code: "called_off", name: "Called off" },
 ];
 export const BOOK_STATES: Record<string, string> = { open: "Being filled in", handed_in: "Waiting for a leader", signed: "Signed" };
+/** Marks a grown-up in the officer list, whose id is a member's and not a rider's. */
+export const ADULT = "member:";

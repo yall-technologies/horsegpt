@@ -17,6 +17,7 @@ export function EntryList({ label, entries, canDrop }: { label: string; entries:
           <p>{[longDate(e.day), e.minutes && hoursText(e.minutes), e.cents && money(Number(e.cents)), e.place].filter(Boolean).join(". ")}</p>
           {SOURCES[e.source] && <p className="text-[14.5px] text-muted">{SOURCES[e.source]}</p>}
           {e.checked_at && <p className="text-[14.5px] text-muted">Checked by {e.checked_name ?? "a leader"}</p>}
+          {e.refused_at && <p className="text-[14.5px] text-muted">A leader said this one doesn&rsquo;t count.</p>}
           {canDrop && !e.checked_at && <DeskForm action={dropEntry} submit="Take off" variant="secondary" small hidden={{ entry: e.id }} />}
         </li>
       ))}

@@ -35,7 +35,7 @@ export async function ProDeskPage({ searchParams }: ProQuery) {
                 <ButtonLink size="sm" href={to(addDays(day, 1))}>Day after</ButtonLink>
               </nav>
               {stops.state === "ok" ? <DayStops stops={views} page={page.id} day={day} member={member} /> : <p role="alert" className="error-box">This day didn&rsquo;t load. Reload the page to try again.</p>}
-              <AddStop page={page.id} day={day} horses={horses.rows} people={people} />
+              <AddStop page={page.id} day={day} horses={horses.rows} people={people} stop={stops.rows.find((s) => s.id === query.stop)} />
               <ButtonLink href={`/pro/visit?page=${page.id}&day=${day}`} icon="pencil" className="justify-self-start">Write a visit</ButtonLink>
             </Part>
             <DueList page={page.id} day={day} today={today} state={due.state} horses={due.rows.filter((h) => !booked.has(h.id))} />

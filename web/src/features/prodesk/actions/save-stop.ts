@@ -1,6 +1,6 @@
 "use server";
 import { send, told } from "@core/desk/call";
-import { id, list, maybe, text, whole } from "@core/desk/form";
+import { id, list, maybe, text, ticked, whole } from "@core/desk/form";
 import { STALE, wrong, type DeskResult } from "@core/desk/result";
 import { dayTitle, isYmd } from "@/lib/care-dates";
 import { PRO_WORDS } from "../domain/words";
@@ -12,5 +12,6 @@ export async function saveStop(_: DeskResult, f: FormData): Promise<DeskResult> 
   if (minutes === "bad") return wrong("Type the minutes as a whole number, like 45.");
   const p = { day, starts_at: maybe(f, "starts_at"), minutes, person_id: id(f, "person_id"), horse_ids: horses, place: maybe(f, "place"), note: maybe(f, "note") };
   if (!horses.length && !p.person_id && !p.place) return wrong("Pick a horse or a person, or type a place.");
-  return told(await send("pro_stop_save", { p_page: page, p_stop: stop, p }, PRO_WORDS), `Added to ${dayTitle(day)}.`, "/pro");
+  const r = await send("pro_stop_save", { p_page: page, p_stop: stop, p }, PRO_WORDS);
+  return ticked(f, "change") ? told(r, "Saved.", "/pro", `/pro?page=${page}&day=${day}`) : told(r, `Added to ${dayTitle(day)}.`, "/pro");
 }

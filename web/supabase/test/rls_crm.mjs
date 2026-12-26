@@ -43,7 +43,8 @@ await check("the same phone or email typed twice is one person, merging keeps no
   await save(owner, pg, { name: "P. Person", email: "paper@example.test", do_not_contact: true, stage: "customer", next_on: "2020-01-01", next_what: "Call" }, b);
   await db.query("select horsegpt.crm_note_add($1, 'call', 'Left a message', '2020-01-02', 'Call again')", [b]);
   same((await list(owner, pg, ", null, null, null, true")).length, 1, "due"); same((await list(owner, pg, ", '0100'")).map((r) => r.id), [a], "found by phone"); same((await list(owner, pg, ", null, 'customer'")).map((r) => r.id), [b], "by stage");
-  await db.query("select horsegpt.crm_merge($1, $2)", [a, b]);
+  const h = await val("select horsegpt.pro_horse_save($1, null, $2)", [pg, { name: "Sample Horse", person_id: b }]);
+  await db.query("select horsegpt.crm_merge($1, $2)", [a, b]); same(await val("select person_id from horsegpt.pro_horses where id = $1", [h]), a, "their horse in ProDesk moves too");
   const r = (await list(owner, pg)); same([r.length, r[0].phone, r[0].email, r[0].do_not_contact], [1, "15550100100", "paper@example.test", true], "merged");
   same(Number(await val("select count(*) from horsegpt.crm_notes where person_id = $1", [a])), 2, "both notes");
 });

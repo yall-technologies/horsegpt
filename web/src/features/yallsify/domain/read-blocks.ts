@@ -1,4 +1,4 @@
-import { oneBreak, type Block } from "./site";
+import { oneBreak, type Block } from "./site.ts";
 
 /** The text parts of the form, in the order they stand on the screen. Parts left wholly empty are dropped. */
 export function readBlocks(f: FormData): Block[] {

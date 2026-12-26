@@ -20,11 +20,11 @@ export async function ServicePage({ params }: ClubParams) {
         );
         const list = await serviceEntries({ group: club.id });
         const who = (rider: string) => all.rows.find((r) => r.id === rider)?.name ?? "A rider who left";
-        const waiting = list.rows.filter((e) => !e.checked_at), counted = list.rows.filter((e) => e.checked_at);
+        const waiting = list.rows.filter((e) => !e.checked_at && !e.refused_at), counted = list.rows.filter((e) => e.checked_at), refused = list.rows.filter((e) => e.refused_at);
         return (
           <>
             <Part id="waiting" title="Waiting for a check">
-              <p className="text-muted">Say yes only to hours you know happened. Others stay uncounted.</p>
+              <p className="text-muted">Say yes only to hours you know happened. The family sees your answer.</p>
               <Listing state={list.state} count={waiting.length} what="Service hours" icon="ribbon" empty="Nothing to check" hint="Hours riders write down show here.">
                 <ul className="grid gap-3">{waiting.map((e) => <li key={e.id}><ServiceCheck e={e} who={who(e.rider_id)} /></li>)}</ul>
               </Listing>
@@ -34,6 +34,7 @@ export async function ServicePage({ params }: ClubParams) {
                 : <Rows label="Hours counted for each rider">{all.rows.filter((r) => r.status === "in").map((r) => <li key={r.id} className="p-4 long-text"><strong>{r.name}:</strong> {hoursText(Number(r.service_minutes))}</li>)}</Rows>}
             </Part>
             {counted.length > 0 && <Fold title="Already counted"><ul className="grid gap-3">{counted.map((e) => <li key={e.id}><ServiceCheck e={e} who={who(e.rider_id)} /></li>)}</ul></Fold>}
+            {refused.length > 0 && <Fold title="Not counted"><ul className="grid gap-3">{refused.map((e) => <li key={e.id}><ServiceCheck e={e} who={who(e.rider_id)} /></li>)}</ul></Fold>}
             {mine.map((r) => <RiderService key={r.id} r={r} level={`r-${r.id}`} />)}
           </>
         );

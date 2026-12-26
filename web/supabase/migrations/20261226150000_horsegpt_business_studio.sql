@@ -32,6 +32,15 @@ language sql stable security definer set search_path = '' as $$
   select m.profile_id from horsegpt.org_members m where m.user_id = (select auth.uid()) and m.status = 'active' and m.role = 'admin' and horsegpt.is_member();
 $$;
 
+-- Who hears about a member's things: the member and, while they're under 18, each linked parent.
+create or replace function horsegpt.member_and_parents(p_user uuid) returns setof uuid
+language sql stable security definer set search_path = '' as $$
+  select p_user where p_user is not null
+  union select l.user_id from horsegpt_lockbox.links lm join horsegpt_lockbox.guardian_links g on g.minor_link = lm.link_id and g.approved_at is not null and g.ended_at is null
+    join horsegpt_lockbox.links l on l.link_id = g.guardian_link where lm.user_id = p_user and l.user_id is not null and horsegpt.is_minor_account(p_user);
+$$;
+revoke all on function horsegpt.member_and_parents(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.member_and_parents(uuid) to service_role;
 -- Tells the people who run a page, in the app only.
 create or replace function horsegpt.page_team_tell(p_page uuid, p_kind text, p_title text, p_body text, p_link text, p_ref_kind text, p_ref uuid) returns void
 language plpgsql security definer set search_path = '' as $$

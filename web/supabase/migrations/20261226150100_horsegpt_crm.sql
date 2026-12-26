@@ -194,7 +194,7 @@ begin
   if not found then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
 end $$;
 
--- Two rows for one person become one: the notes move over, blanks are filled, a "do not contact" on either stays.
+-- Two rows for one person become one: the notes, ProDesk horses and stops, and website messages move over, blanks are filled, a "do not contact" on either stays.
 create or replace function horsegpt.crm_merge(p_keep uuid, p_gone uuid) returns void
 language plpgsql security definer set search_path = '' as $$
 declare a horsegpt.crm_people%rowtype; b horsegpt.crm_people%rowtype;
@@ -204,6 +204,9 @@ begin
   if a.id is null or b.id is null or a.id = b.id or a.page_id <> b.page_id or not horsegpt.speaks_for_page(a.page_id) then raise exception 'HG_NOT_YOURS' using errcode = '42501'; end if;
   if b.member_id is not null then raise exception 'HG_KEEP_MEMBER' using errcode = '22023'; end if;
   update horsegpt.crm_notes n set person_id = a.id where n.person_id = b.id;
+  update horsegpt.pro_horses h set person_id = a.id where h.person_id = b.id;
+  update horsegpt.pro_stops s set person_id = a.id where s.person_id = b.id;
+  update horsegpt.site_leads l set person_id = a.id where l.person_id = b.id;
   delete from horsegpt.crm_people k where k.id = b.id;
   update horsegpt.crm_people k set phone = case when k.member_id is null then coalesce(k.phone, b.phone) end, email = case when k.member_id is null then coalesce(k.email, b.email) end,
      tags = (select coalesce(array_agg(t), '{}') from (select distinct unnest(k.tags || b.tags) as t limit 20) x), about = left(concat_ws(E'\n', k.about, b.about), 1000),

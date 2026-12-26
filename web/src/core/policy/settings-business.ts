@@ -34,4 +34,5 @@ export const BUSINESS_SETTINGS = {
   site_leads_visitor_day: { table: S, kind: "integer", owner: "yallsify", min: 1, max: 100 },
   site_leads_site_day: { table: S, kind: "integer", owner: "yallsify", min: 1, max: 10000 },
   site_items_shown: { table: S, kind: "integer", owner: "yallsify", min: 1, max: 100 },
+  site_imports_day: { table: S, kind: "integer", owner: "yallsify", min: 1, max: 1000 },
 } as const satisfies Record<string, PolicySpec>;

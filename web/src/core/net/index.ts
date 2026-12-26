@@ -2,3 +2,4 @@
 export { isBlockedAddress } from "./blocked-ip";
 export { checkEndpoint, type EndpointCheck } from "./check-endpoint";
 export { isDevMockEndpoint } from "./dev-mock-endpoint";
+export { fetchPublicPage, type PublicPage } from "./fetch-public-page";

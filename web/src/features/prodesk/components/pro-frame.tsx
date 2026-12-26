@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { db } from "@core/data/db";
+import { DoorRow, Rows } from "@core/desk/bits";
 import { DeskFrame, NoPageYet } from "@core/desk/desk-frame";
 import { deskPage, type DeskPage } from "@core/desk/pages";
 import { proDesk } from "../data/desk";
@@ -18,7 +19,7 @@ const TABS = [["today", "Today", "/pro"], ["horses", "Horses", "/pro/horses"], [
 /** Finds the page this office is for, asks for the set-up first, then draws one screen around it. */
 export async function ProFrame({ asked, tab, title, sub, path, back = { href: "/business", label: "Business" }, children }: Props) {
   const [{ page, pages }, on, { userId }] = await Promise.all([deskPage(asked), proSwitches(), db()]);
-  if (!page || !userId) return <DeskFrame title={title} back={back}><NoPageYet what="ProDesk" /></DeskFrame>;
+  if (!page || !userId) return <DeskFrame title={title} back={back}><NoPageYet what="ProDesk" /><Rows label="For horse owners"><DoorRow href="/pro/records" icon="horse" title="Records for my horse" words="Say yes or no when a professional wants to add a visit." /></Rows></DeskFrame>;
   const desk = await proDesk(page.id), set = desk.rows[0];
   const items = TABS.map(([key, label, href]) => ({ key, label, href: `${href}?page=${page.id}` }));
   return (
