@@ -62,6 +62,26 @@ await check("with no confirmed cell: a draft or an ad at the line is fine, over 
   await db.query(POST, ["draft", LINE + 1, "fixed"]);
   assert(/HG_SELLER_CHECK/.test(await refusal(POST, ["active", LINE + 1, "fixed"]) ?? ""), "over the line went live");
   assert(/HG_SELLER_CHECK/.test(await refusal(POST, ["active", null, "call"]) ?? ""), "call for price went live");
+  for (const mode of ["fixed", "obo", "auction", "adoption_fee"])
+    assert(/HG_SELLER_CHECK/.test(await refusal(POST, ["active", null, mode]) ?? ""), `${mode} with no price went live`);
+  await db.query(POST, ["active", null, "free"]);
+});
+
+await check("old drafts count on the day they go live, and a member can't clear or write that day", async () => {
+  const seller = await member();
+  await confirmCell(seller);
+  await as(seller);
+  const drafts = [];
+  for (let i = 0; i < 5; i++) drafts.push((await one(POST, ["draft", LINE * 2, "fixed"])).id);
+  await asOwner();
+  await db.query(`update horsegpt.listings set created_at = now() - interval '3 days' where seller_id = $1`, [seller]);
+  await as(seller);
+  const publish = (id) => refusal(`update horsegpt.listings set status = 'active' where id = $1`, [id]);
+  for (const id of drafts.slice(0, 3)) await db.query(`update horsegpt.listings set status = 'active' where id = $1`, [id]);
+  assert(/HG_BIG_AD_LIMIT/.test(await publish(drafts[3]) ?? ""), "a fourth old draft went live");
+  assert(/permission denied/.test(await refusal(`update horsegpt.listings set big_live_at = null`) ?? ""), "a member cleared the day");
+  await db.query(`update horsegpt.listings set status = 'withdrawn' where id = $1`, [drafts[0]]);
+  assert(/HG_BIG_AD_LIMIT/.test(await publish(drafts[3]) ?? ""), "taking one down made room");
 });
 
 await check("no way around it: publishing a draft or raising a live price is checked too", async () => {

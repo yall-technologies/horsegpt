@@ -52,7 +52,7 @@ const BID = `select * from horsegpt.place_bid($1, $2, $3)`;
 const setting = async (key, value) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = to_jsonb($2::text) where key = $1`, [key, value]); };
 
 async function sale(host, animal = null) {
-  await asOwner();
+  await setting("auction_card_hold", "on"); // it starts off, until real card payments are on
   const ad = randomUUID();
   await db.query(`insert into horsegpt.listings (id, seller_id, kind, status, title, price_cents, photos, animal_id)
     values ($1, $2, 'horse_sale', 'active', 'Bay gelding', 100, $4, $3)`, [ad, host, animal, JSON.stringify([{ path: `${host}/1.jpg` }])]);
