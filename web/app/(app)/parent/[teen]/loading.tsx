@@ -1,4 +1,4 @@
-import { ListSkeleton } from "@/components/social/states";
+import { LoadingPage } from "@core/ui/skeleton";
 export default function Loading() {
-  return <ListSkeleton label="Loading the messages…" />;
+  return <LoadingPage />;
 }

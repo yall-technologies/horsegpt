@@ -19,8 +19,7 @@ export function useChatFiles(chat: string, me: string, { files: most, fileMb }: 
     change(p.id, { state: "sending" });
     const path = filePath(chat, me, p.file.name || "file", p.id);
     const kind = fileKindOf(p.file.type);
-    const store = supabaseBrowser().storage;
-    const send = async () => store.from(BUCKET).upload(path, await withoutLocation(p.file), { contentType: p.file.type.split(";")[0] });
+    const send = async () => supabaseBrowser().storage.from(BUCKET).upload(path, await withoutLocation(p.file), { contentType: p.file.type.split(";")[0] });
     const up = await send().catch(() => null);
     if (!up || !kind || (up.error && !/exists/i.test(up.error.message))) { change(p.id, { state: "failed" }); return null; }
     const sent: ChatFile = { kind, path, name: p.file.name, seconds: p.seconds };
