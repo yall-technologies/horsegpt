@@ -76,7 +76,7 @@ export function TopBar({ title, phoneTitle, children }: { title: ReactNode; phon
       </div>
 
       <div className="flex min-w-0 flex-1 items-center justify-center gap-3">
-        <div className="hidden min-w-0 max-w-[200px] truncate text-[15px] font-semibold text-ink lg:block">
+        <div className="hidden min-w-0 max-w-[240px] truncate text-[15px] font-semibold text-ink lg:block">
           {phoneTitle ? (
             <>
               <span className="md:hidden">{phoneTitle}</span>
