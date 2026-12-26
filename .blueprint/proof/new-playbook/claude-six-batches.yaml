@@ -7,6 +7,6 @@ roadmap_item: S-8-02-02
 steps:
   NP-1: {"status": "done", "evidence": [{"kind": "spec_link", "ref": "No process changes here. The playbook covers the proof folder, and this pull request adds its proof files there"}]}
   NP-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "No playbook file changes; the template check in process proof covers it"}]}
-  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "b8253ea1dd687c47e42b695ea6be16681a7025f2"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
-  NP-4: {"status": "awaiting", "why": "the inspector has not given a verdict"}
-  NP-5: {"status": "awaiting", "why": "Kinnon's yes is recorded with the verdict"}
+  NP-3: {"status": "done", "evidence": [{"kind": "commit", "ref": "80d4d6b1903c5b17c3857680e0535efa9d73c877"}, {"kind": "gate_log", "ref": "No playbook changed, so lock.yaml and the database copy stay as they are"}]}
+  NP-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7DPjXGKsuzCpXdCJ9gACxSsW", "by": "session_01VXTDZyQVW93yvFDbAsJYm1", "verdict": "VERIFIED for commit 80d4d6b1903c5b17c3857680e0535efa9d73c877", "signs": ["web/supabase/test/auth_stub.sql", "web/supabase/test/harness/every-table-rules.mjs", "web/supabase/test/harness/wave4-helpers.mjs", "web/supabase/test/rls_lane4_cascade.mjs", "web/supabase/test/rls_learn_affiliates.mjs", "web/supabase/test/rls_limits_in_admin.mjs", "web/supabase/test/rls_screen_gaps_1.mjs", "web/supabase/test/rls_test_accounts_handles.mjs", "web/supabase/test/rls_wave4_1.mjs", "web/tests/unit/api-guard.test.mjs", "web/supabase/migrations/20261224136000_horsegpt_commission_one_third.sql"]}]}
+  NP-5: {"status": "done", "evidence": [{"kind": "approval", "ref": "cmsg_01WW137n9H7GCZqBpA7dWu7D83LNLu58f8YfkUioRq4QVv", "commit": "80d4d6b1903c5b17c3857680e0535efa9d73c877"}]}
