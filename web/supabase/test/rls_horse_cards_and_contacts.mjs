@@ -32,13 +32,13 @@ async function refusal(sql, params) {
   try { await db.query(sql, params); await db.query("release savepoint s"); return null; }
   catch (e) { await db.query("rollback to savepoint s"); return e.message; }
 }
-async function member() {
+async function member(age = { is_18_plus: true }) {
   await asOwner();
   const id = randomUUID();
   const email = `${id}@example.test`;
   const { code } = await one(`insert into horsegpt.invite_links (invitee_email_hash) values (horsegpt.email_hash($1)) returning code`, [email]);
   await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, $2, $3)`,
-    [id, email, { invite_code: code, first_name: "Test", last_name: "Rider", residence_state: "UT", is_18_plus: true }]);
+    [id, email, { invite_code: code, first_name: "Test", last_name: "Rider", residence_state: "UT", ...age }]);
   return id;
 }
 async function horse(owner, visibility = "members") {
@@ -49,6 +49,26 @@ const setting = async (key, value) => { await asOwner(); await db.query(`update 
 const openCard = async (token) => { await asOwner(); await db.query("set local role service_role"); return (await one(`select horsegpt.horse_card_open($1) as c`, [token])).c; };
 const make = async (id, { parts = [], contacts = [], days = 7 } = {}) => (await one(`select horsegpt.horse_card_make($1, 'Hauler', $2::text[], $3::uuid[], 'Ties fine', current_date + $4::int) as t`, [id, parts, contacts, days])).t;
 const contact = async () => (await one(`select horsegpt.emergency_contact_save('Sample Friend', '8015550100', 'friend', null) as id`)).id;
+
+/** Links a new under-18 member to a new parent. */
+async function teenAndParent() {
+  const teen = await member({ age_group: "13_17" }); const parent = await member();
+  await asOwner();
+  for (const u of [parent, teen]) await db.query(`insert into horsegpt_lockbox.links (user_id) values ($1) on conflict do nothing`, [u]);
+  await db.query(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, approved_at)
+    select p.link_id, t.link_id, now() from horsegpt_lockbox.links p, horsegpt_lockbox.links t where p.user_id = $1 and t.user_id = $2`, [parent, teen]);
+  return { teen, parent };
+}
+const told = async (who) => { await asOwner(); return (await db.query(`select title, body, link from horsegpt.notifications where user_id = $1 and kind = 'child_shared_numbers'`, [who])).rows; };
+
+await check("a parent is told when their teen makes a card with phone numbers on it, and not without them", async () => {
+  const { teen, parent } = await teenAndParent(); const id = await horse(teen);
+  await as(teen); await make(id); assert((await told(parent)).length === 0, "told about a card with no numbers");
+  await as(teen); const token = await make(id, { contacts: [await contact()] }); const n = await told(parent);
+  assert(n.length === 1 && n[0].link === `/card/${token}`, `the parent got ${JSON.stringify(n)}`);
+  const me = await member(); const mine = await horse(me); await as(me); await make(mine, { contacts: [await contact()] });
+  await asOwner(); assert((await count(`select 1 from horsegpt.notifications where kind = 'child_shared_numbers' and actor = $1`, [me])) === 0, "an adult's card told someone");
+});
 
 await check("a card shows only the ticked parts and the maker's own contacts, and counts its opens", async () => {
   const me = await member(); const other = await member(); const id = await horse(me, "private");

@@ -28,6 +28,7 @@ export function TagForm({ animalId, tag, contacts, vets }: { animalId: string; t
       <input type="hidden" name="animal" value={animalId} />
       <label className={row}><input type="checkbox" name="on" defaultChecked={tag?.is_on ?? true} className={box} /><span className="font-semibold">Tag is on</span></label>
       {list("contact", "People to call", contacts, tag?.contact_ids ?? [], <>No emergency contacts yet. <Link href="/tools/emergency">Add some</Link> first.</>)}
+      {contacts.length > 0 && <p className="text-muted">Under 18? Your linked parent is told and gets the link.</p>}
       {list("vet", "Vet", vets, tag?.vet_ids ?? [], "No vet saved yet. Add your vet under the horse's health and schedule.")}
       <div className="field"><label htmlFor="tag-note">Handling, allergies and notes</label>
         <textarea id="tag-note" name="note" rows={3} maxLength={TEXT.tagNote} defaultValue={tag?.note ?? ""} placeholder="For example: No penicillin. Easy to catch with grain." className="input" /></div>
