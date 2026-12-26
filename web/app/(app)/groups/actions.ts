@@ -6,7 +6,7 @@ import { supabaseServer } from "@core/supabase/server";
 import { REPORT_REASONS } from "@features/trust-safety";
 import { isUuid } from "@/lib/social-core";
 import {
-  GROUP_ABOUT_MAX, GROUP_MESSAGE_MAX, GROUP_NAME_MAX, GROUP_POST_MAX, isGroupKind, isHttpsUrl, isJoinRule, isSlug, isState,
+  GROUP_ABOUT_MAX, GROUP_NAME_MAX, GROUP_POST_MAX, isGroupKind, isHttpsUrl, isJoinRule, isSlug, isState,
 } from "@/lib/groups-core";
 
 // Server actions for groups: start, join, members, posts, chat, ride cards, and Report (all Wave 5 kinds).
@@ -144,25 +144,6 @@ export async function deletePostAction(form: FormData) {
   if (isUuid(id)) await call("group_post_delete", { p_post: id });
   revalidatePath(back(slug));
   redirect(back(slug));
-}
-
-export async function chatSendAction(_: FormState, form: FormData): Promise<FormState> {
-  const id = str(form, "group");
-  const body = str(form, "body", GROUP_MESSAGE_MAX);
-  if (!isUuid(id)) return { error: "Reload the page and try again." };
-  if (!body) return { error: "Write a message first." };
-  const r = await call("group_chat_send", { p_group: id, p_body: body }, "Not sent. Check your signal and tap Send again.");
-  if (!r.ok) return { error: r.error, text: body };
-  revalidatePath(back(str(form, "slug"), "/chat"));
-  return { done: true };
-}
-
-export async function deleteChatAction(form: FormData) {
-  const id = str(form, "message");
-  const slug = str(form, "slug");
-  if (isUuid(id)) await call("group_chat_delete", { p_id: id });
-  revalidatePath(back(slug, "/chat"));
-  redirect(back(slug, "/chat"));
 }
 
 // Share a ride (to a group, or to the feed when no group) or this month's stats card (group only).

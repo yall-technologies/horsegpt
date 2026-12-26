@@ -39,7 +39,7 @@ export function ChatRoom({ head, me, rules, people, replies, list: first, failed
   };
 
   return (
-    <div className="grid min-h-[55dvh] grid-rows-[1fr_auto] md:border-x md:border-line md:bg-card md:px-4">
+    <div className="-mb-10 grid min-h-[55dvh] grid-rows-[1fr_auto] md:min-h-[calc(100dvh-11.5rem)] md:border-x md:border-line md:bg-card md:px-4">
       <div className="grid content-end gap-3 py-3">
         <ChatNotes head={head} pins={pins} careDays={rules.careDays} failed={failed} />
         {chat.more ? <Button size="sm" variant="ghost" className="justify-self-center" disabled={chat.loading} onClick={() => void chat.older()}>{chat.loading ? "Loading…" : "Show older messages"}</Button> : null}
@@ -50,7 +50,7 @@ export function ChatRoom({ head, me, rules, people, replies, list: first, failed
         <WaitingList list={outbox} />
         <p aria-live="polite" className="min-h-5 text-[14px] text-muted">{pulse.typing.length ? `${pulse.typing.join(", ")} ${pulse.typing.length === 1 ? "is" : "are"} typing…` : chat.trouble === "offline" ? "No signal. New messages show when it comes back." : ""}</p>
       </div>
-      <div className="sticky bottom-0 z-10 -mx-4 -mb-10 border-t border-line bg-main px-4 pb-3 pt-2 md:bg-card">
+      <div className="sticky bottom-0 z-10 -mx-4 border-t border-line bg-main px-4 pb-3 pt-2 md:bg-card md:pr-[156px] min-[1800px]:pr-4">
         {below ? <Button size="sm" icon="chevronDown" className="absolute -top-14 left-1/2 -translate-x-1/2 shadow-[var(--shadow-pop)]" onClick={toEnd}>New messages</Button> : null}
         {jumped ? <Link href={`/messages/${head.chat}`} className={buttonClass("primary", "md", "w-full")}>Go to the newest messages</Link>
           : head.state === "request" ? <RequestBar chat={head.chat} name={head.title} other={head.other_id} />

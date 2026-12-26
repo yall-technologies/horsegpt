@@ -25,7 +25,7 @@ export async function ChatScreen({ head, me, at, home = "/messages" }: { head: C
   if (!head.blocked && !jump) await rows("msg_read", { p_chat: head.chat });
   return (
     <div className="grid gap-6 md:grid-cols-[300px_minmax(0,1fr)] md:items-start">
-      <aside aria-label="Your chats" className="sticky top-0 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto md:block"><ChatList rows={side.rows} current={head.chat} slim /></aside>
+      <aside aria-label="Your chats" className="sticky top-2 hidden max-h-[calc(100dvh-7rem)] overflow-y-auto md:block"><ChatList rows={side.rows} current={head.chat} slim /></aside>
       <div className="grid min-w-0">
         <ChatHeader head={head} handle={handle} home={home} />
         {head.kind === "group" ? <div className="justify-self-end pt-1"><ReportButton kind="group" id={head.chat} what="this group" compact /></div> : null}

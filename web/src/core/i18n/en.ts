@@ -247,6 +247,7 @@ export const en = {
   "ticket.closed": "This message is closed. Write back and it opens again.",
   ...enRoadmap,
   ...enAiPapers,
+  "messages.requests": "Requests ({n})",
 } as const;
 
 export type Key = keyof typeof en;

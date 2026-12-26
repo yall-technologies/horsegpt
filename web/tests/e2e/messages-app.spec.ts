@@ -44,7 +44,12 @@ const options = async (page: Page, words: string, which: "first" | "last" = "las
 
 test("two members talk: read mark, reply, reaction, changed words, a photo, and delete", async ({ page, browser }) => {
   const { a, b } = await pair(page, browser);
-  await expect(a.page.getByText("Read", { exact: true })).toBeVisible({ timeout: 15_000 });
+  // Nothing else on the page (the AI button, the tab bar) may lie over the box that sends.
+  await a.page.getByLabel("Write a message", { exact: true }).fill("x");
+  const covered = await a.page.getByRole("button", { name: "Send", exact: true }).evaluate((el) => { const r = el.getBoundingClientRect(); return [r.left + 2, r.right - 2].some((x) => !el.contains(document.elementFromPoint(x, r.top + r.height / 2))); });
+  expect(covered).toBe(false);
+  await a.page.getByLabel("Write a message", { exact: true }).fill("");
+  await expect(a.page.getByText("Seen", { exact: true })).toBeVisible({ timeout: 15_000 });
   await (await options(b.page, "blue halter")).getByRole("button", { name: "Got it" }).click();
   await expect(b.page.getByRole("button", { name: "Got it: 1" })).toBeVisible();
   await (await options(b.page, "blue halter")).getByRole("button", { name: "Reply" }).click();

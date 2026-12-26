@@ -2,12 +2,12 @@
 import { useActionState, useEffect, useId, useRef } from "react";
 import { commentAction, type FormState } from "@/lib/data/social-actions";
 import { COMMENT_MAX } from "@/lib/social-core";
-import { Icon, buttonClass, cx } from "@core/ui";
+import { Icon, buttonClass } from "@core/ui";
 
 // Text box + Send. Keeps the text when sending fails, so "tap to retry" is one tap.
-function TextSend({ action, hidden, label, placeholder, max, sendLabel, rows = 2, sticky }: {
+function TextSend({ action, hidden, label, placeholder, max, sendLabel, rows = 2 }: {
   action: (s: FormState, f: FormData) => Promise<FormState>; hidden: Record<string, string>; label: string; placeholder: string;
-  max: number; sendLabel: string; rows?: number; sticky?: boolean;
+  max: number; sendLabel: string; rows?: number;
 }) {
   const [s, run, pending] = useActionState<FormState, FormData>(action, {});
   const box = useRef<HTMLTextAreaElement>(null);
@@ -17,7 +17,7 @@ function TextSend({ action, hidden, label, placeholder, max, sendLabel, rows = 2
     if (s.done && box.current) box.current.value = "";
   }, [s]);
   return (
-    <form ref={form} action={run} className={cx("grid gap-2", sticky && "sticky bottom-0 -mx-4 border-t border-line bg-main px-4 pb-3 pt-3 md:mx-0 md:rounded-[16px] md:border md:px-3")}>
+    <form ref={form} action={run} className="grid gap-2">
       {Object.entries(hidden).map(([k, v]) => <input key={k} type="hidden" name={k} value={v} />)}
       <label htmlFor={id} className="sr-only">{label}</label>
       {s.error && (

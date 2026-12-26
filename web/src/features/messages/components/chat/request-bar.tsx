@@ -9,7 +9,7 @@ export function RequestBar({ chat, name, other }: { chat: string; name: string; 
   return (
     <div className="grid gap-2">
       <p className="text-[15px]"><strong>{name}</strong> wants to message you. They won&rsquo;t know you read this unless you accept.</p>
-      <div className="flex flex-wrap items-start gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <form action={answerRequest} className="flex flex-wrap gap-2">
           <input type="hidden" name="chat" value={chat} />
           <Button type="submit" variant="primary" name="answer" value="accept">Accept</Button>

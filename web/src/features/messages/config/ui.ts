@@ -18,7 +18,7 @@ export const MB = 1_048_576;
 export const PEOPLE_IN_NEW_GROUP = 50;
 export const NOTE_SPEEDS = [1, 2] as const;
 export const MUTE_CHOICES = [
-  { value: "8", label: "For 8 hours" },
-  { value: "168", label: "For a week" },
-  { value: "forever", label: "Until I turn it back on" },
+  { value: "8", label: "Mute for 8 hours" },
+  { value: "168", label: "Mute for a week" },
+  { value: "forever", label: "Mute until I turn it back on" },
 ] as const;

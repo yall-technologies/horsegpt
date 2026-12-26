@@ -14,7 +14,7 @@ type Props = { m: ChatMessage; named: boolean; last: boolean; read: boolean; onO
 
 export function Bubble({ m, named, last, read, onOpen, onReply, refresh }: Props) {
   const press = usePress(onOpen);
-  const notes = [m.automatic && "Automatic reply", m.pinned && "Pinned", m.saved && "Saved", m.edited_at && "Edited", read && "Read"].filter(Boolean);
+  const notes = [m.automatic && "Automatic reply", m.pinned && "Pinned", m.saved && "Saved", m.edited_at && "Edited", read && "Seen"].filter(Boolean);
   return (
     <div className={cx("group/m grid max-w-[88%] gap-1 md:max-w-[75%]", m.mine && "justify-items-end")}>
       {named ? <p className="px-1 text-[14px] font-semibold">{m.sender_name}</p> : null}

@@ -1,0 +1,18 @@
+{
+  "/messages/[id]/info": {
+    "under": "/messages/[id]"
+  },
+  "/messages/pages/[page]": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('business', 'sample-horse-farm', 'Sample Horse Farm', :member) on conflict do nothing"
+    ],
+    "address": "select '/messages/pages/' || id from horsegpt.profiles where owner_id = :member and slug = 'sample-horse-farm'"
+  },
+  "/parent/[teen]/messages/[thread]": {
+    "as": "parent",
+    "make": [
+      "insert into horsegpt.groups (owner_id, name, slug, kind) select id, 'Sample youth team', 'sample-youth-team', 'other' from auth.users where email = 'e2e.teen@example.test' on conflict do nothing"
+    ],
+    "address": "select '/parent/' || u.id || '/messages/' || g.id from horsegpt.groups g join auth.users u on u.id = g.owner_id where g.slug = 'sample-youth-team'"
+  }
+}

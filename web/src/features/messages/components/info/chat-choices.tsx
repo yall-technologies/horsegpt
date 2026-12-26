@@ -36,7 +36,7 @@ export function ChatChoices({ head }: { head: ChatHead }) {
               <div className="field"><label htmlFor="alerts">Alert me about</label>
                 <select id="alerts" defaultValue={head.alerts} disabled={busy} onChange={(e) => set("alerts", e.target.value)} className="input"><option value="all">Every message</option><option value="mentions">Only messages that name me</option><option value="none">Nothing</option></select></div>
             ) : null}
-            <div className="flex flex-wrap gap-2">{MUTE_CHOICES.map((m) => <Button key={m.value} size="sm" disabled={busy} onClick={() => set("muted", m.value)}>Mute {m.label.toLowerCase()}</Button>)}</div>
+            <div className="flex flex-wrap gap-2">{MUTE_CHOICES.map((m) => <Button key={m.value} size="sm" disabled={busy} onClick={() => set("muted", m.value)}>{m.label}</Button>)}</div>
           </>
         )}
       </div>

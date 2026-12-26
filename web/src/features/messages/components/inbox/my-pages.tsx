@@ -14,7 +14,7 @@ export function MyPages({ pages }: { pages: MyPage[] }) {
             <Link href={`/messages/pages/${p.id}`} className="flex min-h-14 items-center gap-3 rounded-[14px] border border-line bg-card px-4 py-2 text-ink no-underline hover:bg-soft">
               <span className="min-w-0 flex-1 truncate font-semibold">{p.name}</span>
               {p.waiting > 0 ? <Badge tone="teal">{p.waiting} waiting</Badge> : null}
-              <span className="text-[14px] text-muted">Replies and updates</span><Icon name="chevronRight" size={ICON.normal} />
+              <span className="hidden text-[14px] text-muted sm:inline">Replies and updates</span><Icon name="chevronRight" size={ICON.normal} />
             </Link>
           </li>
         ))}
