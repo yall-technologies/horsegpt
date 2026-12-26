@@ -1,6 +1,4 @@
 import "server-only";
-import { NextResponse } from "next/server";
-import { getMe } from "@core/supabase/server";
 import { ICS_ALARM_MIN, ICS_RACE_MIN } from "../config/limits";
 import { oneRace } from "../data/races";
 import { raceName, type Race } from "../domain/race";
@@ -21,12 +19,8 @@ function raceIcs(race: Race, startsAt: string, now: Date): string {
   ].join("\r\n") + "\r\n";
 }
 
-/** GET /race-picks/<id>/ics, for signed-in members. A race with no post time has no file. */
-export async function raceIcsGet(_: Request, { params }: { params: Promise<{ cardId: string }> }) {
-  if (!(await getMe())) return NextResponse.json({ error: "Sign in first." }, { status: 401 });
-  const { race } = await oneRace((await params).cardId);
-  if (!race?.starts_at) return new NextResponse("Not found", { status: 404 });
-  return new NextResponse(raceIcs(race, race.starts_at, new Date()), {
-    headers: { "Content-Type": "text/calendar; charset=utf-8", "Content-Disposition": `attachment; filename="race.ics"`, "Cache-Control": "private, no-store" },
-  });
+/** The calendar file of one race, or null when there is no such race or it has no post time. */
+export async function raceCalendar(cardId: string): Promise<string | null> {
+  const { race } = await oneRace(cardId);
+  return race?.starts_at ? raceIcs(race, race.starts_at, new Date()) : null;
 }

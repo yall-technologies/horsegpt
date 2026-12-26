@@ -1,8 +1,12 @@
 import { addDays, daysBetween, longDate, weekday } from "../../../../lib/care-dates.ts";
+import type { LeagueGame } from "./league.ts";
 // What a league, fan club or watch party is called, its dates in words, and the dates a new league can start with.
 export const KINDS = { league: "League", club: "Fan club", watch: "Watch party" } as const;
 export type Kind = keyof typeof KINDS;
 export const isKind = (s: string | undefined): s is Kind => s === "league" || s === "club" || s === "watch";
+
+/** What the start form opens with. */
+export type LeagueStart = { name?: string; about?: string; open?: boolean; game?: LeagueGame; from?: string; to?: string; lives?: number; track?: string; discipline?: string; last?: string };
 
 export function datesWords(l: { starts_on: string | null; ends_on: string | null }): string | null {
   if (!l.starts_on) return null;

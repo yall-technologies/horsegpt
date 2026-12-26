@@ -4,9 +4,9 @@ import { getTz } from "@core/config/tz";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { EmptyState } from "@core/ui/empty-state";
 import { oneLeague } from "../data/leagues";
-import { KINDS, isKind, nextDates, presets } from "../domain/league-words";
+import { KINDS, isKind, nextDates, presets, type LeagueStart } from "../domain/league-words";
 import { RaceFrame } from "./race-frame";
-import { StartLeagueForm, type LeagueStart } from "./start-league-form";
+import { StartLeagueForm } from "./start-league-form";
 
 type Asked = { kind?: string; date?: string; from?: string; to?: string; track?: string; last?: string };
 const day = (s: string | undefined) => (isYmd(s) ? s : undefined);

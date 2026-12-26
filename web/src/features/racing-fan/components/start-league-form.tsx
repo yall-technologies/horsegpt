@@ -3,11 +3,8 @@ import { ActionForm } from "@/components/community/action-form";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { startLeague } from "../actions/start-league";
 import { ABOUT_MAX, HORSE_MAX, NAME_MAX, TRACK_MAX } from "../config/limits";
-import type { LeagueGame } from "../domain/league";
-import { KINDS, type Kind } from "../domain/league-words";
+import { KINDS, type Kind, type LeagueStart } from "../domain/league-words";
 import { LeagueGameFields } from "./league-game-fields";
-
-export type LeagueStart = { name?: string; about?: string; open?: boolean; game?: LeagueGame; from?: string; to?: string; lives?: number; track?: string; discipline?: string; last?: string };
 
 export function StartLeagueForm({ kind, start }: { kind: Kind; start: LeagueStart }) {
   return (

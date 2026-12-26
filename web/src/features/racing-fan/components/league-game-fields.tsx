@@ -4,7 +4,7 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { LIVES_MAX } from "../config/limits";
 import { GAMES, type LeagueGame } from "../domain/league";
 import { DISCIPLINES } from "../domain/race";
-import type { LeagueStart } from "./start-league-form";
+import type { LeagueStart } from "../domain/league-words";
 
 /** The parts only a league has: how it is played, its days, and which races count. */
 export function LeagueGameFields({ start }: { start: LeagueStart }) {

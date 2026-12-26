@@ -9,7 +9,7 @@ export { DayPage } from "./components/day-page";
 export { WordsPage } from "./components/words-page";
 export { RacePage } from "./components/race-page";
 export { AddRacePage } from "./components/add-race-page";
-export { raceIcsGet } from "./services/race-ics";
+export { raceCalendar } from "./services/race-ics";
 export { MyGamePage } from "./components/my-game-page";
 export { LeaguesPage } from "./components/leagues-page";
 export { StartLeaguePage } from "./components/start-league-page";
