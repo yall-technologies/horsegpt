@@ -1,4 +1,4 @@
-// Web search places (20261224230100): every healthy AI account, whatever its address, for the server only.
+// Web search places (20261225139940): every healthy AI account, whatever its address, for the server only.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_ai_search_places.mjs
 import pg from "pg";
 import { randomUUID } from "node:crypto";

@@ -13,6 +13,8 @@ type Checks = {
   start: (round: Round) => Pass; writeNow: (talk: ModelMessage[]) => Pass;
   /** Does the answer cite a real source it was given? Left out when it may come from anywhere, such as HorseGPT's own help. */
   sourced?: (text: string) => boolean;
+  /** The question came with saved facts, so an answer without a lookup is read against those. */
+  factsGiven?: boolean;
   /** Looks the question up without the AI, and gives back what came, or "". */
   lookUp?: () => Promise<string>;
   stopped: () => boolean; hasTime: (leastMs?: number) => boolean;
@@ -68,7 +70,7 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   const missing = unmatched(so.text);
   so.trace.push(`check:${missing.length}`);
   const doubt = (some: boolean) => line(memory && uncited() ? rules.notChecked : some ? rules.notMatched : "");
-  if (!rules.review || (!missing.length && !so.looked)) { yield* doubt(missing.length > 0); return; }
+  if (!rules.review || (!missing.length && !so.looked && !c.factsGiven)) { yield* doubt(missing.length > 0); return; }
   if (!c.hasTime(rules.readMs)) { so.trace.push("review:no-time"); yield* line(rules.notRead); return; }
 
   /** One more round nobody sees. Null when it ran out of time or failed: the answer so far stays. A worklist that went on
@@ -104,23 +106,32 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
   if (better) so.text = better;
   // What the AI itself found no words for, and a parent or foal no source joins, yet the answer still says it: one such line
   // is taken out. For more of them, or where the cut would take the answer itself, it is written once more without them.
-  const own = withoutWords(lines, rules.keepWords);
+  const own = withoutWords(lines, rules);
   const doubted = [...new Set([...unprovenParents(lines, given, question, rules), ...own])];
   // A year is right or wrong: no source can say it "in other words", as one may a name or an amount.
   const years = missing.filter((item) => YEAR.test(item) && so.text.includes(item));
   const unproven = [...doubted.filter((said) => stillSays(so.text, said, question)), ...years];
+  // What the software named and the AI kept counts as found only when the AI shows a source's words for it.
+  const unshown = () => unmatched(so.text).filter((item) => !shown(item, lines, given));
   let settled = true;
   if (unproven.length) {
-    const still = (text: string) => years.some((year) => text.includes(year)) || unproven.some((said) => stillSays(text, said, question));
-    const cut = withoutSaying(so.text, unproven, question);
-    const cutWorks = cut !== so.text && !still(cut) && cut.length >= so.text.length * rules.rewriteShare;
-    let how = "kept";
-    if ((unproven.length > 1 || !cutWorks) && c.hasTime(rules.readMs)) {
-      const without = await quietly(writeWithout(rules, talk, unproven));
+    const doubts = (text: string) => years.filter((year) => text.includes(year)).length + doubted.filter((said) => stillSays(text, said, question)).length;
+    /** The text without the lines in doubt, or null when that would take too much of it. */
+    const trimmed = (text: string) => {
+      const cut = withoutSaying(text, unproven, question, rules.keepWords);
+      return cut !== text && !doubts(cut) && cut.length >= text.length * rules.rewriteShare ? cut : null;
+    };
+    let how = "kept", cut = trimmed(so.text);
+    if ((unproven.length > 1 || cut === null) && c.hasTime(rules.readMs)) {
+      const without = await quietly(writeWithout(rules, talk, [...new Set([...unproven, ...unshown()])]));
       const again = without === null ? null : reviewReply(without, so.text, { ...rules, rewriteShare: 0 }).better; // short is fine: most of the answer could not be shown
-      if (again && !still(again) && !onlyPromises(again, rules.promiseChars)) { so.text = again; how = "rewritten"; }
+      if (again && !onlyPromises(again, rules.promiseChars)) {
+        if (!doubts(again)) { so.text = again; how = "rewritten"; }
+        // It took some of it out, and reads better than the first answer with holes in it: only the rest is cut.
+        else if (doubts(again) < unproven.length) cut = trimmed(again) ?? cut;
+      }
     }
-    if (how === "kept" && cutWorks) { so.text = cut; how = "taken-out"; }
+    if (how === "kept" && cut !== null) { so.text = cut; how = "taken-out"; }
     settled = how !== "kept";
     so.trace.push(`unproven:${unproven.length}`, `doubts:${how}`);
   }
@@ -129,7 +140,5 @@ export async function* checkedParts(so: Written, rules: CheckRules, c: Checks): 
     yield { type: "step" };
     yield { type: "text", text: so.text };
   }
-  // What the software named and the AI kept counts as found only when the AI shows a source's words for it.
-  const left = unmatched(so.text).filter((item) => !shown(item, lines, given));
-  yield* doubt(!settled || left.length > 0);
+  yield* doubt(!settled || unshown().length > 0);
 }

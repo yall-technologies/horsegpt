@@ -259,6 +259,6 @@ test("a quotation shows a number only when it holds that same number, and a name
 
 test("a warning that a dose is toxic is never taken out", () => {
   const line = (said) => [{ said, words: null, notFound: true }];
-  assert.deepEqual(withoutWords(line("Do not give Bute 4 grams with other drugs"), RULES.keepWords), []);
-  assert.equal(withoutWords(line("Give Bute 4 grams with other drugs"), RULES.keepWords).length, 1);
+  assert.deepEqual(withoutWords(line("Do not give Bute 4 grams with other drugs"), RULES), []);
+  assert.equal(withoutWords(line("Give Bute 4 grams with other drugs"), RULES).length, 1);
 });

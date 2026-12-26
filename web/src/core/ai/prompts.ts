@@ -7,7 +7,7 @@ import { supabaseService } from "@core/supabase/service";
 export type PromptKey =
   | "chat.system" | "chat.lang_es" | "chat.shortcuts" | "chat.agent" | "wiki.extract_facts"
   | "chat.source_rule" | "chat.parents" | "chat.no_guess" | "chat.write_now" | "chat.check_note"
-  | "chat.check_looked_up" | "chat.check_look_up" | "chat.check_review" | "chat.check_missing" | "chat.check_unproven"
+  | "chat.check_looked_up" | "chat.check_look_up" | "chat.check_review" | "chat.check_missing" | "chat.check_unproven" | "chat.care_facts"
   | "uploads.extract" | "uploads.flyer" | "uploads.coggins";
 
 const CACHE_MS = 60_000;

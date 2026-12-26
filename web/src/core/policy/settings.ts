@@ -34,7 +34,7 @@ export const SETTINGS = {
   chat_max_steps: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 30 },
   chat_lookup_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 10, max: 80 },
   chat_first_word_seconds: { table: S, kind: "integer", owner: "chat-ai", min: 5, max: 60 },
-  // The checks on an answer (change file 20261224230300), read by core/ai/live-check-rules.ts.
+  // The checks on an answer (change file 20261225139960), read by core/ai/live-check-rules.ts.
   chat_check_lookup: { table: S, kind: "boolean", owner: "chat-ai" },
   chat_check_sources: { table: S, kind: "boolean", owner: "chat-ai" },
   chat_check_review: { table: S, kind: "boolean", owner: "chat-ai" },
@@ -64,6 +64,8 @@ export const SETTINGS = {
   chat_check_review_tokens: { table: S, kind: "integer", owner: "chat-ai", min: 500, max: 10000 },
   chat_not_read_line: { table: S, kind: "text", owner: "chat-ai", maxLength: 400 },
   chat_check_remark_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_check_rule_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
+  chat_care_topics: { table: S, kind: "text", owner: "chat-ai", maxLength: 4000 },
   chat_check_dose_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_check_keep_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 1000 },
   chat_history_messages: { table: S, kind: "integer", owner: "chat-ai", min: 2, max: 100 },

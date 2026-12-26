@@ -1,6 +1,7 @@
 import { MARKS, type CheckRules } from "./check-rules.ts";
 import { joinedIn, namesOf } from "./joined-in.ts";
 import { numberInWords } from "./number-in-words.ts";
+import { piecesInOrder } from "./pieces-in-order.ts";
 import { plain } from "./words-in.ts";
 
 // Reads what the AI wrote when it checked its own answer: a worklist, a line of ===, then OK or the corrected answer.
@@ -86,8 +87,12 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
   const joins = new Set([...parent.filter((w) => !w.includes(" ")), "by", "out"]);
   // The copied piece holds a word like "sire", or both horses: a pedigree table names no relation.
   const holdsBoth = (words: string, said: string) => { const names = namesOf(said, joins); return names.length > 1 && names.every((name) => ` ${plain(words).join(" ")} `.includes(` ${name.join(" ")} `)); };
-  const copied = (words: string | null, said: string) => !!words && (holdsOne(words, [...parent, "by"]) || holdsBoth(words, said)) && runTogether.includes(plain(words).join(""));
   const inQuestion = new Set(plain(asked)), verb = new Set(["is", "was"]), before = new Set([...joins, ...verb]);
+  /** A quotation with a gap has to name every horse the question didn't. */
+  const namesNew = (words: string, said: string) => namesOf(said, joins).filter((name) => !name.every((w) => inQuestion.has(w))).every((name) => ` ${plain(words).join(" ")} `.includes(` ${name.join(" ")} `));
+  const copied = (words: string | null, said: string) => !!words && (holdsOne(words, [...parent, "by"]) || holdsBoth(words, said)) && (runTogether.includes(plain(words).join("")) || (namesNew(words, said) && piecesInOrder(words, pages, rules.nearWords)));
+  // "She is also the dam of X", in quotation marks, when no page says it: the proof was invented, so the line proves nothing.
+  const madeUp = (words: string | null) => !!words && holdsOne(words, parent) && words.split(LEFT_OUT).map((piece) => plain(piece).join("")).some((piece) => !runTogether.includes(piece));
   /** "X is a sire", about the horse in the question alone, names nobody's parent, and "a foal's pulse" is no horse at all:
    *  a name of one word counts only right after a word like "by", or right before "is". */
   const namesAnother = (said: string) => {
@@ -96,15 +101,16 @@ export function unprovenParents(lines: Review["lines"], given: string, asked: st
       && (name.length > 1 || before.has(at(name[0]!, -1)) || verb.has(at(name[0]!, 1))));
   };
   return lines.filter(({ said }) => holdsOne(said, parent) && namesAnother(said))
-    .filter(({ said, words }) => !copied(words, said) && !joinedIn(said, asked, pages, joins, rules.nearWords)).map(({ said }) => said);
+    .filter(({ said, words }) => !copied(words, said) && (madeUp(words) || !joinedIn(said, asked, pages, joins, rules.nearWords))).map(({ said }) => said);
 }
 
 // A name, an amount or a step of a scale can be wrong. "Keep clean water in front of them" is plain good advice.
 const CAN_BE_WRONG = /\d|\S \W*\p{Lu}/u;
 
-/** What the AI found no words for and could be wrong, except the advice Admin says always stays, such as when to call the vet. */
-export const withoutWords = (lines: Review["lines"], keepWords: string): string[] =>
-  lines.filter(({ said, notFound }) => notFound && CAN_BE_WRONG.test(said) && !holdsOne(said, wordList(keepWords))).map(({ said }) => said);
+/** What the AI found no words for and could be wrong, a rule included, except the advice Admin says always stays, such as
+ *  when to call the vet. */
+export const withoutWords = (lines: Review["lines"], rules: Pick<CheckRules, "keepWords" | "ruleWords">): string[] =>
+  lines.filter(({ said, notFound }) => notFound && (CAN_BE_WRONG.test(said) || holdsOne(said, wordList(rules.ruleWords))) && !holdsOne(said, wordList(rules.keepWords))).map(({ said }) => said);
 
 const PARTS_OF_A_LINE = /[\n;()]+|(?<=[.!?,])\s+/;
 
@@ -113,6 +119,16 @@ export const parentDoubts = (answer: string, given: string, asked: string, rules
   unprovenParents(answer.split(PARTS_OF_A_LINE).map((said) => ({ said, words: null })), given, asked, { ...rules, parentWords: `${rules.parentWords}, by` }).length;
 
 const PIECES = /\n+|(?<=[.!?])\s+/;
+
+const NAME_RUN = /\p{Lu}[\p{L}'’]*(?: \p{Lu}[\p{L}'’]*)*/gu;
+
+/** "Leo is the sire of Leo Bar" needs Leo on its own: a line that only says "Leo Bar" and "Leo Jag" doesn't hold it. */
+function holdsLoneName(piece: string, said: string, asked: string): boolean {
+  const runs: string[] = said.match(NAME_RUN) ?? [], longer = [...runs, ...(asked.match(NAME_RUN) ?? [])].filter((run) => run.includes(" "));
+  const lone = runs.filter((run) => !run.includes(" ") && longer.some((other) => other.split(" ").includes(run)));
+  const there: string[] = piece.match(NAME_RUN) ?? [];
+  return lone.every((name) => !piece.includes(name) || there.includes(name));
+}
 
 /** Does this piece of an answer say it? It has to hold every name and number of the statement, or, where that is too
  *  little to go by, every longer word. A list under a heading leaves out the horse it is about, so names from the question don't count. */
@@ -123,21 +139,29 @@ function saysIt(piece: string, said: string, asked: string): boolean {
   // "Score 3 is thin": a capital that only starts the sentence is no name, when enough is left without it.
   const own = all.length > 2 && !/^\W*\p{L}+ \p{Lu}/u.test(said) && all[0] === plain(said)[0] ? all.slice(1) : all;
   const telling = own.length > 1 ? own : names.length > 1 ? names : plain(said).filter((word) => word.length >= LONG_WORD || /\d/.test(word));
-  return telling.length > 1 && telling.every((word) => has.has(word));
+  return telling.length > 1 && telling.every((word) => has.has(word)) && holdsLoneName(piece, said, asked);
 }
 
 /** Does the answer still say it? */
 export const stillSays = (answer: string, said: string, asked = ""): boolean => answer.split(PIECES).some((piece) => saysIt(piece, said, asked));
 
+const LIST_ITEM = /^\s*(?:[-*|]|\d+\.)\s/;
+
 /** The answer without the lines that say any of these, for what the AI was told to take out and kept. The first thing it
- *  says stays, because that is the answer itself: left without it, the rest makes no sense. */
-export function withoutSaying(answer: string, all: readonly string[], asked: string): string {
+ *  says stays, because that is the answer itself: left without it, the rest makes no sense. A list item that loses its
+ *  opening goes as a whole ("Skipping this means..." points at nothing), except advice Admin says always stays. */
+export function withoutSaying(answer: string, all: readonly string[], asked: string, keepWords = ""): string {
   let first = true;
+  const always = wordList(keepWords);
   return answer.split("\n").map((line) => {
-    const pieces = line.split(PIECES), kept = pieces.filter((piece) => {
+    const pieces = line.split(PIECES), isItem = LIST_ITEM.test(line);
+    let opened = true;
+    const kept = pieces.filter((piece, i) => {
       const speaks = first && /[\p{L}]/u.test(piece) && !/^\s*#|:\W*$/.test(piece); // no heading, and no "Here they are:"
       if (speaks) first = false;
-      return (speaks && !/^\s*(?:[-*|]|\d+\.)\s/.test(piece)) || !all.some((said) => saysIt(piece, said, asked));
+      const stays = (speaks && !LIST_ITEM.test(piece)) || !all.some((said) => saysIt(piece, said, asked));
+      if (!stays && !pieces.slice(0, i).some((before) => /[\p{L}]/u.test(before))) opened = false;
+      return stays && (opened || !isItem || holdsOne(piece, always));
     });
     return kept.length === pieces.length ? line : kept.some((piece) => /[\p{L}]/u.test(piece)) ? kept.join(" ") : null;
   }).filter((line) => line !== null).join("\n");

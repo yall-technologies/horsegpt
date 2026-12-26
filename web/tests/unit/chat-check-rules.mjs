@@ -1,17 +1,18 @@
 // The checks' values as the change file puts them in Admin, so the tests run on what the site starts with.
 import { readFileSync } from "node:fs";
 
-const sql = readFileSync(new URL("../../supabase/migrations/20261224230300_horsegpt_ai_answer_checks.sql", import.meta.url), "utf8");
+const file = (name) => readFileSync(new URL(`../../supabase/migrations/${name}.sql`, import.meta.url), "utf8");
+const sql = file("20261225139960_horsegpt_ai_answer_checks") + file("20261225139980_horsegpt_care_facts");
 const unquote = (s) => s.replaceAll("''", "'");
 export const settings = Object.fromEntries([...sql.matchAll(/^\s+\('(\w+)', '((?:[^']|'')*)'::jsonb/gm)].map((m) => [m[1], JSON.parse(unquote(m[2]))]));
-export const prompts = Object.fromEntries([...sql.matchAll(/^\s+\('(chat\.\w+)', \$p\$([\s\S]*?)\$p\$/gm)].map((m) => [m[1], m[2]]));
+export const prompts = Object.fromEntries([...sql.matchAll(/^(?:\s+\(|select )'(chat\.\w+)', (?:1, )?\$p\$([\s\S]*?)\$p\$/gm)].map((m) => [m[1], m[2]]));
 
 export const RULES = {
   lookUp: settings.chat_check_lookup, sources: settings.chat_check_sources, review: settings.chat_check_review, reviewThinks: settings.chat_check_review_thinks,
   answerMs: settings.chat_answer_seconds * 1000, leastMs: settings.chat_check_least_seconds * 1000,
   smallestNumber: settings.chat_check_smallest_number, percentNumbers: settings.chat_check_percent_numbers, nearWords: settings.chat_check_near_words,
   rewriteShare: settings.chat_check_rewrite_percent / 100, promiseChars: settings.chat_check_promise_chars, namedMost: settings.chat_check_named_max,
-  plainWords: settings.chat_check_plain_words, parentWords: settings.chat_check_parent_words, remarkWords: settings.chat_check_remark_words, keepWords: settings.chat_check_keep_words, doseWords: settings.chat_check_dose_words, notMatched: settings.chat_not_matched_line, notChecked: settings.chat_not_checked_line, notRead: settings.chat_not_read_line, readTokens: settings.chat_check_review_tokens, readMs: settings.chat_check_review_seconds * 1000,
+  plainWords: settings.chat_check_plain_words, parentWords: settings.chat_check_parent_words, remarkWords: settings.chat_check_remark_words, keepWords: settings.chat_check_keep_words, ruleWords: settings.chat_check_rule_words, doseWords: settings.chat_check_dose_words, notMatched: settings.chat_not_matched_line, notChecked: settings.chat_not_checked_line, notRead: settings.chat_not_read_line, readTokens: settings.chat_check_review_tokens, readMs: settings.chat_check_review_seconds * 1000,
   note: prompts["chat.check_note"], lookedUp: prompts["chat.check_looked_up"], lookAgain: prompts["chat.check_look_up"], readAgain: prompts["chat.check_review"],
   missing: prompts["chat.check_missing"], unproven: prompts["chat.check_unproven"], writeNow: prompts["chat.write_now"],
 };
