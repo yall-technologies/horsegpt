@@ -1,5 +1,5 @@
 "use client";
-import { useMemo, useState } from "react";
+import { type ReactNode, useMemo, useState } from "react";
 import { deleteItemAction, receiveAction, recountAction, saveItemAction, type Result } from "@/app/(app)/barn/stock/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Badge, Button, EmptyState, Icon } from "@core/ui";
@@ -13,7 +13,7 @@ const num = (n: number) => (Math.round(n * 100) / 100).toLocaleString("en-US");
 const money = (n: number) => `$${n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 /** Feed, hay, supply and medicine stock: days left from the feed plans, reorder point, shopping list, deliveries, counts, price, lot and expiry. */
-export function StockBoard({ items, today }: { items: Item[]; today: string }) {
+export function StockBoard({ items, today, slots = {} }: { items: Item[]; today: string; slots?: Record<string, ReactNode> }) {
   const [note, setNote] = useState<Result | null>(null);
   const [mode, setMode] = useState<{ kind: "edit"; item: Item | null } | { kind: "receive"; item: Item } | { kind: "count"; item: Item } | null>(null);
   const [filter, setFilter] = useState("");
@@ -77,7 +77,7 @@ export function StockBoard({ items, today }: { items: Item[]; today: string }) {
               const out = runOutOn(today, s.daysLeft);
               const rp = reorderPoint(s.perDay, s.reorderDays);
               return (
-                <li key={s.id} className="grid content-start gap-1.5 rounded-[16px] border border-line bg-card p-4" aria-label={s.name}>
+                <li key={s.id} id={s.id} className="grid scroll-mt-24 content-start gap-1.5 rounded-[16px] border border-line bg-card p-4" aria-label={s.name}>
                   <div className="flex items-start gap-2">
                     <div className="min-w-0 flex-1">
                       <h2 className="text-[17px] long-text">{s.name}</h2>
@@ -108,6 +108,7 @@ export function StockBoard({ items, today }: { items: Item[]; today: string }) {
                     </details>
                   )}
                   {s.notes && <p className="text-[15px] text-muted long-text">{s.notes}</p>}
+                  {slots[s.id]}
                   <div className="mt-1 flex flex-wrap gap-2">
                     <Button size="sm" variant="secondary" icon="plus" onClick={() => setMode({ kind: "receive", item: s })} aria-label={`Receive a delivery of ${s.name}`}>Delivery</Button>
                     <Button size="sm" variant="ghost" icon="check" onClick={() => setMode({ kind: "count", item: s })} aria-label={`Count ${s.name}`}>Count</Button>

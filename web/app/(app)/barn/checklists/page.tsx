@@ -11,6 +11,7 @@ import { dayTitle, todayIn } from "@/lib/care-dates";
 import { me } from "@/lib/data/barn-team";
 import { myBarnId, nameMap, roundOverview } from "@/lib/data/barn-deep";
 import { callName, listHorses } from "@/lib/data/care";
+import { roundSlots } from "@features/barn-manager/server";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Daily checklists" };
@@ -21,6 +22,7 @@ export default async function ChecklistsPage({ searchParams }: { searchParams: P
   const tz = await getTz();
   const today = todayIn(tz);
   const [o, horses, meId, barn] = await Promise.all([roundOverview(today), listHorses(), me(), myBarnId()]);
+  const more = history ? null : await roundSlots();
   const names = history ? await nameMap(o.barnId ?? barn) : new Map<string, string>();
   const hs = horses.rows.map((h) => ({ id: h.id, name: callName(h) }));
   return (
@@ -35,7 +37,7 @@ export default async function ChecklistsPage({ searchParams }: { searchParams: P
         : (
           <div className="grid gap-5">
             <MissedAlert missed={o.missed} link={false} />
-            <ChecklistBoard lists={o.lists} ticks={o.ticks} horses={hs} today={today} barn={o.barnId ?? barn} />
+            <ChecklistBoard lists={o.lists} ticks={o.ticks} horses={hs} today={today} {...more} barn={o.barnId ?? barn} />
             {o.lists.length > 0 && <WeeklyCard weekly={o.weekly} />}
           </div>
         )}

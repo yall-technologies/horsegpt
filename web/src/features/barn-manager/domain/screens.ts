@@ -37,6 +37,6 @@ export const BARN_SCREENS: readonly BarnScreen[] = [
   { key: "waivers", href: "/barn/waivers", label: "Waivers", about: "Signed papers in one place.", icon: "doc", group: "Boarders", tab: true },
   { key: "reports", href: "/barn/reports", label: "Reports", about: "Chores, hours, stock and repairs to read or download.", icon: "doc", group: "Running it", need: "team" },
   { key: "cameras", href: "/connect/cameras", label: "Cameras", about: "Look in on a stall or a gate.", icon: "camera", group: "Running it" },
-  { key: "settings", href: "/barn/settings", label: "Barn settings", about: "House rules, clock-in circle, TVs and set up.", icon: "settings", group: "Running it", need: "team" },
+  { key: "settings", href: "/barn/settings", label: "Barn settings", about: "House rules, clock-in circle, TVs and set up.", icon: "settings", group: "Running it" },
 ];
 export const screenOf = (key: string): BarnScreen | undefined => BARN_SCREENS.find((s) => s.key === key);

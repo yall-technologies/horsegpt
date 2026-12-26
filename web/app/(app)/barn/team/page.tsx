@@ -16,6 +16,8 @@ import { callName, listHorses } from "@/lib/data/care";
 import { currentStays } from "@/lib/barn-map";
 import { feedLineWords } from "@/lib/feed-deep";
 import { assignedItems, barnTeam, listChecklists, me as whoAmI, myBarns } from "@/lib/data/barn-team";
+import { choreKey, choreSlots, HoursExtras, ShiftExtras, TeamAdd, teamSlots } from "@features/barn-manager/server";
+import { workPick } from "@/lib/data/work-barn";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Barn team" };
@@ -30,7 +32,7 @@ export default async function BarnPage({ searchParams }: { searchParams: Promise
   const today = todayIn(tz);
   const [barns, meId] = await Promise.all([myBarns(), whoAmI()]);
   const list = barns.rows;
-  const barn = list.find((b) => b.barn_id === sp.barn) ?? list[0] ?? null;
+  const barn = await workPick(list, sp.barn);
   const visitor = barn?.my_role === "vet" || barn?.my_role === "farrier";
   const tab = sp.tab && TABS.includes(sp.tab) ? sp.tab : visitor ? "visit" : "team";
   const week = sp.week && /^\d{4}-\d{2}-\d{2}$/.test(sp.week) ? startOfWeek(sp.week) : startOfWeek(today);
@@ -74,9 +76,9 @@ export default async function BarnPage({ searchParams }: { searchParams: Promise
             ) : tab === "team" ? (
               <TeamTab barn={barn} powers={powers} team={team} meId={meId} />
             ) : tab === "shifts" ? (
-              <ShiftsTab barn={barn.barn_id} powers={powers} people={people} meId={meId} week={week} today={today} />
+              <ShiftsTab tz={tz} barn={barn.barn_id} powers={powers} people={people} meId={meId} week={week} today={today} />
             ) : tab === "hours" ? (
-              <HoursTab barn={barn.barn_id} powers={powers} week={week} tz={tz} meId={meId} />
+              <HoursTab today={today} barn={barn.barn_id} powers={powers} week={week} tz={tz} meId={meId} />
             ) : tab === "visit" ? (
               <VisitTab barn={barn.barn_id} today={today} />
             ) : (
@@ -92,6 +94,8 @@ async function TeamTab({ barn, powers, team, meId }: { barn: Awaited<ReturnType<
   if (!powers.team) {
     return <EmptyState icon="user" title={`You're on ${barn.name}`} body="Owners, managers and staff see the full team list. You can see the shared calendar and the horses you have access to." />;
   }
+  const who = { barn: barn.barn_id, owner: powers.owner, manage: powers.manage, me: meId };
+  const slots = await teamSlots(who);
   return (
     <div className="grid gap-6">
       {team.state === "error" && <ErrorState title="The team didn't load." body="Reload the page to try again." />}
@@ -99,11 +103,12 @@ async function TeamTab({ barn, powers, team, meId }: { barn: Awaited<ReturnType<
         <h2 id="h-team">{barn.name}: {team.rows.length} {team.rows.length === 1 ? "person" : "people"}</h2>
         <ul className="grid gap-3 md:grid-cols-2">
           {team.rows.map((t) => (
-            <MemberCard key={t.user_id} isMe={t.user_id === meId} canManage={powers.manage} owner={powers.owner}
+            <MemberCard key={t.user_id} extra={slots[t.user_id]} isMe={t.user_id === meId} canManage={powers.manage} owner={powers.owner}
               m={{ memberId: t.member_id, userId: t.user_id, name: t.display_name, role: t.role, health: t.can_see_health, money: t.can_see_money, edit: t.can_edit, all: t.all_horses, acts: t.acts_for_owner, healthAreas: t.health_areas ?? [] }} />
           ))}
         </ul>
       </section>
+      <TeamAdd {...who} />
       <Card className="grid gap-2">
         <h2>What each role sees</h2>
         <ul className="grid gap-2">{ROLE_TABLE.map((r) => <li key={r.role}><span className="font-semibold">{r.label}.</span> {r.sees} <span className="text-muted">{r.can}</span></li>)}</ul>
@@ -120,7 +125,7 @@ async function TeamTab({ barn, powers, team, meId }: { barn: Awaited<ReturnType<
 }
 
 async function ChoresTab({ barn, powers, people, meId, today, tz }: { barn: Awaited<ReturnType<typeof myBarns>>["rows"][number]; powers: ReturnType<typeof teamPowers>; people: Person[]; meId: string | null; today: string; tz: string }) {
-  const [items, lists, series] = await Promise.all([assignedItems({ onlyMine: false, includeUnassigned: true, barn: barn.barn_id, days: 30 }), listChecklists(barn.barn_id), choreSeries(barn.barn_id)]);
+  const [slots, items, lists, series] = await Promise.all([choreSlots(barn.barn_id, tz, powers.edit), assignedItems({ onlyMine: false, includeUnassigned: true, barn: barn.barn_id, days: 30 }), listChecklists(barn.barn_id), choreSeries(barn.barn_id)]);
   const bydays = new Map(series.map((x) => [x.eventId, x.byday]));
   const canAdd = powers.edit;
   return (
@@ -138,7 +143,7 @@ async function ChoresTab({ barn, powers, people, meId, today, tz }: { barn: Awai
           <EmptyState icon="check" title="No assigned chores yet" body="Add a chore above and pick who it is for. It shows on the shared calendar too." />
         ) : (
           <ul className="grid gap-3">
-            {items.rows.map((a) => <AssignedRow key={`${a.eventId}${a.originalAt}`} people={people} me={meId} canAssign={canAdd} canClaim={powers.team} mine={meId ? a.assignees.includes(meId) : false}
+            {items.rows.map((a) => <AssignedRow key={`${a.eventId}${a.originalAt}`} people={people} me={meId} canAssign={canAdd} canClaim={powers.team} extra={slots[choreKey(a.eventId, a.originalAt)]?.node} asks={slots[choreKey(a.eventId, a.originalAt)]?.asks} mine={meId ? a.assignees.includes(meId) : false}
               a={{ eventId: a.eventId, originalAt: a.originalAt, title: a.title, when: when(a.occursAt, a.allDay, tz), horse: a.animalName, assignees: a.assignees, done: a.status === "done",
                 repeat: a.repeat, byday: bydays.get(a.eventId) ?? [], time: a.allDay ? null : hmIn(a.occursAt, tz), date: ymdIn(a.occursAt, tz), notes: a.notes, barn: barn.barn_id }} />)}
           </ul>
@@ -176,17 +181,18 @@ async function Mine({ meId, people, tz, today, barn }: { meId: string | null; pe
   );
 }
 
-async function ShiftsTab({ barn, powers, people, meId, week, today }: { barn: string; powers: ReturnType<typeof teamPowers>; people: Person[]; meId: string | null; week: string; today: string }) {
+async function ShiftsTab({ barn, powers, people, meId, week, today, tz }: { tz: string; barn: string; powers: ReturnType<typeof teamPowers>; people: Person[]; meId: string | null; week: string; today: string }) {
   const shifts = await listShifts(barn, week);
   return (
     <div className="grid gap-3">
       {shifts.state === "error" && <ErrorState title="The shifts didn't load." body="Reload the page to try again." />}
       <ShiftWeek barn={barn} weekStart={week} shifts={shifts.rows} people={people} canEdit={powers.edit} me={meId} today={today} />
+      <ShiftExtras barn={barn} week={week} me={meId} edit={powers.edit} manage={powers.manage} today={today} tz={tz} />
     </div>
   );
 }
 
-async function HoursTab({ barn, powers, week, tz, meId }: { barn: string; powers: ReturnType<typeof teamPowers>; week: string; tz: string; meId: string | null }) {
+async function HoursTab({ barn, powers, week, tz, meId, today }: { today: string; barn: string; powers: ReturnType<typeof teamPowers>; week: string; tz: string; meId: string | null }) {
   const [entries, names, open] = await Promise.all([timeEntries(barn, week, addDays(week, 6)), nameMap(barn), clockOpen(barn)]);
   const rows = weekHours(entries.rows, names, week, (iso) => ymdIn(iso, tz));
   const mine = rows.find((r) => r.userId === meId);
@@ -217,6 +223,7 @@ async function HoursTab({ barn, powers, week, tz, meId }: { barn: string; powers
           </table>
         </div>
       )}
+      <HoursExtras barn={barn} week={week} me={meId} tz={tz} today={today} />
       {mine && <p className="text-muted">Your week: {hoursWords(mine.total)}.</p>}
       {powers.manage && <div><a href={`/barn/team/hours?barn=${barn}&week=${week}`} className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-line bg-card px-4 font-semibold no-underline" download>Download the hours (CSV)</a></div>}
     </div>

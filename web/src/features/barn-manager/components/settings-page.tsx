@@ -47,9 +47,9 @@ async function Body({ view, barn }: { view: BarnView; barn: string }) {
   const [rules, tablet, tv, pin] = await Promise.all([barnRules(barn), readLiveFlag("barn_kiosk"), readLiveFlag("barn_tv_pairing"), send<boolean>("barn_pin_have", (sb) => sb.rpc("barn_pin_have", { p_barn: barn }))]);
   return (
     <div className="grid gap-6">
-      <Rules barn={barn} rules={rules} edit={view.can.manage} />
+      {view.can.team && <Rules barn={barn} rules={rules} edit={view.can.manage} />}
       <Part title="House rules">{rules.house_rules ? <p className="long-text whitespace-pre-line rounded-[16px] border border-line bg-card p-4">{rules.house_rules}</p> : <Quiet>No house rules yet.</Quiet>}</Part>
-      {tablet && <Part title="Your PIN for the barn tablet" about="For clocking in on the shared tablet at the barn." action={view.can.manage && <ButtonLink href="/barn/tablet" size="sm">Barn tablet</ButtonLink>}><div><FormButton form="staffPin" barn={barn} carry={{ barn }} label={pin.ok && pin.data ? "Change your PIN" : "Make your PIN"} icon="lock" /></div></Part>}
+      {tablet && view.can.team && <Part title="Your PIN for the barn tablet" about="For clocking in on the shared tablet at the barn." action={view.can.manage && <ButtonLink href="/barn/tablet" size="sm">Barn tablet</ButtonLink>}><div><FormButton form="staffPin" barn={barn} carry={{ barn }} label={pin.ok && pin.data ? "Change your PIN" : "Make your PIN"} icon="lock" /></div></Part>}
       {tv && view.can.edit && <Screens view={view} barn={barn} />}
       <PinnedFarms barn={barn} />
     </div>

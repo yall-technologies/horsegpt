@@ -7,6 +7,8 @@ import { Badge, Card, EmptyState, PageHeader } from "@core/ui";
 import { BlockButton } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
 import { AnnounceForm } from "@/components/groups/forms";
+import { ReadMark } from "@features/barn-manager";
+import { noticeReads } from "@features/barn-manager/server";
 import { ReportButton } from "@/components/groups/report-button";
 
 import { need } from "@core/data/need";
@@ -18,6 +20,7 @@ export default async function BarnAnnouncementsPage({ searchParams }: { searchPa
   const sp = await searchParams;
   const barn = isUuid(sp.barn) ? sp.barn : null;
   const [barns, list] = await Promise.all([announceBarns(), announcements(barn)]);
+  const reads = await noticeReads(list.rows.filter((a) => a.mine).map((a) => a.id));
   const canSend = barns.rows.length > 0;
   const now = new Date();
   const barnName = barn ? (barns.rows.find((b) => b.barn_id === barn)?.name ?? list.rows[0]?.barn_name) : null;
@@ -35,6 +38,7 @@ export default async function BarnAnnouncementsPage({ searchParams }: { searchPa
           <AnnounceForm barns={barns.rows} barn={barn ?? need(barns.rows[0], "barns.rows[0]").barn_id} />
         </Card>
       )}
+      <ReadMark ids={list.rows.filter((a) => !a.mine).map((a) => a.id)} />
       <section aria-labelledby="list-h" className="grid gap-3">
         <div className="flex flex-wrap items-center gap-2">
           <h2 id="list-h" className="text-[18px]">{barnName ? `From ${barnName}` : "Announcements"}</h2>
@@ -59,6 +63,7 @@ export default async function BarnAnnouncementsPage({ searchParams }: { searchPa
                   <p className="text-[14.5px] text-muted">
                     {a.barn_name} · {a.mine ? "You" : a.sender_name} · <time dateTime={a.created_at}>{timeAgo(a.created_at, now)}</time>
                     {a.sent_count != null && ` · sent to ${a.sent_count} ${a.sent_count === 1 ? "person" : "people"}`}
+                    {a.mine && ` · read by ${reads[a.id] ?? 0}`}
                   </p>
                   <p className="whitespace-pre-line text-[16.5px] leading-7 long-text">{a.body}</p>
                   {!a.mine && (

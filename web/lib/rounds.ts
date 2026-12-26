@@ -4,7 +4,9 @@
 import { addDays, weekday } from "./care-dates.ts";
 
 export type RoundItem = { key: string; label: string; perHorse?: boolean; due?: string };
-export type RoundList = { id: string; name: string; timeOfDay: string | null; days: number[]; items: RoundItem[]; active: boolean; barnId: string | null };
+/** How often a list comes back: on its weekdays, every so many days, or by the month and year from its first day. */
+export type Repeat = { every: string; days: number | null; from: string | null };
+export type RoundList = { id: string; name: string; timeOfDay: string | null; days: number[]; items: RoundItem[]; active: boolean; barnId: string | null; repeat?: Repeat; inOrder?: boolean };
 export type RoundTick = { checklistId: string; itemKey: string; onDate: string; note: string | null; different: boolean; doneBy: string | null; doneAt: string | null };
 
 /** App defaults for "this round is late" (not health numbers; the barn can set its own time on each round). */
@@ -53,8 +55,19 @@ export function splitKey(k: string): { item: string; horse: string | null } {
   return m ? { item: (m[1] ?? ""), horse: (m[2] ?? "") } : { item: k, horse: null };
 }
 
+const MONTHS: Record<string, number> = { monthly: 1, quarterly: 3, yearly: 12 };
+const DAY_MS = 86_400_000;
+/** Does a list that started on `from` come back on this day? The 31st falls on the last day of a shorter month. */
+export function comesBack(r: Repeat, from: string, ymd: string): boolean {
+  if (ymd < from) return false;
+  if (r.every === "none") return ymd === from;
+  if (r.every === "days") return ((Date.parse(ymd) - Date.parse(from)) / DAY_MS) % (r.days ?? 1) === 0;
+  const [y0 = 0, m0 = 0, d0 = 0] = from.split("-").map(Number), [y = 0, m = 0, d = 0] = ymd.split("-").map(Number);
+  const last = new Date(Date.UTC(y, m, 0)).getUTCDate();
+  return ((y - y0) * 12 + m - m0) % (MONTHS[r.every] ?? 1) === 0 && d === Math.min(d0, last);
+}
 export const dueOf = (l: Pick<RoundList, "items" | "timeOfDay">): string | null => l.items.find((i) => i.due)?.due ?? (l.timeOfDay ? ROUND_DEFAULT_DUE[l.timeOfDay] ?? null : null);
-export const runsOn = (l: Pick<RoundList, "days" | "active">, ymd: string) => l.active && (l.days.length ? l.days : ALL_DAYS).includes(weekday(ymd));
+export const runsOn = (l: Pick<RoundList, "days" | "active" | "repeat">, ymd: string) => l.active && (l.repeat?.from && l.repeat.every !== "daily" ? comesBack(l.repeat, l.repeat.from, ymd) : (l.days.length ? l.days : ALL_DAYS).includes(weekday(ymd)));
 
 export type ItemState = { done: boolean; ticked: number; of: number; problems: string[]; notes: string[] };
 /** Is one item done on a day? A per-horse item is done when each horse has its tick (or the whole item was ticked). */

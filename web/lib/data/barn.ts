@@ -1,6 +1,7 @@
 import "server-only";
 import { cache } from "react";
 import { itemKeys, isLow, type Assignment, type BoardRow, type CheckItem, type Checklist, type FeedItem, type FeedPlan, type Place, type Progress, type Stock, type Tack, type Turnout } from "@/lib/barn-shared";
+import { withFeedMore } from "./feed-more";
 import { workBarn } from "./work-barn";
 import { db, savedError, type Saved } from "@core/data/db";
 import { listStockCompat } from "./inventory";
@@ -145,7 +146,7 @@ export async function feedBoard(date: string): Promise<Loaded<BoardRow>> {
   if (!userId) return { rows: [], state: "ok" };
   type R = { animal_id: string; name: string; feeding_time: string; plan_id: string; items: { kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean }[] | null; ticked: boolean; ate_all: boolean | null; note: string | null };
   const r = await loadRows<R>(sb.rpc("feed_board", { p_barn: null, p_date: date }));
-  return { rows: r.rows.map((b) => ({ animalId: b.animal_id, name: b.name, time: b.feeding_time, planId: b.plan_id, items: (b.items ?? []).map((i) => ({ ...i, amount: num(i.amount) })), ticked: b.ticked, ateAll: b.ate_all, note: b.note })), state: r.state };
+  return { rows: await withFeedMore(r.rows.map((b) => ({ animalId: b.animal_id, name: b.name, time: b.feeding_time, planId: b.plan_id, items: (b.items ?? []).map((i) => ({ ...i, amount: num(i.amount) })), ticked: b.ticked, ateAll: b.ate_all, note: b.note }))), state: r.state };
 }
 export async function feedTick(plan: string, date: string, on: boolean, ateAll: boolean | null): Promise<Saved> {
   const { sb, userId } = await db();

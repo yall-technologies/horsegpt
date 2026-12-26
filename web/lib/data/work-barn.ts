@@ -19,3 +19,7 @@ export const workBarn = cache(async (): Promise<{ id: string; name: string } | n
   const barn = chooseBarn(list.rows.filter((b) => teamPowers(b).team), jar.get(PICKED_BARN)?.value);
   return barn ? { id: barn.barn_id, name: barn.name } : null;
 });
+/** The barn a page is about when its address may name one. */
+export async function workPick(barns: readonly MyBarn[], asked?: string): Promise<MyBarn | null> {
+  return chooseBarn(barns, asked, (await cookies()).get(PICKED_BARN)?.value);
+}

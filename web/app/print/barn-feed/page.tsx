@@ -10,6 +10,8 @@ import { feedBoard, listAssignments, listPlaces } from "@/lib/data/barn";
 import { feedInfo } from "@/lib/data/barn-deep";
 import { workBarn } from "@/lib/data/work-barn";
 import { getMe } from "@core/supabase/server";
+import { Photo } from "@core/ui";
+import { fileLinks } from "@features/barn-manager/server";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Feed chart" };
@@ -24,6 +26,7 @@ export default async function PrintFeed({ searchParams }: { searchParams: Promis
   const barn = await workBarn();
   const board = await feedBoard(today);
   const info = await feedInfo(today, board.rows);
+  const photos = await fileLinks(cards ? board.rows.flatMap((r) => r.items.map((i) => i.photo)) : []);
   const [places, stays] = barn ? await Promise.all([listPlaces(barn.id), listAssignments(barn.id)]) : [{ rows: [] }, { rows: [] }];
   const cur = currentStays(stays.rows, today);
   const placeName = new Map(places.rows.map((p) => [p.id, p.name]));
@@ -72,7 +75,7 @@ export default async function PrintFeed({ searchParams }: { searchParams: Promis
               return (
                 <div key={t} className="mb-3">
                   <h2 className="text-[20px]">{TIME_LABEL[t]}</h2>
-                  <ul className="list-disc pl-6 text-[20px]">{c.items.map((i, k) => <li key={k}>{feedLineWords(i)}</li>)}{c.items.length === 0 && <li>Nothing</li>}</ul>
+                  <ul className="list-disc pl-6 text-[20px]">{c.items.map((i, k) => <li key={k} className="break-inside-avoid">{feedLineWords(i)}{i.photo && photos[i.photo] && <Photo src={photos[i.photo]} alt={`Photo of ${i.product}`} className="my-1 block h-28 w-28 rounded-[8px] border border-line object-cover" />}</li>)}{c.items.length === 0 && <li>Nothing</li>}</ul>
                   {(info.changes[c.planId] ?? []).map((x) => <p key={x.text} className="text-[18px] font-bold">{x.text}</p>)}
                 </div>
               );

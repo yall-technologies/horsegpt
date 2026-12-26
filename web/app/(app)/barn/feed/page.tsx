@@ -17,6 +17,7 @@ import { callName, listHorses } from "@/lib/data/care";
 import { listAssignments, listPlaces } from "@/lib/data/barn";
 import { currentStays } from "@/lib/barn-map";
 import { workBarn } from "@/lib/data/work-barn";
+import { feedSlots } from "@features/barn-manager/server";
 import { getTz } from "@core/config/tz";
 
 export const metadata: Metadata = { title: "Feed board" };
@@ -46,6 +47,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       nowLabel={new Date().toLocaleTimeString("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" })} dateLabel={dayTitle(today)} />;
   }
   const head = mode === "plans" ? "Feed plans" : mode === "switch" ? "Switch feeds slowly" : "Feed board";
+  const more = mode === "plans" ? await feedSlots(plans.rows) : null;
   const names = horses.rows.map((h) => ({ id: h.id, name: callName(h) }));
   return (
     <>
@@ -55,7 +57,7 @@ export default async function FeedPage({ searchParams }: { searchParams: Promise
       <BarnTabs current="feed" />
       {missing ? <NotSwitchedOn what="The feed board" />
         : (board.state === "error" || plans.state === "error") && mode !== "switch" ? <ErrorState title="The feed board didn't load." body="It may be a weak signal. Reload the page to try again." />
-        : mode === "plans" ? <FeedPlans plans={plans.rows} horses={names} />
+        : mode === "plans" ? <FeedPlans {...more} plans={plans.rows} horses={names} />
         : mode === "switch" ? <FeedSwitch plans={plans.rows} horses={names} today={today} />
         : <FeedBoard rows={board.rows} hasPlans={plans.rows.length > 0} info={{ fedBy: info.fedBy, late: info.late, changes: info.changes }} />}
     </>

@@ -32,6 +32,14 @@ export const STOCK_FORMS = {
       { key: "photo_path", label: "Photo of the bag or label", kind: "file", hint: "It shows beside the feed on the board." },
     ],
   },
+  feedMore: {
+    table: "feed_items", title: "Range, mixing and stock", save: "Save", saved: "Feed saved.",
+    fields: [
+      { key: "amount_to", label: "Up to how much", kind: "number", min: 0, hint: "For a range like 1 to 2 scoops. Leave it empty for one amount.", half: true },
+      { key: "mix_step", label: "Which step when mixing", kind: "whole", min: 1, max: 20, hint: "1 goes in first.", half: true },
+      { key: "stock_item_id", label: "Which stock it comes from", kind: "choice", from: "stock", none: "Not from stock", hint: "Its photo shows on the stall card." },
+    ],
+  },
   order: {
     table: "stock_orders", title: "Start an order", change: "Change the order", saved: "Order saved.", gone: "Order removed.",
     fields: [

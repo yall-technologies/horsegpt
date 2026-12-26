@@ -1,5 +1,5 @@
 "use client";
-import { useState, useTransition } from "react";
+import { type ReactNode, useState, useTransition } from "react";
 import { deletePlaceAction, deleteTurnoutAction, moveHorseAction, saveTurnoutAction, type ActionResult } from "@/app/(app)/barn/actions";
 import { horseFlagsAction, placeAction } from "@/app/(app)/barn/places/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
@@ -15,7 +15,7 @@ const hm = (t: string | null) => { if (!t) return ""; const [h = 0, m] = t.split
 const daysWords = (d: number[]) => d.length === 7 ? "Every day" : d.length === 5 && [1, 2, 3, 4, 5].every((x) => d.includes(x)) ? "Weekdays" : [...d].sort().map((x) => DAY_NAMES[x]).join(", ");
 
 /** Stalls and pastures, who is where, moves with history, and turnout groups. */
-export function PlacesBoard({ places, assignments, turnout, horses, today, flags, dow }: { places: PlaceGeo[]; assignments: Assignment[]; turnout: Turnout[]; horses: Horse[]; today: string; flags: Record<string, string[]>; dow: number }) {
+export function PlacesBoard({ places, assignments, turnout, horses, today, flags, dow, slots = {}, add }: { slots?: Record<string, ReactNode>; add?: ReactNode; places: PlaceGeo[]; assignments: Assignment[]; turnout: Turnout[]; horses: Horse[]; today: string; flags: Record<string, string[]>; dow: number }) {
   const [note, setNote] = useState<ActionResult | null>(null);
   const [editPlace, setEditPlace] = useState<PlaceGeo | "new" | null>(null);
   const [editTurnout, setEditTurnout] = useState<Turnout | "new" | null>(null);
@@ -38,6 +38,7 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
       <div className="flex flex-wrap items-center gap-3">
         <Button variant="primary" icon="plus" onClick={() => setEditPlace("new")} className="max-md:w-full">Add a stall or pasture</Button>
         <Button icon="plus" onClick={() => setEditTurnout("new")} className="max-md:w-full">Add a turnout group</Button>
+        {add}
       </div>
       <Note r={note} />
 
@@ -75,6 +76,7 @@ export function PlacesBoard({ places, assignments, turnout, horses, today, flags
                   {here.length === 0 ? <p className="text-[15px] text-muted">Empty</p> : (
                     <ul className="flex flex-wrap gap-2">{here.map((h) => <li key={h.id}><Badge tone="teal">{h.name}</Badge></li>)}</ul>
                   )}
+                  {slots[p.id]}
                 </li>
               );
             })}

@@ -7,6 +7,12 @@ const REPEATS = [
 export const PRIORITIES = [{ value: "1", label: "Fix it now" }, { value: "2", label: "This week" }, { value: "3", label: "When there is time" }, { value: "4", label: "Someday" }] as const;
 export const REPAIR_STATES = [{ value: "open", label: "To do" }, { value: "doing", label: "Being fixed" }, { value: "waiting", label: "Waiting on parts or a pro" }] as const;
 
+/** How a checklist comes back. "Every day" still follows the weekdays picked on the checklist itself. */
+export const ROUND_REPEATS = [
+  { value: "daily", label: "On its weekdays" }, { value: "days", label: "Every so many days" }, { value: "monthly", label: "Every month" },
+  { value: "quarterly", label: "Every 3 months" }, { value: "yearly", label: "Every year" }, { value: "none", label: "One day only" },
+] as const;
+
 export const WORK_FORMS = {
   repair: {
     table: "barn_repairs", title: "Report something broken", change: "Change the repair", saved: "Repair saved.", gone: "Repair removed.",
@@ -30,6 +36,17 @@ export const WORK_FORMS = {
   repairDone: {
     fn: "barn_repair_done", title: "Mark it fixed", save: "It's fixed", saved: "Marked fixed.",
     fields: [{ key: "on", label: "Fixed on", kind: "date", required: true }, { key: "cents", label: "What it cost", kind: "money" }],
+  },
+  checklistMore: {
+    table: "checklists", title: "When and where it runs", save: "Save", saved: "Checklist saved.",
+    fields: [
+      { key: "kind_key", label: "Kind of checklist", kind: "choice", from: "checklistKinds", none: "No kind", half: true },
+      { key: "place_id", label: "Where", kind: "choice", from: "places", none: "Anywhere", half: true },
+      { key: "repeat_every", label: "Comes back", kind: "choice", fixed: ROUND_REPEATS, half: true },
+      { key: "starts_on", label: "First day", kind: "date", half: true },
+      { key: "repeat_days", label: "Every how many days", kind: "whole", min: 2, max: 3650, half: true },
+      { key: "in_order", label: "Do the steps in order", kind: "check", hint: "Step 2 opens after step 1 is ticked." },
+    ],
   },
   shiftTemplate: {
     table: "shift_templates", title: "Add a usual shift", change: "Change the usual shift", saved: "Usual shift saved.", gone: "Usual shift removed.",

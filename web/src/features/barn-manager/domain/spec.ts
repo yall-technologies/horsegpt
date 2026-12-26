@@ -5,7 +5,7 @@ export type Option = { value: string; label: string };
 /** Where a pick list's choices come from. The page loads them once and hands them to its forms. */
 export type OptionKey =
   | "people" | "clients" | "horses" | "places" | "sites" | "tools" | "stock" | "barns" | "bookable"
-  | "siteKinds" | "areaKinds" | "pinKinds" | "titles" | "duties" | "toolKinds" | "requestKinds" | "fieldJobs" | "operations" | "feedUnits";
+  | "siteKinds" | "areaKinds" | "pinKinds" | "titles" | "duties" | "toolKinds" | "requestKinds" | "fieldJobs" | "operations" | "feedUnits" | "checklistKinds";
 export type Options = Partial<Record<OptionKey, Option[]>>;
 
 export type FieldKind =

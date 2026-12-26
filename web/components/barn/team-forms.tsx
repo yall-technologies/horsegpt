@@ -1,5 +1,5 @@
 "use client";
-import { useActionState, useId, useState, useTransition } from "react";
+import { type ReactNode, useActionState, useId, useState, useTransition } from "react";
 import { assignAction, choreAction, choreEditAction, claimAction, doneAction, inviteAction, memberAction, skipOnceAction, type Result } from "@/app/(app)/barn/team/actions";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
@@ -54,7 +54,7 @@ export function InviteForm({ barn, owner }: { barn: string; owner: boolean }) {
 }
 
 // One person on the team: what they can do, change it, or remove them.
-export function MemberCard({ m, canManage, owner, isMe }: { m: TeamRow; canManage: boolean; owner: boolean; isMe: boolean }) {
+export function MemberCard({ m, canManage, owner, isMe, extra }: { extra?: ReactNode; m: TeamRow; canManage: boolean; owner: boolean; isMe: boolean }) {
   const id = useId();
   const [r, action, pending] = useActionState(memberAction, null);
   const [open, setOpen] = useState(false);
@@ -67,6 +67,7 @@ export function MemberCard({ m, canManage, owner, isMe }: { m: TeamRow; canManag
         <Badge tone={m.role === "owner" ? "teal" : "neutral"}>{roleLabel(m.role)}</Badge>
       </div>
       <p className="text-[15px] text-muted">{accessWords({ role: m.role, can_see_health: m.health, can_see_money: m.money, can_edit: m.edit, all_horses: m.all, acts_for_owner: m.acts, health_areas: m.healthAreas }).join(". ")}.</p>
+      {extra}
       {isMe && m.memberId && m.role !== "owner" && (
         <form action={action} className="flex flex-wrap gap-2">
           <input type="hidden" name="member" value={m.memberId} />
@@ -149,7 +150,7 @@ export type AssignedRowData = { eventId: string; originalAt: string; title: stri
   repeat?: string; byday?: number[]; time?: string | null; date?: string; notes?: string | null; barn?: string | null };
 
 // One assigned item: who it is for, a Done button, and a way to change who.
-export function AssignedRow({ a, people, me, canAssign, mine, canClaim = false }: { a: AssignedRowData; people: Person[]; me: string | null; canAssign: boolean; mine: boolean; canClaim?: boolean }) {
+export function AssignedRow({ a, people, me, canAssign, mine, canClaim = false, extra, asks = false }: { extra?: ReactNode; asks?: boolean; a: AssignedRowData; people: Person[]; me: string | null; canAssign: boolean; mine: boolean; canClaim?: boolean }) {
   const [r, action, pending] = useActionState(doneAction, null);
   const [r2, assign, pending2] = useActionState(assignAction, null);
   const [open, setOpen] = useState(false);
@@ -167,7 +168,7 @@ export function AssignedRow({ a, people, me, canAssign, mine, canClaim = false }
       </div>
       <p className="text-[15px] text-muted">{a.when}{a.horse ? ` · ${a.horse}` : ""} · For: {assigneeNames(a.assignees, names, me)}{repeating ? ` · ${repeatWords(a.repeat!, a.byday ?? [])}` : ""}</p>
       <div className="flex flex-wrap gap-2">
-        {mine && !a.done && (
+        {mine && !a.done && !asks && (
           <form action={action}>
             <input type="hidden" name="event" value={a.eventId} /><input type="hidden" name="at" value={a.originalAt} />
             <Button type="submit" variant="primary" size="sm" icon="check" disabled={pending} aria-label={`Mark done: ${a.title}`}>Done</Button>
@@ -178,6 +179,7 @@ export function AssignedRow({ a, people, me, canAssign, mine, canClaim = false }
         {canAssign && !open && <Button size="sm" icon="user" onClick={() => setOpen(true)} aria-label={`Change who it is for: ${a.title}`}>Change who</Button>}
         {canAssign && a.date && !editing && <Button size="sm" icon="pencil" onClick={() => setEditing(true)} aria-label={`Edit chore: ${a.title}`}>Edit</Button>}
       </div>
+      {extra}
       <Note r={cr} />
       {canAssign && editing && a.date && <ChoreEdit a={a} people={people} me={me} onClose={() => setEditing(false)} />}
       {canAssign && open && (

@@ -14,7 +14,8 @@ export type Assignment = { id: string; placeId: string; animalId: string; starts
 export type Turnout = { id: string; name: string; placeId: string | null; days: number[]; outAt: string | null; inAt: string | null; animalIds: string[]; notes: string | null };
 export const DAY_NAMES = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
-export type FeedLine = { kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean };
+/** `to` makes the amount a range, `step` is its place in the mix, `photo` is the stored picture of the bag. */
+export type FeedLine = { kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean; to?: number | null; step?: number | null; photo?: string | null };
 export type BoardRow = { animalId: string; name: string; time: string; planId: string; items: FeedLine[]; ticked: boolean; ateAll: boolean | null; note: string | null };
 export type FeedItem = { id: string; planId: string; kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean; notes: string | null };
 export type FeedPlan = { id: string; animalId: string; time: string; notes: string | null; items: FeedItem[] };

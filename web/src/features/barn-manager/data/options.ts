@@ -11,6 +11,7 @@ import { barnRows } from "./rows";
 const LISTS = {
   siteKinds: "barn_site_kinds", areaKinds: "barn_area_kinds", pinKinds: "barn_pin_kinds", titles: "barn_role_titles", duties: "barn_duty_kinds",
   toolKinds: "barn_equipment_kinds", requestKinds: "barn_request_kinds", fieldJobs: "barn_field_jobs", operations: "barn_operation_types", feedUnits: "barn_feed_units",
+  checklistKinds: "barn_checklist_kinds",
 } as const satisfies Partial<Record<OptionKey, TextSetting>>;
 export type ListKey = keyof typeof LISTS;
 export const listOf = cache(async (key: ListKey): Promise<ListRow[]> => readList(await liveText(LISTS[key])));

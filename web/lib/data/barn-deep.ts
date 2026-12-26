@@ -4,16 +4,15 @@ import { wasOf, type ItemHistory } from "@/lib/feed-deep";
 import type { FeedItem, FeedPlan } from "@/lib/barn-shared";
 import { type RoundItem, type RoundList, type RoundTick, problemTitle, plainNote } from "@/lib/rounds";
 import { type FlagRecord, type Rect, type PlaceGeo, type Group, type Stay, withRestTarget } from "@/lib/barn-map";
-import { type Entry, type Shift, handoffBody, isHandoff, handoffText } from "@/lib/barn-hours";
 import { getTz } from "@core/config/tz";
 import { addCareRecord, listCareRecords, listHorses, type Horse } from "./care";
 import { db, savedError, type Saved } from "@core/data/db";
 import { barnTeam, friendly, myBarns } from "./barn-team";
 import { loadRows, type Loaded } from "@core/data/safe";
-import { calendarRangeCached } from "./calendar";
 import { SIGN_IN, num, isUuid, write, nameMap, myBarnId } from "./barn-deep-shared";
 
 export { nameMap, myBarnId } from "./barn-deep-shared";
+export * from "./barn-deep-team";
 export { claimChore, editChoreSeries, editChoreOnce, skipChoreOnce, choreSeries } from "./barn-deep-chores";
 export type { SeriesEdit, ChoreSeries } from "./barn-deep-chores";
 
@@ -52,17 +51,19 @@ export async function feedTicksOn(date: string): Promise<FeedTickInfo[]> {
   return r.rows.map((t) => ({ planId: t.plan_id, doneBy: t.done_by, doneAt: t.done_at }));
 }
 
+/** The mixing step and stock link stay with a feed when its amount changes. Before those columns exist there is nothing to keep. */
+const keepMore = (o: { mix_step?: number | null; stock_item_id?: string | null }) => ({ ...(o.mix_step ? { mix_step: o.mix_step } : {}), ...(o.stock_item_id ? { stock_item_id: o.stock_item_id } : {}) });
 /** Change one feed item: the old one stops yesterday, a new one starts today and remembers what it replaced (so the board can say what changed and who did it). */
 export async function changeFeedItem(id: string, v: { product: string; amount: number | null; unit: string | null; soaked: boolean; kind: string }): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return SIGN_IN;
   const tz = await getTz();
   const today = todayIn(tz);
-  const got = await sb.from("feed_items").select("id,plan_id,kind,product,amount,unit,soaked,starts_on,created_at").eq("id", id).limit(1);
-  const old = (got.data?.[0] ?? null) as { id: string; plan_id: string; kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean; starts_on: string | null; created_at: string } | null;
+  const got = await sb.from("feed_items").select("*").eq("id", id).limit(1);
+  const old = (got.data?.[0] ?? null) as { id: string; plan_id: string; kind: string; product: string; amount: number | null; unit: string | null; soaked: boolean; starts_on: string | null; created_at: string; amount_to?: number | null; mix_step?: number | null; stock_item_id?: string | null } | null;
   if (got.error || !old) return { ok: false, error: "That feed item isn't there any more. Reload the page." };
   const nutrients = { replaces: old.id, was: wasOf({ product: old.product, amount: num(old.amount), unit: old.unit, soaked: old.soaked }) };
-  const ins = await write(sb.from("feed_items").insert({ plan_id: old.plan_id, kind: v.kind, product: v.product, amount: v.amount, unit: v.unit, soaked: v.soaked, starts_on: today, nutrients }).select("id").single(), "changeFeedItem");
+  const ins = await write(sb.from("feed_items").insert({ plan_id: old.plan_id, kind: v.kind, product: v.product, amount: v.amount, unit: v.unit, soaked: v.soaked, starts_on: today, nutrients, ...keepMore(old) }).select("id").single(), "changeFeedItem");
   if (!ins.ok) return ins;
   return (await stopItem(old, today, true)) ?? ins;
 }
@@ -130,12 +131,13 @@ export async function applyGradual(i: GradualInput, plan: (from: { kind: string;
 }
 
 // ---------------------------------------------------------------- rounds
-type ListRow = { id: string; name: string; time_of_day: string | null; days: number[] | null; items: RoundItem[] | null; active: boolean; barn_id: string | null };
+type ListRow = { id: string; name: string; time_of_day: string | null; days: number[] | null; items: RoundItem[] | null; active: boolean; barn_id: string | null; repeat_every?: string; repeat_days?: number | null; starts_on?: string | null; in_order?: boolean };
 export async function roundLists(): Promise<Loaded<RoundList>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], state: "ok" };
-  const r = await loadRows<ListRow>(sb.from("checklists").select("id,name,time_of_day,days,items,active,barn_id").order("created_at").limit(100));
-  return { state: r.state, rows: r.rows.map((x) => ({ id: x.id, name: x.name, timeOfDay: x.time_of_day, days: x.days ?? [0, 1, 2, 3, 4, 5, 6], items: Array.isArray(x.items) ? x.items : [], active: x.active, barnId: x.barn_id })) };
+  const r = await loadRows<ListRow>(sb.from("checklists").select("*").order("created_at").limit(100));
+  return { state: r.state, rows: r.rows.map((x) => ({ id: x.id, name: x.name, timeOfDay: x.time_of_day, days: x.days ?? [0, 1, 2, 3, 4, 5, 6], items: Array.isArray(x.items) ? x.items : [], active: x.active, barnId: x.barn_id,
+    repeat: { every: x.repeat_every ?? "daily", days: x.repeat_days ?? null, from: x.starts_on ?? null }, inOrder: Boolean(x.in_order) })) };
 }
 export async function roundTicks(from: string, to: string): Promise<Loaded<RoundTick>> {
   const { sb, userId } = await db();
@@ -208,74 +210,6 @@ export async function turnoutFlags(): Promise<FlagRecord[]> {
 export async function saveHorseFlags(animalId: string, flags: string[], date: string): Promise<Saved> {
   return addCareRecord({ animalId, area: "barn", kind: "turnout_note", title: flags.length ? "Turnout notes" : "Turnout notes cleared", date, details: { flags } as never });
 }
-
-// ---------------------------------------------------------------- team: shifts, clock, hand-offs
-type Occ = { event_id: string; occurs_at: string; ends_at: string | null; title: string; kind: string; assignees: string[] | null; status: string };
-export async function listShifts(barn: string, weekStart: string): Promise<Loaded<Shift>> {
-  const { sb, userId } = await db();
-  if (!userId) return { rows: [], state: "ok" };
-  const tz = await getTz();
-  const r = await loadRows<Occ>(calendarRangeCached({ p_from: `${addDays(weekStart, -1)}T00:00:00Z`, p_to: `${addDays(weekStart, 8)}T00:00:00Z`, p_barn: barn, p_animals: null, p_areas: ["staff"] }));
-  const days = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
-  const hm = (iso: string) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: tz, hour: "2-digit", minute: "2-digit" });
-  return { state: r.state, rows: r.rows.filter((x) => x.kind === "shift" && x.status !== "cancelled" && days.includes(ymdIn(x.occurs_at, tz)))
-    .map((x) => ({ eventId: x.event_id, userIds: x.assignees ?? [], date: ymdIn(x.occurs_at, tz), start: hm(x.occurs_at), end: x.ends_at ? hm(x.ends_at) : null, title: x.title })).sort((a, b) => `${a.date}${a.start}`.localeCompare(`${b.date}${b.start}`)) };
-}
-export async function addShift(i: { barn: string; date: string; start: string; end: string; assignees: string[]; title: string; repeatWeekly: boolean }): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const tz = await getTz();
-  const { data, error } = await sb.from("calendar_events").insert({
-    barn_id: i.barn, animal_id: null, area_code: "staff", kind: "shift", title: i.title.slice(0, 200) || "Shift", starts_at: zonedToUtc(i.date, i.start, tz), ends_at: zonedToUtc(i.date, i.end, tz),
-    all_day: false, tz, assignees: i.assignees.slice(0, 20), visibility: "shared", repeat_freq: i.repeatWeekly ? "weekly" : "none", repeat_interval: 1,
-  }).select("id").single();
-  if (error || !data) return { ok: false, error: friendly(error?.message, "That didn't save. You may need edit access at this barn.") };
-  return { ok: true, id: (data as { id: string }).id };
-}
-export async function deleteEvent(id: string): Promise<Saved> {
-  const { sb } = await db();
-  return write(sb.from("calendar_events").delete().eq("id", id).select("id"), "deleteEvent");
-}
-export async function clockOpen(barn: string): Promise<{ since: string } | null> {
-  const { sb, userId } = await db();
-  if (!userId) return null;
-  const r = await loadRows<{ clock_in: string }>(sb.from("time_entries").select("clock_in").eq("barn_id", barn).eq("user_id", userId).is("clock_out", null).limit(1));
-  return r.rows[0] ? { since: r.rows[0].clock_in } : null;
-}
-export async function clockIn(barn: string, note: string | null): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const { error } = await sb.rpc("clock_in", { p_barn: barn, p_note: note });
-  return error ? { ok: false, error: friendly(error.message) } : { ok: true, id: barn };
-}
-export async function clockOut(barn: string): Promise<Saved<number>> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const { data, error } = await sb.rpc("clock_out", { p_barn: barn });
-  return error ? { ok: false, error: friendly(error.message) } : { ok: true, id: Number(data ?? 0) };
-}
-export async function timeEntries(barn: string, from: string, to: string): Promise<Loaded<Entry>> {
-  const { sb, userId } = await db();
-  if (!userId) return { rows: [], state: "ok" };
-  const r = await loadRows<{ user_id: string; clock_in: string; clock_out: string | null }>(
-    sb.from("time_entries").select("user_id,clock_in,clock_out").eq("barn_id", barn).gte("clock_in", `${addDays(from, -1)}T00:00:00Z`).lte("clock_in", `${addDays(to, 1)}T23:59:59Z`).order("clock_in").limit(5000));
-  return { state: r.state, rows: r.rows.map((e) => ({ userId: e.user_id, clockIn: e.clock_in, clockOut: e.clock_out })) };
-}
-export type Handoff = { id: string; by: string; at: string; text: string };
-export async function listHandoffs(barn: string): Promise<Handoff[]> {
-  const { sb, userId } = await db();
-  if (!userId) return [];
-  const r = await loadRows<{ id: string; sender_id: string; body: string; created_at: string; to_user_id: string | null }>(
-    sb.from("barn_messages").select("id,sender_id,body,created_at,to_user_id").eq("barn_id", barn).is("to_user_id", null).like("body", "Hand-off:%").order("created_at", { ascending: false }).limit(20));
-  return r.rows.filter((m) => isHandoff(m.body)).map((m) => ({ id: m.id, by: m.sender_id, at: m.created_at, text: handoffText(m.body) }));
-}
-export async function sendHandoff(barn: string, text: string): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return SIGN_IN;
-  const { error } = await sb.rpc("barn_message_send", { p_barn: barn, p_body: handoffBody(text), p_to: null, p_animal: null });
-  return error ? { ok: false, error: friendly(error.message) } : { ok: true, id: barn };
-}
-
 
 export type { Horse, Group, Stay };
 export { listHorses, isUuid };

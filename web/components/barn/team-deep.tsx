@@ -9,6 +9,7 @@ import { cx } from "@core/ui/cx";
 import { addDays, dayShort } from "@/lib/care-dates";
 import { hm, shiftHours, type Shift } from "@/lib/barn-hours";
 import { toggleAssignee } from "@/lib/barn-team";
+import { whereAmI, type Spot } from "@features/barn-manager";
 import type { Person } from "./team-forms";
 
 const clock12 = (t: string) => { const [h = 0, m] = t.split(":").map(Number); return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
@@ -18,15 +19,28 @@ export function ClockCard({ barn, since, sinceLabel }: { barn: string; since: st
   const [r, setR] = useState<Result | null>(null);
   const [note, setNote] = useState("");
   const [pending, start] = useTransition();
-  const go = (dir: "in" | "out") => start(async () => { setR(await clockAction(barn, dir, note)); setNote(""); });
+  const [ask, setAsk] = useState<{ spot: Spot | null; feet?: number } | null>(null);
+  const [why, setWhy] = useState("");
+  // A barn that wants people there asks for the phone's spot first, and for a reason only when that doesn't settle it.
+  const go = (dir: "in" | "out") => start(async () => {
+    let spot = ask?.spot ?? null, x = await clockAction(barn, dir, note, spot, why);
+    if (x.ask === "no_location" && !spot && (spot = await whereAmI())) x = await clockAction(barn, dir, note, spot, why);
+    if (x.ask) { setAsk({ spot, feet: x.feet }); setR(null); return; }
+    setR(x); setAsk(null); setWhy(""); setNote("");
+  });
   return (
     <Card className="grid gap-3" aria-label="Time clock">
       <h2>Time clock</h2>
       {since ? <p className="text-[17px]" data-testid="clock-state">You have been clocked in since {sinceLabel}.</p> : <p className="text-muted" data-testid="clock-state">You are clocked out.</p>}
-      {!since && <TextInput aria-label="Note (optional)" placeholder="Note (optional), for example: early feed" maxLength={200} value={note} onChange={(e) => setNote(e.target.value)} />}
+      {!since && <TextInput aria-label="Note (optional)" placeholder="Note (optional), for example: early feed" maxLength={80} value={note} onChange={(e) => setNote(e.target.value)} />}
+      {ask && !since && (
+        <Field label={ask.spot ? "You look away from the barn. Say why" : "This phone didn't share where it is. Say why you're clocking in"} htmlFor="clock-why" hint="Your manager sees this. Where you are isn't kept.">
+          <TextInput id="clock-why" value={why} maxLength={300} onChange={(e) => setWhy(e.target.value)} aria-describedby="clock-why-hint" />
+        </Field>
+      )}
       <div>
         {since ? <Button variant="primary" icon="clock" disabled={pending} onClick={() => go("out")} className="max-md:w-full">Clock out</Button>
-          : <Button variant="primary" icon="clock" disabled={pending} onClick={() => go("in")} className="max-md:w-full">Clock in</Button>}
+          : <Button variant="primary" icon="clock" disabled={pending || Boolean(ask && !why.trim())} onClick={() => go("in")} className="max-md:w-full">{ask ? "Clock in anyway" : "Clock in"}</Button>}
       </div>
       <Note r={r} />
     </Card>
@@ -81,7 +95,7 @@ export function ShiftWeek({ barn, weekStart, shifts, people, canEdit, me, today 
             {shifts.filter((s) => s.date === d).map((s) => (
               <div key={`${s.eventId}${s.date}`} className="rounded-[10px] bg-white p-2 text-[14.5px]">
                 <p className="font-semibold">{clock12(s.start)}{s.end ? ` to ${clock12(s.end)}` : ""}</p>
-                <p className="long-text">{s.userIds.map((u) => names.get(u) ?? "Team member").join(", ")}</p>
+                <p className="long-text">{s.userIds.map((u) => names.get(u) ?? "Team member").join(", ") || "Nobody yet"}</p>
                 {canEdit && <Button size="sm" variant="ghost" disabled={del} onClick={() => startDel(async () => setDr(await deleteShiftAction(s.eventId)))} aria-label={`Remove shift ${dayShort(d)} ${clock12(s.start)}`}>Remove</Button>}
               </div>
             ))}
