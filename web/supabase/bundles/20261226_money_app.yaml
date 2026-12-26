@@ -1,6 +1,6 @@
-# The Money app. Six change files, run in this order before the code of this branch.
+# The Money app. Seven change files, run in this order before the code of this branch.
 bundle: 20261226_money_app
-branch: claude/project-thread-6wtuos
+branch: claude/project-thread-oucre4
 after_live_entry: "20261225139900"
 apply_in_order:
   - file: migrations/20261226000000_horsegpt_money_rules.sql
@@ -21,4 +21,7 @@ apply_in_order:
   - file: migrations/20261226000500_horsegpt_money_reports.sql
     does: Adds one report and one searchable list over each set of books, and finds costs paid elsewhere in the app. Changes no saved row.
     undo: undo/UNDO_20261226000500_horsegpt_money_reports.sql
-undo_in_order: [20261226000500, 20261226000400, 20261226000300, 20261226000200, 20261226000100, 20261226000000]
+  - file: migrations/20261226000600_horsegpt_money_merges.sql
+    does: When two copies of a horse are put together, its bills, budgets, goals, co-owners' parts and value go with it, and come back if it is taken apart. Changes no saved row.
+    undo: undo/UNDO_20261226000600_horsegpt_money_merges.sql
+undo_in_order: [20261226000600, 20261226000500, 20261226000400, 20261226000300, 20261226000200, 20261226000100, 20261226000000]

@@ -75,13 +75,3 @@ export async function deleteExpense(id: string): Promise<Saved> {
   if (error) return savedError(error, "deleteExpense");
   return { ok: true, id };
 }
-
-export type MoneyRow = { animalId: string | null; name: string | null; kind: string; expense: number; income: number };
-type MoneyRaw = { animal_id: string | null; animal_name: string | null; kind: string; expense_cents: number | string | null; income_cents: number | string | null };
-
-export async function moneyReport(from: string, to: string): Promise<Loaded<MoneyRow>> {
-  const { sb, userId } = await db();
-  if (!userId) return { rows: [], state: "ok" };
-  const r = await loadRows<MoneyRaw>(sb.rpc("money_report", { p_barn: null, p_from: from, p_to: to }));
-  return { state: r.state, rows: r.rows.map((x) => ({ animalId: x.animal_id, name: x.animal_name, kind: x.kind, expense: Number(x.expense_cents ?? 0), income: Number(x.income_cents ?? 0) })) };
-}

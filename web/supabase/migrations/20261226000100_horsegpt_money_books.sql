@@ -163,6 +163,10 @@ returns trigger language plpgsql security definer set search_path = '' as $$
 declare e horsegpt.expenses%rowtype;
 begin
   if (select auth.uid()) is null or pg_trigger_depth() > 1 then return coalesce(new, old); end if;
+  -- Two copies of a horse put together: the split follows the horse, and no amount changes.
+  if tg_op = 'UPDATE' and current_setting('horsegpt.merging', true) = 'on' then
+    if new.expense_id = old.expense_id and new.amount_cents = old.amount_cents then return new; end if;
+  end if;
   select * into e from horsegpt.expenses x where x.id = coalesce(new.expense_id, old.expense_id);
   if found and horsegpt.money_locked(e.created_by, e.barn_id, e.spent_on) then
     raise exception 'HG_BOOKS_CLOSED: that month is closed. Open it again under Close a month first' using errcode = '22023';
