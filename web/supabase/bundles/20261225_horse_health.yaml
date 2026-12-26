@@ -1,5 +1,5 @@
 # Horse Health: records you can fix, share links, asks, papers rules, exposure watch and every health number and list in Admin.
-# 4 change files, run in this order before the code of this branch. Undo in the reverse order.
+# 5 change files, after the first four apps are live; run in this order before the code of this branch. Undo in the reverse order.
 bundle: 20261225_horse_health
 branch: claude/project-thread-p8llfg
 apply_in_order:
@@ -15,4 +15,7 @@ apply_in_order:
   - file: migrations/20261225160300_horsegpt_health_writing.sql
     does: Keeps what a record said before each change, and adds fixing, taking out, putting back, links, asks and watches. An invite the owner sends clears an earlier end date.
     undo: undo/UNDO_20261225160300_horsegpt_health_writing.sql
-undo_in_order: [20261225160300, 20261225160200, 20261225160100, 20261225160000]
+  - file: migrations/20261225169900_horsegpt_health_joined.sql
+    does: Joins My Horses. Health history, links, asks and watches go along when two copies of a horse are put together, and a horse card shows a good Coggins and the newest health certificate, never a record the owner keeps.
+    undo: undo/UNDO_20261225169900_horsegpt_health_joined.sql
+undo_in_order: [20261225169900, 20261225160300, 20261225160200, 20261225160100, 20261225160000]
