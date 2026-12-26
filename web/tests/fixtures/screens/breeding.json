@@ -1,0 +1,29 @@
+{
+  "/breeding/[id]/contract": {
+    "make": [
+      "insert into horsegpt.breedings (season_year, stallion_animal_id, stallion_name, mare_name, method, bred_dates, status, created_by) select extract(year from current_date)::int, a.id, a.name, 'Sample Broodmare', 'fresh_cooled', array[current_date - 30], 'bred', :member from horsegpt.animals a where a.owner_id = :member and not exists (select 1 from horsegpt.breedings where mare_name = 'Sample Broodmare') order by a.created_at limit 1",
+      "insert into horsegpt.breeding_contracts (breeding_id, terms, body, sent_by) select b.id, horsegpt.breeding_facts(b.id), 'The mare named above is booked to the stallion named above for the season shown.', :member from horsegpt.breedings b where b.mare_name = 'Sample Broodmare' and not exists (select 1 from horsegpt.breeding_contracts c where c.breeding_id = b.id) limit 1"
+    ],
+    "address": "select '/breeding/' || id || '/contract' from horsegpt.breedings where mare_name = 'Sample Broodmare' limit 1"
+  },
+  "/breeding/[id]/papers": {
+    "under": "/breeding/[id]"
+  },
+  "/breeding/stallion/[animalId]/report": {
+    "under": "/breeding/stallion/[animalId]"
+  },
+  "/breeding/watch/[id]": {
+    "make": [
+      "with a as (insert into horsegpt.animals (owner_id, name, sex, visibility) select :member, 'Sample Night Heron', 'mare', 'members' where not exists (select 1 from horsegpt.animals where name = 'Sample Night Heron' and owner_id = :member) returning id) insert into horsegpt.breedings (season_year, mare_animal_id, mare_name, stallion_name, status, bred_dates, created_by) select extract(year from current_date)::int, a.id, 'Sample Night Heron', 'Sample Oak Reign', 'in_foal', array[current_date - 336], :member from a"
+    ],
+    "address": "select '/breeding/watch/' || id from horsegpt.breedings where mare_name = 'Sample Night Heron' and created_by = :member limit 1"
+  },
+  "/horses/[id]/offspring": {
+    "make": [
+      "insert into horsegpt.animals (owner_id, name, sex, visibility) select :member, 'Sample Studio Drifter', 'stallion', 'members' where not exists (select 1 from horsegpt.animals where name = 'Sample Studio Drifter')",
+      "insert into horsegpt.animals (owner_id, name, sex, foal_year, visibility) select :member, 'Sample New Fern', 'filly', extract(year from current_date)::int, 'members' where not exists (select 1 from horsegpt.animals where name = 'Sample New Fern' and owner_id = :member)",
+      "insert into horsegpt.animal_parentage (animal_id, side, parent_animal_id, created_by) select f.id, 'sire', s.id, :member from horsegpt.animals f, horsegpt.animals s where f.name = 'Sample New Fern' and f.owner_id = :member and s.name = 'Sample Studio Drifter' and s.owner_id = :member on conflict do nothing"
+    ],
+    "address": "select '/horses/a-' || id || '/offspring' from horsegpt.animals where name = 'Sample Studio Drifter' limit 1"
+  }
+}
