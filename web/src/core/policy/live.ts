@@ -1,7 +1,7 @@
 import "server-only";
 import { supabaseService } from "@core/supabase/service";
 import { SETTINGS } from "./settings";
-import { SettingMissing, liveValues, switchIn, textIn, type Live } from "./live-values";
+import { SettingMissing, liveValues, readGroups, switchIn, textIn, type Live } from "./live-values";
 
 // Live values of settings, read from horsegpt.system_settings (the admin panel writes them, logged to
 // audit_log). Code holds no copy of the values: a missing row or a value outside the registry's outer bounds
@@ -22,9 +22,10 @@ async function load(): Promise<Live> {
   if (cache && Date.now() - cache.at < CACHE_MS) return cache.values;
   const sb = supabaseService();
   if (!sb) throw new SettingMissing("settings: no server key");
-  const { data, error } = await sb.from("system_settings").select("key, value").in("key", Object.keys(SETTINGS));
-  if (error) throw new SettingMissing(`settings: ${error.message}`);
-  const values = liveValues((data ?? []) as { key: string; value: unknown }[]);
+  const reads = await Promise.all(readGroups(Object.keys(SETTINGS)).map((keys) => sb.from("system_settings").select("key, value").in("key", keys)));
+  const failed = reads.find((r) => r.error);
+  if (failed?.error) throw new SettingMissing(`settings: ${failed.error.message}`);
+  const values = liveValues(reads.flatMap((r) => (r.data ?? []) as { key: string; value: unknown }[]));
   cache = { at: Date.now(), values };
   return values;
 }

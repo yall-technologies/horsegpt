@@ -20,3 +20,26 @@ export function switchIn(values: Live, key: string): boolean {
   if (typeof v !== "boolean") throw new SettingMissing(`setting ${key} is missing`);
   return v;
 }
+
+// A read by name puts every name in the web address, and the database's front door turns away an address over
+// about 8,000 letters ("URI too long"). Names are asked for in groups that stay well under that.
+export const LETTERS_PER_READ = 4_000;
+const COMMA_LETTERS = "%2C".length;
+
+/** The names, split so that each group fits in one web address. No name is dropped or asked for twice. */
+export function readGroups(names: readonly string[], longest: number = LETTERS_PER_READ): string[][] {
+  const groups: string[][] = [];
+  let group: string[] = [];
+  let left = 0;
+  for (const name of names) {
+    const letters = encodeURIComponent(name).length + COMMA_LETTERS;
+    if (groups.length === 0 || letters > left) {
+      group = [];
+      groups.push(group);
+      left = longest;
+    }
+    group.push(name);
+    left -= letters;
+  }
+  return groups;
+}
