@@ -1,0 +1,20 @@
+# SearXNG (github.com/searxng/searxng, AGPL-3.0, run unchanged as its own program): the free search behind the door.
+# It answers on this Mac only and keeps no log of what was searched.
+use_default_settings: true
+general:
+  instance_name: "HorseGPT search"
+  debug: false
+search:
+  safe_search: 1
+  autocomplete: ""
+  formats: [html, json]
+server:
+  limiter: false # only the door on this Mac can reach it
+  image_proxy: false
+engines: # more places to look, so one that refuses this Mac for a while leaves others
+  - name: bing
+    disabled: false
+  - name: mojeek
+    disabled: false
+  - name: yahoo
+    disabled: false

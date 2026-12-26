@@ -67,10 +67,10 @@ export async function setQuestionActive(id: number, active: boolean): Promise<Wr
 }
 
 export type KnowledgeSource = { id: string; title: string; publisher: string | null; year: number | null; url: string; kind: string;
-  added_by: string | null; created_at: string; knowledge_chunks: { count: number }[] | null };
+  added_by: string | null; created_at: string; in_force_to: string | null; knowledge_chunks: { count: number }[] | null };
 export async function listKnowledge() {
   const sb = await supabaseServer();
-  return loadRows<KnowledgeSource>(sb.from("knowledge_sources").select("id,title,publisher,year,url,kind,added_by,created_at,knowledge_chunks(count)")
+  return loadRows<KnowledgeSource>(sb.from("knowledge_sources").select("id,title,publisher,year,url,kind,added_by,created_at,in_force_to,knowledge_chunks(count)")
     .order("created_at", { ascending: false }).limit(500));
 }
 export async function removeKnowledge(id: string): Promise<Write> {

@@ -1,12 +1,22 @@
 import type { ModelMessage, ToolSet } from "ai";
 import { pickRoute, type ModelChoice, type Route } from "./model-route";
+import type { CheckRules } from "./check-rules";
 import type { UsageCtx } from "./usage";
 export { stepTools } from "./last-steps";
 
-// Admin dials for one answer (settings chat_max_steps, chat_deep_over_chars, chat_lookup_seconds), read by liveDials().
-export type AnswerDials = { maxSteps: number; deepOverChars: number; lookupMs: number };
+// Admin dials for one answer (settings chat_max_steps, chat_deep_over_chars, chat_lookup_seconds,
+// chat_first_word_seconds), read by liveDials().
+export type AnswerDials = { maxSteps: number; deepOverChars: number; lookupMs: number; firstWordMs: number; writeNow: ModelMessage; checks: CheckRules };
 
-export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route; usage?: UsageCtx };
+export type AnswerOpts = { system: string; messages: ModelMessage[]; tools: ToolSet; choice?: ModelChoice; route?: Route; usage?: UsageCtx;
+  /** Tools that only put a button beside the answer. Text written along with them is the answer, not thinking out loud. */
+  beside?: readonly string[];
+  /** Lookups in our own listings, where finding nothing is the answer, and the lookups that only read. */
+  kinds?: { ownListings: readonly string[]; onlyRead: readonly string[] };
+  /** Does an answer cite a real source it was given? Set it when an answer from memory alone won't do. */
+  sourced?: (text: string) => boolean;
+  /** Looks the question up without the AI, for an answer that came from memory anyway. */
+  lookUp?: () => Promise<string> };
 
 // The route for an answer: the one asked for, else picked from the member's last question.
 export function routeOf(opts: AnswerOpts, dials: AnswerDials): Route {
