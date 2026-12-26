@@ -1,16 +1,13 @@
 "use server";
 import { revalidatePath } from "next/cache";
-import { readStructured } from "@core/ai";
-import { livePrompt } from "@core/ai/prompts";
 import { aiReaderStop } from "@core/policy/ai-reader-gate";
 import { addCareRecord, callName, listHorses } from "@/lib/data/care";
 import { db } from "@core/data/db";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
-import { checkCoggins, COGGINS_TASK, CogginsReading, formFromReading, type CogginsForm } from "@features/uploads-documents";
+import { checkCoggins, formFromReading, type CogginsForm } from "@features/uploads-documents";
 import { addHorseFiles, type HorseFileIn } from "@/app/(app)/horses/actions";
-import { hasWords } from "@features/uploads-documents/server";
-import { pdfWords } from "@features/uploads-documents/server";
+import { askCoggins, cogginsContent } from "@features/uploads-documents/server";
 
 // Coggins scan: (1) the phone puts the photo or PDF in the member's own folder of the private "records" bucket,
 // (2) readCogginsAction files it on the horse (Files, kind Coggins) and asks the AI to read the key fields,
@@ -43,23 +40,13 @@ async function readFile(sb: Awaited<ReturnType<typeof db>>["sb"], userId: string
   }
   if (data.size > MAX_READ_BYTES) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. It's too big for the AI to read: type the dates below." };
   const bytes = new Uint8Array(await data.arrayBuffer());
-  // PDFs go to the AI as their printed text: our vision models take photos but refuse PDF files.
-  const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
-  let content: Parameters<typeof readStructured>[0]["messages"][number]["content"];
-  if (isPdf) {
-    const { text } = await pdfWords(bytes, { maxPages: 4, maxChars: 20_000, enough: 120 });
-    if (!hasWords(text)) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. This PDF is a scanned picture the AI can't read: type the dates below, or take a photo of the paper instead." };
-    content = [{ type: "text", text: `Read this Coggins test. This is the printed text of the PDF:\n\n${text}` }];
-  } else {
-    content = [{ type: "text", text: "Read this Coggins test." }, { type: "file", data: bytes, mediaType: "image/jpeg" }];
-  }
-  const stop = await aiReaderStop();
-  if (stop) return { ok: true, form: blank, read: false, message: `Saved to the horse's files. ${stop} Type the dates below.` };
   try {
-    const { output } = await readStructured({
-      system: await livePrompt("uploads.coggins", { task: COGGINS_TASK }), schema: CogginsReading, usage: { userId },
-      messages: [{ role: "user", content } as Parameters<typeof readStructured>[0]["messages"][number]],
-    });
+    const isPdf = file.type === "application/pdf" || /\.pdf$/i.test(file.name);
+    const content = await cogginsContent({ bytes, isPdf });
+    if (!content) return { ok: true, form: blank, read: false, message: "Saved to the horse's files. This PDF is a scanned picture the AI can't read: type the dates below, or take a photo of the paper instead." };
+    const stop = await aiReaderStop(); // asked last: a paper the AI can't be given uses up none of the day's readings
+    if (stop) return { ok: true, form: blank, read: false, message: `Saved to the horse's files. ${stop} Type the dates below.` };
+    const output = await askCoggins(content, userId);
     if (output.is_coggins === false) return { ok: true, form: blank, read: false, message: "This doesn't look like a Coggins test. It's saved to the horse's files: type the dates if it is one." };
     const form = formFromReading(output);
     return { ok: true, form, read: true, message: form.testDate ? "Check what the AI read, fix anything wrong, then tap Save." : "The AI couldn't find the test date: type it below." };
