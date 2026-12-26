@@ -14,7 +14,7 @@ test("sell a horse whose owner was never put on its people list", async ({ page,
 
   await page.goto(`/horses/a-${h.id}/people/sell`);
   await expect(page.getByText("You (owner on record)")).toBeVisible({ timeout: 30_000 });
-  await expect(page.getByText("so no \u201cowned until\u201d line is added for you")).toBeVisible();
+  await expect(page.getByText("so no \u201cowned until\u201d line is added for you. You no longer see the horse's health records")).toBeVisible();
   await expect(page.getByText("the sellers keep a dated")).toHaveCount(0);
   await checkA11y(page, "sell-owner-on-record");
   const box = page.getByLabel("Who is buying", { exact: true });
