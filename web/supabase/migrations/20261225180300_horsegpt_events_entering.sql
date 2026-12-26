@@ -21,7 +21,7 @@ create table if not exists horsegpt.event_waitlist (
   rider_name text check (char_length(rider_name) <= 120),
   status text not null default 'waiting' check (status in ('waiting', 'offered', 'taken', 'left', 'missed')),
   offered_until timestamptz,
-  created_at timestamptz not null default now(),
+  created_at timestamptz not null default clock_timestamp(),
   updated_at timestamptz not null default now()
 );
 create unique index if not exists event_waitlist_once_idx on horsegpt.event_waitlist (class_id, user_id, coalesce(animal_id::text, lower(horse_name), '')) where status in ('waiting', 'offered');
