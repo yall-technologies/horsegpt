@@ -15,9 +15,11 @@ export function drawPedigree({ name, byPath, depth, date, headers }: Chart): Ima
   const cells = boxes.map(({ path, x, y, w, h }) => {
     const found = byPath.get(path)?.ancestor_name;
     return createElement("div", { key: path, style: {
-      position: "absolute", left: x, top: y, width: w, height: h, display: "flex", alignItems: "center", overflow: "hidden", whiteSpace: "nowrap",
+      position: "absolute", left: x, top: y, width: w, height: h, display: "flex", alignItems: "center", overflow: "hidden",
       padding: `0 ${CHART.pad}px`, background: INKS.card, border: `${CHART.border}px solid ${INKS.line}`, borderRadius: CHART.radius, fontSize: CHART.font, color: found ? INKS.ink : INKS.muted,
-    } }, found ? fitName(found, w - 2 * CHART.pad, CHART.font) : "Not on file");
+    } }, createElement("div", { style: {
+      display: "block", lineHeight: CHART.lineHeight, lineClamp: Math.max(1, Math.floor((h - 2 * CHART.border) / (CHART.font * CHART.lineHeight))),
+    } }, found ?? "Not on file"));
   });
   return new ImageResponse(
     createElement("div", { style: { width: "100%", height: "100%", display: "flex", position: "relative", background: INKS.cream } },
