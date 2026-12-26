@@ -521,7 +521,8 @@
    "gap_key",
    "credits",
    "status",
-   "created_at"
+   "created_at",
+   "used_at"
   ],
   "answer_test_questions": [
    "id",
@@ -4230,6 +4231,29 @@
    "created_by",
    "created_at"
   ],
+  "plan_affiliate_earnings": [
+   "id",
+   "sale_event_id",
+   "invoice_id",
+   "tier",
+   "affiliate_id",
+   "payee_id",
+   "buyer_id",
+   "entry_kind",
+   "plan_slug",
+   "net_cents",
+   "pool_bps",
+   "tier_bps",
+   "before_bps",
+   "amount_cents",
+   "currency",
+   "payout_route",
+   "available_on",
+   "test_mode",
+   "payout_id",
+   "paid_out_at",
+   "created_at"
+  ],
   "plan_features": [
    "plan_slug",
    "feature_key",
@@ -4447,7 +4471,15 @@
    "created_at",
    "href",
    "card_title",
-   "channel"
+   "channel",
+   "dedupe_key",
+   "subject",
+   "facts",
+   "due_on",
+   "ask",
+   "snooze_until",
+   "closed_as",
+   "closed_at"
   ],
   "proactive_opt_in": [
    "id",
@@ -4455,7 +4487,9 @@
    "push_on",
    "sms_on",
    "status",
-   "updated_at"
+   "updated_at",
+   "muted_kinds",
+   "looked_at"
   ],
   "proactive_triggers": [
    "id",
@@ -6722,6 +6756,38 @@
     "type": "trigger"
    }
   ],
+  "_earn_from_fact": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "_earn_from_rating": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "_earn_questions": [
+   {
+    "args": [
+     "p_user",
+     "p_for",
+     "p_many"
+    ],
+    "required": [
+     "p_user",
+     "p_for",
+     "p_many"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "_event_can": [
    {
     "args": [
@@ -6760,6 +6826,22 @@
     ],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "_follow_lock_check": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "_helper_told": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "_horse_can": [
@@ -6815,6 +6897,77 @@
     ]
    }
   ],
+  "_parent_link_done": [
+   {
+    "args": [
+     "p_id",
+     "p_by"
+    ],
+    "required": [
+     "p_id",
+     "p_by"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "_parent_links_on": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "_plan_commission": [
+   {
+    "args": [
+     "p_event"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "_plan_commission_on_event": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "_plan_commission_on_net": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "_proactive_found": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "slug",
+     "dedupe_key",
+     "subject",
+     "facts",
+     "due_on",
+     "href",
+     "ask"
+    ]
+   }
+  ],
   "_publish_upload": [
    {
     "args": [
@@ -6841,6 +6994,34 @@
     ],
     "returns": "value",
     "type": "smallint"
+   }
+  ],
+  "_teen_follow_locked": [
+   {
+    "args": [
+     "p_user"
+    ],
+    "required": [
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "_tell_seat_invite": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "_use_earned_question": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "_wiki_mark_dirty": [
@@ -7677,6 +7858,45 @@
      "other_table",
      "active",
      "since"
+    ]
+   }
+  ],
+  "admin_parent_check": [
+   {
+    "args": [
+     "p_id",
+     "p_yes",
+     "p_reason"
+    ],
+    "required": [
+     "p_id",
+     "p_yes",
+     "p_reason"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "admin_parent_checks": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "teen",
+     "teen_no",
+     "adult",
+     "adult_no",
+     "adult_since",
+     "same_last_name",
+     "relationship",
+     "invited_by_them",
+     "kids",
+     "reports",
+     "asked_at",
+     "accepted_at"
     ]
    }
   ],
@@ -14768,6 +14988,35 @@
     ]
    }
   ],
+  "guardian_follow_lock": [
+   {
+    "args": [
+     "p_teen",
+     "p_on"
+    ],
+    "required": [
+     "p_teen",
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "guardian_follow_locks": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "teen",
+     "name",
+     "locked",
+     "followers",
+     "following"
+    ]
+   }
+  ],
   "guardian_my_teens": [
    {
     "args": [],
@@ -16025,6 +16274,20 @@
      "code",
      "expires_at"
     ]
+   }
+  ],
+  "invite_set_label": [
+   {
+    "args": [
+     "p_id",
+     "p_label"
+    ],
+    "required": [
+     "p_id",
+     "p_label"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "invite_set_note": [
@@ -19299,6 +19562,21 @@
     ]
    }
   ],
+  "my_child_consents": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "child_id",
+     "purpose",
+     "version",
+     "given_at",
+     "withdrawn_at"
+    ]
+   }
+  ],
   "my_children": [
    {
     "args": [],
@@ -19368,6 +19646,22 @@
     "required": [],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "my_earned_questions": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "on_now",
+     "ready",
+     "earned_today",
+     "per_day",
+     "per_rating",
+     "per_fact"
+    ]
    }
   ],
   "my_email_changes": [
@@ -19507,6 +19801,22 @@
     ]
    }
   ],
+  "my_helpers": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "person",
+     "name",
+     "handle",
+     "helps_me",
+     "since",
+     "pages"
+    ]
+   }
+  ],
   "my_horse_groups": [
    {
     "args": [],
@@ -19559,6 +19869,35 @@
      "opened",
      "joined"
     ]
+   }
+  ],
+  "my_invite_earnings": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "tier",
+     "what",
+     "amount_cents",
+     "currency",
+     "state",
+     "ready_on",
+     "test_mode",
+     "at"
+    ]
+   }
+  ],
+  "my_invite_program": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
    }
   ],
   "my_invites": [
@@ -19631,6 +19970,23 @@
      "category",
      "in_app",
      "email"
+    ]
+   }
+  ],
+  "my_parent_links": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "handle",
+     "i_am_parent",
+     "relationship",
+     "state",
+     "asked_at"
     ]
    }
   ],
@@ -19813,6 +20169,31 @@
     "type": "text"
    }
   ],
+  "my_sign_ins": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "device",
+     "started_at",
+     "last_used_at",
+     "this_one"
+    ]
+   }
+  ],
+  "my_sign_ins_end": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "my_team_invites": [
    {
     "args": [],
@@ -19828,6 +20209,18 @@
     ]
    }
   ],
+  "my_team_pages": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name"
+    ]
+   }
+  ],
   "my_tied_animal_ids": [
    {
     "args": [
@@ -19836,6 +20229,18 @@
     "required": [],
     "returns": "value",
     "type": "uuid[]"
+   }
+  ],
+  "my_trials": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "plan_slug",
+     "trial_days"
+    ]
    }
   ],
   "my_uploads": [
@@ -20387,6 +20792,45 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "parent_answer": [
+   {
+    "args": [
+     "p_id",
+     "p_yes"
+    ],
+    "required": [
+     "p_id",
+     "p_yes"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "parent_ask": [
+   {
+    "args": [
+     "p_handle",
+     "p_guardian"
+    ],
+    "required": [
+     "p_handle"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "parent_link_end": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "parent_paid": [
@@ -21024,6 +21468,38 @@
     "type": "trigger"
    }
   ],
+  "proactive_act": [
+   {
+    "args": [
+     "p_card",
+     "p_act"
+    ],
+    "required": [
+     "p_card",
+     "p_act"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "proactive_cards": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "slug",
+     "label",
+     "subject",
+     "facts",
+     "due_on",
+     "href",
+     "ask"
+    ]
+   }
+  ],
   "proactive_enqueue": [
    {
     "args": [
@@ -21040,6 +21516,41 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "proactive_kinds": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "slug",
+     "label",
+     "muted"
+    ]
+   }
+  ],
+  "proactive_mute": [
+   {
+    "args": [
+     "p_slug",
+     "p_on"
+    ],
+    "required": [
+     "p_slug",
+     "p_on"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "proactive_refresh": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
    }
   ],
   "producer_draw_class": [

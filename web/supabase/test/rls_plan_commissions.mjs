@@ -64,12 +64,13 @@ await check("two part refunds that add up to the whole take back exactly what wa
   same(left.map((r) => r.s), [0, 0, 0, 0], "left");
   same((await lines(await event("chargeback", p[0], inv, 2000))).map((c) => c + 0), [0, 0, 0, 0], "a chargeback after a full refund");
 });
-await check("the event for the affiliate ledger carries each level's amount", async () => {
+await check("the event for the affiliate ledger still says who is owed on each level and what was kept", async () => {
   const p = await upline();
   const inv = await invoice(p[0], 2000, 1912);
   await event("sale", p[0], inv, 2000);
   const e = await one(`select payload from horsegpt.outbound_events where kind = 'sale_paid' and payload ->> 'invoice_id' = $1`, [inv]);
-  same(e.payload.affiliate_tiers.map((t) => t.amount_cents), [255, 191, 127, 64], "tiers");
+  same(e.payload.paid_upline.map((t) => t.tier), [1, 2, 3, 4], "tiers");
+  must(e.payload.net_cents === 1912, `kept ${e.payload.net_cents}`);
 });
 await check("a person sees only their own lines, never who paid, and can't write any", async () => {
   const p = await upline();

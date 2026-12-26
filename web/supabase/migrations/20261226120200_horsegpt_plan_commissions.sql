@@ -59,7 +59,7 @@ declare e horsegpt.sale_events%rowtype; i horsegpt.invoices%rowtype; v_sale uuid
 begin
   select * into e from horsegpt.sale_events x where x.row_uuid = p_event;
   select * into i from horsegpt.invoices x where x.id = e.invoice_id;
-  if i.id is null or i.net_cents is null or i.gross_cents < 1 or e.account_id is null then return 0; end if;  -- net isn't known yet: the lines are made when it is
+  if i.id is null or i.net_cents is null or i.gross_cents < 1 or e.account_id is null then return 0; end if;  -- fees not known yet: the lines are made when they are
   perform pg_advisory_xact_lock(hashtextextended('plan_commission:' || i.id::text, 0));
   v_test := not coalesce((select (s.value #>> '{}')::boolean from horsegpt.system_settings s where s.key = 'stripe_live_mode'), false);
   if e.kind = 'sale' then
@@ -103,38 +103,6 @@ begin
   return null;
 end $$;
 create trigger invoices_commission after update of net_cents on horsegpt.invoices for each row when (old.net_cents is null and new.net_cents is not null) execute function horsegpt._plan_commission_on_net();
-
--- The same event as before for the affiliate ledger, now with each level's amount, the way Learn sales already send it.
-CREATE OR REPLACE FUNCTION horsegpt.emit_sale_event()
- RETURNS trigger
- LANGUAGE plpgsql
- SECURITY DEFINER
- SET search_path TO ''
-AS $function$
-declare v_inviter uuid; v_invite uuid; v_kind text; v_inv horsegpt.invoices%rowtype; v_test boolean; v_shares jsonb;
-begin
-  v_kind := case new.kind when 'sale' then 'sale_paid' else new.kind end;
-  select a.invited_by, a.invite_id into v_inviter, v_invite from horsegpt.accounts a where a.user_id = new.account_id;
-  select * into v_inv from horsegpt.invoices i where i.id = new.invoice_id;
-  -- The webhook refuses live-mode Stripe events today, so this is true until the 'stripe_live_mode' setting is on.
-  v_test := not coalesce((select (s.value #>> '{}')::boolean from horsegpt.system_settings s where s.key = 'stripe_live_mode'), false);
-  select jsonb_agg(jsonb_build_object('tier', l.tier, 'yalls_id', l.affiliate_id, 'amount_cents', l.amount_cents, 'payout_route', l.payout_route) order by l.tier)
-    into v_shares from horsegpt.plan_affiliate_earnings l where l.sale_event_id = new.row_uuid;
-  perform horsegpt.emit_event(v_kind, v_kind || ':' || new.stripe_ref,
-    horsegpt.affiliate_payload(v_invite, v_inviter, new.account_id, jsonb_build_object(
-      'gross_cents', case when new.kind = 'sale' then coalesce(v_inv.gross_cents, new.amount_cents) else new.amount_cents end,
-      'fee_cents', case when new.kind = 'sale' then v_inv.fee_cents end,
-      'tax_cents', case when new.kind = 'sale' then v_inv.tax_cents end,
-      'net_cents', case when new.kind = 'sale' then v_inv.net_cents end,
-      'currency', new.currency, 'plan', new.plan_slug,
-      'invoice_id', new.invoice_id, 'stripe_invoice_id', v_inv.stripe_invoice_id,
-      'stripe_id', new.stripe_ref, 'test_mode', v_test,
-      'paid_upline', (select coalesce(jsonb_agg(jsonb_build_object('tier', u.tier, 'yalls_id', u.user_id) order by u.tier), '[]'::jsonb)
-                       from horsegpt.paying_upline(new.account_id, 4) u))
-      || case when v_shares is null then '{}'::jsonb else jsonb_build_object('affiliate_tiers', v_shares) end), new.occurred_at);
-  return null;
-end $function$
-;
 
 -- Everything a member has earned from people they invited, from plans and from Learn, newest first. Nobody is named: only the level.
 create or replace function horsegpt.my_invite_earnings(p_limit integer default 100)
