@@ -1,5 +1,6 @@
 import "server-only";
 import { supabaseServer } from "@core/supabase/server";
+import { findPlace } from "@/lib/weather";
 import { getPageState } from "@/lib/data/page-people";
 import type { FileItem, HealthItem } from "@/lib/data/horses";
 import { filtersFromAlert, findArgs, pointFromAlert, type Filters, type InquiryKind, type Point, type Kind, type LeadStatus, type ListingStatus } from "@/lib/market/core";
@@ -283,7 +284,10 @@ export async function saveListing(row: ListingRow, isNew: boolean): Promise<Resu
   if (!uid) return { ok: false, error: "Sign in to post an ad." };
   // A new ad is made with the id the form picked (its photos are filed under it); an edit never writes the id.
   const { id: _id, ...rest } = row;
-  const clean = { ...rest, photos: row.photos.map(({ path, alt }) => ({ path, alt: alt ?? null })) };
+  // The town's place on the map, so buyers can search by distance. An ad saves without it if the place service is down.
+  const town = [row.city, row.state].filter(Boolean).join(", ");
+  const at = row.city ? await findPlace(town).catch(() => null) : null;
+  const clean = { ...rest, lat: at?.lat ?? null, lng: at?.lon ?? null, photos: row.photos.map(({ path, alt }) => ({ path, alt: alt ?? null })) };
   const { error } = isNew ? await sb.from("listings").insert({ id: row.id, ...clean }) : await sb.from("listings").update(clean).eq("id", row.id).eq("seller_id", uid);
   if (error && AD_HELD.test(error.message ?? "")) return { ok: false, error: heldWords(error.message), held: AD_MATCH.test(error.message) };
   if (error && /photo|needs/i.test(error.message ?? "") && error.code !== "PGRST205") return { ok: false, error: "Add a title and at least one photo before the ad goes live." };

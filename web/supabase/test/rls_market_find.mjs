@@ -1,19 +1,24 @@
 // Finding ads (20261225210100): search, notices, parents, questions, reports, boards, wanted ads.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_find.mjs
-import { check, db, finish, mustFail } from "./harness/rls-harness.mjs";
+import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { group } from "./harness/social-helpers.mjs";
 import { ad, assert, block, call, enter, family, find, flag, member, no, nope, one, q, row, run, save, service, setting, staff, told } from "./harness/market-helpers.mjs";
+
+// These two are for the database's own use: a member who could ask them would learn who blocked or follows whom.
+const owned = async (sql, args) => { await asOwner(); return (await db.query(sql, args)).rows; };
+const open = async (id, uid) => (await owned("select horsegpt.listing_open_to($1, $2) ok", [id, uid]))[0].ok;
 
 await check("can_view_listing and listing_open_to: members yes; signed out, blocked, non-followers no", async () => {
   const [seller, buyer, other] = [await member(), await member(), await member()];
   const id = await ad(seller);
-  assert((await run(buyer, "can_view_listing", id)) && (await run(buyer, "listing_open_to", id, buyer)), "open to buyer");
+  assert((await run(buyer, "can_view_listing", id)) && (await open(id, buyer)), "open to buyer");
   await nope("anon", /permission denied/, "can_view_listing", id);
   await nope("anon", /permission denied/, "listing_open_to", id, buyer);
+  await nope(buyer, /permission denied/, "listing_open_to", id, seller);
   await block(seller, other);
-  assert(!(await run(other, "can_view_listing", id)) && !(await run(other, "listing_open_to", id, other)), "blocked sees nothing");
+  assert(!(await run(other, "can_view_listing", id)) && !(await open(id, other)), "blocked sees nothing");
   await q("update horsegpt.listings set audience = 'followers' where id = $1", [id]);
-  assert(!(await run(buyer, "listing_open_to", id, buyer)), "followers only");
+  assert(!(await open(id, buyer)), "followers only");
   await q("update horsegpt.listings set audience = 'members', hidden_at = now() where id = $1", [id]);
   assert(!(await run(buyer, "can_view_listing", id)) && (await run(seller, "can_view_listing", id)), "hidden from buyers, not the seller");
 });
@@ -31,7 +36,7 @@ await check("market_find: a member finds live ads; blocked members don't; a hidd
 await check("market_ad_fits, market_num, listing_section, market_miles, ad_up_days: values, and signed out refused", async () => {
   const seller = await member();
   const id = await ad(seller);
-  const fits = async (f) => (await call(seller, "select horsegpt.market_ad_fits(l, $2, $3) f from horsegpt.listings l where id = $1", [id, f, seller]))[0].f;
+  const fits = async (f) => (await owned("select horsegpt.market_ad_fits(l, $2, $3) f from horsegpt.listings l where id = $1", [id, f, seller]))[0].f;
   assert((await fits({ maxPrice: "6000", q: "sorrel" })) && !(await fits({ maxPrice: "10" })) && (await fits({ maxPrice: "abc", miles: [[1]] })), "filters read");
   assert((await run(seller, "market_num", "12.5")) === "12.5" && (await run(seller, "market_num", "x")) === null, "market_num");
   assert((await run(seller, "listing_section", "equipment", { category: "Hay and feed" })) === "feed", "section");
@@ -82,12 +87,12 @@ await check("an under-18 ad waits for a parent: market_tell_parents, guard_listi
   const { parent, teen } = await family();
   const buyer = await member();
   const id = await ad(teen);
-  assert((await row("listings", id)).parent_ok === "waiting" && !(await run(buyer, "listing_open_to", id, buyer)), "waits");
+  assert((await row("listings", id)).parent_ok === "waiting" && !(await open(id, buyer)), "waits");
   assert((await told(parent, "market_parent")) === 1, "parent told");
   await nope(teen, /permission denied/, "market_tell_parents", teen, "x", "/", id);
   for (const who of [teen, buyer, "anon"]) await nope(who, /HG_NOT_PARENT|permission denied/, "listing_parent_answer", id, true);
   await run(parent, "listing_parent_answer", id, true);
-  assert(await run(buyer, "listing_open_to", id, buyer), "live after yes");
+  assert(await open(id, buyer), "live after yes");
   await nope(parent, /HG_ANSWERED/, "listing_parent_answer", id, false);
   await flag("market_minors", false);
   await mustFail("update horsegpt.listings set title = 'New title' where id = $1", [id], /HG_ADULTS_ONLY/);

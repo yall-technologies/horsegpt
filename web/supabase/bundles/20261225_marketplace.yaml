@@ -1,0 +1,22 @@
+# Marketplace, place 3.1: finding ads, offers and deals, papers to sign, shops with a booth, and auction overtime.
+# Five change files, run in this order before the code of this branch. No saved data is removed.
+bundle: 20261225_marketplace
+branch: claude/project-thread-pxemqg
+after_live_entry: "20261225139900"
+apply_in_order:
+  - file: migrations/20261225210000_horsegpt_market_rules.sql
+    does: "Adds the Marketplace's Admin settings at their starting values and ten switches. Card payment starts off. Adds rows only."
+    undo: undo/UNDO_20261225210000_horsegpt_market_rules.sql
+  - file: migrations/20261225210100_horsegpt_market_find.sql
+    does: "Seven new tables and new columns on ads, for search by distance, wanted ads, public questions, reports, group boards, price drops and notices. An ad by a member under 18 waits for a linked parent. Hidden sold prices are not kept."
+    undo: undo/UNDO_20261225210100_horsegpt_market_find.sql
+  - file: migrations/20261225210200_horsegpt_market_deals.sql
+    does: "Five new tables for offers, visits, special prices, problem talks and test card payments, and the steps of a deal. A bill of sale starts as a draft that both sides sign, and a linked parent signs for a child. No real card is taken."
+    undo: undo/UNDO_20261225210200_horsegpt_market_deals.sql
+  - file: migrations/20261225210300_horsegpt_market_shops.sql
+    does: "Seven new tables for shops, products, sizes, codes, orders and reminders, and booth sales that work with no signal. Shop photos open to members who can see the shop."
+    undo: undo/UNDO_20261225210300_horsegpt_market_shops.sql
+  - file: migrations/20261225210400_horsegpt_market_auctions.sql
+    does: "Late bids add overtime, a won lot opens a deal, a sale can carry a video link, and the job that runs every minute also sends the Marketplace's notices."
+    undo: undo/UNDO_20261225210400_horsegpt_market_auctions.sql
+undo_in_order: [20261225210400, 20261225210300, 20261225210200, 20261225210100, 20261225210000]

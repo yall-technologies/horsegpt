@@ -1,6 +1,19 @@
 -- Undo of 20261225210300_horsegpt_market_shops.sql. Put the older web version back first. What members saved in the new tables goes with them.
 drop trigger if exists shop_follow_deal on horsegpt.tradingpost_orders;
 delete from core.node_sources where home_table in ('shop_codes', 'shop_order_lines', 'shop_orders', 'shop_products', 'shop_reorders', 'shop_variants', 'shops');
+CREATE OR REPLACE FUNCTION horsegpt.listing_photo_visible(p_name text)
+ RETURNS boolean
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+  select horsegpt.is_member() and (
+    split_part(coalesce(p_name, ''), '/', 1) = (select auth.uid())::text
+    or exists (select 1 from horsegpt.listings l
+               where l.seller_id::text = split_part(p_name, '/', 1)
+                 and l.photos @> jsonb_build_array(jsonb_build_object('path', p_name))
+                 and horsegpt.can_view_listing(l.id)));
+$function$;
 drop table if exists horsegpt.shop_codes, horsegpt.shop_order_lines, horsegpt.shop_orders, horsegpt.shop_products, horsegpt.shop_reorders, horsegpt.shop_variants, horsegpt.shops cascade;
 drop function if exists
   horsegpt.can_see_shop(uuid),

@@ -15,6 +15,7 @@ const WORDS: [RegExp, string][] = [
   [/HG_NO_PRICE: ask/, "This ad has no set price. Ask the seller, or make an offer."],
   [/HG_NO_PRICE/, "Add a price, and check the stock numbers."],
   [/HG_EXPIRED/, "That price has run out. Ask the seller for a new one."],
+  [/HG_AD_DOWN/, "This ad isn't open to both of you any more."],
   [/HG_TAKEN/, "Somebody else has a deal on this ad right now. Save it, and you'll see if it comes back."],
   [/HG_THEIR_TURN/, "It's the other side's turn to answer."],
   [/HG_ANSWERED: you already sent this ad/, "You already sent them that ad."],

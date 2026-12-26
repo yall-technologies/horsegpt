@@ -50,15 +50,15 @@ await check("a hidden sold price can't be read from the listings table", async (
   const id = await ad(seller);
   await q("update horsegpt.listings set status = 'sold', sold_cents = 123400, hide_sold_price = true where id = $1", [id]);
   const viewer = await member();
-  await enter(viewer);
-  await mustFail("select sold_cents from horsegpt.listings where id = $1", [id], /permission denied/);
+  const seen = await call(viewer, "select sold_cents from horsegpt.listings where id = $1", [id]);
+  assert(seen.length === 1 && seen[0].sold_cents === null, "the hidden price is in the table");
 });
-await check("a seller's map point can't be read by another member", async () => {
+await check("a point on the map is never closer than the town", async () => {
   const seller = await member();
   const id = await ad(seller);
   await q("update horsegpt.listings set lat = 40.123456, lng = -111.654321 where id = $1", [id]);
-  await enter(await member());
-  await mustFail("select lat, lng from horsegpt.listings where id = $1", [id], /permission denied/);
+  const [at] = await call(await member(), "select lat, lng from horsegpt.listings where id = $1", [id]);
+  assert(at.lat === 40.1 && at.lng === -111.7, `kept ${at.lat}, ${at.lng}`);
 });
 await check("the seller of a card deal can't read the buyer's payment ids", async () => {
   const { seller, buyer, id } = await deal();

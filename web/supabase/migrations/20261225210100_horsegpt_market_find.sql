@@ -134,6 +134,10 @@ alter table horsegpt.market_notices enable row level security;
 alter table horsegpt.market_notices force row level security;
 
 -- ---------- Who can see an ad ----------
+-- True when this member is a linked child of the person asking.
+create or replace function horsegpt.is_my_child(p_user uuid)
+returns boolean language sql stable security definer set search_path = '' as $$ select horsegpt.guardian_teen_link(p_user) is not null; $$;
+
 -- True when this member, not counting the seller's own side, can open the ad now. Sold ads stay readable as price history.
 create or replace function horsegpt.listing_open_to(p_listing uuid, p_user uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
@@ -195,18 +199,21 @@ begin
   return v_n;
 end $$;
 
--- An ad by a member under 18 waits for a linked parent. A new title, price or description asks again.
+-- An ad by a member under 18 waits for a linked parent. A new title, price, description, detail or photo asks again.
 create or replace function horsegpt.guard_listing_minor()
 returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_same boolean;
 begin
+  v_same := tg_op = 'UPDATE' and new.title = old.title and new.price_cents is not distinct from old.price_cents and new.description is not distinct from old.description and new.photos = old.photos and new.details is not distinct from old.details;
   if new.status <> 'active' or not horsegpt.is_minor_account(new.seller_id) then
-    if new.status = 'active' then new.parent_ok := null; end if;
+    -- a change made while the ad is down needs a new yes too
+    if new.status = 'active' or (tg_op = 'UPDATE' and not v_same and old.parent_ok = 'yes' and new.status = 'draft') then new.parent_ok := null; end if;
     return new;
   end if;
   if not horsegpt.flag_on('market_minors') then
     raise exception 'HG_ADULTS_ONLY: a parent can post this from their own account' using errcode = 'P0001';
   end if;
-  if tg_op = 'UPDATE' and old.parent_ok = 'yes' and new.title = old.title and new.price_cents is not distinct from old.price_cents and new.description is not distinct from old.description then return new; end if;
+  if tg_op = 'UPDATE' and old.parent_ok = 'yes' and v_same then return new; end if;
   if tg_op = 'UPDATE' and coalesce(current_setting('horsegpt.market_parent', true), 'off') = 'on' then return new; end if;
   if horsegpt.market_tell_parents(new.seller_id, 'Your child wants to post an ad. Say yes or no', '/market/parent', new.id) = 0 then
     raise exception 'HG_NEEDS_PARENT: link a parent to your account first, then post the ad' using errcode = 'P0001';
@@ -214,7 +221,7 @@ begin
   new.parent_ok := 'waiting';
   return new;
 end $$;
-create trigger zz_guard_minor before insert or update of status, title, price_cents, description on horsegpt.listings for each row execute function horsegpt.guard_listing_minor();
+create trigger zz_guard_minor before insert or update of status, title, price_cents, description, photos, details on horsegpt.listings for each row execute function horsegpt.guard_listing_minor();
 
 create or replace function horsegpt.listing_parent_answer(p_listing uuid, p_yes boolean)
 returns void language plpgsql security definer set search_path = '' as $$
@@ -249,7 +256,7 @@ create or replace function horsegpt.market_ad_fits(l horsegpt.listings, f jsonb,
 returns boolean language sql stable security definer set search_path = '' as $$
   select (coalesce(f ->> 'kind', '') = '' or horsegpt.listing_section(l.kind, l.details) = f ->> 'kind')
      and (x.q = '' or l.title ilike x.like_q or l.description ilike x.like_q or l.breed ilike x.like_q or l.sire ilike x.like_q or l.dam ilike x.like_q or l.details ->> 'brand' ilike x.like_q or l.details ->> 'make' ilike x.like_q)
-     and (coalesce(f ->> 'breed', '') = '' or l.breed ilike replace(replace(f ->> 'breed', '%', ''), '_', ''))
+     and (coalesce(f ->> 'breed', '') = '' or l.breed ilike translate(f ->> 'breed', '%_\', ''))
      and (coalesce(f ->> 'sex', '') = '' or l.sex = f ->> 'sex')
      and (coalesce(f ->> 'color', '') = '' or l.color ilike '%' || translate(f ->> 'color', '%_\', '') || '%')
      and (coalesce(f ->> 'discipline', '') = '' or f ->> 'discipline' = any (l.disciplines))
@@ -275,7 +282,7 @@ $$;
 create or replace function horsegpt.market_find(p jsonb)
 returns table (id uuid, kind text, title text, price_cents bigint, price_mode text, breed text, sex text, color text, foal_year integer, city text, state text, photo_path text, featured boolean, saved boolean,
                seller_label text, created_at timestamptz, category text, was_cents bigint, sold_at timestamptz, has_video boolean, shares_records boolean, miles integer, total_count bigint)
-language sql stable set search_path = '' as $$
+language sql stable security definer set search_path = '' as $$
   with f as (select coalesce(p ->> 'sold', '') = 'true' sold, coalesce(p ->> 'sort', 'featured') sort, horsegpt.market_num(p ->> 'lat')::float8 lat, horsegpt.market_num(p ->> 'lng')::float8 lng, (select auth.uid()) me)
   select l.id, l.kind, l.title, case when f.sold then case when l.hide_sold_price then null else l.sold_cents end else l.price_cents end, l.price_mode, l.breed, l.sex, l.color, l.foal_year, l.city, l.state,
          l.photos -> 0 ->> 'path', coalesce(l.featured_until > now(), false) and not f.sold,
@@ -356,6 +363,9 @@ begin
       else new.drop_from_cents := null; new.dropped_at := null; end if;
     end if;
   end if;
+  -- a hidden sold price is not kept, and a place on the map is never closer than the town
+  if new.hide_sold_price then new.sold_cents := null; end if;
+  new.lat := round(new.lat::numeric, 1); new.lng := round(new.lng::numeric, 1);
   if exists (select 1 from jsonb_array_elements(new.photos) e
              where jsonb_typeof(e) <> 'object' or coalesce(e ->> 'path', '') not like new.seller_id::text || '/%'
                 or char_length(e ->> 'path') > 300 or char_length(coalesce(e ->> 'alt', '')) > 200) then
@@ -494,6 +504,7 @@ begin
   if btrim(coalesce(p_reason, '')) = '' then raise exception 'HG_REASON: write why' using errcode = '22023'; end if;
   select * into l from horsegpt.listings where id = p_listing for update;
   if l.id is null then raise exception 'HG_NOT_FOUND: ad' using errcode = '22023'; end if;
+  if l.seller_id = v_me or horsegpt.listing_is_mine(p_listing) then raise exception 'HG_OWN_LISTING: another admin looks at this one' using errcode = '42501'; end if;
   update horsegpt.listings set hidden_at = case when p_keep then null else coalesce(hidden_at, now()) end where id = p_listing;
   for r in update horsegpt.listing_reports set status = case when p_keep then 'kept' else 'removed' end, decided_by = v_me, decided_at = now() where listing_id = p_listing and status = 'open' returning reporter loop
     if r.reporter is not null then perform horsegpt.notify(r.reporter, 'account', 'ad_report_done', case when p_keep then 'We looked at the ad you reported. It stays up' else 'We took down the ad you reported' end, l.title, null, null, 'listing', p_listing); end if;
@@ -562,7 +573,7 @@ create or replace function horsegpt.want_answer(p_want uuid, p_listing uuid, p_b
 returns uuid language plpgsql security definer set search_path = '' as $$
 declare w horsegpt.market_wants%rowtype; l horsegpt.listings%rowtype; v_thread uuid; v_max integer := horsegpt.setting_int('seller_messages_per_day', 20);
 begin
-  select * into w from horsegpt.market_wants where id = p_want and status = 'open';
+  select * into w from horsegpt.market_wants where id = p_want and status = 'open' and closes_at > now();
   select * into l from horsegpt.listings where id = p_listing and status = 'active';
   if w.id is null or l.id is null or not horsegpt.is_member() or not horsegpt.listing_is_mine(p_listing) or w.user_id = (select auth.uid()) then raise exception 'HG_NOT_FOUND: wanted ad' using errcode = '22023'; end if;
   if not horsegpt.listing_open_to(p_listing, w.user_id) then raise exception 'HG_DM_NOT_ALLOWED: unavailable' using errcode = '42501'; end if;
@@ -636,12 +647,12 @@ begin
   return v_n;
 end $$;
 
-revoke all on function horsegpt.listing_open_to(uuid, uuid), horsegpt.market_tell_parents(uuid, text, text, uuid), horsegpt.guard_listing_minor(), horsegpt.note_price_change(), horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid),
+revoke all on function horsegpt.is_my_child(uuid), horsegpt.listing_open_to(uuid, uuid), horsegpt.market_tell_parents(uuid, text, text, uuid), horsegpt.guard_listing_minor(), horsegpt.note_price_change(), horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid),
   horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
   horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text), horsegpt.listing_question_answer(uuid, text),
   horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid), horsegpt.listing_report(uuid, text, text), horsegpt.listing_reports_open(), horsegpt.listing_report_decide(uuid, boolean, text), horsegpt.listing_groups_set(uuid, uuid[]),
   horsegpt.want_save(uuid, jsonb), horsegpt.want_close(uuid, boolean), horsegpt.wants_find(jsonb), horsegpt.want_answer(uuid, uuid, text), horsegpt.market_alerts_run() from public, anon, authenticated;
-grant execute on function horsegpt.ad_up_days(), horsegpt.listing_open_to(uuid, uuid), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
+grant execute on function horsegpt.is_my_child(uuid), horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),
   horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_find(jsonb), horsegpt.market_usual_price(text, jsonb, text, text, integer), horsegpt.listing_touch(uuid, text), horsegpt.listing_private_save(uuid, jsonb), horsegpt.listing_question_ask(uuid, text),
   horsegpt.listing_question_answer(uuid, text), horsegpt.listing_question_drop(uuid), horsegpt.listing_questions_list(uuid), horsegpt.listing_report(uuid, text, text), horsegpt.listing_reports_open(), horsegpt.listing_report_decide(uuid, boolean, text),
   horsegpt.listing_groups_set(uuid, uuid[]), horsegpt.want_save(uuid, jsonb), horsegpt.want_close(uuid, boolean), horsegpt.wants_find(jsonb), horsegpt.want_answer(uuid, uuid, text) to authenticated;

@@ -1,5 +1,6 @@
 -- Undo of 20261225210200_horsegpt_market_deals.sql. Put the older web version back first. What members saved in the new tables goes with them.
 drop trigger if exists tradingpost_refund_guard on horsegpt.tradingpost_orders;
+drop policy if exists dealpapers_parent on horsegpt.dealpapers;
 delete from core.node_sources where home_table in ('market_case_notes', 'market_offers', 'market_payments', 'market_saver_prices', 'market_visits');
 CREATE OR REPLACE FUNCTION horsegpt.can_review_listing(p_listing uuid, p_seller uuid)
  RETURNS boolean

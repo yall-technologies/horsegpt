@@ -10,11 +10,6 @@ export type SaleStep = "release" | "problem" | "settle" | "decide";
 export type PayStep = Extract<SaleStep, "release" | "settle">;
 export const isPayStep = (s: SaleStep): s is PayStep => s === "release" || s === "settle";
 
-export function saleSide(order: SaleOrder, me: string): SaleSide {
-  if (order.buyer_id === me) return "buyer";
-  return order.seller_id === me ? "seller" : "admin";
-}
-
 /** The two steps Admin can switch: sale_needs_buyer_release and sale_problem_freezes. */
 export type SaleRules = { needsRelease: boolean; problemFreezes: boolean };
 export const STRICT_RULES: SaleRules = { needsRelease: true, problemFreezes: true };

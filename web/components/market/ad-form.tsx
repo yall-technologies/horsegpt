@@ -3,7 +3,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useActionState, useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
-import { saveAdAction, writeAdAction, type AdState } from "@/app/(app)/market/actions";
+import { writeAdAction } from "@/app/(app)/market/actions";
+import { saveAd } from "@features/marketplace";
+
+type AdState = Awaited<ReturnType<typeof saveAd>>;
 import { supabaseBrowser } from "@core/supabase/client";
 import { Photo, Badge, Button, Icon, buttonClass, cx } from "@core/ui";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
@@ -60,7 +63,7 @@ export function AdForm({ kind, userId, listingId, newId, values, photos, horses,
       }
     }
     setSending("Saving the ad…");
-    const r = await saveAdAction(prev, fd);
+    const r = await saveAd(prev, fd);
     setSending(null);
     return r;
   }, null);

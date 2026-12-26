@@ -64,6 +64,7 @@ drop table if exists horsegpt.listing_groups, horsegpt.listing_price_changes, ho
 drop function if exists
   horsegpt.ad_up_days(),
   horsegpt.guard_listing_minor(),
+  horsegpt.is_my_child(uuid),
   horsegpt.listing_groups_set(uuid,uuid[]),
   horsegpt.listing_open_to(uuid,uuid),
   horsegpt.listing_parent_answer(uuid,boolean),

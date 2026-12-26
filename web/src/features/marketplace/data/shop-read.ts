@@ -5,17 +5,13 @@ import type { FoundProduct, Product, Shop, ShopCode, ShopNumbers, ShopOrder } fr
 import { readRows } from "./call";
 
 export const FIND_PAGE = 24;
-const FIND_MAX = 60;
 const LIST_MAX = 500;
 const SHOPS_SHOWN = 12;
 
 export async function findProducts(f: { q: string; category: string; ships: boolean; shop?: string; page: number }) {
-  // The search itself has no "ships" filter, so a bigger page is read and narrowed here.
-  const size = f.ships ? FIND_MAX : FIND_PAGE;
-  const r = await readRows<FoundProduct>("shop_find", { p: { q: f.q, category: f.category, shop: f.shop ?? "", limit: size, offset: (f.page - 1) * size } });
-  const rows = f.ships ? r.rows.filter((p) => p.ships) : r.rows;
-  const urls = await signPaths(rows.map((p) => p.photo_path ?? ""));
-  return { rows: rows.map((p) => ({ ...p, photo_url: urls.get(p.photo_path ?? "") ?? null })), failed: r.failed, more: f.page * size < Number(r.rows[0]?.total ?? 0) };
+  const r = await readRows<FoundProduct>("shop_find", { p: { q: f.q, category: f.category, shop: f.shop ?? "", ships: String(f.ships), limit: FIND_PAGE, offset: (f.page - 1) * FIND_PAGE } });
+  const urls = await signPaths(r.rows.map((p) => p.photo_path ?? ""));
+  return { rows: r.rows.map((p) => ({ ...p, photo_url: urls.get(p.photo_path ?? "") ?? null })), failed: r.failed, more: f.page * FIND_PAGE < Number(r.rows[0]?.total ?? 0) };
 }
 
 export async function findShops(q: string) {

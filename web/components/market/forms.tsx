@@ -2,8 +2,9 @@
 import Link from "next/link";
 import { useActionState, useState, type ReactNode } from "react";
 import {
-  featureAction, leadStatusAction, listingStatusAction, replyAction, reviewAction, saveSearchAction, type Done,
+  featureAction, leadStatusAction, replyAction, reviewAction, saveSearchAction, type Done,
 } from "@/app/(app)/market/actions";
+import { adStatus } from "@features/marketplace";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
 import { Field, Select, TextArea } from "@/components/care/fields";
 import { LEAD_STATUSES, STATUS_ACTION, type LeadStatus, type ListingStatus } from "@/lib/market/core";
@@ -37,7 +38,7 @@ export function SaveSearch({ query, label }: { query: string; label: string }) {
 
 // Seller: switch an ad between live, pending, sold and taken down.
 export function StatusButtons({ id, options }: { id: string; options: ListingStatus[] }) {
-  const [r, run, pending] = useActionState(listingStatusAction, null);
+  const [r, run, pending] = useActionState(adStatus, null);
   return (
     <form action={run} className="grid gap-2">
       <input type="hidden" name="id" value={id} />

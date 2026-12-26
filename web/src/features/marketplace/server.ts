@@ -10,8 +10,6 @@ export { CounterTopPage, CrewPayPage, StableCoverPage, FarmFundPage } from "./co
 export { OwnerProof } from "./components/owner-proof";
 export { MySales } from "./components/my-sales";
 export { settleOrderRoute } from "./services/settle-order-route";
-export { readAdPhotos } from "./services/read-ad-photos";
-export { holdAdPhotos } from "./services/hold-ad-photos";
 export { ChipMatch } from "./components/chip-match";
 export { pickLists, placePoint } from "./data/browse-options";
 export { BrowseNotes } from "./components/browse-notes";
