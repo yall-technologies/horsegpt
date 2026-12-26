@@ -32,25 +32,27 @@ export function PostBar({ post, full, reportOpen }: { post: FeedPost; full?: boo
           </form>
         );
       })}
-      {!full && <Link href={`/feed/${post.id}#comments`} className={GHOST}><Icon name="chat" size={18} />Comments<Count n={post.comment_count} /></Link>}
-      <QuickForm action={keepPost} hidden={{ post: post.id, off: post.saved ? "1" : undefined }}>
-        <button type="submit" aria-pressed={Boolean(post.saved)} className={GHOST}><Icon name={post.saved ? "check" : "bookmark"} size={18} />{post.saved ? "Saved" : "Save"}</button>
-      </QuickForm>
-      {post.can_share && (
-        <details className="has-[details]:block open:basis-full">
-          <summary className={cx(GHOST, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}><Icon name="retry" size={18} />Repost<Count n={post.reposts} /></summary>
-          <div className="flex flex-wrap gap-1.5 pt-1.5">
-            <QuickForm action={repost} hidden={{ post: post.id }}><button type="submit" className={buttonClass("secondary", "sm")}>Repost to everyone</button></QuickForm>
-            <Link href={`/feed/new?quote=${post.id}`} className={buttonClass("secondary", "sm")}>Repost with my words</Link>
+      <div className="flex w-full flex-wrap items-center gap-1.5 md:-ml-4">
+        {!full && <Link href={`/feed/${post.id}#comments`} className={GHOST}><Icon name="chat" size={18} />Comments<Count n={post.comment_count} /></Link>}
+        <QuickForm action={keepPost} hidden={{ post: post.id, off: post.saved ? "1" : undefined }}>
+          <button type="submit" aria-pressed={Boolean(post.saved)} className={GHOST}><Icon name={post.saved ? "check" : "bookmark"} size={18} />{post.saved ? "Saved" : "Save"}</button>
+        </QuickForm>
+        {post.can_share && (
+          <details className="has-[details]:block open:basis-full">
+            <summary className={cx(GHOST, "cursor-pointer list-none [&::-webkit-details-marker]:hidden")}><Icon name="retry" size={18} />Repost<Count n={post.reposts} /></summary>
+            <div className="flex flex-wrap gap-1.5 pt-1.5">
+              <QuickForm action={repost} hidden={{ post: post.id }}><button type="submit" className={buttonClass("secondary", "sm")}>Repost to everyone</button></QuickForm>
+              <Link href={`/feed/new?quote=${post.id}`} className={buttonClass("secondary", "sm")}>Repost with my words</Link>
+            </div>
+          </details>
+        )}
+        <ShareOut path={`/feed/${post.id}`} />
+        {!post.mine && (
+          <div className={cx(full ? "basis-full" : "ml-auto has-[details[open]]:ml-0 has-[details[open]]:basis-full")}>
+            <ReportSheet kind="post" id={post.id} what="this post" open={reportOpen} compact />
           </div>
-        </details>
-      )}
-      <ShareOut path={`/feed/${post.id}`} />
-      {!post.mine && (
-        <div className={cx(full ? "basis-full" : "ml-auto has-[details[open]]:ml-0 has-[details[open]]:basis-full")}>
-          <ReportSheet kind="post" id={post.id} what="this post" open={reportOpen} compact />
-        </div>
-      )}
+        )}
+      </div>
     </footer>
   );
 }

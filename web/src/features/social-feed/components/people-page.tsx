@@ -13,6 +13,7 @@ import { myLists, myPeople, type PeopleList, type Person } from "../data/people"
 import { FeedFrame } from "./feed-frame";
 import { Marks } from "./marks";
 import { QuickForm } from "./quick-form";
+import { ShownTab } from "./shown-tab";
 
 function PersonRow({ p, list }: { p: Person; list: PeopleList | null }) {
   const onList = list !== null && p.lists.includes(list.id);
@@ -42,7 +43,7 @@ export async function PeoplePage({ searchParams }: { searchParams: Promise<{ lis
   const list = lists.rows.find((l) => l.id === q.list) ?? null;
   return (
     <FeedFrame title="My people" sub="Favorites come first in their own tab. A list is for sharing a post with just a few people; nobody is told they're on one.">
-      <Tabs label="Lists" current={list?.id ?? "all"} items={[{ key: "all", label: "Everyone", href: "/feed/people" }, ...lists.rows.map((l) => ({ key: l.id, label: l.name, href: `/feed/people?list=${l.id}` }))]} />
+      <ShownTab current={list?.id ?? "all"}><Tabs label="Lists" current={list?.id ?? "all"} items={[{ key: "all", label: "Everyone", href: "/feed/people" }, ...lists.rows.map((l) => ({ key: l.id, label: l.name, href: `/feed/people?list=${l.id}` }))]} /></ShownTab>
       {!list && <NewList inner={lists.rows.some((l) => l.is_inner)} />}
       {people.state !== "ok" ? <LoadFailed what="your people" href="/feed/people" /> : people.rows.length === 0
         ? <EmptyState icon="user" title="Nobody here yet" body="People you follow and people who follow you show here." action={{ label: "Find people", href: "/people" }} />

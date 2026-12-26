@@ -1,0 +1,61 @@
+{
+  "/feed": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience, place) select :member, 'Slow work today, then a long walk home. #barrels', 'everyone', 'Sample Arena' where not exists (select 1 from horsegpt.posts where author = :member and body like 'Slow work today%')",
+      "insert into horsegpt.posts (author, body, audience, kind, circle, expires_at) select :member, 'Morning at the sample barn', 'only_me', 'story', 'everyone', now() + interval '1 day' where not exists (select 1 from horsegpt.posts where author = :member and kind = 'story' and expires_at > now())"
+    ],
+    "address": "select '/feed?show=everyone'"
+  },
+  "/feed/[id]/history": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience) select :member, 'The clinic starts at ten.', 'everyone' where not exists (select 1 from horsegpt.posts where author = :member and body like 'The clinic starts%')",
+      "update horsegpt.posts set body = 'The clinic starts at nine.' where author = :member and body = 'The clinic starts at ten.'"
+    ],
+    "address": "select '/feed/' || id || '/history' from horsegpt.posts where author = :member and body like 'The clinic starts%' limit 1"
+  },
+  "/feed/explore": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience) select :member, 'New pattern, same good mare. #barrels', 'everyone' where not exists (select 1 from horsegpt.posts where author = :member and body like 'New pattern,%')"
+    ],
+    "address": "select '/feed/explore'"
+  },
+  "/feed/mine": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience, state, circle) select :member, 'Notes for the clinic post', 'only_me', 'draft', 'everyone' where not exists (select 1 from horsegpt.posts where author = :member and state = 'draft')"
+    ],
+    "address": "select '/feed/mine?show=drafts'"
+  },
+  "/feed/saved": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience) select :member, 'A stall sign idea worth keeping.', 'everyone' where not exists (select 1 from horsegpt.posts where author = :member and body like 'A stall sign%')",
+      "insert into horsegpt.post_saves (user_id, post_id, folder) select :member, id, 'Ideas' from horsegpt.posts where author = :member and body like 'A stall sign%' on conflict do nothing"
+    ],
+    "address": "select '/feed/saved'"
+  },
+  "/feed/settings": {
+    "make": [
+      "insert into horsegpt.feed_choices (user_id, choice, target_kind, target) values (:member, 'follow_topic', 'topic', 'barrels') on conflict do nothing"
+    ],
+    "address": "select '/feed/settings'"
+  },
+  "/feed/stories/[owner]": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience, kind, circle, expires_at) select :member, 'Morning at the sample barn', 'only_me', 'story', 'everyone', now() + interval '1 day' where not exists (select 1 from horsegpt.posts where author = :member and kind = 'story' and expires_at > now())"
+    ],
+    "address": "select '/feed/stories/' || :member"
+  },
+  "/feed/topic/[tag]": {
+    "make": [
+      "insert into horsegpt.posts (author, body, audience) select :member, 'New pattern, same good mare. #barrels', 'everyone' where not exists (select 1 from horsegpt.posts where author = :member and body like 'New pattern,%')"
+    ],
+    "address": "select '/feed/topic/barrels'"
+  },
+  "/profiles/[slug]/contacts": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', 'sample-contact-farm', 'Sample Contact Farm', :member) on conflict do nothing",
+      "insert into horsegpt.follows (follower, target_kind, target_id) select u.id, 'profile', p.id from auth.users u, horsegpt.profiles p where u.email like '%parent%' and p.slug = 'sample-contact-farm' limit 1 on conflict do nothing",
+      "insert into horsegpt.follow_contacts (user_id, profile_id) select f.follower, f.target_id from horsegpt.follows f join horsegpt.profiles p on p.id = f.target_id where p.slug = 'sample-contact-farm' on conflict do nothing"
+    ],
+    "address": "select '/profiles/sample-contact-farm/contacts'"
+  }
+}

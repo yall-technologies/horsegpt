@@ -13,6 +13,7 @@ import { FeedFrame } from "./feed-frame";
 import { PostCard } from "./post-card";
 import { PostList } from "./post-list";
 import { QuickForm } from "./quick-form";
+import { ShownTab } from "./shown-tab";
 
 const Kept = ({ posts }: { posts: FeedPost[] }) => (
   <ul className="grid grid-cols-[minmax(0,1fr)] gap-4">
@@ -28,7 +29,7 @@ export async function ShelfPage({ searchParams }: { searchParams: Promise<{ show
   const next = nextPage(base, page, list.rows.length, FEED_PAGE, false, list.rows.at(-1)?.created_at);
   return (
     <FeedFrame title="My posts" sub="Posts only you can see from here.">
-      <Tabs label="My posts" current={shelf} items={shown.map((s) => ({ key: s.key, label: s.label, href: `/feed/mine?show=${s.key}` }))} />
+      <ShownTab current={shelf}><Tabs label="My posts" current={shelf} items={shown.map((s) => ({ key: s.key, label: s.label, href: `/feed/mine?show=${s.key}` }))} /></ShownTab>
       {shelf === "deleted" && <p className="text-muted">Deleted posts stay here for {days} days, then they&rsquo;re gone for good.</p>}
       {list.state !== "ok" ? <LoadFailed what="your posts" href={base} />
         : list.rows.length === 0 ? <EmptyState icon="newsfeed" title="Nothing here" body={SHELVES.find((s) => s.key === shelf)?.empty} action={{ label: "Write a post", href: "/feed/new" }} />

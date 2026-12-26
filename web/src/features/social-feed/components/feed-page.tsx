@@ -15,6 +15,7 @@ import { FirstFeed } from "./first-feed";
 import { FriendsGoal } from "./friends-goal";
 import { PostList } from "./post-list";
 import { StoryTray } from "./story-tray";
+import { ShownTab } from "./shown-tab";
 
 const NEW_POST = { label: "Write a post", href: "/feed/new" };
 const FIND = { label: "Find people and farms to follow", href: "/people" };
@@ -47,7 +48,7 @@ export async function FeedPage({ searchParams }: { searchParams: Promise<{ show?
         action={<ButtonLink href="/feed/new" variant="primary" icon="plus">New post</ButtonLink>} />
       {on.stories && first && <StoryTray />}
       <FeedLinks on={on} />
-      <Tabs label="Which posts" current={tab} items={FEED_TABS.map((t) => ({ key: t.key, label: t.label, href: t.key === "following" ? "/feed" : `/feed?show=${t.key}` }))} />
+      <ShownTab current={tab}><Tabs label="Which posts" current={tab} items={FEED_TABS.map((t) => ({ key: t.key, label: t.label, href: t.key === "following" ? "/feed" : `/feed?show=${t.key}` }))} /></ShownTab>
       {tab === "friends" && first && <FriendsGoal />}
       {feed.state !== "ok" ? <LoadFailed what="the feed" href={base} />
         : feed.rows.length > 0 ? <PostList posts={feed.rows} now={now} first={first ? undefined : base} catchUp={tab === "following"} next={nextPage(base, page, feed.rows.length, FEED_PAGE, isRanked(tab), feed.rows.at(-1)?.created_at)} />
