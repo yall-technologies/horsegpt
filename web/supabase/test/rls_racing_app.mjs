@@ -3,28 +3,7 @@
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_racing_app.mjs   (each check is rolled back)
 import { check, mustFail, db, as, asOwner, finish } from "./harness/rls-harness.mjs";
 import { assert, one, rows, count, member, minor, joinActive, block, showWithField, postResults } from "./harness/wave5_groups-helpers.mjs";
-
-const as_ = (id) => as("authenticated", id);
-const same = (got, want, what) => assert(JSON.stringify(got) === JSON.stringify(want), `${what}: got ${JSON.stringify(got)}, want ${JSON.stringify(want)}`);
-const TODAY = "current_date";
-let raceNo = 0;
-async function race(owner, { track = "Sample Downs", starts = "now() + interval '2 hours'", day = TODAY } = {}) {
-  await as_(owner);
-  const c = await one(`insert into horsegpt.race_cards (track, race_date, race_no, starts_at) values ($1, ${day}, $2, ${starts}) returning id, rules, source`, [track, ++raceNo]);
-  const e = [];
-  for (const [i, n] of ["Sample Dancer", "Sample Comet", "Sample Dust", "Sample Moon"].entries())
-    e.push((await one(`insert into horsegpt.race_entries (card_id, program_no, horse_name) values ($1, $2, $3) returning id`, [c.id, String(i + 1), n])).id);
-  return { ...c, e };
-}
-const pick = (card, win, extra = {}) => db.query(
-  `insert into horsegpt.race_picks (card_id, win_entry, place_entry, show_entry, exacta_first, exacta_second, note, best) values ($1,$2,$3,$4,$5,$6,$7,$8)
-   on conflict (card_id, user_id) do update set win_entry = excluded.win_entry, place_entry = excluded.place_entry, show_entry = excluded.show_entry, exacta_first = excluded.exacta_first,
-   exacta_second = excluded.exacta_second, note = excluded.note, best = excluded.best`,
-  [card, win, extra.place ?? null, extra.show ?? null, extra.x1 ?? null, extra.x2 ?? null, extra.note ?? null, extra.best ?? false]);
-const run = async (card) => { await asOwner(); await db.query(`update horsegpt.race_cards set starts_at = now() - interval '1 hour' where id = $1`, [card]); };
-const results = async (who, card, f) => { await as_(who); await db.query(`select horsegpt.race_card_results($1, $2)`, [card, JSON.stringify(f)]); };
-const board = (args = "current_date - 30, current_date") => rows(`select * from horsegpt.race_board(${args})`);
-const setting = async (k, v) => { await asOwner(); await db.query(`update horsegpt.system_settings set value = $2::jsonb where key = $1`, [k, JSON.stringify(v)]); };
+import { as_, board, pick, race, results, run, same, setting } from "./harness/racing-helpers.mjs";
 
 await check("picks close at post time: no new pick, no change, no leaving, no new horse, and the time can't be moved to open it again", async () => {
   const A = await member(), B = await member(), c = await race(A);
@@ -303,61 +282,6 @@ await check("the member who typed a race deletes their account: the race, others
   same(await count(`select count(*) n from horsegpt.race_entries where card_id = $1`, [c.id]), 4, "the horses stay");
   same(await count(`select count(*) n from horsegpt.race_cards where id = $1`, [alone.id]), 0, "nobody else picked");
   await as_(B); await mustFail(`select horsegpt.race_card_results('${c.id}', '{"${c.e[1]}": 1}')`, [], /HG_NOT_YOURS/);
-});
-
-await check("entered notices: nobody is told about a name taken down, a private rider or horse, a hidden class, or across a block; an open one is told", async () => {
-  const follow = (u, kind, name) => db.query(`insert into horsegpt.result_follows (user_id, kind, src, ref, name) values ($1, $2, 'any', $3, $3)`, [u, kind, name]);
-  const told = async (change) => {
-    const P = await member(), A = await member(), F = await member(), { ev, cls } = await showWithField(P);
-    await asOwner(); await follow(F, "rider", "Sample Rider B"); await follow(F, "horse", "Sample Slide Away");
-    const en = await one(`select id, horse_name, rider_name from horsegpt.entries where class_id = $1 and rider_name = 'Sample Rider B'`, [cls]);
-    await change({ P, F, ev, cls, en });
-    await as_(A); const id = (await one(`select horsegpt.race_open_class($1) id`, [cls])).id;
-    await as_(F); const seen = await count(`select count(*) n from horsegpt.race_entries where card_id = $1 and jockey = 'Sample Rider B'`, [id]);
-    const n = await count(`select count(*) n from horsegpt.notifications where kind = 'race_entered'`);
-    await asOwner(); await db.query(`delete from horsegpt.suppressions where reason = 'race test'`); await db.query(`delete from horsegpt.result_follows where user_id = $1`, [F]);
-    return [seen, n];
-  };
-  const profile = async (owner, visibility) => (await one(`insert into horsegpt.profiles (kind, slug, name, owner_id, visibility) values ('rider', 'sample-' || substr(gen_random_uuid()::text, 1, 8), 'Sample Rider B', $1, $2) returning id`, [owner, visibility])).id;
-  same(await told(async () => {}), [1, 1], "open: told once");
-  same(await told(async () => db.query(`insert into horsegpt.suppressions (target_kind, value, reason) values ('rider_name', 'Sample Rider B', 'race test')`)), [0, 0], "name taken down");
-  same(await told(async ({ P, en }) => db.query(`update horsegpt.entries set rider_profile_id = $1 where id = $2`, [await profile(P, "private"), en.id])), [0, 0], "private rider");
-  same(await told(async ({ P, F, en }) => { await db.query(`update horsegpt.entries set rider_profile_id = $1 where id = $2`, [await profile(P, "members"), en.id]); await block(F, P); }), [0, 0], "blocked");
-});
-
-await check("league seats: everyone reads the same people and points; a blocked, gone or deleted member keeps their points with no name; coming back is a new seat", async () => {
-  const [A, B, C, D] = [await member(), await member(), await member(), await member()], X = await member();
-  await as_(A); const l = await one(`select * from horsegpt.race_league_start('Sample Pairs', 'league', 'x', true, 'head_to_head', current_date - 1, current_date + 30, 1)`);
-  await asOwner(); const g = (await one(`select group_id from horsegpt.race_leagues where id = $1`, [l.id])).group_id;
-  for (const u of [B, C, D]) await joinActive(g, u);
-  await as_(B); await db.query(`insert into horsegpt.race_players (shows) values ('only_me')`);
-  const c = await race(D); for (const u of [B, C, D]) { await as_(u); await pick(c.id, c.e[u === C ? 1 : 0]); }
-  await run(c.id); await results(D, c.id, { [c.e[0]]: 1, [c.e[1]]: 2 }); await as_(A); await db.query(`select horsegpt.race_confirm($1, true)`, [c.id]);
-  const read = async (u) => { await as_(u); return rows(`select seat, name, handle, gone, points from horsegpt.race_league_days($1)`, [l.id]); };
-  const facts = (r) => r.map((x) => [x.seat, x.points]), first = facts(await read(A));
-  same(first.map((x) => x[1]).sort(), [0, 0, 5, 5], "four seats");
-  await block(A, C);
-  const blocked = await read(A); same(facts(blocked), first, "same people and points"); same(blocked.filter((r) => r.name === "A member").map((r) => r.handle), [null], "no name for the blocked one");
-  same(facts(await read(D)), first, "the other side reads the same");
-  assert((await read(D)).every((r) => r.name !== "A member"), "inside the league an only-me player has a name, as the setting says");
-  same((await read(X)).filter((r) => r.name === "A member").length, 1, "outside it they have none");
-  await as_(C); await mustFail(`select * from horsegpt.race_league_seats`, [], /permission denied/);
-  await asOwner(); await db.query(`delete from horsegpt.group_members where group_id = $1 and user_id = $2`, [g, C]);
-  same(facts(await read(A)), first, "left"); same((await read(D)).filter((r) => r.gone).map((r) => r.name), ["A member who left"], "no name");
-  await asOwner(); await db.query(`delete from auth.users where id = $1`, [D]);
-  same(facts(await read(A)), first, "account deleted: the points stay, also from a race they typed"); same((await read(B)).filter((r) => r.gone).length, 2, "both gone");
-  await joinActive(g, C); await as_(B); same((await rows(`select jsonb_array_length(spans) n, gone from horsegpt.race_league_days($1) order by 1 desc`, [l.id]))[0], { n: 2, gone: false }, "back with a second seat");
-});
-
-await check("no post time: results wait for the day; a name taken down leaves a typed race; a line whose entry was deleted is gone and scratched", async () => {
-  const A = await member(), B = await member(), P = await member(), c = await race(A, { starts: "null", day: "current_date + 1" });
-  await as_(A); await mustFail(`select horsegpt.race_card_results('${c.id}', '{"${c.e[0]}": 1}')`, [], /HG_NOT_RUN/);
-  await asOwner(); await db.query(`update horsegpt.race_entries set jockey = 'Sample Taken Down' where id = $1`, [c.e[1]]); await db.query(`insert into horsegpt.suppressions (target_kind, value, reason) values ('rider_name', 'sample taken down', 'race test')`);
-  await as_(B); same(await count(`select count(*) n from horsegpt.race_entries where card_id = $1`, [c.id]), 3, "that line is gone");
-  const { cls } = await showWithField(P); await as_(B); const id = (await one(`select horsegpt.race_open_class($1) id`, [cls])).id, n = await count(`select count(*) n from horsegpt.race_entries where card_id = $1`, [id]);
-  await asOwner(); await db.query(`delete from horsegpt.entries where id = (select show_entry_id from horsegpt.race_entries where card_id = $1 limit 1)`, [id]);
-  same(await count(`select count(*) n from horsegpt.race_entries where card_id = $1 and show_entry_id is null and scratched`, [id]), 1, "scratched");
-  await as_(B); same(await count(`select count(*) n from horsegpt.race_entries where card_id = $1`, [id]), n - 1, "and not shown");
 });
 
 await check("signed-out visitors get nothing", async () => {
