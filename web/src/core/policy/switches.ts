@@ -39,6 +39,7 @@ export const SWITCHES = {
   video_scorecard: { table: F, kind: B, owner: "video-ai", whenOff: "The scorecard, files, map and figures are hidden" },
   video_compare: { table: F, kind: B, owner: "video-ai", whenOff: "Compare is hidden" },
   video_voice_notes: { table: F, kind: B, owner: "video-ai", whenOff: "The voice note button is hidden" },
+  video_voice_to_young: { table: F, kind: B, owner: "video-ai", whenOff: "Only a linked parent and an invited coach can leave a rider under 18 a voice note" },
   video_reels: { table: F, kind: B, owner: "video-ai", whenOff: "Reels and clips are hidden" },
   video_recaps: { table: F, kind: B, owner: "video-ai", whenOff: "Season cards and runs from this day are hidden" },
   video_streaks: { table: F, kind: B, owner: "video-ai", whenOff: "The streak is hidden" },

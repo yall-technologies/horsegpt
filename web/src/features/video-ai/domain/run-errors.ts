@@ -10,6 +10,7 @@ const WORDS: Record<string, string> = {
   HG_NEEDS_MARK: "The start and finish can be moved, but not taken off.",
   HG_BAD_TIME: "Type the time in seconds, like 17.342.",
   HG_BAD_REPLY: "That comment is gone. Reload the page.",
+  HG_VOICE_YOUNG: "Write a comment instead. Voice notes to riders under 18 are for their parent and coach.",
   HG_TOO_LONG: "That voice note is too long.",
   HG_COMMENT_LIMIT: "That's a lot of comments for one day. Try again tomorrow.",
   HG_REPORT_LIMIT: "That's a lot of reports for one day. Try again tomorrow.",

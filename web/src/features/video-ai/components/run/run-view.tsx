@@ -44,7 +44,7 @@ export function RunView({ run, data }: { run: RunDetail; data: RunData }) {
       <BigTime run={run} />
       {comments.failed && <div className="mb-4"><ErrorState title="Comments didn't load." body="Reload the page to try again." /></div>}
       <RunPlayer key={run.log_id} logId={run.log_id} videoUrl={videoUrl} comments={comments.rows} voiceUrls={urls} canDelete={run.mine} canComment={run.can_comment} speeds={rules.speeds}
-        voiceSeconds={switches.voice ? rules.voiceSeconds : null} canAskFrame={switches.askFrame && helper && data.shareOk}
+        voiceSeconds={run.can_voice ? rules.voiceSeconds : null} canAskFrame={switches.askFrame && helper && data.shareOk}
         audienceNote={`${run.mine ? "Who sees this run and its comments" : "The rider chose who sees this run and its comments"}: ${who.name}.`}
         run={{
           startMs: run.start_ms, marks, numbers: run.numbers, turns: size?.turns.length ?? 0, turnWord,

@@ -26871,6 +26871,18 @@
     "type": "boolean"
    }
   ],
+  "video_can_voice": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "video_clean_tags": [
    {
     "args": [
@@ -26946,6 +26958,18 @@
      "by_rider",
      "by_coach"
     ]
+   }
+  ],
+  "video_comment_ok": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "video_file_open": [
@@ -27260,6 +27284,14 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "video_start_audience": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "video_streak": [

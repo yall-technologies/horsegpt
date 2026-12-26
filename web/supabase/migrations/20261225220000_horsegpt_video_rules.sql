@@ -19,6 +19,7 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('video_clip_seconds', '45'::jsonb, false, false, 'How long each clip is when an event''s video is cut by the draw order, unless the list gives its own times.', 'integer', 10, 600, null, false, 'Length of one event clip', 'Video', 'seconds'),
   ('video_ai_frames', '6'::jsonb, false, false, 'How many pictures of a run are sent for the AI''s notes.', 'integer', 1, 12, null, false, 'Pictures the AI looks at for run notes', 'Video', 'pictures'),
   ('video_default_audience', '"everyone"'::jsonb, false, false, 'Who can see a run when a member hasn''t picked: everyone, followers, team or only_me. Hoof, saddle and gait looks are always private to start.', 'text', null, null, 20, false, 'Who sees a new run', 'Video', null),
+  ('video_default_audience_young', '"everyone"'::jsonb, false, false, 'Who can see a run when a rider under 18 hasn''t picked: everyone, followers, team or only_me. Under 13 with no linked parent always starts on only_me.', 'text', null, null, 20, false, 'Who sees a new run by a rider under 18', 'Video', null),
   ('video_slow_speeds', '"0.125, 0.25, 0.5, 1, 2"'::jsonb, false, false, 'The speeds the player offers, with commas between. 1 is normal.', 'text', null, null, 80, false, 'Playback speeds', 'Video', null),
   ('video_tags', '"Tipped barrel; Broke pattern; Slipped; Great turn; Late to the first; Personal best; New horse; Practice"'::jsonb, false, false, 'The words members can tag a run with, with semicolons between.', 'text', null, null, 1000, false, 'Tags for runs', 'Video', null),
   ('video_ground', '"Good; Deep; Hard; Slick; Muddy; Grass"'::jsonb, false, false, 'The kinds of ground members can pick for a run, with semicolons between.', 'text', null, null, 400, false, 'Kinds of ground', 'Video', null),
@@ -31,7 +32,7 @@ insert into horsegpt.setting_definitions (key, app_id, category, value_type, bou
 select s.key, 'video-ai', s.category, s.value_kind,
        case when s.value_kind = 'text' then jsonb_build_object('max_length', s.max_length) else jsonb_build_object('min', s.min_value, 'max', s.max_value) end,
        s.unit, s.label, s.description, 'low'
-  from horsegpt.system_settings s where s.key in ('video_max_seconds', 'video_max_mb', 'video_min_fps', 'video_browse_shown', 'video_board_shown', 'video_tags_max', 'video_voice_seconds', 'video_match_days', 'video_streak_weeks', 'video_recap_runs_min', 'video_upload_retry_hours', 'video_reel_runs_max', 'video_ad_fee_percent', 'video_ad_member_percent', 'video_clip_fee_cents', 'video_clip_seconds', 'video_ai_frames', 'video_default_audience', 'video_slow_speeds', 'video_tags', 'video_ground', 'video_points', 'video_season_ends', 'video_gait_words', 'video_music')
+  from horsegpt.system_settings s where s.key in ('video_max_seconds', 'video_max_mb', 'video_min_fps', 'video_browse_shown', 'video_board_shown', 'video_tags_max', 'video_voice_seconds', 'video_match_days', 'video_streak_weeks', 'video_recap_runs_min', 'video_upload_retry_hours', 'video_reel_runs_max', 'video_ad_fee_percent', 'video_ad_member_percent', 'video_clip_fee_cents', 'video_clip_seconds', 'video_ai_frames', 'video_default_audience', 'video_default_audience_young', 'video_slow_speeds', 'video_tags', 'video_ground', 'video_points', 'video_season_ends', 'video_gait_words', 'video_music')
 on conflict (key) do nothing;
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
   ('video_runs_public', true, false, 'Lets members share a run with everybody on HorseGPT, and shows the list of everybody''s runs. Off keeps every run to its rider, team and coaches.'),
@@ -40,6 +41,7 @@ insert into horsegpt.feature_flags (key, enabled, touches_money, description) va
   ('video_scorecard', true, false, 'The two-page scorecard, the points file, the arena map and the stick figures.'),
   ('video_compare', true, false, 'Two runs side by side or laid over each other.'),
   ('video_voice_notes', true, false, 'Voice notes on a video.'),
+  ('video_voice_to_young', true, false, 'Lets any adult who can comment leave a voice note for a rider under 18. Off keeps it to a linked parent and an invited coach.'),
   ('video_reels', true, false, 'Highlight reels and clips to share, made on the member''s own phone.'),
   ('video_recaps', true, false, 'The season card and runs from this day in earlier years.'),
   ('video_streaks', true, false, 'Weeks in a row with a filmed run.'),

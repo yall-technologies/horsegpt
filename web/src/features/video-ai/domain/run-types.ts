@@ -39,7 +39,7 @@ export type RunNumbers = { turns?: TurnNumbers[]; figures?: Figure[] };
 export type RunDetail = RunCard & {
   fps: number | null; with_mount: boolean; start_ms: number | null; finish_ms: number | null; plus_minus_ms: number | null;
   official_from: "saved_result" | "show_result" | "typed" | null; official_note: string | null; numbers: RunNumbers; hidden: boolean; notes: string | null;
-  coach: boolean; parent: boolean; can_comment: boolean; audience_held: boolean; best_log: string | null; following: boolean;
+  coach: boolean; parent: boolean; can_comment: boolean; can_voice: boolean; audience_held: boolean; best_log: string | null; following: boolean;
   marks: RunMark[]; edits: number; angles: string[];
 };
 export type PatternSize = { key: string; name: string; turns: [number, number][] };

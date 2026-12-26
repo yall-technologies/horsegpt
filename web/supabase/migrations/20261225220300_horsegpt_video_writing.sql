@@ -33,7 +33,7 @@ declare
   v_me uuid := (select auth.uid());
   v_ref uuid := nullif(p ->> 'client_ref', '')::uuid;
   v_animal uuid := nullif(p ->> 'animal', '')::uuid;
-  v_audience text := coalesce(nullif(p ->> 'audience', ''), (select s.value #>> '{}' from horsegpt.system_settings s where s.key = 'video_default_audience'), 'only_me');
+  v_audience text := coalesce(nullif(p ->> 'audience', ''), horsegpt.video_start_audience());
   v_path text := p ->> 'video_path';
   v_pattern text := coalesce(nullif(p ->> 'pattern', ''), 'barrels');
   v_angle uuid; v_log uuid; v_run uuid; v_splits integer[]; m jsonb;
@@ -52,10 +52,7 @@ begin
   if v_animal is not null and not horsegpt.can_see_horse(v_animal, 'training') then raise exception 'HG_NOT_YOUR_HORSE: pick one of your horses' using errcode = '42501'; end if;
   if v_audience not in ('everyone', 'followers', 'team', 'only_me') then raise exception 'HG_BAD_AUDIENCE' using errcode = '22023'; end if;
   if v_audience = 'team' and v_animal is null then v_audience := 'only_me'; end if;
-  if v_audience <> 'only_me' and not horsegpt.video_owner_ok(v_me) then
-    if nullif(p ->> 'audience', '') is null then v_audience := 'only_me';
-    else raise exception 'HG_PARENT_NEEDED: link a parent before sharing a run' using errcode = '42501'; end if;
-  end if;
+  if v_audience <> 'only_me' and not horsegpt.video_owner_ok(v_me) then raise exception 'HG_PARENT_NEEDED: link a parent before sharing a run' using errcode = '42501'; end if;
   if v_pattern <> 'other' and not exists (select 1 from horsegpt.video_patterns t where t.key = v_pattern) then raise exception 'HG_BAD_PATTERN' using errcode = '22023'; end if;
   if jsonb_typeof(p -> 'splits') = 'array' then select array_agg(value::integer order by ordinality) into v_splits from jsonb_array_elements_text(p -> 'splits') with ordinality; end if;
   if nullif(p ->> 'angle_of', '') is not null then
@@ -202,6 +199,7 @@ begin
   end if;
   if new.voice_path is not null then
     if not horsegpt.flag_on('video_voice_notes') then raise exception 'HG_OFF: voice notes are off right now' using errcode = '42501'; end if;
+    if not horsegpt.video_can_voice(new.training_log_id) then raise exception 'HG_VOICE_YOUNG: write to a young rider instead' using errcode = '42501'; end if;
     if new.voice_path not like new.author_id::text || '/voice/%' then raise exception 'HG_NOT_YOURS: record your own voice note' using errcode = '42501'; end if;
     if coalesce(new.voice_ms, 0) <= 0 or new.voice_ms > horsegpt.setting_int('video_voice_seconds', 120) * 1000 + 2000 then raise exception 'HG_TOO_LONG: that voice note is too long' using errcode = '22023'; end if;
   end if;

@@ -10,7 +10,7 @@ apply_in_order:
     does: Adds nine tables (runs, crossings, who moved a crossing, AI notes, reports, patterns, video models, event videos, event clips) and three columns for replies and voice notes on comments. Changes no saved row.
     undo: undo/UNDO_20261225220100_horsegpt_video_tables.sql
   - file: migrations/20261225220200_horsegpt_video_reading.sql
-    does: Says who can open a run, its video and its comments, and adds the lists the screens read. A run set to Only me stays out of the horse team's training log too. Changes no saved row.
+    does: Says who can open a run, its video and its comments, who may write under it, and adds the lists the screens read. A run its rider keeps closed stays out of the horse team's training log too, and an invited coach loses a run staff took down (coach_can is rewritten; the undo puts the old one back). Changes no saved row.
     undo: undo/UNDO_20261225220200_horsegpt_video_reading.sql
   - file: migrations/20261225220300_horsegpt_video_writing.sql
     does: Saves and changes runs, guards comments and voice notes, refuses another member's video on a training log, and lets the private records storage take phone recordings (webm) and voice notes. Changes no saved row.

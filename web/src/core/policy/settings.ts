@@ -201,6 +201,7 @@ export const SETTINGS = {
   video_clip_seconds: { table: S, kind: "integer", owner: "video-ai", min: 10, max: 600 },
   video_ai_frames: { table: S, kind: "integer", owner: "video-ai", min: 1, max: 12 },
   video_default_audience: { table: S, kind: "text", owner: "video-ai", maxLength: 20 },
+  video_default_audience_young: { table: S, kind: "text", owner: "video-ai", maxLength: 20 },
   video_slow_speeds: { table: S, kind: "text", owner: "video-ai", maxLength: 80 },
   video_tags: { table: S, kind: "text", owner: "video-ai", maxLength: 1000 },
   video_ground: { table: S, kind: "text", owner: "video-ai", maxLength: 400 },

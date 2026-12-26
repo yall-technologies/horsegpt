@@ -14,6 +14,25 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.is_member() and horsegpt.video_owner_ok((select auth.uid()));
 $$;
 
+-- Where a new run of mine starts when I haven't picked. Riders under 18 have their own Admin setting.
+create or replace function horsegpt.video_start_audience()
+returns text language sql stable security definer set search_path = '' as $$
+  select case when not horsegpt.video_owner_ok((select auth.uid())) then 'only_me'
+              else coalesce((select s.value #>> '{}' from horsegpt.system_settings s
+                              where s.key = case when horsegpt.is_minor_account((select auth.uid())) then 'video_default_audience_young' else 'video_default_audience' end), 'only_me') end;
+$$;
+
+-- An invited coach loses a run that staff took down: the coaching page, the video and the comments. Same rule as before for everything else.
+create or replace function horsegpt.coach_can(p_log uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.is_member() and exists (
+    select 1 from horsegpt.video_shares s
+    where s.training_log_id = p_log and s.coach_id = (select auth.uid()) and s.revoked_at is null
+      and horsegpt.account_active(s.owner_id) and not horsegpt.blocked_either(s.owner_id))
+    and not exists (select 1 from horsegpt.video_runs r where r.log_id = p_log and r.hidden_at is not null);
+$$;
+
+-- "Everyone" includes the horse's team, also while Admin has the public list switched off.
 create or replace function horsegpt.video_run_open(p_run uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.is_member() and exists (
@@ -22,55 +41,66 @@ returns boolean language sql stable security definer set search_path = '' as $$
        r.owner_id = (select auth.uid())
        or horsegpt.is_admin()
        or horsegpt.is_linked_parent((select auth.uid()), r.owner_id)
-       or (r.hidden_at is null and horsegpt.coach_can(r.log_id))
+       or horsegpt.coach_can(r.log_id)
        or (r.hidden_at is null and horsegpt.account_active(r.owner_id) and not horsegpt.blocked_either(r.owner_id)
            and horsegpt.video_owner_ok(r.owner_id)
            and case r.audience
-                 when 'everyone' then horsegpt.flag_on('video_runs_public')
+                 when 'everyone' then horsegpt.flag_on('video_runs_public') or (r.animal_id is not null and horsegpt.can_see_horse(r.animal_id, 'training'))
                  when 'followers' then horsegpt.follows_member((select auth.uid()), r.owner_id)
                  when 'team' then r.animal_id is not null and horsegpt.can_see_horse(r.animal_id, 'training')
                  else false end)));
 $$;
 
--- True when this training log is a run its rider keeps to themselves, or one staff took down. The rider, a linked parent and staff still see it.
+-- True when this training log is a filmed run I can't open. The log of a run follows the run, whatever the log itself says it is,
+-- so somebody who may edit the horse can't open a run by changing its log.
 create or replace function horsegpt.video_log_locked(p_log uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select exists (
-    select 1 from horsegpt.video_runs r
-     where r.log_id = p_log and (r.audience = 'only_me' or r.hidden_at is not null)
-       and r.owner_id is distinct from (select auth.uid())
-       and not horsegpt.is_admin()
-       and not coalesce(horsegpt.is_linked_parent((select auth.uid()), r.owner_id), false));
+  select exists (select 1 from horsegpt.video_runs r where r.log_id = p_log and not coalesce(horsegpt.video_run_open(r.id), false));
 $$;
 create policy training_logs_video_locked on horsegpt.training_logs as restrictive for all to authenticated
-  using (rider_id = (select auth.uid()) or source <> 'video' or not horsegpt.video_log_locked(id))
+  using (rider_id = (select auth.uid()) or not horsegpt.video_log_locked(id))
   with check (true);
 
 create or replace function horsegpt.video_log_open(p_log uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
-  select horsegpt.is_member() and (
-    exists (select 1 from horsegpt.video_runs r where r.log_id = p_log and horsegpt.video_run_open(r.id))
-    or (not horsegpt.video_log_locked(p_log) and exists (
-         select 1 from horsegpt.training_logs l where l.id = p_log and (
-           l.rider_id = (select auth.uid()) or horsegpt.coach_can(l.id)
-           or (l.animal_id is not null and horsegpt.can_see_horse(l.animal_id, 'training'))))));
+  select horsegpt.is_member() and not horsegpt.video_log_locked(p_log) and (
+    exists (select 1 from horsegpt.video_runs r where r.log_id = p_log)
+    or exists (select 1 from horsegpt.training_logs l where l.id = p_log and (
+         l.rider_id = (select auth.uid()) or horsegpt.coach_can(l.id)
+         or (l.animal_id is not null and horsegpt.can_see_horse(l.animal_id, 'training')))));
 $$;
 
 -- Who may write under a video. On a run that isn't open to everybody, an adult and a young rider need the parent rule, the same as in messages.
+-- A coach the rider invited may always write while the run is up.
 create or replace function horsegpt.video_can_comment(p_log uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select exists (
     select 1 from horsegpt.video_runs r
      where r.log_id = p_log and horsegpt.video_run_open(r.id)
-       and (r.owner_id = (select auth.uid()) or r.audience = 'everyone'
+       and (r.owner_id = (select auth.uid()) or r.audience = 'everyone' or horsegpt.coach_can(p_log)
             or horsegpt.youth_message_rule((select auth.uid()), r.owner_id) = 'ok'));
+$$;
+
+-- Every new comment on a filmed run goes by that rule, also for the horse's team and coaches. Other ride videos keep their own rules.
+create or replace function horsegpt.video_comment_ok(p_log uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.video_can_comment(p_log) or not exists (select 1 from horsegpt.video_runs r where r.log_id = p_log);
+$$;
+
+-- A voice note for a rider under 18 from another adult is Admin's switch. A linked parent and an invited coach always may.
+create or replace function horsegpt.video_can_voice(p_log uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.flag_on('video_voice_notes') and exists (
+    select 1 from horsegpt.training_logs l where l.id = p_log and (
+      l.rider_id = (select auth.uid()) or horsegpt.flag_on('video_voice_to_young') or not horsegpt.is_minor_account(l.rider_id)
+      or horsegpt.is_minor_account((select auth.uid())) or horsegpt.is_linked_parent((select auth.uid()), l.rider_id) or horsegpt.coach_can(l.id)));
 $$;
 
 create or replace function horsegpt.video_file_open(p_name text)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.is_member() and p_name is not null and (
     exists (select 1 from horsegpt.training_logs l where l.video_path = p_name and p_name like l.rider_id::text || '/%'
-             and ((horsegpt.coach_can(l.id) and not exists (select 1 from horsegpt.video_runs h where h.log_id = l.id and h.hidden_at is not null))
+             and (horsegpt.coach_can(l.id)
                   or exists (select 1 from horsegpt.video_runs r where r.log_id = l.id and horsegpt.video_run_open(r.id))))
     or exists (select 1 from horsegpt.video_runs r where r.poster_path = p_name and p_name like r.owner_id::text || '/%' and horsegpt.video_run_open(r.id))
     or exists (select 1 from horsegpt.video_comments c where c.voice_path = p_name and p_name like c.author_id::text || '/%'
@@ -79,19 +109,23 @@ $$;
 create policy horsegpt_records_video_open on storage.objects for select to authenticated
   using (bucket_id = 'records' and horsegpt.video_file_open(name));
 
-create policy video_runs_open on horsegpt.video_runs for select to authenticated
-  using (owner_id = (select auth.uid()) or horsegpt.video_run_open(id));
-create policy video_run_marks_open on horsegpt.video_run_marks for select to authenticated using (horsegpt.video_run_open(run_id));
+-- The rows of a run hold account ids and the horse, so only its rider reads them. Everybody else gets the run through video_run_cards and
+-- video_run_get below, which leave out what they may not know.
+create policy video_run_marks_mine on horsegpt.video_run_marks for select to authenticated using (
+  exists (select 1 from horsegpt.video_runs r where r.id = run_id and r.owner_id = (select auth.uid())));
 create policy video_mark_edits_open on horsegpt.video_mark_edits for select to authenticated using (
   exists (select 1 from horsegpt.video_runs r where r.id = run_id and r.owner_id = (select auth.uid())));
 create policy video_run_notes_mine on horsegpt.video_run_notes for select to authenticated using (
   asked_by = (select auth.uid()) or exists (select 1 from horsegpt.video_runs r where r.id = run_id and r.owner_id = (select auth.uid())));
 grant select on horsegpt.video_run_marks, horsegpt.video_mark_edits, horsegpt.video_run_notes to authenticated;
 
+-- A member reads their own comments here, to take one back; everybody's comments come from video_comment_list.
 create policy video_comments_run_select on horsegpt.video_comments for select to authenticated
-  using (horsegpt.video_log_open(training_log_id) and not horsegpt.blocked_either(author_id));
+  using (author_id = (select auth.uid()));
 create policy video_comments_run_insert on horsegpt.video_comments for insert to authenticated
   with check (author_id = (select auth.uid()) and horsegpt.video_can_comment(training_log_id));
+create policy video_comments_run_rule on horsegpt.video_comments as restrictive for insert to authenticated
+  with check (horsegpt.video_comment_ok(training_log_id));
 
 -- Every comment under one video, with names a young rider's privacy allows.
 create or replace function horsegpt.video_comment_list(p_log uuid)
@@ -174,7 +208,8 @@ returns jsonb language sql stable security definer set search_path = '' as $$
       'notes', case when c.mine then l.notes end,
       'coach', horsegpt.coach_can(r.log_id), 'parent', horsegpt.is_linked_parent((select auth.uid()), r.owner_id),
       'can_comment', horsegpt.video_can_comment(r.log_id),
-      'audience_held', r.audience_by is not null and r.audience_by <> r.owner_id,
+      'can_voice', horsegpt.video_can_voice(r.log_id),
+      'audience_held', r.audience_by is not null and r.audience_by <> r.owner_id and (c.mine or horsegpt.is_linked_parent((select auth.uid()), r.owner_id)),
       'best_log', (select b.log_id from horsegpt.video_runs b
                     where b.animal_id = r.animal_id and b.pattern = r.pattern and b.size is not distinct from r.size and b.id <> r.id and b.best_ms is not null
                       and horsegpt.video_run_open(b.id) order by b.best_ms, b.run_on limit 1),
@@ -273,11 +308,13 @@ returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.video_models m where m.key = p_key and m.enabled and m.cleared);
 $$;
 
-revoke all on function horsegpt.video_owner_ok(uuid), horsegpt.video_me_ok(), horsegpt.video_run_open(uuid), horsegpt.video_log_locked(uuid), horsegpt.video_log_open(uuid), horsegpt.video_can_comment(uuid),
+revoke all on function horsegpt.video_owner_ok(uuid), horsegpt.video_me_ok(), horsegpt.video_start_audience(), horsegpt.video_run_open(uuid), horsegpt.video_log_locked(uuid), horsegpt.video_log_open(uuid), horsegpt.video_can_comment(uuid),
+  horsegpt.video_comment_ok(uuid), horsegpt.video_can_voice(uuid),
   horsegpt.video_file_open(text), horsegpt.video_comment_list(uuid), horsegpt.video_run_cards(uuid[]), horsegpt.video_run_list(text, jsonb, integer, integer), horsegpt.video_run_get(uuid),
   horsegpt.video_board(text, text, text), horsegpt.video_arenas(text, integer), horsegpt.video_streak(), horsegpt.video_recap(date, date), horsegpt.video_on_this_day(),
   horsegpt.video_official_matches(uuid), horsegpt.video_model_ok(text) from public, anon, authenticated;
-grant execute on function horsegpt.video_me_ok(), horsegpt.video_run_open(uuid), horsegpt.video_log_locked(uuid), horsegpt.video_log_open(uuid), horsegpt.video_can_comment(uuid),
+grant execute on function horsegpt.video_me_ok(), horsegpt.video_start_audience(), horsegpt.video_run_open(uuid), horsegpt.video_log_locked(uuid), horsegpt.video_log_open(uuid), horsegpt.video_can_comment(uuid),
+  horsegpt.video_comment_ok(uuid), horsegpt.video_can_voice(uuid),
   horsegpt.video_file_open(text), horsegpt.video_comment_list(uuid), horsegpt.video_run_cards(uuid[]), horsegpt.video_run_list(text, jsonb, integer, integer), horsegpt.video_run_get(uuid),
   horsegpt.video_board(text, text, text), horsegpt.video_arenas(text, integer), horsegpt.video_streak(), horsegpt.video_recap(date, date), horsegpt.video_on_this_day(),
   horsegpt.video_official_matches(uuid), horsegpt.video_model_ok(text) to authenticated;
