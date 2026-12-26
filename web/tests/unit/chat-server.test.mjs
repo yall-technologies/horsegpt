@@ -7,14 +7,16 @@ import { tidyCitations } from "../../src/features/chat-ai/domain/citations.ts";
 import { relevantHits } from "../../src/core/ai/search-filter.ts";
 import { memberLabel } from "../../src/core/ai/model-route.ts";
 
+const PRICES = JSON.parse(readFileSync(new URL("../../supabase/migrations/20261225139960_horsegpt_ai_answer_checks.sql", import.meta.url), "utf8").match(/value = '(\{"gpt.*?\}\})'::jsonb/)[1]);
+
 test("cost uses the price table and never invents a price", () => {
   assert.equal(modelName("ollama/glm-5.4 (backup key)"), "glm-5.4");
-  assert.equal(estimateCostUsd("ollama/glm-5.4", 1_000_000, 1_000_000), 5.8);
-  assert.equal(estimateCostUsd("ollama/unknown-model", 5000, 5000), 0);
-  assert.equal(estimateCostUsd("ollama/deepseek-v4.1-flash", 1_000_000, 1_000_000), 1.5);
-  assert.equal(estimateCostUsd("ollama/gemma4:31b", 5798, 7111).toFixed(6), "0.003656");
-  assert.equal(priceFor("x", '{"x":{"in":1,"out":2}}')?.out, 2);
-  assert.equal(priceFor("x", "not json"), null);
+  assert.equal(estimateCostUsd("ollama/glm-5.4", 1_000_000, 1_000_000, PRICES), 5.8);
+  assert.equal(estimateCostUsd("ollama/unknown-model", 5000, 5000, PRICES), 0);
+  assert.equal(estimateCostUsd("ollama/deepseek-v4.1-flash", 1_000_000, 1_000_000, PRICES), 1.5);
+  assert.equal(estimateCostUsd("ollama/gemma4:31b", 5798, 7111, PRICES).toFixed(6), "0.003656");
+  assert.equal(priceFor("x", { x: { in: 1, out: 2 } })?.out, 2);
+  assert.equal(priceFor("x", "not a table"), null);
 });
 
 test("cap: admin setting, then env, then 500", () => {

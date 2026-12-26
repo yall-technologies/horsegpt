@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 313
+ceiling: 311
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -140,7 +140,6 @@ known:
     - "project_update"
     - "prompt_activate"
     - "prompt_get"
-    - "prompt_publish"
     - "public_event_page"
     - "public_horse_results"
     - "public_settings"
@@ -275,7 +274,6 @@ known:
     - "web/lib/withdrawal.ts:withdrawalByKey"
     - "web/src/core/access/layers.ts:ACCESS_TABLES_PLANNED"
     - "web/src/core/ai/port/fits-context.ts:fitsContext"
-    - "web/src/core/ai/prompts.ts:forgetPrompts"
     - "web/src/core/email/send.ts:emailConfigured"
     - "web/src/core/email/send.ts:sendReceiptEmail"
     - "web/src/core/plans/replaces.ts:coveredItems"

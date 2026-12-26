@@ -4,6 +4,7 @@ import { liveNumbers } from "@core/policy/live";
 import { makeProvider, type BillingSource, type ChatModel, type ProviderKind } from "../port";
 import { orderPool } from "./order";
 import { keyRests, restKey } from "./key-health";
+import { fallbackModels } from "./fallback-models";
 import { platformKeys, platformPicks, type FallbackRoute } from "./platform-default";
 
 // The models to try for one preset, best first, read from the admin pool (horsegpt.ai_pool). Keys come from Vault
@@ -20,7 +21,7 @@ const FALLBACK_ROUTES: readonly string[] = ["fast", "tools", "deep", "vision"];
 async function platformSlots(preset: string, why: string): Promise<Slot[]> {
   const dials = await liveNumbers(["ai_platform_first_key", "ai_account_cooldown_seconds"] as const);
   const keyCount = platformKeys(process.env).length;
-  const picks = FALLBACK_ROUTES.includes(preset) ? platformPicks(preset as FallbackRoute, process.env, Infinity, dials.ai_platform_first_key) : [];
+  const picks = FALLBACK_ROUTES.includes(preset) ? platformPicks(preset as FallbackRoute, process.env, await fallbackModels(), Infinity, dials.ai_platform_first_key) : [];
   if (picks.length === 0) throw new NoModelAvailable(`No healthy AI account serves "${preset}" (${why}). Check Admin > AI accounts.`);
   console.warn("ai pool: using platform default account", preset, why);
   return Promise.all(picks.map(async (p) => {

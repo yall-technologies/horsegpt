@@ -34,13 +34,14 @@ const TOOL_STATUS: Record<string, string> = {
   horse_timeline: "Reading the horse's story",
   explain_pedigree: "Reading the pedigree",
   search_member_pages: "Searching member pages",
+  check_answer: "Checking the answer against its sources",
   search_rules_and_results: "Checking rulebooks and results",
 };
 
 
 export function ChatView({ conversationId, title, initial, labels, draft, switches, paused, maxChars }: {
   conversationId: string | null; title?: string; initial: Msg[]; labels: PresetLabels;
-  switches?: ComposerSwitches; paused?: boolean; maxChars: number;
+  switches?: ComposerSwitches; paused?: string | null; maxChars: number;
   /** Text to start the box with, for example an area helper's context ("/chat?q=..."). */
   draft?: string;
 }) {
@@ -178,7 +179,7 @@ export function ChatView({ conversationId, title, initial, labels, draft, switch
   const composer = (
     <Composer value={text} onChange={setText} onSend={() => (files.length ? sendFiles() : send(text))} onStop={stop} busy={busy}
       model={model} onModel={setModel} labels={labels} autoFocus big={empty}
-      files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} maxChars={maxChars} disabledNote={paused ? t("chat.aiStopped") : null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
+      files={files} onFiles={setFiles} openAttach={openAttach} switches={switches} maxChars={maxChars} disabledNote={paused ?? null} placeholder={reviewing && !files.length ? "Or tell me what's wrong" : undefined} />
   );
 
   return (

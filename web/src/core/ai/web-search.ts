@@ -7,7 +7,7 @@ import { askSearch } from "./ask-search";
 import { reportAccount, searchAccounts, type SearchAccount } from "./pool";
 
 // Web lookups for the chat, like Perplexity: several search phrasings at once, fresh results, many sites.
-//   1. Ollama web search, with keys from the admin AI accounts pool (ollama.com accounts; Admin > AI accounts):
+//   1. The accounts in the admin AI accounts pool (Admin > AI accounts): ollama.com, or our own machine (scripts/mac_ai),
 //      or the platform keys while the pool is empty; every phrasing searched at once.
 //      A failing account reports to the circuit breaker and the next one is tried.
 //   2. Wikipedia (free, no key) for background.
@@ -85,10 +85,11 @@ async function wikipedia(query: string, limit: number, pageMs: number): Promise<
 
 async function ollamaOne(accounts: SearchAccount[], query: string, limit: number, searchMs: number): Promise<WebHit[]> {
   let lastErr = "no Ollama account for web search (Admin > AI accounts)";
-  for (const { account, apiKey, failed } of accounts) {
-    const r = await askSearch(apiKey, { query, max_results: limit }, searchMs);
+  for (const { account, apiKey, url, failed } of accounts) {
+    const r = await askSearch(apiKey, { query, max_results: limit }, searchMs, fetch, url);
     if (!r.ok) {
       lastErr = r.error;
+      if (r.none) continue; // this account only chats
       failed?.(new Error(r.error)); // an account out of credits rests, so the next search doesn't try it first
       if (account) await reportAccount(account, false, `web search: ${lastErr}`);
       continue;
@@ -133,7 +134,7 @@ export type SearchReport = { hits: WebHit[]; providers: string[]; failed: string
 const MS = 1000;
 // Admin dials (settings web_search_*; Perplexity's price per search is research_cost_per_search_usd).
 const dials = () => liveNumbers(["web_search_max_queries", "web_search_max_results", "web_search_page_wait_seconds",
-  "web_search_wait_seconds", "research_cost_per_search_usd"] as const);
+  "web_search_wait_seconds", "web_search_shared_words", "research_cost_per_search_usd"] as const);
 
 export async function webSearch(queries: string | string[], opts: { recency?: Recency; max?: number; usage?: UsageCtx } = {}): Promise<SearchReport> {
   const d = await dials();
@@ -156,6 +157,6 @@ export async function webSearch(queries: string | string[], opts: { recency?: Re
     return r.value;
   };
   const all = [...take("perplexity", pplx), ...take("ollama", web), ...take("wikipedia", wiki)];
-  // Pages that share no word with the question are dropped.
-  return { hits: spread(relevantHits(all, list), Math.min(opts.max ?? d.web_search_max_results, d.web_search_max_results)), providers, failed };
+  // Pages that share too few words with the question are dropped.
+  return { hits: spread(relevantHits(all, list, d.web_search_shared_words), Math.min(opts.max ?? d.web_search_max_results, d.web_search_max_results)), providers, failed };
 }

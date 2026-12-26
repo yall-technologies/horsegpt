@@ -6986,6 +6986,33 @@
     "type": "void"
    }
   ],
+  "admin_add_knowledge": [
+   {
+    "args": [
+     "p_title",
+     "p_organization",
+     "p_publisher",
+     "p_year",
+     "p_url",
+     "p_kind",
+     "p_parts",
+     "p_reason",
+     "p_replaces"
+    ],
+    "required": [
+     "p_title",
+     "p_organization",
+     "p_publisher",
+     "p_year",
+     "p_url",
+     "p_kind",
+     "p_parts",
+     "p_reason"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "admin_ai_chat_open": [
    {
     "args": [

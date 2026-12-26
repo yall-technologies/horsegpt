@@ -1,3 +1,4 @@
+import { pausedLine } from "../services/paused-line";
 import type { Metadata } from "next";
 import { ChatView } from "./chat-view";
 import { presetLabels } from "@core/ai";
@@ -35,5 +36,5 @@ export async function NewChatPage({ searchParams }: { searchParams: Promise<{ q?
     if (recent) redirect(`/chat/${recent}?${new URLSearchParams({ q: q.slice(0, BARE_600) })}`);
   }
   return <ChatView conversationId={null} initial={[]} labels={await presetLabels()} maxChars={(await liveNumbers(["chat_question_max_chars"] as const)).chat_question_max_chars} draft={q?.slice(0, BARE_600)}
-    switches={{ voice: sw.voice, camera: sw.camera, video: sw.video }} paused={sw.stopAi} />;
+    switches={{ voice: sw.voice, camera: sw.camera, video: sw.video }} paused={sw.stopAi ? await pausedLine() : null} />;
 }

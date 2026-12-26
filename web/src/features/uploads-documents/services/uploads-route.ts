@@ -1,3 +1,4 @@
+import { memberLine } from "@core/policy/member-lines";
 import { NextResponse } from "next/server";
 import { z } from "zod";
 import { getMe } from "@core/supabase/server";
@@ -45,7 +46,7 @@ export async function uploadsPost(req: Request) {
   if (files.length + stored.length > MAX_FILES) return NextResponse.json({ error: `Add up to ${MAX_FILES} files at a time.` }, { status: 400 });
   // Admin switches: "video" off refuses videos; "Stop AI" refuses reading files with the model.
   const sw = await getSwitches();
-  if (sw.stopAi) return NextResponse.json({ error: "HorseGPT's AI is paused right now, so files can't be read. Try again a little later." }, { status: 503 });
+  if (sw.stopAi) return NextResponse.json({ error: await memberLine("upload_line_ai_paused") }, { status: 503 });
   if (!sw.video && [...files, ...stored].some((f) => isVideoFile(f))) return NextResponse.json({ error: "Videos are switched off right now. Send photos or PDFs." }, { status: 403 });
   const tooBig = files.find((f) => f.size > MAX_BYTES);
   if (tooBig) return NextResponse.json({ error: `${tooBig.name} is over 25 MB. Send a smaller photo or a PDF.` }, { status: 413 });

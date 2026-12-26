@@ -1,0 +1,10 @@
+# A question that names one of the member's own horses gets that horse's lookups and care log.
+# Not run live. Waits for the owner's go by name.
+bundle: 20261225_ai_own_horse_words
+branch: claude/mac-ai
+after_live_entry: "20261225139980"
+apply_in_order:
+  - file: migrations/20261225139990_horsegpt_ai_own_horse_words.sql
+    does: Adds words to two rows of the AI tool list, so naming your own horse or saying "shots" offers the right action. Takes no word away.
+    undo: undo/UNDO_20261225139990_horsegpt_ai_own_horse_words.sql
+undo_in_order: [20261225139990]
