@@ -1,6 +1,10 @@
 name: db-backup-drive
-# S-0-02-02: copy the Mac Studio nightly dump to Drive, then restore that copy into a separate local database.
-# Pull requests run unit tests only. Live Drive upload never runs on pull_request, and missing secrets fail closed.
+# S-0-02-02: copy the locked nightly backup to Google Drive, then open and restore that copy in a separate database.
+# db-backup.yml locks it and leaves it on the Mac.
+# It uses the Mac Studio's own signed-in Google Drive, so the only secret is BACKUP_ENCRYPTION_KEY (environment db-live).
+# Without that key a copy can't be opened, and GitHub never shows it again: it also has to be in 1Password, for the day
+# this repository or this Mac is gone. Until the owner has put it there, these copies don't protect against losing the Mac.
+# Pull requests run unit tests only. A missing key, folder or backup fails closed.
 on:
   pull_request:
     paths:
@@ -8,6 +12,10 @@ on:
       - ".github/workflows/db-backup-drive.yml"
   workflow_dispatch:
   workflow_call:
+    inputs:
+      stamp:
+        type: string
+        description: The backup to copy; the newest one when it is empty
 permissions:
   contents: read
 jobs:
@@ -36,6 +44,7 @@ jobs:
           docker pull "$BACKUP_PG_DOCKER_IMAGE"
           python3 scripts/backup_drive_test.py
           python3 scripts/backup_restore_test.py
+          python3 scripts/backup_mount_test.py
 
   offsite:
     name: Drive sync and separate-copy restore
@@ -47,64 +56,38 @@ jobs:
       PGIMG: public.ecr.aws/docker/library/postgres:17@sha256:aeac2e34763ea1a47606d94ebee87f87da534d7d0620b29590d63b1754877101
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
-      - name: Require Drive and backup config
+      - name: Find the Drive folder and the locked backup, and save it in Drive
         env:
-          GOOGLE_DRIVE_ACCESS_TOKEN: ${{ secrets.GOOGLE_DRIVE_ACCESS_TOKEN }}
-          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
-          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
-          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
-          HORSEGPT_BACKUP_DRIVE_FOLDER_ID: ${{ secrets.HORSEGPT_BACKUP_DRIVE_FOLDER_ID }}
-          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+          WANTED: ${{ inputs.stamp }}
+          INSIDE: Shared drives/08_Systems/Projects/HorseGPT/04 Operations/Database backups
         run: |
-          missing=""
-          for k in HORSEGPT_BACKUP_DRIVE_FOLDER_ID BACKUP_ENCRYPTION_KEY; do
-            eval "v=\${$k}"
-            if [ -z "$v" ]; then missing="$missing $k"; fi
-          done
-          if [ -z "${GOOGLE_DRIVE_ACCESS_TOKEN}" ]; then
-            for k in GOOGLE_DRIVE_CLIENT_ID GOOGLE_DRIVE_CLIENT_SECRET GOOGLE_DRIVE_REFRESH_TOKEN; do
-              eval "v=\${$k}"
-              if [ -z "$v" ]; then missing="$missing $k"; fi
-            done
-          fi
-          if [ -n "$missing" ]; then
-            echo "Drive backup sync fails closed. Missing:$missing"
-            exit 1
-          fi
           python3 -c 'import cryptography' || python3 -m pip install -q cryptography
-          command -v psql || (sudo apt-get update -qq && sudo apt-get install -y -qq postgresql-client)
-      - name: Upload the newest Mac Studio dump
+          folder=$(python3 scripts/backup_mount.py find "$INSIDE")
+          share=$(ls -d /Users/*/horsegpt-backups/nightly)
+          stamp="${WANTED:-$(ls "$share" | sed -n 's/^horsegpt_app_\(.*\)\.dump\.enc$/\1/p' | sort | tail -1)}"
+          python3 scripts/backup_mount.py save "$share" "$folder" "$stamp"
+          { echo "HORSEGPT_BACKUP_DRIVE_LOCAL_DIR=$folder"; echo "BACKUP_STAMP=$stamp"; } >> "$GITHUB_ENV"
+      - name: Wait until Drive has sent it
+        run: python3 scripts/backup_mount.py wait "$HORSEGPT_BACKUP_DRIVE_LOCAL_DIR" "$BACKUP_STAMP"
+      - name: Open the Drive copy and restore it into a separate local database
         env:
-          GOOGLE_DRIVE_ACCESS_TOKEN: ${{ secrets.GOOGLE_DRIVE_ACCESS_TOKEN }}
-          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
-          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
-          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
-          HORSEGPT_BACKUP_DRIVE_FOLDER_ID: ${{ secrets.HORSEGPT_BACKUP_DRIVE_FOLDER_ID }}
-          BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
-          BACKUP_RETENTION_KEEP: ${{ vars.BACKUP_RETENTION_KEEP }}
-        run: |
-          dir="$HOME/horsegpt-backups"
-          if [ "${HOME#*/_temp/}" != "$HOME" ]; then dir="$(getent passwd "$(id -un)" | cut -d: -f6)/horsegpt-backups"; fi
-          echo "BACKUP_DIR=$dir" >> "$GITHUB_ENV"
-          BACKUP_DIR="$dir" python3 scripts/backup_drive.py
-          stamp=$(ls -1 "$dir"/horsegpt_app_*.dump | sed 's/.*horsegpt_app_//;s/\.dump$//' | sort | tail -1)
-          echo "BACKUP_STAMP=$stamp" >> "$GITHUB_ENV"
-      - name: Restore the Drive copy into a separate local database
-        env:
-          GOOGLE_DRIVE_ACCESS_TOKEN: ${{ secrets.GOOGLE_DRIVE_ACCESS_TOKEN }}
-          GOOGLE_DRIVE_CLIENT_ID: ${{ secrets.GOOGLE_DRIVE_CLIENT_ID }}
-          GOOGLE_DRIVE_CLIENT_SECRET: ${{ secrets.GOOGLE_DRIVE_CLIENT_SECRET }}
-          GOOGLE_DRIVE_REFRESH_TOKEN: ${{ secrets.GOOGLE_DRIVE_REFRESH_TOKEN }}
-          HORSEGPT_BACKUP_DRIVE_FOLDER_ID: ${{ secrets.HORSEGPT_BACKUP_DRIVE_FOLDER_ID }}
           BACKUP_ENCRYPTION_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
         run: |
+          work=$(mktemp -d "$RUNNER_TEMP/drive-copy.XXXXXX"); echo "WORK=$work" >> "$GITHUB_ENV"
           docker rm -f hg-drive-restore >/dev/null 2>&1 || true
           docker run -d --name hg-drive-restore -e POSTGRES_PASSWORD=check -p 55432:5432 "$PGIMG" >/dev/null
           for i in $(seq 1 30); do docker exec hg-drive-restore pg_isready -U postgres >/dev/null 2>&1 && break; sleep 2; done
           docker exec hg-drive-restore psql -U postgres -c 'create database horsegpt_restore_copy'
-          export BACKUP_WORK_DIR="$HOME/horsegpt-backups/drive-restore-$BACKUP_STAMP"
+          export BACKUP_WORK_DIR="$work"
           export RESTORE_DATABASE_URL="postgresql://postgres:check@127.0.0.1:55432/horsegpt_restore_copy"
-          export BACKUP_PG_DOCKER_IMAGE="$PGIMG"
-          export PGPASSWORD=check
+          export BACKUP_PG_DOCKER_IMAGE="$PGIMG" PGPASSWORD=check
           python3 scripts/backup_restore.py
-          docker rm -f hg-drive-restore >/dev/null
+      - name: Take out old Drive copies, now that the new one has been opened
+        env:
+          KEEP: ${{ vars.BACKUP_RETENTION_KEEP || 14 }}
+        run: python3 scripts/backup_mount.py trim "$HORSEGPT_BACKUP_DRIVE_LOCAL_DIR" "$KEEP"
+      - name: Leave nothing unlocked behind
+        if: always()
+        run: |
+          docker rm -f hg-drive-restore >/dev/null 2>&1 || true
+          [ -z "$WORK" ] || rm -rf "$WORK"
