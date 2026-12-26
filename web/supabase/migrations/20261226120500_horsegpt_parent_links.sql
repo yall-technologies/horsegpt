@@ -1,6 +1,6 @@
 -- Connecting a teen's account to a parent's: the teen asks, the adult says yes, and our team checks it. Starts OFF, because a linked parent
 -- reads the teen's messages, and because a teen with a linked parent can write with adults they follow. No link counts until approved_at is set,
--- exactly as before, so every rule for minors stays as strict as it was.
+-- exactly as before, so every rule for minors stays as strict as it was. A block between the two ends an open ask (20261226120700).
 -- Undo: web/supabase/undo/UNDO_20261226120500_horsegpt_parent_links.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('parent_asks_per_day', '3'::jsonb, false, true, 'How many times a day one teen can ask an adult to connect as their parent.', 'integer', 1, 20, null, false, 'Parent asks a day', 'Accounts', 'asks'),
@@ -17,6 +17,7 @@ on conflict (key) do nothing;
 
 alter table horsegpt_lockbox.guardian_links add column if not exists accepted_at timestamptz;  -- the adult's yes
 alter table horsegpt_lockbox.guardian_links add column if not exists checked_by uuid references auth.users (id) on delete set null;
+alter table horsegpt_lockbox.guardian_links add column if not exists block_seen_at timestamptz;  -- our team looked at a block and left them connected
 create index if not exists guardian_links_checked_by_idx on horsegpt_lockbox.guardian_links (checked_by);
 create unique index if not exists guardian_links_one_open on horsegpt_lockbox.guardian_links (guardian_link, minor_link) where ended_at is null and minor_link is not null;
 
@@ -53,11 +54,17 @@ begin
   perform horsegpt.notify(v_adult, 'safety', 'parent_ask', horsegpt.safe_name(v_me) || ' says you are their parent or guardian', 'Open My kids to answer.', '/parent', v_me, 'member', v_me);
 end $$;
 
--- Both sides of every link that isn't over: whose parent, and how far it has got.
+-- Whether one of two members has blocked the other.
+create or replace function horsegpt._pair_blocked(p_a uuid, p_b uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.blocks b where (b.blocker = p_a and b.blocked = p_b) or (b.blocker = p_b and b.blocked = p_a));
+$$;
+
+-- Both sides of every link that isn't over: whose parent, and how far it has got. A parent's full name shows only once they are connected.
 create or replace function horsegpt.my_parent_links()
 returns table (id uuid, name text, handle text, i_am_parent boolean, relationship text, state text, asked_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select g.id, case when me.link = g.minor_link then a.first_name || ' ' || a.last_name else horsegpt.safe_name(a.user_id) end, a.public_handle, g.guardian_link = me.link, g.relationship,
+  select g.id, case when me.link = g.minor_link and g.approved_at is not null then a.first_name || ' ' || a.last_name else horsegpt.safe_name(a.user_id) end, a.public_handle, g.guardian_link = me.link, g.relationship,
          case when g.approved_at is not null then 'linked' when g.accepted_at is not null then 'checking' else 'asked' end, g.created_at
     from (select horsegpt_lockbox.my_link() as link) me
     join horsegpt_lockbox.guardian_links g on me.link in (g.guardian_link, g.minor_link) and g.minor_link is not null and g.ended_at is null
@@ -75,6 +82,7 @@ begin
     returning horsegpt.user_of_link(g.minor_link), horsegpt.user_of_link(g.guardian_link) into v_teen, v_adult;
   if v_teen is null then raise exception 'HG_NOT_FOUND: nothing to approve' using errcode = '22023'; end if;
   if horsegpt.is_minor_account(v_adult) or not horsegpt.is_minor_account(v_teen) then raise exception 'HG_NOT_FOUND: nothing to approve' using errcode = '22023'; end if;
+  if horsegpt._pair_blocked(v_teen, v_adult) then raise exception 'HG_BLOCKED: one of them blocked the other' using errcode = '42501'; end if;
   perform horsegpt.notify(v_teen, 'safety', 'parent_linked', 'Your parent or guardian is connected', 'They can see your messages, follows and activity.', '/settings/parent');
   perform horsegpt.notify(v_adult, 'safety', 'parent_linked', 'You are connected to ' || horsegpt.safe_name(v_teen), 'Open My kids to see their messages and activity.', '/parent');
 end $$;
@@ -112,39 +120,52 @@ begin
   if not found then raise exception 'HG_NOT_FOUND: ask our team to change this' using errcode = '42501'; end if;
 end $$;
 
+-- What our team has to look at: parents to check, and connected pairs where one has since blocked the other.
 create or replace function horsegpt.admin_parent_checks()
-returns table (id uuid, teen text, teen_no bigint, adult text, adult_no bigint, adult_since timestamptz, same_last_name boolean, relationship text, invited_by_them boolean, kids integer, reports bigint, asked_at timestamptz, accepted_at timestamptz)
+returns table (id uuid, teen text, teen_no bigint, adult text, adult_no bigint, adult_since timestamptz, same_last_name boolean, relationship text, invited_by_them boolean, kids integer, reports bigint, asked_at timestamptz, accepted_at timestamptz, connected boolean, blocked_by text)
 language plpgsql stable security definer set search_path = '' as $$
 begin
   if not horsegpt.is_admin() then raise exception 'Staff only' using errcode = '42501'; end if;
   return query select g.id, t.first_name || ' ' || t.last_name, t.member_no, p.first_name || ' ' || p.last_name, p.member_no, p.created_at, lower(t.last_name) = lower(p.last_name), g.relationship,
          coalesce(t.invited_by = p.user_id, false),
          (select count(*)::int from horsegpt_lockbox.guardian_links o where o.guardian_link = g.guardian_link and o.ended_at is null and o.approved_at is not null),
-         (select count(*) from horsegpt.reports x where x.target_owner = p.user_id), g.created_at, g.accepted_at
+         (select count(*) from horsegpt.reports x where x.target_owner = p.user_id), g.created_at, g.accepted_at, g.approved_at is not null, b.who
     from horsegpt_lockbox.guardian_links g
     join horsegpt.accounts t on t.user_id = horsegpt.user_of_link(g.minor_link) join horsegpt.accounts p on p.user_id = horsegpt.user_of_link(g.guardian_link)
-   where g.minor_link is not null and g.accepted_at is not null and g.approved_at is null and g.ended_at is null order by g.accepted_at;
+    left join lateral (select case when count(*) > 1 then 'both' when bool_or(k.blocker = t.user_id) then 'teen' when count(*) = 1 then 'adult' end as who, max(k.created_at) as at
+                         from horsegpt.blocks k where (k.blocker = t.user_id and k.blocked = p.user_id) or (k.blocker = p.user_id and k.blocked = t.user_id)) b on true
+   where g.minor_link is not null and g.ended_at is null
+     and ((g.approved_at is null and g.accepted_at is not null) or (g.approved_at is not null and b.at > coalesce(g.block_seen_at, '-infinity')))
+   order by g.approved_at is null, g.accepted_at;
 end $$;
 
+-- Our team's answer. For a pair still waiting: connect or refuse. For a connected pair with a block: leave connected, or end it.
 create or replace function horsegpt.admin_parent_check(p_id uuid, p_yes boolean, p_reason text)
 returns void language plpgsql security definer set search_path = '' as $$
-declare v_adult uuid; v_teen uuid;
+declare v_adult uuid; v_teen uuid; v_on boolean; v_over boolean;
 begin
   if not horsegpt.is_admin() then raise exception 'Staff only' using errcode = '42501'; end if;
   if char_length(btrim(coalesce(p_reason, ''))) < 3 then raise exception 'HG_REASON: say how you checked' using errcode = '22023'; end if;
-  select horsegpt.user_of_link(g.guardian_link), horsegpt.user_of_link(g.minor_link) into v_adult, v_teen from horsegpt_lockbox.guardian_links g where g.id = p_id;
+  if p_yes is null then raise exception 'HG_BAD_VALUE: yes or no' using errcode = '22023'; end if;
+  select horsegpt.user_of_link(g.guardian_link), horsegpt.user_of_link(g.minor_link), g.approved_at is not null, g.ended_at is not null into v_adult, v_teen, v_on, v_over
+    from horsegpt_lockbox.guardian_links g where g.id = p_id and g.minor_link is not null and g.accepted_at is not null for update;
+  if not found then raise exception 'HG_NOT_FOUND: nothing to check' using errcode = '22023'; end if;
   if (select auth.uid()) in (v_adult, v_teen) then raise exception 'HG_OWN_ITEM: somebody else has to check this one' using errcode = '42501'; end if;
-  if p_yes then
+  if not v_on and p_yes and horsegpt._pair_blocked(v_teen, v_adult) then raise exception 'HG_BLOCKED: one of them blocked the other' using errcode = '42501'; end if;
+  if v_over or (v_on and not horsegpt._pair_blocked(v_teen, v_adult)) then raise exception 'HG_NOT_FOUND: nothing to check' using errcode = '22023'; end if;
+  if v_on and p_yes then
+    update horsegpt_lockbox.guardian_links g set block_seen_at = now() where g.id = p_id;
+  elsif p_yes then
     perform horsegpt._parent_link_done(p_id, (select auth.uid()));
   else
-    update horsegpt_lockbox.guardian_links g set ended_at = now(), end_reason = 'admin', checked_by = (select auth.uid()) where g.id = p_id and g.accepted_at is not null and g.approved_at is null and g.ended_at is null;
-    if not found then raise exception 'HG_NOT_FOUND: nothing to check' using errcode = '22023'; end if;
-    perform horsegpt.notify(v_adult, 'safety', 'parent_not_linked', 'We couldn''t confirm you as a parent', 'Write to support if that''s wrong.', '/support/new?topic=safety');
-    perform horsegpt.notify(v_teen, 'safety', 'parent_not_linked', 'We couldn''t confirm that parent', 'Write to support if that''s wrong.', '/support/new?topic=safety');
+    update horsegpt_lockbox.guardian_links g set ended_at = now(), end_reason = 'admin', checked_by = (select auth.uid()) where g.id = p_id;
+    perform horsegpt.notify(v_adult, 'safety', 'parent_not_linked', case when v_on then 'You are no longer connected as a parent' else 'We couldn''t confirm you as a parent' end, 'Write to support if that''s wrong.', '/support/new?topic=safety');
+    perform horsegpt.notify(v_teen, 'safety', 'parent_not_linked', case when v_on then 'That parent is no longer connected' else 'We couldn''t confirm that parent' end, 'Write to support if that''s wrong.', '/support/new?topic=safety');
   end if;
-  insert into horsegpt.audit_log (actor, action, target_kind, target_id, reason) values ((select auth.uid()), case when p_yes then 'parent_link_approved' else 'parent_link_refused' end, 'guardian_links', p_id::text, left(btrim(p_reason), 500));
+  insert into horsegpt.audit_log (actor, action, target_kind, target_id, reason)
+  values ((select auth.uid()), case when v_on and p_yes then 'parent_link_kept' when v_on then 'parent_link_ended' when p_yes then 'parent_link_approved' else 'parent_link_refused' end, 'guardian_links', p_id::text, left(btrim(p_reason), 500));
 end $$;
 
-revoke all on function horsegpt._parent_links_on(), horsegpt.parent_ask(text, boolean), horsegpt.my_parent_links(), horsegpt._parent_link_done(uuid, uuid), horsegpt.parent_answer(uuid, boolean), horsegpt.parent_link_end(uuid),
+revoke all on function horsegpt._parent_links_on(), horsegpt._pair_blocked(uuid, uuid), horsegpt.parent_ask(text, boolean), horsegpt.my_parent_links(), horsegpt._parent_link_done(uuid, uuid), horsegpt.parent_answer(uuid, boolean), horsegpt.parent_link_end(uuid),
   horsegpt.admin_parent_checks(), horsegpt.admin_parent_check(uuid, boolean, text) from public, anon, authenticated;
 grant execute on function horsegpt.parent_ask(text, boolean), horsegpt.my_parent_links(), horsegpt.parent_answer(uuid, boolean), horsegpt.parent_link_end(uuid), horsegpt.admin_parent_checks(), horsegpt.admin_parent_check(uuid, boolean, text) to authenticated;

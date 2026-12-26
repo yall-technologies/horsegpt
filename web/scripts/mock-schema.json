@@ -6705,6 +6705,14 @@
     ]
    }
   ],
+  "_block_ends_links": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "_calendar_bump": [
    {
     "args": [],
@@ -6895,6 +6903,20 @@
      "occurs_end",
      "idx"
     ]
+   }
+  ],
+  "_pair_blocked": [
+   {
+    "args": [
+     "p_a",
+     "p_b"
+    ],
+    "required": [
+     "p_a",
+     "p_b"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "_parent_link_done": [
@@ -7896,7 +7918,9 @@
      "kids",
      "reports",
      "asked_at",
-     "accepted_at"
+     "accepted_at",
+     "connected",
+     "blocked_by"
     ]
    }
   ],

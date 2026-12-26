@@ -1,4 +1,4 @@
-// Looking after an account (migration 20261226120400): signed-in devices, page helpers, taking a child rider off, consents, and a parent's follow lock.
+// Looking after an account (migrations 20261226120400 and 120700): signed-in devices, page helpers, taking a child rider off, consents, and a parent's follow lock.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_account_care.mjs
 import { randomUUID } from "node:crypto";
 import { check, db, as, asOwner, mustFail, finish } from "./harness/rls-harness.mjs";
@@ -124,5 +124,51 @@ await check("with two parents, one opening follows doesn't undo the other's lock
   await db.query(`update horsegpt_lockbox.guardian_links set ended_at = now() where guardian_link = (select link_id from horsegpt_lockbox.links where user_id = $1)`, [one1]);
   await as("authenticated", fan);
   await db.query(followSql, [teen]);
+});
+await check("a block either way ends a helper: no more edits, no more deletes, and it doesn't come back by itself", async () => {
+  for (const ownerBlocks of [true, false]) {
+    await asOwner();
+    const [owner, helper] = [await member(), await member()];
+    await db.query(`insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', $1, 'Sample Farm', $2)`, [`sample-${randomUUID().slice(0, 8)}`, owner]);
+    await db.query(`insert into horsegpt.delegates (owner_id, delegate_id) values ($1, $2)`, [owner, helper]);
+    const [who, whom] = ownerBlocks ? [owner, helper] : [helper, owner];
+    const cantAct = async (say) => {
+      await as("authenticated", helper);
+      assert((await one(`select horsegpt.can_act_for($1) c`, [owner])).c === false, `can act: ${say}`);
+      assert((await db.query(`update horsegpt.profiles set about = 'Changed' where owner_id = $1`, [owner])).rowCount === 0, `edits: ${say}`);
+      assert((await db.query(`delete from horsegpt.profiles where owner_id = $1`, [owner])).rowCount === 0, `deletes: ${say}`);
+    };
+    await as("authenticated", who);
+    await db.query(`insert into horsegpt.blocks (blocked) values ($1)`, [whom]);
+    await cantAct("after the block");
+    await asOwner();
+    assert((await rows(`select 1 from horsegpt.delegates where owner_id = $1`, [owner])).length === 0, "the row stayed");
+    await db.query(`insert into horsegpt.delegates (owner_id, delegate_id) values ($1, $2)`, [owner, helper]);
+    await cantAct("a row left over while the block stands");
+    await asOwner();
+    await db.query(`delete from horsegpt.delegates where owner_id = $1`, [owner]);
+    await db.query(`delete from horsegpt.blocks where blocker = $1`, [who]);
+    await cantAct("after the block is lifted");
+  }
+});
+await check("the follow stop covers a teen's pages and horses, and a linked parent can still follow all of it", async () => {
+  await asOwner();
+  const [teen, parent, fan] = [await teenAccount(), await member(), await member()];
+  await linkParent(parent, teen);
+  const page = (await one(`insert into horsegpt.profiles (kind, slug, name, owner_id) values ('farm', $1, 'Sample Teen Farm', $2) returning id`, [`sample-${randomUUID().slice(0, 8)}`, teen])).id;
+  const horse = (await one(`insert into horsegpt.animals (owner_id, name) values ($1, 'Sample Mare') returning id`, [teen])).id;
+  await as("authenticated", parent);
+  await db.query(`select horsegpt.guardian_follow_lock($1, true)`, [teen]);
+  const all = [["member", teen], ["profile", page], ["animal", horse]];
+  const follow = `insert into horsegpt.follows (target_kind, target_id) values ($1, $2)`;
+  await as("authenticated", fan);
+  for (const t of all.slice(0, 2)) await mustFail(follow, t, /HG_FOLLOW_CLOSED/);
+  await mustFail(follow, all[2], /HG_FOLLOW_CLOSED|row-level security/); // the horse may not be public to follow at all
+  await asOwner();
+  await mustFail(`insert into horsegpt.follows (follower, target_kind, target_id) values ($1, 'animal', $2)`, [fan, horse], /HG_FOLLOW_CLOSED/);
+  await as("authenticated", parent);
+  for (const t of all.slice(0, 2)) await db.query(follow, t);
+  await asOwner();
+  await db.query(`insert into horsegpt.follows (follower, target_kind, target_id) values ($1, 'animal', $2)`, [parent, horse]);
 });
 await finish();

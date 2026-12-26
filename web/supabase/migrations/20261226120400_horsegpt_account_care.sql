@@ -146,20 +146,26 @@ begin
   on conflict (guardian_id, minor_id) do update set follow_locked = excluded.follow_locked where c.follow_locked is distinct from excluded.follow_locked;
   if found then
     perform horsegpt.notify(p_teen, 'account', 'follow_lock', case when p_on then 'A parent locked your follows' else 'A parent opened your follows again' end,
-      case when p_on then 'You can''t follow anyone new, and nobody new can follow you.' end, '/safety', (select auth.uid()), 'member', (select auth.uid()));
+      case when p_on then 'You can''t follow anyone new, and nobody new can follow you, your pages or your horses.' end, '/safety', (select auth.uid()), 'member', (select auth.uid()));
   end if;
   return horsegpt._teen_follow_locked(p_teen);
 end $$;
 
+-- The stop covers the teen, their pages and their horses. A linked parent can still follow their own teen.
 create or replace function horsegpt._follow_lock_check()
 returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_owner uuid;
 begin
-  if new.source = 'manual' and horsegpt._teen_follow_locked(new.follower) then
+  if new.source <> 'manual' then return new; end if;
+  if horsegpt._teen_follow_locked(new.follower) then
     raise exception 'HG_FOLLOW_LOCKED: a parent locked who this person follows' using errcode = '42501';
   end if;
+  v_owner := case new.target_kind when 'member' then new.target_id
+    when 'profile' then (select p.owner_id from horsegpt.profiles p where p.id = new.target_id)
+    when 'animal' then (select a.owner_id from horsegpt.animals a where a.id = new.target_id) end;
   -- The person trying to follow is not told why: that would say a parent is watching.
-  if new.source = 'manual' and new.target_kind = 'member' and horsegpt._teen_follow_locked(new.target_id) then
-    raise exception 'HG_FOLLOW_CLOSED: this person is not taking new followers' using errcode = '42501';
+  if horsegpt._teen_follow_locked(v_owner) and not horsegpt.is_linked_parent(new.follower, v_owner) then
+    raise exception 'HG_FOLLOW_CLOSED: not taking new followers' using errcode = '42501';
   end if;
   return new;
 end $$;

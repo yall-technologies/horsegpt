@@ -197,7 +197,7 @@ const NOT_ON = "This isn't switched on yet. Nothing was saved.";
 const FAILED = "That didn't go through. Check your signal and try again.";
 
 // A parent's stop on follows (follows_lock_check), said plainly.
-const FOLLOW_SAYS: Record<string, string> = { HG_FOLLOW_LOCKED: "Your parent or guardian has stopped new follows. Ask them to allow it.", HG_FOLLOW_CLOSED: "This member isn't taking new followers." };
+const FOLLOW_SAYS: Record<string, string> = { HG_FOLLOW_LOCKED: "Your parent or guardian has stopped new follows. Ask them to allow it.", HG_FOLLOW_CLOSED: "They aren't taking new followers." };
 export function fail(error: { code?: string; message?: string }, limitMsg?: string): { ok: false; error: string; missing?: boolean } {
   if (isMissing(error)) return { ok: false, error: NOT_ON, missing: true };
   if (limitMsg && /_LIMIT/.test(error.message ?? "")) return { ok: false, error: limitMsg };

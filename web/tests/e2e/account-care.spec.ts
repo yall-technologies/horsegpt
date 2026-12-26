@@ -104,3 +104,21 @@ test("with the switch off a teen can't ask, and members can't open the team's li
   await expect(page.getByRole("heading", { name: "Page not found" })).toBeVisible();
   await sql(`update horsegpt.feature_flags set enabled = true where key = 'parent_links'`);
 });
+
+test("a teen blocks a connected parent: our team sees it, and nobody is cut off until the team ends it", async ({ browser }, info) => {
+  const [teen, parent, staff] = [await makeMember("teen", { teen: true }), await makeMember("parent"), await makeMember("staff", { admin: true })];
+  const linked = () => sql(`select 1 from horsegpt_lockbox.guardian_links g join horsegpt_lockbox.links t on t.link_id = g.minor_link where t.user_id = $1 and g.approved_at is not null and g.ended_at is null`, [teen.id]);
+  await sql(`insert into horsegpt_lockbox.guardian_links (guardian_link, minor_link, accepted_at, approved_at)
+             select p.link_id, t.link_id, now(), now() from horsegpt_lockbox.links p, horsegpt_lockbox.links t where p.user_id = $1 and t.user_id = $2`, [parent.id, teen.id]);
+  await sql(`insert into horsegpt.blocks (blocker, blocked) values ($1, $2)`, [teen.id, parent.id]);
+  expect(await linked()).toHaveLength(1);
+  const page = await onDevice(browser, staff, "/admin/parents", size(info.project.name));
+  const row = page.getByRole("listitem").filter({ hasText: teen.last });
+  await expect(row.getByText("The teen blocked this adult")).toBeVisible();
+  await checkA11y(page, "a blocked parent");
+  await page.screenshot({ path: `test-results/blocked-${info.project.name}.png` });
+  await row.getByLabel(/How did you check/).fill("Spoke to them both");
+  await row.getByRole("button", { name: "End the connection" }).click();
+  await expect(row).toHaveCount(0);
+  expect(await linked()).toHaveLength(0);
+});
