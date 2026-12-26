@@ -1,7 +1,7 @@
 import "server-only";
 import { z } from "zod";
 import { findAppHorses } from "@features/uploads-documents/server";
-import { findAppPages } from "@features/uploads-documents/server";
+import { findPagesWhere } from "@features/uploads-documents/server";
 import { horseFacts } from "@features/uploads-documents/server";
 import { horsePath } from "@features/uploads-documents/server";
 import { horsesOfPage } from "@features/uploads-documents/server";
@@ -33,17 +33,21 @@ export function toolsAppRecords({ sb, cite }: ToolCtx): ToolSet {
     },
   }),
   search_member_pages: tool({
-    description: "Search HorseGPT pages (farms, businesses, riders, trainers, events, producers) by name. Each farm or business comes back WITH the horses listed on its page. Use for 'what horses does <farm> have'. These are HorseGPT's own records: cite them as the HorseGPT page.",
+    description: "Search HorseGPT pages (farms, businesses, riders, trainers, events, producers) by name, words, city, state, discipline or kind. For 'riders from Oklahoma' or 'trainers who do barrel racing' fill state or discipline instead of guessing names; with only a kind it lists those pages. An empty list means none was found with those words: say it that way, and don't say there are none at all. Each farm or business comes back WITH the horses listed on its page. Use for 'what horses does <farm> have'. These are HorseGPT's own records: cite them as the HorseGPT page.",
     inputSchema: z.object({
-      query: z.string().min(2).max(BARE_80),
+      query: z.string().min(2).max(BARE_80).optional(),
       kind: z.enum(["farm", "business", "rider", "trainer", "event", "producer"]).optional(),
+      city: z.string().min(2).max(BARE_80).optional(),
+      state: z.string().min(2).max(BARE_80).optional(),
+      discipline: z.string().min(2).max(BARE_80).optional(),
     }),
-    execute: async ({ query, kind }) => {
-      const pages = await findAppPages(sb, query, kind, BARE_10);
+    execute: async ({ query, kind, city, state, discipline }) => {
+      const pages = await findPagesWhere(sb, { words: query, city, state, discipline }, kind, BARE_10);
+      if (!pages) return { error: "The page search did not answer. Say so, and do not say there are no pages." };
       return Promise.all(pages.map(async (p, i) => {
         const horses = i < BARE_3 ? await horsesOfPage(sb, p.id) : null;
         return {
-          slug: p.slug, kind: p.kind, name: p.name, city: p.city, state: p.state, about: p.about?.slice(0, BARE_600),
+          slug: p.slug, kind: p.kind, name: p.name, city: p.city, state: p.state, disciplines: p.disciplines ?? [], about: p.about?.slice(0, BARE_600),
           source: cite(`${p.name} (HorseGPT page)`, `/profiles/${p.slug}`),
           horses: horses ? horses.map((h) => ({ ...horseFacts(h), source: cite(`${h.name}, HorseGPT horse page`, horsePath(h)) })) : "not loaded: search this page by its exact name to list its horses",
         };

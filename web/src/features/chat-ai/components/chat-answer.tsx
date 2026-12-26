@@ -69,7 +69,7 @@ export function Answer({ msg, chat, last, onAsk, onRetry }: { msg: Msg; chat: st
         )}
         {msg.actions?.some((a) => !a.href.startsWith(AGENT)) && (
           <div className="mt-3 flex flex-wrap gap-2">
-            {(() => { const links = msg.actions!.filter((a) => !a.href.startsWith(AGENT)); return links.map((a) => <ButtonLink key={a.href} href={a.href} variant={links.length === 1 ? "primary" : "secondary"} size="sm" icon="chevronRight" className="min-h-12">{a.label}</ButtonLink>); })()}
+            {(() => { const links = msg.actions!.filter((a) => !a.href.startsWith(AGENT)); return links.map((a) => <ButtonLink key={a.href} href={a.href} variant={links.length === 1 ? "primary" : "secondary"} size="sm" icon="chevronRight" className="min-h-12 max-w-full whitespace-normal! py-2 text-left [&>svg]:shrink-0">{a.label}</ButtonLink>); })()}
           </div>
         )}
         <AnswerRating answer={{ chat: chat ?? "", id: msg.id, content: msg.content }} given={msg.rating}>

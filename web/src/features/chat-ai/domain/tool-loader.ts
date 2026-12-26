@@ -11,12 +11,15 @@ export type ToolManifestRow = {
 };
 
 const FALLBACK_APP = "chat-ai";
+/** A row with these words also loads when the member names one of their own horses, whatever else they said. */
+export const OWN_HORSE_WORDS = "my horse";
 
 const onPage = (row: ToolManifestRow, page?: string) =>
   Boolean(page) && (row.pages ?? []).some((prefix) => page === prefix || page?.startsWith(`${prefix}/`));
 
-/** The apps a question is about: the page it was asked on first, then the apps with the most matching words. */
-export function pickApps(utterance: string, registry: readonly ToolManifestRow[], maxApps = TOOL_LOADER_APP_MAX, page?: string): string[] {
+/** The apps a question is about: the page it was asked on first, then the apps with the most matching words. A question that
+ *  names one of the member's horses also gets the apps for their own horses, on top of the most that are picked by words. */
+export function pickApps(utterance: string, registry: readonly ToolManifestRow[], maxApps = TOOL_LOADER_APP_MAX, page?: string, ownHorse = false): string[] {
   const text = plainWords(utterance);
   const score = new Map<string, number>();
   for (const row of registry) {
@@ -24,7 +27,9 @@ export function pickApps(utterance: string, registry: readonly ToolManifestRow[]
     if (hits > 0) score.set(row.app_id, (score.get(row.app_id) ?? 0) + hits);
   }
   const picked = [...score].sort((x, y) => (y[1] === x[1] ? x[0].localeCompare(y[0]) : y[1] - x[1])).slice(0, maxApps).map(([app]) => app);
-  return picked.length ? picked : [FALLBACK_APP];
+  const own = ownHorse ? registry.filter((row) => (row.words ?? []).includes(OWN_HORSE_WORDS)).map((row) => row.app_id) : [];
+  const apps = [...new Set([...picked, ...own])];
+  return apps.length ? apps : [FALLBACK_APP];
 }
 
 export function loadAppTools(apps: readonly string[], registry: readonly ToolManifestRow[]): ToolManifestRow[] {
@@ -37,8 +42,9 @@ export function twoStepLoad(
   registry: readonly ToolManifestRow[],
   maxApps = TOOL_LOADER_APP_MAX,
   page?: string,
+  ownHorse = false,
 ) {
-  const apps = pickApps(utterance, registry, maxApps, page);
+  const apps = pickApps(utterance, registry, maxApps, page, ownHorse);
   const tools = loadAppTools(apps, registry);
   return { step: maxApps, apps, tools, graph: GRAPH_AI_TOOLS, hotPaths: HOT_PATH_KEYS };
 }

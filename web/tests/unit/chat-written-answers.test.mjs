@@ -3,15 +3,17 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { generateText, isStepCount, jsonSchema, tool } from "ai";
 import * as mocks from "ai/test";
-import { citer, FIRST_SOURCE, SOURCE_RULE } from "../../src/features/chat-ai/domain/source-numbers.ts";
+import { citer, FIRST_SOURCE } from "../../src/features/chat-ai/domain/source-numbers.ts";
 import { tidyCitations } from "../../src/features/chat-ai/domain/citations.ts";
-import { askAgain, isWritten, withoutLookupCode, WRITE_NOW } from "../../src/core/ai/written-answer.ts";
+import { askAgain, isWritten, withoutLookupCode } from "../../src/core/ai/written-answer.ts";
+import { RULES, prompts } from "./chat-check-rules.mjs";
 import { stepTools } from "../../src/core/ai/last-steps.ts";
 import { partsOf } from "../../src/core/ai/parts-of.ts";
 import { askSearch } from "../../src/core/ai/ask-search.ts";
 import { sumTokens } from "../../src/core/ai/sum-tokens.ts";
 import { keyVerdict } from "../../src/core/ai/pool/key-check.ts";
 
+const WRITE_NOW = { role: "user", content: RULES.writeNow };
 const CODE = '<tool_call>web_search<arg_key>queries</arg_key><arg_value>["nbha helmet"]</arg_value></tool_call>';
 
 test("numbers a model counts by itself never land on a page; copied ones do, shown from 1", () => {
@@ -24,7 +26,7 @@ test("numbers a model counts by itself never land on a page; copied ones do, sho
   const copied = tidyCitations(`Helmets are required [${rule}].`, list);
   assert.equal(copied.text, "Helmets are required [1].");
   assert.deepEqual(copied.citations.map((c) => [c.id, c.label]), [[1, "Rule book"]]);
-  assert.match(SOURCE_RULE, new RegExp(String(FIRST_SOURCE)));
+  assert.match(prompts["chat.source_rule"], /start at \{\{first_source\}\}/);
 });
 
 test("the same source twice in a row shows once", () => {
@@ -63,7 +65,7 @@ test("only next questions, or only code, is not an answer", () => {
 
 test("asking again keeps what the lookups found and drops the failed try", () => {
   const found = { role: "tool", content: [] };
-  const out = askAgain([{ role: "user", content: "q" }], [{ role: "assistant", content: "look" }, found, { role: "assistant", content: CODE }]);
+  const out = askAgain([{ role: "user", content: "q" }], [{ role: "assistant", content: "look" }, found, { role: "assistant", content: CODE }], WRITE_NOW);
   assert.deepEqual(out.map((m) => m.role), ["user", "assistant", "tool", "user"]);
   assert.equal(out.at(-1), WRITE_NOW);
 });
@@ -79,13 +81,13 @@ test("the last steps tell the model once that lookups are finished", async () =>
       : { content: [{ type: "text", text: "Written." }], finishReason: { unified: "stop" }, usage, warnings: [] };
   } });
   const look = tool({ description: "look", inputSchema: jsonSchema({ type: "object", properties: {} }), execute: async () => "found" });
-  await generateText({ model, prompt: "q", tools: { look }, stopWhen: isStepCount(4), prepareStep: stepTools({ maxSteps: 4 }), maxRetries: 0 });
+  await generateText({ model, prompt: "q", tools: { look }, stopWhen: isStepCount(4), prepareStep: stepTools({ maxSteps: 4, writeNow: WRITE_NOW }), maxRetries: 0 });
   assert.deepEqual(notes, [0, 0, 1, 1]);
 });
 
 test("lookups end when their time is up, however few were made, and the note comes once", () => {
   let clock = 0;
-  const step = stepTools({ maxSteps: 10, lookupMs: 55_000 }, () => clock);
+  const step = stepTools({ maxSteps: 10, writeNow: WRITE_NOW, lookupMs: 55_000 }, () => clock);
   const at = (stepNumber, ms) => { clock = ms; return step({ stepNumber, messages: [] }); };
   assert.equal(at(0, 0), undefined);
   assert.equal(at(1, 54_000), undefined);
