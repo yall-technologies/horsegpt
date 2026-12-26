@@ -46,6 +46,7 @@ export function toolsRegistry({ cite, registryError }: ToolCtx): ToolSet {
     execute: async ({ parent_name }) => {
       try {
         const rows = await getFoals(parent_name);
+        if (!rows.length) return { found: 0, note: `The registry lists no foals under the name ${parent_name}. That does not mean it had none: call web_search.` };
         const id = cite(`Foals of ${parent_name}`, `/horses?foals=${encodeURIComponent(parent_name)}`);
         return { source: id, count: rows.length, note: `The registry gives at most ${MOST_FOALS} foals, newest first, so there may be more. The same name with another horse_id may be the same horse listed twice: UNKNOWN.`, foals: rows.map((f) => ({ ...f, says: `${f.name} is ${f.parent === "S" ? "by" : "out of"} ${parent_name}` })) };
       } catch (e) { return registryError(e); }

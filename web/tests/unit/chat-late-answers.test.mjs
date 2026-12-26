@@ -117,7 +117,17 @@ test("a list under a heading leaves out the horse it is about; the line that say
 test("a horse called a sire is no claim about a parent", () => {
   const unproven = (said) => unprovenParents([{ said, words: null }], "", "Was Sample High Grove a good sire?", RULES);
   assert.deepEqual(unproven("Sample High Grove is a sire"), []);
-  assert.equal(unproven("Sire: Sample Chant").length, 1);
+  for (const said of ["Foals: a foal's pulse is 70 to 120 BPM", "Normal foal pulse: 70 to 120", "a foal's pulse"]) assert.deepEqual(unproven(said), [], said);
+  for (const said of ["Sire: Sample Chant", "Sire: Chico", "Its sire is Chico", "Chico is the sire"]) assert.equal(unproven(said).length, 1, said);
+});
+
+test("the opening answer is never cut out from under the rest", () => {
+  const answer = "The sire is Sample Chant [104].\n\nIt ran at Sample Park. The sire is Sample Chant.";
+  assert.equal(withoutSaying(answer, ["The sire is Sample Chant"], "Who is the sire of Sample Echo?"), "The sire is Sample Chant [104].\n\nIt ran at Sample Park.");
+});
+
+test("NOT FOUND counts with a reason behind it", () => {
+  assert.equal(reviewReply("The next place is skipped | 104 | NOT FOUND (no page says so)\n===\nOK", "x", RULES).lines[0].words, null);
 });
 
 test("a scale no source gives counts as unproven; when to call the vet always stays", () => {

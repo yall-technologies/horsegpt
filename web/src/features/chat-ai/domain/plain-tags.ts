@@ -5,7 +5,7 @@ import { FOLLOW_UPS } from "../../../core/ai/written-answer.ts";
 const MADE_UP_SOURCE = /\s*\[(?:tool|search|help|no results)\](?!\()/gi;
 // A source written out ("(source 102)") becomes a marker like the others.
 const SOURCE_IN_WORDS = /[([]?\bsource (\d{3})\b[)\]]?/gi;
-const NOT_CHECKED = /\s*\[general knowledge,? not checked\](?!\()/gi;
+const NOT_CHECKED = /\s*\[general knowledge(?:,? not checked)?\](?!\()/gi;
 const SAID_ONCE = "Anything here without a source number is general knowledge, not checked.";
 // The line that starts the next questions, written with a bracket missing.
 const NEXT_QUESTIONS = /^[ \t]*<{1,2}follow-ups>{1,2}/gim;
