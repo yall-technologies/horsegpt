@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { VitalsChart } from "@/components/health/vitals-chart";
+import { ReportTable } from "@/components/health/report-table";
 import { PrintButton } from "@/components/riding/print-button";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { ButtonLink } from "@core/ui/button";
@@ -86,11 +87,7 @@ export default async function ReportPage({ params, searchParams }: { params: Pro
                 <div className="flex flex-wrap items-baseline gap-3"><h2 id={`sec-${t.key}`} className="flex-1 text-[20px]">{t.label}</h2>
                   <a className="no-print inline-flex min-h-12 items-center font-semibold" href={`/care/${horse.id}/report/csv?${queryString(q, { section: t.key })}`} download>Download this section (CSV)</a></div>
                 {t.key === "vitals" && (["temp", "pulse", "resp", "weight"] as VitalKey[]).map((k) => { const pts = series(rep.input.readings, k); return pts.length > 1 ? <VitalsChart key={k} points={pts} vkey={k} title={VITALS[k].label} ranges={ranges} /> : null; })}
-                {t.rows.length === 0 ? <p className="text-muted">Nothing on file{q.from || q.to ? " in these dates" : ""}.</p> : (
-                  <table className="w-full border-collapse text-[15px]">
-                    <thead><tr className="border-b border-ink text-left">{t.columns.map((c) => <th key={c} scope="col" className="py-1.5 pr-3">{c}</th>)}</tr></thead>
-                    <tbody>{t.rows.map((r, i) => <tr key={i} className="border-b border-line align-top">{t.columns.map((_, j) => <td key={j} className={`long-text py-1.5 pr-3 ${j === 0 ? "num whitespace-nowrap" : ""}`}>{r[j] ?? ""}</td>)}</tr>)}</tbody>
-                  </table>)}
+                {t.rows.length === 0 ? <p className="text-muted">Nothing on file{q.from || q.to ? " in these dates" : ""}.</p> : ( <ReportTable table={t} />)}
               </section>
             ))}
             {rep.tables.length === 0 && <p className="rounded-[16px] border border-line bg-card p-4 text-muted">Pick at least one section.</p>}

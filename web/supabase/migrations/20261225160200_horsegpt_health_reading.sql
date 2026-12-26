@@ -62,7 +62,7 @@ create function horsegpt.health_papers_badge(p_animal uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.horse_field_allowed(p_animal, 'papers_badge') and coalesce((
     select coalesce(r.details ->> 'result', '') !~* 'pos'
-       and coalesce(r.expires_on, r.next_due_on, (r.occurred_on + make_interval(months => horsegpt.setting_int('health_coggins_months', 12)))::date) >= current_date
+       and coalesce(r.expires_on, r.next_due_on, (r.occurred_on + make_interval(months => horsegpt.setting_int('daysheet_coggins_months', 12)))::date) >= current_date
       from horsegpt.care_records r where r.animal_id = p_animal and r.kind = 'coggins'
      order by r.occurred_on desc, r.created_at desc limit 1), false);
 $$;

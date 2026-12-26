@@ -89,7 +89,7 @@ await check("the badge is only for a good Coggins: a positive one or an old one 
   await enter(w.O); await db.query("delete from horsegpt.care_records where animal_id = $1", [w.dash]);
   await db.query(`insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on) values ($1, 'travel', 'coggins', current_date - 200)`, [w.dash]);
   eq(await badge(), true, "seven months, 12 month rule");
-  await setting("health_coggins_months", 6); eq(await badge(), false, "Admin's six months");
+  await setting("daysheet_coggins_months", 6); eq(await badge(), false, "Admin's six months");
 });
 
 await check("fixing a record moves its date on the calendar and keeps what it said before", async () => {
