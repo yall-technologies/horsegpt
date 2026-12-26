@@ -162,7 +162,7 @@ export default async function HorsePage({ params, searchParams }: {
             <details className="rounded-[14px] border border-line bg-card">
               <summary className="flex min-h-12 cursor-pointer items-center px-4 font-semibold">More for this horse</summary>
               <ul className="grid gap-x-5 px-4 pb-3 sm:grid-cols-2">
-                {[...(isMine ? [["cards", "Share a card by link"], ["audience", "Followers and visits"], ["same", "Same horse added twice"]] : []), ["record", "Full record to print or download"], ["pedigree", "Full pedigree and family"], ["dna", "DNA, records and deadlines"]].map(([k, words]) => (
+                {[...(isMine ? [["papers", "HorseGPT papers"], ["cards", "Share a card by link"], ["audience", "Followers and visits"], ["same", "Same horse added twice"]] : []), ["record", "Full record to print or download"], ["pedigree", "Full pedigree and family"], ["dna", "DNA, records and deadlines"]].map(([k, words]) => (
                   <li key={k}><Link href={`/horses/${encodeURIComponent(ref)}/${k}${name ? `?name=${encodeURIComponent(name)}` : ""}`} className="inline-flex min-h-12 items-center">{words}</Link></li>))}
               </ul>
             </details>

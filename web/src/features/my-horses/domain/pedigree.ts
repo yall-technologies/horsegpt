@@ -10,6 +10,8 @@ export const sideOf = (path: string) => path.split("").map((c) => (c === "S" ? "
 export const pathOf = (side: string) => side.split(".").map((x) => (x === "sire" ? "S" : "D")).join("");
 /** A registry horse has no page without its name. */
 export const recordPage = (id: string, name: string) => `/horses/${encodeURIComponent(id)}?name=${encodeURIComponent(name)}`;
+/** Where an ancestor with no record of its own leads: its name's page, or the search while those pages are off. */
+export const namedPage = (name: string, on = true) => (on ? `/horses/named/${encodeURIComponent(name)}` : `/horses?q=${encodeURIComponent(name)}`);
 export const isPath = (typed: string, most: number) => PATH.test(typed) && typed.length <= most;
 /** The generations to show, what was picked held between the smallest tree and Admin's most, and every size on offer. */
 export function treeSizes(typed: string | undefined, first: number, most: number): { depth: number; sizes: number[] } {

@@ -53,4 +53,13 @@ export const MY_HORSES_SETTINGS = {
   horse_locked_facts: { table: S, kind: "text", owner: "my-horses", maxLength: 200 },
   horse_merge_on: { table: S, kind: "boolean", owner: "my-horses" },
   horse_page_guide_on: { table: S, kind: "boolean", owner: "my-horses" },
+  horse_papers_on: { table: S, kind: "boolean", owner: "stablebook" },
+  horse_papers_per_day: { table: S, kind: "integer", owner: "stablebook", min: 1, max: 500 },
+  horse_papers_words: { table: S, kind: "text", owner: "stablebook", maxLength: 400 },
+  horse_dna_orders_on: { table: S, kind: "boolean", owner: "stablebook" },
+  horse_named_pages_on: { table: S, kind: "boolean", owner: "my-horses" },
+  horse_week_on: { table: S, kind: "boolean", owner: "my-horses" },
+  horse_week_days: { table: S, kind: "integer", owner: "my-horses", min: 1, max: 60 },
+  horse_sale_needs_parent: { table: S, kind: "boolean", owner: "my-horses" },
+  claim_appeal_days: { table: S, kind: "integer", owner: "trust-safety", min: 1, max: 365 },
 } as const satisfies Record<string, PolicySpec>;

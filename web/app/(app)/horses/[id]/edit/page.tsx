@@ -33,7 +33,7 @@ export default async function EditHorse({ params, searchParams }: { params: Prom
     );
   }
   const sb = await supabaseServer();
-  const { data } = await sb.from("animals").select("id,species,name,barn_name,breed,sex,color,foal_year,sire,dam,markings,sale_status,foaled_on,jobs,owner_id,registry_ref").eq("id", access.animalId).maybeSingle();
+  const { data } = await sb.from("animals").select("id,species,name,barn_name,breed,sex,color,foal_year,sire,dam,markings,sale_status,foaled_on,jobs,owner_id,registry_ref,updated_at").eq("id", access.animalId).maybeSingle();
   if (!data) notFound();
   const [privacy, place, me, rules, locked] = await Promise.all([horseAudiences(access.animalId), loadPlace(access.animalId), getMe(), identityRules(), loadLocked(access.animalId)]);
   // A place that is linked to a page is not typed text, so it gets no box. A helper who may not see the place gets none either.
@@ -46,7 +46,7 @@ export default async function EditHorse({ params, searchParams }: { params: Prom
       </div>
       <LockNotice target={`a-${data.id}`} name={data.barn_name || data.name} locked={locked}
         now={{ registered_name: data.name, foaled: data.foaled_on ?? data.foal_year?.toString(), breed: data.breed, color: data.color, sex: data.sex, sire: data.sire, dam: data.dam, record: data.registry_ref }} />
-      <EditHorseForm locked={locked} id={access.animalId} back={back} horse={{ ...data, lives_at_text: place?.href ? null : place?.text }} placeBox={placeBox} colors={rules.colors} />
+      <EditHorseForm seen={data.updated_at} locked={locked} id={access.animalId} back={back} horse={{ ...data, lives_at_text: place?.href ? null : place?.text }} placeBox={placeBox} colors={rules.colors} />
       <HorsePrivacyForm animalId={access.animalId} rows={privacy.rows} />
     </div>
   );

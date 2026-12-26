@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { APPEAL_DAYS, CLAIM_FIELDS, CLAIM_STATUS, REASON_MAX, canAppeal, isOpenClaim } from "@/lib/community-core";
+import { CLAIM_FIELDS, CLAIM_STATUS, REASON_MAX, canAppeal, isOpenClaim } from "@/lib/community-core";
+import { appealDays } from "@/lib/data/appeal-days";
 import { getClaim } from "@/lib/data/community";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
@@ -25,12 +26,12 @@ const EVENT_WORDS: Record<string, string> = {
 // One claim: what was reported, the proof, the progress so far, and Withdraw or Appeal when they apply.
 export default async function ClaimPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const r = await getClaim(id);
+  const [r, days] = await Promise.all([getClaim(id), appealDays()]);
   if (r.state === "error") return <div className="mt-4"><ErrorState title="This claim didn't load" body="Nothing is lost. Try again in a minute." /></div>;
   if (!r.claim) return <EmptyState className="mt-4" icon="flag" title="Claim not found" body="It may have been withdrawn, or the link is wrong." action={{ label: "See my claims", href: "/claims" }} />;
   const c = r.claim;
   const field = CLAIM_FIELDS.find((f) => f.key === c.field)?.label ?? c.field;
-  const appealOpen = canAppeal(c.status, c.decided_at, c.appealed);
+  const appealOpen = canAppeal(c.status, c.decided_at, c.appealed, new Date(), days);
   return (
     <div className="mx-auto grid max-w-[760px] gap-5">
       <p><Link href="/claims" className="inline-flex min-h-12 items-center gap-1 font-semibold"><Icon name="chevronLeft" size={18} />My claims</Link></p>
@@ -44,7 +45,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
         </dl>
         {c.reason && <p><span className="font-semibold">Why: </span>{c.reason}</p>}
         {(c.status === "in_review" || c.status === "appealed") && (
-          <p className="text-[15.5px] num">Votes so far: {c.votes_agree} agree, {c.votes_disagree} disagree, {c.votes_cant_tell} can&apos;t tell. A decision needs at least 3 votes from 2 different places and a two-thirds majority; otherwise staff decide.</p>
+          <p className="text-[15.5px] num">Votes so far: {c.votes_agree} agree, {c.votes_disagree} disagree, {c.votes_cant_tell} can&apos;t tell. Staff read the votes and the proof, then decide.</p>
         )}
         {c.decision_reason && <p className="rounded-[12px] bg-side px-3.5 py-3"><span className="font-semibold">Decision: </span>{c.decision_reason}</p>}
       </Card>
@@ -78,7 +79,7 @@ export default async function ClaimPage({ params }: { params: Promise<{ id: stri
       {appealOpen && (
         <Card className="grid gap-2">
           <h2>Appeal this decision</h2>
-          <p className="text-[15.5px]">One appeal, within {APPEAL_DAYS} days of the decision, for a missed step or new proof. A different reviewer handles it.</p>
+          <p className="text-[15.5px]">One appeal, within {days} days of the decision, for a missed step or new proof. A different reviewer handles it.</p>
           <ActionForm action={appealAction} hidden={{ claim: c.id }} submit="Send appeal">
             <Field label="What was missed, or what's new" htmlFor="appeal-r">
               <TextArea id="appeal-r" name="reason" maxLength={REASON_MAX} required />

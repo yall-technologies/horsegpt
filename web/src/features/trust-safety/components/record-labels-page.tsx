@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { TRUST, PENDING_DAYS, APPEAL_DAYS, type RecordStatus, type TrustLevel } from "@/lib/community-core";
+import { TRUST, PENDING_DAYS, type RecordStatus, type TrustLevel } from "@/lib/community-core";
+import { appealDays } from "@/lib/data/appeal-days";
 import { Card } from "@core/ui/card";
 import { PageHeader } from "@core/ui/page-header";
 import { RecordStatusTag, TrustChip } from "@features/uploads-documents";
@@ -9,17 +10,18 @@ import { RecordStatusTag, TrustChip } from "@features/uploads-documents";
 const BARE_3 = 3;
 const BARE_4 = 4;
 const BARE_5 = 5;
-const STATUSES: { s: RecordStatus; what: string; extra?: { officialOn?: string; was?: string; now?: string } }[] = [
+const statuses = (appeal: number): { s: RecordStatus; what: string; extra?: { officialOn?: string; was?: string; now?: string } }[] => [
   { s: "pending", what: `Just added. Counts in the horse's totals, not in leaderboards. Becomes official after ${PENDING_DAYS} days with no open claim, or right away when it's T1 or T2.`, extra: { officialOn: "2027-01-02" } },
   { s: "official", what: "Stands. Counts everywhere." },
   { s: "disputed", what: "Someone sent a claim with proof. It stays on the page while reviewers check it." },
   { s: "corrected", what: "Changed after review. The old value, the reason, the proof and the date stay on the record. Nothing is deleted.", extra: { was: "3rd", now: "2nd" } },
   { s: "upheld", what: "Reviewed and left as it was, with the reason." },
-  { s: "final", what: `Decided, and the one appeal (within ${APPEAL_DAYS} days) is used or past. Only new association proof can reopen it.` },
+  { s: "final", what: `Decided, and the one appeal (within ${appeal} days) is used or past. Only new association proof can reopen it.` },
 ];
 
 // What the T1 to T5 chips and the status tags on every result mean. Linked from the chips' pages.
-export function TrustPage() {
+export async function TrustPage() {
+  const STATUSES = statuses(await appealDays());
   return (
     <div className="mx-auto grid max-w-[860px] gap-6">
       <PageHeader title="How records are labeled" sub="Every result, sire and dam shows where it came from and how sure we are. Records are free to look up, for everyone." />

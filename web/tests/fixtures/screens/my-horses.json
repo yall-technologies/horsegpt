@@ -60,5 +60,18 @@
       "insert into horsegpt.horse_tags (animal_id) select (select id from horsegpt.animals where owner_id = :member order by created_at limit 1) where not exists (select 1 from horsegpt.horse_tags where animal_id = (select id from horsegpt.animals where owner_id = :member order by created_at limit 1))"
     ],
     "address": "select '/tag/' || token from horsegpt.horse_tags where animal_id = (select id from horsegpt.animals where owner_id = :member order by created_at limit 1)"
+  },
+  "/horses/[id]/papers": {
+    "under": "/horses/[id]"
+  },
+  "/paper/[code]": {
+    "as": "visitor",
+    "make": [
+      "insert into horsegpt.horse_papers (animal_id, facts, for_owner, created_by) select a.id, horsegpt.horse_papers_facts(a.id), a.owner_id, a.owner_id from horsegpt.animals a where a.owner_id = :member and not exists (select 1 from horsegpt.horse_papers) order by a.created_at limit 1"
+    ],
+    "address": "select '/paper/' || code from horsegpt.horse_papers order by created_at limit 1"
+  },
+  "/horses/named/[name]": {
+    "address": "select '/horses/named/Sample%20Sire'"
   }
 }

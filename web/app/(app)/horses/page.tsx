@@ -11,7 +11,7 @@ import { coverPaths, photoLinks } from "@/lib/data/horse-photos";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { SaveSearchButton, SavedSearches, lifeWords } from "@features/my-horses";
-import { Birthdays, findRules, loadBirthdays, loadLists, loadLives } from "@features/my-horses/server";
+import { Birthdays, findRules, loadBirthdays, loadLists, loadLives, weekRules } from "@features/my-horses/server";
 
 export const metadata: Metadata = { title: "Horses" };
 
@@ -22,7 +22,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
   let hits: HorseHit[] = [];
   let foalRows: Foal[] = [];
   let problem: string | null = null;
-  const [{ lists, failed: listsFailed }, { searchOn }] = await Promise.all([loadLists(), findRules()]);
+  const [{ lists, failed: listsFailed }, { searchOn }, week] = await Promise.all([loadLists(), findRules(), weekRules()]);
   if (searchOn) try {
     if (foals) foalRows = await getFoals(foals);
     else if (query.length >= 2) hits = await searchHorses(query);
@@ -134,6 +134,7 @@ export default async function HorsesPage({ searchParams }: { searchParams: Promi
           </div>
           {searchOn && <SavedSearches searches={lists.filter((l) => l.kind === "search")} />}
           {listsFailed && <p role="alert" className="error-box">Your stars and groups didn&rsquo;t load. Reload the page to see them.</p>}
+          {week.on && <Link href="/horses/week" className="flex min-h-12 items-center rounded-[16px] border border-line bg-card px-4 font-semibold">Your horses this week</Link>}
           <Birthdays birthdays={birthdays} today={today} />
           {mine.state === "error" ? (
             <p role="alert" className="error-box">Your horses didn&rsquo;t load. Reload the page to try again.</p>

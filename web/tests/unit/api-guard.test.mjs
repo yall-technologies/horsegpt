@@ -31,6 +31,7 @@ const PUBLIC = new Set([
   "app/auth/callback/route.ts",
   "app/(app)/id/[uuid]/route.ts",
   "app/card/[token]/picture/route.ts", // the card's own link is the key; a closed card names no horse
+  "app/card/[token]/pedigree/route.ts", // the same link; only an open card with sire and dam ticked answers
 ]);
 
 const HARDENED = [

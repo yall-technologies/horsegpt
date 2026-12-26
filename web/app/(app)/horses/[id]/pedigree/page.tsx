@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { ParentForm, compareValue, crossOf, femaleLine, recordPage, treeSizes } from "@features/my-horses";
+import { ParentForm, compareValue, crossOf, femaleLine, namedPage, recordPage, treeSizes } from "@features/my-horses";
 import { AncestorTree, FamilyList, InbreedingCard, loadPedigree, loadSiblings, loadTiedFoals, pedigreeRules } from "@features/my-horses/server";
 import { BackLink } from "@/components/entities/bits";
 import { PrintButton } from "@/components/riding/print-button";
@@ -41,10 +41,11 @@ export default async function PedigreePage({ params, searchParams }: { params: P
       <nav aria-label="Generations" className="flex flex-wrap items-center gap-2">
         {sizes.map((n) => <Link key={n} href={query(n)} aria-current={n === depth ? "true" : undefined} className={`inline-flex min-h-12 items-center rounded-full border px-4 font-semibold no-underline ${n === depth ? "border-teal bg-teal-soft text-ink" : "border-line bg-card text-ink"}`}>{n} generations</Link>)}
         <PrintButton />
+        <a href={`/horses/${encodeURIComponent(ref)}/pedigree/picture${query(depth)}`} download className="inline-flex min-h-12 items-center rounded-full border border-line bg-card px-4 font-semibold text-ink no-underline">Download as a picture</a>
       </nav>
       {problem && <p role="alert" className="error-box">{problem} What did load is below.</p>}
       <section aria-labelledby="tree" className="grid gap-3" data-print><h2 id="tree">{horse.name}</h2>
-        {names.size ? <AncestorTree byPath={byPath} links={links} shared={new Set(cross?.common.map((c) => c.name) ?? [])} depth={depth} /> : <p>No ancestors on file yet.{access.canEdit ? " Add the sire and dam below." : ""}</p>}</section>
+        {names.size ? <AncestorTree byPath={byPath} links={links} shared={new Set(cross?.common.map((c) => c.name) ?? [])} depth={depth} named={rules.named} /> : <p>No ancestors on file yet.{access.canEdit ? " Add the sire and dam below." : ""}</p>}</section>
       {cross ? <InbreedingCard a={cross} known={names.size} all={2 ** (depth + 1) - 2} /> : names.size > 0 && <p>Inbreeding shows once both the sire and the dam are on file.</p>}
       {access.canEdit && animalId && (
         <section aria-labelledby="fill" className="grid gap-3"><h2 id="fill">Fill in or fix an ancestor</h2>
@@ -53,7 +54,7 @@ export default async function PedigreePage({ params, searchParams }: { params: P
       )}
       {line.length > 0 && (
         <section aria-labelledby="female" className="grid gap-2"><h2 id="female">Female family</h2>
-          <ol className="flex flex-wrap items-center gap-x-2" data-testid="female-line">{line.map((n, i) => <li key={i}>{i > 0 && <span className="text-muted">out of </span>}<Link href={links.get("D".repeat(i + 1)) ?? `/horses?foals=${encodeURIComponent(n)}`} className={link}>{n}</Link></li>)}</ol></section>
+          <ol className="flex flex-wrap items-center gap-x-2" data-testid="female-line">{line.map((n, i) => <li key={i}>{i > 0 && <span className="text-muted">out of </span>}<Link href={links.get("D".repeat(i + 1)) ?? (rules.named ? namedPage(n) : `/horses?foals=${encodeURIComponent(n)}`)} className={link}>{n}</Link></li>)}</ol></section>
       )}
       <section aria-labelledby="kin" className="grid gap-4"><h2 id="kin">Brothers and sisters</h2>
         {family.problem && <p role="alert" className="error-box">Registry brothers and sisters didn&rsquo;t load: {family.problem}</p>}

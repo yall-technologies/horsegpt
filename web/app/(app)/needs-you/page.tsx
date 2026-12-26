@@ -68,7 +68,7 @@ function copy(it: NeedsItem): { who: string; kind: "person" | "business"; title:
         sub: it.message ?? (it.share_pct != null ? `Your share after: ${pct(it.share_pct)}` : "Your share changes"), no: "Decline", yes: "Approve", noAnswer: "no" };
     case "sale":
       return { who: from, kind: "person", title: <>{from} asked you to sign the sale of {page}</>,
-        sub: it.message ?? `To ${it.subject_name ?? "the buyer"}. Nothing changes until every owner and the buyer say yes.`, no: "Decline", yes: "Sign", noAnswer: "no" };
+        sub: it.message ?? `To ${it.subject_name ?? "the buyer"}. Nothing changes until everyone asked has said yes.`, no: "Decline", yes: "Sign", noAnswer: "no" };
     default:
       return { who: from, kind: "person", title: <>{from} added you as {it.role === "owner" ? "an owner" : `the ${role}`} of {page}</>,
         sub: [it.share_pct != null ? pct(it.share_pct) : null, it.access ? `If you accept: ${it.access}` : null, it.message].filter(Boolean).join(" · "),

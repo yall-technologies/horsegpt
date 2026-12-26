@@ -20,7 +20,9 @@
   ],
   "shortcuts": [
     { "name": "New chat", "url": "/chat", "icons": [{ "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "Today", "url": "/today", "icons": [{ "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" }] },
-    { "name": "Horses", "url": "/horses", "icons": [{ "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" }] }
+    { "name": "My horses", "url": "/horses", "icons": [{ "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Add a horse", "url": "/horses/new", "icons": [{ "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "This week", "url": "/horses/week", "icons": [{ "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" }] },
+    { "name": "Today", "url": "/today", "icons": [{ "src": "/logo-96.png", "sizes": "96x96", "type": "image/png" }] }
   ]
 }
