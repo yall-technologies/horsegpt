@@ -1,5 +1,5 @@
 // Would these times have won a check at past shows? A look back at what really paid, never odds and never a promise.
-import { placeNumber, type RecordLine } from "./lines.ts";
+import { isTotal, placeNumber, type RecordLine } from "./lines.ts";
 import { runGroups } from "../../../../lib/same-run.ts";
 import type { ShowLine } from "./event-depth.ts";
 
@@ -8,13 +8,13 @@ export type ShowChance = { class_name: string; hits: number; of: number; windows
 
 /** The latest runs' times, newest first, one per run. A clock reading beside No time doesn't count. */
 export function myTimes(lines: RecordLine[], sport: string, most: number): number[] {
-  const timed = lines.filter((l) => l.discipline === sport && placeNumber(l.place) !== null && (l.time_sec ?? 0) > 0 && l.event_date);
+  const timed = lines.filter((l) => l.discipline === sport && !isTotal(l) && placeNumber(l.place) !== null && (l.time_sec ?? 0) > 0 && l.event_date);
   return runGroups(timed).map((r) => r[0]!).sort((a, b) => b.event_date!.localeCompare(a.event_date!)).slice(0, most).map((l) => l.time_sec!);
 }
 
 /** The times that got a check in each division of a class: from its winner to its slowest check. */
 export function paidWindows(lines: ShowLine[]): Window[] {
-  const groups = Map.groupBy(lines.filter((l) => placeNumber(l.place) !== null && (l.time_sec ?? 0) > 0 && (l.money ?? 0) > 0), (l) => `${l.division ?? ""}|${l.go_round ?? ""}`);
+  const groups = Map.groupBy(lines.filter((l) => !isTotal(l) && placeNumber(l.place) !== null && (l.time_sec ?? 0) > 0 && (l.money ?? 0) > 0), (l) => `${l.division ?? ""}|${l.go_round ?? ""}`);
   return [...groups.values()].map((g) => ({ from: Math.min(...g.map((l) => l.time_sec!)), to: Math.max(...g.map((l) => l.time_sec!)) })).sort((a, b) => a.from - b.from);
 }
 

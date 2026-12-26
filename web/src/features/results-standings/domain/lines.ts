@@ -20,6 +20,10 @@ export function placeNumber(place: string | null): number | null {
   const n = PLACE.exec(place?.trim() ?? "")?.[1];
   return n ? Number(n) : null;
 }
+// "Average" as a round, or "Open AVG." and "Futurity Aggregate Results" as a class.
+const TOTAL = /\b(?:average|avg|aggregate)\b/i;
+/** Several rounds added up or averaged by the source: its time is not the time of one run, so nothing that compares runs uses it. */
+export const isTotal = (l: { class_name: string | null; go_round: string | null }) => TOTAL.test(l.go_round ?? "") || TOTAL.test(l.class_name ?? "");
 /** Scratched horses never ran and an exhibition is practice, so no rate or form counts them. */
 const NO_RUN: ReadonlySet<string | null> = new Set(["Out", "Exhibition"]);
 export const didRun = (l: Pick<RecordLine, "place">) => !NO_RUN.has(l.place);

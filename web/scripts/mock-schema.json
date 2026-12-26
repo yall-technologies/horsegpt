@@ -4950,7 +4950,8 @@
    "src",
    "ref",
    "name",
-   "joined_at"
+   "joined_at",
+   "left_at"
   ],
   "result_challenges": [
    "id",
@@ -22397,7 +22398,11 @@
      "points_check",
      "points_win",
      "people",
-     "joined"
+     "joined",
+     "held_kind",
+     "held_src",
+     "held_ref",
+     "held_name"
     ]
    }
   ],
