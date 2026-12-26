@@ -1,3 +1,4 @@
+import { memberLine } from "@core/policy/member-lines";
 import { createHash } from "node:crypto";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@core/supabase/service";
@@ -20,7 +21,7 @@ function apiKeyOf(req: Request): string {
 export async function POST(req: Request) {
   const stop = await partnerStop();
   if (stop === "ai") {
-    return NextResponse.json({ error: "HorseGPT's AI is paused right now. Your chats and records are still here." }, { status: UNAVAIL });
+    return NextResponse.json({ error: await memberLine("chat_line_ai_paused") }, { status: UNAVAIL });
   }
   if (stop) return NextResponse.json({ error: "Partner access is switched off right now." }, { status: UNAVAIL });
   const raw = apiKeyOf(req);
