@@ -1,0 +1,18 @@
+# The Travel and Hauling app. Four change files, run in this order before the code of this branch.
+bundle: 20261226_travel_app
+branch: claude/project-thread-a7joh3
+after_live_entry: "20261224199500"
+apply_in_order:
+  - file: migrations/20261226060000_horsegpt_travel_rules.sql
+    does: Adds the app's numbers, lists and switches as Admin settings, and what 33 states ask for before a horse comes in, each with its official page. Changes no saved row.
+    undo: undo/UNDO_20261226060000_horsegpt_travel_rules.sql
+  - file: migrations/20261226060100_horsegpt_travel_trips.sql
+    does: Adds who is going, every horse with its feed and pick-up, stops, check-ins, sharing and packing lists to trips. Changes no saved row.
+    undo: undo/UNDO_20261226060100_horsegpt_travel_trips.sql
+  - file: migrations/20261226060200_horsegpt_travel_board.sql
+    does: Adds requests, prices and reviews to the hauling board, and reviews, favorites and corrections to travel stops. No money moves. Changes no saved row.
+    undo: undo/UNDO_20261226060200_horsegpt_travel_board.sql
+  - file: migrations/20261226060300_horsegpt_travel_rigs_weather.sql
+    does: Adds weights and upkeep for trailers and trucks, a roadside card, more weather places and dates on the ground log. Changes no saved row.
+    undo: undo/UNDO_20261226060300_horsegpt_travel_rigs_weather.sql
+undo_in_order: [20261226060300, 20261226060200, 20261226060100, 20261226060000]
