@@ -8,6 +8,7 @@ import { applyBarnInvoicePayment } from "./apply-barn-invoice-payment";
 import { invoiceExtras } from "./invoice-extras";
 import { isBarnInvoiceSession, type PaidSession } from "@/lib/invoices";
 import { handleLearnEvent } from "./handle-learn-event";
+import { handleEventPayment } from "@features/events-entries/server";
 import { handleTicketEvent } from "./handle-ticket-event";
 import { isHoldSession, type HoldSession } from "../domain/card-hold";
 import { confirmCardHold } from "./confirm-card-hold";
@@ -51,7 +52,7 @@ export async function stripeWebhookRoute(req: Request) {
   try {
     const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`);
     // A spectator ticket bought by card: save the order once (keyed on the Checkout session), or mark it refunded.
-    const ticket = await handleTicketEvent(svc, event);
+    const ticket = (await handleTicketEvent(svc, event)) ?? (await handleEventPayment(svc, event));
     if (ticket) return NextResponse.json({ received: true, result: ticket });
     // Paid Learn content (a lesson, a video or a creator membership): its own books. Never reaches stripe_apply_event, which would change the AI plan.
     const learn = await handleLearnEvent(svc, event);

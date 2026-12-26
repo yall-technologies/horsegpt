@@ -115,7 +115,7 @@ test("open an event: show bill, schedule, sponsors, live arena status", async ()
   await expect(page.getByRole("heading", { name: `${w.tag} Spring Classic`, level: 1 })).toBeVisible();
   const bill = page.locator("#bill");
   await expect(bill.getByRole("heading", { name: "Open 4D" })).toBeVisible();
-  await expect(bill).toContainText("Entry $50 + $5 office · $1,000 added · 80% payback · pays 8 places · 4D");
+  await expect(bill).toContainText("Entry $50 (includes $5 office charge) · $1,000 added · 80% payback · pays 8 places · 4D");
   await expect(bill).toContainText("Exhibitions · Main arena");
   await expect(page.getByText("Cedar Feed Store")).toBeVisible();
   await expect(page.getByText(/Arena: Running late\. About 20 minutes behind/)).toBeVisible();

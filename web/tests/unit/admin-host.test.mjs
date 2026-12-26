@@ -46,8 +46,8 @@ test("admin host keeps auth and Admin Studio, and refuses member app paths", () 
   }
 });
 
-test("zero host ping-pong: all 19 product-admin paths stay natively on admin.horsegpt.com", () => {
-  assert.equal(PRODUCT_ADMIN_PATHS.length, 19);
+test("zero host ping-pong: all 20 product-admin paths stay natively on admin.horsegpt.com", () => {
+  assert.equal(PRODUCT_ADMIN_PATHS.length, 20);
   for (const seg of PRODUCT_ADMIN_PATHS) {
     const path = `/admin/${seg}`;
     assert.equal(isProductAdminPath(path), true, path);

@@ -42,8 +42,9 @@ export type OrgEvent = {
   entries_open_at: string | null; entries_close_at: string | null; status: string; about: string | null; flyer_path: string | null;
   venue_map_path: string | null; payment_link: string | null; contact: string | null; added_money_cents: number;
   arena_status: string | null; arena_note: string | null; arena_status_at: string | null; show_public: boolean; terms_cover_publishing: boolean;
+  address: string | null; enter_how: string | null; entry_terms: string | null;
 };
-const EVENT_COLS = "id,owner_id,name,slug,kind,disciplines,starts_on,ends_on,venue,city,state,lat,lng,timezone,entries_open_at,entries_close_at,status,about,flyer_path,venue_map_path,payment_link,contact,added_money_cents,arena_status,arena_note,arena_status_at,show_public,terms_cover_publishing";
+const EVENT_COLS = "id,owner_id,name,slug,kind,disciplines,starts_on,ends_on,venue,city,state,lat,lng,timezone,entries_open_at,entries_close_at,status,about,flyer_path,venue_map_path,payment_link,contact,added_money_cents,arena_status,arena_note,arena_status_at,show_public,terms_cover_publishing,address,enter_how,entry_terms";
 
 export type MyEvent = OrgEvent & { role: "owner" | string };
 
@@ -136,7 +137,7 @@ export type ResultRow = {
 };
 export type ReportRow = { class_id: string; class_name: string; entries: number; scratched: number; riders: number; fees_cents: number; purse_cents: number; paid_out_cents: number };
 
-const CLASS_COLS = "id,event_id,name,discipline,kind,division_count,d_split,entry_fee_cents,office_fee_cents,added_money_cents,payback_pct,places_paid,sort,starts_at,status,show_on_horsegpt,max_horses_per_rider";
+const CLASS_COLS = "id,event_id,name,discipline,kind,division_count,d_split,entry_fee_cents,office_fee_cents,added_money_cents,payback_pct,places_paid,sort,starts_at,status,show_on_horsegpt,max_horses_per_rider,entry_limit,min_age,max_age,needs_membership,team_event";
 const ENTRY_COLS = "id,class_id,entrant_id,rider_name,horse_name,status,fee_cents,back_number,draw_position,ride_at,drag_before,checked_in_at,division_pick,start_pref,notes,created_at";
 const RESULT_COLS = "id,entry_id,class_id,division,place,tie_count,time_seconds,time_text,score,no_time_code,money_cents,back_number,run_order,rider_name,horse_name,status,client_uuid,recorded_by_scorer";
 

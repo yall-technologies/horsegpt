@@ -1,3 +1,4 @@
+import { ClassRuleFields } from "@features/events-entries";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { CLASS_KINDS, localInput } from "@/lib/producer-core";
 import type { Klass } from "@/lib/data/producer";
@@ -27,6 +28,7 @@ export function ClassFields({ k, tz, p }: { k?: Klass; tz: string; p: string }) 
         <Field label="Horses per rider (optional)" htmlFor={`${p}-max`}><TextInput id={`${p}-max`} name="max_horses" inputMode="numeric" defaultValue={k?.max_horses_per_rider?.toString() ?? ""} /></Field>
         <Field label="Starts" htmlFor={`${p}-start`}><TextInput id={`${p}-start`} name="starts_at" type="datetime-local" defaultValue={localInput(k?.starts_at, tz)} /></Field>
       </div>
+      <ClassRuleFields k={k} p={p} />
       <label className="flex min-h-12 items-start gap-3">
         <input type="checkbox" name="show" defaultChecked={k?.show_on_horsegpt ?? true} className="mt-1 h-5 w-5 shrink-0" />
         <span>Show this class&apos;s live board and results to HorseGPT members</span>

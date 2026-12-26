@@ -170,7 +170,7 @@ async function names(ids: string[]): Promise<Map<string, string>> {
   return out;
 }
 
-export async function listHaulPosts(f: { from?: string; to?: string; onOrAfter: string; kind?: HaulPost["kind"]; mine?: boolean }): Promise<Loaded<HaulPost>> {
+export async function listHaulPosts(f: { from?: string; to?: string; onOrAfter: string; kind?: HaulPost["kind"]; mine?: boolean; event?: string }): Promise<Loaded<HaulPost>> {
   const { sb, userId } = await db();
   if (!userId) return { rows: [], failed: false };
   let q = sb.from("haul_posts").select("id,created_by,kind,from_city,from_state,to_city,to_state,leave_on,spaces,notes,status,created_at");
@@ -179,6 +179,7 @@ export async function listHaulPosts(f: { from?: string; to?: string; onOrAfter: 
   if (f.from) q = q.eq("from_state", f.from);
   if (f.to) q = q.eq("to_state", f.to);
   if (f.kind) q = q.eq("kind", f.kind);
+  if (f.event) q = q.eq("event_id", f.event);
   const { data, error } = await q.order("leave_on", { ascending: true }).order("created_at", { ascending: false }).limit(60);
   const out = loaded((data ?? []) as HaulRow[], error, "listHaulPosts");
   const who = await names(out.rows.map((r) => r.created_by));

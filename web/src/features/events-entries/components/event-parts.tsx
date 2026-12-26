@@ -1,0 +1,59 @@
+import { horseLabel, checkPapers, PAPER_LABEL, type PaperRecord } from "@/lib/events-core";
+import type { ClassRow, EventFull, MyHorse } from "@/lib/data/events";
+import { liveNumbers } from "@core/policy/live";
+import { eventMore, invitePeople } from "../data/event-more";
+import { lastEntries } from "../data/last-entries";
+import type { CartClass, CartHorse } from "../domain/entry-lines";
+import { cardReady } from "../data/event-pay";
+import { Fixes } from "./fixes";
+import { HereNow } from "./here-now";
+import { OutsideHere } from "./outside-here";
+import { Questions } from "./questions";
+import { Rides } from "./rides";
+import { SourceFacts } from "./source-facts";
+import { WhoGoing } from "./who-going";
+
+type Papers = (PaperRecord & { animalId: string })[];
+
+/** Horses for the entry form, each with what its papers are missing for this show's days. */
+function cartHorses(horses: MyHorse[], papers: Papers, e: EventFull): CartHorse[] {
+  return horses.map((h) => ({
+    id: h.id, label: horseLabel(h),
+    papers: checkPapers(papers.filter((p) => p.animalId === h.id), e.starts_on, e.ends_on).filter((c) => c.state !== "valid")
+      .map((c) => `${PAPER_LABEL[c.kind]} for ${h.barn_name || h.name}: ${c.state === "missing" ? "none on file" : "runs out before the show ends"}`),
+  }));
+}
+
+/** Everything the newer parts of an event page need, read once. */
+export async function eventBits(e: EventFull, classes: ClassRow[], horses: MyHorse[], papers: Papers, today: string) {
+  const [more, people, last, here] = await Promise.all([eventMore(e.id, today), invitePeople(e.id), lastEntries(e.id), liveNumbers(["events_here_meters"])]);
+  const cart: CartClass[] = classes.filter((c) => c.status === "open").map((c) => {
+    const r = more.rules.get(c.id), s = more.spots.get(c.id);
+    return { id: c.id, name: c.name, feeCents: c.entry_fee_cents, team: r?.team_event ?? false, spotsLeft: s?.spots_left ?? null, offered: Boolean(s?.my_offer_until), minAge: r?.min_age ?? null, maxAge: r?.max_age ?? null, membership: r?.needs_membership ?? null, maxPerRider: c.max_horses_per_rider };
+  });
+  return { more, people, last, today, classes: cart, horses: cartHorses(horses, papers, e), canPay: more.on.pay && cardReady(), hereMeters: here.events_here_meters };
+}
+export type EventBits = Awaited<ReturnType<typeof eventBits>>;
+
+/** The parts of the page about the event itself and the people around it, in reading order. */
+export function EventParts({ part, e, bits, tz, going, entered }: { part: "top" | "people"; e: EventFull; bits: EventBits; tz: string; going: boolean; entered: boolean }) {
+  const { more } = bits;
+  if (part === "top") {
+    return (
+      <>
+        <HereNow event={e} meters={bits.hereMeters} entered={entered} today={bits.today} />
+        <SourceFacts more={more} name={e.name} now={new Date()} />
+      </>
+    );
+  }
+  if (e.status === "draft") return null;
+  return (
+    <>
+      <OutsideHere event={e} rows={more.outside} listed={Boolean(more.facts?.source_key)} horses={bits.horses} />
+      <WhoGoing event={e} more={more} people={bits.people} iAmGoing={going} />
+      <Rides event={e} rides={more.rides} />
+      {more.on.questions && <Questions event={e} rows={more.questions} hasOffice={more.hasOffice} />}
+      {more.on.edits && <Fixes event={e} rows={more.edits} tz={tz} />}
+    </>
+  );
+}

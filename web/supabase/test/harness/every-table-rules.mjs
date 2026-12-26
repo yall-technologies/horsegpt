@@ -18,7 +18,7 @@ export const MEMBERS_READ = [
   "outbreak_alerts", "owner_of_record", "program_deadlines", "programs", "result_conflict_flags",
   "result_money_fingerprints", "web_sources",
   // Boards and pages members post on for each other.
-  "area_suggestions", "club_barns", "corral_groups", "corral_live_rooms", "corral_posts", "event_edits", "event_questions", "event_venue_reviews", "follows",
+  "area_suggestions", "club_barns", "corral_groups", "corral_live_rooms", "corral_posts", "event_venue_reviews", "follows",
   "fundraisers", "handles", "haul_posts", "horsepages_listings", "job_posts", "race_cards", "race_entries",
   "race_picks", "rehoming_listings", "seller_reviews", "sponsors",
 ];

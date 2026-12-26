@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { EventRuleFields } from "@features/events-entries";
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { EVENT_KINDS } from "@/lib/producer-core";
@@ -8,7 +9,7 @@ import { useOnHydrated } from "@core/ui/use-on-hydrated";
 export type EventDefaults = {
   name?: string; kind?: string; disciplines?: string; starts_on?: string; ends_on?: string; venue?: string; city?: string; state?: string;
   lat?: string; lng?: string; timezone?: string; entries_open_at?: string; entries_close_at?: string; payment_link?: string; contact?: string;
-  about?: string; added_money?: string; terms?: boolean; flyer?: string | null; venue_map?: string | null;
+  about?: string; added_money?: string; terms?: boolean; flyer?: string | null; venue_map?: string | null; address?: string | null; enter_how?: string | null; entry_terms?: string | null;
 };
 
 // The event's details, shared by "Create an event" and the event's Details section.
@@ -75,6 +76,7 @@ export function EventFields({ d = {} }: { d?: EventDefaults }) {
       <Field label="Contact for riders" htmlFor="ev-contact" hint="Office phone or email riders may use. Shown to signed-in members.">
         <TextInput id="ev-contact" name="contact" maxLength={300} defaultValue={d.contact} aria-describedby="ev-contact-hint" />
       </Field>
+      <EventRuleFields d={d} />
       <Field label="About this event" htmlFor="ev-about"><TextArea id="ev-about" name="about" maxLength={4000} defaultValue={d.about} /></Field>
       <div className="grid gap-3 md:grid-cols-2">
         <Field label="Flyer picture" htmlFor="ev-flyer" hint={d.flyer ? "A flyer is on file. Pick a new one to replace it." : "JPG, PNG or WebP, up to 5 MB."}>

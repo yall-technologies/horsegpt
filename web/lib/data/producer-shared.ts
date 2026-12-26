@@ -28,4 +28,5 @@ export type Klass = {
   id: string; event_id: string; name: string; discipline: string | null; kind: string; division_count: number; d_split: number;
   entry_fee_cents: number; office_fee_cents: number; added_money_cents: number; payback_pct: number | null; places_paid: number | null;
   sort: number; starts_at: string | null; status: string; show_on_horsegpt: boolean; max_horses_per_rider: number | null;
+  entry_limit: number | null; min_age: number | null; max_age: number | null; needs_membership: string | null; team_event: boolean;
 };

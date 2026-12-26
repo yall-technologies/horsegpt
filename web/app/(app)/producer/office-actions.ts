@@ -1,4 +1,5 @@
 "use server";
+import { readClassRules, readEventRules } from "@features/events-entries";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { getMe } from "@core/supabase/server";
@@ -56,7 +57,7 @@ async function readEvent(f: FormData): Promise<{ input: EventInput; error?: stri
       name, kind, disciplines, starts_on: starts, ends_on: ends || null, venue: opt(f, "venue", 160), city: opt(f, "city", 80), state: state || null,
       lat: lat ? Math.round(Number(lat) * 1e5) / 1e5 : null, lng: lng ? Math.round(Number(lng) * 1e5) / 1e5 : null, timezone: tz,
       entries_open_at: open, entries_close_at: close, payment_link: pay || null, contact: opt(f, "contact", 300), about: opt(f, "about", 4000),
-      added_money_cents: added, terms_cover_publishing: f.get("terms") === "on",
+      added_money_cents: added, terms_cover_publishing: f.get("terms") === "on", ...readEventRules(f),
     },
   };
 }
@@ -123,6 +124,8 @@ export async function deleteEventAction(_: OfficeResult, f: FormData): Promise<O
 // ---------- Classes ----------
 
 function readClass(f: FormData, tz: string) {
+  const rules = readClassRules(f);
+  if ("error" in rules) return { error: rules.error };
   const kind = str(f, "kind", 20);
   const fee = parseMoney(f.get("fee"));
   const officeFee = parseMoney(f.get("office_fee"));
@@ -146,7 +149,7 @@ function readClass(f: FormData, tz: string) {
     row: {
       name, kind, discipline: opt(f, "discipline", 60), division_count: divisionsFor(kind), d_split: split ? Number(split) : 0.5,
       entry_fee_cents: fee, office_fee_cents: officeFee, added_money_cents: added, payback_pct: payback, places_paid: places ? Number(places) : null,
-      starts_at: starts, max_horses_per_rider: max ? Number(max) : null, show_on_horsegpt: f.get("show") === "on",
+      starts_at: starts, max_horses_per_rider: max ? Number(max) : null, show_on_horsegpt: f.get("show") === "on", ...rules.row,
     },
   };
 }

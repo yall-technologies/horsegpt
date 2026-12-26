@@ -1,5 +1,5 @@
 import { type EventPage, type MyHorse } from "@/lib/data/events";
-import { dateRange, EXTRA_LABEL, money } from "@/lib/events-core";
+import { dateRange, EXTRA_LABEL, money, horseLabel } from "@/lib/events-core";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { Field, Select, TextInput } from "@/components/care/fields";
@@ -8,7 +8,6 @@ import { cancelStallAction, stallAction } from "../../actions";
 
 import { need } from "@core/data/need";
 import { Section } from "./section";
-import { horseLabel } from "./enter";
 
 export function StallSection({ page, horses, open }: { page: EventPage; horses: MyHorse[]; open: boolean }) {
   const e = page.event;

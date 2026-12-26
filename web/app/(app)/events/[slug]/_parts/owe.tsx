@@ -7,9 +7,11 @@ import { Field, Select, TextInput } from "@/components/care/fields";
 import { EventForm } from "@/components/events/event-form";
 import { extraAction, removeExtraAction } from "../../actions";
 
+import type { Owes } from "@features/events-entries";
+import { PayCard } from "@features/events-entries/server";
 import { Section } from "./section";
 
-export function OweSection({ page }: { page: EventPage }) {
+export function OweSection({ page, card }: { page: EventPage; card: { owed: Owes | null; partsMax: number; justPaid: boolean; canPay: boolean } }) {
   const e = page.event;
   const t = page.total;
   const addOns = page.extras.filter((x) => x.kind !== "stall" && x.kind !== "rv");
@@ -23,7 +25,8 @@ export function OweSection({ page }: { page: EventPage }) {
           ))}
           <div className="rounded-[12px] border border-[#BFDDD8] bg-teal-soft px-3 py-2"><dt className="text-[14px]">Total owed</dt><dd className="text-[22px] font-bold num" data-testid="total-owed">{money(t?.total_cents ?? 0)}</dd></div>
         </dl>
-        <p className="text-[15.5px]"><strong>HorseGPT doesn&apos;t take card payments.</strong> You pay the organizer directly{e.payment_link ? " on their payment page" : " at the show office"}. The office marks your entries paid.</p>
+        {card.owed && <PayCard event={e} owed={card.owed} partsMax={card.partsMax} justPaid={card.justPaid} canPay={card.canPay} />}
+        <p className="text-[15.5px]">{card.canPay ? "Or pay the organizer yourself." : <strong>HorseGPT doesn&apos;t take card payments.</strong>} You pay the organizer directly{e.payment_link ? " on their payment page" : " at the show office"}. The office marks your entries paid.</p>
         {e.payment_link
           ? <a href={e.payment_link} target="_blank" rel="noopener noreferrer" className={buttonClass("primary", "md", "justify-self-start")}><Icon name="link" />Pay the organizer<span className="sr-only"> (opens their payment page)</span></a>
           : <p className="text-[15px] text-muted">The organizer hasn&apos;t posted a payment link.{e.contact ? ` Contact: ${e.contact}` : ""}</p>}

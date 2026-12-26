@@ -5,13 +5,14 @@ import { Card } from "@core/ui/card";
 import { Icon } from "@core/ui/icons";
 import { Field, TextInput } from "@/components/care/fields";
 
+import { isMineInDraw, myDraws } from "@features/events-entries";
+import { UpNext } from "@features/events-entries/server";
 import { Section } from "./section";
 
-export function LiveSection({ page, tz, follow, classById }: { page: EventPage; tz: string; follow: string; classById: Map<string, EventPage["classes"][number]> }) {
+export function LiveSection({ page, tz, follow, classById, run }: { page: EventPage; tz: string; follow: string; run: { seconds: number; soon: number }; classById: Map<string, EventPage["classes"][number]> }) {
   const e = page.event;
   const f = follow.toLowerCase();
   const hit = (a: string | null, b: string | null) => Boolean(f) && [a, b].some((x) => x?.toLowerCase().includes(f));
-  const mine = page.entries.filter((x) => x.draw_position != null && x.status !== "scratched");
   return (
     <Section id="live" title="Live" sub={e.status === "live" ? "Updates every 30 seconds while the show runs." : "Draws and results posted by the show office."}>
       {e.arena_status && (
@@ -27,9 +28,7 @@ export function LiveSection({ page, tz, follow, classById }: { page: EventPage; 
           ))}
         </ul>
       )}
-      {mine.length > 0 && (
-        <p className="rounded-[12px] border border-line bg-card px-4 py-3">Your draw: {mine.map((x) => `${classById.get(x.class_id)?.name ?? "Class"} #${x.draw_position}${x.ride_at ? ` (${clock(x.ride_at, tz)})` : ""}`).join(" · ")}</p>
-      )}
+      <UpNext draws={myDraws(page, run.seconds, new Date())} tz={tz} soon={run.soon} />
       <form method="get" role="search" aria-label="Find in the live board" className="flex flex-wrap items-end gap-2">
         <Field label="Follow a rider or horse" htmlFor="follow" className="min-w-0 flex-1"><TextInput id="follow" name="follow" defaultValue={follow} placeholder="Rider or horse name" autoComplete="off" /></Field>
         <button type="submit" className={buttonClass("secondary", "md")}>Follow</button>
@@ -76,12 +75,12 @@ export function LiveSection({ page, tz, follow, classById }: { page: EventPage; 
                 <summary className="min-h-11 cursor-pointer py-2 font-semibold">Order of go ({l.draw.length})</summary>
                 <ol className="grid gap-1">
                   {l.draw.map((d) => (
-                    <li key={d.draw_position} className={`flex flex-wrap gap-x-3 rounded-[10px] px-3 py-1.5 ${hit(d.rider_name, d.horse_name) ? "bg-gold-soft font-semibold" : ""}`}>
+                    <li key={d.draw_position} className={`flex flex-wrap gap-x-3 rounded-[10px] px-3 py-1.5 ${isMineInDraw(d, l.classId, page.entries) ? "border border-gold bg-gold-soft font-semibold" : hit(d.rider_name, d.horse_name) ? "bg-gold-soft font-semibold" : ""}`}>
                       {d.drag_before && <span className="basis-full text-[14px] text-muted">Drag</span>}
                       <span className="num">#{d.draw_position}</span><span>{d.rider_name} · {d.horse_name}</span>
                       {d.back_number && <span className="text-muted">Back #{d.back_number}</span>}
                       {d.ride_at && <span className="ml-auto text-muted num">{clock(d.ride_at, tz)}</span>}
-                      {hit(d.rider_name, d.horse_name) && <span className="text-[13.5px] text-gold-ink">Following</span>}
+                      {isMineInDraw(d, l.classId, page.entries) ? <span className="text-[13.5px] text-gold-ink">You</span> : hit(d.rider_name, d.horse_name) && <span className="text-[13.5px] text-gold-ink">Following</span>}
                     </li>
                   ))}
                 </ol>

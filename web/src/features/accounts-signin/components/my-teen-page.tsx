@@ -5,6 +5,7 @@ import { EVERYTHING_MAX, NEWEST_OF_EACH } from "../config/teen-activity";
 import { teenActivity, type TeenActivity } from "../services/teen-activity";
 import { teenThreads } from "../services/teen-threads";
 import { EmptyState, ErrorState, PageHeader } from "@core/ui";
+import { TeenEvents } from "@features/events-entries/server";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
@@ -27,7 +28,7 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
   return (
     <div className="max-w-3xl">
       <p className="mb-2"><Link href="/parent" className="inline-flex min-h-11 items-center">Back to my kids</Link></p>
-      <PageHeader title={t.display_name} sub="Messages, follows, followers, posts and group messages. This look is recorded." />
+      <PageHeader title={t.display_name} sub="Messages, events, follows, followers, posts and group messages. This look is recorded." />
 
       <section aria-labelledby="msgs" className="mb-6 grid gap-3">
         <h2 id="msgs">Messages</h2>
@@ -69,6 +70,7 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
           )}
         {more && <p className="text-[15px] text-muted">Only the newest ones show here.</p>}
       </section>
+      <TeenEvents teen={teen} />
     </div>
   );
 }

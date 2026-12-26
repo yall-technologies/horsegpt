@@ -1,64 +1,37 @@
-import { type EventPage, type MyHorse } from "@/lib/data/events";
+import { type EventPage } from "@/lib/data/events";
 import { canScratch, ENTRY_STATUS, money, when } from "@/lib/events-core";
+import { EntryCart, Partners, WaitingList, type EventBits } from "@features/events-entries/server";
 import { Badge } from "@core/ui/badge";
 import { Card } from "@core/ui/card";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { EventForm } from "@/components/events/event-form";
-import { changeEntryAction, enterAction, scratchAction } from "../../actions";
+import { changeEntryAction, scratchAction } from "../../actions";
 
 import { Section } from "./section";
 
-export function horseLabel(h: MyHorse) { return h.barn_name && h.barn_name !== h.name ? `${h.barn_name} (${h.name})` : h.name; }
-
-export function EnterSection({ page, horses, tz, open, pre }: { page: EventPage; horses: MyHorse[]; tz: string; open: boolean; pre: { classId: string | null; horseId: string | null; rider: string } }) {
+export function EnterSection({ page, bits, tz, open, pre }: { page: EventPage; bits: EventBits; tz: string; open: boolean; pre: { classId: string | null; horseId: string | null; rider: string } }) {
   const e = page.event;
   const classes = page.classes.filter((c) => c.status === "open");
   const closed = e.entries_close_at != null && new Date(e.entries_close_at) < new Date();
   const notYet = e.entries_open_at != null && new Date(e.entries_open_at) > new Date();
-  const hidden = { slug: e.slug, event: e.id };
   const classById = new Map(page.classes.map((c) => [c.id, c]));
   return (
-    <Section id="enter" title={e.kind === "race" ? "Race entries" : "Enter"} sub="Add as many classes as you like. Each goes to the show office; you can scratch or change it below.">
+    <Section id="enter" title={e.kind === "race" ? "Race entries" : "Enter"} sub="Add as many classes as you like. They go to the show office together; you can scratch or change each one below.">
       {!open ? <p className="rounded-[12px] border border-line bg-card px-4 py-3">{e.status === "draft" ? "This is a draft, so it isn't taking entries." : "This event isn't taking entries."}</p>
         : closed ? <p className="rounded-[12px] border border-line bg-card px-4 py-3">Entries closed {when(e.entries_close_at, tz)}. Call the show office about late entries.</p>
         : notYet ? <p className="rounded-[12px] border border-line bg-card px-4 py-3">Entries open {when(e.entries_open_at, tz)}.</p>
         : classes.length === 0 ? <p className="rounded-[12px] border border-line bg-card px-4 py-3">No classes are open for entries right now.</p>
         : (
           <Card>
-            <EventForm action={enterAction} hidden={hidden} submit="Send entry">
-              <div className="grid gap-3 md:grid-cols-2">
-                <Field label="Class" htmlFor="en-class">
-                  <Select id="en-class" name="class" required defaultValue={pre.classId ?? ""}>
-                    <option value="" disabled>Pick a class</option>
-                    {classes.map((c) => <option key={c.id} value={c.id}>{c.name} · {money(c.entry_fee_cents)}</option>)}
-                  </Select>
-                </Field>
-                {horses.length ? (
-                  <>
-                    <Field label="Horse" htmlFor="en-horse" hint="Or pick Another horse and type its name.">
-                      <Select id="en-horse" name="horse" defaultValue={pre.horseId ?? horses[0]?.id ?? ""}>
-                        {horses.map((h) => <option key={h.id} value={h.id}>{horseLabel(h)}</option>)}
-                        <option value="">Another horse (type the name)</option>
-                      </Select>
-                    </Field>
-                    <Field label="Another horse's name" htmlFor="en-horse-name" hint="Only if the horse isn't in the list."><TextInput id="en-horse-name" name="horse_name" maxLength={120} autoComplete="off" /></Field>
-                  </>
-                ) : (
-                  <Field label="Horse's name" htmlFor="en-horse-name" hint="You have no horses on HorseGPT yet, so type the name as it should show on the draw.">
-                    <TextInput id="en-horse-name" name="horse_name" maxLength={120} autoComplete="off" required />
-                  </Field>
-                )}
-                <Field label="Rider" htmlFor="en-rider" hint="As it should show on the draw."><TextInput id="en-rider" name="rider_name" maxLength={120} autoComplete="name" defaultValue={pre.rider} /></Field>
-                <Field label="Start preference" htmlFor="en-pref">
-                  <Select id="en-pref" name="start_pref" defaultValue="none">
-                    <option value="none">No preference</option><option value="early">Early</option><option value="middle">Middle</option><option value="late">Late</option>
-                  </Select>
-                </Field>
-                <Field label="Note for the office (optional)" htmlFor="en-notes"><TextInput id="en-notes" name="notes" maxLength={500} /></Field>
-              </div>
-            </EventForm>
+            <EntryCart key={`${pre.classId}|${pre.horseId}`} event={{ id: e.id, slug: e.slug, terms: bits.more.facts?.entry_terms ?? null }} classes={bits.classes} horses={bits.horses} rider={pre.rider}
+              max={bits.more.numbers.event_enter_many_max} pre={pre} last={bits.last} />
           </Card>
         )}
+      {open && !closed && !notYet && bits.more.on.wait && (
+        <WaitingList slug={e.slug} spots={[...bits.more.spots.values()]} names={new Map(page.classes.map((c) => [c.id, c.name]))} horses={bits.horses} rider={pre.rider} tz={tz} />
+      )}
+      <Partners slug={e.slug} terms={bits.more.facts?.entry_terms ?? null} asks={bits.more.partners} people={bits.people} horses={bits.horses} rider={pre.rider}
+        entries={page.entries.filter((x) => x.status !== "scratched" && x.status !== "cancelled" && bits.more.rules.get(x.class_id)?.team_event).map((x) => ({ id: x.id, label: `${classById.get(x.class_id)?.name ?? "Class"} · ${x.horse_name ?? "Your horse"}` }))} />
       <div className="grid gap-2">
         <h3>Your entries</h3>
         {page.entries.length === 0 ? <p className="text-[15.5px] text-muted">No entries yet.</p> : (

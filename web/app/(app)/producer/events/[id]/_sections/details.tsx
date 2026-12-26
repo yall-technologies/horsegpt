@@ -36,7 +36,7 @@ export async function DetailsSection({ a, tz }: { a: EventAccess; tz: string }) 
                 city: e.city ?? "", state: e.state ?? "", lat: e.lat?.toString() ?? "", lng: e.lng?.toString() ?? "", timezone: e.timezone ?? tz,
                 entries_open_at: localInput(e.entries_open_at, tz), entries_close_at: localInput(e.entries_close_at, tz), payment_link: e.payment_link ?? "",
                 contact: e.contact ?? "", about: e.about ?? "", added_money: e.added_money_cents ? String(e.added_money_cents / 100) : "",
-                terms: e.terms_cover_publishing, flyer: e.flyer_path, venue_map: e.venue_map_path,
+                terms: e.terms_cover_publishing, flyer: e.flyer_path, venue_map: e.venue_map_path, address: e.address, enter_how: e.enter_how, entry_terms: e.entry_terms,
               }} />
             </OfficeForm>
           </Card>
