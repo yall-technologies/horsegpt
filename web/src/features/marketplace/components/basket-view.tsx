@@ -12,6 +12,7 @@ import { useBasket } from "./basket-store";
 import { Box, linkClass } from "./section";
 
 type Props = {
+  member: string;
   shop: { id: string; open: boolean; pickup: boolean; ships: boolean; pickupNote: string | null; howToPay: string | null };
   minor: boolean; card: boolean;
 };
@@ -22,32 +23,34 @@ const Choice = ({ name, value, now, pick, children }: { name: string; value: str
   <label className="flex min-h-11 items-center gap-3"><input type="radio" name={name} value={value} checked={now === value} onChange={() => pick(value)} className="h-5 w-5 accent-teal" />{children}</label>
 );
 
-export function BasketView({ shop, minor, card }: Props) {
-  const { lines, save, ready } = useBasket(shop.id);
+export function BasketView({ member, shop, minor, card }: Props) {
+  const { lines, save, ready } = useBasket(member, shop.id);
   const [get, setGet] = useState(shop.pickup ? "pickup" : "ship");
   const [pay, setPay] = useState("direct");
   const [typed, setTyped] = useState("");
   const [code, setCode] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
-  const [quote, setQuote] = useState<Quote | null>(null);
+  const [quote, setQuote] = useState<(Quote & { of: string }) | null>(null);
   const [tries, setTries] = useState(0);
   const [placed, setPlaced] = useState(false);
   const [state, run, pending] = useActionState(async (prev: Awaited<ReturnType<typeof placeOrder>>, form: FormData) => {
     const r = await placeOrder(prev, form);
     if (r?.ok) { setPlaced(true); save(() => []); }
+    else setTries((n) => n + 1); // the price may have moved, so work it out again
     return r;
   }, null);
   const ship = get === "ship";
+  const asked = JSON.stringify([lines, code, ship]);
 
   useEffect(() => {
     if (!lines.length) return;
     let gone = false;
     priceBasket(shop.id, lines, code, ship)
-      .then((q) => { if (!gone) setQuote(q); })
-      .catch(() => { if (!gone) setQuote({ lines: [], totals: null, problem: "Your basket didn't load. Check your signal and try again." }); });
+      .then((q) => { if (!gone) setQuote({ ...q, of: asked }); })
+      .catch(() => { if (!gone) setQuote({ lines: [], totals: null, problem: "Your basket didn't load. Check your signal and try again.", of: asked }); });
     return () => { gone = true; };
-  }, [shop.id, lines, code, ship, tries]);
+  }, [shop.id, lines, code, ship, asked, tries]);
 
   if (placed) {
     return (
@@ -64,6 +67,7 @@ export function BasketView({ shop, minor, card }: Props) {
 
   const shown = quote?.lines.filter((l) => lines.some((x) => x.variant === l.variant)) ?? [];
   const totals = quote?.totals;
+  const current = quote?.of === asked;
   return (
     <div className="grid gap-4">
       <ul aria-label="In your basket" className="grid gap-2">
@@ -97,6 +101,7 @@ export function BasketView({ shop, minor, card }: Props) {
         <input type="hidden" name="shop" value={shop.id} />
         <input type="hidden" name="lines" value={JSON.stringify(lines)} />
         <input type="hidden" name="code" value={code} />
+        <input type="hidden" name="seen" value={totals?.total_cents ?? ""} />
         <fieldset className="grid gap-1 rounded-[16px] border border-line bg-card p-4">
           <legend className="font-semibold">How you get it</legend>
           {shop.pickup && <Choice name="get" value="pickup" now={get} pick={setGet}>Pick it up</Choice>}
@@ -104,7 +109,7 @@ export function BasketView({ shop, minor, card }: Props) {
           {!ship && shop.pickupNote && <p className="whitespace-pre-line text-[15px] text-muted long-text">{shop.pickupNote}</p>}
           {ship && <Field label="Address to send it to" htmlFor="basket-address"><TextArea id="basket-address" name="ship_to" required maxLength={TEXT.long} autoComplete="street-address" value={address} onChange={(e) => setAddress(e.target.value)} /></Field>}
         </fieldset>
-        <Field label="Note to the shop" htmlFor="basket-note"><TextArea id="basket-note" name="note" maxLength={TEXT.long} value={note} onChange={(e) => setNote(e.target.value)} /></Field>
+        {!minor && <Field label="Note to the shop" htmlFor="basket-note"><TextArea id="basket-note" name="note" maxLength={TEXT.long} value={note} onChange={(e) => setNote(e.target.value)} /></Field>}
 
         <div aria-live="polite" className="grid gap-2 rounded-[16px] border border-line bg-card p-4">
           {quote?.problem && <p role="alert" className="font-semibold">{quote.problem}</p>}
@@ -127,7 +132,7 @@ export function BasketView({ shop, minor, card }: Props) {
         </fieldset>
         {minor && <p className="rounded-[12px] border border-gold-line bg-gold-soft px-3 py-2 font-semibold">You&rsquo;re under 18, so a parent or guardian has to say yes before the shop gets this order.</p>}
         {!shop.open && <p className="font-semibold">The shop is closed right now.</p>}
-        <div><Button type="submit" variant="primary" disabled={pending || !shop.open || !totals}>{pending ? "Placing the order…" : "Place the order"}</Button></div>
+        <div><Button type="submit" variant="primary" disabled={pending || !shop.open || !totals || !current}>{pending ? "Placing the order…" : "Place the order"}</Button></div>
         <p role="status" aria-live="polite" className={state && !state.ok ? "font-semibold" : "sr-only"}>{state && !state.ok ? state.message : ""}</p>
       </form>
       <p><Link href={`/shop/${shop.id}`} className={`${linkClass} inline-flex min-h-11 items-center`}>Add more from this shop</Link></p>

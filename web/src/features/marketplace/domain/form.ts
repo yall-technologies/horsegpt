@@ -18,5 +18,7 @@ export function whole(f: FormData, k: string): number | null {
   const raw = text(f, k).replace(/[,\s]/g, "");
   return /^\d{1,9}$/.test(raw) ? Number(raw) : null;
 }
+/** The price a person had on the screen, in whole cents, sent back so the database can refuse if it moved. */
+export const seenCents = (f: FormData, k: string): number | null => (/^\d{1,12}$/.test(text(f, k)) ? Number(text(f, k)) : null);
 export const say = (ok: boolean, message: string): FormResult => ({ ok, message });
 export const LOST = "That wasn't found. Refresh the page.";

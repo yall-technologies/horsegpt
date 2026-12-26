@@ -7,7 +7,7 @@ const clock = (at: string) => new Date(at).toLocaleTimeString("en-US", { hour: "
 const items = (s: BoothSale) => s.lines.map((l) => `${l.qty} × ${l.title}`).join(", ");
 
 /** What hasn't reached the shop yet, and any sale the shop refused, with why. */
-export function WaitingSales({ sales, sending, send, remove }: { sales: BoothSale[]; sending: boolean; send: () => void; remove: (s: BoothSale) => void }) {
+export function WaitingSales({ sales, sending, send, again, remove }: { sales: BoothSale[]; sending: boolean; send: () => void; again: (s: BoothSale) => void; remove: (s: BoothSale) => void }) {
   const waiting = waitingSales(sales);
   const refused = waiting.filter((s) => s.problem);
   return (
@@ -25,6 +25,7 @@ export function WaitingSales({ sales, sending, send, remove }: { sales: BoothSal
               <p className="font-semibold long-text"><span>Not sent:</span> <span className="num">{usd(s.totalCents)}</span> · {clock(s.soldAt)} · {items(s)}</p>
               <p>{s.problem}</p>
               <p className="text-[15px]">It is still kept on this phone.</p>
+              <div><Button type="button" icon="retry" disabled={sending} onClick={() => again(s)}>Try this sale again</Button></div>
               <form onSubmit={(e) => { e.preventDefault(); remove(s); }}>
                 <ConfirmButton label="Take it off this phone" confirmLabel="Yes, throw this sale away" className="btn btn-secondary" />
               </form>

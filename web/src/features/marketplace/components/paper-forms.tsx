@@ -6,11 +6,12 @@ import { paperSign } from "../actions/paper-sign";
 import { paperTerms } from "../actions/paper-terms";
 import { TEXT } from "../domain/form";
 
-export function SignForm({ paper }: { paper: string }) {
+export function SignForm({ paper, words }: { paper: string; words: string }) {
   const [r, run, pending] = useActionState(paperSign, null);
   return (
     <form action={run} className="grid gap-2">
       <input type="hidden" name="paper" value={paper} />
+      <input type="hidden" name="words" value={words} />
       <Field label="Type your first and last name" htmlFor="sign-name" hint="Typing your name signs the paper as it reads now.">
         <TextInput id="sign-name" name="name" required maxLength={TEXT.line} autoComplete="name" />
       </Field>

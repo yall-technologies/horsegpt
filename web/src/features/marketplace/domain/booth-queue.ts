@@ -43,8 +43,12 @@ export function afterSend(s: BoothSale, r: SendResult): BoothSale | null {
 /** Keys of old sent sales that can be forgotten: only the newest few are needed for undo. */
 export const staleSales = (sales: BoothSale[]) => sales.filter((s) => s.state === "sent").slice(0, -SENT_KEPT).map((s) => s.offlineKey);
 
+/** A refused sale, put back in line for another try. */
+export const tryAgain = (s: BoothSale): BoothSale => ({ ...s, problem: null });
+
+// The price and name go along: the money was taken at the till, so the sale is saved as the till had it.
 export const sendArgs = (s: BoothSale) => ({
-  shop: s.shop, key: s.offlineKey, lines: s.lines.map((l) => ({ variant: l.variant, qty: l.qty })),
+  shop: s.shop, key: s.offlineKey, lines: s.lines.map(({ variant, qty, title, price_cents }) => ({ variant, qty, title, price_cents })),
   how: s.how, buyer: s.buyer, soldAt: s.soldAt, voided: s.voided,
 });
 export type SendArgs = ReturnType<typeof sendArgs>;

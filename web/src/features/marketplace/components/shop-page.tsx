@@ -1,5 +1,6 @@
 import "server-only";
 import { Badge, EmptyState, Photo } from "@core/ui";
+import { db } from "@core/data/db";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { Failed, Notice } from "@/components/market/bits";
 import { usd } from "@/lib/market/core";
@@ -25,9 +26,10 @@ export async function ShopPage({ params }: { params: Promise<{ id: string }> }) 
       </ShopFrame>
     );
   }
+  const me = (await db()).userId ?? "guest";
   const [products, logo] = await Promise.all([shopProducts(shop.id), signedPhotos(shop.logo_path ? [shop.logo_path] : [])]);
   return (
-    <ShopFrame title={shop.name} action={<BasketLink shop={shop.id} />}>
+    <ShopFrame title={shop.name} action={<BasketLink member={me} shop={shop.id} />}>
       {!shop.open && <Notice tone="gold">This shop is closed right now. Orders can&rsquo;t be placed.</Notice>}
       {logo[0]?.url && <Photo src={logo[0].url} alt="" className="h-24 w-24 rounded-[16px] border border-line object-cover" />}
       {shop.about && <p className="max-w-prose whitespace-pre-line long-text">{shop.about}</p>}

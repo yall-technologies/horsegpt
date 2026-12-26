@@ -2,6 +2,7 @@ import "server-only";
 import Link from "next/link";
 import { EmptyState, Photo } from "@core/ui";
 import { liveNumbers } from "@core/policy/live";
+import { db } from "@core/data/db";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { Failed, Notice } from "@/components/market/bits";
 import { getProduct, getShop, myShop, reminderDays, shopOrders } from "../data/shop-read";
@@ -24,6 +25,7 @@ export async function ShopProductPage({ params }: { params: Promise<{ id: string
       </ShopFrame>
     );
   }
+  const me = (await db()).userId ?? "guest";
   const [mine, days, orders, limits] = await Promise.all([myShop(), reminderDays(product.id), shopOrders(null), liveNumbers(["shop_low_stock"])]);
   const own = mine.shop?.id === shop.id;
   const bought = orders.rows.some((o) => o.status !== "cancelled" && o.lines.some((l) => l.product_id === product.id));
@@ -38,7 +40,7 @@ export async function ShopProductPage({ params }: { params: Promise<{ id: string
         )}
         <div className="grid min-w-0 content-start gap-4">
           {own ? <><VariantList variants={product.shop_variants} /><p><Link href={`/shop/manage?product=${product.id}`} className={linkClass}>This is in your shop. Change it</Link></p></>
-            : <AddToBasket shop={shop.id} variants={product.shop_variants} optionsName={product.options_name} low={limits.shop_low_stock} open={shop.open} />}
+            : <AddToBasket member={me} shop={shop.id} variants={product.shop_variants} optionsName={product.options_name} low={limits.shop_low_stock} open={shop.open} />}
           {product.body && <p className="max-w-prose whitespace-pre-line long-text">{product.body}</p>}
           {!own && (bought || days !== null) && <ReorderForm product={product.id} days={days} />}
         </div>

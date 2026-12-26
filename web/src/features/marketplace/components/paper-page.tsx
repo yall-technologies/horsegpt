@@ -1,4 +1,5 @@
 import "server-only";
+import { createHash } from "node:crypto";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge, EmptyState, ErrorState, Icon, PageHeader } from "@core/ui";
@@ -51,7 +52,7 @@ export async function PaperPage({ params }: { params: Promise<{ id: string }> })
       <div className="no-print grid gap-4">
         <div><PrintPaper /></div>
         {open && <Sign paper={p} role={role} me={me.userId} />}
-        {open && (role === "owner" || role === "other") && <TermsForm paper={p.id} terms={p.terms ?? ""} liens={p.liens ?? ""} />}
+        {open && role !== "none" && <TermsForm paper={p.id} terms={p.terms ?? ""} liens={p.liens ?? ""} />}
         {p.order_id && <p><Link href={`/market/deals/${p.order_id}`} className={linkClass}>Go to the deal</Link></p>}
       </div>
     </div>
@@ -62,14 +63,21 @@ export async function PaperPage({ params }: { params: Promise<{ id: string }> })
 async function Sign({ paper, role, me }: { paper: Paper; role: PaperRole; me: string }) {
   if (role === "none") return null;
   if (role !== "parent") {
-    if (role === "owner" ? paper.owner_signed : paper.other_signed) return <Box><p>You have signed. Waiting for the other side.</p></Box>;
     const { sb } = await db();
+    if (role === "owner" ? paper.owner_signed : paper.other_signed) {
+      // A parent who deals with their own child signs their own side first, then the child's.
+      const { data: child } = await sb.rpc("is_my_child", { p_user: role === "owner" ? paper.counterparty_id : paper.owner_id });
+      return child ? <SignSection paper={paper} forChild /> : <Box><p>You have signed. Waiting for the other side.</p></Box>;
+    }
     const { data: minor } = await sb.rpc("is_minor_account", { p_user: me });
     if (minor) return <Box><p>Your linked parent or guardian signs this one for you.</p></Box>;
   }
-  return (
-    <Section id="sign" title="Sign the paper" sub={role === "parent" ? "You are signing for your child." : undefined}>
-      <SignForm paper={paper.id} />
-    </Section>
-  );
+  return <SignSection paper={paper} forChild={role === "parent"} />;
 }
+
+// The words on this page go back with the name, marked by their fingerprint, so terms changed since are not signed.
+const SignSection = ({ paper, forChild }: { paper: Paper; forChild: boolean }) => (
+  <Section id="sign" title="Sign the paper" sub={forChild ? "You are signing for your child." : undefined}>
+    <SignForm key={forChild ? "child" : "own"} paper={paper.id} words={createHash("md5").update(paper.body ?? "").digest("hex")} />
+  </Section>
+);

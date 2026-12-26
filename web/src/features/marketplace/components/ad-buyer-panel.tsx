@@ -9,9 +9,11 @@ import { buyAd } from "../actions/offer-buy";
 import { makeOffer } from "../actions/offer-make";
 import { reportAd } from "../actions/report-ad";
 import { readRows } from "../data/call";
+import { iAmUnder18 } from "../data/shop-read";
 import { TEXT } from "../domain/form";
 import { REPORT_REASONS } from "../domain/report-reasons";
 import { AdActForm } from "./ad-act-form";
+import { ParentWrites } from "./parent-writes";
 import { Box, linkClass } from "./section";
 import { VisitForm } from "./visit-form";
 
@@ -25,12 +27,13 @@ const summary = "flex min-h-12 cursor-pointer items-center gap-2 font-semibold";
 export async function AdBuyerPanel({ ad }: { ad: Ad }) {
   const { sb, userId } = await db();
   if (!userId) return null;
-  const [offersOn, deals, offers, special, reply] = await Promise.all([
+  const [offersOn, deals, offers, special, reply, minor] = await Promise.all([
     readLiveFlag("market_offers"),
     readRows<Deal>("market_deals_list", { p_order: null, p_cases: false }),
     readRows<Offer>("market_offers_list", { p_listing: ad.id }),
     sb.from("market_saver_prices").select("id, amount_cents").eq("listing_id", ad.id).gt("expires_at", new Date().toISOString()).order("created_at", { ascending: false }).limit(1),
     sb.rpc("listing_first_reply", { p_listing: ad.id }),
+    iAmUnder18(),
   ]);
   const deal = deals.rows.find((d) => d.listing_id === ad.id && !d.cancelled_at && d.status !== "refunded");
   const open = offers.rows.find((o) => o.mine && (o.status === "open" || o.status === "waiting_parent"));
@@ -56,6 +59,7 @@ export async function AdBuyerPanel({ ad }: { ad: Ad }) {
           {price !== null && (
             <AdActForm action={buyAd} label="Buy this">
               <input type="hidden" name="listing" value={ad.id} />
+              <input type="hidden" name="seen" value={price} />
               {saver && <input type="hidden" name="special" value={saver.id} />}
               {saver && <p className="font-semibold">A special price for members who saved this ad.</p>}
               <p className="text-[15px]">This opens a deal with the seller at <span className="font-bold num">{usd(price)}</span></p>
@@ -74,7 +78,7 @@ export async function AdBuyerPanel({ ad }: { ad: Ad }) {
                   <>
                     <Field label="Your offer in dollars" htmlFor="o-offer"><TextInput id="o-offer" name="offer" inputMode="decimal" autoComplete="off" required /></Field>
                     <Field label="Deposit in dollars (optional)" htmlFor="o-deposit"><TextInput id="o-deposit" name="deposit" inputMode="decimal" autoComplete="off" /></Field>
-                    <Field label="Note to the seller (optional)" htmlFor="o-note"><TextArea id="o-note" name="note" rows={3} maxLength={TEXT.body} /></Field>
+                    {minor ? <ParentWrites /> : <Field label="Note to the seller (optional)" htmlFor="o-note"><TextArea id="o-note" name="note" rows={3} maxLength={TEXT.body} /></Field>}
                     <Button type="submit" variant="primary" className="justify-self-start">Send the offer</Button>
                   </>
                 )}
@@ -87,7 +91,7 @@ export async function AdBuyerPanel({ ad }: { ad: Ad }) {
         <Box>
           <details>
             <summary className={summary}><Icon name="calendar" />Ask for a visit, trial or vet check</summary>
-            <VisitForm listingId={ad.id} />
+            <VisitForm listingId={ad.id} minor={minor} />
           </details>
         </Box>
       )}

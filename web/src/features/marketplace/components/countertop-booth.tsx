@@ -4,7 +4,7 @@ import { Button, ConfirmButton, Icon } from "@core/ui";
 import { Field, TextInput } from "@/components/care/fields";
 import { priceToCents, usd } from "@/lib/market/core";
 import { BASKET_MAX_QTY } from "../domain/basket-rules";
-import { changeDue, lastSale, newSale, saleTotal, undoSale, type BoothHow, type BoothLine } from "../domain/booth-queue";
+import { changeDue, lastSale, newSale, saleTotal, tryAgain, undoSale, type BoothHow, type BoothLine } from "../domain/booth-queue";
 import { TEXT } from "../domain/form";
 import { useBoothSales } from "./booth-sync";
 import { WaitingSales } from "./booth-waiting";
@@ -48,7 +48,7 @@ export function CounterTopBooth({ shop, items }: { shop: string; items: BoothIte
 
   return (
     <div className="grid min-w-0 gap-4">
-      <WaitingSales sales={sales} sending={sending} send={() => void sync()} remove={(s) => void change(s.offlineKey, null)} />
+      <WaitingSales sales={sales} sending={sending} send={() => void sync()} again={(s) => void change(s.offlineKey, tryAgain(s))} remove={(s) => void change(s.offlineKey, null)} />
 
       <ul aria-label="Things to sell" className="grid grid-cols-2 gap-2 md:grid-cols-3">
         {items.map((i) => (

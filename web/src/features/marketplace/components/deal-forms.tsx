@@ -22,17 +22,29 @@ export function StepForm({ order, step, label }: { order: string; step: DealStep
   );
 }
 
-export function CallOffForm({ order }: { order: string }) {
+// What the button says: done at once, asked of the other side, agreed to, or decided by staff.
+const OFF = {
+  now: { open: "Call off this deal", label: "Call it off", sure: "Yes, call it off" },
+  ask: { open: "Ask to call off this deal", label: "Ask the other side", sure: "Yes, ask them" },
+  agree: { open: "Agree to call it off", label: "Agree and call it off", sure: "Yes, call it off" },
+  staff: { open: "Call off this deal as staff", label: "Call it off", sure: "Yes, call it off" },
+} as const;
+
+/** words is false for a member under 18 dealing with an adult: they can ask or agree, and their parent writes. */
+export function CallOffForm({ order, how, words }: { order: string; how: keyof typeof OFF; words: boolean }) {
   const [r, run, pending] = useActionState(dealCancel, null);
+  const say = OFF[how];
   return (
     <details>
-      <summary className="flex min-h-11 cursor-pointer items-center font-semibold">Call off this deal</summary>
+      <summary className="flex min-h-11 cursor-pointer items-center font-semibold">{say.open}</summary>
       <form action={run} className="grid gap-2 pt-2">
         <input type="hidden" name="order" value={order} />
-        <Field label="Why are you calling it off?" htmlFor="off-reason" hint="The other side sees this.">
-          <TextArea id="off-reason" name="reason" required maxLength={TEXT.long} />
-        </Field>
-        <div><ConfirmButton label="Call it off" confirmLabel="Yes, call it off" disabled={pending} /></div>
+        {words && how !== "agree" && (
+          <Field label="Why are you calling it off?" htmlFor="off-reason" hint="The other side sees this.">
+            <TextArea id="off-reason" name="reason" required maxLength={TEXT.long} />
+          </Field>
+        )}
+        <div><ConfirmButton label={say.label} confirmLabel={say.sure} disabled={pending} /></div>
         <FormNote result={r} />
       </form>
     </details>

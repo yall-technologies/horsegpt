@@ -1,4 +1,4 @@
-// The basket kept on this device, one per shop: only which size and how many. Prices are never kept here.
+// The basket kept on this device, one per member and shop: only which size and how many. Prices are never kept here.
 export type BasketLine = { variant: string; qty: number };
 
 /** The database's own limits on one order. */
@@ -6,7 +6,7 @@ export const BASKET_MAX_LINES = 100;
 export const BASKET_MAX_QTY = 9999;
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export const basketKey = (shop: string) => `horsegpt-basket-${shop}`;
+export const basketKey = (member: string, shop: string) => `horsegpt-basket-${member}-${shop}`;
 const fit = (qty: number) => Math.min(BASKET_MAX_QTY, Math.max(0, Math.floor(qty)));
 
 /** Only well-formed lines come out, so a broken or old saved basket is just a smaller basket. */

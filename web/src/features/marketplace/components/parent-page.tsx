@@ -8,19 +8,25 @@ import { usd } from "@/lib/market/core";
 import { answerAsParent } from "../actions/parent-answer";
 import { readRows } from "../data/call";
 import { AdActForm } from "./ad-act-form";
-import { Box, linkClass } from "./section";
+import { ChildActivity } from "./child-activity";
+import { Box, linkClass, Section } from "./section";
+import { VisitCard, type Visit } from "./visit-card";
 
 type Waiting = { what: "ad" | "offer" | "order" | "paper"; id: string; listing_id: string | null; title: string; cents: number | null; child: string };
+type Child = { user_id: string; display_name: string };
 
 const WANTS = { ad: "Wants to post an ad", offer: "Wants to make an offer", order: "Wants to order from a shop", paper: "Has a paper for you to read and sign" } as const;
 const PRICE = { ad: "Asking price", offer: "Offer", order: "Order total", paper: "Price" } as const;
 
 /** What a linked child is waiting on a parent to say yes or no to. */
-export async function ParentPage({ searchParams }: { searchParams: Promise<{ done?: string }> }) {
-  const { done } = await searchParams;
+export async function ParentPage({ searchParams }: { searchParams: Promise<{ done?: string; child?: string }> }) {
+  const { done, child } = await searchParams;
   const { userId } = await db();
   if (!userId) redirect("/sign-in?next=/market/parent");
-  const { rows, failed } = await readRows<Waiting>("market_parent_waiting");
+  const [{ rows, failed }, visits, kids] = await Promise.all([
+    readRows<Waiting>("market_parent_waiting"), readRows<Visit>("market_visits_list", { p_kids: true }), readRows<Child>("guardian_my_teens"),
+  ]);
+  const picked = kids.rows.find((k) => k.user_id === child);
 
   return (
     <div className="mx-auto grid max-w-[760px] gap-4">
@@ -51,6 +57,18 @@ export async function ParentPage({ searchParams }: { searchParams: Promise<{ don
           </li>
         ))}
       </ul>
+      {(visits.failed || visits.rows.length > 0) && (
+        <Section id="visits" title="Your child's visits and trials" sub="You read and write the notes. You can answer for your child or call a visit off.">
+          {visits.failed && <p role="alert">The visits didn&rsquo;t load. Refresh to try again.</p>}
+          <ul className="grid gap-3" aria-label="Your child's visits and trials">{visits.rows.map((v) => <VisitCard key={v.id} visit={v} words />)}</ul>
+        </Section>
+      )}
+      {kids.rows.length > 0 && (
+        <Section id="activity" title="What your child does here" sub="Their ads, offers, deals, questions and visits. Open a deal to read and write its messages.">
+          <p className="flex flex-wrap gap-x-4">{kids.rows.map((k) => <Link key={k.user_id} href={`/market/parent?child=${k.user_id}#activity`} aria-current={k === picked ? "true" : undefined} className={`${linkClass} inline-flex min-h-11 items-center`} data-no-translate>{k.display_name}</Link>)}</p>
+          {picked && <ChildActivity child={picked.user_id} />}
+        </Section>
+      )}
     </div>
   );
 }

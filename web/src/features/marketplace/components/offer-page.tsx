@@ -4,34 +4,28 @@ import { redirect } from "next/navigation";
 import { db } from "@core/data/db";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { Button, ConfirmButton, EmptyState, PageHeader } from "@core/ui";
-import { Field, TextArea, TextInput } from "@/components/care/fields";
+import { Field, TextInput } from "@/components/care/fields";
 import { MarketNav, Notice, PhotoBox } from "@/components/market/bits";
 import { signPaths } from "@/lib/data/market";
 import { usd } from "@/lib/market/core";
 import { answerOffer } from "../actions/offer-answer";
-import { answerVisit } from "../actions/visit-answer";
 import { readRows } from "../data/call";
+import { iAmUnder18 } from "../data/shop-read";
 import { isUuid, TEXT } from "../domain/form";
-import { OFFER_STATUS, timeLeft, VISIT_KIND, VISIT_STATUS } from "../domain/offer-words";
+import { OFFER_STATUS, timeLeft } from "../domain/offer-words";
 import { AdActForm } from "./ad-act-form";
+import { ParentWrites } from "./parent-writes";
 import { Box, linkClass, Section } from "./section";
-import { VisitWhen } from "./visit-when";
+import { Fact, VisitCard, type Visit } from "./visit-card";
 
 type Offer = {
   id: string; listing_id: string; title: string; photo_path: string | null; asking_cents: number | null; amount_cents: number; deposit_cents: number | null;
   note: string | null; status: string; mine: boolean; from_buyer: boolean; my_turn: boolean; other_label: string; expires_at: string; order_id: string | null;
 };
-type Visit = {
-  id: string; listing_id: string; title: string; kind: string; starts_at: string; ends_at: string | null; who: string | null; note: string | null;
-  status: string; answer: string | null; mine: boolean; other_label: string; paper_id: string | null;
-};
-type Deal = { id: string; title: string; amount_cents: number; status: string; side: string; other_name: string; done_at: string | null; cancelled_at: string | null; problem_at: string | null };
+type Deal = { id: string; title: string; amount_cents: number; status: string; side: string; other_name: string; done_at: string | null; cancelled_at: string | null; problem_at: string | null; cancel_asked_at: string | null };
 
-const dealWords = (d: Deal) => (d.cancelled_at ? "Called off" : d.status === "refunded" ? "Money given back" : d.done_at || d.status === "settled" ? "Done" : d.problem_at ? "A problem is open" : "Going on");
+const dealWords = (d: Deal) => (d.cancelled_at ? "Called off" : d.status === "refunded" ? "Money given back" : d.done_at || d.status === "settled" ? "Done" : d.problem_at ? "A problem is open" : d.cancel_asked_at ? "One side asked to call it off" : "Going on");
 const link = `${linkClass} inline-flex min-h-11 items-center`;
-const Fact = ({ label, children }: { label: string; children: React.ReactNode }) => (
-  <div className="flex flex-wrap gap-x-3"><dt className="w-28 text-muted">{label}</dt><dd className="min-w-0 font-semibold long-text">{children}</dd></div>
-);
 
 /** Offers sent and got, visits asked for, and the member's deals. */
 export async function OffersPage({ searchParams }: { searchParams: Promise<{ done?: string; deal?: string }> }) {
@@ -39,10 +33,11 @@ export async function OffersPage({ searchParams }: { searchParams: Promise<{ don
   const { userId } = await db();
   if (!userId) redirect("/sign-in?next=/market/offers");
   const offersOn = await readLiveFlag("market_offers");
-  const [offers, visits, deals] = await Promise.all([
+  const [offers, visits, deals, minor] = await Promise.all([
     offersOn ? readRows<Offer>("market_offers_list", { p_listing: null }) : Promise.resolve({ rows: [] as Offer[], failed: false }),
     readRows<Visit>("market_visits_list"),
     readRows<Deal>("market_deals_list", { p_order: null, p_cases: false }),
+    iAmUnder18(),
   ]);
   const urls = await signPaths(offers.rows.map((o) => o.photo_path ?? ""));
 
@@ -102,7 +97,7 @@ export async function OffersPage({ searchParams }: { searchParams: Promise<{ don
                         <input type="hidden" name="offer" value={o.id} />
                         <input type="hidden" name="answer" value="counter" />
                         <Field label="Your price in dollars" htmlFor={`p-${o.id}`}><TextInput id={`p-${o.id}`} name="price" inputMode="decimal" autoComplete="off" required /></Field>
-                        <Field label="Note (optional)" htmlFor={`n-${o.id}`}><TextInput id={`n-${o.id}`} name="note" maxLength={TEXT.body} /></Field>
+                        {minor ? <ParentWrites /> : <Field label="Note (optional)" htmlFor={`n-${o.id}`}><TextInput id={`n-${o.id}`} name="note" maxLength={TEXT.body} /></Field>}
                         <Button type="submit" variant="secondary" className="justify-self-start">Send your price</Button>
                       </AdActForm>
                     </details>
@@ -119,33 +114,7 @@ export async function OffersPage({ searchParams }: { searchParams: Promise<{ don
         {!visits.failed && !visits.rows.length && <p className="text-muted">No visits asked for yet.</p>}
         <ul className="grid gap-3" aria-label="Visits and trials">
           {visits.rows.map((v) => (
-            <li key={v.id} aria-label={v.title}>
-              <Box>
-                <h3 className="text-[17px] long-text"><Link href={`/market/${v.listing_id}`} className="text-ink" data-no-translate>{v.title}</Link></h3>
-                <dl className="grid gap-1 text-[15px]">
-                  <Fact label="What">{VISIT_KIND[v.kind] ?? "Visit"}</Fact>
-                  <Fact label={v.mine ? "Seller" : "Buyer"}><span data-no-translate>{v.other_label}</span></Fact>
-                  <Fact label="When"><VisitWhen at={v.starts_at} /></Fact>
-                  {v.ends_at && <Fact label="Until"><VisitWhen at={v.ends_at} /></Fact>}
-                  {v.who && <Fact label="Who is coming"><span data-no-translate>{v.who}</span></Fact>}
-                  {v.note && <Fact label="Note"><span data-no-translate>{v.note}</span></Fact>}
-                  <Fact label="Where it stands">{VISIT_STATUS[v.status] ?? "Closed"}</Fact>
-                  {v.answer && <Fact label="Seller said"><span data-no-translate>{v.answer}</span></Fact>}
-                </dl>
-                {v.paper_id && <Link href={`/deal-papers/${v.paper_id}`} className={link}>Read and sign the trial paper</Link>}
-                <AdActForm action={answerVisit} className="grid gap-2">
-                  <input type="hidden" name="visit" value={v.id} />
-                  {!v.mine && v.status === "asked" && (
-                    <>
-                      <Field label="Note back (optional)" htmlFor={`vn-${v.id}`}><TextArea id={`vn-${v.id}`} name="note" rows={2} maxLength={TEXT.body} /></Field>
-                      <Button type="submit" name="answer" value="yes" variant="primary">Say yes</Button>
-                      <Button type="submit" name="answer" value="no" variant="secondary">That time does not work</Button>
-                    </>
-                  )}
-                  {(v.status === "yes" || (v.mine && v.status === "asked")) && <ConfirmButton className="btn btn-ghost" name="answer" value="called_off" label="Call it off" confirmLabel="Yes, call it off" />}
-                </AdActForm>
-              </Box>
-            </li>
+            <VisitCard key={v.id} visit={v} words={!minor} />
           ))}
         </ul>
       </Section>

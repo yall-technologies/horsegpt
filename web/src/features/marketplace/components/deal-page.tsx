@@ -7,7 +7,7 @@ import { PhotoBox } from "@/components/market/bits";
 import { ReviewForm } from "@/components/market/forms";
 import { signPaths } from "@/lib/data/market";
 import { usd } from "@/lib/market/money";
-import { dealLine, dealOver, dealSteps, mayCallOff, mayHandOver, stillReviewable, type Deal } from "../domain/deal-state";
+import { callOff, dealLine, dealOver, dealSteps, mayHandOver, reasonWords, stillReviewable, type Deal } from "../domain/deal-state";
 import { isPayStep, saleLine, saleSteps } from "../domain/order-release";
 import { isUuid } from "../domain/form";
 import { readDeals } from "../services/deal-read";
@@ -30,8 +30,10 @@ export async function DealPage({ params }: { params: Promise<{ id: string }> }) 
   const photo = d.photo_path ? (await signPaths([d.photo_path])).get(d.photo_path) ?? null : null;
   const card = d.status === "paid" || d.status === "settled";
   // Problems and staff decisions have their own places here and on the desk.
-  const saleButtons = card && d.side !== "staff"
-    ? saleSteps({ ...d, seller_id: "", buyer_id: "" }, d.side, rules).filter(isPayStep) : [];
+  const party = d.side === "buyer" || d.side === "seller" ? d.side : null;
+  const saleButtons = card && party ? saleSteps({ ...d, seller_id: "", buyer_id: "" }, party, rules).filter(isPayStep) : [];
+  const off = callOff(d);
+  const why = reasonWords(d.cancel_reason, d.quiet);
 
   return (
     <div className="mx-auto grid max-w-[760px] gap-5">
@@ -44,11 +46,13 @@ export async function DealPage({ params }: { params: Promise<{ id: string }> }) 
         {d.terms && <><h2 className="text-[16px]">What you agreed</h2><p className="max-w-prose whitespace-pre-line long-text">{d.terms}</p></>}
         {d.listing_id && <p><Link href={`/market/${d.listing_id}`} className={linkClass}>See the ad</Link></p>}
         <p><span>{d.side === "buyer" ? "Seller:" : d.side === "seller" ? "Buyer:" : "Between:"}</span> <span className="font-semibold">{d.other_name}</span></p>
-        {d.side !== "staff" && <div><ButtonLink href={`/messages/new?to=${d.other_id}`} icon="envelope">Message them</ButtonLink></div>}
+        {party && !d.quiet && <div><ButtonLink href={`/messages/new?to=${d.other_id}`} icon="envelope">Message them</ButtonLink></div>}
       </Box>
+      {d.side === "parent" && <p className="max-w-prose font-semibold">This is your child&rsquo;s deal. You read and write the messages on it, and you can call it off.</p>}
+      {d.quiet && <p className="max-w-prose font-semibold">You&rsquo;re under 18, so your parent or guardian reads and writes the messages on this deal.</p>}
       <p className="max-w-prose">{card ? "This one was paid by card. It is paid out after the buyer releases it." : "HorseGPT doesn't hold money for this sale. The buyer and seller pay each other."}</p>
 
-      {d.cancelled_at && <Box><p className="font-semibold">This deal was called off.</p>{d.cancel_reason && <p className="whitespace-pre-line long-text">{d.cancel_reason}</p>}</Box>}
+      {d.cancelled_at && <Box><p className="font-semibold">This deal was called off.</p>{why && <p className="whitespace-pre-line long-text">{why}</p>}</Box>}
       {(d.refund_due_at || d.status === "refunded") && (
         <Box><p className="font-semibold">{d.status === "refunded" ? "The buyer got their money back." : "A refund is on its way to the buyer."}</p>
           {d.refund_reason && <p className="whitespace-pre-line long-text">{d.refund_reason}</p>}</Box>
@@ -57,13 +61,14 @@ export async function DealPage({ params }: { params: Promise<{ id: string }> }) 
       {!d.cancelled_at && (
         <Section id="steps" title="Steps">
           <DealStepList order={d.id} side={d.side} steps={dealSteps(d, rules.problemFreezes)} when={when} />
-          {card && !dealOver(d) && <p>{saleLine({ ...d, seller_id: "", buyer_id: "" }, d.side === "staff" ? "admin" : d.side, rules)}</p>}
+          {card && !dealOver(d) && <p>{saleLine({ ...d, seller_id: "", buyer_id: "" }, party ?? "admin", rules)}</p>}
           {saleButtons.length > 0 && <SaleActions order={d.id} steps={saleButtons} />}
           {d.done_at && <p className="font-semibold">The deal is done.</p>}
         </Section>
       )}
 
       <HandOver deal={d} />
+      {!d.paper_id && d.paper_status && d.quiet && <p>There is a paper to sign. Your parent or guardian reads and signs it for you.</p>}
       {d.paper_id && (
         <Section id="paper" title="The paper to sign">
           <p>{d.paper_status === "signed" ? "Both sides have signed." : "Read it and sign it. It can be changed until it is signed."}</p>
@@ -72,7 +77,14 @@ export async function DealPage({ params }: { params: Promise<{ id: string }> }) 
       )}
       <DealProblem deal={d} when={when} />
       <Review deal={d} />
-      {mayCallOff(d) && <CallOffForm order={d.id} />}
+      {off && (
+        <Section id="call-off" title="Calling it off">
+          {d.cancel_asked_at && <p className="font-semibold">{off === "agree" ? "The other side asks to call off this deal." : off === "asked" ? "You asked to call off this deal. The other side has to agree." : "One side asked to call off this deal."}</p>}
+          {d.cancel_asked_at && why && <p className="max-w-prose whitespace-pre-line long-text">{why}</p>}
+          {off === "ask" && <p>Something has already changed hands, or a problem is open, so the other side has to agree.</p>}
+          {off !== "asked" && <CallOffForm order={d.id} how={off} words={!d.quiet} />}
+        </Section>
+      )}
       {d.side === "staff" && <p><Link href="/market/desk" className={linkClass}>Go to the staff desk</Link></p>}
     </div>
   );
@@ -84,6 +96,7 @@ function HandOver({ deal }: { deal: Deal }) {
   const line = deal.handover === "accepted" || deal.handover === "approved" ? "The buyer has the horse's record."
     : deal.handover === "pending" ? "The record is waiting for the buyer to accept it."
     : deal.handover ? "The record wasn't accepted. It can be sent again."
+    : deal.side === "parent" ? "The seller can send the buyer the horse's record once they have the money."
     : deal.side === "seller" ? "Once you have the money, send the horse's record to the buyer."
     : "The seller can send you the horse's record once they have the money.";
   return (

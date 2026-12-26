@@ -12,26 +12,26 @@ function listen(done: () => void) {
     window.removeEventListener(CHANGED, done);
   };
 }
-function read(shop: string) {
+function read(member: string, shop: string) {
   try {
-    return localStorage.getItem(basketKey(shop)) ?? "";
+    return localStorage.getItem(basketKey(member, shop)) ?? "";
   } catch {
     return "";
   }
 }
 
-/** This device's basket for one shop. ready is false until the device has been read. */
-export function useBasket(shop: string) {
-  const raw = useSyncExternalStore(listen, () => read(shop), () => null);
+/** This member's basket for one shop, on this device. ready is false until the device has been read. */
+export function useBasket(member: string, shop: string) {
+  const raw = useSyncExternalStore(listen, () => read(member, shop), () => null);
   const lines = useMemo(() => parseBasket(raw), [raw]);
   const save = useCallback((next: (now: BasketLine[]) => BasketLine[]) => {
     try {
-      localStorage.setItem(basketKey(shop), JSON.stringify(next(parseBasket(read(shop)))));
+      localStorage.setItem(basketKey(member, shop), JSON.stringify(next(parseBasket(read(member, shop)))));
     } catch {
       return false;
     }
     window.dispatchEvent(new Event(CHANGED));
     return true;
-  }, [shop]);
+  }, [member, shop]);
   return { lines, save, ready: raw !== null };
 }

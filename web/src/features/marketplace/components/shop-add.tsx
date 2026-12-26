@@ -9,11 +9,11 @@ import { BasketLink } from "./basket-link";
 import { useBasket } from "./basket-store";
 
 /** Pick a size or kind, how many, and add it to the basket. */
-export function AddToBasket({ shop, variants, optionsName, low, open }: { shop: string; variants: Variant[]; optionsName: string | null; low: number; open: boolean }) {
+export function AddToBasket({ member, shop, variants, optionsName, low, open }: { member: string; shop: string; variants: Variant[]; optionsName: string | null; low: number; open: boolean }) {
   const [picked, setPicked] = useState((variants.find((v) => v.stock !== 0) ?? variants[0])?.id ?? "");
   const [qty, setQty] = useState("1");
   const [said, setSaid] = useState<"added" | "short" | "failed" | null>(null);
-  const { lines, save } = useBasket(shop);
+  const { lines, save } = useBasket(member, shop);
   const v = variants.find((x) => x.id === picked);
   const choose = variants.length > 1 || Boolean(v?.label);
   const soldOut = v?.stock === 0;
@@ -56,7 +56,7 @@ export function AddToBasket({ shop, variants, optionsName, low, open }: { shop: 
       <p role="status" aria-live="polite" className={said ? "font-semibold" : "sr-only"}>
         {said === "added" ? "Added to your basket." : said === "short" ? "There aren't that many left." : said === "failed" ? "This phone couldn't keep your basket." : ""}
       </p>
-      {basketCount(lines) > 0 && <div><BasketLink shop={shop} /></div>}
+      {basketCount(lines) > 0 && <div><BasketLink member={member} shop={shop} /></div>}
     </div>
   );
 }
