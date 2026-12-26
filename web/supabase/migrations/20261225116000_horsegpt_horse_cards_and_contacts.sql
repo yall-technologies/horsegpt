@@ -67,6 +67,7 @@ begin
   insert into horsegpt.horse_cards (animal_id, label, parts, contact_ids, note, ends_on, created_by)
   values (p_animal, btrim(p_label), coalesce(p_parts, '{}'), v_contacts, nullif(btrim(coalesce(p_note, '')), ''), p_ends_on, v_me)
   returning token into v_token;
+  if cardinality(v_contacts) > 0 then perform horsegpt.tell_parent_of_numbers(p_animal, 'card', '/card/' || v_token); end if;
   return v_token;
 end $$;
 
