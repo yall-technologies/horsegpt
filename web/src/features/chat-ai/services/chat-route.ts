@@ -18,6 +18,7 @@ import { appRecordsFor } from "@features/uploads-documents/server";
 import { askedAbout } from "@features/uploads-documents/server";
 import { aboutMember } from "./about-member";
 import { agentTools } from "./agent-tools";
+import { horseTools } from "./horse-tools";
 import { AGENT_ACTIONS } from "../config/agent-actions";
 import { pageNote } from "../domain/page-helper";
 import { getLang } from "@core/i18n/server";
@@ -184,6 +185,7 @@ export async function chatRoute(req: Request, apiOwner?: { userId: string }) {
   const built: ToolSet = apiOwner ? {} : {
     ...buildTools(sb, citations, actions, { question: message, conversationId, background, savedFirst: !!saved, userId: me.userId }),
     // "Do it for me": the AI acts in HorseGPT as this member (lib/agent).
+    ...horseTools(actions),
     ...agentTools(actions, () => conversationId),
   };
   const tools: ToolSet = guardTools(routed && routed.registryCount > 0

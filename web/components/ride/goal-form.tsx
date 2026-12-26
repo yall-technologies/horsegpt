@@ -5,6 +5,7 @@ import { addGoalAction } from "@/app/(app)/ride/actions-plans";
 import { Field, FormNote, Select, TextInput } from "@/components/care/fields";
 import { Button } from "@core/ui/button";
 import { GOAL_KINDS, type Units } from "@/lib/ride-core";
+import { HorseOptions } from "@/components/horses/horse-options";
 
 export function GoalForm({ horses, units }: { horses: { id: string; name: string }[]; units: Units }) {
   const [round, setRound] = useState(0);
@@ -38,7 +39,7 @@ export function GoalForm({ horses, units }: { horses: { id: string; name: string
         <Field label="Horse (optional)" htmlFor={`${id}-horse`}>
           <Select id={`${id}-horse`} name="horse" defaultValue="">
             <option value="">Any horse</option>
-            {horses.map((h) => <option key={h.id} value={h.id}>{h.name}</option>)}
+            <HorseOptions horses={horses} />
           </Select>
         </Field>
         <Field label="Finish by (optional)" htmlFor={`${id}-ends`}>

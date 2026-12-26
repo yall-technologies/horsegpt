@@ -11,7 +11,7 @@ import { WrongButton } from "@/components/community/wrong-sheet";
 import { YEAR_CHARS } from "@core/config/units";
 
 const STATUS_WORDS: Record<ResultRow["status"], string> = {
-  official: "Official", unofficial: "Unofficial", "from-upload": "From your upload", "added-by-rider": "Added by rider", confirmed: "You confirmed",
+  official: "Official", corrected: "Corrected", unofficial: "Unofficial", "from-upload": "From your upload", "added-by-rider": "Added by rider", confirmed: "You confirmed",
 };
 
 // One horse's results across producers: totals at the top, then each run with a big time (or place).
@@ -67,7 +67,7 @@ function ResultItem({ r, horse }: { r: ResultRow; horse: string }) {
         <span className="text-[18px] font-bold num">{r.money ? dollars(r.money) : <span className="text-[15px] font-normal text-muted">No check</span>}</span>
         <SourceTag source={r.source} />
         <TrustChip level={trustOfResult(r)} />
-        {r.source.label !== STATUS_WORDS[r.status] && <span className="text-[13px] text-muted">{STATUS_WORDS[r.status]}</span>}
+        {r.source.label !== STATUS_WORDS[r.status] && <span className="flex gap-1 text-[13px] text-muted"><span>{STATUS_WORDS[r.status]}</span>{r.statusOn && <span className="num">{shortDate(r.statusOn)}</span>}</span>}
         <WrongButton className="-mx-2 md:-mr-2" target={{
           kind: "result", id: r.id, label: [horse, r.event, r.className].filter(Boolean).join(" · "), imported: r.source.kind === "registry",
           current: { placing: r.place != null ? `${r.tie ? "T-" : ""}${ordinal(r.place)}` : null, time: time, money: r.money ? dollars(r.money) : null, date: shortDate(r.date) || null, rider: r.rider, horse },

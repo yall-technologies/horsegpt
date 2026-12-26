@@ -1,7 +1,7 @@
 // A real address for each screen whose address holds an id or a name, so its picture shows that screen filled in.
 // Every *.json file in this folder adds some: { "/horses/[id]": { "make": ["insert ..."], "address": "select ..." } }.
 // make puts sample rows in the throwaway test database (:member is the signed-in sample member); address returns
-// one address. { "under": "/horses/[id]" } reuses that screen's sample and adds the rest of the address.
+// one address (a switch it turns on is read again within 15 seconds, so wait that out). { "under": "/horses/[id]" } reuses that screen's sample and adds the rest of the address.
 // as says who looks: "member" (usual), "parent", "admin" or "visitor". Add a new file; never put a real name in one.
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
