@@ -65,7 +65,7 @@ saas_checks:
   SAAS-003: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160506881344"}
   SAAS-004: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160506881020"}
   SAAS-005: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160506881344"}
-  SAAS-006: {"status": "tested", "proof": "waiting"}
+  SAAS-006: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51916902614/job/160514815084"}
   SAAS-007: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160506881020"}
   SAAS-008: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160506881344"}
   SAAS-009: {"status": "looked", "why": "see the line for SAAS-009 in the looks file", "proof": ".blueprint/proof/mini-app/claude-rulebook-rules-looks.txt"}
@@ -160,7 +160,7 @@ saas_checks:
   SAAS-098: {"status": "looked", "why": "see the line for SAAS-098 in the looks file", "proof": ".blueprint/proof/mini-app/claude-rulebook-rules-looks.txt"}
   SAAS-099: {"status": "looked", "why": "see the line for SAAS-099 in the looks file", "proof": ".blueprint/proof/mini-app/claude-rulebook-rules-looks.txt"}
   SAAS-100: {"status": "looked", "why": "see the line for SAAS-100 in the looks file", "proof": ".blueprint/proof/mini-app/claude-rulebook-rules-looks.txt"}
-  SAAS-101: {"status": "tested", "proof": "waiting"}
+  SAAS-101: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51916902614/job/160514815084"}
   SAAS-102: {"status": "looked", "why": "see the line for SAAS-102 in the looks file", "proof": ".blueprint/proof/mini-app/claude-rulebook-rules-looks.txt"}
   SAAS-103: {"status": "looked", "why": "see the line for SAAS-103 in the looks file", "proof": ".blueprint/proof/mini-app/claude-rulebook-rules-looks.txt"}
   SAAS-104: {"status": "tested", "proof": "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160506881344"}
@@ -289,5 +289,5 @@ saas_checks:
   STEP-11: {"status": "tested", "proof": "this job"}
   STEP-12: {"status": "looked", "why": "see the line for STEP-12 in the looks file", "proof": ".blueprint/proof/mini-app/claude-rulebook-rules-looks.txt"}
   STEP-13: {"status": "looked", "why": "see the line for STEP-13 in the looks file", "proof": ".blueprint/proof/mini-app/claude-rulebook-rules-looks.txt"}
-  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160506881344", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160506881020", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160507709057", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160507708950", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421100/job/160506880822", "waiting", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421095/job/160506880839", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421110/job/160506880736"]}
+  STEP-14: {"status": "tested", "proof": ["https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160506881344", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160506881020", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160507709057", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421122/job/160507708950", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421100/job/160506880822", "https://github.com/yall-technologies/horsegpt/actions/runs/51916902614/job/160514815084", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421095/job/160506880839", "https://github.com/yall-technologies/horsegpt/actions/runs/51914421110/job/160506880736"]}
   STEP-15: {"status": "looked", "why": "see the line for STEP-15 in the looks file", "proof": ".blueprint/proof/mini-app/claude-rulebook-rules-looks.txt"}
