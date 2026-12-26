@@ -19,7 +19,12 @@ export {
 } from "./domain/calendar-params";
 export type { CalendarItem, Occurrence, CalendarFilter, NewCalendarItem } from "./data/calendar-types";
 export { DueSoon, type DueRow } from "./components/due-soon";
-export { ReminderRow, SetReminderForm, OwnReminderForm } from "./components/reminders-ui";
+export { ReminderRow } from "./components/reminder-row";
+export { SetReminderForm, OwnReminderForm } from "./components/reminders-ui";
+export { AddItem } from "./components/add-item";
+export { DoneButton } from "./components/item-buttons";
+export { UndoBar } from "./components/undo-bar";
+export { itemHref } from "./domain/item-href";
 export { DueList, HorseStatus, whoFor, type HorseNames } from "./components/due-list";
 export { dismissAction, type Result } from "./actions/dismiss-reminder";
 export { setReminderAction } from "./actions/set-reminder";

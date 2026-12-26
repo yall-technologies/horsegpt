@@ -4,8 +4,7 @@ import { addReminders, stopReminders } from "../data/calendar-write";
 import { loadDaysheetRules } from "../data/load-daysheet-rules";
 import { parseSetReminder } from "../domain/reminder-parse";
 import type { Result } from "./dismiss-reminder";
-
-const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
+import { OFFLINE } from "../domain/action-result";
 
 export async function setReminderAction(_: Result | null, f: FormData): Promise<Result> {
   try {

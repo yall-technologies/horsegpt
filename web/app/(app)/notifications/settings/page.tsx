@@ -4,6 +4,7 @@ import { listPrefs } from "@/lib/data/social";
 import { EmptyState, Icon, PageHeader } from "@core/ui";
 import { PushToggle } from "@features/app-shell";
 import { phoneAlertsOn } from "@features/app-shell/server";
+import { AlertTimesCard } from "@features/today-reminders/server";
 import { PrefsForm } from "@/components/social/prefs-form";
 import { LoadFailed } from "@/components/social/states";
 
@@ -27,6 +28,7 @@ export default async function NotificationSettingsPage() {
       ) : (
         <PrefsForm prefs={prefs.rows} />
       )}
+      <AlertTimesCard />
     </div>
   );
 }

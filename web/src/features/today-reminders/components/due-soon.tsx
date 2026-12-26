@@ -6,15 +6,16 @@ import { snoozeAction } from "../actions/snooze-due";
 import { Field, Select, TextInput } from "@/components/care/fields";
 import { Note } from "@/components/riding/dialog";
 import { Badge, Button, EmptyState } from "@core/ui";
-import { dayShort, dueWords, longDate } from "@/lib/care-dates";
+import { addDays, dayShort, dueWords, longDate } from "@/lib/care-dates";
 import { BUCKET_WORDS, CATEGORY_WORDS, groupDue, intervalsOf, rollNext, type Category, type DueItem } from "../domain/due-rules";
+import { itemHref } from "../domain/item-href";
 import { DAYSHEET_DEFAULTS, type DaysheetRules } from "../config/daysheet-defaults";
 
 export type DueRow = DueItem & { startsAt: string | null; allDay: boolean };
 const BUCKET_TONE = { overdue: "danger", today: "warn", week: "teal", later: "neutral" } as const;
 const CAN_LOG: Category[] = ["vaccine", "deworm", "farrier", "dental", "coggins"];
 
-/** The one Due soon list: overdue, today, this week, later. Filter by horse and kind. Done logs the record and books the next one; snooze moves it. */
+/** The one Due soon list: overdue, today, this week, later. Filter by horse and kind. Done logs the record and books the next one; Move puts it on another day. */
 export function DueSoon({ items, horses, today, rules = DAYSHEET_DEFAULTS }: { items: DueRow[]; horses: { id: string; name: string }[]; today: string; rules?: DaysheetRules }) {
   const [horse, setHorse] = useState("");
   const [cat, setCat] = useState("");
@@ -70,14 +71,14 @@ function Row({ i, today, rules }: { i: DueRow; today: string; rules: DaysheetRul
         <Badge tone="teal">{CATEGORY_WORDS[i.category]}</Badge>
         <span className={`text-[16px] ${i.bucket === "overdue" ? "font-semibold text-error" : "text-muted"}`}>{i.bucket === "overdue" || i.bucket === "today" ? dueWords(i.dueOn, today) : `${dayShort(i.dueOn)}`}</span>
       </div>
-      <p className="font-semibold long-text">{i.title}{i.horseName ? <span className="font-normal text-muted"> · {i.horseName}</span> : <span className="font-normal text-muted"> · whole barn</span>}</p>
+      <p className="font-semibold long-text">{i.eventId ? <Link href={itemHref(i.eventId, i.occursAt)}>{i.title}</Link> : i.title}{i.horseName ? <span className="font-normal text-muted"> · {i.horseName}</span> : <span className="font-normal text-muted"> · {i.personal ? "just you" : "whole barn"}</span>}</p>
       {i.why && <p className="text-[15.5px] text-muted long-text">{i.why}</p>}
       {!finished && (
         <div className="flex flex-wrap gap-2">
           {i.category === "medicine" ? <Link href="/health/medicine" className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-teal bg-teal px-4 font-semibold text-white no-underline">Give it</Link>
             : i.category === "gear" ? <Link href="/barn/tack" className="inline-flex min-h-12 items-center rounded-[12px] border-[1.5px] border-line px-4 font-semibold no-underline">Open truck and trailer</Link>
             : <Button size="sm" variant="primary" icon="check" onClick={() => setOpen(open === "done" ? null : "done")} aria-expanded={open === "done"}>{canLog ? "Done: log it" : "Done"}</Button>}
-          {i.category !== "medicine" && (i.eventId || canLog) && <Button size="sm" variant="ghost" icon="clock" onClick={() => setOpen(open === "snooze" ? null : "snooze")} aria-expanded={open === "snooze"}>Snooze</Button>}
+          {i.category !== "medicine" && (i.eventId || canLog) && <Button size="sm" variant="ghost" icon="calendar" onClick={() => setOpen(open === "snooze" ? null : "snooze")} aria-expanded={open === "snooze"}>Move</Button>}
         </div>
       )}
       {open === "done" && !finished && (
@@ -97,10 +98,10 @@ function Row({ i, today, rules }: { i: DueRow; today: string; rules: DaysheetRul
       {open === "snooze" && !finished && (
         <form action={snoozeRun} className="flex flex-wrap items-end gap-3 rounded-[12px] bg-side p-3">
           {hidden}
-          <Field label="Remind me again in" htmlFor={`s-${i.key}`} className="min-w-[10rem] flex-1">
-            <Select id={`s-${i.key}`} name="days" defaultValue="3"><option value="1">1 day</option><option value="3">3 days</option><option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></Select>
+          <Field label="Move it to" htmlFor={`s-${i.key}`} className="min-w-[10rem] flex-1">
+            <Select id={`s-${i.key}`} name="days" defaultValue={String(rules.snoozeDays[1] ?? rules.snoozeDays[0])}>{rules.snoozeDays.map((n) => <option key={n} value={n}>{longDate(addDays(today, n))}</option>)}</Select>
           </Field>
-          <Button type="submit" variant="secondary" disabled={snoozePending}>{snoozePending ? "Snoozing..." : "Snooze"}</Button>
+          <Button type="submit" variant="secondary" disabled={snoozePending}>{snoozePending ? "Moving..." : "Move it"}</Button>
         </form>
       )}
       <Note r={dr ?? sr} />

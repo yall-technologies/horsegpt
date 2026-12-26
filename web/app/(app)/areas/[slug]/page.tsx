@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { AddEventForm } from "@/components/care/add-event-form";
+import { AddItem, UndoBar } from "@features/today-reminders";
+import { formChoices, loadDaysheetRules, newValues } from "@features/today-reminders/server";
 import { AddRecordForm } from "@/components/care/add-record-form";
 import { AreaHelper } from "@/components/care/area-helper";
 import { AreaTile } from "@/components/care/area-icon";
@@ -45,7 +46,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   if (!isAreaSlug(slug)) notFound();
   const a = AREA_BY_SLUG[slug];
-  const c = await careContext({ days: 90 });
+  const [c, choices, rules] = await Promise.all([careContext({ days: 90 }), formChoices(), loadDaysheetRules()]);
   const { today, tz, names } = c;
   const records = c.records.filter((r) => r.area === slug);
   const upcoming = c.items.filter((o) => o.area === slug);
@@ -58,7 +59,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
 
   return (
     <>
-      <TzCookie current={tz} />
+      <TzCookie current={tz} /><UndoBar />
       <p className="mb-2"><Link href="/areas" className="inline-flex min-h-11 items-center gap-1"><Icon name="chevronLeft" size={18} />All areas</Link></p>
       <div className="mb-5 flex flex-wrap items-start gap-4">
         <AreaTile area={slug} size={56} />
@@ -86,9 +87,7 @@ export default async function AreaPage({ params, searchParams }: { params: Promi
         <section aria-labelledby="h-up" className="min-w-0 lg:col-start-1 lg:row-start-1">
           <div className="mb-2.5 flex flex-wrap items-center gap-3">
             <h2 id="h-up" className="flex-1">Coming up</h2>
-            <Sheet label="Add to calendar" title={`Add to the calendar: ${a.short}`} variant="secondary" icon="calendar">
-              <AddEventForm horses={horseOpts} defaultArea={slug} defaultDate={today} />
-            </Sheet>
+            <AddItem label="Add to calendar" variant="secondary" start={newValues({ date: today, area: slug }, rules)} choices={choices} alertsMax={rules.alertsMax} />
           </div>
           {upcoming.length ? (
             <DueList items={upcoming} names={names} tz={tz} today={today} mode="day" label={`Coming up in ${a.name}`} max={30} />

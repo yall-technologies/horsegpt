@@ -4,8 +4,9 @@ import { revalidatePath } from "next/cache";
 import { isAreaSlug, type AreaSlug } from "@/lib/areas";
 import { addDays, addMonths, isYmd, longDate, repeatRule, todayIn, weekday, zonedToUtc, type Repeat } from "@/lib/care-dates";
 import { kindLabel, kindOf, writesRecord } from "@/lib/care-kinds";
-import { addCareRecord, callName, getHorse, listHorses, saveHelperAnswer, updateHorseField, type CareDetails } from "@/lib/data/care";
-import { addCalendarItem, addReminders, cancelCalendarItem, closeCalendarItem, getCalendarItem, moveCalendarItem, renameCalendarItem, restoreCalendarItem } from "@/lib/data/calendar";
+import { addCareRecord, callName, getHorse, saveHelperAnswer, updateHorseField, type CareDetails } from "@/lib/data/care";
+import { addCalendarItem, addReminders, getCalendarItem, moveCalendarItem } from "@/lib/data/calendar";
+import { completeItem } from "@features/today-reminders/server";
 import { QUESTION_BY_KEY, fillName, whenToDate, type Effect } from "@features/chat-ai";
 import { getTz } from "@core/config/tz";
 
@@ -78,121 +79,6 @@ export async function addRecordAction(_: FormResult, f: FormData): Promise<FormR
   return { ok: true, message: `Saved: ${title}, ${longDate(date)}${hn ? `, on ${hn}'s record` : ""}.${next}` };
 }
 
-const REMIND: Record<string, number[]> = { none: [], day: [1440], week: [10080], both: [1440, 10080] };
-
-/** Add a calendar event or reminder (one date, or repeating). */
-export async function addEventAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const tz = await getTz();
-  const title = str(f, "title", 120);
-  const areaIn = str(f, "area", 20);
-  const date = str(f, "date", 10);
-  const time = str(f, "time", 5);
-  const horseIds = [...new Set(f.getAll("horse").map((v) => uuidOrNull(String(v).trim())).filter((v): v is string => !!v))].slice(0, 50);
-  if (!title) return { ok: false, message: "Say what it is, for example 'Farrier visit'." };
-  if (!isAreaSlug(areaIn)) return { ok: false, message: "Pick an area." };
-  if (!isYmd(date)) return { ok: false, message: "Pick a date." };
-  if (time && !/^\d{2}:\d{2}$/.test(time)) return { ok: false, message: "Pick a time, or leave it empty for all day." };
-  const known = new Set((await listHorses()).rows.map((h) => h.id));
-  if (horseIds.some((h) => !known.has(h))) return { ok: false, message: "One of those horses isn't on your list." };
-  const every = str(f, "repeat", 12);
-  const rep: Repeat | null = every === "daily" ? { freq: "DAILY", interval: 1 }
-    : /^w\d{1,2}$/.test(every) ? { freq: "WEEKLY", interval: Number(every.slice(1)) }
-    : /^m\d{1,2}$/.test(every) ? { freq: "MONTHLY", interval: Number(every.slice(1)) }
-    : every === "yearly" ? { freq: "YEARLY", interval: 1 } : null;
-  const countIn = Number(str(f, "count", 4));
-  if (rep && countIn > 0) rep.count = Math.min(1000, Math.floor(countIn));
-  const kind = str(f, "kind", 40) || "event";
-  const saved = await addCalendarItem({
-    animalId: horseIds[0] ?? null, animalIds: horseIds, area: areaIn, kind, title, notes: str(f, "notes", 2000) || null,
-    startsAt: zonedToUtc(date, time || null, tz), allDay: !time, repeatRule: rep ? repeatRule(rep) : null,
-  });
-  if (!saved.ok) return { ok: false, message: saved.error };
-  const remind = REMIND[str(f, "remind", 8)] ?? [];
-  const r = await addReminders(saved.id, remind, str(f, "channel", 8) === "email" ? "email" : "app");
-  refresh();
-  const names = (await Promise.all(horseIds.map((h) => horseName(h)))).filter(Boolean) as string[];
-  const hn = names.length > 3 ? `${names.slice(0, 3).join(", ")} and ${names.length - 3} more` : names.join(", ");
-  return {
-    ok: true,
-    message: `Added to the calendar: ${title}${hn ? ` for ${hn}` : ""}, ${longDate(date)}${rep ? " and repeating" : ""}.${r.ok ? (remind.length ? " Reminder set." : "") : ` The reminder didn't save: ${r.error}`}`,
-  };
-}
-
-/** Mark a calendar item done or skipped. Done care items also write the record (for example a farrier visit). */
-export async function closeItemAction(f: FormData): Promise<void> {
-  const tz = await getTz();
-  const item = await getCalendarItem(str(f, "id", 40));
-  if (!item) return;
-  const status = str(f, "status", 10) === "skipped" ? "skipped" : "done";
-  if (status === "done" && writesRecord(item.kind)) {
-    const k = kindOf(item.kind)!;
-    const today = todayIn(tz);
-    const title = item.title.replace(/\s+due$/i, "");
-    let rec: Awaited<ReturnType<typeof addCareRecord>> = { ok: false, error: "No horse" };
-    for (const h of item.animalIds.length ? item.animalIds : [item.animalId]) {
-      const r = await addCareRecord({ animalId: h, area: k.area, kind: item.kind, title, date: today });
-      if (r.ok && !rec.ok) rec = r;
-    }
-    if (rec.ok && !item.repeatRule && (k.nextMonths || k.nextWeeks)) {
-      const next = k.nextWeeks ? addDays(today, k.nextWeeks * 7) : addMonths(today, k.nextMonths!);
-      await addCalendarItem({ animalId: item.animalId, animalIds: item.animalIds, area: item.area, kind: item.kind, title: item.title, startsAt: zonedToUtc(next, null, tz), allDay: true, sourceKind: "care_record", sourceId: rec.id });
-    }
-  }
-  await closeCalendarItem(item, status, tz);
-  refresh();
-}
-
-export async function moveItemAction(f: FormData): Promise<void> {
-  const tz = await getTz();
-  const item = await getCalendarItem(str(f, "id", 40));
-  const to = str(f, "to", 10);
-  if (!item || !isYmd(to)) return;
-  await moveCalendarItem(item, to, tz);
-  refresh();
-}
-
-/** Change an upcoming item from the calendar: its name, and (for this date) its day. */
-export async function changeItemAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const tz = await getTz();
-  const item = await getCalendarItem(str(f, "id", 40));
-  if (!item) return { ok: false, message: "That item is gone or already done." };
-  const title = str(f, "title", 200);
-  const to = str(f, "to", 10);
-  if (!title) return { ok: false, message: "Give it a name, for example 'Farrier visit'." };
-  if (to && !isYmd(to)) return { ok: false, message: "Pick a date." };
-  if (title !== item.title) {
-    const r = await renameCalendarItem(item.id, title);
-    if (!r.ok) return { ok: false, message: r.error };
-  }
-  let moved = false;
-  if (to && to !== str(f, "on", 10)) {
-    const r = await moveCalendarItem(item, to, tz);
-    if (!r.ok) { refresh(); return { ok: false, message: `Name saved, but the date didn't move: ${r.error}` }; }
-    moved = true;
-  }
-  refresh();
-  return { ok: true, message: moved ? `Saved. ${title} is now on ${longDate(to)}.` : "Saved." };
-}
-
-/** Remove an item from the calendar (all its dates). Archived, with an Undo. */
-export async function removeItemAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const id = uuidOrNull(str(f, "id", 40));
-  if (!id) return { ok: false, message: "That item is gone." };
-  const r = await cancelCalendarItem(id);
-  if (!r.ok) return { ok: false, message: r.error };
-  // No page refresh here: the row stays on screen as "Removed" with its Undo button. The next page load leaves it out.
-  return { ok: true, message: "Removed from the calendar." };
-}
-
-export async function restoreItemAction(_: FormResult, f: FormData): Promise<FormResult> {
-  const id = uuidOrNull(str(f, "id", 40));
-  if (!id) return { ok: false, message: "That item is gone." };
-  const r = await restoreCalendarItem(id);
-  if (!r.ok) return { ok: false, message: r.error };
-  refresh();
-  return { ok: true, message: "It's back on the calendar." };
-}
-
 /** A helper answer. Re-reads the question on the server, so only its own answers can be saved. */
 export async function answerHelperAction(f: FormData): Promise<{ ok: boolean; reply: string }> {
   const tz = await getTz();
@@ -217,8 +103,9 @@ export async function answerHelperAction(f: FormData): Promise<{ ok: boolean; re
       return { ok: true, reply: "Skipped. It stays on the calendar." };
     }
     if (chipIndex === 0) {
-      const fd = new FormData(); fd.set("id", item.id); fd.set("status", "done");
-      await closeItemAction(fd);
+      const done = await completeItem(item.id, item.occursAt);
+      if (!done.ok) return { ok: false, reply: done.error };
+      refresh();
       await saveHelperAnswer({ area, animalId: item.animalId, questionKey: key, text: item.title, status: "answered", answer: "Already done", savedRecord: null });
       return { ok: true, reply: writesRecord(item.kind) ? `Marked done and logged on ${hn ?? "the"} record${hn ? "" : "s"}.` : "Marked done." };
     }

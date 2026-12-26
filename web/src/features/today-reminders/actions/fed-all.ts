@@ -3,8 +3,8 @@ import { revalidatePath } from "next/cache";
 import { todayIn } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { feedBoard, feedTick } from "@/lib/data/barn";
+import { OFFLINE } from "../domain/action-result";
 
-const OFFLINE = "No signal, or the server didn't answer. Nothing was saved: try again.";
 const refresh = () => { for (const p of ["/barn", "/barn/feed", "/today", "/log"]) revalidatePath(p); };
 
 export async function fedAllAction(): Promise<{ ok: boolean; message: string; count: number }> {

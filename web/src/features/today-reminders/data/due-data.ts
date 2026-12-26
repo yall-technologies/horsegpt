@@ -1,13 +1,16 @@
 import "server-only";
 import { addCareRecord, listHorses, callName } from "@/lib/data/care";
-import { db, savedError, type Saved } from "@core/data/db";
+import { db, type Saved } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
-import { addDays, todayIn, zonedToUtc } from "@/lib/care-dates";
+import { addDays, shortDate, todayIn, zonedToUtc } from "@/lib/care-dates";
 import { getTz } from "@core/config/tz";
 import { buildDueList, categoryOf, rollNext, type Category, type DueItem, type LastRecord } from "../domain/due-rules";
 import { loadDaysheetRules } from "./load-daysheet-rules";
 import { listCalendar } from "./calendar-read";
 import { TITLE_MAX } from "./calendar-types";
+import { addCalendarItem } from "./calendar-write";
+import { completeItem, moveItem } from "./item-done";
+import { sameTimeOn } from "../domain/when";
 
 const LAST_RECORD_LIMIT = 3000;
 const BY_CATEGORY: Partial<Record<Category, { area: "vaccines" | "farrier" | "dental" | "travel"; dbKind: string; appKind: string; label: string }>> = {
@@ -42,71 +45,37 @@ export async function dueList(): Promise<{ items: DueRowData[]; failed: boolean;
   return { items: items.map((i) => ({ ...i, startsAt: meta.get(i.key)?.startsAt ?? null, allDay: meta.get(i.key)?.allDay ?? true })), failed: cal.failed, today, tz };
 }
 
-async function copyReminders(fromEvent: string | null, toEvent: string | null) {
-  if (!fromEvent || !toEvent) return;
-  const { sb, userId } = await db();
-  if (!userId) return;
-  const r = await sb.from("event_reminders").select("minutes_before,channel").eq("event_id", fromEvent).eq("user_id", userId);
-  for (const ch of ["app", "email"] as const) {
-    const mins = ((r.data ?? []) as { minutes_before: number; channel: string }[]).filter((x) => x.channel === ch).map((x) => x.minutes_before);
-    if (mins.length) await sb.rpc("calendar_set_reminders", { p_event: toEvent, p_minutes: mins, p_channel: ch });
-  }
-}
-
 export type DoneIn = { eventId: string | null; occursAt: string | null; horseId: string | null; category: Category; title: string; date: string; product: string | null; note: string | null; customDays: number | null };
 
 export async function markDone(d: DoneIn): Promise<Saved<{ words: string; nextOn: string | null }>> {
-  const { sb, userId } = await db();
+  const { userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
-  const tz = await getTz();
-  const rules = await loadDaysheetRules();
-  const next = rollNext(d.category, d.date, d.customDays, rules);
   const by = BY_CATEGORY[d.category];
-  let wroteRecord = false;
-  if (d.eventId && d.occursAt) {
-    const { data, error } = await sb.rpc("calendar_complete", { p_event: d.eventId, p_occurs_at: d.occursAt, p_action: "done", p_note: d.note,
-      p_details: { ...(d.product ? { product: d.product } : {}), ...(d.note ? { findings: d.note } : {}) } });
-    if (error) return savedError(error, "markDone");
-    const rec = (data as { record_id?: string | null } | null)?.record_id ?? null;
-    if (rec) {
-      wroteRecord = true;
-      if (next && by && d.horseId) {
-        await sb.from("care_records").update({ next_due_on: next, occurred_on: d.date }).eq("id", rec);
-        const ins = await sb.from("calendar_events").insert({ animal_id: d.horseId, area_code: by.area, kind: "due", title: d.title.slice(0, TITLE_MAX), starts_at: zonedToUtc(next, null, tz), all_day: true, tz,
-          record_kind: by.dbKind, source_table: "care_records", source_id: rec, visibility: "shared" }).select("id").single();
-        if (!ins.error) await copyReminders(d.eventId, (ins.data as { id: string }).id);
-        return { ok: true, id: { words: `Done. Next one is due ${next}.`, nextOn: next } };
-      }
-    }
+  const rules = await loadDaysheetRules();
+  if (d.eventId) {
+    const r = await completeItem(d.eventId, d.occursAt, {
+      note: d.note, product: d.product, doneOn: d.date, recordKind: by?.dbKind, ...(d.customDays ? { nextOn: rollNext(d.category, d.date, d.customDays, rules) } : {}),
+    });
+    return r.ok ? { ok: true, id: { words: r.words, nextOn: r.nextOn } } : r;
   }
-  if (!wroteRecord && by && d.horseId) {
-    const rec = await addCareRecord({ animalId: d.horseId, area: by.area, kind: by.appKind, title: d.product ? `${d.product}` : by.label, date: d.date,
-      details: { ...(d.product ? { product: d.product } : {}), ...(d.note ? { findings: d.note } : {}) }, nextDueOn: next });
-    if (!rec.ok) return { ok: false, error: rec.error };
-    if (next) {
-      const ev = await sb.from("care_records").select("calendar_event_id").eq("id", rec.id).maybeSingle();
-      await copyReminders(d.eventId, (ev.data as { calendar_event_id: string | null } | null)?.calendar_event_id ?? null);
-    }
-    return { ok: true, id: { words: next ? `Logged. Next one is due ${next}.` : "Logged.", nextOn: next } };
-  }
-  return { ok: true, id: { words: "Done.", nextOn: null } };
+  if (!by || !d.horseId) return { ok: false, error: "That one isn't on the calendar any more. Reload the page." };
+  // Worked out from the last record, so there is no date to close: log it, and the record books the next one.
+  const next = rollNext(d.category, d.date, d.customDays, rules);
+  const rec = await addCareRecord({ animalId: d.horseId, area: by.area, kind: by.appKind, title: d.product || by.label, date: d.date,
+    details: { ...(d.product ? { product: d.product } : {}), ...(d.note ? { findings: d.note } : {}) }, nextDueOn: next });
+  if (!rec.ok) return { ok: false, error: rec.error };
+  return { ok: true, id: { words: next ? `Logged. Next one is due ${shortDate(next, d.date)}.` : "Logged.", nextOn: next } };
 }
 
 export async function snooze(d: { eventId: string | null; occursAt: string | null; startsAt: string | null; horseId: string | null; category: Category; title: string; toYmd: string; allDay: boolean }): Promise<Saved> {
-  const { sb, userId } = await db();
-  if (!userId) return { ok: false, error: "Sign in again to save." };
   const tz = await getTz();
-  if (d.eventId && d.occursAt) {
-    const ymdLen = "YYYY-MM-DD".length;
-    const moveTo = d.allDay || !d.startsAt ? zonedToUtc(d.toYmd, null, tz) : new Date(Date.parse(d.startsAt) + (Date.parse(`${d.toYmd}T00:00:00Z`) - Date.parse(`${new Date(d.startsAt).toISOString().slice(0, ymdLen)}T00:00:00Z`))).toISOString();
-    const { error } = await sb.rpc("calendar_complete", { p_event: d.eventId, p_occurs_at: d.occursAt, p_action: "move", p_move_to: moveTo });
-    return error ? savedError(error, "snooze") : { ok: true, id: d.eventId };
+  if (d.eventId) {
+    const r = await moveItem(d.eventId, d.occursAt, sameTimeOn(d.startsAt, d.toYmd, tz, d.allDay));
+    return r.ok ? { ok: true, id: d.eventId } : r;
   }
   const by = BY_CATEGORY[d.category];
-  if (!by || !d.horseId) return { ok: false, error: "That one can't be snoozed." };
-  const ins = await sb.from("calendar_events").insert({ animal_id: d.horseId, area_code: by.area, kind: "due", title: d.title.slice(0, TITLE_MAX), starts_at: zonedToUtc(d.toYmd, null, tz), all_day: true, tz,
-    record_kind: by.dbKind, visibility: "shared" }).select("id").single();
-  return ins.error ? savedError(ins.error, "snooze") : { ok: true, id: (ins.data as { id: string }).id };
+  if (!by || !d.horseId) return { ok: false, error: "That one can't be moved." };
+  return addCalendarItem({ animalId: d.horseId, area: by.area, kind: by.appKind, title: d.title.slice(0, TITLE_MAX), startsAt: zonedToUtc(d.toYmd, null, tz), allDay: true });
 }
 
 export { categoryOf };

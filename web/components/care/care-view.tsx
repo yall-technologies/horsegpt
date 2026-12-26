@@ -12,6 +12,7 @@ import { EmptyState } from "@core/ui/empty-state";
 import { Icon } from "@core/ui/icons";
 import { AreaTag } from "./area-icon";
 import { AreaHelper } from "./area-helper";
+import { UndoBar } from "@features/today-reminders";
 import { DueList } from "./due-list";
 import { AddRecordSheet } from "./add-record-sheet";
 import { TzCookie } from "./tz-cookie";
@@ -45,7 +46,7 @@ export async function CareView({ horse, tab, basePath, add, year, all }: {
 
   return (
     <>
-      <TzCookie current={tz} />
+      <TzCookie current={tz} /><UndoBar />
       <div className="mb-4 mt-1 flex flex-wrap items-start gap-x-4 gap-y-3">
         <span aria-hidden="true" className="grid h-[72px] w-[72px] shrink-0 place-items-center rounded-[14px] border-2 border-dashed border-gold-line bg-card text-muted md:h-24 md:w-24">
           <Icon name="horse" size={28} />

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { DueSoon } from "./due-soon";
-import { OwnReminderForm, ReminderRow, SetReminderForm } from "./reminders-ui";
+import { AlertTimesSummary } from "./alert-times-card";
+import { ReminderRow } from "./reminder-row";
+import { OwnReminderForm, SetReminderForm } from "./reminders-ui";
+import { UndoBar } from "./undo-bar";
 import { TzCookie } from "@/components/care/tz-cookie";
 import { NotSwitchedOn } from "@/components/riding/dialog";
 import { Card, EmptyState, ErrorState, PageHeader } from "@core/ui";
@@ -32,7 +35,7 @@ export async function RemindersPage() {
   const emailOn = Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
   return (
     <>
-      <TzCookie current={tz} />
+      <TzCookie current={tz} /><UndoBar />
       <PageHeader title="Reminders" sub={<>Everything due for you and the barn, in one list. Add dates on the <Link href="/calendar">calendar</Link>, or see the day on <Link href="/today">Today</Link>.</>} />
       <div className="grid max-w-3xl gap-8">
         <section aria-labelledby="h-soon" className="grid gap-3">
@@ -54,7 +57,7 @@ export async function RemindersPage() {
               <ul className="grid gap-3">
                 {rem.rows.map((r) => (
                   <ReminderRow key={r.id} id={r.id} kind={reminderKind(r.kind)} title={r.title}
-                    href={`/calendar?view=list&d=${ymdIn(r.occurs_at ?? r.due_at, tz)}`}
+                    eventId={r.event_id} occursAt={r.occurs_at} snoozeMinutes={rules.snoozeMinutes}
                     when={r.occurs_at ? `${dayShort(ymdIn(r.occurs_at, tz))} ${timeIn(r.occurs_at, tz)}` : dayShort(ymdIn(r.due_at, tz))} />
                 ))}
               </ul>
@@ -75,6 +78,7 @@ export async function RemindersPage() {
             <li><span className="font-semibold">In the app:</span> they show here and on <Link href="/today">Today</Link>.</li>
             <li><span className="font-semibold">Email:</span> {emailOn ? "on. Pick Email when you set a reminder, and it goes to the email on your account." : "not switched on for this site yet. Reminders still show in the app."}</li>
             <li><span className="font-semibold">Your phone&apos;s calendar:</span> <Link href="/settings#calendar-link">turn on the calendar link</Link> and every date here, including truck and trailer dates, shows in Google or Apple Calendar.</li>
+            <li><AlertTimesSummary /></li>
             <li>Text messages are not on. Use in-app or email reminders, or the calendar link.</li>
           </ul>
         </Card>
