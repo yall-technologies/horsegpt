@@ -141,9 +141,16 @@ create policy health_lists_add on horsegpt.health_lists for insert to authentica
 create policy health_lists_change on horsegpt.health_lists for update to authenticated using (horsegpt.is_admin()) with check (horsegpt.is_admin());
 create policy care_record_history_read on horsegpt.care_record_history for select to authenticated
   using (written_by = (select auth.uid()) or (animal_id is not null and horsegpt.can_edit_horse(animal_id, area_code)));
-create policy health_shares_read on horsegpt.health_shares for select to authenticated using (maker_id = (select auth.uid()) or horsegpt.horse_owner_or_parent(animal_id));
+-- Whose links an owner sees besides their own: only somebody who can still see the horse's records.
+create function horsegpt.health_link_mine(p_maker uuid, p_animal uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select p_maker = (select auth.uid()) or (horsegpt.horse_owner_or_parent(p_animal) and horsegpt._horse_can(p_maker, p_animal, 'health', false));
+$$;
+revoke all on function horsegpt.health_link_mine(uuid, uuid) from public, anon;
+grant execute on function horsegpt.health_link_mine(uuid, uuid) to authenticated, service_role;
+create policy health_shares_read on horsegpt.health_shares for select to authenticated using (horsegpt.health_link_mine(maker_id, animal_id));
 create policy health_share_views_read on horsegpt.health_share_views for select to authenticated
-  using (exists (select 1 from horsegpt.health_shares s where s.id = share_id and (s.maker_id = (select auth.uid()) or horsegpt.horse_owner_or_parent(s.animal_id))));
+  using (exists (select 1 from horsegpt.health_shares s where s.id = share_id and horsegpt.health_link_mine(s.maker_id, s.animal_id)));
 create policy health_share_notes_read on horsegpt.health_share_notes for select to authenticated
   using (exists (select 1 from horsegpt.health_shares s where s.id = share_id and s.maker_id = (select auth.uid())));
 create policy health_asks_read on horsegpt.health_asks for select to authenticated

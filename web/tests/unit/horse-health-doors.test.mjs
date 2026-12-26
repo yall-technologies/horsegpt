@@ -8,6 +8,8 @@ const { signToken, snapshotCsv } = await import("../../lib/care-share.ts");
 const { openLink } = await import("../../src/features/horse-health/services/open-link.ts");
 const { noteThroughLink } = await import("../../src/features/horse-health/services/note-through-link.ts");
 const { linksStillOut } = await import("../../src/features/horse-health/services/links-still-out.ts");
+const { linksFor } = await import("../../src/features/horse-health/data/links.ts");
+const { linkWorks } = await import("../../src/features/horse-health/domain/link-works.ts");
 const { givenLately, onNow } = await import("../../src/features/horse-health/data/medicine.ts");
 const { revokeShare } = await import("../../lib/data/care-share.ts");
 
@@ -65,6 +67,16 @@ test("the horse's owner can end a link somebody else made; one the database does
   globalThis.app = { server: sb(null), userId: OTHER };
   assert.equal(await revokeShare(path), false);
   assert.equal(ended.length, 1);
+});
+
+test("a link I made says ended once I can't see the horse's records, as after a sale", async () => {
+  const row = { id: "s1", maker_id: OWNER, path, label: null, files: [], notes_open: false, expires_at: new Date(Date.now() + 3_600_000).toISOString(), revoked_at: null, created_at: "2026-12-26T00:00:00Z", health_share_views: [], health_share_notes: [] };
+  for (const [sees, live] of [[true, true], [false, false], [null, true]]) {
+    globalThis.app = { server: { ...answers({ data: [row], error: null }), rpc: async () => ({ data: sees, error: null }) }, userId: OWNER };
+    assert.deepEqual((await linksFor("h", 10)).rows.map((l) => l.live), [live], String(sees));
+  }
+  const ended = { ...row, expires_at: "2026-01-01T00:00:00Z" };
+  assert.deepEqual([linkWorks(ended, true), linkWorks({ ...row, revoked_at: "2026-12-26T00:00:00Z" }, true)], [false, false]);
 });
 
 test("keeping something back says when a link is still out, and says nothing when none is", async () => {

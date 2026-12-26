@@ -70,7 +70,16 @@ test("a helper's link: the owner sees who made it, hears it is still out when hi
   await menu.getByLabel(/Keep this one to myself/).check();
   await menu.getByRole("button", { name: "Save the change" }).click();
   await expect(menu.getByText(/Links to this horse's records are still working/)).toBeVisible();
+  // While the helper can't see the records, the link doesn't open: it says so to them, and the owner's list leaves it out.
+  const helperSees = (yes: boolean) => sql("update horsegpt.horse_shares set can_see_health = $2 where animal_id = $1", [id, yes]);
+  await helperSees(false);
+  await helper.goto(`/care/${id}/report`);
+  await expect(helper.locator("#links").getByText("Ended")).toBeVisible();
   await page.goto(`/care/${id}/report`);
+  await expect(page.getByRole("heading", { name: "Share this report" })).toBeVisible();
+  await expect(page.getByText(/^By Sample .*, made/)).toHaveCount(0);
+  await helperSees(true);
+  await page.reload();
   await expect(page.getByText(/^By Sample .*, made/)).toBeVisible();
   await checkA11y(page, "owner sees every link");
   await page.getByRole("button", { name: /^Take it back/ }).click();

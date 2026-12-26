@@ -3,7 +3,9 @@ import { listShares } from "@/lib/data/care-share";
 import { supabaseServer } from "@core/supabase/server";
 import { db } from "@core/data/db";
 import { loadRows } from "@core/data/safe";
+import { linkWorks } from "../domain/link-works";
 import { namesOf } from "./names";
+import { seesHealth } from "./viewer";
 
 type Note = { id: string; writer_name: string; clinic: string | null; body: string; saved_record_id: string | null; created_at: string };
 type Raw = {
@@ -15,18 +17,19 @@ export type LinkNote = { id: string; from: string; clinic: string | null; body: 
 export type HealthLink = { id: string; maker: string | null; path: string; label: string | null; files: number; notesOpen: boolean; expiresAt: string; live: boolean; madeAt: string; opens: string[]; notes: LinkNote[] };
 
 const COLUMNS = "id,maker_id,path,label,files,notes_open,expires_at,revoked_at,created_at,health_share_views(what,seen_at),health_share_notes(id,writer_name,clinic,body,saved_record_id,created_at)";
-const toLink = (r: Raw, maker: string | null): HealthLink => ({
-  id: r.id, maker, path: r.path, label: r.label, files: r.files.length, notesOpen: r.notes_open, expiresAt: r.expires_at, live: !r.revoked_at && Date.parse(r.expires_at) > Date.now(), madeAt: r.created_at,
+const toLink = (r: Raw, maker: string | null, sees: boolean | null): HealthLink => ({
+  id: r.id, maker, path: r.path, label: r.label, files: r.files.length, notesOpen: r.notes_open, expiresAt: r.expires_at, live: linkWorks(r, sees), madeAt: r.created_at,
   opens: r.health_share_views.filter((v) => v.what === "opened").map((v) => v.seen_at).sort().reverse(),
   notes: r.health_share_notes.map((n) => ({ id: n.id, from: n.writer_name, clinic: n.clinic, body: n.body, at: n.created_at, recordId: n.saved_record_id })).sort((a, b) => b.at.localeCompare(a.at)),
 });
 
-/** The links to one horse that I made, and every one when I own it, newest first: who opened each, and the notes that came back to me. */
+/** The links to one horse that I made, and when I own it those of everybody who still sees its records, newest first: who opened each, and the notes that came back to me. */
 export async function linksFor(animalId: string, most: number) {
   const { sb, userId } = await db();
   const read = await loadRows<Raw>(sb.from("health_shares").select(COLUMNS).eq("animal_id", animalId).order("created_at", { ascending: false }).limit(most));
+  const sees = await seesHealth(animalId);
   const others = read.rows.map((r) => r.maker_id).filter((id) => id !== userId), names = await namesOf(others);
-  return { ...read, rows: read.rows.map((r) => toLink(r, r.maker_id === userId ? null : names.get(r.maker_id) ?? "Another member")) };
+  return { ...read, rows: read.rows.map((r) => toLink(r, r.maker_id === userId ? null : names.get(r.maker_id) ?? "Another member", sees)) };
 }
 
 /** How many links to a horse still work, of those I may see. */

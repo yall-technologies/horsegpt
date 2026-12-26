@@ -2,6 +2,7 @@
 -- Horse records and medicine plans stay. What goes: older words of records, records taken off, links and who opened them, notes left on links, asks, watches and Admin's list changes.
 delete from core.node_sources where home_table in ('health_lists', 'care_record_history', 'health_shares', 'health_share_views', 'health_share_notes', 'health_asks', 'health_watches');
 drop table if exists horsegpt.health_watches, horsegpt.health_asks, horsegpt.health_share_notes, horsegpt.health_share_views, horsegpt.health_shares, horsegpt.care_record_history, horsegpt.health_lists;
+drop function if exists horsegpt.health_link_mine(uuid, uuid);
 alter table horsegpt.outbreak_alerts drop column if exists lat, drop column if exists lng;
 drop index if exists horsegpt.medication_plans_course_idx;
 alter table horsegpt.medication_plans drop column if exists course_id, drop column if exists stage, drop column if exists supply_doses;

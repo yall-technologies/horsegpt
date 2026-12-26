@@ -15,6 +15,10 @@ export const viewerOf = cache(async (animalId: string) => {
 });
 export type Viewer = Awaited<ReturnType<typeof viewerOf>>;
 
+/** May I still see this horse's health records? A link I made works only while I can. Null when the answer didn't come. */
+export const seesHealth = cache(async (animalId: string): Promise<boolean | null> =>
+  (await (await db()).sb.rpc("can_see_horse", { p_animal: animalId, p_area: "health" })).data);
+
 /** Notes back through a link are for adults: nobody unknown writes to a member under 18. The database refuses it too. */
 export const amAdult = cache(async () => {
   const { sb, userId } = await db();

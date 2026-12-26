@@ -14173,6 +14173,20 @@
     "type": "boolean"
    }
   ],
+  "health_link_mine": [
+   {
+    "args": [
+     "p_maker",
+     "p_animal"
+    ],
+    "required": [
+     "p_maker",
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "health_list_kind": [
    {
     "args": [],

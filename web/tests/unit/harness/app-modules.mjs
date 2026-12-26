@@ -7,6 +7,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 const WEB = fileURLToPath(new URL("../../../", import.meta.url));
 const STUBS = {
   "server-only": "",
+  react: "export const cache=(f)=>f;",
   "next/cache": "export const revalidatePath=()=>{},revalidateTag=()=>{},unstable_cache=(f)=>f;",
   "next/headers": "export const cookies=async()=>({get:()=>undefined,getAll:()=>[],set:()=>{}}),headers=async()=>new Headers();",
   "@core/supabase/service": "export const supabaseService=()=>globalThis.app.service;",

@@ -1,19 +1,17 @@
 import { longDate } from "@/lib/care-dates";
-import { supabaseServer } from "@core/supabase/server";
 import { Badge } from "@core/ui/badge";
 import { ask } from "../data/call";
 import { myAsks } from "../data/asks";
 import { healthSwitches } from "../data/switches";
-import { viewerOf } from "../data/viewer";
+import { seesHealth, viewerOf } from "../data/viewer";
 import { AskForm } from "./ask-form";
 
 type OpenRecord = { id: string; kind_name: string; occurred_on: string; next_due_on: string | null; expires_on: string | null; result: string | null };
 
 /** For somebody looking at another member's horse: what the owner opened, and a way to ask for the rest. Nothing for the horse's own people. */
 export async function OpenHealth({ animalId, name }: { animalId: string; name: string }) {
-  const sb = await supabaseServer();
-  const [on, viewer, sees] = await Promise.all([healthSwitches(), viewerOf(animalId), sb.rpc("can_see_horse", { p_animal: animalId, p_area: "health" })]);
-  if (!viewer.me || viewer.owns || sees.data === true || !(on.openGroups || on.asks)) return null;
+  const [on, viewer, sees] = await Promise.all([healthSwitches(), viewerOf(animalId), seesHealth(animalId)]);
+  if (!viewer.me || viewer.owns || sees === true || !(on.openGroups || on.asks)) return null;
   const [open, asks] = await Promise.all([on.openGroups ? ask<OpenRecord>("health_open_records", { p_animal: animalId }) : null, on.asks ? myAsks() : null]);
   const waiting = asks?.rows.some((a) => a.mine && a.animalId === animalId && a.status === "waiting"), rows = open?.rows ?? [];
   return (

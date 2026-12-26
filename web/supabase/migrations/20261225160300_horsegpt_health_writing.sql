@@ -184,7 +184,7 @@ returns text language plpgsql security definer set search_path = '' as $$
 declare v_path text;
 begin
   update horsegpt.health_shares set revoked_at = now() where id = p_id and revoked_at is null
-     and (maker_id = (select auth.uid()) or horsegpt.horse_owner_or_parent(animal_id)) returning path into v_path;
+     and horsegpt.health_link_mine(maker_id, animal_id) returning path into v_path;
   if v_path is null then raise exception 'HG_NOT_FOUND: no such link' using errcode = '42501'; end if;
   return v_path;
 end $$;

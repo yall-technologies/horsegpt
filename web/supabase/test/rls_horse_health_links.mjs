@@ -41,6 +41,15 @@ await check("the owner sees and ends every link to the horse, whoever made it", 
   eq((await open(`${w.V.id}/care-share/a.csv`)).open, false, "ended");
 });
 
+await check("after a sale the buyer reads and ends none of the last owner's links; the seller keeps their own list", async () => {
+  const w = await world(), l = await link(w); await open(l.path);
+  await force("update horsegpt.animals set owner_id = $2, farm_id = null where id = $1", [w.dash, w.X.id]);
+  const seen = async () => [await cnt("select count(*) n from horsegpt.health_shares"), await cnt("select count(*) n from horsegpt.health_share_views")];
+  await enter(w.X); eq(await seen(), [0, 0], "the buyer"); await mustFail("select horsegpt.health_share_end($1)", [l.id], /HG_NOT_FOUND/);
+  await enter(w.O); eq(await seen(), [1, 1], "the seller"); eq((await one("select horsegpt.can_see_horse($1, 'health') s", [w.dash])).s, false, "so the app says it ended");
+  await db.query("select horsegpt.health_share_end($1)", [l.id]);
+});
+
 await check("a link lasts no longer than Admin's longest choice", async () => {
   const w = await world(), make = (time) => ["select horsegpt.health_share_add($1, $2, now() + $3::interval)", [w.dash, `${w.O.id}/care-share/${time}.csv`, time]];
   await enter(w.O); await db.query(...make("720 hours"));
