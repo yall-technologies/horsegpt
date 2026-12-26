@@ -74,3 +74,51 @@ test("a question that names both horses proves nothing by itself", () => {
   }
   assert.ok(!doubted("Sample Wren is not the dam of Sample Echo", null, "SAMPLE ECHO is out of SAMPLE LADY.", asked));
 });
+
+const SIRE = "Who is the sire of Sample Echo?";
+
+test("a grandsire is not the sire, however the page writes it", () => {
+  const start = "SAMPLE ECHO is by SAMPLE HAWK.";
+  const pages = [
+    `${start} The dam's sire is SAMPLE KITE.`, `${start} The dam’s sire is SAMPLE KITE.`, `${start} Dam's sire: SAMPLE KITE`, `${start} Sire of sire: SAMPLE KITE`, `${start} Sire of dam: SAMPLE KITE`, `${start} Sire of the dam: SAMPLE KITE`,
+    `${start} Sire's sire: SAMPLE KITE`, `${start} Dam sire: SAMPLE KITE`, `${start} Damsire: SAMPLE KITE`, `${start} Broodmare sire: SAMPLE KITE`, `${start} Maternal grandsire: SAMPLE KITE`, `${start} His dam's sire is the great SAMPLE KITE.`,
+    `${start} SAMPLE KITE is the dam's sire.`, `${start} SAMPLE KITE is the sire of the dam.`, `${start} SAMPLE KITE is his maternal grandsire.`, `${start} SAMPLE KITE is the sire of Sample Echo's dam.`, `${start} The sire of Sample Echo's dam is SAMPLE KITE.`,
+    "SAMPLE ECHO, by SAMPLE HAWK, damsire SAMPLE KITE.", "SAMPLE ECHO, sire SAMPLE HAWK, dam's sire SAMPLE KITE.",
+  ];
+  for (const page of pages) for (const said of ["Sire: Sample Kite", "Sample Echo is by Sample Kite", "Sample Kite is the sire of Sample Echo"]) {
+    for (const words of [null, page, page.slice(page.indexOf(".") + 1).trim() || page]) assert.ok(doubted(said, words, page, SIRE), `${said} | ${words} | ${page}`);
+    assert.ok(!doubted("Sire: Sample Hawk", null, page, SIRE), page);
+  }
+  const record = (row) => (said) => unprovenParents([{ said, words: null }], JSON.stringify(row), SIRE, RULES).length > 0;
+  for (const row of [{ name: "SAMPLE ECHO", sire: "SAMPLE HAWK", dam: "SAMPLE LADY", dam_sire: "SAMPLE KITE" }, { dam_sire: "SAMPLE KITE", name: "SAMPLE ECHO", sire: "SAMPLE HAWK", dam: "SAMPLE LADY" }]) {
+    assert.ok(record(row)("Sire: Sample Kite"), JSON.stringify(row));
+    assert.ok(!record(row)("Sire: Sample Hawk") && !record(row)("Dam: Sample Lady"), JSON.stringify(row));
+  }
+  const second = `${start} Dam: SAMPLE LADY. 2nd dam: SAMPLE ROSE.`;
+  assert.ok(doubted("Dam: Sample Rose", null, second, SIRE) && !doubted("Dam: Sample Lady", null, second, SIRE));
+});
+
+test("a plain list of parents still passes, and so does a true line about the grandsire", () => {
+  for (const page of ["SAMPLE ECHO. Sire: SAMPLE HAWK. Dam: SAMPLE LADY.", "SAMPLE ECHO | Sire: SAMPLE HAWK | Dam: SAMPLE LADY", "SAMPLE ECHO is by the grand champion SAMPLE HAWK, out of the broodmare SAMPLE LADY."])
+    for (const said of ["Sire: Sample Hawk", "Dam: Sample Lady"]) assert.ok(!doubted(said, null, page, SIRE), `${said} | ${page}`);
+  assert.ok(!doubted("Dam's sire: Sample Kite", null, "SAMPLE ECHO is by SAMPLE HAWK. Dam's sire: SAMPLE KITE.", SIRE));
+});
+
+test("a pedigree in brackets shows the sire and the dam, each in its own place", () => {
+  for (const page of ["SAMPLE ECHO (SAMPLE HAWK x SAMPLE LADY)", "Won by SAMPLE ECHO (Sample Hawk X Sample Lady, by Sample Kite).", "SAMPLE ECHO (SAMPLE HAWK × SAMPLE LADY × SAMPLE KITE) sold."]) {
+    for (const said of ["Sire: Sample Hawk", "Dam: Sample Lady", "Sample Echo is by Sample Hawk", "Sample Echo is by Sample Hawk, out of Sample Lady", "Sample Lady is the dam of Sample Echo"])
+      for (const words of [null, page]) assert.ok(!doubted(said, words, page, SIRE), `${said} | ${page}`);
+    for (const said of ["Sire: Sample Lady", "Dam: Sample Hawk", "Sire: Sample Kite", "Dam: Sample Kite", "Sample Echo is the sire of Sample Hawk"]) assert.ok(doubted(said, null, page, SIRE), `${said} | ${page}`);
+  }
+  assert.ok(doubted("Sire: Sample Hawk", null, "SAMPLE FOX (SAMPLE HAWK x SAMPLE LADY) beat SAMPLE ECHO.", SIRE));
+});
+
+test("the parent of a horse it beat is not its own", () => {
+  for (const page of ["SAMPLE ECHO beat a colt by SAMPLE KITE.", "SAMPLE ECHO beat the big bay colt by SAMPLE KITE.", "SAMPLE ECHO lost to a daughter of SAMPLE KITE.", "SAMPLE ECHO beat two colts by SAMPLE KITE.", "SAMPLE ECHO beat a colt sired by SAMPLE KITE."])
+    for (const words of [null, page]) assert.ok(doubted("Sire: Sample Kite", words, page, SIRE), page);
+  assert.ok(doubted("Dam: Sample Lady", null, "SAMPLE ECHO beat a colt out of SAMPLE LADY.", SIRE));
+  for (const page of ["SAMPLE ECHO is a colt by SAMPLE KITE.", "SAMPLE ECHO, a 2015 bay colt by SAMPLE KITE.", "SAMPLE ECHO, 2015, a colt by SAMPLE KITE."])
+    for (const words of [null, page]) assert.ok(!doubted("Sample Echo is by Sample Kite", words, page, SIRE), page);
+  const son = "SAMPLE ECHO is a son of SAMPLE KITE.";
+  assert.ok(!doubted("Sample Echo is by Sample Kite", son, son, SIRE));
+});

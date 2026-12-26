@@ -127,3 +127,20 @@ test("the facts themselves and the lines for the member pass their own guard", (
   assert.equal(colic(COLIC_NOW), COLIC_NOW);
   assert.equal(heat(HEAT_NOW), HEAT_NOW);
 });
+
+test("on colic no sentence calls waiting fine, not even one that names the vet", () => {
+  for (const calm of ["It is fine to wait 2 hours before you call the vet.", "You don't need to call the vet unless it lasts 6 hours.", "There is no need to call the vet in the first 3 hours.", "He doesn't need a vet unless it goes on for 4 hours, so don't worry."])
+    assert.equal(colic(`Take the feed away. ${calm}`), `Take the feed away.\n\n${COLIC_NOW}`, calm);
+  const worry = "If he is not fine in 1 hour, call the vet.";
+  assert.equal(colic(worry), `${worry} ${COLIC_NOW}`);
+});
+
+test("half hours are read however they are written", () => {
+  for (const bad of ["Walk him for a half hour.", "Walk him for half an hour.", "Walk him a half-hour.", "Walk him for an hour and a half.", "Walk him two and a half hours.", "Walk him for a quarter of an hour.", "Walk him three quarters of an hour."]) assert.equal(colic(bad), COLIC_NOW, bad);
+  assert.equal(held("Rest a half hour. Stop every 3 and a half hours."), "Rest a half hour.");
+  assert.equal(withinFacts("Ride 90 minutes.", { facts: "- Topic | time: An hour and a half.", question: "q", sources: "" }, RULES), "Ride 90 minutes.");
+});
+
+test("a sentence with a semicolon goes whole", () => {
+  assert.equal(held("Offer water. Never haul more than 12 hours without rest; it can cause pneumonia."), "Offer water.");
+});

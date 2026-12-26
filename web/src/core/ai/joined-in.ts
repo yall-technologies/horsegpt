@@ -28,7 +28,7 @@ export function joinedIn(said: string, asked: string, pages: SourceWords, joins:
     const joined = apart ? words.slice(start, later).some((word) => joins.has(word)) || roleAt(words, later, (later === a ? first : second).length) !== null
       : words.slice(from, end).some((word) => joins.has(word));
     return joined
-      && !claim.contradicts(words, apart ? start : foal, later === a ? first : second, later, [later === a ? second : first])
-      && !claim.contradicts(words, Math.min(a, b), later === a ? second : first, Math.min(a, b), [later === a ? first : second]);
+      && !claim.contradicts(words, apart ? start : foal, later === a ? first : second, later, [later === a ? second : first], sentenceAt(pages, later))
+      && !claim.contradicts(words, Math.min(a, b), later === a ? second : first, Math.min(a, b), [later === a ? first : second], sentenceAt(pages, Math.min(a, b)));
   }));
 }
