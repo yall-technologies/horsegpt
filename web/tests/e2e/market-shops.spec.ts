@@ -125,7 +125,7 @@ test("open a shop, sell to a buyer, send the order and set a reminder", async ({
   await buyer.ctx.close();
 });
 
-test("the booth sells with and without signal, once each, and undoes the last sale", async ({ page, context }) => {
+test("the booth sells with and without signal, once each, and undoes the last sale", async ({ page, context, browser }) => {
   const tag = Date.now().toString(36);
   const owner = await userId(await signUpMember(page, "booth"));
   const seeded = await seedShop(owner, tag);
@@ -173,17 +173,34 @@ test("the booth sells with and without signal, once each, and undoes the last sa
   await expect.poll(async () => (await sales()).map((s) => s.status)).toEqual(["done", "cancelled"]);
   expect(await stockOf(seeded.variant)).toBe(8);
 
-  // A sale the shop refuses stays on the phone and says why.
+  // Sold with no signal, then the price goes up and the product comes down: the sale is still kept, at what was paid.
   await context.setOffline(true);
   await rope.click();
   await page.getByRole("button", { name: "Finish sale" }).click();
-  await sql("update horsegpt.shop_products set status = 'draft' where id = $1", [seeded.product]);
+  await expect(page.getByText("sale waiting to send")).toBeVisible();
+  await sql("update horsegpt.shop_variants set price_cents = 4000 where id = $1", [seeded.variant]);
+  await sql("update horsegpt.shop_products set status = 'gone' where id = $1", [seeded.product]);
+  await context.setOffline(false);
+  await expect.poll(sales, { timeout: 45_000 }).toHaveLength(3);
+  expect((await sales())[2]).toEqual({ status: "done", total_cents: 1250 });
+
+  // A sale the shop refuses stays on the phone, says why, and can be tried again.
+  await sql("update horsegpt.shop_products set status = 'live' where id = $1", [seeded.product]);
+  await page.reload({ waitUntil: "networkidle" });
+  await context.setOffline(true);
+  await rope.click();
+  await page.getByRole("button", { name: "Finish sale" }).click();
+  await expect(page.getByText("sale waiting to send")).toBeVisible();
+  const stranger = await other(browser, "boothother");
+  await sql("update horsegpt.shops set owner_id = $2 where id = $1", [seeded.shop, stranger.id]);
   await context.setOffline(false);
   await expect(page.getByText("Not sent:")).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByText("sale waiting to send")).toBeVisible();
-  await sql("update horsegpt.shop_products set status = 'live' where id = $1", [seeded.product]);
-  await page.getByRole("button", { name: "Send now" }).click();
-  await expect.poll(sales).toHaveLength(3);
+  await shot(page, "booth-refused");
+  await sql("update horsegpt.shops set owner_id = $2 where id = $1", [seeded.shop, owner]);
+  await page.getByRole("button", { name: "Try this sale again" }).click();
+  await expect.poll(sales).toHaveLength(4);
+  await expect(page.getByText("Not sent:")).toHaveCount(0);
+  await stranger.ctx.close();
 });
 
 test("a code works through its last day, and dates follow the reader's own clock", async ({ browser }) => {
