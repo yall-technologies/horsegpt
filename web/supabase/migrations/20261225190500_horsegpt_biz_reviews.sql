@@ -185,7 +185,6 @@ begin
     'flags', coalesce((select jsonb_agg(jsonb_build_object('id', f.id, 'page', p.name, 'slug', p.slug, 'reason', f.reason, 'note', f.note, 'stars', r.stars, 'body', r.body, 'at', f.created_at) order by f.created_at) from horsegpt.biz_review_flags f join horsegpt.biz_reviews r on r.id = f.review_id join horsegpt.profiles p on p.id = r.profile_id where f.state = 'new'), '[]'),
     'papers', coalesce((select jsonb_agg(jsonb_build_object('id', c.id, 'page', p.name, 'slug', p.slug, 'name', c.name, 'issuer', c.issuer, 'number', c.number, 'runs_out', c.runs_out, 'at', c.created_at) order by c.created_at) from horsegpt.biz_papers c join horsegpt.profiles p on p.id = c.profile_id where c.checked_at is null and c.number is not null and (c.runs_out is null or c.runs_out >= current_date)), '[]'),
     'words', coalesce((select jsonb_agg(jsonb_build_object('id', t.id, 'list', t.list, 'label', t.label, 'at', t.created_at) order by t.created_at) from horsegpt.biz_terms t where t.state = 'proposed'), '[]'),
-    'taken_down', coalesce((select jsonb_agg(jsonb_build_object('ref', s.listing_ref, 'state', s.state, 'into', s.into_ref, 'reason', s.reason, 'at', s.set_at) order by s.set_at desc) from horsegpt.biz_listing_states s), '[]'),
     'sponsors', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'page', p.name, 'slug', p.slug, 'fits', s.fits, 'state', s.state, 'starts_on', s.starts_on, 'ends_on', s.ends_on) order by s.ends_on desc) from horsegpt.biz_sponsors s join horsegpt.profiles p on p.id = s.profile_id where s.ends_on >= current_date), '[]'));
 end $$;
 
@@ -213,25 +212,6 @@ begin
   else perform horsegpt.biz_need(false, 'HG_BAD_WORD'); end if;
   perform horsegpt.audit_write('directory_' || p_kind || case when p_yes then '_yes' else '_no' end, 'biz_' || p_kind, p_id::text, null, null, p_reason);
 end $$;
-
--- Takes a listing down, joins a double to the right one, or puts it back. The listing itself is never deleted.
-create or replace function horsegpt.admin_listing_state(p_ref text, p_state text, p_into text, p_reason text)
-returns void language plpgsql security definer set search_path = '' as $$
-declare v_old jsonb;
-begin
-  perform horsegpt.biz_need(horsegpt.is_admin(), 'HG_NOT_YOURS');
-  perform horsegpt.biz_need(char_length(btrim(coalesce(p_reason, ''))) >= 3, 'HG_WHY');
-  select to_jsonb(s) into v_old from horsegpt.biz_listing_states s where s.listing_ref = p_ref;
-  if p_state = 'shown' then delete from horsegpt.biz_listing_states s where s.listing_ref = p_ref;
-  else
-    perform horsegpt.biz_need(p_state <> 'merged' or not exists (select 1 from horsegpt.biz_listing_states s where s.listing_ref = p_into), 'HG_NOT_FOUND');
-    insert into horsegpt.biz_listing_states as s (listing_ref, state, into_ref, reason, set_by) values (p_ref, p_state, case when p_state = 'merged' then nullif(btrim(p_into), '') end, left(btrim(p_reason), 500), (select auth.uid()))
-    on conflict (listing_ref) do update set state = excluded.state, into_ref = excluded.into_ref, reason = excluded.reason, set_by = excluded.set_by, set_at = now();
-  end if;
-  perform horsegpt.audit_write('directory_listing_' || p_state, 'business_listing', p_ref, v_old, jsonb_build_object('into', p_into), p_reason);
-end $$;
-create or replace function horsegpt.listing_state(p_ref text)
-returns table (state text, into_ref text) language sql stable security definer set search_path = '' as $$ select s.state, s.into_ref from horsegpt.biz_listing_states s where s.listing_ref = p_ref and horsegpt.is_member(); $$;
 
 create or replace function horsegpt.admin_sponsor_add(p_slug text, p_kind text, p_state text, p_until date, p_reason text)
 returns uuid language plpgsql security definer set search_path = '' as $$
@@ -261,7 +241,7 @@ $$;
 
 revoke all on function horsegpt.biz_used(uuid, uuid), horsegpt.biz_review_save(uuid, jsonb), horsegpt.biz_review_drop(uuid), horsegpt.biz_review_reply(uuid, text), horsegpt.biz_review_flag(uuid, text, text), horsegpt.biz_reviews_of(uuid, integer), horsegpt.biz_review_points(uuid), horsegpt.biz_want_save(jsonb),
   horsegpt.biz_want_answer(uuid, uuid, text), horsegpt.biz_wants_list(uuid, text), horsegpt.biz_fave_vote(uuid), horsegpt.biz_faves_list(integer, text), horsegpt.biz_my_vote(uuid), horsegpt.biz_search_save(text, text, text, text), horsegpt.biz_search_drop(uuid), horsegpt.biz_numbers(uuid, integer),
-  horsegpt.biz_sponsored(text, text), horsegpt.admin_biz_waiting(), horsegpt.admin_biz_decide(text, uuid, boolean, text), horsegpt.admin_listing_state(text, text, text, text), horsegpt.listing_state(text), horsegpt.admin_sponsor_add(text, text, text, date, text), horsegpt.my_directory_data() from public, anon, authenticated;
+  horsegpt.biz_sponsored(text, text), horsegpt.admin_biz_waiting(), horsegpt.admin_biz_decide(text, uuid, boolean, text), horsegpt.admin_sponsor_add(text, text, text, date, text), horsegpt.my_directory_data() from public, anon, authenticated;
 grant execute on function horsegpt.biz_review_save(uuid, jsonb), horsegpt.biz_review_drop(uuid), horsegpt.biz_review_reply(uuid, text), horsegpt.biz_review_flag(uuid, text, text), horsegpt.biz_reviews_of(uuid, integer), horsegpt.biz_review_points(uuid), horsegpt.biz_want_save(jsonb),
   horsegpt.biz_want_answer(uuid, uuid, text), horsegpt.biz_wants_list(uuid, text), horsegpt.biz_fave_vote(uuid), horsegpt.biz_faves_list(integer, text), horsegpt.biz_my_vote(uuid), horsegpt.biz_search_save(text, text, text, text), horsegpt.biz_search_drop(uuid), horsegpt.biz_numbers(uuid, integer),
-  horsegpt.biz_sponsored(text, text), horsegpt.admin_biz_waiting(), horsegpt.admin_biz_decide(text, uuid, boolean, text), horsegpt.admin_listing_state(text, text, text, text), horsegpt.listing_state(text), horsegpt.admin_sponsor_add(text, text, text, date, text), horsegpt.my_directory_data() to authenticated;
+  horsegpt.biz_sponsored(text, text), horsegpt.admin_biz_waiting(), horsegpt.admin_biz_decide(text, uuid, boolean, text), horsegpt.admin_sponsor_add(text, text, text, date, text), horsegpt.my_directory_data() to authenticated;

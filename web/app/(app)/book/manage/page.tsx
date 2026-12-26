@@ -6,12 +6,13 @@ import { Badge, Card, Icon, PageHeader } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
 import { OfferForm } from "@/components/booking/offer-form";
 import { OfferEdit } from "@/components/booking/offer-edit";
+import { bookingExtras, ClientBookingMore, DaysOff, myBusinesses, OfferRules } from "@features/directory-services/server";
 import { setBookingStatus, setOfferOpen } from "../actions";
 
 export const metadata: Metadata = { title: "Take bookings" };
 
 export default async function ManageBookingsPage() {
-  const mine = await myOffers();
+  const [mine, extras, pages] = await Promise.all([myOffers(), bookingExtras(), myBusinesses()]);
   const waiting = mine.rows.reduce((n, o) => n + o.bookings.filter((b) => b.status === "requested").length, 0);
   return (
     <div className="mx-auto grid max-w-[760px] gap-6">
@@ -37,6 +38,7 @@ export default async function ManageBookingsPage() {
               <button type="submit" className="inline-flex min-h-12 items-center gap-2 rounded-[12px] border border-line px-4 font-semibold">
                 {o.active ? "Close bookings" : "Reopen bookings"}</button></form>
           </div>
+          <OfferRules offer={o.id} pages={pages.rows} />
           {bookings.length === 0 ? <p className="text-[15.5px]">No bookings yet.</p> : (
             <ul className="grid gap-2" aria-label={`Bookings for ${o.title}`}>
               {bookings.map((b) => {
@@ -48,6 +50,7 @@ export default async function ManageBookingsPage() {
                       <Badge tone={st.tone}>{st.label}</Badge>
                     </div>
                     {(b.horse_name || b.note) && <p className="text-[15.5px] long-text">{[b.horse_name, b.note].filter(Boolean).join(" · ")}</p>}
+                    <ClientBookingMore b={{ ...b, offer_id: o.id }} x={extras.get(b.id)} />
                     <div className="flex flex-wrap gap-2">
                       {b.status === "requested" && (
                         <form action={setBookingStatus}><input type="hidden" name="id" value={b.id} /><input type="hidden" name="status" value="confirmed" />
@@ -67,6 +70,7 @@ export default async function ManageBookingsPage() {
         </section>
       ))}
       {mine.state !== "error" && mine.rows.length === 0 && <Card tone="cream"><p>Nothing open yet. Add your first lesson, stall or service below.</p></Card>}
+      {mine.rows.length > 0 && <DaysOff />}
       <OfferForm />
     </div>
   );

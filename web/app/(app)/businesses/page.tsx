@@ -9,6 +9,7 @@ import { TrackOnView } from "@features/admin-support";
 import { US_STATES } from "@core/config/states";
 import { Badge, EmptyState, Icon, PageHeader, cx } from "@core/ui";
 import { supabaseServer } from "@core/supabase/server";
+import { bizCards, ListingExtras } from "@features/directory-services/server";
 
 export const metadata: Metadata = { title: "Business directory" };
 
@@ -60,6 +61,7 @@ export default async function DirectoryPage({ searchParams }: {
     const { data } = await sb.rpc("directory_pages_for", { p_refs: rows.map((r) => r.listing_id) });
     for (const r of (data ?? []) as { directory_ref: string; claim_status: string }[]) claimed.set(r.directory_ref, r.claim_status);
   }
+  const cards = await bizCards(rows.map((r) => r.listing_id));
   const filters = { q, state, kind, type, discipline, breed, group, service, sort, open: openOnly, lat, lng, mi: near ? mi : null };
 
   return (
@@ -195,6 +197,7 @@ export default async function DirectoryPage({ searchParams }: {
                       {milesText(b.distance_km) && <span className="block text-[15px] font-semibold">{milesText(b.distance_km)}{b.geo_precision === "town" ? " (town centre)" : ""}</span>}
                       {ratingText(b) && <span className="block text-[15px]">{ratingText(b)}</span>}
                       {b.phone && <span className="block text-[15px] text-muted">{b.phone}</span>}
+                      <ListingExtras c={cards.get(b.listing_id)} />
                       {b.closed && <Badge tone="warn" className="mt-1">Closed</Badge>}
                       {(b.type_tags ?? []).map(typeLabel).filter(Boolean).slice(0, 3).map((t) => <Badge key={t!} tone="neutral" className="mr-1 mt-1">Also: {t}</Badge>)}
                       {b.listing_group === "non_equine" && <Badge tone="neutral" className="mt-1">{NON_EQUINE_LABEL}</Badge>}

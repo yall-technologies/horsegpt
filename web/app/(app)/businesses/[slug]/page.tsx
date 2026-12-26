@@ -4,7 +4,7 @@ import { notFound } from "next/navigation";
 import { getBusiness } from "@/lib/directory";
 import {
   CLAIM_MESSAGES, DIRECTORY_KIND_LABEL, typeLabel, directionsHref, ratingText, shortDate, smsHref, HORSE_TIE_ROLES, LINK_KIND_LABEL, LINK_ROLES, LINK_ROLE_COUNT, LINK_ROLE_LABEL, mailHref, NON_EQUINE_LABEL, safeWebsite, telHref, websiteLabel,
-  type ListingLinks,
+  TYPE_TO_PRO_KIND, type ListingLinks,
   type LinkRole, type Listing, PRECISION_TEXT, placeFromAddress,
 } from "@/lib/directory-core";
 import { BusinessMap } from "@/components/businesses/business-map";
@@ -15,40 +15,47 @@ import { getMe, supabaseServer } from "@core/supabase/server";
 import { US_STATES } from "@core/config/states";
 import { Badge, Button, ButtonLink, Card, EntityShell, Icon } from "@core/ui";
 
+import { BusinessParts, bizPage, withOwnFacts } from "@features/directory-services/server";
+
 export const metadata: Metadata = { title: "Business" };
 
 const stateName = (c: string | null) => US_STATES.find(([k]) => k === c)?.[1] ?? c;
 type Summary = { role: LinkRole; confirmed: number; mine_status: string | null; mine_id: string | null };
 
-export default async function BusinessPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ msg?: string }> }) {
+export default async function BusinessPage({ params, searchParams }: { params: Promise<{ slug: string }>; searchParams: Promise<{ msg?: string; reviews?: string }> }) {
   const { slug } = await params;
-  const { msg } = await searchParams;
-  let b: Listing | null = null;
+  const { msg, reviews } = await searchParams;
+  let listed: Listing | null = null;
   let failed = false;
   try {
-    b = await getBusiness(slug);
+    listed = await getBusiness(slug);
   } catch {
     failed = true;
   }
   if (failed) {
     return <p role="alert" className="error-box mx-auto max-w-[760px]">This business didn&rsquo;t load. Check your signal and reload the page.</p>;
   }
-  if (!b) notFound();
+  if (!listed) notFound();
 
   const me = await getMe();
   const sb = await supabaseServer();
-  const { data: pages } = await sb.rpc("directory_pages_for", { p_refs: [b.listing_id] });
+  const { data: pages } = await sb.rpc("directory_pages_for", { p_refs: [listed.listing_id] });
   const hg = ((pages ?? []) as { slug: string; claim_status: string }[])[0] ?? null;
   const claimed = hg?.claim_status === "claimed" || hg?.claim_status === "verified";
   const pending = hg?.claim_status === "pending";
   let summary: Summary[] = [];
+  let own: Awaited<ReturnType<typeof bizPage>> = null;
+  let pageId: string | null = null;
   if (hg) {
     const { data: pg } = await sb.from("profiles").select("id").eq("slug", hg.slug).maybeSingle();
     if (pg) {
+      pageId = pg.id as string;
+      own = await bizPage(pageId);
       const { data } = await sb.rpc("business_link_summary", { p_page: pg.id });
       summary = ((data ?? []) as Summary[]).map((s) => ({ ...s, confirmed: Number(s.confirmed) }));
     }
   }
+  const b = withOwnFacts(listed, own);
   const { data: horses } = me
     ? await sb.from("animals").select("id,name").eq("owner_id", me.userId).is("hidden_at", null).order("name").limit(200)
     : { data: [] };
@@ -99,6 +106,8 @@ export default async function BusinessPage({ params, searchParams }: { params: P
         {directions && <a href={directions} target="_blank" rel="noopener noreferrer" className={actionCls} {...trackAttrs("directory_contact_tap", { listing_id: b.listing_id, action: "directions" })}>Directions</a>}
         {site && <a href={site} target="_blank" rel="noopener noreferrer nofollow ugc" className={actionCls} {...trackAttrs("directory_contact_tap", { listing_id: b.listing_id, action: "website" })}>Website</a>}
       </nav>
+
+      <BusinessParts pageId={pageId} listing={b.slug} slug={hg?.slug ?? null} name={b.name} kind={TYPE_TO_PRO_KIND[b.main_type ?? "unsure"]} state={b.state} skip={reviews} contacts={false} />
 
       <TrackOnView event="directory_listing_view" props={{ listing_id: b.listing_id, kind: b.page_kind, type: b.main_type ?? null, state: b.state ?? null }} />
       {(msg === "approved" || msg === "pending") && <TrackOnView event="directory_claim_finished" props={{ listing_id: b.listing_id, outcome: msg }} />}

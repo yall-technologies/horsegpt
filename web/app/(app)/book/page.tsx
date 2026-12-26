@@ -4,15 +4,19 @@ import { myBookings, openOffers } from "@/lib/data/bookings";
 import { KIND_LABEL, STATUS_LABEL, lengthText, priceText, whenText, type BookingKind } from "@/lib/booking-core";
 import { Badge, ButtonLink, Card, Icon, PageHeader, Tabs } from "@core/ui";
 import { LoadFailed } from "@/components/social/states";
+import { bookingExtras, MyBookingMore, PastBookingMore } from "@features/directory-services/server";
 import { setBookingStatus } from "./actions";
+
+const PAST_SHOWN = 10;
 
 export const metadata: Metadata = { title: "Book" };
 
 export default async function BookPage({ searchParams }: { searchParams: Promise<{ kind?: string }> }) {
   const { kind: k } = await searchParams;
   const kind = (["lesson", "stall", "service"] as const).find((x) => x === k) as BookingKind | undefined;
-  const [mine, offers] = await Promise.all([myBookings(), openOffers(kind)]);
+  const [mine, offers, extras] = await Promise.all([myBookings(), openOffers(kind), bookingExtras()]);
   const upcoming = mine.rows.filter((b) => new Date(b.ends_at) > new Date() && (b.status === "requested" || b.status === "confirmed"));
+  const past = mine.rows.filter((b) => new Date(b.ends_at) <= new Date() && extras.has(b.id)).slice(0, PAST_SHOWN);
   return (
     <div className="mx-auto grid max-w-[760px] gap-6">
       <PageHeader title="Book" sub="Lessons, stalls and services from trainers and barns on HorseGPT."
@@ -33,6 +37,7 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
                     </div>
                     <p className="text-[15.5px]">{whenText(b.starts_at, b.tz)}{b.place ? ` · ${b.place}` : ""}{b.horse_name ? ` · ${b.horse_name}` : ""}</p>
                     {b.owner_note && <p className="text-[15px] text-muted">&ldquo;{b.owner_note}&rdquo;</p>}
+                    <MyBookingMore b={b} x={extras.get(b.id)} />
                     <div className="flex flex-wrap gap-2">
                       <a href={`/api/bookings/${b.id}/ics`} className="inline-flex min-h-12 items-center gap-2 rounded-[12px] border border-line px-4 font-semibold no-underline"><Icon name="calendar" size={18} />Add to my calendar</a>
                       <form action={setBookingStatus}>
@@ -47,6 +52,14 @@ export default async function BookPage({ searchParams }: { searchParams: Promise
           )}
         <p className="text-[14.5px] text-muted">You get an alert here when it&rsquo;s confirmed and again the day before. The calendar file adds a phone alarm 1 hour ahead. Text reminders are coming once texting is switched on.</p>
       </section>
+      {past.length > 0 && (
+        <section aria-labelledby="past-h" className="grid gap-3">
+          <h2 id="past-h">Past bookings</h2>
+          <ul className="grid gap-2" aria-label="Past bookings">
+            {past.map((b) => <li key={b.id} className="grid gap-2 rounded-[14px] border border-line bg-card px-4 py-3"><p><span className="font-semibold long-text">{b.title}</span><span className="block text-[15.5px] text-muted">{whenText(b.starts_at, b.tz)}{b.horse_name ? ` · ${b.horse_name}` : ""}</span></p><PastBookingMore b={b} x={extras.get(b.id)} /></li>)}
+          </ul>
+        </section>
+      )}
       <section aria-labelledby="open-h" className="grid gap-3">
         <h2 id="open-h">Open to book</h2>
         <Tabs label="What to book" current={kind ?? "all"} items={[

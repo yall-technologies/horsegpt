@@ -3,16 +3,24 @@ import { revalidatePath } from "next/cache";
 import { myOffers, rpcSave } from "@/lib/data/bookings";
 import { bookingError, dollarsToCents, parseOpenTimes } from "@/lib/booking-core";
 
-export type BookState = { error?: string; done?: boolean; fields?: Record<string, string> };
+export type BookState = { error?: string; done?: boolean; note?: string; fields?: Record<string, string> };
 
 const KINDS = new Set(["lesson", "stall", "service"]);
 
 export async function requestBooking(_: BookState, form: FormData): Promise<BookState> {
   const offer = String(form.get("offer") ?? "");
   const startsAt = String(form.get("slot") ?? "");
-  const fields = { horse: String(form.get("horse") ?? "").trim().slice(0, 120), note: String(form.get("note") ?? "").trim().slice(0, 1000) };
+  const box = (k: string, most: number) => String(form.get(k) ?? "").trim().slice(0, most);
+  const fields = { horse: box("horse", 120), note: box("note", 1000), address: box("address", 300), animal: box("animal", 36) };
+  const moving = box("moving", 36);
   if (!startsAt) return { error: "Pick a time first.", fields };
-  const r = await rpcSave("booking_request", { p_offer: offer, p_starts_at: startsAt, p_horse: fields.horse || null, p_note: fields.note || null });
+  if (moving) {
+    const m = await rpcSave("booking_move", { p_id: moving, p_starts_at: startsAt });
+    if (!m.ok) return { error: bookingError(m.error), fields };
+    revalidatePath("/book"); revalidatePath("/book/manage");
+    return { done: true, note: m.id === "requested" ? "They have to say yes to the new time. You'll get an alert." : "They got an alert with the new time." };
+  }
+  const r = await rpcSave("biz_book", { p_offer: offer, p_starts_at: startsAt, p: fields });
   if (!r.ok) return { error: bookingError(r.error), fields };
   revalidatePath("/book"); revalidatePath(`/book/${offer}`);
   return { done: true };

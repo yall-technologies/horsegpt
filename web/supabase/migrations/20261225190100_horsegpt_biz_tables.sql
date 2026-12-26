@@ -172,22 +172,6 @@ alter table horsegpt.biz_edits force row level security;
 create policy biz_edits_read on horsegpt.biz_edits for select to authenticated using (user_id = (select auth.uid()) or horsegpt.runs_business(profile_id) or horsegpt.is_admin());
 comment on table horsegpt.biz_edits is 'Fixes members suggest to a business page. The business decides; staff decide while nobody has claimed it.';
 
-create table if not exists horsegpt.biz_listing_states (
-  id uuid primary key default gen_random_uuid(),
-  listing_ref text not null unique check (char_length(listing_ref) between 1 and 80),
-  state text not null check (state in ('hidden', 'merged')),
-  into_ref text check (char_length(into_ref) <= 80),
-  reason text not null check (char_length(btrim(reason)) between 3 and 500),
-  set_by uuid references auth.users (id) on delete set null,
-  set_at timestamptz not null default now(),
-  check ((state = 'merged') = (into_ref is not null) and into_ref is distinct from listing_ref)
-);
-create index if not exists biz_listing_states_1_idx on horsegpt.biz_listing_states (set_by) where set_by is not null;
-alter table horsegpt.biz_listing_states enable row level security;
-alter table horsegpt.biz_listing_states force row level security;
-create policy biz_listing_states_read on horsegpt.biz_listing_states for select to authenticated using (horsegpt.is_admin());
-comment on table horsegpt.biz_listing_states is 'Listings staff took down or joined to the right one. The lists leave them out; the listing itself is kept.';
-
 create table if not exists horsegpt.biz_counts (
   id uuid primary key default gen_random_uuid(),
   profile_id uuid not null references horsegpt.profiles (id) on delete cascade,
@@ -520,9 +504,9 @@ alter table horsegpt.biz_passes force row level security;
 create policy biz_passes_read on horsegpt.biz_passes for select to authenticated using (holder_id = (select auth.uid()) or horsegpt.owns_offer(offer_id));
 comment on table horsegpt.biz_passes is 'A pack of lessons or visits somebody already paid the pro for. Each booking takes one off.';
 
-revoke all on horsegpt.biz_details, horsegpt.biz_services, horsegpt.biz_photos, horsegpt.biz_places, horsegpt.biz_papers, horsegpt.biz_travel_days, horsegpt.biz_deals, horsegpt.biz_edits, horsegpt.biz_listing_states, horsegpt.biz_counts, horsegpt.biz_sponsors, horsegpt.biz_searches, horsegpt.biz_asks, horsegpt.biz_ask_pros, horsegpt.biz_quotes, horsegpt.biz_jobs, horsegpt.biz_clients, horsegpt.biz_workbooks, horsegpt.biz_reviews, horsegpt.biz_review_flags, horsegpt.biz_wants, horsegpt.biz_want_answers, horsegpt.biz_faves, horsegpt.biz_days_off, horsegpt.biz_waits, horsegpt.biz_passes from public, anon, authenticated;
-grant select on horsegpt.biz_details, horsegpt.biz_services, horsegpt.biz_photos, horsegpt.biz_places, horsegpt.biz_papers, horsegpt.biz_travel_days, horsegpt.biz_deals, horsegpt.biz_edits, horsegpt.biz_listing_states, horsegpt.biz_counts, horsegpt.biz_sponsors, horsegpt.biz_searches, horsegpt.biz_asks, horsegpt.biz_ask_pros, horsegpt.biz_quotes, horsegpt.biz_jobs, horsegpt.biz_clients, horsegpt.biz_workbooks, horsegpt.biz_reviews, horsegpt.biz_review_flags, horsegpt.biz_wants, horsegpt.biz_want_answers, horsegpt.biz_faves, horsegpt.biz_days_off, horsegpt.biz_waits, horsegpt.biz_passes to authenticated;
-grant select, insert, update, delete on horsegpt.biz_details, horsegpt.biz_services, horsegpt.biz_photos, horsegpt.biz_places, horsegpt.biz_papers, horsegpt.biz_travel_days, horsegpt.biz_deals, horsegpt.biz_edits, horsegpt.biz_listing_states, horsegpt.biz_counts, horsegpt.biz_sponsors, horsegpt.biz_searches, horsegpt.biz_asks, horsegpt.biz_ask_pros, horsegpt.biz_quotes, horsegpt.biz_jobs, horsegpt.biz_clients, horsegpt.biz_workbooks, horsegpt.biz_reviews, horsegpt.biz_review_flags, horsegpt.biz_wants, horsegpt.biz_want_answers, horsegpt.biz_faves, horsegpt.biz_days_off, horsegpt.biz_waits, horsegpt.biz_passes to service_role;
+revoke all on horsegpt.biz_details, horsegpt.biz_services, horsegpt.biz_photos, horsegpt.biz_places, horsegpt.biz_papers, horsegpt.biz_travel_days, horsegpt.biz_deals, horsegpt.biz_edits, horsegpt.biz_counts, horsegpt.biz_sponsors, horsegpt.biz_searches, horsegpt.biz_asks, horsegpt.biz_ask_pros, horsegpt.biz_quotes, horsegpt.biz_jobs, horsegpt.biz_clients, horsegpt.biz_workbooks, horsegpt.biz_reviews, horsegpt.biz_review_flags, horsegpt.biz_wants, horsegpt.biz_want_answers, horsegpt.biz_faves, horsegpt.biz_days_off, horsegpt.biz_waits, horsegpt.biz_passes from public, anon, authenticated;
+grant select on horsegpt.biz_details, horsegpt.biz_services, horsegpt.biz_photos, horsegpt.biz_places, horsegpt.biz_papers, horsegpt.biz_travel_days, horsegpt.biz_deals, horsegpt.biz_edits, horsegpt.biz_counts, horsegpt.biz_sponsors, horsegpt.biz_searches, horsegpt.biz_asks, horsegpt.biz_ask_pros, horsegpt.biz_quotes, horsegpt.biz_jobs, horsegpt.biz_clients, horsegpt.biz_workbooks, horsegpt.biz_reviews, horsegpt.biz_review_flags, horsegpt.biz_wants, horsegpt.biz_want_answers, horsegpt.biz_faves, horsegpt.biz_days_off, horsegpt.biz_waits, horsegpt.biz_passes to authenticated;
+grant select, insert, update, delete on horsegpt.biz_details, horsegpt.biz_services, horsegpt.biz_photos, horsegpt.biz_places, horsegpt.biz_papers, horsegpt.biz_travel_days, horsegpt.biz_deals, horsegpt.biz_edits, horsegpt.biz_counts, horsegpt.biz_sponsors, horsegpt.biz_searches, horsegpt.biz_asks, horsegpt.biz_ask_pros, horsegpt.biz_quotes, horsegpt.biz_jobs, horsegpt.biz_clients, horsegpt.biz_workbooks, horsegpt.biz_reviews, horsegpt.biz_review_flags, horsegpt.biz_wants, horsegpt.biz_want_answers, horsegpt.biz_faves, horsegpt.biz_days_off, horsegpt.biz_waits, horsegpt.biz_passes to service_role;
 
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, owner_column, owner_relation, private_links, on_demand, description) values
   ('biz_details', 'id', '{id}', 'organization', 'biz_detail', null, 'belongs_to', true, true, 'What a business page says beyond its name and town, made a node when first looked up'),
@@ -533,7 +517,6 @@ insert into core.node_sources (home_table, id_column, key_columns, entity_type, 
   ('biz_travel_days', 'id', '{id}', 'task_schedule_trip', 'biz_travel_day', null, 'belongs_to', true, true, 'Where a pro will be on which day, made a node when first looked up'),
   ('biz_deals', 'id', '{id}', 'listing_offer_order', 'biz_deal', null, 'belongs_to', true, true, 'Deals a business shows on its page, made a node when first looked up'),
   ('biz_edits', 'id', '{id}', 'organization', 'biz_edit', 'user_id', 'belongs_to', true, true, 'Fixes members suggest to a business page, made a node when first looked up'),
-  ('biz_listing_states', 'id', '{id}', 'organization', 'biz_listing_state', null, 'belongs_to', true, true, 'Listings staff took down or joined to the right one, made a node when first looked up'),
   ('biz_counts', 'id', '{id}', 'organization', 'biz_count', null, 'belongs_to', true, true, 'How often a business page was opened and its buttons tapped, by day, made a node when first looked up'),
   ('biz_sponsors', 'id', '{id}', 'listing_offer_order', 'biz_sponsor', null, 'belongs_to', true, true, 'Businesses staff show above the results, labeled Sponsored, made a node when first looked up'),
   ('biz_searches', 'id', '{id}', 'document_artifact', 'biz_searche', 'user_id', 'belongs_to', true, true, 'A directory search a member wants to hear about, made a node when first looked up'),
@@ -560,7 +543,6 @@ create trigger biz_papers_node after delete on horsegpt.biz_papers for each row 
 create trigger biz_travel_days_node after delete on horsegpt.biz_travel_days for each row execute function core.sync_node_trigger();
 create trigger biz_deals_node after delete on horsegpt.biz_deals for each row execute function core.sync_node_trigger();
 create trigger biz_edits_node after delete on horsegpt.biz_edits for each row execute function core.sync_node_trigger();
-create trigger biz_listing_states_node after delete on horsegpt.biz_listing_states for each row execute function core.sync_node_trigger();
 create trigger biz_counts_node after delete on horsegpt.biz_counts for each row execute function core.sync_node_trigger();
 create trigger biz_sponsors_node after delete on horsegpt.biz_sponsors for each row execute function core.sync_node_trigger();
 create trigger biz_searches_node after delete on horsegpt.biz_searches for each row execute function core.sync_node_trigger();

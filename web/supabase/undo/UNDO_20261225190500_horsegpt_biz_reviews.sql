@@ -2,8 +2,6 @@
 begin;
 drop function if exists horsegpt.my_directory_data();
 drop function if exists horsegpt.admin_sponsor_add(text,text,text,date,text);
-drop function if exists horsegpt.listing_state(text);
-drop function if exists horsegpt.admin_listing_state(text,text,text,text);
 drop function if exists horsegpt.admin_biz_decide(text,uuid,boolean,text);
 drop function if exists horsegpt.admin_biz_waiting();
 drop function if exists horsegpt.biz_sponsored(text,text);

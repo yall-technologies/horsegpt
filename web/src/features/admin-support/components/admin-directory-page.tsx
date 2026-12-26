@@ -32,6 +32,7 @@ export async function AdminDirectory({ searchParams }: { searchParams: Promise<{
   return (
     <div className="grid gap-5">
       <h1>Business directory (admin)</h1>
+      <p><Link href="/admin/directory/waiting" className="inline-flex min-h-12 items-center font-semibold">Fixes, reported reviews, licenses, words and sponsors</Link></p>
       {problem === "key" ? (
         <ErrorState title="Admin tools aren't switched on yet." body="Add DIRECTORY_ADMIN_KEY to the Vercel project (value: the 1Password item 'HorseGPT directory admin key (DIRECTORY_ADMIN_KEY)'), then redeploy." />
       ) : problem ? (

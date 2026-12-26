@@ -96,17 +96,6 @@ await check("saving a page works for one nobody claimed and copies its phone", a
   await asOwner(); same(await val("select phone from horsegpt.providers where id = $1", [v]), "555-0100", "phone");
 });
 
-await check("a listing taken down stops showing, and only staff can do it", async () => {
-  const [{ id }, me, staff] = [await business(), await person(), (await asOwner(), await admin())];
-  await force(id, "directory_ref", "sample-9");
-  await enter(me); await mustFail("select horsegpt.admin_listing_state('sample-9', 'hidden', null, 'test')", [], /HG_NOT_YOURS/);
-  await run(staff, "admin_listing_state", "sample-9", "hidden", null, "Not a horse business");
-  same(await once(me, "biz_page", id), null, "gone");
-  await enter(me); same((await db.query("select gone from horsegpt.biz_cards(array['sample-9'])")).rows, [{ gone: true }], "the list leaves it out");
-  await run(staff, "admin_listing_state", "sample-9", "shown", null, "Put back");
-  same(Boolean(await once(me, "biz_page", id)), true, "back");
-});
-
 await check("a visitor reads none of the tables behind a page, and a child's name shows as initials", async () => {
   const { id, owner } = await business("farrier", { phone: "555-0100" });
   await run(owner, "biz_put", id, "deal", { title: "Sample deal", ends_on: "2999-01-01" });

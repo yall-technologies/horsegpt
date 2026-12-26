@@ -7,7 +7,7 @@ apply_in_order:
     does: The directory's Admin settings at their starting values, eight switches, and the lists pages choose words from (tags, services, review points, papers, ways to pay, visit forms).
     undo: undo/UNDO_20261225190000_horsegpt_biz_rules.sql
   - file: migrations/20261225190100_horsegpt_biz_tables.sql
-    does: Twenty-five new tables and a few new columns on booking offers and bookings, each readable only by the member or business it belongs to. The undo deletes what was kept in them and leaves listings, pages and bookings.
+    does: Twenty-four new tables and a few new columns on booking offers and bookings, each readable only by the member or business it belongs to. The undo deletes what was kept in them and leaves listings, pages and bookings.
     undo: undo/UNDO_20261225190100_horsegpt_biz_tables.sql
   - file: migrations/20261225190200_horsegpt_biz_pages.sql
     does: What a visitor sees on a business page, what the business changes, finding a pro with filters, suggested fixes, and saving any page to my pros. Replaces one function (saving a page); the undo puts it back.

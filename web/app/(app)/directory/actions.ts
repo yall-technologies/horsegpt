@@ -7,17 +7,6 @@ import { isState } from "@core/config/states";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export type DirState = { error?: string; done?: string };
 
-// Save a listed business to my own private pros list.
-export async function savePro(_: DirState, form: FormData): Promise<DirState> {
-  const id = String(form.get("profile") ?? "");
-  if (!UUID.test(id)) return { error: "That couldn't be saved. Reload and try again." };
-  const sb = await supabaseServer();
-  const { error } = await sb.rpc("directory_save", { p_profile: id });
-  if (error) return { error: /HG_NOT_FOUND/.test(error.message) ? "That business isn't in the directory any more." : "It didn't save. Try again." };
-  revalidatePath("/directory");
-  return { done: "Saved to your pros" };
-}
-
 // List (or take out) one of my pages in the directory.
 export async function setListing(_: DirState, form: FormData): Promise<DirState> {
   const id = String(form.get("profile") ?? "");

@@ -4,8 +4,7 @@
 create or replace function horsegpt.biz_shown(p_page uuid)
 returns boolean language sql stable security definer set search_path = '' as $$
   select horsegpt.social_page_visible(p_page) and exists (select 1 from horsegpt.profiles p where p.id = p_page and not p.is_minor and horsegpt.test_row_visible(p.owner_id)
-    and p.kind::text in ('farm', 'business', 'trainer', 'organization', 'producer')
-    and not exists (select 1 from horsegpt.biz_listing_states s where s.listing_ref = p.directory_ref));
+    and p.kind::text in ('farm', 'business', 'trainer', 'organization', 'producer'));
 $$;
 
 -- How others see a member's name here: first name and an initial, only initials for anybody under 18.
@@ -203,13 +202,11 @@ begin
         'edits', coalesce((select jsonb_agg(jsonb_build_object('id', e.id, 'field', e.field, 'said', e.said, 'note', e.note, 'at', e.created_at) order by e.created_at) from horsegpt.biz_edits e where e.profile_id = p_page and e.state = 'new'), '[]')) else '{}' end;
 end $$;
 
--- What a list of results adds to each business: from listing numbers, page ids, or both. A listing staff took down comes back as gone.
+-- What a list of results adds to each business: from listing numbers, page ids, or both.
 create or replace function horsegpt.biz_cards(p_refs text[], p_ids uuid[] default '{}')
-returns table (ref text, id uuid, slug text, claimed boolean, gone boolean, accepting text, comes_to_you boolean, open_now boolean, stars numeric, reviews integer, reply text, photo text)
+returns table (ref text, id uuid, slug text, claimed boolean, accepting text, comes_to_you boolean, open_now boolean, stars numeric, reviews integer, reply text, photo text)
 language sql stable security definer set search_path = '' as $$
-  select s.listing_ref, null::uuid, null, false, true, null, null::boolean, null::boolean, null::numeric, null::int, null, null from horsegpt.biz_listing_states s where horsegpt.is_member() and s.listing_ref = any (p_refs[1:100])
-  union all
-  select p.directory_ref, p.id, p.slug, p.claim_status in ('claimed', 'verified'), false, d.accepting, coalesce(d.comes_to_you, false), horsegpt.biz_open_now(d.hours, d.tz), t.stars, t.reviews, horsegpt.biz_reply_mark(p.id),
+  select p.directory_ref, p.id, p.slug, p.claim_status in ('claimed', 'verified'), d.accepting, coalesce(d.comes_to_you, false), horsegpt.biz_open_now(d.hours, d.tz), t.stars, t.reviews, horsegpt.biz_reply_mark(p.id),
          (select h.path from horsegpt.biz_photos h where h.profile_id = p.id order by h.sort, h.created_at desc limit 1)
     from horsegpt.profiles p left join horsegpt.biz_details d on d.profile_id = p.id cross join lateral horsegpt.biz_stars(p.id) t
    where (p.directory_ref = any (p_refs[1:100]) or p.id = any (p_ids[1:100])) and horsegpt.biz_shown(p.id);

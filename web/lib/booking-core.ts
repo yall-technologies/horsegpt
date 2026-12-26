@@ -5,6 +5,8 @@ export type OpenTime = { dow: number; start: string; end: string };
 export type BookingStatus = "requested" | "confirmed" | "declined" | "cancelled";
 
 export const KIND_LABEL: Record<BookingKind, string> = { lesson: "Lesson", stall: "Stall", service: "Service" };
+export const ZONES = ["America/Denver", "America/Chicago", "America/New_York", "America/Los_Angeles", "America/Phoenix", "America/Anchorage", "Pacific/Honolulu", "America/Edmonton", "America/Toronto"];
+export const zoneName = (z: string): string => (z.split("/")[1] ?? "").replace("_", " ");
 export const DAY_SHORT = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 export const STATUS_LABEL: Record<BookingStatus, { label: string; tone: "warn" | "teal" | "neutral" | "danger" }> = {
   requested: { label: "Waiting for a yes", tone: "warn" },
@@ -97,6 +99,8 @@ export function bookingError(message: string): string {
   if (message.includes("HG_BAD_TZ")) return "Pick a time zone from the list.";
   if (message.includes("HG_CLOSED")) return "This booking was already closed.";
   if (message.includes("HG_NOT_FOUND")) return "This booking isn't open any more.";
+  if (message.includes("HG_NEEDS_ADDRESS")) return "Add the address they should come to.";
+  if (message.includes("HG_TOO_LATE")) return "It's too close to the time to move it. Message them instead.";
   return "That didn't save. Check your signal and try again.";
 }
 
