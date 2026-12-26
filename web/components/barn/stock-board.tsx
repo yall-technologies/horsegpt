@@ -4,6 +4,7 @@ import { deleteItemAction, receiveAction, recountAction, saveItemAction, type Re
 import { Field, Select, TextArea, TextInput } from "@/components/care/fields";
 import { Badge, Button, EmptyState, Icon } from "@core/ui";
 import { longDate } from "@/lib/care-dates";
+import { unitWord } from "@/lib/unit-words";
 import { STOCK_KINDS, STOCK_LABEL } from "@/lib/barn-shared";
 import { runOutOn, shoppingList, shoppingText, reorderPoint, needsReorder } from "@/lib/inventory-math";
 import type { Item } from "@/lib/data/inventory";
@@ -52,7 +53,7 @@ export function StockBoard({ items, today, slots = {} }: { items: Item[]; today:
           <div className="max-w-xs"><Field label="Buy enough for how many days" htmlFor="st-target"><TextInput id="st-target" type="number" inputMode="numeric" min={7} max={120} value={target} onChange={(e) => setTarget(Math.max(7, Math.min(120, Number(e.target.value) || 30)))} /></Field></div>
           <ul className="grid gap-1.5">
             {list.map((l) => (
-              <li key={l.id} className="long-text text-[16px]"><span className="font-semibold">{l.name}</span>: buy {num(l.buy)}{l.unit ? ` ${l.unit}` : ""}{l.packs ? ` (${l.packs} pack${l.packs === 1 ? "" : "s"})` : ""}{l.cost != null ? `, about ${money(l.cost)}` : ""} <span className="text-muted">({l.why}{l.vendor ? `, from ${l.vendor}` : ""})</span></li>
+              <li key={l.id} className="long-text text-[16px]"><span className="font-semibold">{l.name}</span>: buy {num(l.buy)}{l.unit ? ` ${unitWord(l.buy, l.unit)}` : ""}{l.packs ? ` (${l.packs} pack${l.packs === 1 ? "" : "s"})` : ""}{l.cost != null ? `, about ${money(l.cost)}` : ""} <span className="text-muted">({l.why}{l.vendor ? `, from ${l.vendor}` : ""})</span></li>
             ))}
           </ul>
           {listCost > 0 && <p className="num font-semibold">Total about {money(listCost)}</p>}
@@ -86,19 +87,19 @@ export function StockBoard({ items, today, slots = {} }: { items: Item[]; today:
                     {s.expiry.state === "expired" ? <Badge tone="danger">Expired</Badge> : s.expiry.state === "soon" ? <Badge tone="warn">Expires soon</Badge> : null}
                     {low || lowIds.has(s.id) ? <Badge tone="warn"><Icon name="alert" size={14} />Low</Badge> : s.daysLeft != null ? <Badge tone="ok">OK</Badge> : null}
                   </div>
-                  <p className="num text-[22px] font-bold">{num(s.onHand)}<span className="ml-1 text-[16px] font-normal text-muted">{s.unit ?? ""} on hand</span></p>
+                  <p className="num text-[22px] font-bold">{num(s.onHand)}<span className="ml-1 text-[16px] font-normal text-muted">{unitWord(s.onHand, s.unit)} on hand</span></p>
                   <p className="text-[16px]">
                     {s.onHand <= 0 ? "Out" : s.daysLeft == null ? "Add a daily use to see days left" : `About ${s.daysLeft} day${s.daysLeft === 1 ? "" : "s"} left`}
                     {out && s.onHand > 0 ? `, runs out about ${longDate(out)}` : ""}
                   </p>
                   <p className="text-[15.5px] text-muted long-text">
-                    {s.perDay != null ? `Uses ${num(s.perDay)}${s.unit ? ` ${s.unit}` : ""} a day` : "No daily use set"}
+                    {s.perDay != null ? `Uses ${num(s.perDay)}${s.unit ? ` ${unitWord(s.perDay, s.unit)}` : ""} a day` : "No daily use set"}
                     {s.useFeed && s.feedUse != null ? ` (feed plans ${num(s.feedUse)}${s.manualUse ? ` + typed ${num(s.manualUse)}` : ""})` : ""}
                     {s.useFeed && s.feedUse == null ? " (no feed plan lines match this name)" : ""}
                     {s.feedSkipped > 0 ? `. ${s.feedSkipped} feed line${s.feedSkipped === 1 ? "" : "s"} in a different unit left out` : ""}
                     {rp != null ? `. Reorder at ${num(rp)}` : ""}
                   </p>
-                  {(s.price != null || s.monthCost != null) && <p className="num text-[15.5px]">{s.price != null ? `${money(s.price)} per ${s.unit ?? "unit"}` : ""}{s.monthCost != null ? ` · ${money(s.monthCost)} a month` : ""}</p>}
+                  {(s.price != null || s.monthCost != null) && <p className="num text-[15.5px]">{s.price != null ? `${money(s.price)} per ${unitWord(1, s.unit) || "unit"}` : ""}{s.monthCost != null ? ` · ${money(s.monthCost)} a month` : ""}</p>}
                   {(s.lot || s.exp) && <p className="text-[15.5px] text-muted">{s.lot ? `Lot ${s.lot}` : ""}{s.lot && s.exp ? " · " : ""}{s.exp ? `Expires ${longDate(s.exp)}` : ""}</p>}
                   {s.counts.length > 0 && (
                     <details className="text-[15.5px]">
@@ -135,7 +136,7 @@ export function StockBoard({ items, today, slots = {} }: { items: Item[]; today:
         {mode?.kind === "count" && (
           <>
             <input type="hidden" name="id" value={mode.item.id} />
-            <Field label={`How many ${mode.item.unit ?? ""} are there now`.replace("  ", " ")} htmlFor="ct-qty" hint={`The list says ${num(mode.item.onHand)}. Counts are kept so you can see how fast you really use it.`}>
+            <Field label={`How many ${unitWord(0, mode.item.unit)} are there now`.replace("  ", " ")} htmlFor="ct-qty" hint={`The list says ${num(mode.item.onHand)}. Counts are kept so you can see how fast you really use it.`}>
               <TextInput id="ct-qty" name="qty" type="number" inputMode="decimal" min={0} step="any" required autoFocus aria-describedby="ct-qty-hint" />
             </Field>
           </>

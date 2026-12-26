@@ -21,6 +21,8 @@ export type FormSpec = {
   table?: string; fn?: string;
   /** Columns that make a row the only one of its kind: saving again changes it. */
   one?: string;
+  /** For a function that answers with a word instead of failing: what each word that is not a yes means. */
+  not?: Readonly<Record<string, string>>;
   title: string; change?: string; save?: string; saved: string; gone?: string;
   fields: readonly FieldSpec[];
   /** Last touch before saving, for the few forms whose columns depend on each other. */

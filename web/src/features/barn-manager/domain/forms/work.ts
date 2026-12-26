@@ -1,4 +1,13 @@
-import type { FormSpec } from "../spec";
+import type { FieldSpec, FormSpec, Values } from "../spec";
+
+const CHORE_MORE = [
+  { key: "place_id", label: "Where", kind: "choice", from: "places", none: "Anywhere", half: true },
+  { key: "count_total", label: "How many", kind: "whole", min: 1, max: 10000, hint: "For example 12 stalls. People type how many they did.", half: true },
+  { key: "needs_photo", label: "Needs a photo when it's done", kind: "check" },
+  { key: "for_kids", label: "A chore for kids, with fun points", kind: "check" },
+  { key: "points", label: "Fun points", kind: "whole", min: 0, max: 1000, hint: "Points are only for fun. They are never money." },
+] as const satisfies readonly FieldSpec[];
+const choreMore = { table: "chore_details", one: "event_id", title: "Chore details", save: "Save", saved: "Chore details saved.", prep: (v: Values) => ({ ...v, points: v.points ?? 0 }) } as const;
 
 const REPEATS = [
   { value: "none", label: "Just once" }, { value: "daily", label: "Every day" }, { value: "weekly", label: "Every week" }, { value: "monthly", label: "Every month" },
@@ -83,18 +92,15 @@ export const WORK_FORMS = {
       { key: "item", label: "Add them to which hay in stock", kind: "choice", from: "stock", none: "Don't add them to stock" },
     ],
   },
-  choreMore: {
-    table: "chore_details", one: "event_id", title: "Chore details", save: "Save", saved: "Chore details saved.",
+  choreMore: { ...choreMore, fields: CHORE_MORE },
+  // The same boxes and the price, for people with money access. Without it the form never sends a price, so saving can't change one.
+  choreMorePriced: {
+    ...choreMore,
     fields: [
-      { key: "place_id", label: "Where", kind: "choice", from: "places", none: "Anywhere", half: true },
-      { key: "count_total", label: "How many", kind: "whole", min: 1, max: 10000, hint: "For example 12 stalls. People type how many they did.", half: true },
-      { key: "needs_photo", label: "Needs a photo when it's done", kind: "check" },
-      { key: "for_kids", label: "A chore for kids, with fun points", kind: "check" },
-      { key: "points", label: "Fun points", kind: "whole", min: 0, max: 1000, hint: "Points are only for fun. They are never money." },
+      ...CHORE_MORE,
       { key: "client_user_id", label: "Charge a client for it", kind: "choice", from: "clients", none: "No charge", half: true },
       { key: "charge_cents", label: "How much", kind: "money", half: true },
     ],
-    prep: (v) => ({ ...v, points: v.points ?? 0 }),
   },
   choreReport: {
     fn: "chore_report", title: "How did it go", save: "Mark it done", saved: "Done. Thank you.",

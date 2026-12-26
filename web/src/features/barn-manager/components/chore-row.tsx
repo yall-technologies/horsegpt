@@ -6,12 +6,12 @@ import { FormButton } from "./form-button";
 import { Row } from "./panel";
 import { TapButton } from "./tap-button";
 
-type Props = { chore: Chore; barn: string; when: string; names: Map<string, string>; places: Map<string, string>; photos: Record<string, string>; edit: boolean; canDo: boolean; options: Options };
+type Props = { chore: Chore; barn: string; when: string; names: Map<string, string>; places: Map<string, string>; photos: Record<string, string>; edit: boolean; money: boolean; canDo: boolean; options: Options };
 const TONE = { todo: "neutral", doing: "teal", done: "ok" } as const;
 const WORDS = { todo: "To do", doing: "Being done", done: "Done" } as const;
 
 /** One chore: who it's for, how far along it is, and the buttons that move it along. */
-export function ChoreRow({ chore: c, barn, when, names, places, photos, edit, canDo, options }: Props) {
+export function ChoreRow({ chore: c, barn, when, names, places, photos, edit, money, canDo, options }: Props) {
   const did = c.reports.reduce((n, r) => n + (r.count_done ?? 0), 0);
   const who = c.assignees.map((id) => names.get(id) ?? "A teammate").join(", ");
   const args = { event: c.eventId, occurs_at: c.originalAt };
@@ -27,7 +27,7 @@ export function ChoreRow({ chore: c, barn, when, names, places, photos, edit, ca
           ? <FormButton form="choreReport" barn={barn} carry={{ ...args, state: "done" }} label="Done" variant="primary" icon="check" about={c.title} />
           : <TapButton act="choreDone" args={args} label="Done" variant="primary" icon="check" about={c.title} />)}
         {canDo && c.state !== "todo" && <TapButton act="choreReopen" args={args} label="Not done after all" variant="ghost" about={c.title} />}
-        {edit && <FormButton form="choreMore" barn={barn} options={options} carry={{ event_id: c.eventId }} values={c.more ?? undefined} label="Details" variant="ghost" about={c.title} />}
+        {edit && <FormButton form={money ? "choreMorePriced" : "choreMore"} barn={barn} options={options} carry={{ event_id: c.eventId }} values={c.more ?? undefined} label="Details" variant="ghost" about={c.title} />}
       </div>
     </Row>
   );

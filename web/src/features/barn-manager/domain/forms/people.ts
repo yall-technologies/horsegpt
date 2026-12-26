@@ -50,7 +50,7 @@ export const PEOPLE_FORMS = {
       { key: "note", label: "Note", kind: "text", max: 200 },
     ],
   },
-  staffPin: { fn: "barn_pin_save", title: "Your PIN for the barn tablet", save: "Save PIN", saved: "PIN saved.", fields: [{ key: "pin", label: "4 to 8 numbers", kind: "pin", required: true, hint: "Only you know it. It is never shown again." }] },
+  staffPin: { fn: "barn_pin_save", title: "Your PIN for the barn tablet", save: "Save PIN", saved: "PIN saved.", not: { other: "Pick a different PIN.", paused: "That's enough tries for now. Wait a few minutes, then try again." }, fields: [{ key: "pin", label: "4 to 8 numbers", kind: "pin", required: true, hint: "Only you know it. It is never shown again." }] },
   screen: {
     fn: "barn_screen_pair", title: "Connect a barn TV", save: "Connect it", saved: "Connected. The board is on the TV now.",
     fields: [{ key: "code", label: "The 6 letters on the TV", kind: "text", required: true, max: 6 }, { key: "name", label: "Name this TV", kind: "text", max: 60, ex: "Feed room" }],

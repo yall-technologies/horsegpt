@@ -1,4 +1,5 @@
 import { Badge, ButtonLink, EmptyState, ErrorState } from "@core/ui";
+import { unitWord } from "@/lib/unit-words";
 import { longDate } from "@/lib/care-dates";
 import { orderLow } from "../actions/order-low";
 import { barnView, type Asked } from "../data/barn";
@@ -25,7 +26,7 @@ function OrderCard({ order: o, barn, options, edit }: { order: Order & { lines: 
       </div>
       {o.lines.length ? (
         <Rows label={`What is on the order: ${name}`}>
-          {o.lines.map((l) => <Row key={l.id} title={l.name} more={dots(`${amount(Number(l.amount))} ${l.unit ?? ""}`, l.cost_cents !== null && `${dollars(Number(l.cost_cents))} each`, l.got !== null && `${amount(Number(l.got))} came`, !l.item_id && "not in your stock yet")}
+          {o.lines.map((l) => <Row key={l.id} title={l.name} more={dots(`${amount(Number(l.amount))} ${unitWord(Number(l.amount), l.unit)}`, l.cost_cents !== null && `${dollars(Number(l.cost_cents))} each`, l.got !== null && `${amount(Number(l.got))} came`, !l.item_id && "not in your stock yet")}
             side={edit && open && <FormButton form="orderLine" barn={barn} options={options} values={l} label="Change" variant="ghost" about={l.name} />} />)}
         </Rows>
       ) : <Quiet>Nothing on it yet.</Quiet>}

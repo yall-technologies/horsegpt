@@ -17,8 +17,14 @@ create or replace function horsegpt.barn_person_mine(p_user uuid) returns boolea
 language sql stable security definer set search_path to '' as $$
   select horsegpt.is_member() and (p_user = (select auth.uid()) or horsegpt.is_linked_parent((select auth.uid()), p_user));
 $$;
-revoke all on function horsegpt.barn_horse_mine(uuid, uuid), horsegpt.barn_event_mine(uuid), horsegpt.barn_person_mine(uuid) from public, anon;
-grant execute on function horsegpt.barn_horse_mine(uuid, uuid), horsegpt.barn_event_mine(uuid), horsegpt.barn_person_mine(uuid) to authenticated, service_role;
+-- The calendar's own rule for one chore or shift, so what hangs on it is never open to more people than the chore is.
+create or replace function horsegpt.barn_event_open(p_event uuid, p_write boolean default false) returns boolean
+language sql stable security definer set search_path to '' as $$
+  select exists (select 1 from horsegpt.calendar_events e where e.id = p_event
+    and horsegpt.event_can(e.created_by, e.barn_id, e.animal_id, e.area_code, case when p_write then '{}'::uuid[] else e.assignees end, e.visibility, p_write));
+$$;
+revoke all on function horsegpt.barn_horse_mine(uuid, uuid), horsegpt.barn_event_mine(uuid), horsegpt.barn_person_mine(uuid), horsegpt.barn_event_open(uuid, boolean) from public, anon;
+grant execute on function horsegpt.barn_horse_mine(uuid, uuid), horsegpt.barn_event_mine(uuid), horsegpt.barn_person_mine(uuid), horsegpt.barn_event_open(uuid, boolean) to authenticated, service_role;
 
 create table if not exists horsegpt.barn_sites (
   id uuid primary key default gen_random_uuid(),
@@ -416,6 +422,7 @@ create table if not exists horsegpt.barn_screens (
   code text check (code ~ '^[0-9A-Z]{6}$'),
   secret_hash text not null unique,
   name text check (char_length(name) <= 60),
+  visitor_mark text,
   paired_at timestamptz,
   ends_at timestamptz not null,
   seen_at timestamptz,
@@ -450,6 +457,7 @@ create table if not exists horsegpt.barn_staff_pins (
 create table if not exists horsegpt.barn_kiosk_misses (
   id uuid primary key default gen_random_uuid(),
   barn_id uuid not null references horsegpt.profiles (id) on delete cascade,
+  user_id uuid references auth.users (id) on delete cascade,
   at timestamptz not null default now()
 );
 create table if not exists horsegpt.barn_announcement_reads (
@@ -472,6 +480,7 @@ create index if not exists barn_pin_codes_barn_idx on horsegpt.barn_pin_codes (b
 create index if not exists barn_code_looks_barn_idx on horsegpt.barn_code_looks (barn_id);
 create index if not exists barn_staff_pins_user_idx on horsegpt.barn_staff_pins (user_id);
 create index if not exists barn_kiosk_misses_barn_idx on horsegpt.barn_kiosk_misses (barn_id, at desc);
+create index if not exists barn_kiosk_misses_user_idx on horsegpt.barn_kiosk_misses (user_id) where user_id is not null;
 create index if not exists barn_announcement_reads_user_idx on horsegpt.barn_announcement_reads (user_id);
 create index if not exists pinned_farms_farm_idx on horsegpt.pinned_farms (farm_id);
 create unique index if not exists barn_screens_code_uidx on horsegpt.barn_screens (code) where code is not null;
@@ -618,37 +627,39 @@ create policy barn_files_add on horsegpt.barn_files for insert to authenticated 
 create policy barn_files_change on horsegpt.barn_files for update to authenticated using (horsegpt.barn_can(barn_id, 'edit')) with check (horsegpt.barn_can(barn_id, 'edit'));
 create policy barn_files_remove on horsegpt.barn_files for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit'));
 grant select, insert, update, delete on horsegpt.barn_files to authenticated;
-create policy barn_horse_cards_see on horsegpt.barn_horse_cards for select to authenticated using (horsegpt.barn_can(barn_id, 'team') or horsegpt.barn_horse_mine(barn_id, animal_id));
-create policy barn_horse_cards_add on horsegpt.barn_horse_cards for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'edit'));
-create policy barn_horse_cards_change on horsegpt.barn_horse_cards for update to authenticated using (horsegpt.barn_can(barn_id, 'edit')) with check (horsegpt.barn_can(barn_id, 'edit'));
-create policy barn_horse_cards_remove on horsegpt.barn_horse_cards for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit'));
+create policy barn_horse_cards_see on horsegpt.barn_horse_cards for select to authenticated using ((horsegpt.barn_can(barn_id, 'team') and horsegpt.can_see_horse(animal_id)) or horsegpt.barn_horse_mine(barn_id, animal_id));
+create policy barn_horse_cards_add on horsegpt.barn_horse_cards for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_id));
+create policy barn_horse_cards_change on horsegpt.barn_horse_cards for update to authenticated using (horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_id)) with check (horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_id));
+create policy barn_horse_cards_remove on horsegpt.barn_horse_cards for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_id));
 grant select, insert, update, delete on horsegpt.barn_horse_cards to authenticated;
-create policy barn_horse_jobs_see on horsegpt.barn_horse_jobs for select to authenticated using (horsegpt.barn_can(barn_id, 'team') or horsegpt.barn_horse_mine(barn_id, animal_id));
-create policy barn_horse_jobs_add on horsegpt.barn_horse_jobs for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'edit'));
-create policy barn_horse_jobs_change on horsegpt.barn_horse_jobs for update to authenticated using (horsegpt.barn_can(barn_id, 'edit')) with check (horsegpt.barn_can(barn_id, 'edit'));
-create policy barn_horse_jobs_remove on horsegpt.barn_horse_jobs for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit'));
+create policy barn_horse_jobs_see on horsegpt.barn_horse_jobs for select to authenticated using ((horsegpt.barn_can(barn_id, 'team') and horsegpt.can_see_horse(animal_id)) or horsegpt.barn_horse_mine(barn_id, animal_id));
+create policy barn_horse_jobs_add on horsegpt.barn_horse_jobs for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_id));
+create policy barn_horse_jobs_change on horsegpt.barn_horse_jobs for update to authenticated using (horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_id)) with check (horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_id));
+create policy barn_horse_jobs_remove on horsegpt.barn_horse_jobs for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_id));
 grant select, insert, update, delete on horsegpt.barn_horse_jobs to authenticated;
-create policy barn_job_ticks_see on horsegpt.barn_job_ticks for select to authenticated using (horsegpt.barn_can(barn_id, 'team'));
-create policy barn_job_ticks_add on horsegpt.barn_job_ticks for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'team'));
-create policy barn_job_ticks_change on horsegpt.barn_job_ticks for update to authenticated using (horsegpt.barn_can(barn_id, 'team')) with check (horsegpt.barn_can(barn_id, 'team'));
-create policy barn_job_ticks_remove on horsegpt.barn_job_ticks for delete to authenticated using (horsegpt.barn_can(barn_id, 'team'));
+-- A tick is as open as the job it belongs to.
+create policy barn_job_ticks_see on horsegpt.barn_job_ticks for select to authenticated using (horsegpt.barn_can(barn_id, 'team') and exists (select 1 from horsegpt.barn_horse_jobs j where j.id = job_id));
+create policy barn_job_ticks_add on horsegpt.barn_job_ticks for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'team') and exists (select 1 from horsegpt.barn_horse_jobs j where j.id = job_id));
+create policy barn_job_ticks_change on horsegpt.barn_job_ticks for update to authenticated using (horsegpt.barn_can(barn_id, 'team') and exists (select 1 from horsegpt.barn_horse_jobs j where j.id = job_id)) with check (horsegpt.barn_can(barn_id, 'team') and exists (select 1 from horsegpt.barn_horse_jobs j where j.id = job_id));
+create policy barn_job_ticks_remove on horsegpt.barn_job_ticks for delete to authenticated using (horsegpt.barn_can(barn_id, 'team') and exists (select 1 from horsegpt.barn_horse_jobs j where j.id = job_id));
 grant select, insert, update, delete on horsegpt.barn_job_ticks to authenticated;
-create policy barn_keep_apart_see on horsegpt.barn_keep_apart for select to authenticated using (horsegpt.barn_can(barn_id, 'team'));
-create policy barn_keep_apart_add on horsegpt.barn_keep_apart for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'edit'));
-create policy barn_keep_apart_change on horsegpt.barn_keep_apart for update to authenticated using (horsegpt.barn_can(barn_id, 'edit')) with check (horsegpt.barn_can(barn_id, 'edit'));
-create policy barn_keep_apart_remove on horsegpt.barn_keep_apart for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit'));
+create policy barn_keep_apart_see on horsegpt.barn_keep_apart for select to authenticated using (horsegpt.barn_can(barn_id, 'team') and horsegpt.can_see_horse(animal_a) and horsegpt.can_see_horse(animal_b));
+create policy barn_keep_apart_add on horsegpt.barn_keep_apart for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_a) and horsegpt.can_edit_horse(animal_b));
+create policy barn_keep_apart_change on horsegpt.barn_keep_apart for update to authenticated using (horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_a) and horsegpt.can_edit_horse(animal_b)) with check (horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_a) and horsegpt.can_edit_horse(animal_b));
+create policy barn_keep_apart_remove on horsegpt.barn_keep_apart for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit') and horsegpt.can_edit_horse(animal_a) and horsegpt.can_edit_horse(animal_b));
 grant select, insert, update, delete on horsegpt.barn_keep_apart to authenticated;
 create policy turnout_ticks_see on horsegpt.turnout_ticks for select to authenticated using (horsegpt.barn_can(barn_id, 'team'));
 create policy turnout_ticks_add on horsegpt.turnout_ticks for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'team'));
 create policy turnout_ticks_change on horsegpt.turnout_ticks for update to authenticated using (horsegpt.barn_can(barn_id, 'team')) with check (horsegpt.barn_can(barn_id, 'team'));
 create policy turnout_ticks_remove on horsegpt.turnout_ticks for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit'));
 grant select, insert, update, delete on horsegpt.turnout_ticks to authenticated;
-create policy chore_details_see on horsegpt.chore_details for select to authenticated using (horsegpt.barn_can(barn_id, 'team') or horsegpt.barn_event_mine(event_id));
-create policy chore_details_add on horsegpt.chore_details for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'edit'));
-create policy chore_details_change on horsegpt.chore_details for update to authenticated using (horsegpt.barn_can(barn_id, 'edit')) with check (horsegpt.barn_can(barn_id, 'edit'));
-create policy chore_details_remove on horsegpt.chore_details for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit'));
-grant select, insert, update, delete on horsegpt.chore_details to authenticated;
-create policy chore_reports_see on horsegpt.chore_reports for select to authenticated using (horsegpt.barn_can(barn_id, 'team') or horsegpt.barn_person_mine(user_id));
+create policy chore_details_see on horsegpt.chore_details for select to authenticated using ((horsegpt.barn_can(barn_id, 'team') and horsegpt.barn_event_open(event_id)) or horsegpt.barn_event_mine(event_id));
+create policy chore_details_add on horsegpt.chore_details for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'edit') and horsegpt.barn_event_open(event_id, true));
+create policy chore_details_change on horsegpt.chore_details for update to authenticated using (horsegpt.barn_can(barn_id, 'edit') and horsegpt.barn_event_open(event_id, true)) with check (horsegpt.barn_can(barn_id, 'edit') and horsegpt.barn_event_open(event_id, true));
+create policy chore_details_remove on horsegpt.chore_details for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit') and horsegpt.barn_event_open(event_id, true));
+-- Who is billed for a chore, and how much, is read through barn_prices, by people with money access.
+grant select (id, barn_id, event_id, place_id, count_total, needs_photo, for_kids, points, for_title, animal_id, created_by, created_at, updated_at), insert, update, delete on horsegpt.chore_details to authenticated;
+create policy chore_reports_see on horsegpt.chore_reports for select to authenticated using ((horsegpt.barn_can(barn_id, 'team') and horsegpt.barn_event_open(event_id)) or horsegpt.barn_person_mine(user_id));
 grant select on horsegpt.chore_reports to authenticated;
 create policy shift_templates_see on horsegpt.shift_templates for select to authenticated using (horsegpt.barn_can(barn_id, 'team'));
 create policy shift_templates_add on horsegpt.shift_templates for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'edit'));
@@ -680,7 +691,7 @@ create policy field_jobs_change on horsegpt.field_jobs for update to authenticat
 create policy field_jobs_remove on horsegpt.field_jobs for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit'));
 grant select, insert, update, delete on horsegpt.field_jobs to authenticated;
 create policy boarder_requests_see on horsegpt.boarder_requests for select to authenticated using (client_user_id = (select auth.uid()) or horsegpt.barn_can(barn_id, 'team'));
-grant select on horsegpt.boarder_requests to authenticated;
+grant select (id, barn_id, animal_id, client_user_id, kind_key, details, wanted_on, state, answer, event_id, created_by, created_at, updated_at) on horsegpt.boarder_requests to authenticated;
 create policy barn_charges_see on horsegpt.barn_charges for select to authenticated using (horsegpt.barn_can(barn_id, 'money'));
 create policy barn_charges_add on horsegpt.barn_charges for insert to authenticated with check (created_by = (select auth.uid()) and horsegpt.barn_can(barn_id, 'money'));
 create policy barn_charges_change on horsegpt.barn_charges for update to authenticated using (horsegpt.barn_can(barn_id, 'money')) with check (horsegpt.barn_can(barn_id, 'money'));
@@ -690,7 +701,8 @@ create policy area_bookings_see on horsegpt.area_bookings for select to authenti
 create policy area_bookings_remove on horsegpt.area_bookings for delete to authenticated using (user_id = (select auth.uid()) or horsegpt.barn_can(barn_id, 'manage'));
 grant select, delete on horsegpt.area_bookings to authenticated;
 create policy barn_links_see on horsegpt.barn_links for select to authenticated using (horsegpt.barn_can(barn_id, 'team') or horsegpt.barn_can(child_barn, 'team'));
-create policy barn_links_remove on horsegpt.barn_links for delete to authenticated using (horsegpt.barn_can(barn_id, 'owner') or horsegpt.barn_can(child_barn, 'owner'));
+-- A no stays on the list for the ranch that asked, so it can't be cleared to ask again at once.
+create policy barn_links_remove on horsegpt.barn_links for delete to authenticated using ((horsegpt.barn_can(barn_id, 'owner') and state <> 'refused') or horsegpt.barn_can(child_barn, 'owner'));
 grant select, delete on horsegpt.barn_links to authenticated;
 create policy barn_screens_see on horsegpt.barn_screens for select to authenticated using (horsegpt.barn_can(barn_id, 'team'));
 create policy barn_screens_remove on horsegpt.barn_screens for delete to authenticated using (horsegpt.barn_can(barn_id, 'edit'));
@@ -770,7 +782,21 @@ begin
   end if;
   return null;
 end $$;
-revoke all on function horsegpt.check_barn_parts(), horsegpt.check_barn_parent(), horsegpt.stock_move_note() from public, anon, authenticated;
+-- Who is billed for a chore, and how much, is set only by somebody with money access, so a finished chore never bills any other price.
+-- It runs as the person saving. The barn's own functions check money access themselves before they set a price.
+create or replace function horsegpt.guard_chore_price() returns trigger
+language plpgsql set search_path to '' as $$
+declare v_was jsonb := case when tg_op = 'INSERT' then '{}'::jsonb else to_jsonb(old) end; v_now jsonb := case when tg_op = 'DELETE' then '{}'::jsonb else to_jsonb(new) end;
+begin
+  if current_user in ('authenticated', 'anon')
+     and (v_was ->> 'charge_cents' is distinct from v_now ->> 'charge_cents' or v_was ->> 'client_user_id' is distinct from v_now ->> 'client_user_id'
+          or (v_was ->> 'charge_cents' is not null and v_was ->> 'event_id' is distinct from v_now ->> 'event_id'))
+     and not horsegpt.barn_can(coalesce(v_was ->> 'barn_id', v_now ->> 'barn_id')::uuid, 'money') then
+    raise exception 'HG_NOT_ALLOWED: a price needs money access' using errcode = '42501';
+  end if;
+  return case when tg_op = 'DELETE' then old else new end;
+end $$;
+revoke all on function horsegpt.check_barn_parts(), horsegpt.check_barn_parent(), horsegpt.stock_move_note(), horsegpt.guard_chore_price() from public, anon, authenticated;
 create trigger inventory_items_moves after insert or update of on_hand on horsegpt.inventory_items for each row execute function horsegpt.stock_move_note();
 create trigger barn_places_parts before insert or update of site_id, barn_id on horsegpt.barn_places for each row execute function horsegpt.check_barn_parts();
 create trigger inventory_items_parts before insert or update of site_id on horsegpt.inventory_items for each row when (new.site_id is not null) execute function horsegpt.check_barn_parts();
@@ -810,6 +836,7 @@ create trigger turnout_ticks_touch before update on horsegpt.turnout_ticks for e
 create trigger turnout_ticks_keep_created_by before update on horsegpt.turnout_ticks for each row execute function horsegpt.keep_created_by();
 create trigger chore_details_parts before insert or update on horsegpt.chore_details for each row execute function horsegpt.check_barn_parts();
 create trigger chore_details_parent before insert or update on horsegpt.chore_details for each row execute function horsegpt.check_barn_parent();
+create trigger chore_details_price before insert or update or delete on horsegpt.chore_details for each row execute function horsegpt.guard_chore_price();
 create trigger chore_details_touch before update on horsegpt.chore_details for each row execute function horsegpt.touch_updated_at();
 create trigger chore_details_keep_created_by before update on horsegpt.chore_details for each row execute function horsegpt.keep_created_by();
 create trigger chore_reports_parts before insert or update on horsegpt.chore_reports for each row execute function horsegpt.check_barn_parts();
@@ -878,7 +905,7 @@ comment on table horsegpt.barn_screens is 'A barn TV that was paired with a code
 comment on table horsegpt.barn_pin_codes is 'A gate or lock code. Nobody reads this table; barn_code_show gives one code to a team member and writes down who looked.';
 comment on table horsegpt.barn_code_looks is 'Who looked at a gate or lock code, and when.';
 comment on table horsegpt.barn_staff_pins is 'A worker''s PIN for the shared tablet, kept only as a fingerprint. Nobody reads this table.';
-comment on table horsegpt.barn_kiosk_misses is 'Wrong PINs on a shared tablet, so it can pause after too many. Nobody reads this table.';
+comment on table horsegpt.barn_kiosk_misses is 'Wrong PINs on a shared tablet, and each try at setting a PIN with who tried, so both can pause after too many. Nobody reads this table.';
 comment on table horsegpt.barn_announcement_reads is 'Who has read a barn announcement. The sender sees the list.';
 comment on table horsegpt.pinned_farms is 'Ranches a member keeps at the top of the barn screen.';
 insert into core.node_sources

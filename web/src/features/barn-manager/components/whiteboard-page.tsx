@@ -57,7 +57,7 @@ async function Board({ barn, view }: { barn: string; view: BarnView & { sp: Reco
             {columns(b.chores, by, names).filter((c) => c.list.length || by === "status").map((c) => (
               <section key={c.key} aria-label={c.label} className="grid gap-2">
                 <h3>{c.label} <span className="num font-normal text-muted">{count(c.list.length, "chore")}</span></h3>
-                {c.list.length > 0 && <Rows label={c.label}>{c.list.map((x) => <ChoreRow key={`${x.eventId}${x.originalAt}`} chore={x} barn={barn} when={x.allDay ? "" : timeIn(x.occursAt, tz)} names={names} places={places} photos={photos} edit={can.edit} canDo={can.team} options={options} />)}</Rows>}
+                {c.list.length > 0 && <Rows label={c.label}>{c.list.map((x) => <ChoreRow key={`${x.eventId}${x.originalAt}`} chore={x} barn={barn} when={x.allDay ? "" : timeIn(x.occursAt, tz)} names={names} places={places} photos={photos} edit={can.edit} money={can.money} canDo={can.team} options={options} />)}</Rows>}
               </section>
             ))}
           </div>

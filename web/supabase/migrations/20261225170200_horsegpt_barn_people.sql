@@ -26,7 +26,10 @@ begin
     raise exception 'HG_BAD_AREA: pick health, vaccines, farrier, dental or breeding' using errcode = '22023';
   end if;
   -- The same people member search shows: active, not blocked either way, and a teen only if connected already or your own child.
+  -- Not somebody with a block to or from the barn's owner either, and not somebody who was on this team before: an invite link lets them say yes.
   if p_user is null or not horsegpt.account_active(p_user) or horsegpt.blocked_either(p_user)
+     or exists (select 1 from horsegpt.profiles p join horsegpt.blocks b on (b.blocker, b.blocked) in ((p.owner_id, p_user), (p_user, p.owner_id)) where p.id = p_barn)
+     or exists (select 1 from horsegpt.barn_members m where m.barn_id = p_barn and m.user_id = p_user and m.removed_at is not null)
      or (horsegpt.is_minor_account(p_user) and not (horsegpt.is_connected(v_me, p_user) or horsegpt.is_linked_parent(v_me, p_user))) then
     raise exception 'HG_NOT_FOUND: that member can''t be added this way. Send them an invite link' using errcode = '22023';
   end if;
@@ -119,19 +122,23 @@ end $$;
 -- The shared tablet: a worker's own PIN, kept as a fingerprint, with a pause after too many wrong ones.
 create or replace function horsegpt.barn_pin_mark(p_barn uuid, p_pin text) returns text
 language sql immutable set search_path to '' as $$ select encode(sha256(convert_to('barn-pin:' || p_barn::text || ':' || p_pin, 'UTF8')), 'hex'); $$;
-create or replace function horsegpt.barn_pin_save(p_barn uuid, p_pin text) returns void
+create or replace function horsegpt.barn_pin_save(p_barn uuid, p_pin text) returns text
 language plpgsql security definer set search_path to '' as $$
-declare v_mark text;
+declare v_me uuid := (select auth.uid()); v_mark text;
 begin
   perform horsegpt.barn_switch('barn_kiosk');
   if not horsegpt.barn_can(p_barn, 'team') then raise exception 'HG_NOT_ALLOWED: only the barn team clocks in' using errcode = '42501'; end if;
   if coalesce(p_pin, '') !~ '^[0-9]{4,8}$' then raise exception 'HG_PIN: a PIN is 4 to 8 numbers' using errcode = '22023'; end if;
+  -- Every try counts, saved or not, so nobody can go through the numbers to find a teammate's. It answers instead of failing, because a failure would undo the count.
+  perform pg_advisory_xact_lock(hashtextextended('barn-pin:' || p_barn::text || ':' || v_me::text, 0));
+  if (select count(*) from horsegpt.barn_kiosk_misses k where k.barn_id = p_barn and k.user_id = v_me and k.at > now() - make_interval(mins => horsegpt.setting_int('barn_kiosk_pause_minutes')))
+     >= horsegpt.setting_int('barn_kiosk_tries') then return 'paused'; end if;
+  insert into horsegpt.barn_kiosk_misses (barn_id, user_id) values (p_barn, v_me);
   v_mark := horsegpt.barn_pin_mark(p_barn, p_pin);
-  if exists (select 1 from horsegpt.barn_staff_pins s where s.barn_id = p_barn and s.pin_hash = v_mark and s.user_id <> (select auth.uid())) then
-    raise exception 'HG_PIN: pick a different PIN' using errcode = '22023';
-  end if;
-  insert into horsegpt.barn_staff_pins (barn_id, user_id, pin_hash) values (p_barn, (select auth.uid()), v_mark)
+  if exists (select 1 from horsegpt.barn_staff_pins s where s.barn_id = p_barn and s.pin_hash = v_mark and s.user_id <> v_me) then return 'other'; end if;
+  insert into horsegpt.barn_staff_pins (barn_id, user_id, pin_hash) values (p_barn, v_me, v_mark)
   on conflict (barn_id, user_id) do update set pin_hash = excluded.pin_hash, set_at = now();
+  return 'saved';
 end $$;
 create or replace function horsegpt.barn_pin_have(p_barn uuid) returns boolean
 language sql stable security definer set search_path to '' as $$
@@ -144,7 +151,7 @@ begin
   perform horsegpt.barn_switch('barn_kiosk');
   if not horsegpt.barn_can(p_barn, 'manage') then raise exception 'HG_NOT_ALLOWED: the owner or a manager signs the tablet in' using errcode = '42501'; end if;
   perform pg_advisory_xact_lock(hashtextextended('barn-kiosk:' || p_barn::text, 0));
-  if (select count(*) from horsegpt.barn_kiosk_misses k where k.barn_id = p_barn and k.at > now() - v_pause) >= horsegpt.setting_int('barn_kiosk_tries') then
+  if (select count(*) from horsegpt.barn_kiosk_misses k where k.barn_id = p_barn and k.user_id is null and k.at > now() - v_pause) >= horsegpt.setting_int('barn_kiosk_tries') then
     return jsonb_build_object('state', 'paused', 'minutes', horsegpt.setting_int('barn_kiosk_pause_minutes'));
   end if;
   select s.user_id into v_who from horsegpt.barn_staff_pins s
@@ -153,7 +160,7 @@ begin
     insert into horsegpt.barn_kiosk_misses (barn_id) values (p_barn);
     return jsonb_build_object('state', 'wrong');
   end if;
-  delete from horsegpt.barn_kiosk_misses where barn_id = p_barn;
+  delete from horsegpt.barn_kiosk_misses where barn_id = p_barn and user_id is null;
   select a.first_name into v_name from horsegpt.accounts a where a.user_id = v_who;
   select t.id into v_open from horsegpt.time_entries t where t.barn_id = p_barn and t.user_id = v_who and t.clock_out is null;
   if v_open is null then
@@ -165,13 +172,14 @@ begin
 end $$;
 
 -- Shift swaps: the worker asks, a teammate takes it, the owner or a manager says yes. Only a yes changes the calendar.
--- Anybody on the team can take a chore, or a shift nobody has, without edit access. Giving a shift back goes through a swap.
+-- Anybody on the team can take a chore they can already see on the calendar, or a shift nobody has, without edit access. Giving a shift back goes through a swap.
 create or replace function horsegpt.barn_take(p_event uuid, p_take boolean default true) returns uuid
 language plpgsql security definer set search_path to '' as $$
 declare v_me uuid := (select auth.uid()); e horsegpt.calendar_events%rowtype;
 begin
   select * into e from horsegpt.calendar_events c where c.id = p_event for update;
-  if e.id is null or e.barn_id is null or e.kind not in ('chore', 'shift') or not horsegpt.barn_can(e.barn_id, 'team') then raise exception 'HG_NOT_FOUND: no such chore' using errcode = '42501'; end if;
+  if e.id is null or e.barn_id is null or e.kind not in ('chore', 'shift') or not horsegpt.barn_can(e.barn_id, 'team')
+     or not horsegpt.event_can(e.created_by, e.barn_id, e.animal_id, e.area_code, e.assignees, e.visibility, false) then raise exception 'HG_NOT_FOUND: no such chore' using errcode = '42501'; end if;
   if e.kind = 'shift' and p_take and exists (select 1 from unnest(e.assignees) x where x <> v_me) then raise exception 'HG_TAKEN: somebody already took it' using errcode = '22023'; end if;
   if e.kind = 'shift' and not p_take and not horsegpt.barn_can(e.barn_id, 'edit') then raise exception 'HG_NOT_ALLOWED: ask for a swap instead' using errcode = '42501'; end if;
   update horsegpt.calendar_events set assignees = case when p_take then array_append(array_remove(assignees, v_me), v_me) else array_remove(assignees, v_me) end where id = p_event;
@@ -224,15 +232,27 @@ begin
   raise exception 'HG_NOT_ALLOWED: that can''t be done to this swap now' using errcode = '42501';
 end $$;
 
+-- Somebody at a barn who may see every horse on it: its owner, whoever acts for the owner, or a member not held to certain horses.
+create or replace function horsegpt.barn_sees_all_horses(p_user uuid, p_barn uuid) returns boolean
+language sql stable security definer set search_path to '' as $$
+  select horsegpt._barn_access(p_user, p_barn, 'owner') or exists (select 1 from horsegpt.barn_members m
+    where m.barn_id = p_barn and m.user_id = p_user and m.accepted_at is not null and m.removed_at is null and m.all_horses);
+$$;
 -- A barn TV. It asks for a code, somebody on the team types the code on a phone, and from then on the TV's own secret reads the board. Nothing can be changed from it.
 create or replace function horsegpt.barn_screen_mark(p_secret text) returns text
 language sql immutable set search_path to '' as $$ select encode(sha256(convert_to('barn-screen:' || p_secret, 'UTF8')), 'hex'); $$;
-create or replace function horsegpt.barn_screen_start() returns jsonb
+create or replace function horsegpt.barn_screen_start(p_visitor text default null) returns jsonb
 language plpgsql security definer set search_path to '' as $$
 declare v_code text; v_secret text := replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', '');
+  v_visitor text := encode(sha256(convert_to('barn-visitor:' || coalesce(p_visitor, ''), 'UTF8')), 'hex');
 begin
   perform horsegpt.barn_switch('barn_tv_pairing');
   delete from horsegpt.barn_screens where ends_at < now();
+  -- One connection can't use up everybody's codes. Its mark is dropped when the TV is paired or the code runs out.
+  perform pg_advisory_xact_lock(hashtextextended('barn-screen:' || v_visitor, 0));
+  if (select count(*) from horsegpt.barn_screens s where s.paired_at is null and s.visitor_mark = v_visitor) >= horsegpt.setting_int('barn_screens_per_visitor') then
+    raise exception 'HG_BUSY: too many TVs are waiting here. Try again in a few minutes' using errcode = '22023';
+  end if;
   if (select count(*) from horsegpt.barn_screens s where s.paired_at is null) >= horsegpt.setting_int('barn_screens_waiting_max') then
     raise exception 'HG_BUSY: too many TVs are waiting. Try again in a few minutes' using errcode = '22023';
   end if;
@@ -240,8 +260,8 @@ begin
     v_code := translate(upper(substr(encode(sha256(convert_to(gen_random_uuid()::text, 'UTF8')), 'hex'), 1, 6)), '01B', 'XYZ');
     exit when not exists (select 1 from horsegpt.barn_screens s where s.code = v_code);
   end loop;
-  insert into horsegpt.barn_screens (code, secret_hash, ends_at, created_by)
-  values (v_code, horsegpt.barn_screen_mark(v_secret), now() + make_interval(mins => horsegpt.setting_int('barn_screen_code_minutes')), null);
+  insert into horsegpt.barn_screens (code, secret_hash, visitor_mark, ends_at, created_by)
+  values (v_code, horsegpt.barn_screen_mark(v_secret), v_visitor, now() + make_interval(mins => horsegpt.setting_int('barn_screen_code_minutes')), null);
   return jsonb_build_object('code', v_code, 'secret', v_secret);
 end $$;
 create or replace function horsegpt.barn_screen_pair(p_barn uuid, p_code text, p_name text default null) returns void
@@ -249,7 +269,8 @@ language plpgsql security definer set search_path to '' as $$
 begin
   perform horsegpt.barn_switch('barn_tv_pairing');
   if not horsegpt.barn_can(p_barn, 'edit') then raise exception 'HG_NOT_ALLOWED: you need edit access at this barn' using errcode = '42501'; end if;
-  update horsegpt.barn_screens set barn_id = p_barn, code = null, name = coalesce(nullif(left(btrim(coalesce(p_name, '')), 60), ''), 'Barn TV'), paired_at = now(),
+  if not horsegpt.barn_sees_all_horses((select auth.uid()), p_barn) then raise exception 'HG_NOT_ALLOWED: a barn TV shows every horse, so somebody who can see them all has to connect it' using errcode = '42501'; end if;
+  update horsegpt.barn_screens set barn_id = p_barn, code = null, visitor_mark = null, name = coalesce(nullif(left(btrim(coalesce(p_name, '')), 60), ''), 'Barn TV'), paired_at = now(),
     created_by = (select auth.uid()), ends_at = now() + make_interval(days => horsegpt.setting_int('barn_screen_days'))
    where code = upper(btrim(coalesce(p_code, ''))) and paired_at is null and ends_at > now();
   if not found then raise exception 'HG_CODE: that code isn''t on a TV right now. Read it off the TV again' using errcode = '22023'; end if;
@@ -262,8 +283,8 @@ begin
   select * into s from horsegpt.barn_screens x where x.secret_hash = horsegpt.barn_screen_mark(coalesce(p_secret, '')) and x.ends_at > now();
   if s.id is null then return jsonb_build_object('state', 'gone'); end if;
   if s.barn_id is null then return jsonb_build_object('state', 'waiting', 'code', s.code); end if;
-  -- The person who paired it must still be allowed to: removing them from the team, or the TV from the list, stops the screen.
-  if not horsegpt._barn_access(s.created_by, s.barn_id, 'edit') then return jsonb_build_object('state', 'gone'); end if;
+  -- The person who paired it must still be allowed to: removing them from the team, holding them to certain horses, or taking the TV off the list stops the screen.
+  if not horsegpt._barn_access(s.created_by, s.barn_id, 'edit') or not horsegpt.barn_sees_all_horses(s.created_by, s.barn_id) then return jsonb_build_object('state', 'gone'); end if;
   if s.seen_at is null or s.seen_at < now() - interval '10 minutes' then update horsegpt.barn_screens set seen_at = now() where id = s.id; end if;
   return jsonb_build_object('state', 'on', 'barn', (select p.name from horsegpt.profiles p where p.id = s.barn_id),
     'feed', coalesce((select jsonb_agg(jsonb_build_object('horse', coalesce(a.barn_name, a.name), 'place', (select bp.name from horsegpt.place_assignments pa join horsegpt.barn_places bp on bp.id = pa.place_id
@@ -295,15 +316,15 @@ begin
    group by r.user_id, a.first_name order by sum(r.points) desc, a.first_name;
 end $$;
 
-revoke all on function horsegpt.barn_switch(text), horsegpt.barn_pin_mark(uuid, text), horsegpt.barn_screen_mark(text) from public, anon, authenticated;
+revoke all on function horsegpt.barn_switch(text), horsegpt.barn_pin_mark(uuid, text), horsegpt.barn_screen_mark(text), horsegpt.barn_sees_all_horses(uuid, uuid) from public, anon, authenticated;
 revoke all on function horsegpt.barn_member_add(uuid, uuid, text, text, boolean, boolean, boolean, text[]), horsegpt.barn_code_set(uuid, text), horsegpt.barn_code_show(uuid),
   horsegpt.feet_between(numeric, numeric, numeric, numeric), horsegpt.barn_clock_in(uuid, text, numeric, numeric, text), horsegpt.barn_pin_save(uuid, text), horsegpt.barn_pin_have(uuid),
-  horsegpt.barn_kiosk_clock(uuid, text), horsegpt.barn_take(uuid, boolean), horsegpt.shift_swap_ask(uuid, timestamptz, text), horsegpt.shift_swap_answer(uuid, text), horsegpt.barn_screen_start(),
+  horsegpt.barn_kiosk_clock(uuid, text), horsegpt.barn_take(uuid, boolean), horsegpt.shift_swap_ask(uuid, timestamptz, text), horsegpt.shift_swap_answer(uuid, text), horsegpt.barn_screen_start(text),
   horsegpt.barn_screen_pair(uuid, text, text), horsegpt.barn_screen_read(text, date), horsegpt.barn_kid_scores(uuid) from public, anon;
 grant execute on function horsegpt.barn_member_add(uuid, uuid, text, text, boolean, boolean, boolean, text[]), horsegpt.barn_code_set(uuid, text), horsegpt.barn_code_show(uuid),
   horsegpt.feet_between(numeric, numeric, numeric, numeric), horsegpt.barn_clock_in(uuid, text, numeric, numeric, text), horsegpt.barn_pin_save(uuid, text), horsegpt.barn_pin_have(uuid),
   horsegpt.barn_kiosk_clock(uuid, text), horsegpt.barn_take(uuid, boolean), horsegpt.shift_swap_ask(uuid, timestamptz, text), horsegpt.shift_swap_answer(uuid, text),
   horsegpt.barn_screen_pair(uuid, text, text), horsegpt.barn_kid_scores(uuid) to authenticated, service_role;
 -- The TV has nobody signed in, so the web server calls these two for it. No signed-out visitor can.
-revoke all on function horsegpt.barn_screen_start(), horsegpt.barn_screen_read(text, date) from authenticated;
-grant execute on function horsegpt.barn_screen_start(), horsegpt.barn_screen_read(text, date) to service_role;
+revoke all on function horsegpt.barn_screen_start(text), horsegpt.barn_screen_read(text, date) from authenticated;
+grant execute on function horsegpt.barn_screen_start(text), horsegpt.barn_screen_read(text, date) to service_role;

@@ -845,6 +845,7 @@
   "barn_kiosk_misses": [
    "id",
    "barn_id",
+   "user_id",
    "at"
   ],
   "barn_links": [
@@ -985,6 +986,7 @@
    "code",
    "secret_hash",
    "name",
+   "visitor_mark",
    "paired_at",
    "ends_at",
    "seen_at",
@@ -10196,6 +10198,19 @@
     "type": "boolean"
    }
   ],
+  "barn_event_open": [
+   {
+    "args": [
+     "p_event",
+     "p_write"
+    ],
+    "required": [
+     "p_event"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "barn_find": [
    {
     "args": [
@@ -10447,8 +10462,26 @@
      "p_barn",
      "p_pin"
     ],
-    "returns": "void",
-    "type": "void"
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "barn_prices": [
+   {
+    "args": [
+     "p_barn"
+    ],
+    "required": [
+     "p_barn"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "id",
+     "client_user_id",
+     "cents"
+    ]
    }
   ],
   "barn_repair_done": [
@@ -10509,10 +10542,26 @@
   ],
   "barn_screen_start": [
    {
-    "args": [],
+    "args": [
+     "p_visitor"
+    ],
     "required": [],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "barn_sees_all_horses": [
+   {
+    "args": [
+     "p_user",
+     "p_barn"
+    ],
+    "required": [
+     "p_user",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "barn_split_do": [
@@ -15483,6 +15532,14 @@
    }
   ],
   "guard_breeding_links": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "guard_chore_price": [
    {
     "args": [],
     "required": [],

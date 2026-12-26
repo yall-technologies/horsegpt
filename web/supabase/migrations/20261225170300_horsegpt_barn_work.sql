@@ -15,9 +15,14 @@ begin
   select * into d from horsegpt.chore_details x where x.event_id = p_event;
   if v_photo is not null and v_photo not like 'barn/' || e.barn_id::text || '/%' then raise exception 'HG_PHOTO: add the photo again' using errcode = '22023'; end if;
   if p_state = 'done' and d.needs_photo and v_photo is null then raise exception 'HG_PHOTO: this chore needs a photo when it is done' using errcode = '22023'; end if;
-  if p_state = 'done' then perform horsegpt.calendar_complete(p_event, p_occurs_at, 'done', null, p_note); end if;
+  if p_state = 'done' then perform horsegpt.calendar_complete(p_event, p_occurs_at, 'done', null, p_note);
+  elsif not exists (select 1 from horsegpt._occurrences(e.starts_at, e.ends_at, e.tz, e.repeat_freq, e.repeat_interval, e.repeat_byday, e.repeat_count, e.repeat_until, p_occurs_at, p_occurs_at + interval '1 second') o where o.occurs_at = p_occurs_at) then
+    raise exception 'HG_NO_SUCH_DATE: this chore does not fall on that date' using errcode = '22023';
+  end if;
   insert into horsegpt.chore_reports (barn_id, event_id, occurs_at, user_id, state, count_done, photo_path, note, points, created_by)
-  values (e.barn_id, p_event, p_occurs_at, v_me, p_state, p_count, v_photo, nullif(left(btrim(coalesce(p_note, '')), 500), ''), case when p_state = 'done' and d.for_kids then d.points else 0 end, v_me)
+  values (e.barn_id, p_event, p_occurs_at, v_me, p_state, p_count, v_photo, nullif(left(btrim(coalesce(p_note, '')), 500), ''), 
+    -- The points go once for each time the chore comes up, to whoever finished it first.
+    case when p_state = 'done' and d.for_kids and not exists (select 1 from horsegpt.chore_reports r where r.event_id = p_event and r.occurs_at = p_occurs_at and r.user_id <> v_me and r.points > 0) then d.points else 0 end, v_me)
   on conflict (event_id, occurs_at, user_id) do update set state = excluded.state, count_done = coalesce(excluded.count_done, chore_reports.count_done),
     photo_path = coalesce(excluded.photo_path, chore_reports.photo_path), note = coalesce(excluded.note, chore_reports.note), points = excluded.points
   returning id into v_id;
@@ -157,6 +162,10 @@ begin
   perform horsegpt.barn_switch('barn_requests');
   if not horsegpt.barn_can(p_barn, 'any') then raise exception 'HG_NOT_ALLOWED: only people at this barn can ask' using errcode = '42501'; end if;
   if p_animal is not null and not (horsegpt.barn_can(p_barn, 'team') or horsegpt.barn_horse_mine(p_barn, p_animal)) then raise exception 'HG_NOT_ALLOWED: pick one of your own horses' using errcode = '42501'; end if;
+  perform pg_advisory_xact_lock(hashtextextended('barn-ask:' || p_barn::text || ':' || v_me::text, 0));
+  if (select count(*) from horsegpt.boarder_requests r where r.barn_id = p_barn and r.client_user_id = v_me and r.created_at > now() - interval '1 day') >= horsegpt.setting_int('barn_asks_a_day') then
+    raise exception 'HG_ENOUGH: that is a lot of requests for one day. Send the rest tomorrow, or talk to the barn' using errcode = '22023';
+  end if;
   insert into horsegpt.boarder_requests (barn_id, client_user_id, animal_id, kind_key, wanted_on, details, created_by)
   values (p_barn, v_me, p_animal, p_kind, p_on, nullif(left(btrim(coalesce(p_details, '')), 1000), ''), v_me) returning id into v_id;
   for m in select p.owner_id as who from horsegpt.profiles p where p.id = p_barn
@@ -188,6 +197,15 @@ begin
   perform horsegpt.notify(r.client_user_id, 'care', 'boarder_answer', case p_do when 'yes' then 'The barn said yes to your request' else 'The barn can''t do your request' end, p_answer, '/barn/requests?barn=' || r.barn_id, v_me, 'barn', r.barn_id);
   return p_do;
 end $$;
+-- What a chore or a request costs, and who pays: for people with money access, and a boarder's own requests for that boarder.
+create or replace function horsegpt.barn_prices(p_barn uuid) returns table (kind text, id uuid, client_user_id uuid, cents bigint)
+language sql stable security definer set search_path to '' as $$
+  select 'chore', d.event_id, d.client_user_id, d.charge_cents from horsegpt.chore_details d
+   where d.barn_id = p_barn and (d.client_user_id is not null or d.charge_cents is not null) and horsegpt.barn_can(p_barn, 'money') and horsegpt.barn_event_open(d.event_id)
+  union all
+  select 'request', r.id, r.client_user_id, r.price_cents from horsegpt.boarder_requests r
+   where r.barn_id = p_barn and r.price_cents is not null and horsegpt.is_member() and (r.client_user_id = (select auth.uid()) or horsegpt.barn_can(p_barn, 'money'));
+$$;
 -- Put a boarder's open charges on their draft invoice for the month, and make one if there is none.
 create or replace function horsegpt.barn_charges_bill(p_barn uuid, p_client uuid, p_month date, p_due_days integer default 15) returns integer
 language plpgsql security definer set search_path to '' as $$
@@ -212,17 +230,21 @@ end $$;
 -- Link a ranch under another. The other owner has to say yes, unless both belong to the same person.
 create or replace function horsegpt.barn_link_ask(p_barn uuid, p_child uuid) returns text
 language plpgsql security definer set search_path to '' as $$
-declare v_me uuid := (select auth.uid()); v_child_owner uuid; v_state text;
+declare v_me uuid := (select auth.uid()); v_child_owner uuid; v_state text; v_wait interval := make_interval(days => horsegpt.setting_int('barn_link_again_days'));
 begin
   perform horsegpt.barn_switch('barn_sub_ranches');
   if not horsegpt._barn_access(v_me, p_barn, 'owner') then raise exception 'HG_OWNER_ONLY: only the ranch owner can link another ranch' using errcode = '42501'; end if;
   select p.owner_id into v_child_owner from horsegpt.profiles p where p.id = p_child and p.kind in ('farm', 'business') and p.hidden_at is null and p.visibility <> 'private' or p.id = p_child and p.owner_id = v_me;
   if v_child_owner is null or horsegpt.blocked_either(v_child_owner) then raise exception 'HG_NOT_FOUND: that ranch can''t be linked' using errcode = '22023'; end if;
   if exists (select 1 from horsegpt.barn_links l where l.barn_id = p_child and l.child_barn = p_barn and l.state <> 'refused') then raise exception 'HG_LOOP: that ranch is already the main one of these two' using errcode = '22023'; end if;
+  if v_child_owner <> v_me and exists (select 1 from horsegpt.barn_links l where l.barn_id = p_barn and l.child_barn = p_child and l.state = 'refused' and l.answered_at > now() - v_wait) then
+    raise exception 'HG_WAIT: they said no a short while ago. Ask again later' using errcode = '22023';
+  end if;
   v_state := case when v_child_owner = v_me then 'linked' else 'asked' end;
   insert into horsegpt.barn_links (barn_id, child_barn, state, answered_at, created_by) values (p_barn, p_child, v_state, case when v_state = 'linked' then now() end, v_me)
   on conflict (barn_id, child_barn) do update set state = case when barn_links.state = 'linked' then 'linked' else excluded.state end;
-  if v_state = 'asked' then perform horsegpt.notify(v_child_owner, 'care', 'ranch_link', 'A ranch wants to link with yours', 'Each ranch keeps its own owner. Your teams would see each other''s areas.', '/barn/locations?barn=' || p_child, v_me, 'barn', p_barn); end if;
+  -- One notice in that time, however often it is asked or taken back.
+  if v_state = 'asked' and not exists (select 1 from horsegpt.notifications n where n.user_id = v_child_owner and n.kind = 'ranch_link' and n.ref_id = p_barn and n.created_at > now() - v_wait) then perform horsegpt.notify(v_child_owner, 'care', 'ranch_link', 'A ranch wants to link with yours', 'Each ranch keeps its own owner. Your teams would see each other''s areas.', '/barn/locations?barn=' || p_child, v_me, 'barn', p_barn); end if;
   return v_state;
 end $$;
 create or replace function horsegpt.barn_link_answer(p_link uuid, p_yes boolean) returns void
@@ -284,6 +306,8 @@ begin
   on conflict (barn_id, animal_id) do nothing;
   insert into horsegpt.barn_horses (barn_id, animal_id, added_by, started_on)
   select v_new, a.id, v_me, current_date from horsegpt.animals a where a.id = any (v_horses) and a.farm_id = p_barn on conflict (barn_id, animal_id) do nothing;
+  -- A horse whose home page is the old ranch now has the new one, or it would be at both.
+  update horsegpt.animals set farm_id = v_new where id = any (v_horses) and farm_id = p_barn;
   perform set_config('horsegpt.barn_split', 'on', true);
   update horsegpt.barn_sites set barn_id = v_new where barn_id = p_barn and id = any (p_sites);
   update horsegpt.barn_places set barn_id = v_new where id = any (v_places);
@@ -301,7 +325,15 @@ begin
   update horsegpt.place_assignments set barn_id = v_new where place_id = any (v_places) and animal_id = any (v_horses);
   update horsegpt.turnout_groups set barn_id = v_new, animal_ids = array(select x from unnest(animal_ids) x where x = any (v_horses)) where place_id = any (v_places);
   update horsegpt.turnout_ticks t set barn_id = v_new where t.group_id in (select g.id from horsegpt.turnout_groups g where g.barn_id = v_new);
+  -- What the barn wrote about each horse goes with it. A keep-apart pair goes when both horses do.
+  update horsegpt.barn_horse_cards set barn_id = v_new where barn_id = p_barn and animal_id = any (v_horses);
+  update horsegpt.barn_horse_jobs set barn_id = v_new where barn_id = p_barn and animal_id = any (v_horses);
+  update horsegpt.barn_job_ticks t set barn_id = v_new where t.barn_id = p_barn and t.job_id in (select j.id from horsegpt.barn_horse_jobs j where j.barn_id = v_new);
+  update horsegpt.barn_keep_apart set barn_id = v_new where barn_id = p_barn and animal_a = any (v_horses) and animal_b = any (v_horses);
   perform set_config('horsegpt.barn_split', '', true);
+  -- Nothing at the old ranch still lists them: not a stall they also had, nor a turnout group that stayed.
+  update horsegpt.place_assignments set ends_on = greatest(starts_on, current_date) where barn_id = p_barn and animal_id = any (v_horses) and ends_on is null;
+  update horsegpt.turnout_groups set animal_ids = array(select x from unnest(animal_ids) x where not (x = any (v_horses))) where barn_id = p_barn and animal_ids && v_horses;
   update horsegpt.barn_horses set ended_on = current_date where barn_id = p_barn and animal_id = any (v_horses) and ended_on is null;
   insert into horsegpt.barn_rules (barn_id, operation_key, created_by) select v_new, r.operation_key, v_me from horsegpt.barn_rules r where r.barn_id = p_barn;
   insert into horsegpt.barn_links (barn_id, child_barn, state, answered_at, created_by) values (p_barn, v_new, 'linked', now(), v_me);
@@ -345,7 +377,8 @@ begin
     union all select 'stock', i.id, i.name, trim_scale(i.on_hand)::text || ' ' || coalesce(i.unit, '') from horsegpt.inventory_items i where i.barn_id = p_barn and position(w in lower(i.name)) > 0
     union all select 'tool', e.id, e.name, coalesce(e.kind_key, e.kind) from horsegpt.equipment e where e.barn_id = p_barn and (position(w in lower(e.name)) > 0 or position(w in lower(coalesce(e.serial, ''))) > 0)
     union all select 'repair', r.id, r.title, r.state from horsegpt.barn_repairs r where r.barn_id = p_barn and position(w in lower(r.title)) > 0
-    union all select 'chore', c.id, c.title, null from horsegpt.calendar_events c where c.barn_id = p_barn and c.kind = 'chore' and c.visibility = 'shared' and position(w in lower(c.title)) > 0
+    union all select 'chore', c.id, c.title, null from horsegpt.calendar_events c where c.barn_id = p_barn and c.kind = 'chore' and c.visibility = 'shared'
+      and horsegpt.event_can(c.created_by, c.barn_id, c.animal_id, c.area_code, c.assignees, c.visibility, false) and position(w in lower(c.title)) > 0
     union all select 'person', t.user_id, t.display_name, t.role from horsegpt.barn_team(p_barn) t where position(w in lower(t.display_name)) > 0) f
   limit horsegpt.setting_int('barn_search_max');
 end $$;
@@ -363,6 +396,7 @@ revoke all on function horsegpt.chore_report(uuid, timestamptz, text, integer, t
   horsegpt.boarder_ask(uuid, text, uuid, date, text),
   horsegpt.boarder_answer(uuid, text, text, bigint, text, uuid),
   horsegpt.barn_charges_bill(uuid, uuid, date, integer),
+  horsegpt.barn_prices(uuid),
   horsegpt.barn_link_ask(uuid, uuid),
   horsegpt.barn_link_answer(uuid, boolean),
   horsegpt.barn_linked(uuid),
@@ -383,6 +417,7 @@ grant execute on function horsegpt.chore_report(uuid, timestamptz, text, integer
   horsegpt.boarder_ask(uuid, text, uuid, date, text),
   horsegpt.boarder_answer(uuid, text, text, bigint, text, uuid),
   horsegpt.barn_charges_bill(uuid, uuid, date, integer),
+  horsegpt.barn_prices(uuid),
   horsegpt.barn_link_ask(uuid, uuid),
   horsegpt.barn_link_answer(uuid, boolean),
   horsegpt.barn_linked(uuid),

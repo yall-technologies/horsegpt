@@ -12,7 +12,7 @@ const DAYS = 30;
 export const choreKey = (eventId: string, at: string) => `${eventId}${Date.parse(at)}`;
 
 /** What each chore on the team page shows below its title: where, how many are done, the photo, and the buttons. */
-export async function choreSlots(barn: string, tz: string, edit: boolean): Promise<Record<string, ChoreSlot>> {
+export async function choreSlots(barn: string, tz: string, { edit, money }: { edit: boolean; money: boolean }): Promise<Record<string, ChoreSlot>> {
   const [chores, options] = await Promise.all([barnChores(barn, tz, DAYS), optionsFor(barn, ["places", "clients"])]);
   const photos = await fileLinks(chores.rows.flatMap((c) => c.reports.map((r) => r.photo_path)));
   const one = (c: Chore) => {
@@ -27,7 +27,7 @@ export async function choreSlots(barn: string, tz: string, edit: boolean): Promi
         <div className="flex flex-wrap gap-2">
           {asks && c.state !== "done" && <FormButton form="choreReport" barn={barn} carry={{ ...args, state: "done" }} label="Done" variant="primary" icon="check" about={c.title} />}
           {c.state === "todo" && <TapButton act="choreStart" args={args} label="Start" variant="ghost" about={c.title} />}
-          {edit && <FormButton form="choreMore" barn={barn} options={options} carry={{ event_id: c.eventId }} values={c.more ?? undefined} label="Place, count and photo" variant="ghost" about={c.title} />}
+          {edit && <FormButton form={money ? "choreMorePriced" : "choreMore"} barn={barn} options={options} carry={{ event_id: c.eventId }} values={c.more ?? undefined} label="Place, count and photo" variant="ghost" about={c.title} />}
         </div>
       </div>
     );

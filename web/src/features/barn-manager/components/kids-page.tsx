@@ -23,7 +23,7 @@ async function Body({ view, barn }: { view: BarnView; barn: string }) {
   return (
     <div className="grid gap-6">
       <Part title="Today" action={can.edit && <ButtonLink href="/barn/team?tab=chores" size="sm" icon="plus">Add a chore</ButtonLink>}>
-        {list.length ? <Rows label="Kids' chores today">{list.map((c) => <ChoreRow key={`${c.eventId}${c.originalAt}`} chore={c} barn={barn} when={dots(!c.allDay && timeIn(c.occursAt, tz), c.more?.points && count(c.more.points, "point"))} names={names} places={places} photos={photos} edit={can.edit} canDo={can.team || Boolean(view.me && c.assignees.includes(view.me))} options={options} />)}</Rows>
+        {list.length ? <Rows label="Kids' chores today">{list.map((c) => <ChoreRow key={`${c.eventId}${c.originalAt}`} chore={c} barn={barn} when={dots(!c.allDay && timeIn(c.occursAt, tz), c.more?.points && count(c.more.points, "point"))} names={names} places={places} photos={photos} edit={can.edit} money={can.money} canDo={can.team || Boolean(view.me && c.assignees.includes(view.me))} options={options} />)}</Rows>
           : <EmptyState icon="star" title="No kids' chores today" body={can.edit ? "Add a chore, open its details and tick that it is for kids." : "When the barn gives you a chore, it shows up here."} />}
       </Part>
       <Part title="Points" about="Points are for fun. They are never money.">

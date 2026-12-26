@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Badge, Photo } from "@core/ui";
+import { unitWord } from "@/lib/unit-words";
 import { atReorder } from "@/lib/barn-shared";
 import { longDate } from "@/lib/care-dates";
 import { barnView } from "../data/barn";
@@ -19,7 +20,7 @@ function Moves({ moves, unit }: { moves: readonly Move[]; unit: string | null })
     <details className="text-[15.5px]">
       <summary className="min-h-12 cursor-pointer content-center text-muted">What came and went</summary>
       <ul className="num grid gap-1">
-        {moves.slice(0, SHOWN).map((m) => <li key={m.id} className="long-text">{dots(longDate(m.created_at.slice(0, "2026-01-01".length)), `${m.change > 0 ? "+" : ""}${amount(Number(m.change))} ${unit ?? ""}`, m.why === "count" ? "Counted" : labelOf(MOVES, m.why), m.note)}</li>)}
+        {moves.slice(0, SHOWN).map((m) => <li key={m.id} className="long-text">{dots(longDate(m.created_at.slice(0, "2026-01-01".length)), `${m.change > 0 ? "+" : ""}${amount(Number(m.change))} ${unitWord(Number(m.change), unit)}`, m.why === "count" ? "Counted" : labelOf(MOVES, m.why), m.note)}</li>)}
       </ul>
     </details>
   );
@@ -29,7 +30,7 @@ function More({ s, photo, site, moves, same }: { s: StockMore; photo?: string; s
   return (
     <>
       {photo && <Photo src={photo} alt={`Photo of ${s.name}`} className="h-24 w-24 rounded-[12px] border border-line object-cover" />}
-      <p className="long-text text-[15.5px] text-muted">{dots(site, s.business, same > Number(s.on_hand) && `${amount(same)} ${s.unit ?? ""} in all places`, s.reorder_at !== null && `Order more at ${amount(Number(s.reorder_at))}`, s.sell_cents !== null && `sells for ${dollars(Number(s.sell_cents))}`)}</p>
+      <p className="long-text text-[15.5px] text-muted">{dots(site, s.business, same > Number(s.on_hand) && `${amount(same)} ${unitWord(same, s.unit)} in all places`, s.reorder_at !== null && `Order more at ${amount(Number(s.reorder_at))}`, s.sell_cents !== null && `sells for ${dollars(Number(s.sell_cents))}`)}</p>
       {s.last_bought_on && <p className="long-text text-[15.5px] text-muted">{dots(`Last bought ${longDate(s.last_bought_on)}`, s.last_bought_from, s.last_price_cents !== null && `${dollars(Number(s.last_price_cents))} each`)}</p>}
       {atReorder(Number(s.on_hand), s.reorder_at) && <p><Badge tone="warn">Time to order</Badge></p>}
       <Moves moves={moves} unit={s.unit} />

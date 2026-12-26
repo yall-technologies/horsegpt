@@ -69,8 +69,7 @@ await check("at the barn the clock asks nothing, and clocking in twice is refuse
 await check("the shared tablet clocks a worker in and out by PIN and pauses after five wrong ones", async () => {
   const w = await ranch();
   await call(w.S, "select horsegpt.barn_pin_save($1, '2468')", [w.barn]);
-  await as("authenticated", w.N.id);
-  await mustFail("select horsegpt.barn_pin_save($1, '2468')", [w.barn], /HG_PIN/);
+  eq((await call(w.N, "select horsegpt.barn_pin_save($1, '2468') r", [w.barn]))[0].r, "other", "a PIN somebody has");
   const tap = async (pin) => (await call(w.M, "select horsegpt.barn_kiosk_clock($1, $2) r", [w.barn, pin]))[0].r;
   eq((await tap("2468")).state, "in", "first tap"); eq((await tap("2468")).state, "out", "second tap");
   for (let i = 0; i < 5; i++) eq((await tap("1111")).state, "wrong", "a wrong PIN");

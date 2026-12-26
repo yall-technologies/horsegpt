@@ -1,4 +1,5 @@
 import { Badge, Button, EmptyState } from "@core/ui";
+import { amountWords } from "@/lib/unit-words";
 import { Field, TextInput } from "@/components/care/fields";
 import { barnView, type Asked } from "../data/barn";
 import { ask } from "../data/call";
@@ -23,7 +24,7 @@ export async function FindPage({ searchParams }: { searchParams: Asked }) {
           <Field label="What are you looking for" htmlFor="find-q" className="min-w-0 flex-1 basis-60"><TextInput id="find-q" name="q" type="search" defaultValue={words} /></Field>
           <Button type="submit" variant="primary" icon="search" className="max-md:w-full">Search</Button>
         </form>
-        {hits.length > 0 ? <Rows label="What was found">{hits.map((h) => <Row key={`${h.kind}${h.id}`} title={<a href={(HREF[h.kind] ?? (() => "/barn"))(h.id)}>{h.name}</a>} more={h.more} side={<Badge>{WORDS[h.kind] ?? h.kind}</Badge>} />)}</Rows>
+        {hits.length > 0 ? <Rows label="What was found">{hits.map((h) => <Row key={`${h.kind}${h.id}`} title={<a href={(HREF[h.kind] ?? (() => "/barn"))(h.id)}>{h.name}</a>} more={h.kind === "stock" && h.more ? amountWords(h.more) : h.more} side={<Badge>{WORDS[h.kind] ?? h.kind}</Badge>} />)}</Rows>
           : words && <EmptyState icon="search" title="Nothing by that name" body="Try fewer letters, or another word for it." />}
       </div>
     </BarnFrame>

@@ -24,5 +24,7 @@ export async function saveForm(_: Told | null, f: FormData): Promise<Told> {
   if (!spec || (id && !isId(id))) return STALE;
   const read = parseForm(spec, f, await getTz());
   if (!read.ok) return read;
-  return told(await store(spec, id || null, { ...read.values, ...carried(f) }), spec.saved);
+  const sent = await store(spec, id || null, { ...read.values, ...carried(f) });
+  const no = sent.ok && typeof sent.data === "string" ? spec.not?.[sent.data] : undefined;
+  return no ? { ok: false, message: no } : told(sent, spec.saved);
 }
