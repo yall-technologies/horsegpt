@@ -9,6 +9,7 @@ import { PostCard, RichText } from "@/components/social/post-card";
 import { CommentForm } from "@/components/social/composers";
 import { ReportSheet } from "@/components/social/report-sheet";
 import { AppealForm } from "@/components/social/appeal-form";
+import { runOfPost } from "@features/results-standings/server";
 import { REASON_LABEL } from "@features/trust-safety";
 import { LoadFailed } from "@/components/social/states";
 
@@ -24,11 +25,13 @@ export default async function PostPage({ params, searchParams }: { params: Promi
   const p = post.rows[0];
   if (post.state === "error") return <div className="mx-auto max-w-[680px]">{back}<LoadFailed what="this post" href={`/feed/${id}`} /></div>;
   if (!p) return <div className="mx-auto max-w-[680px]">{back}<Gone notOn={post.state === "missing"} /></div>;
+  const run = await runOfPost(id);
   const now = new Date();
   return (
     <div className="mx-auto grid max-w-[680px] gap-4">
       <div>{back}</div>
       <PostCard post={p} now={now} full reportOpen={sp.report === "1"} />
+      {run && <p><Link href={run} className="inline-flex min-h-12 items-center gap-1.5 font-semibold underline"><Icon name="video" size={18} />See this run&apos;s result</Link></p>}
       {p.mine && (
         <form action={deletePostAction} className="-mt-1">
           <input type="hidden" name="post" value={p.id} />

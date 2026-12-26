@@ -3,7 +3,7 @@
 # shrink: remove a line in the same PR that wires it. Adding a line needs Kinnon's yes (playbook rule DE-2).
 # external: entry points reached from outside the app, each with why. Not dead ends.
 generated: "2026-12-20 14:30 UTC"
-ceiling: 323
+ceiling: 320
 external:
   - { entry: "/api/health/keys", why: "Staff opens it by hand on test sites to check keys; answers 404 in production" }
   - { entry: "/terms", why: "Old short address already shared in emails; redirects to /legal/terms" }
@@ -69,8 +69,6 @@ known:
     - "answer_test_finish"
     - "answer_test_record"
     - "answer_test_start"
-    - "app_run_request_verify"
-    - "app_run_verify"
     - "apply_day_one_follows"
     - "area_helper_context"
     - "areas_overview"
@@ -330,7 +328,6 @@ known:
     - "/community/jobs"
     - "/community/meet"
     - "/learn/paid"
-    - "/person/[slug]"
     - "/posts/[id]"
     - "/print"
     - "/results/rider/[src]/[ref]"

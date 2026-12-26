@@ -4670,6 +4670,28 @@
    "created_at",
    "row_uuid"
   ],
+  "result_challenge_entries": [
+   "id",
+   "challenge_id",
+   "user_id",
+   "kind",
+   "src",
+   "ref",
+   "name",
+   "joined_at"
+  ],
+  "result_challenges": [
+   "id",
+   "owner_id",
+   "name",
+   "starts_on",
+   "ends_on",
+   "points_run",
+   "points_check",
+   "points_win",
+   "code",
+   "created_at"
+  ],
   "result_column_maps": [
    "id",
    "owner_id",
@@ -4685,6 +4707,46 @@
    "trust_layer",
    "status",
    "created_at"
+  ],
+  "result_favorites": [
+   "id",
+   "user_id",
+   "event_key",
+   "run_key",
+   "created_at"
+  ],
+  "result_follows": [
+   "id",
+   "user_id",
+   "kind",
+   "src",
+   "ref",
+   "name",
+   "alerts",
+   "seen_keys",
+   "told_keys",
+   "looked_at",
+   "created_at"
+  ],
+  "result_guesses": [
+   "id",
+   "user_id",
+   "asked_on",
+   "choice",
+   "was_right",
+   "created_at"
+  ],
+  "result_marks": [
+   "id",
+   "user_id",
+   "run_key",
+   "event_date",
+   "label",
+   "animal_id",
+   "entry_fee_cents",
+   "note",
+   "created_at",
+   "updated_at"
   ],
   "result_money_fingerprints": [
    "id",
@@ -4703,6 +4765,13 @@
    "payee_name",
    "payee_profile_id",
    "amount_cents"
+  ],
+  "result_questions": [
+   "id",
+   "asked_on",
+   "question",
+   "answer",
+   "created_at"
   ],
   "result_upload_rows": [
    "id",
@@ -4754,6 +4823,22 @@
    "revoked_at",
    "revoke_reason",
    "created_at"
+  ],
+  "result_videos": [
+   "id",
+   "post_id",
+   "user_id",
+   "run_key",
+   "run_token",
+   "created_at"
+  ],
+  "result_votes": [
+   "id",
+   "user_id",
+   "run_key",
+   "says",
+   "created_at",
+   "updated_at"
   ],
   "results": [
    "id",
@@ -5422,6 +5507,13 @@
    "straw_count",
    "status",
    "created_at"
+  ],
+  "standing_days": [
+   "id",
+   "board",
+   "season",
+   "taken_on",
+   "ranks"
   ],
   "standings": [
    "id",
@@ -8806,6 +8898,45 @@
     "type": "void"
    }
   ],
+  "app_run_checks": [
+   {
+    "args": [
+     "p_runs"
+    ],
+    "required": [
+     "p_runs"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_id",
+     "said_right",
+     "said_wrong",
+     "mine",
+     "for_me"
+    ]
+   }
+  ],
+  "app_run_key": [
+   {
+    "args": [
+     "r"
+    ],
+    "required": [
+     "r"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "app_run_recheck": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "app_run_request_verify": [
    {
     "args": [
@@ -8813,6 +8944,20 @@
     ],
     "required": [
      "p_run"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "app_run_say": [
+   {
+    "args": [
+     "p_run",
+     "p_says"
+    ],
+    "required": [
+     "p_run",
+     "p_says"
     ],
     "returns": "void",
     "type": "void"
@@ -14241,6 +14386,18 @@
      "entries",
      "hours"
     ]
+   }
+  ],
+  "in_challenge": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "in_group": [
@@ -20502,6 +20659,77 @@
     ]
    }
   ],
+  "result_challenge_join": [
+   {
+    "args": [
+     "p_code",
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_name"
+    ],
+    "required": [
+     "p_code",
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "result_challenge_leave": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_challenge_peek": [
+   {
+    "args": [
+     "p_code"
+    ],
+    "required": [
+     "p_code"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "name",
+     "starts_on",
+     "ends_on",
+     "points_run",
+     "points_check",
+     "points_win",
+     "people",
+     "joined"
+    ]
+   }
+  ],
+  "result_challenge_start": [
+   {
+    "args": [
+     "p_name",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_name",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "result_correct": [
    {
     "args": [
@@ -20514,6 +20742,111 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "result_favorite_counts": [
+   {
+    "args": [
+     "p_event_key"
+    ],
+    "required": [
+     "p_event_key"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_key",
+     "votes",
+     "mine"
+    ]
+   }
+  ],
+  "result_favorite_save": [
+   {
+    "args": [
+     "p_event_key",
+     "p_run_key"
+    ],
+    "required": [
+     "p_event_key",
+     "p_run_key"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_follow_drop": [
+   {
+    "args": [
+     "p_kind",
+     "p_src",
+     "p_ref"
+    ],
+    "required": [
+     "p_kind",
+     "p_src",
+     "p_ref"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_follow_save": [
+   {
+    "args": [
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_name",
+     "p_keys"
+    ],
+    "required": [
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_name",
+     "p_keys"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_follow_update": [
+   {
+    "args": [
+     "p_id",
+     "p_keys",
+     "p_alerts"
+    ],
+    "required": [
+     "p_id",
+     "p_keys",
+     "p_alerts"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_mark_save": [
+   {
+    "args": [
+     "p_run_key",
+     "p_label",
+     "p_event_date",
+     "p_animal",
+     "p_fee_cents",
+     "p_note"
+    ],
+    "required": [
+     "p_run_key",
+     "p_label",
+     "p_event_date",
+     "p_animal",
+     "p_fee_cents",
+     "p_note"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "result_opt_in": [
@@ -20560,6 +20893,49 @@
     "type": "boolean"
    }
   ],
+  "result_video_add": [
+   {
+    "args": [
+     "p_post",
+     "p_run_key",
+     "p_run_token"
+    ],
+    "required": [
+     "p_post",
+     "p_run_key",
+     "p_run_token"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "result_video_drop": [
+   {
+    "args": [
+     "p_post"
+    ],
+    "required": [
+     "p_post"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "result_video_runs": [
+   {
+    "args": [
+     "p_run_keys"
+    ],
+    "required": [
+     "p_run_keys"
+    ],
+    "returns": "rows",
+    "type": "text",
+    "columns": [
+     "run_key"
+    ]
+   }
+  ],
   "result_visible": [
    {
     "args": [
@@ -20570,6 +20946,38 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "result_vote_counts": [
+   {
+    "args": [
+     "p_run_keys"
+    ],
+    "required": [
+     "p_run_keys"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "run_key",
+     "said_right",
+     "said_wrong",
+     "mine"
+    ]
+   }
+  ],
+  "result_vote_save": [
+   {
+    "args": [
+     "p_run_key",
+     "p_says"
+    ],
+    "required": [
+     "p_run_key",
+     "p_says"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "result_web_ok": [
@@ -23065,6 +23473,59 @@
     ],
     "returns": "value",
     "type": "bigint"
+   }
+  ],
+  "svc_result_follow_due": [
+   {
+    "args": [
+     "p_limit"
+    ],
+    "required": [
+     "p_limit"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "src",
+     "ref"
+    ]
+   }
+  ],
+  "svc_result_follow_tell": [
+   {
+    "args": [
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_keys",
+     "p_link"
+    ],
+    "required": [
+     "p_kind",
+     "p_src",
+     "p_ref",
+     "p_keys",
+     "p_link"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "svc_result_guess": [
+   {
+    "args": [
+     "p_user",
+     "p_day",
+     "p_choice"
+    ],
+    "required": [
+     "p_user",
+     "p_day",
+     "p_choice"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "svc_search_record": [

@@ -9,14 +9,15 @@ export const AUDIENCES = [
   { value: "followers", label: "My followers", hint: "Only people who follow you." },
   { value: "team", label: "My farm team", hint: "Only the people on one farm or barn team you belong to." },
 ] as const;
-export type Audience = (typeof AUDIENCES)[number]["value"];
-export const AUDIENCE_LABEL: Record<string, string> = { everyone: "Everyone", followers: "Followers", team: "Farm team" };
+export const ONLY_ME = { value: "only_me", label: "Only me", hint: "Nobody else can see it." } as const; // offered for a video of a run
+export type Audience = (typeof AUDIENCES)[number]["value"] | typeof ONLY_ME.value;
+export const AUDIENCE_LABEL: Record<string, string> = { everyone: "Everyone", followers: "Followers", team: "Farm team", only_me: "Only me" };
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isUuid = (v: unknown): v is string => typeof v === "string" && UUID_RE.test(v);
 
 // "everyone" | "followers" | "team:<uuid>" -> { audience, team }; anything else -> null.
 export function parseAudience(v: unknown): { audience: Audience; team: string | null } | null {
-  if (v === "everyone" || v === "followers") return { audience: v, team: null };
+  if (v === "everyone" || v === "followers" || v === "only_me") return { audience: v, team: null };
   if (typeof v === "string" && v.startsWith("team:") && isUuid(v.slice(5))) return { audience: "team", team: v.slice(5).toLowerCase() };
   return null;
 }

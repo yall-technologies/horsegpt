@@ -8,16 +8,17 @@ import { cropPhoto, rotatePhoto, CROP_LABEL, type CropShape } from "@features/up
 import type { LinkRef } from "@features/uploads-documents";
 import { supabaseBrowser } from "@core/supabase/client";
 import type { ResultCard, TagOption } from "@/lib/data/social";
-import { AUDIENCES, POST_FILES_MAX, POST_MAX, isPostMediaType, ordinal, type Audience } from "@/lib/social-core";
+import { AUDIENCES, ONLY_ME, POST_FILES_MAX, POST_MAX, isPostMediaType, ordinal, type Audience } from "@/lib/social-core";
 import { Button, Icon, buttonClass, cx } from "@core/ui";
 import { withoutLocation } from "@core/photos/strip-location";
 
 const DIRECT_OVER = 4 * 1024 * 1024; // bigger files go straight to the member's folder from the phone, like uploads
 type Picked = { key: string; file: File; original: File; url: string; caption: string; shape: CropShape; state: "ready" | "sending" | "failed" };
 
-export function ComposeForm({ tags, result, initial }: {
+export function ComposeForm({ tags, result, run = null, initial }: {
   tags: { horses: TagOption[]; profiles: TagOption[]; events: TagOption[]; teams: TagOption[] };
   result: ResultCard | null;
+  run?: { token: string; label: string } | null; // the published run this video shows
   initial: { horse: string; profile: string; event: string; body: string };
 }) {
   const router = useRouter();
@@ -36,6 +37,7 @@ export function ComposeForm({ tags, result, initial }: {
   const [editMsg, setEditMsg] = useState<string | null>(null);
   useEffect(() => () => files.forEach((f) => URL.revokeObjectURL(f.url)), [files]);
   const empty = !body.trim() && files.length === 0 && !result;
+  const noVideo = run !== null && !files.some((f) => f.file.type.startsWith("video/"));
   const left = POST_MAX - body.length;
   const tagCount = links.length + (event ? 1 : 0);
 
@@ -76,7 +78,7 @@ export function ComposeForm({ tags, result, initial }: {
     form.set("audience", audience === "team" ? `team:${team}` : audience);
     const firstHorse = links.find((l) => l.kind === "horse")?.id ?? initial.horse;
     const firstPage = links.find((l) => l.kind === "farm" || l.kind === "business")?.id ?? initial.profile;
-    for (const [k, v] of Object.entries({ horse: firstHorse, profile: firstPage, event, result: result?.id ?? "" })) if (v) form.set(k, v);
+    for (const [k, v] of Object.entries({ horse: firstHorse, profile: firstPage, event, result: result?.id ?? "", run: run?.token ?? "" })) if (v) form.set(k, v);
     form.set("links", JSON.stringify(links.map((l) => ({ kind: l.kind, id: l.id }))));
     const stored: { path: string; name: string; type: string }[] = [];
     try {
@@ -103,7 +105,7 @@ export function ComposeForm({ tags, result, initial }: {
         if (data.file) setFiles((cur) => cur.map((x) => (x.file.name === data.file ? { ...x, state: "failed" } : { ...x, state: "ready" })));
         throw new Error(data.error ?? "The post didn't send. Check your signal and try again.");
       }
-      router.push(`/feed/${data.id}`);
+      router.push(run ? `/results/run/${run.token}` : `/feed/${data.id}`);
       router.refresh();
     } catch (err) {
       setError(err instanceof Error ? err.message : "The post didn't send. Try again.");
@@ -129,6 +131,13 @@ export function ComposeForm({ tags, result, initial }: {
             <p className="font-semibold">Sharing a result: {result.place ? `${ordinal(result.place)} place` : "result"}{result.time_text ? ` · ${result.time_text}` : ""}</p>
             <p className="text-[15px] text-muted">{[result.horse_name, result.class_name, result.event_name].filter(Boolean).join(" · ")}</p>
           </div>
+        </div>
+      )}
+
+      {run && (
+        <div className="flex gap-3 rounded-[14px] border border-line bg-side p-3.5">
+          <Icon name="video" size={24} className="mt-0.5 text-gold-ink" />
+          <div className="min-w-0"><p className="font-semibold">Your video goes on this run</p><p className="text-[15px] text-muted long-text">{run.label}</p></div>
         </div>
       )}
 
@@ -203,7 +212,7 @@ export function ComposeForm({ tags, result, initial }: {
 
       <fieldset className="grid gap-2">
         <legend className="mb-2 text-[16.5px] font-bold">Who can see this?</legend>
-        {AUDIENCES.map((a) => {
+        {(run ? [...AUDIENCES, ONLY_ME] : AUDIENCES).map((a) => {
           const off = a.value === "team" && tags.teams.length === 0;
           return (
             <label key={a.value} className={cx("flex min-h-14 items-start gap-3 rounded-[14px] border-[1.5px] border-line bg-card px-4 py-3 has-[:checked]:border-ink has-[:checked]:bg-soft", off ? "opacity-70" : "cursor-pointer")}>
@@ -223,9 +232,10 @@ export function ComposeForm({ tags, result, initial }: {
       </fieldset>
 
       {error && <p role="alert" className="error-box">{error}</p>}
+      {noVideo && <p className="text-[15px] text-muted">Add a video of the run to post it here.</p>}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" variant="primary" icon="send" disabled={empty || sending} className="w-full sm:w-auto">{sending ? "Posting…" : "Post"}</Button>
-        <Link href="/feed" className={buttonClass("ghost", "md", "w-full sm:w-auto")}>Cancel</Link>
+        <Button type="submit" variant="primary" icon="send" disabled={empty || noVideo || sending} className="w-full sm:w-auto">{sending ? "Posting…" : "Post"}</Button>
+        <Link href={run ? `/results/run/${run.token}` : "/feed"} className={buttonClass("ghost", "md", "w-full sm:w-auto")}>Cancel</Link>
       </div>
     </form>
   );

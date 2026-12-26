@@ -4,7 +4,9 @@ import { Icon, buttonClass } from "@core/ui";
 
 // Share a post to other apps (Facebook, X, text, email...). Only the link leaves HorseGPT, never the post's text or
 // photos: people who open it see the post only if they're signed in and allowed to (the post's "Seen by" still applies).
-export function ShareOut({ path, what = "this post" }: { path: string; what?: string }) {
+const POST_NOTE = "Only the link is shared. People see the post if they're on HorseGPT and it's shared with them.";
+
+export function ShareOut({ path, what = "this post", note = POST_NOTE }: { path: string; what?: string; note?: string }) {
   const [open, setOpen] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const url = () => (typeof window === "undefined" ? path : new URL(path, window.location.origin).toString());
@@ -36,7 +38,7 @@ export function ShareOut({ path, what = "this post" }: { path: string; what?: st
         </div>
       )}
       <p aria-live="polite" className="text-[14px] text-muted empty:hidden">{msg}</p>
-      {open && <p className="text-[14px] text-muted">Only the link is shared. People see the post if they&apos;re on HorseGPT and it&apos;s shared with them.</p>}
+      {open && <p className="text-[14px] text-muted">{note}</p>}
     </div>
   );
 }
