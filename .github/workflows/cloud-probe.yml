@@ -1,0 +1,44 @@
+name: cloud-probe
+# A one-off look, on this side branch only: do the results sites answer GitHub's own computers? No secrets, nothing saved.
+on:
+  push:
+    branches: [claude/project-thread-drv7rl]
+permissions:
+  contents: read
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Machine
+        run: df -h / | tail -1; nproc; free -g | sed -n 2p; command -v psql docker pdftotext python3; python3 -c 'import requests, yaml'; python3 -c 'import cryptography' || true
+      - name: One page from each site
+        run: |
+          python3 - <<'PY'
+          import requests
+          PAGES = {
+              "wpra": "https://wpra.com/results-wpra-pro-rodeo/?type=all&standingYear=2026&month=12",
+              "wpra_events": "https://wpra.com/standings-circuit-auto/?type=all&standingsYear=2026&month=12",
+              "prca": "https://d1kfpvgfupbmyo.cloudfront.net/services/pro_rodeo.ashx/schedule?type=results&page_size=200&index=1&active=true&combine_results=true",
+              "sgp": "https://www.sgpevents.net/?page=mainres&type=2026",
+              "france": "https://www.france-galop.com/fr/courses/hier",
+              "ewu": "https://ewu-bund.com/turnierergebnisse-2026/",
+              "apra": "https://prorodeo.com.au/wp-json/wp/v2/media?mime_type=application/pdf&search=result&per_page=100",
+              "barrelentrypro": "https://barrelentrypro.com/events",
+              "nbha": "https://nbha.com/results/",
+              "cpra": "https://rodeocanada.com/wp-json/wp/v2/posts",
+              "bbr": "https://betterbarrelraces.com/shows/",
+              "ebarrelracing": "https://ebarrelracing.com/barrel-racing-results/wp-json/wp/v2/posts",
+              "stockyard": "https://stockyardevents.com/events",
+              "ustrc": "https://www.ustrc.com/results",
+              "pbr": "https://www.pbr.com/",
+              "equipe": "https://online.equipe.com/api/v1/meetings",
+          }
+          for name, url in PAGES.items():
+              try:
+                  got = requests.get(url, timeout=60, headers={"User-Agent": "Mozilla/5.0"})
+                  print(f"{name:15} {got.status_code} {len(got.content):>9} bytes  {got.headers.get('content-type')}  {got.elapsed.total_seconds():.1f}s")
+              except requests.RequestException as err:
+                  print(f"{name:15} FAILED {type(err).__name__}")
+          PY
