@@ -29,6 +29,18 @@ await check("a question that names an association never gets another association
   expect(named.length > 0 && named.every((r) => r.publisher === "ZXBA Test Association"), "another association came back");
   expect(new Set((await find("knocked barrel")).map((r) => r.publisher)).size === 2, "both books should answer when none is named");
 });
+await check("an odd word doesn't hide the rule, and the word as it was asked comes first", async () => {
+  await as("authenticated", await admin());
+  await add("ZQRA", [part("4 Gear", "4.1 Nothing is permitted beyond the list."), part("5 Cards", "5.1 A permit costs forty dollars."), part("6 Tack", "6.1 A saddle is needed."), ...FILLER]);
+  expect((await find("ZQRA permit"))[0]?.body.startsWith("5.1"), "permitted came before permit");
+  expect((await find("ZQRA equipment rowels barbed hackamore"))[0]?.body.startsWith("6.1"), "the odd words hid the rule");
+});
+await check("with no association named, each book that fits shows its best passages first", async () => {
+  await as("authenticated", await admin());
+  await add("ZQRA", Array.from({ length: 12 }, (_, i) => part("4 Barrel race", `4.${i} A knocked barrel adds five seconds.`)));
+  await add("ZXBA", [part("2 Runs", "2.1 A knocked barrel is a no time, says the long rule on knocked barrels."), ...FILLER]);
+  expect(new Set((await find("knocked barrel")).slice(0, 3).map((r) => r.publisher)).size === 2, "one book filled the top");
+});
 await check("words that mean the same are an Admin setting", async () => {
   await as("authenticated", await admin());
   await add("ZQRA", [part("5 Entries", "5.1 At most 40 events are official."), ...FILLER]);

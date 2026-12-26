@@ -39,6 +39,13 @@ test("no passage is longer than the limit, and no words are lost", () => {
   assert.deepEqual(parts.map((p) => p.seq), parts.map((_, i) => i));
 });
 
+test("a passage never ends with the number of the next rule, and a bullet is no heading", () => {
+  const parts = splitBook(`SECTION A. RUNS\n${Array.from({ length: 30 }, (_, i) => `${i + 1}. The rider in run ${i} waits for the call. b. Then goes.`).join(" ")}\n\u2022 ZQRA\nThe name belongs to it.`, 300);
+  assert.ok(parts.length > 3);
+  for (const p of parts) assert.doesNotMatch(p.body, /(?:^|\s)(?:\d+|[a-z])\.$/);
+  assert.ok(parts.every((p) => p.heading === "SECTION A. RUNS"));
+});
+
 test("the page header on every page is left out", () => {
   const pages = Array.from({ length: 8 }, (_, i) => `${i + 1} Test Rule Book\n${i + 1}.1. Rule number ${i + 1} says something of its own.`).join("\n");
   assert.ok(splitBook(pages, 1200).every((p) => !p.body.includes("Test Rule Book")));

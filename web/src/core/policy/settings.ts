@@ -65,6 +65,7 @@ export const SETTINGS = {
   web_search_shared_words: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 5 },
   knowledge_least_percent: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 90 },
   knowledge_same_words: { table: S, kind: "text", owner: "chat-ai", maxLength: 4000 },
+  knowledge_each_book: { table: S, kind: "integer", owner: "chat-ai", min: 1, max: 8 },
   knowledge_part_letters: { table: S, kind: "integer", owner: "admin-support", min: 400, max: 6000 },
   knowledge_book_megabytes: { table: S, kind: "integer", owner: "admin-support", min: 1, max: 60 },
   knowledge_book_wait_seconds: { table: S, kind: "integer", owner: "admin-support", min: 5, max: 50 },
