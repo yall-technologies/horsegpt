@@ -57,6 +57,7 @@ export async function AccountPage({ searchParams }: { searchParams: Promise<{ we
       <section className="panel p-4 grid gap-2" aria-labelledby="pw-h">
         <h2 id="pw-h">Password</h2>
         <p>Change your password right here. You stay signed in, and no email is needed.</p>
+        <p><Link href="/settings/security" className="inline-flex min-h-12 items-center font-semibold">My sign-in email and devices</Link></p>
         <p><Link href="/reset-password" className="inline-flex min-h-11 items-center font-semibold">Change my password</Link></p>
         <p><Link href="/account/card" className="inline-flex min-h-11 items-center font-semibold">My member card (ID with QR code)</Link></p>
       </section>

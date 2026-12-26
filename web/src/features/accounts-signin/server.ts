@@ -23,3 +23,7 @@ export { KidsPage } from "./components/kids-page";
 export { MyTeenPage } from "./components/my-teen-page";
 export { TeenThreadPage } from "./components/teen-thread-page";
 export { SettingsPage } from "./components/settings-page";
+export { SecurityPage, securityMetadata } from "./components/security-page";
+export { MyParentPage, myParentMetadata } from "./components/my-parent-page";
+export { ParentChecksPage, parentChecksMetadata } from "./components/parent-checks-page";
+export { HelpersPage, helpersMetadata } from "./components/helpers-page";

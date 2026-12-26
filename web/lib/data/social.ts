@@ -196,10 +196,12 @@ export type Done<T = null> = { ok: true; data: T } | { ok: false; error: string;
 const NOT_ON = "This isn't switched on yet. Nothing was saved.";
 const FAILED = "That didn't go through. Check your signal and try again.";
 
+// A parent's stop on follows (follows_lock_check), said plainly.
+const FOLLOW_SAYS: Record<string, string> = { HG_FOLLOW_LOCKED: "Your parent or guardian has stopped new follows. Ask them to allow it.", HG_FOLLOW_CLOSED: "This member isn't taking new followers." };
 export function fail(error: { code?: string; message?: string }, limitMsg?: string): { ok: false; error: string; missing?: boolean } {
   if (isMissing(error)) return { ok: false, error: NOT_ON, missing: true };
   if (limitMsg && /_LIMIT/.test(error.message ?? "")) return { ok: false, error: limitMsg };
-  return { ok: false, error: FAILED };
+  return { ok: false, error: FOLLOW_SAYS[/HG_FOLLOW_\w+/.exec(error.message ?? "")?.[0] ?? ""] ?? FAILED };
 }
 export async function run<T>(fn: (sb: Awaited<ReturnType<typeof supabaseServer>>) => PromiseLike<{ data: unknown; error: { code?: string; message?: string } | null }>, limitMsg?: string): Promise<Done<T>> {
   try {

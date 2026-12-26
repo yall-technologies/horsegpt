@@ -100,7 +100,7 @@ await check("the wallet counts real plan earnings, takes refunds off, and leaves
   const sum = async () => (await one(`select coalesce(sum(cents), 0)::int s from horsegpt.cash_earnings($1)`, [p[1]])).s;
   await event("sale", p[0], inv, 2000);
   same(await sum(), 0, "practice");
-  await db.query(`update horsegpt.system_settings set value = 'true'::jsonb where key = 'stripe_live_mode'`);
+  await db.query(`insert into horsegpt.system_settings (key, value, description) values ('stripe_live_mode', 'true', 'test') on conflict (key) do update set value = 'true'`);
   const real = await invoice(p[0], 2000, 1912);
   await event("sale", p[0], real, 2000);
   same(await sum(), 255, "real");

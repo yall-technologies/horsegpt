@@ -74,6 +74,7 @@ export const SWITCHES = {
   maintenance_mode: { table: F, kind: B, owner: "admin-studio", whenOff: "The site stays open" },
   graph_layer_on: { table: F, kind: B, owner: "admin-studio", whenOff: "UUID graph and metafields stay hidden" },
   proactive_cards: { table: F, kind: B, owner: "proactive-ai", whenOff: "No cards that think ahead are made or shown" },
+  parent_links: { table: F, kind: B, owner: "accounts-signin", whenOff: "Teens can't ask a parent to connect; parents already connected stay" },
   earn_questions: { table: F, kind: B, owner: "plans-billing", whenOff: "Extra questions can't be earned or used" },
   results_follow_alerts: { table: F, kind: B, owner: "results-standings", whenOff: "Nobody is told about new results; following still works" },
   results_public_pages: { table: F, kind: B, owner: "results-standings", whenOff: "Results pages ask for an account" },

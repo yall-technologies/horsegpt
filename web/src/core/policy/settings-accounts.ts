@@ -18,6 +18,9 @@ export const ACCOUNTS_SETTINGS = {
   earn_questions_fact: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 20 },
   earn_questions_per_day: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 200 },
   earn_questions_hold_max: { table: S, kind: "integer", owner: "plans-billing", min: 0, max: 1000 },
+  parent_asks_per_day: { table: S, kind: "integer", owner: "accounts-signin", min: 1, max: 20 },
+  parent_links_max: { table: S, kind: "integer", owner: "accounts-signin", min: 1, max: 10 },
+  parent_links_staff_check: { table: S, kind: "boolean", owner: "accounts-signin" },
   invite_disclosure: { table: S, kind: "text", owner: "invites-affiliates", maxLength: 200 },
   invite_posts: { table: S, kind: "json", owner: "invites-affiliates" },
 } as const satisfies Record<string, PolicySpec>;

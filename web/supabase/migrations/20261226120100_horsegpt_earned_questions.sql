@@ -63,7 +63,7 @@ create or replace function horsegpt.my_earned_questions()
 returns table (on_now boolean, ready integer, earned_today integer, per_day integer, per_rating integer, per_fact integer)
 language sql stable security definer set search_path = '' as $$
   select horsegpt.flag_on('earn_questions'),
-         count(*) filter (where c.used_at is null)::int, count(*) filter (where c.created_at >= horsegpt.quota_day_start())::int,
+         count(c.id) filter (where c.used_at is null)::int, count(c.id) filter (where c.created_at >= horsegpt.quota_day_start())::int,
          horsegpt.setting_int('earn_questions_per_day', 5), horsegpt.setting_int('earn_questions_rating', 1), horsegpt.setting_int('earn_questions_fact', 1)
     from (select 1) one left join horsegpt.answer_reward_credits c on c.user_id = (select auth.uid()) and c.status = 'awarded'
    where horsegpt.is_member();
