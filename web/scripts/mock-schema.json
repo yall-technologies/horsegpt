@@ -10377,6 +10377,14 @@
     "type": "text"
    }
   ],
+  "breeding_due_days": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
   "breeding_facts": [
    {
     "args": [

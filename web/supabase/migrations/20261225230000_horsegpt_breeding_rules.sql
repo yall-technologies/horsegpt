@@ -55,6 +55,14 @@ select s.key, 'breeding-stallions', s.category, s.value_kind,
  where s.category = 'Breeding' and s.key <> 'gestation_days' and s.key <> 'stallion_bookings_per_day'
 on conflict (key) do nothing;
 
+-- The one number the board needs. Members can't read settings by name (setting_int is server side only), so it gets its own door.
+create or replace function horsegpt.breeding_due_days()
+returns integer language sql stable security definer set search_path = '' as $$
+  select horsegpt.setting_int('gestation_days', 340);
+$$;
+revoke all on function horsegpt.breeding_due_days() from public, anon, authenticated;
+grant execute on function horsegpt.breeding_due_days() to authenticated;
+
 -- The due date on the board follows the Admin setting instead of a fixed 340. Nothing else in it changes.
 create or replace function horsegpt.breeding_board(p_season_year integer default null)
 returns table (id uuid, side text, season_year integer, mare_animal_id uuid, mare_name text, stallion_animal_id uuid, stallion_name text, method text, status text, last_bred_on date, due_on date, days_to_due integer,
@@ -72,7 +80,7 @@ language sql stable set search_path = '' as $$
          chk.occurred_on, chk.kind, chk.next_due_on,
          b.recipient_name, b.fee_cents, b.fee_paid_cents, b.contract_id, b.foaled_on, b.foal_animal_id, b.foal_sex, b.foal_color
   from horsegpt.breedings b
-  cross join (select horsegpt.setting_int('gestation_days', 340) as days) g
+  cross join (select horsegpt.breeding_due_days() as days) g
   left join horsegpt.animals m on m.id = b.mare_animal_id
   left join horsegpt.animals s on s.id = b.stallion_animal_id
   left join lateral (select max(x) d from unnest(b.bred_dates) x) lb on true
