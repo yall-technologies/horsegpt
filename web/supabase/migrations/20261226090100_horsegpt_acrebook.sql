@@ -98,7 +98,7 @@ create table horsegpt.acrebook_rents (
   amount_cents bigint check (amount_cents between 0 and 100000000000) not null,
   paid_cents bigint check (paid_cents between 0 and 100000000000),
   paid_on date,
-  paid_how text not null check (paid_how in ('', 'cash', 'check', 'transfer', 'card', 'trade', 'other')),
+  paid_how text not null default '' check (paid_how in ('', 'cash', 'check', 'transfer', 'card', 'trade', 'other')),
   note text check (char_length(note) <= 500),
   expense_id uuid references horsegpt.expenses(id) on delete set null,
   tz text not null default 'America/Chicago' check (char_length(tz) between 1 and 60),
@@ -158,13 +158,15 @@ create index acrebook_dates_parcel_id_idx on horsegpt.acrebook_dates (parcel_id)
 alter table horsegpt.acrebook_dates enable row level security;
 alter table horsegpt.acrebook_dates force row level security;
 
-create policy acrebook_dates_see on horsegpt.acrebook_dates for select to authenticated using (horsegpt.acre_can(parcel_id, 'team'));
+-- A date with an amount on it is money, so only people who handle the farm's money see it.
 
-create policy acrebook_dates_add on horsegpt.acrebook_dates for insert to authenticated with check (owner_id = (select auth.uid()) and horsegpt.acre_can(parcel_id, 'edit'));
+create policy acrebook_dates_see on horsegpt.acrebook_dates for select to authenticated using (horsegpt.acre_can(parcel_id, 'team') and (amount_cents is null or horsegpt.acre_can(parcel_id, 'money')));
 
-create policy acrebook_dates_change on horsegpt.acrebook_dates for update to authenticated using (horsegpt.acre_can(parcel_id, 'edit')) with check (horsegpt.acre_can(parcel_id, 'edit'));
+create policy acrebook_dates_add on horsegpt.acrebook_dates for insert to authenticated with check (owner_id = (select auth.uid()) and horsegpt.acre_can(parcel_id, 'edit') and (amount_cents is null or horsegpt.acre_can(parcel_id, 'money')));
 
-create policy acrebook_dates_remove on horsegpt.acrebook_dates for delete to authenticated using (horsegpt.acre_can(parcel_id, 'edit'));
+create policy acrebook_dates_change on horsegpt.acrebook_dates for update to authenticated using (horsegpt.acre_can(parcel_id, 'edit') and (amount_cents is null or horsegpt.acre_can(parcel_id, 'money'))) with check (horsegpt.acre_can(parcel_id, 'edit') and (amount_cents is null or horsegpt.acre_can(parcel_id, 'money')));
+
+create policy acrebook_dates_remove on horsegpt.acrebook_dates for delete to authenticated using (horsegpt.acre_can(parcel_id, 'edit') and (amount_cents is null or horsegpt.acre_can(parcel_id, 'money')));
 
 revoke all on horsegpt.acrebook_dates from public, anon, authenticated;
 grant select, insert, update, delete on horsegpt.acrebook_dates to authenticated;
@@ -256,12 +258,26 @@ create trigger acrebook_leases_due after insert or update or delete on horsegpt.
 
 create trigger acrebook_rents_due after insert or update or delete on horsegpt.acrebook_rents for each row execute function horsegpt.land_due_sync('label', 'due_on', 'paid_on', 'money', 'private', '');
 
+-- A date that is taken care of: one that comes every year moves to its next year, however late it was done.
+
+create function horsegpt.acre_date_done(p_date uuid) returns date language plpgsql volatile security invoker set search_path = '' as $$
+declare v_next date;
+begin
+  update horsegpt.acrebook_dates d set last_done_on = current_date, done_at = case when d.every_year then null else now() end,
+         due_on = case when d.every_year then (d.due_on + make_interval(years => greatest(1, extract(year from age(current_date, d.due_on))::integer + 1)))::date else d.due_on end
+   where d.id = p_date and d.done_at is null returning case when d.every_year then d.due_on end into v_next;
+  if not found then raise exception 'HG_NOT_FOUND: date' using errcode = '22023'; end if;
+  return v_next;
+end;
+$$;
+revoke all on function horsegpt.acre_date_done(uuid) from public, anon, authenticated;
+grant execute on function horsegpt.acre_date_done(uuid) to authenticated, service_role;
+
 create function horsegpt.acre_calendar_done() returns trigger language plpgsql volatile security definer set search_path = '' as $$
 begin
   if pg_trigger_depth() > 1 then return null; end if;
   if new.source_table = 'acrebook_dates' then
-    update horsegpt.acrebook_dates set last_done_on = current_date, done_at = case when every_year then null else now() end,
-           due_on = case when every_year then (due_on + interval '1 year')::date else due_on end where id = new.source_id;
+    perform horsegpt.acre_date_done(d.id) from horsegpt.acrebook_dates d where d.id = new.source_id and d.done_at is null;
   elsif new.source_table = 'acrebook_leases' then
     update horsegpt.acrebook_leases set renew_done_at = now() where id = new.source_id;
   else
@@ -275,7 +291,7 @@ revoke all on function horsegpt.acre_calendar_done() from public, anon, authenti
 create trigger acre_calendar_done after update of status on horsegpt.calendar_events for each row
   when (new.status = 'done' and old.status = 'open' and new.source_table in ('acrebook_dates', 'acrebook_leases', 'acrebook_rents')) execute function horsegpt.acre_calendar_done();
 
--- Writes the rent dates a lease still owes, up to the number Admin allows ahead. Paid rows are never touched; unpaid ones after today follow the lease.
+-- Writes the rent dates a lease still owes, up to the number Admin allows ahead. A lease that began long ago starts from last month, not from its first year. Paid rows are never touched; unpaid ones after today follow the lease.
 
 create function horsegpt.acre_rent_schedule(p_lease uuid) returns integer language plpgsql volatile security invoker set search_path = '' as $$
 declare l horsegpt.acrebook_leases; v_step interval; v_due date; v_cents bigint; v_ahead integer := horsegpt.setting_int('acrebook_rents_ahead'); v_n integer := 0; v_name text; i integer := 0;
@@ -290,7 +306,7 @@ begin
   loop
     v_due := (l.starts_on + v_step * i)::date;
     exit when v_n >= v_ahead or (l.ends_on is not null and v_due > l.ends_on) or (l.rent_every = 'once' and i > 0);
-    if v_due >= current_date or i = 0 or l.rent_every = 'once' then
+    if v_due >= current_date - interval '1 month' or l.rent_every = 'once' then
       insert into horsegpt.acrebook_rents (lease_id, parcel_id, label, due_on, amount_cents, tz)
       values (l.id, l.parcel_id, left(case when l.side = 'in' then 'Pay land rent: ' else 'Land rent due from ' end || case when l.side = 'in' then coalesce(v_name, l.other_name) else l.other_name end, 200), v_due, v_cents, l.tz)
       on conflict (lease_id, due_on) do nothing;

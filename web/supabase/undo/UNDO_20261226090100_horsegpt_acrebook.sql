@@ -8,6 +8,7 @@ drop table if exists horsegpt.acrebook_photos, horsegpt.acrebook_values, horsegp
 alter table horsegpt.acrebook_parcels drop column if exists farm_id, drop column if exists acres, drop column if exists parcel_number, drop column if exists county, drop column if exists state, drop column if exists address, drop column if exists land_use, drop column if exists owner_name, drop column if exists owner_contact, drop column if exists owner_source, drop column if exists owner_source_url, drop column if exists owner_checked_on, drop column if exists notes, drop column if exists updated_at;
 drop function if exists horsegpt.acre_rent_schedule(uuid);
 drop function if exists horsegpt.acre_calendar_done();
+drop function if exists horsegpt.acre_date_done(uuid);
 drop function if exists horsegpt.acre_can(uuid, text);
 delete from core.node_sources where home_table in ('acrebook_leases', 'acrebook_rents', 'acrebook_dates', 'acrebook_values', 'acrebook_photos');
 delete from horsegpt.setting_definitions where key in ('acrebook_rows_per_day', 'acrebook_rents_ahead', 'acrebook_renew_days', 'acrebook_soon_days', 'acrebook_sales_needed', 'acrebook_sales_years');
