@@ -1,7 +1,7 @@
 # The Directory and Services app: business pages, quotes, jobs, clients, visit workbooks, booking rules, reviews and staff screens.
-# Eight change files, run in this order before the code. No listing, page or booking that exists today is changed by them.
+# Nine change files, run in this order before the code. No listing, page or booking that exists today is changed by them.
 bundle: 20261226_directory_services
-branch: claude/project-thread-ge3v1u
+branch: claude/project-thread-ahv3ww
 apply_in_order:
   - file: migrations/20261226180000_horsegpt_biz_rules.sql
     does: The directory's Admin settings at their starting values, eight switches, and the lists pages choose words from (tags, services, review points, papers, ways to pay, visit forms).
@@ -27,3 +27,6 @@ apply_in_order:
   - file: migrations/20261226180700_horsegpt_directory_horse_merges.sql
     does: Keeps two copies of a horse apart while one is named in a booking, a visit write-up or a quote request. Replaces one function of the four-app release; the undo puts it back.
     undo: undo/UNDO_20261226180700_horsegpt_directory_horse_merges.sql
+  - file: migrations/20261226180800_horsegpt_directory_photos_open.sql
+    does: Lets members open the photos on a business page or a review they can see. Hidden and taken-down ones stay shut. Replaces the photo rule's function; the undo puts it back.
+    undo: undo/UNDO_20261226180800_horsegpt_directory_photos_open.sql

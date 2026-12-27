@@ -193,7 +193,7 @@ begin
     'services', coalesce((select jsonb_agg(jsonb_build_object('id', s.id, 'name', s.name, 'details', s.details, 'price_cents', s.price_cents, 'price_to_cents', s.price_to_cents, 'unit', s.unit, 'sort', s.sort,
         'offer_id', (select o.id from horsegpt.booking_offers o where o.id = s.offer_id and o.active)) order by s.sort, s.created_at) from horsegpt.biz_services s where s.profile_id = p_page), '[]'),
     'offers', coalesce((select jsonb_agg(jsonb_build_object('id', o.id, 'title', o.title, 'minutes', o.minutes, 'price_cents', o.price_cents) order by o.created_at) from horsegpt.booking_offers o where o.profile_id = p_page and o.active), '[]'),
-    'photos', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'path', h.path, 'caption', h.caption) order by h.sort, h.created_at desc) from horsegpt.biz_photos h where h.profile_id = p_page), '[]'),
+    'photos', coalesce((select jsonb_agg(jsonb_build_object('id', h.id, 'path', h.path, 'caption', h.caption) order by h.sort, h.created_at desc) from horsegpt.biz_photos h where h.profile_id = p_page and (v_runs or not horsegpt.blocked_either(h.added_by))), '[]'),
     'places', coalesce((select jsonb_agg(jsonb_build_object('id', l.id, 'label', l.label, 'city', l.city, 'state', l.state,
         -- A place keeps the page's own rules: a mobile pro's address never shows, and neither does a fact the business keeps off.
         'address', case when v_runs or not (coalesce('address' = any (d.hidden_facts), false) or coalesce(d.comes_to_you, false)) then l.address end, 'phone', case when v_runs or not coalesce('phone' = any (d.hidden_facts), false) then l.phone end) order by l.created_at) from horsegpt.biz_places l where l.profile_id = p_page), '[]'),
@@ -213,7 +213,7 @@ create or replace function horsegpt.biz_cards(p_refs text[], p_ids uuid[] defaul
 returns table (ref text, id uuid, slug text, claimed boolean, accepting text, comes_to_you boolean, open_now boolean, stars numeric, reviews integer, reply text, photo text)
 language sql stable security definer set search_path = '' as $$
   select p.directory_ref, p.id, p.slug, p.claim_status in ('claimed', 'verified'), d.accepting, coalesce(d.comes_to_you, false), horsegpt.biz_open_now(d.hours, d.tz), t.stars, t.reviews, horsegpt.biz_reply_mark(p.id),
-         (select h.path from horsegpt.biz_photos h where h.profile_id = p.id order by h.sort, h.created_at desc limit 1)
+         (select h.path from horsegpt.biz_photos h where h.profile_id = p.id and not horsegpt.blocked_either(h.added_by) order by h.sort, h.created_at desc limit 1)
     from horsegpt.profiles p left join horsegpt.biz_details d on d.profile_id = p.id cross join lateral horsegpt.biz_stars(p.id) t
    where (p.directory_ref = any (p_refs[1:100]) or p.id = any (p_ids[1:100])) and horsegpt.biz_shown(p.id);
 $$;

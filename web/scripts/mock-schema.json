@@ -11000,6 +11000,18 @@
     "type": "uuid"
    }
   ],
+  "biz_photo_open": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "biz_put": [
    {
     "args": [

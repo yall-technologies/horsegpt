@@ -1,10 +1,10 @@
 // What a business page keeps private, and what nobody can get round: places, hidden reviews, visits, photos, limits, children and closed accounts
-// (20261226180000 to 180600). Made-up people and businesses only.
+// (20261226180000 to 180800). Made-up people and businesses only.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_directory_private.mjs
 import { randomUUID } from "node:crypto";
 import { asOwner, check, db, finish, mustFail } from "./harness/rls-harness.mjs";
 import { admin, birthDate } from "./harness/profiles_social-helpers.mjs";
-import { business, enter, once, person, run, same, val } from "./harness/biz-helpers.mjs";
+import { business, enter, force, once, person, run, same, val } from "./harness/biz-helpers.mjs";
 
 const KIND = "farrier";
 const child = () => person({ is_18_plus: false, birth_date: birthDate(15), first_name: "Sample", last_name: "Kid" });
@@ -104,6 +104,112 @@ await check("photos of a visit or a request open only for the people in it", asy
   same([await opens(me, ofVisit), await opens(stranger, ofVisit), await opens(rival.owner, ofVisit)], [true, false, false], "shared");
   await once(me, "biz_ask_send", { what: "Reset two horses", city: "Sampleton", state: "TX", pages: [b.id], photos: [ofAsk] });
   same([await opens(b.owner, ofAsk), await opens(me, ofAsk), await opens(stranger, ofAsk), await opens(rival.owner, ofAsk)], [true, true, false, false], "a request");
+});
+
+const block = async (from, to) => { await asOwner(); await db.query("insert into horsegpt.blocks (blocker, blocked) values ($1, $2)", [from, to]); };
+const opened = async (name, ...people) => { const out = []; for (const uid of people) out.push(await opens(uid, name)); return out; };
+/** A business page with one photo on it, added by the owner unless somebody else is named. */
+async function pagePhoto(by) {
+  const b = await business(), who = by ?? b.owner;
+  if (by) { await asOwner(); await db.query("insert into horsegpt.org_members (profile_id, user_id, role, status) values ($1, $2, 'admin', 'active')", [b.id, by]); }
+  const photo = await file(`${who}/directory/${randomUUID()}.jpg`, "photos");
+  return { b, photo, id: await once(who, "biz_put", b.id, "photo", { path: photo }) };
+}
+/** A review with one photo on it. */
+async function reviewPhoto() {
+  const [b, me] = [await business(), await person()];
+  const photo = await file(`${me}/directory/${randomUUID()}.jpg`, "photos");
+  return { b, me, photo, id: await once(me, "biz_review_save", b.id, { stars: 4, body: "Sample", photos: [photo] }) };
+}
+
+await check("another member opens a photo on a business page, until it comes off", async () => {
+  const [visitor, { b, photo, id }] = [await person(), await pagePhoto()];
+  same([await opened(photo, visitor, b.owner), (await once(visitor, "biz_page", b.id)).photos.length], [[true, true], 1], "on the page");
+  await run(b.owner, "biz_drop", b.id, "photo", id);
+  same(await opened(photo, visitor), [false], "taken off");
+});
+
+await check("a business page a member can't see keeps its photos shut", async () => {
+  const [visitor, blocked, blocker, mate, { b, photo }] = [await person(), await person(), await person(), await person(), await pagePhoto()];
+  await block(b.owner, blocked); await block(blocker, b.owner);
+  same(await opened(photo, visitor, blocked, blocker), [true, false, false], "a block, either way");
+  await asOwner(); await db.query("insert into horsegpt.org_members (profile_id, user_id, role, status) values ($1, $2, 'staff', 'active')", [b.id, mate]);
+  for (const [who, want] of [["team", [false, true, true]], ["private", [false, false, true]], ["members", [true, true, true]]]) {
+    await force(b.id, "visibility", who);
+    same(await opened(photo, visitor, mate, b.owner), want, `shown to ${who}`);
+  }
+  await asOwner(); await db.query("select set_config('horsegpt.allow_hide', 'on', true)");
+  await db.query("update horsegpt.profiles set hidden_at = now() where id = $1", [b.id]);
+  same(await opened(photo, visitor, mate, b.owner), [false, false, true], "hidden by staff");
+});
+
+await check("a closed business account shuts its photos", async () => {
+  const [visitor, { b, photo }] = [await person(), await pagePhoto()];
+  await asOwner(); await db.query("set local session_replication_role = replica");
+  await db.query("update horsegpt.accounts set status = 'closed' where user_id = $1", [b.owner]);
+  await db.query("set local session_replication_role = origin");
+  same(await opened(photo, visitor), [false], "closed");
+});
+
+await check("a photo a helper put on the page: not for someone the helper blocked, and the page leaves it out for them", async () => {
+  const [helper, visitor, blocked] = [await person(), await person(), await person()];
+  const { b, photo } = await pagePhoto(helper);
+  await block(helper, blocked);
+  same(await opened(photo, b.owner, helper, visitor, blocked), [true, true, true, false], "who opens it");
+  const listed = async (uid) => (await once(uid, "biz_page", b.id)).photos.length;
+  same([await listed(b.owner), await listed(visitor), await listed(blocked)], [1, 1, 0], "who has it on the page");
+  const card = async (uid) => { await enter(uid); return val("select photo from horsegpt.biz_cards('{}', array[$1]::uuid[])", [b.id]); };
+  same([await card(visitor), await card(blocked)], [photo, null], "in the results");
+});
+
+await check("another member and the business open a photo on a review, a blocked member doesn't", async () => {
+  const [visitor, blocked, blocker, { b, me, photo }] = [await person(), await person(), await person(), await reviewPhoto()];
+  await block(me, blocked); await block(blocker, me);
+  same(await opened(photo, me, visitor, b.owner, blocked, blocker), [true, true, true, false, false], "who opens it");
+  await force(b.id, "visibility", "private");
+  same(await opened(photo, me, visitor, b.owner), [true, false, true], "a private page");
+});
+
+await check("a review staff hid keeps its photo shut for everybody but the member who wrote it", async () => {
+  const [visitor, staff, { b, me, photo, id }] = [await person(), await admin(), await reviewPhoto()];
+  await run(visitor, "biz_review_flag", id, "private", null);
+  await run(staff, "admin_biz_decide", "flag", (await once(staff, "admin_biz_waiting")).flags[0].id, true, "Sample reason");
+  same(await opened(photo, visitor, b.owner, me), [false, false, true], "hidden");
+});
+
+await check("a review taken down shuts its photo at once, also while staff still look at it", async () => {
+  const visitor = await person();
+  for (const reported of [false, true]) {
+    const { b, me, photo, id } = await reviewPhoto();
+    if (reported) await run(visitor, "biz_review_flag", id, "other", null);
+    same(await opened(photo, visitor), [true], "before");
+    await run(me, "biz_review_drop", b.id);
+    same(await opened(photo, visitor, b.owner), [false, false], reported ? "reported" : "plain");
+  }
+});
+
+await check("reviews switched off, or a closed account, shuts a review's photo", async () => {
+  const [visitor, one, two] = [await person(), await reviewPhoto(), await reviewPhoto()];
+  await asOwner(); await db.query("set local session_replication_role = replica");
+  await db.query("update horsegpt.accounts set status = 'closed' where user_id = $1", [one.me]);
+  await db.query("set local session_replication_role = origin");
+  same([await opened(one.photo, visitor), await opened(two.photo, visitor)], [[false], [true]], "a closed account");
+  await asOwner(); await db.query("update horsegpt.feature_flags set enabled = false where key = 'directory_reviews'");
+  same(await opened(two.photo, visitor), [false], "switched off");
+});
+
+await check("nothing else in the store opens: a photo on nothing, one beside a shown one, a visit's or a request's", async () => {
+  const [visitor, { b, photo }] = [await person(), await pagePhoto()];
+  const loose = await file(`${b.owner}/directory/${randomUUID()}.jpg`, "photos"), near = await file(`${photo}.jpg`, "photos");
+  const ofVisit = await file(`${b.owner}/directory/${randomUUID()}.jpg`, "photos"), ofAsk = await file(`${visitor}/directory/${randomUUID()}.jpg`, "photos");
+  await visit(b, await client(b.id, visitor, "Sample"), { photos: [ofVisit], share: true });
+  await once(visitor, "biz_ask_send", { what: "Reset two horses", city: "Sampleton", state: "TX", pages: [b.id], photos: [ofAsk] });
+  same([await opened(loose, visitor), await opened(near, visitor), await opened(ofVisit, visitor), await opened(ofAsk, b.owner)], [[false], [false], [false], [false]], "shut");
+  await enter(visitor); const names = (await db.query("select name from storage.objects where bucket_id = 'photos' and name like $1", [`${b.owner}/%`])).rows;
+  same(names, [{ name: photo }], "listing the folder");
+  const other = await business();
+  await enter(other.owner); await mustFail("select horsegpt.biz_put($1, 'photo', $2)", [other.id, JSON.stringify({ path: loose })], /HG_NOT_YOURS/);
+  await enter(visitor); await mustFail("select horsegpt.biz_review_save($1, $2)", [b.id, JSON.stringify({ stars: 4, photos: [loose] })], /HG_NOT_YOURS/);
 });
 
 await check("a photo's address has to be a plain one, on a page, a visit and a request", async () => {
