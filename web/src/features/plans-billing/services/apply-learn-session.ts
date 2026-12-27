@@ -35,5 +35,6 @@ export async function applyLearnSession(svc: Svc, session: LearnSession, signedI
     p_subscription: subId, p_period_end: periodEndIso(typeof sub === "object" ? sub : null), p_session: session_id, p_livemode: Boolean(session.livemode),
   });
   if (error) throw new Error(`membership paid: ${error.message}`);
+  await sellerChargePaid(svc, session);
   return { verdict, result: String(data) };
 }

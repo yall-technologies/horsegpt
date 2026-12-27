@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { saleTakesCards, stripe, stripeReady } from "@features/plans-billing/server";
+import { openSellerCheckout, saleTakesCards, stripe, stripeReady } from "@features/plans-billing/server";
 import { safeOrigin, isId, learnUrls, membershipCheckoutParams, problemCode, safeLearnPath, withParam } from "@features/plans-billing";
 import { getMe, supabaseServer } from "@core/supabase/server";
 import { supabaseService } from "@core/supabase/service";
@@ -25,12 +25,15 @@ export async function POST(req: Request) {
   const { data, error } = await sb.rpc("learn_membership_start", { p_creator: creator });
   const row = (Array.isArray(data) ? data[0] : data) as { membership_id: string; monthly_cents: number; creator_name: string } | null;
   if (error || !row) return problem(problemCode(error?.message));
+  const page = (membershipId: string) => membershipCheckoutParams(
+    { membershipId, memberId: me.userId, creatorId: creator, creatorName: row.creator_name, monthlyCents: row.monthly_cents },
+    learnUrls(origin, back),
+  );
+  // While seller sign-up is on, each month pays the creator's own Stripe account. Off, the sale goes on below as always.
+  const toSeller = await openSellerCheckout({ kind: "membership", sale: row.membership_id, buyer: me.userId, page });
+  if (toSeller) return "url" in toSeller ? NextResponse.redirect(toSeller.url, 303) : problem(toSeller.problem === "no_cards" ? "nocards" : "failed");
   try {
-    const params = membershipCheckoutParams(
-      { membershipId: row.membership_id, memberId: me.userId, creatorId: creator, creatorName: row.creator_name, monthlyCents: row.monthly_cents },
-      learnUrls(origin, back),
-    );
-    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", params, `hg-learn-join-${row.membership_id}`);
+    const session = await stripe<{ id: string; url: string | null }>("POST", "/checkout/sessions", page(row.membership_id), `hg-learn-join-${row.membership_id}`);
     if (!session.url) return problem("failed");
     const rec = await svc.rpc("svc_learn_session_created", { p_kind: "membership", p_id: row.membership_id, p_session: session.id });
     if (rec.error) console.error("learn.join session record", rec.error.message);
