@@ -160,4 +160,106 @@ await check("a deleted group message stays on the parent's activity list, marked
   assert(!lines.some((l) => l.includes("rude words")), "a hidden one shows");
 });
 
+const put = async (who, chat, name) => { const path = `${chat}/${who}/${name}`; await rows(who, `insert into storage.objects (bucket_id, name) values ('dm-media', $1)`, [path]); return path; };
+const opens = async (who, path) => (await rows(who, `select 1 from storage.objects where bucket_id = 'dm-media' and name = $1`, [path])).length === 1;
+const photo = async (who, chat, name, kind = "photo") => { const path = await put(who, chat, name); return { path, id: await send(who, chat, "look", { attachments: [{ kind, path }] }) }; };
+const block = (who, whom) => rows(who, `insert into horsegpt.blocks (blocker, blocked) values ($1, $2)`, [who, whom]);
+const PUT = `insert into storage.objects (bucket_id, name) values ('dm-media', $1)`;
+const PLACES = {
+  direct: async (a, b) => { await follow(a, b); await follow(b, a); return (await one(`select horsegpt.dm_open($1) as id`, [a])).id; },
+  group: (a, b, c) => groupOf(a, b, c),
+  barn: (a, b, c) => barnOf(a, b, c),
+};
+async function place(kind) {
+  await asOwner();
+  const [a, b, c] = [await member(), await member(), await member()];
+  return { a, b, c, chat: await PLACES[kind](a, b, c), report: kind === "direct" ? "message" : "group_message" };
+}
+
+for (const kind of Object.keys(PLACES)) {
+  await check(`${kind}: a file opens for the people who see its message, a voice note too, and an unsent one only for whoever put it there`, async () => {
+    const { a, b, chat } = await place(kind);
+    const [sent, voice, draft] = [await photo(a, chat, "a.jpg"), await photo(a, chat, "v.webm", "voice"), await put(a, chat, "draft.jpg")];
+    for (const f of [sent, voice]) assert((await opens(a, f.path)) && (await opens(b, f.path)), "a sent file doesn't open");
+    assert((await opens(a, draft)) && !(await opens(b, draft)), "an unsent file");
+    await asOwner();
+    assert(!(await opens(await member(), sent.path)), "a stranger opens it");
+  });
+
+  await check(`${kind}: the file follows its message when staff hide it, put it back, or its sender deletes it, reported or not`, async () => {
+    const admin = await staff();
+    const { a, b, chat, report } = await place(kind);
+    const [hidden, reported, plain, kept] = [await photo(a, chat, "1.jpg"), await photo(a, chat, "2.jpg"), await photo(a, chat, "3.jpg"), await photo(a, chat, "4.jpg")];
+    await hide(admin, b, report, hidden.id);
+    assert(!(await opens(b, hidden.path)) && (await opens(a, hidden.path)), "hidden");
+    await putBack(admin, a, report, hidden.id);
+    assert(await opens(b, hidden.path), "put back");
+    await rows(b, `select horsegpt.report_item($1, $2, 'harassment')`, [report, reported.id]);
+    assert(await opens(b, reported.path), "reported, still in the chat");
+    for (const m of [reported, plain]) {
+      await rows(a, `select horsegpt.msg_delete($1)`, [m.id]);
+      assert(!(await opens(b, m.path)), "deleted");
+    }
+    assert(await opens(b, kept.path), "another message's file closed too");
+  });
+}
+
+for (const kind of ["group", "barn"]) {
+  await check(`${kind}: after a block each one's files follow their messages, both ways, and the others notice nothing`, async () => {
+    // The two are teammates; the barn's owner is somebody else, because a block by the owner ends the membership.
+    const { a: owner, b: a, c: b, chat } = await place(kind);
+    const [x, y] = [await photo(a, chat, "x.jpg"), await photo(b, chat, "y.jpg")];
+    assert((await opens(b, x.path)) && (await opens(a, y.path)), "before");
+    await block(a, b);
+    const later = await photo(a, chat, "later.jpg");
+    assert(!(await opens(b, x.path)) && !(await opens(b, later.path)) && !(await opens(a, y.path)), "after");
+    for (const f of [x, y, later]) assert(await opens(owner, f.path), "the owner lost one");
+  });
+}
+
+await check("private: nobody can put a file in a chat they can't write in; a first message still takes one", async () => {
+  const { a, b, chat } = await friends();
+  await block(a, b);
+  for (const who of [a, b]) {
+    await as("authenticated", who);
+    await mustFail(PUT, [`${chat}/${who}/late.jpg`], /row-level security/);
+  }
+  await asOwner();
+  const [from, to] = [await member(), await member()];
+  await as("authenticated", from);
+  const first = (await one(`select horsegpt.dm_open($1) as id`, [to])).id;
+  const f = await photo(from, first, "hello.jpg");
+  assert(await opens(to, f.path), "the first message's file doesn't open");
+});
+
+await check("a group that shrinks to one adult and one teen: files follow the parent rule, and a linked parent still opens them", async () => {
+  // Nobody follows anybody here, so with two people left the parent rule covers the adult's messages.
+  await asOwner();
+  const [adult, parent, third] = [await member(), await member(), await member()];
+  const teen = await teenAccount();
+  await asOwner();
+  await linkParent(parent, teen);
+  const g = await groupOf(adult, teen, third);
+  const f = await photo(adult, g, "before.jpg");
+  assert(await opens(teen, f.path), "with three people");
+  await asOwner();
+  await db.query(`delete from horsegpt.group_members where group_id = $1 and user_id = $2`, [g, third]);
+  assert((await list(teen, g)).every((m) => m.id !== f.id) && !(await opens(teen, f.path)), "with two people");
+  assert(await opens(parent, f.path), "the parent lost it");
+  await as("authenticated", adult);
+  await mustFail(PUT, [`${g}/${adult}/after.jpg`], /row-level security/);
+});
+
+await check("a chat with a page: both sides open each other's files", async () => {
+  await asOwner();
+  const [owner, buyer] = [await member(), await member()];
+  await asOwner();
+  const shop = await page(owner, "business");
+  await asOwner();
+  await db.query(`update horsegpt.profiles set claim_status = 'claimed' where id = $1`, [shop]);
+  const chat = (await rows(buyer, `select horsegpt.msg_open_page($1) as id`, [shop]))[0].id;
+  const [ask, answer] = [await photo(buyer, chat, "ask.jpg"), await photo(owner, chat, "answer.jpg")];
+  assert((await opens(owner, ask.path)) && (await opens(buyer, answer.path)), "one side can't open the other's");
+});
+
 await finish();

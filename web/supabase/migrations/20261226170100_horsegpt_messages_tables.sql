@@ -392,6 +392,24 @@ begin
       and c.chat = split_part(p_name, '/', 1)::uuid and horsegpt._msg_file_at(p_name) <= c.until);
 exception when others then return false;
 end $$;
+-- A file follows its message: it opens for whoever put it there and for the people who see a message that holds it, by the same reader as the chat.
+create or replace function horsegpt.msg_file_open(p_name text) returns boolean language plpgsql stable security definer set search_path = '' as $$
+declare v_chat uuid; v_has jsonb := jsonb_build_array(jsonb_build_object('path', p_name));
+begin
+  if split_part(p_name, '/', 2) = (select auth.uid())::text then return true; end if;
+  v_chat := split_part(p_name, '/', 1)::uuid;
+  return exists (select 1 from (
+      select d.id from horsegpt_lockbox.dm_messages d where d.thread_id = v_chat and d.attachments @> v_has
+      union select x.message_id from horsegpt_lockbox.msg_extras x where x.chat = v_chat and x.attachments @> v_has) m
+    where horsegpt._msg_seen(m.id) = v_chat);
+exception when others then return false;
+end $$;
+-- A file goes up only where its owner may write.
+create or replace function horsegpt.msg_folder_write(p_folder text) returns boolean language plpgsql stable security definer set search_path = '' as $$
+begin
+  return horsegpt._msg_may((select auth.uid()), p_folder::uuid) in ('ok', 'request_wait');
+exception when others then return false;
+end $$;
 do $$ begin
   if not exists (select 1 from pg_policies where schemaname = 'storage' and policyname = 'horsegpt_msg_media_insert') then
     create policy horsegpt_msg_media_insert on storage.objects for insert to authenticated with check (bucket_id = 'dm-media'
@@ -401,10 +419,14 @@ do $$ begin
     create policy horsegpt_msg_media_parent on storage.objects for select to authenticated using (bucket_id = 'dm-media'
       and (horsegpt.msg_folder_parent((storage.foldername(name))[1]) or horsegpt.msg_file_parent(name)));
     create policy horsegpt_msg_media_kept on storage.objects as restrictive for delete to authenticated using (bucket_id <> 'dm-media' or horsegpt.msg_file_free(name));
+    create policy horsegpt_msg_media_follows on storage.objects as restrictive for select to authenticated using (bucket_id <> 'dm-media'
+      or horsegpt.msg_file_open(name) or horsegpt.msg_folder_parent((storage.foldername(name))[1]) or horsegpt.msg_file_parent(name));
+    create policy horsegpt_msg_media_write on storage.objects as restrictive for insert to authenticated with check (bucket_id <> 'dm-media'
+      or horsegpt.msg_folder_write((storage.foldername(name))[1]));
   end if;
 end $$;
 update storage.buckets set allowed_mime_types = array(select distinct m from unnest(allowed_mime_types
   || array['audio/webm', 'audio/mp4', 'audio/mpeg', 'audio/ogg', 'audio/x-m4a']) m order by m) where id = 'dm-media';
 
-revoke all on function horsegpt._msg_link(uuid), horsegpt._msg_kind(uuid, uuid), horsegpt.msg_kind(uuid), horsegpt._msg_people(uuid), horsegpt._msg_touch(uuid), horsegpt._msg_parent_off(uuid, uuid, boolean), horsegpt._msg_may(uuid, uuid), horsegpt._msg_slice(uuid, text, timestamptz, timestamptz, int, text, boolean), horsegpt._msg_name(uuid, uuid), horsegpt._msg_one(uuid), horsegpt._msg_seen(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text), horsegpt._msg_file_at(text), horsegpt.msg_file_free(text), horsegpt.msg_file_parent(text) from public, anon, authenticated;
-grant execute on function horsegpt.msg_kind(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text), horsegpt.msg_file_free(text), horsegpt.msg_file_parent(text) to authenticated;
+revoke all on function horsegpt._msg_link(uuid), horsegpt._msg_kind(uuid, uuid), horsegpt.msg_kind(uuid), horsegpt._msg_people(uuid), horsegpt._msg_touch(uuid), horsegpt._msg_parent_off(uuid, uuid, boolean), horsegpt._msg_may(uuid, uuid), horsegpt._msg_slice(uuid, text, timestamptz, timestamptz, int, text, boolean), horsegpt._msg_name(uuid, uuid), horsegpt._msg_one(uuid), horsegpt._msg_seen(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text), horsegpt._msg_file_at(text), horsegpt.msg_file_free(text), horsegpt.msg_file_parent(text), horsegpt.msg_file_open(text), horsegpt.msg_folder_write(text) from public, anon, authenticated;
+grant execute on function horsegpt.msg_kind(uuid), horsegpt.msg_folder_ok(text), horsegpt.msg_folder_parent(text), horsegpt.msg_file_free(text), horsegpt.msg_file_parent(text), horsegpt.msg_file_open(text), horsegpt.msg_folder_write(text) to authenticated;

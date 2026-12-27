@@ -176,6 +176,7 @@ await check("stored files open for people in the chat and a linked parent, and n
   const put = `insert into storage.objects (bucket_id, name) values ('dm-media', $1)`;
   await as("authenticated", a);
   await db.query(put, [`${group}/${a}/p.jpg`]);
+  await send(a, group, "look", { attachments: [{ kind: "photo", path: `${group}/${a}/p.jpg` }] });
   await mustFail(put, [`${group}/${teen}/p.jpg`], /row-level security/);
   await as("authenticated", spy);
   await mustFail(put, [`${group}/${spy}/p.jpg`], /row-level security/);

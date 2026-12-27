@@ -20312,6 +20312,18 @@
     "type": "boolean"
    }
   ],
+  "msg_file_open": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "msg_file_parent": [
    {
     "args": [
@@ -20337,6 +20349,18 @@
    }
   ],
   "msg_folder_parent": [
+   {
+    "args": [
+     "p_folder"
+    ],
+    "required": [
+     "p_folder"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "msg_folder_write": [
    {
     "args": [
      "p_folder"
