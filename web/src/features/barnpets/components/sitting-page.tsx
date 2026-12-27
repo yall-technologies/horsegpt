@@ -39,7 +39,7 @@ function SitForm({ h }: { h: Sitting }) {
 const Ahead = ({ s, h }: { s: SitAhead; h: Sitting }) => (
   <li className="grid gap-2 rounded-[14px] border border-line bg-card px-4 py-3">
     <p className="text-[17px] font-semibold long-text">{h.names.get(s.owner_id)}</p>
-    <p className="text-[15px] text-muted"><Day on={s.starts_on} today={h.today} /> <span>to</span> <Day on={s.ends_on} today={h.today} /></p>
+    <p className="text-[15px] text-muted"><Day on={s.starts_on} today={h.today} /> <span>until</span> <Day on={s.ends_on} today={h.today} /></p>
     <p className="text-[15px]">The care sheets, the house notes and how to reach the owner open on the first day.</p>
   </li>
 );
@@ -48,7 +48,7 @@ function OneSit({ s, h, given }: { s: Sit; h: Sitting; given: boolean }) {
   return (
     <li className="grid gap-2 rounded-[14px] border border-line bg-card px-4 py-3">
       <p className="text-[17px] font-semibold long-text">{h.names.get(given ? s.sitter_id : s.owner_id)}</p>
-      <p className="text-[15px] text-muted"><Day on={s.starts_on} today={h.today} /> <span>to</span> <Day on={s.ends_on} today={h.today} /></p>
+      <p className="text-[15px] text-muted"><Day on={s.starts_on} today={h.today} /> <span>until</span> <Day on={s.ends_on} today={h.today} /></p>
       {given && <p className="text-[15px]">{STATE[now]}</p>}
       {pets.length > 0 && <ul className="flex flex-wrap gap-x-4">{pets.map((p) => <li key={p.id}><Link href={`/pets/${p.id}`} className="inline-flex min-h-12 items-center font-semibold underline long-text">{petName(p)}</Link></li>)}</ul>}
       {s.house_notes && <p className="whitespace-pre-line long-text">{s.house_notes}</p>}

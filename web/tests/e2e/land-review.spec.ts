@@ -23,6 +23,7 @@ test("before the first day a sitter gets the days only; on the first day the hou
   await inSpanish(page);
   await open(page, "/pets/sitting");
   await expect(page.getByText(ES.sitAhead)).toBeVisible();
+  await expect(page.getByText("hasta", { exact: true })).toBeVisible();
   await fits(page);
   await shot(page, "pets-sit-ahead-es");
   await page.context().clearCookies({ name: "hg_lang" });
