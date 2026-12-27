@@ -1,7 +1,7 @@
 # The Events and Entries app, both parts. Twelve change files, run in this order before the code of this branch.
 # It goes after Horse Health, Messages and Directory are live (20261226190000). The background jobs, event notices and card pay start switched off.
 bundle: 20261226_events_entries
-branch: claude/project-thread-iug9zf
+branch: claude/project-thread-j5ax2t
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226202000_horsegpt_events_rules.sql
