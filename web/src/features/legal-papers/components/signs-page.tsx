@@ -28,7 +28,7 @@ const OneState = ({ s }: { s: StateSign }) => (
   <>
     <style>{PRINT_STYLE}</style>
     {s.sign_text ? <>
-      <article className="sheet grid gap-4 rounded-[16px] border-2 border-ink bg-card p-6 text-center" aria-label={`The sign for ${s.name}`}><p className="long-text whitespace-pre-line text-[26px] font-bold leading-snug" data-no-translate>{s.sign_text}</p></article>
+      <article className="sheet grid gap-4 rounded-[16px] border-2 border-ink bg-card p-6 text-center" aria-label={`The sign for ${s.name}`}><p className="long-text whitespace-pre-line text-[26px] font-bold leading-snug print:text-[60px]" data-no-translate>{s.sign_text}</p></article>
       <div className="no-print"><PrintButton label="Print this sign" /></div>
       <p className="no-print">Check the law for the size of the letters and where the sign goes.</p>
     </> : <p className="no-print rounded-[14px] border border-gold bg-gold-soft px-4 py-3">We don&rsquo;t have checked sign wording for this state yet, so there is nothing to print. {s.source_url ? "Read the law below, or ask an attorney." : "Ask an attorney in this state."}</p>}

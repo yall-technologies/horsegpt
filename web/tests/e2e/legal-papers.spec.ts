@@ -42,9 +42,14 @@ async function pick(page: Page, label: string, last: string) {
   await page.getByRole("list", { name: "Members found" }).getByRole("button").first().click();
   await expect(page.getByRole("button", { name: "Change", exact: true })).toBeVisible();
 }
-async function twice(page: Page, first: string, second: string) {
-  await page.getByRole("button", { name: first, exact: true }).click();
-  await page.getByRole("button", { name: second, exact: true }).click();
+const twice = async (page: Page, ...names: [string, string]) => { for (const name of names) await page.getByRole("button", { name, exact: true }).click(); };
+/** Printed, only the paper, plan or sign is on the page. */
+async function prints(page: Page, sheet: string, name: string) {
+  await page.emulateMedia({ media: "print" });
+  await expect(page.getByRole("article", { name: sheet })).toBeVisible();
+  for (const other of [page.getByRole("button", { name: /^Print this/, includeHidden: true }), page.getByRole("heading", { level: 1, includeHidden: true }), page.locator("header, nav"), page.getByRole("region", { name: "Add your cell number", includeHidden: true })]) if (await other.count()) await expect(other.first()).not.toBeVisible();
+  await page.screenshot({ path: test.info().outputPath(`${name}.png`) });
+  await page.emulateMedia({ media: null });
 }
 async function look(page: Page, name: string) {
   await checkA11y(page, name);
@@ -134,6 +139,7 @@ test("from a horse's page: fill a bill of sale, send it, change it, and both sid
   await expect(page.getByText("Signed by both sides")).toBeVisible();
   await expect(page.getByRole("button", { name: "Call off this paper" })).toHaveCount(0);
   await look(page, "paper-signed");
+  await prints(page, "The paper", "print-paper");
   await page.getByRole("link", { name: "Start a new one from this" }).click();
   await expect(page.getByLabel("Price ($)")).toHaveValue("4000");
   await page.goto("/deal-papers", { waitUntil: "networkidle" });
@@ -195,6 +201,7 @@ test("write a care plan, share it, get a yes, stop sharing and delete it", async
   await expect.poll(async () => (await planRow(id)).guardian_id).toBe(x.id);
   await expect(page.getByText("Waiting for an answer")).toBeVisible();
   await look(page, "plan-shared");
+  await prints(page, "The plan", "print-plan");
   await x.page.goto("/deal-papers/care-plans", { waitUntil: "networkidle" });
   await x.page.getByRole("list", { name: "Shared with you" }).getByRole("link").click();
   await expect(x.page.getByRole("article", { name: "The plan" })).toContainText("Hay twice a day");
@@ -225,6 +232,7 @@ test("state signs: the checked words print, a state without them says so, and ne
   await expect(page.getByRole("button", { name: "Print this sign" })).toBeVisible();
   await expect(page.getByRole("link", { name: "Read the law" })).toHaveAttribute("href", /^https:/);
   await look(page, "sign-pa");
+  await prints(page, "The sign for Pennsylvania", "print-sign");
   await page.getByRole("combobox").selectOption("TX");
   await expect(page).toHaveURL(/state=TX/);
   await expect(page.getByText("so there is nothing to print", { exact: false })).toBeVisible();
@@ -305,8 +313,7 @@ test("switched off by Admin: starting stops, and what was saved still opens", as
   const paper = await newPaper(me, horse);
   const off = (path: string, name: string) => openUntil(page, path, () => expect(page.getByRole("heading", { name: `${name} is off right now` })).toBeVisible({ timeout: 2_000 }));
   const parts = ["papers_library", "papers_care_plans", "papers_state_signs"];
-  try {
-    for (const p of parts) await setSwitch(p, false);
+  try { for (const p of parts) await setSwitch(p, false);
     await off("/deal-papers/new/boarding", "The contract library");
     await off("/deal-papers/care-plans", "Writing care plans");
     await off("/deal-papers/signs", "The state signs page");
