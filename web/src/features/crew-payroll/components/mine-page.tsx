@@ -39,7 +39,10 @@ function PayRow({ y }: { y: MyPay }) {
     </Row>
   );
 }
-const stretch = (from: string, to: string | null, tz: string) => `${dayShort(ymdIn(from, tz))}, ${timeIn(from, tz)} ${to ? `to ${ymdIn(to, tz) === ymdIn(from, tz) ? "" : `${dayShort(ymdIn(to, tz))}, `}${timeIn(to, tz)}` : "and not clocked out"}`;
+function Stretch({ from, to, tz }: { from: string; to: string | null; tz: string }) {
+  const start = ymdIn(from, tz), end = to && ymdIn(to, tz);
+  return <>{dayShort(start)}, {timeIn(from, tz)} {to && end ? <>to {end !== start && `${dayShort(end)}, `}{timeIn(to, tz)}</> : <>and not clocked out</>}</>;
+}
 function Job({ j, tz }: { j: MyJob; tz: string }) {
   const waiting = Number(j.waiting_hours);
   return (
@@ -50,13 +53,13 @@ function Job({ j, tz }: { j: MyJob; tz: string }) {
         {j.housing && <p>{j.housing.name ? <>You live in <Name>{j.housing.name}</Name></> : "Housing comes with this job"}{j.housing.charge_cents > 0 && `, ${dollars(j.housing.charge_cents)} a month`}</p>}
         {j.has_lessons && <p>{Number(j.lessons) === 1 ? "1 lesson" : `${Number(j.lessons)} lessons`} left to take</p>}
       </div>
-      {j.held && <p className="rounded-[14px] border border-gold-line bg-gold-soft px-4 py-3">You&apos;re under 18 and no parent is linked, so what they typed for you isn&apos;t shown here. You can read it once a parent is linked to your account.</p>}
+      {j.held && <p className="rounded-[14px] border border-gold-line bg-gold-soft px-4 py-3">You&apos;re under 18, so what they typed for you isn&apos;t shown here until a parent is linked to your account. If one is linked already, ask them about it.</p>}
       {waiting > 0 && <p className="rounded-[14px] border border-gold-line bg-gold-soft px-4 py-3">{waiting === 1 ? "1 clocked hour is" : `${waiting} clocked hours are`} waiting for a yes from the ones who run the barn.</p>}
       {j.barn_id && !j.over && <p><Link href="/barn/team" className="inline-flex min-h-11 items-center font-semibold underline">Clock in or out</Link></p>}
-      {j.fixed.length > 0 && <MoreBox title="Clock times they changed" count={j.fixed.length}><ul className="grid gap-3">{j.fixed.map((x) => <li key={x.id} className="grid gap-1"><span>Now: {stretch(x.now_in, x.now_out, tz)}</span><span className="text-[15px] text-muted">Before: {stretch(x.was_in, x.was_out, tz)}</span></li>)}</ul></MoreBox>}
+      {j.fixed.length > 0 && <MoreBox title="Clock times they changed" count={j.fixed.length}><ul className="grid gap-3">{j.fixed.map((x) => <li key={x.id} className="grid gap-1"><span>Now: <Stretch from={x.now_in} to={x.now_out} tz={tz} /></span><span className="text-[15px] text-muted">Before: <Stretch from={x.was_in} to={x.was_out} tz={tz} /></span></li>)}</ul></MoreBox>}
       {j.agreements.map((g) => (
         <div key={`${g.id}-${g.status}`} className="grid gap-3 rounded-[14px] border border-line px-4 py-3">
-          <div className="flex flex-wrap items-center gap-2"><h3>Working student agreement</h3><Badge tone={g.status === "agreed" ? "ok" : "neutral"}>{g.status === "sent" ? "Waiting for your yes" : wordOf(AGREEMENT, g.status)}</Badge></div>
+          <div className="flex flex-wrap items-center gap-2"><h3>Working student agreement</h3><Badge tone={g.status === "agreed" ? "ok" : "neutral"}>{g.status === "sent" ? (j.young ? "Waiting for a parent to sign" : "Waiting for your yes") : wordOf(AGREEMENT, g.status)}</Badge></div>
           <AgreementFacts g={g} />
           {g.status === "sent" && (j.young ? <p>You&apos;re under 18, so a parent signs this one on paper.</p> : (
             <ActionForm action={agree} submit="I agree" hidden={{ id: g.id }}><Field label="Type your name to agree" htmlFor={`agree-${g.id}`}><TextInput id={`agree-${g.id}`} name="name" required maxLength={FIELD.name} autoComplete="name" /></Field></ActionForm>

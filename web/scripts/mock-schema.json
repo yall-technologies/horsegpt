@@ -1696,6 +1696,7 @@
    "work_state",
    "work_kind",
    "week_starts",
+   "week_changes",
    "created_at",
    "updated_at"
   ],
@@ -1726,6 +1727,20 @@
    "emergency_phone",
    "created_at",
    "updated_at"
+  ],
+  "crew_told": [
+   "id",
+   "user_id",
+   "created_by",
+   "barn_id",
+   "kind",
+   "ref_id",
+   "words",
+   "was_in",
+   "was_out",
+   "now_in",
+   "now_out",
+   "created_at"
   ],
   "crewpay_runs": [
    "id",
@@ -12650,6 +12665,32 @@
     "type": "void"
    }
   ],
+  "crew_agreement_shown": [
+   {
+    "args": [
+     "g",
+     "p_user"
+    ],
+    "required": [
+     "g",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "crew_agreement_words": [
+   {
+    "args": [
+     "g"
+    ],
+    "required": [
+     "g"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "crew_agreement_yes": [
    {
     "args": [
@@ -12739,7 +12780,9 @@
      "note",
      "ok_hours",
      "paid",
-     "by_hour"
+     "by_hour",
+     "was_in",
+     "was_out"
     ]
    }
   ],
@@ -12748,12 +12791,14 @@
     "args": [
      "p_entry",
      "p_in",
-     "p_out"
+     "p_out",
+     "p_tz"
     ],
     "required": [
      "p_entry",
      "p_in",
-     "p_out"
+     "p_out",
+     "p_tz"
     ],
     "returns": "void",
     "type": "void"
@@ -12783,6 +12828,20 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "crew_may_send": [
+   {
+    "args": [
+     "p_to",
+     "p_keeper"
+    ],
+    "required": [
+     "p_to",
+     "p_keeper"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "crew_meet_calendar": [
@@ -12842,6 +12901,18 @@
     "type": "void"
    }
   ],
+  "crew_offer_words": [
+   {
+    "args": [
+     "o"
+    ],
+    "required": [
+     "o"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "crew_owed": [
    {
     "args": [
@@ -12854,6 +12925,20 @@
     ],
     "returns": "value",
     "type": "jsonb"
+   }
+  ],
+  "crew_pay_words": [
+   {
+    "args": [
+     "l",
+     "p_through"
+    ],
+    "required": [
+     "l",
+     "p_through"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "crew_row_guard": [
@@ -12970,6 +13055,88 @@
     "type": "void"
    }
   ],
+  "crew_teen_words": [
+   {
+    "args": [
+     "p_teen"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "at",
+     "ref",
+     "detail"
+    ]
+   }
+  ],
+  "crew_tell": [
+   {
+    "args": [
+     "p_user",
+     "p_barn",
+     "p_kind",
+     "p_ref",
+     "p_words"
+    ],
+    "required": [
+     "p_user",
+     "p_barn",
+     "p_kind",
+     "p_ref",
+     "p_words"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "crew_week_extra": [
+   {
+    "args": [
+     "p_crew",
+     "p_first",
+     "p_from",
+     "p_through",
+     "r"
+    ],
+    "required": [
+     "p_crew",
+     "p_first",
+     "p_from",
+     "p_through",
+     "r"
+    ],
+    "returns": "value",
+    "type": "numeric[]"
+   }
+  ],
+  "crew_week_first": [
+   {
+    "args": [
+     "p_starts",
+     "p_changes",
+     "p_day"
+    ],
+    "required": [
+     "p_starts",
+     "p_changes",
+     "p_day"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "crew_week_moved": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "crew_week_split": [
    {
     "args": [
@@ -12982,6 +13149,20 @@
     ],
     "returns": "value",
     "type": "numeric[]"
+   }
+  ],
+  "crew_words_ok": [
+   {
+    "args": [
+     "p_user",
+     "p_from"
+    ],
+    "required": [
+     "p_user",
+     "p_from"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "crew_young": [

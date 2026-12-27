@@ -20,7 +20,7 @@ export const RUN = { draft: "Being worked out", approved: "Approved, not paid ye
 export const PAID_HOW = { check: "Check", cash: "Cash", transfer: "Bank transfer", card: "Card", wallet: "Cash wallet", other: "Other" } as const;
 export const PAPER_WHO = { everyone: "Everybody", employee: "Employees", contractor: "Contractors", h2a: "H-2A workers", under_18: "Under 18", student: "Working students" } as const;
 /** Said when typed words can't go to an under-18: the same rule as a message. */
-export const YOUTH_SEND = "They are under 18. You can send them words here once they follow you or share your team, and a parent is linked to their account.";
+export const YOUTH_SEND = "They are under 18. You can send them words here once they follow you and a parent is linked to their account.";
 /** The rule for a state without its own row. */
 export const FEDERAL = "US";
 export const STATES: Record<string, string> = Object.fromEntries(US_STATES);

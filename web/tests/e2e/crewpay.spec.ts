@@ -94,6 +94,18 @@ test("fix a wrong clock time, and an empty crew says what to do", async ({ page,
   await fix.getByLabel("Time they stopped").fill("12:30");
   await fix.getByRole("button", { name: "Save the times" }).click();
   await expect(page.getByText("4.5 hours").first()).toBeVisible();
+  await expect(page.getByText(/^Clocked as .*, never clocked out\. The times were changed since\.$/)).toBeVisible();
+  const again = await unfold(page, "Fix the times");
+  await again.getByRole("button", { name: "Save the times" }).click();
+  await expect(again.getByRole("alert")).toHaveText("Those are the times it already has.");
+  await look(page, "crew-hours-fixed");
+  await al.page.goto("/crew/mine");
+  const changed = await unfold(al.page, "Clock times they changed");
+  await expect(changed.getByText(/^Now: .*, 8:00.AM to 12:30.PM$/)).toBeVisible();
+  await expect(changed.getByText(/^Before: .* and not clocked out$/)).toBeVisible();
+  await look(al.page, "crew-mine-fixed");
+  const [told] = await sql<{ body: string }>(`select body from horsegpt.notifications where user_id = $1 and kind = 'crew_hours_fixed'`, [al.id]);
+  expect(told.body).toMatch(/^Before: .*, not clocked out\. Now: .* 8:00 AM to .* 12:30 PM\./);
   await al.close();
 });
 

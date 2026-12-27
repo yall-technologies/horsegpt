@@ -126,7 +126,7 @@ grant select, insert, update, delete on horsegpt.crew_runs, horsegpt.crew_run_li
 -- What one payday gave a worker, with what was typed on it, as one text.
 create function horsegpt.crew_pay_words(l horsegpt.crew_run_lines, p_through date)
 returns text language sql stable set search_path = '' as $$
-  select horsegpt.cash_dollars(l.total_cents) || ' for ' || l.hours || ' hours through ' || p_through || case when l.add_cents > 0 then '. Added ' || horsegpt.cash_dollars(l.add_cents) else '' end || coalesce(': ' || l.add_why, '')
+  select horsegpt.cash_dollars(l.total_cents) || ' for ' || trim_scale(l.hours) || ' hours through ' || p_through || case when l.add_cents > 0 then '. Added ' || horsegpt.cash_dollars(l.add_cents) else '' end || coalesce(': ' || l.add_why, '')
     || case when l.off_cents > 0 then '. Taken off ' || horsegpt.cash_dollars(l.off_cents) else '' end || coalesce(': ' || l.off_why, '');
 $$;
 

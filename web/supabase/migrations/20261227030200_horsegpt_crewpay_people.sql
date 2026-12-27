@@ -203,7 +203,7 @@ $$;
 -- Everything an agreement says in typed words, as one text.
 create function horsegpt.crew_agreement_words(g horsegpt.crew_agreements)
 returns text language sql immutable set search_path = '' as $$
-  select g.duties || coalesce('. Gets: ' || g.gets, '') || coalesce('. Parent: ' || g.parent_name, '');
+  select g.duties || coalesce(chr(10) || 'Gets: ' || g.gets, '') || coalesce(chr(10) || 'Parent: ' || g.parent_name, '');
 $$;
 -- Whether the worker may read an agreement: it isn't a draft, its words may show to them, and it was sent or they have no block with the one who wrote it.
 create function horsegpt.crew_agreement_shown(g horsegpt.crew_agreements, p_user uuid)

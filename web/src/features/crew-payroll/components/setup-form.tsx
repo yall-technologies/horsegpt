@@ -12,7 +12,7 @@ const dayName = (n: number) => WEEK_DAY[n as keyof typeof WEEK_DAY];
 function weekHint(setup?: Setup) {
   const list = setup?.week_changes ?? [], now = list.at(-1), before = list.at(-2);
   if (!setup) return undefined;
-  return now && before ? `${dayName(now.starts)} counts from ${longDate(now.from)}. Weeks before that start on ${dayName(before.starts)}.` : "If you change this after a pay run was paid, the new day counts from the next full week. Weeks you already paid stay as they are.";
+  return now && before ? <>{dayName(now.starts)} counts from {longDate(now.from)}. Weeks before that start on {dayName(before.starts)}.</> : "If you change this after a pay run was paid, the new day counts from the next full week. Weeks you already paid stay as they are.";
 }
 export function SetupForm({ barnId, setup }: { barnId: string | null; setup?: Setup }) {
   return (

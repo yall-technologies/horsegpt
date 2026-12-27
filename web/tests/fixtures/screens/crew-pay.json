@@ -4,7 +4,7 @@
       "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, v.n, 'contractor', v.p, v.r from (values ('Pat Sample', 'day', 12000), ('Lee Sample', 'hour', 1800)) v(n, p, r) where not exists (select 1 from horsegpt.money_crew where created_by = :member)",
       "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, 'Sam Sample', 'employee', 'hour', 2000 where not exists (select 1 from horsegpt.money_crew where created_by = :member and name = 'Sam Sample')",
       "insert into horsegpt.money_work (crew_id, created_by, worked_on, qty, rate_cents, what) select c.id, :member, current_date - d, 9, c.rate_cents, 'Feeding and stalls' from horsegpt.money_crew c cross join generate_series(1, 6) d where c.created_by = :member and c.name = 'Sam Sample' and not exists (select 1 from horsegpt.money_work w where w.crew_id = c.id)",
-      "insert into horsegpt.crew_setup (created_by, work_state, work_kind) select :member, 'CA', 'farm' where not exists (select 1 from horsegpt.crew_setup where created_by = :member and barn_id is null)",
+      "insert into horsegpt.crew_setup (created_by, work_state, work_kind, week_starts, week_changes) select :member, 'CA', 'farm', 1, jsonb_build_array(jsonb_build_object('from', '1900-01-01', 'starts', 0), jsonb_build_object('from', date_trunc('week', current_date)::date - 7, 'starts', 1)) where not exists (select 1 from horsegpt.crew_setup where created_by = :member and barn_id is null)",
       "insert into horsegpt.crew_applicants (created_by, name, for_job, stage, notes) select :member, 'Jo Sample', 'Barn help', 'interview', 'Has worked with young horses.' where not exists (select 1 from horsegpt.crew_applicants where created_by = :member and name = 'Jo Sample')",
       "insert into horsegpt.crew_housing (created_by, name, inspected_on) select :member, 'Sample bunkhouse', current_date - 30 where not exists (select 1 from horsegpt.crew_housing where created_by = :member)"
     ],
@@ -14,7 +14,13 @@
     "under": "/crew"
   },
   "/crew/hours": {
-    "under": "/crew"
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) select 'farm', 'sample-clock-barn', 'Sample Clock Barn', :member on conflict do nothing",
+      "insert into horsegpt.money_crew (created_by, barn_id, user_id, name, worker_type, pay_by, rate_cents) select :member, p.id, (select id from auth.users where email = 'e2e.parent@example.test'), 'Pat Sample', 'employee', 'hour', 2000 from horsegpt.profiles p where p.slug = 'sample-clock-barn' and not exists (select 1 from horsegpt.money_crew c where c.barn_id = p.id)",
+      "insert into horsegpt.time_entries (barn_id, user_id, clock_in, clock_out) select p.id, (select id from auth.users where email = 'e2e.parent@example.test'), d, d + interval '4 hours 30 minutes' from horsegpt.profiles p, (select date_trunc('day', now()) - interval '10 hours' d) x where p.slug = 'sample-clock-barn' and not exists (select 1 from horsegpt.time_entries t where t.barn_id = p.id)",
+      "insert into horsegpt.crew_told (user_id, created_by, barn_id, kind, ref_id, was_in, now_in, now_out) select t.user_id, :member, t.barn_id, 'hours', t.id, t.clock_in + interval '15 minutes', t.clock_in, t.clock_out from horsegpt.time_entries t join horsegpt.profiles p on p.id = t.barn_id where p.slug = 'sample-clock-barn' and not exists (select 1 from horsegpt.crew_told x where x.ref_id = t.id)"
+    ],
+    "address": "select '/crew/hours?book=b-' || id from horsegpt.profiles where slug = 'sample-clock-barn'"
   },
   "/crew/housing": {
     "under": "/crew"
@@ -23,7 +29,15 @@
     "under": "/crew"
   },
   "/crew/pay-run": {
-    "under": "/crew"
+    "make": [
+      "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, v.n, 'contractor', v.p, v.r from (values ('Pat Sample', 'day', 12000), ('Lee Sample', 'hour', 1800)) v(n, p, r) where not exists (select 1 from horsegpt.money_crew where created_by = :member)",
+      "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, 'Sam Sample', 'employee', 'hour', 2000 where not exists (select 1 from horsegpt.money_crew where created_by = :member and name = 'Sam Sample')",
+      "insert into horsegpt.money_work (crew_id, created_by, worked_on, qty, rate_cents, what) select c.id, :member, current_date - d, 9, c.rate_cents, 'Feeding and stalls' from horsegpt.money_crew c cross join generate_series(1, 6) d where c.created_by = :member and c.name = 'Sam Sample' and not exists (select 1 from horsegpt.money_work w where w.crew_id = c.id)",
+      "insert into horsegpt.crew_setup (created_by, work_state, work_kind, week_starts, week_changes) select :member, 'CA', 'farm', 1, jsonb_build_array(jsonb_build_object('from', '1900-01-01', 'starts', 0), jsonb_build_object('from', date_trunc('week', current_date)::date - 7, 'starts', 1)) where not exists (select 1 from horsegpt.crew_setup where created_by = :member and barn_id is null)",
+      "insert into horsegpt.crew_runs (created_by, from_on, through_on) select :member, date_trunc('week', current_date)::date - 8, current_date where not exists (select 1 from horsegpt.crew_runs where created_by = :member and barn_id is null)",
+      "insert into horsegpt.crew_run_lines (run_id, crew_id, hours, overtime_hours, work_cents, extra_cents, add_cents, add_why, weeks, work_key) select r.id, c.id, 54, 14, 108000, 14000, 2500, 'Gas money', jsonb_build_array(jsonb_build_object('week', date_trunc('week', current_date)::date - 8, 'through', date_trunc('week', current_date)::date - 8, 'both_ways', false, 'hours', 9, 'overtime', 1, 'double', 0, 'extra_cents', 1000, 'rule_state', 'CA', 'week_after', 40, 'day_after', 8, 'double_after', 12, 'seventh_day', true, 'times', 1.5, 'double_times', 2, 'work_kind', 'farm'), jsonb_build_object('week', date_trunc('week', current_date)::date - 7, 'through', date_trunc('week', current_date)::date - 1, 'both_ways', true, 'hours', 45, 'overtime', 13, 'double', 0, 'extra_cents', 13000, 'rule_state', 'CA', 'week_after', 40, 'day_after', 8, 'double_after', 12, 'seventh_day', true, 'times', 1.5, 'double_times', 2, 'work_kind', 'farm')), 'sample' from horsegpt.crew_runs r join horsegpt.money_crew c on c.created_by = r.created_by and c.name = 'Sam Sample' where r.created_by = :member and r.barn_id is null and r.status = 'draft' on conflict do nothing"
+    ],
+    "address": "select '/crew/pay-run'"
   },
   "/crew/hiring/[id]": {
     "make": [
@@ -38,9 +52,19 @@
       "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, v.n, 'contractor', v.p, v.r from (values ('Pat Sample', 'day', 12000), ('Lee Sample', 'hour', 1800)) v(n, p, r) where not exists (select 1 from horsegpt.money_crew where created_by = :member)",
       "insert into horsegpt.money_crew (created_by, name, worker_type, pay_by, rate_cents) select :member, 'Sam Sample', 'employee', 'hour', 2000 where not exists (select 1 from horsegpt.money_crew where created_by = :member and name = 'Sam Sample')",
       "insert into horsegpt.money_work (crew_id, created_by, worked_on, qty, rate_cents, what) select c.id, :member, current_date - d, 9, c.rate_cents, 'Feeding and stalls' from horsegpt.money_crew c cross join generate_series(1, 6) d where c.created_by = :member and c.name = 'Sam Sample' and not exists (select 1 from horsegpt.money_work w where w.crew_id = c.id)",
-      "insert into horsegpt.crew_setup (created_by, work_state, work_kind) select :member, 'CA', 'farm' where not exists (select 1 from horsegpt.crew_setup where created_by = :member and barn_id is null)",
+      "insert into horsegpt.crew_setup (created_by, work_state, work_kind, week_starts, week_changes) select :member, 'CA', 'farm', 1, jsonb_build_array(jsonb_build_object('from', '1900-01-01', 'starts', 0), jsonb_build_object('from', date_trunc('week', current_date)::date - 7, 'starts', 1)) where not exists (select 1 from horsegpt.crew_setup where created_by = :member and barn_id is null)",
       "insert into horsegpt.crew_terms (crew_id, created_by, started_on, emergency_name) select c.id, :member, current_date - 90, 'Robin Sample' from horsegpt.money_crew c where c.created_by = :member and c.name = 'Sam Sample' on conflict (crew_id) do nothing"
     ],
     "address": "select '/crew/people/' || id from horsegpt.money_crew where created_by = :member and name = 'Sam Sample' limit 1"
+  },
+  "/crew/mine": {
+    "make": [
+      "insert into horsegpt.profiles (kind, slug, name, owner_id) select 'farm', 'sample-work-barn', 'Sample Work Barn', (select id from auth.users where email = 'e2e.parent@example.test') on conflict do nothing",
+      "insert into horsegpt.money_crew (created_by, barn_id, user_id, name, worker_type, pay_by, rate_cents) select (select id from auth.users where email = 'e2e.parent@example.test'), p.id, :member, 'Pat Sample', 'employee', 'hour', 2000 from horsegpt.profiles p where p.slug = 'sample-work-barn' and not exists (select 1 from horsegpt.money_crew c where c.barn_id = p.id)",
+      "insert into horsegpt.time_entries (barn_id, user_id, clock_in, clock_out) select p.id, :member, d, d + interval '4 hours 30 minutes' from horsegpt.profiles p, (select date_trunc('day', now()) - interval '10 hours' d) x where p.slug = 'sample-work-barn' and not exists (select 1 from horsegpt.time_entries t where t.barn_id = p.id)",
+      "insert into horsegpt.crew_told (user_id, created_by, barn_id, kind, ref_id, was_in, now_in, now_out) select t.user_id, (select id from auth.users where email = 'e2e.parent@example.test'), t.barn_id, 'hours', t.id, t.clock_in + interval '15 minutes', t.clock_in, t.clock_out from horsegpt.time_entries t join horsegpt.profiles p on p.id = t.barn_id where p.slug = 'sample-work-barn' and not exists (select 1 from horsegpt.crew_told x where x.ref_id = t.id)",
+      "insert into horsegpt.crew_agreements (crew_id, created_by, starts_on, duties, gets, status, sent_at) select c.id, (select id from auth.users where email = 'e2e.parent@example.test'), current_date, 'Feed and turn out before eight.', 'Two lessons a week.', 'sent', now() from horsegpt.money_crew c join horsegpt.profiles p on p.id = c.barn_id where p.slug = 'sample-work-barn' and not exists (select 1 from horsegpt.crew_agreements g where g.crew_id = c.id)"
+    ],
+    "address": "select '/crew/mine'"
   }
 }

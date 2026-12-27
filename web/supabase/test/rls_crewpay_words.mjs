@@ -88,7 +88,7 @@ await check("with a parent linked: the parent reads every word the teen read, al
   await send(g);
   await as("authenticated", teen);
   eq([(await mine()).jobs[0].agreements[0].duties, (await mine()).jobs[0].held], [long, false], "the teen reads it");
-  const first = `: ${long}. Gets: ${OWN} gets. Parent: A Parent`;
+  const first = `: ${long}\nGets: ${OWN} gets\nParent: A Parent`;
   eq(await parentReads(w.X.id, teen, "crew_agreement"), [`Cedar Draw${first}`], "the parent reads all of it, not cut short");
   await owner(w);
   await send(g, "draft");
@@ -102,14 +102,14 @@ await check("with a parent linked: the parent reads every word the teen read, al
   const { run, line } = await (await owner(w), payday(w, c, "2026-12-07", "2026-12-12"));
   await as("authenticated", teen);
   eq((await mine()).jobs[0].pay[0].add_why, `${OWN} added`, "the reason, once a parent is linked");
-  const pay = `$83.00 for 4.00 hours through 2026-12-12. Added $5.00: ${OWN} added. Taken off $2.00: ${OWN} off`;
+  const pay = `$83.00 for 4 hours through 2026-12-12. Added $5.00: ${OWN} added. Taken off $2.00: ${OWN} off`;
   eq(await parentReads(w.X.id, teen, "crew_pay"), [`Cedar Draw (not paid yet): ${pay}`], "before it's paid");
   await owner(w);
   await mark(run, "draft");
   await db.query(`select horsegpt.crew_run_adjust($1, 0, null, 0, null)`, [line]);
   await mark(run, "approved");
   await mark(run, "paid", "2026-12-26", "cash");
-  eq(await parentReads(w.X.id, teen, "crew_pay"), [`Cedar Draw (changed or taken back since): ${pay}`, "Cedar Draw: $80.00 for 4.00 hours through 2026-12-12"], "the reason that was taken off again stays");
+  eq(await parentReads(w.X.id, teen, "crew_pay"), [`Cedar Draw (changed or taken back since): ${pay}`, "Cedar Draw: $80.00 for 4 hours through 2026-12-12"], "the reason that was taken off again stays");
 });
 
 await check("the parent's link ends: the words are held back again", async () => {

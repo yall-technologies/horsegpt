@@ -36,7 +36,7 @@ export function HourLine({ h, tz }: { h: HourRow; tz: string }) {
         {canOk ? <label className="flex min-h-12 min-w-0 items-center gap-3"><input type="checkbox" name="entry" value={h.entry_id} form={OK_FORM} defaultChecked className="h-6 w-6 shrink-0 accent-[#095751]" />{words}</label> : words}
         {h.paid ? <Badge tone="ok">Paid</Badge> : said ? <Badge tone="ok">You said yes</Badge> : !h.clock_out && <Badge>On the clock</Badge>}
       </div>
-      {h.was_in && <p className="text-[15px] text-muted">Clocked as {dayShort(ymdIn(h.was_in, tz))}, {timeIn(h.was_in, tz)}{h.was_out ? ` to ${timeIn(h.was_out, tz)}` : ", never clocked out"}. The times were changed since.</p>}
+      {h.was_in && <p className="text-[15px] text-muted">Clocked as {dayShort(ymdIn(h.was_in, tz))}, {timeIn(h.was_in, tz)}{h.was_out ? <> to {timeIn(h.was_out, tz)}</> : <>, never clocked out</>}. The times were changed since.</p>}
       {h.note && <p className="text-[15px] long-text" data-no-translate>{h.note}</p>}
       {said && !h.paid && <TapForm action={undoHours} hidden={{ id: h.entry_id }} label="Take back your yes" about={`${h.name}, ${day}`} />}
       {!said && <MoreBox key={`${h.clock_in}${h.clock_out}`} title={h.clock_out ? "Fix the times" : "They forgot to clock out"}><FixForm h={h} end={h.clock_out ?? h.clock_in} tz={tz} /></MoreBox>}
