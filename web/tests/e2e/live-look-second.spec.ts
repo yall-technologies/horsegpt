@@ -12,7 +12,7 @@ const seed = (text: string) => sql(`set session_replication_role = replica; ${te
 const eventOf = async (owner: string | null, name: string, inDays: number, status = "live") => {
   const slug = `${name.toLowerCase().replace(/\W+/g, "-")}-${Math.random().toString(36).slice(2, 8)}`;
   const id = randomUUID();
-  await seed(`insert into horsegpt.events (id, owner_id, name, slug, starts_on, status, timezone) values ('${id}', ${owner ? `'${owner}'` : "null"}, '${name}', '${slug}', current_date + ${inDays}, '${status}', 'America/Denver')`);
+  await seed(`insert into horsegpt.events (id, owner_id, name, slug, starts_on, status, timezone) values ('${id}', ${owner ? `'${owner}'` : "null"}, '${name}', '${slug}', (now() at time zone 'America/Denver')::date + ${inDays}, '${status}', 'America/Denver')`);
   return { id, slug };
 };
 const PNG = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
@@ -113,4 +113,22 @@ test("a followers list says when somebody isn't on it, and only then", async ({ 
   await page.goto(`/members/${handle}/followers`);
   await expect(listed).toHaveCount(1);
   await expect(note).toBeVisible();
+});
+
+test("the Ask AI box stays in view after a long answer, on a small laptop window too", async ({ page }) => {
+  const { width } = page.viewportSize()!;
+  if (width >= 1024) await page.setViewportSize({ width: 1366, height: 625 });
+  await member(page, "look2-long");
+  await page.route("**/api/chat", (route) => route.fulfill({ json: {
+    conversationId: randomUUID(), reply: { content: Array.from({ length: 60 }, (_, i) => `Sample line ${i + 1}.`).join("\n\n"), actions: [] },
+  } }));
+  await page.goto("/calendar");
+  await page.getByTestId("page-helper-open").click();
+  const panel = page.getByTestId("page-helper");
+  const box = panel.getByRole("textbox");
+  await box.fill("What is due?");
+  await panel.getByRole("button", { name: "Send" }).click();
+  await expect(panel.getByText("Sample line 60.")).toBeVisible();
+  await expect(box).toBeInViewport({ ratio: 1 });
+  await expect(panel).toBeInViewport({ ratio: 1 });
 });
