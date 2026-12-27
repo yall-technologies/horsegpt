@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CallVetProvider } from "@/components/health/call-vet";
 import { FootChart, FootLogForm } from "@/components/health/foot-log";
 import { GrazingHelper } from "@/components/health/grazing-helper";
 import { LaminitisChecker } from "@/components/health/laminitis-checker";
@@ -31,7 +32,7 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
   const logsNew = [...logs.rows].sort((a, b) => b.date.localeCompare(a.date));
   const flags = logsNew[0] ? footFlags(logsNew[0].feet, logsNew[1]?.date === addDay(logsNew[0].date, -1) ? logsNew[1].feet : undefined) : [];
   return (
-    <>
+    <CallVetProvider feet={flags.some((f) => f.level === "call")}>
       <PageHeader title="Laminitis and metabolic risk" sub="Tick the signs you see and the risk factors that apply. The result says what to do next. It is not a diagnosis." />
       {horses.length > 1 && (
         <form method="get" className="mb-5 flex flex-wrap items-end gap-3" aria-label="Choose a horse">
@@ -104,7 +105,7 @@ export default async function LaminitisPage({ searchParams }: { searchParams: Pr
           <ul className="grid gap-2 pl-1">{LAMINITIS_NUMBER_SOURCES.map((s) => <li key={s.supports} className="text-[15px]">{s.supports}. <a href={s.href} target="_blank" rel="noopener noreferrer">{s.label}</a> <span className="text-muted">({s.status})</span></li>)}</ul>
         </details>
       </section>
-    </>
+    </CallVetProvider>
   );
 }
 
