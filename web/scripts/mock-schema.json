@@ -28941,6 +28941,246 @@
     "returns": "value",
     "type": "text"
    }
+  ],
+  "_kept_for": [
+   {
+    "args": [
+     "p_place",
+     "p_chat",
+     "p_links"
+    ],
+    "required": [
+     "p_place",
+     "p_chat",
+     "p_links"
+    ],
+    "returns": "value",
+    "type": "uuid[]"
+   }
+  ],
+  "_kept_words": [
+   {
+    "args": [
+     "p_body"
+    ],
+    "required": [
+     "p_body"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "_still_assigned": [
+   {
+    "args": [
+     "p_user",
+     "p_created_by",
+     "p_barn",
+     "p_animal",
+     "p_area",
+     "p_assignees",
+     "p_visibility"
+    ],
+    "required": [
+     "p_user",
+     "p_created_by",
+     "p_barn",
+     "p_animal",
+     "p_area",
+     "p_assignees",
+     "p_visibility"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "calendar_horse_seen": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "event_file_open": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "guard_log_rider": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "horse_card_papers": [
+   {
+    "args": [
+     "p_animal"
+    ],
+    "required": [
+     "p_animal"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "keep_barn_messages": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "keep_group_messages": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "keep_removed_message": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "photo_may_attach": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "photo_on_member": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "photo_on_my_event": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "photo_open": [
+   {
+    "args": [
+     "p_name"
+    ],
+    "required": [
+     "p_name"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "plain_path": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "plain_paths": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "plain_photo_list": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "real_date": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "real_day": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "ride_video_may_attach": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "video_comment_unblocked": [
+   {
+    "args": [
+     "p_log"
+    ],
+    "required": [
+     "p_log"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
   ]
  }
 }
