@@ -26,7 +26,7 @@ export async function GroundLog({ today }: { today: string }) {
               <Card className="grid gap-2">
                 <p className="flex flex-wrap items-center gap-2"><span className="font-semibold">{longDate(n.day)}</span><Badge>{NOTE_KINDS[n.kind]}</Badge>{n.inches !== null && <Badge tone="teal">{n.inches} in</Badge>}</p>
                 {n.where && <p className="long-text text-muted">{n.where}</p>}
-                <p className="long-text whitespace-pre-line">{n.note}</p>
+                {n.note !== `${n.inches} in` && <p className="long-text whitespace-pre-line">{n.note}</p>}
                 <TripRemove action={dropNoteAction} fields={{ note: n.id }} label="Delete note" confirmLabel="Tap again to delete this note" />
               </Card>
             </li>

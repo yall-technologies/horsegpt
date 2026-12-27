@@ -166,10 +166,32 @@ test("share a trip: the driver says yes, sees it, checks in and marks a horse; t
   await expect(page.getByText("Rolling now")).toBeVisible();
   await expect(page.getByRole("region", { name: "Who’s going" }).getByText("Coming", { exact: true })).toBeVisible();
   await p2.getByRole("button", { name: "Leave this trip" }).click();
+  await expect(p2.getByRole("button", { name: "Tap again to leave this trip" })).toBeVisible();
+  await shot(p2, info, "trip-leave");
   await p2.getByRole("button", { name: "Tap again to leave this trip" }).click();
   await expect(p2).toHaveURL(/\/travel$/);
   await p2.goto(tripPath);
   await expect(p2.getByRole("heading", { name: "Sample shared haul" })).toHaveCount(0);
   await expect(p2.getByRole("heading", { name: /find|found/i })).toBeVisible();
+
+  // Asked again as a rider, the same member says no: the trip closes for them and the owner sees it.
+  await page.goto(tripPath);
+  await expect(people.getByText("Coming", { exact: true })).toHaveCount(0);
+  await people.getByText("Add someone").click();
+  await people.getByLabel("Their name").fill(driver.first);
+  await people.getByRole("button", { name: "Search" }).click();
+  await people.getByRole("radio", { name: new RegExp(driver.first) }).check();
+  await people.getByLabel("What they're doing").selectOption("rider");
+  await people.getByRole("button", { name: "Add to the trip" }).click();
+  await expect(people.getByText("Asked", { exact: true })).toBeVisible();
+  await p2.goto(tripPath);
+  await p2.getByRole("button", { name: "No thanks" }).click();
+  await expect(p2).toHaveURL(/\/travel$/);
+  await expect(p2.getByRole("link", { name: /Sample shared haul/ })).toHaveCount(0);
+  await shot(p2, info, "trip-declined-rider");
+  await page.goto(tripPath);
+  await expect(people.getByText("Can't come", { exact: true })).toBeVisible();
+  await expect(people.getByText(/sees this until/)).toHaveCount(0);
+  await shot(page, info, "trip-declined-owner");
   await ctx.close();
 });

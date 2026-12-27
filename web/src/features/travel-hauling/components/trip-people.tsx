@@ -22,7 +22,7 @@ export function TripPeople({ tripId, people, failed, owner, sharing }: { tripId:
               <Card className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 <p className="long-text min-w-0"><span className="font-bold">{p.name}</span> · {wordFor(PERSON_ROLES, p.role)}</p>
                 {p.status && <Badge tone={TONES[p.status]}>{PERSON_STATUS[p.status]}</Badge>}
-                {p.until && <span className="text-[14.5px] text-muted">sees this until {longDate(p.until)}</span>}
+                {p.until && p.status !== "declined" && <span className="text-[14.5px] text-muted">sees this until {longDate(p.until)}</span>}
                 {owner && <TripRemove action={dropPersonAction} fields={{ trip: tripId, person: p.id }} label={`Remove ${p.name}`} confirmLabel={`Tap again to remove ${p.name}`} />}
               </Card>
             </li>
