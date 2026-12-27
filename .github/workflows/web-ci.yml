@@ -77,20 +77,23 @@ jobs:
       - run: python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
       - run: python3 ../scripts/db_guard_test.py
 
-  e2e:
-    name: click-through + accessibility (${{ matrix.project }})
+  # Click tests: phone and laptop each run in parts, side by side, each part on its own machine with its own database
+  # and app. One machine per size went past the time limit. To add a part, add its number to both lists.
+  clicks-phone:
+    name: click tests (phone, part ${{ matrix.part }})
     needs: [checks]
     runs-on: ubuntu-latest
     timeout-minutes: 45
-    # phone and laptop run side by side: one job for both went past the time limit
+    env: { SIZE: phone }
     strategy:
       fail-fast: false
-      matrix:
-        project: [phone, laptop]
-    steps:
-      - uses: actions/checkout@v4
+      matrix: { part: [1, 2, 3] }
+    steps: &click-steps
+      - &whole-history
+        uses: actions/checkout@v4
         with: { fetch-depth: 0 }  # the screens this branch changes are worked out against main
-      - uses: actions/setup-node@v4
+      - &node
+        uses: actions/setup-node@v4
         with: { node-version: 22, cache: npm, cache-dependency-path: web/package-lock.json }
       - uses: supabase/setup-cli@v1
         with: { version: 3.6.0 }
@@ -153,19 +156,38 @@ jobs:
       - name: Ensure Playwright OS deps (cache hit)
         if: steps.pw-cache.outputs.cache-hit == 'true'
         run: dpkg -s libgbm1 libnss3 >/dev/null 2>&1 || npx playwright install-deps chromium
-      - name: Work out which screens this branch changes
+      - &changed-screens
+        name: Work out which screens this branch changes
         working-directory: .
         run: |
           python3 -c 'import yaml' || (sudo apt-get update -qq && sudo apt-get install -y -qq python3-yaml)
           list="$(python3 scripts/playbook/changed_screens.py --base "origin/${{ github.base_ref || 'main' }}")"
           echo "$list"
           echo "CHANGED_SCREENS=$list" >> "$GITHUB_ENV"
-      - run: npx playwright test --project=${{ matrix.project }}
+      - &full-list
+        name: List every test of this size
+        run: PLAYWRIGHT_JSON_OUTPUT_NAME=/tmp/all.json npx playwright test --project="$SIZE" --list --reporter=json
+      - name: Run this part's tests
+        env: { PART: "${{ matrix.part }}", OF: "${{ strategy.job-total }}" }
+        run: |
+          python3 ../scripts/playbook/click_parts.py pick --part "$PART" --of "$OF" /tmp/all.json > /tmp/files.txt
+          mapfile -t files < /tmp/files.txt
+          PLAYWRIGHT_JSON_OUTPUT_NAME="/tmp/clicks/$SIZE-$PART.json" \
+            npx playwright test --project="$SIZE" --add-reporter=json "${files[@]}"
+      - name: Hand this part's results to the closing job
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: clicks-${{ env.SIZE }}-${{ matrix.part }}
+          path: /tmp/clicks
+          overwrite: true
+          retention-days: 14
+      # one file takes all the pictures, so only the part that has it keeps any
       - name: Keep a picture of every changed screen, with what is blank on it
         uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: screens-${{ matrix.project }}
+          name: screens-${{ env.SIZE }}
           path: /tmp/changed-screens
           if-no-files-found: ignore
           overwrite: true
@@ -173,9 +195,51 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: playwright-report-${{ matrix.project }}
+          name: playwright-report-${{ env.SIZE }}-${{ matrix.part }}
           path: web/playwright-report
+          overwrite: true
           retention-days: 14
       - name: Stop the local Supabase so the next test starts clean
         if: always()
         run: docker ps -aq --filter label=com.supabase.cli.project | xargs -r docker rm -f; docker volume ls -q --filter label=com.supabase.cli.project | xargs -r docker volume rm
+
+  clicks-laptop:
+    name: click tests (laptop, part ${{ matrix.part }})
+    needs: [checks]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env: { SIZE: laptop }
+    strategy:
+      fail-fast: false
+      matrix: { part: [1, 2, 3] }
+    steps: *click-steps
+
+  # The two checks main asks for, by name. Each is green only if GitHub says every part passed and every test on the
+  # full list ran in exactly one part. always(): GitHub counts a skipped required check as passed.
+  e2e-phone:
+    name: click-through + accessibility (phone)
+    needs: [clicks-phone]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { SIZE: phone, RESULT: "${{ needs.clicks-phone.result }}" }
+    steps: &closing-steps
+      - *whole-history
+      - *node
+      - run: npm ci
+      - *changed-screens
+      - *full-list
+      - name: Fetch what each part ran
+        uses: actions/download-artifact@v4
+        with: { pattern: "clicks-${{ env.SIZE }}-*", path: /tmp/clicks, merge-multiple: true }
+      - name: Every part passed, and every test ran in exactly one
+        run: mkdir -p /tmp/clicks && python3 ../scripts/playbook/click_parts.py check --result "$RESULT" /tmp/all.json /tmp/clicks
+
+  e2e-laptop:
+    name: click-through + accessibility (laptop)
+    needs: [clicks-laptop]
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env: { SIZE: laptop, RESULT: "${{ needs.clicks-laptop.result }}" }
+    steps: *closing-steps
