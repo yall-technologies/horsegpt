@@ -18,6 +18,9 @@ async function starts(page: Page, path: string) {
   return { before, after: { strip: await strip(page).isVisible(), top: await top(page) } };
 }
 
+// Without this, the app's service worker answers for the scripts, and holding them back below does nothing.
+test.use({ serviceWorkers: "block" });
+
 test("the cell number strip never moves the page: not when it shows, not after Not now, not for a member with a number", async ({ page }) => {
   const email = await signUpMember(page, "strip");
   const shown = await starts(page, "/reminders");
