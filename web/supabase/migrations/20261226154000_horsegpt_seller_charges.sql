@@ -74,9 +74,11 @@ returns text language sql stable security definer set search_path = '' as $$
 $$;
 
 -- What isn't built yet. The file that builds the last of these replaces this function with an empty list. Nothing else may.
+-- The timer is /api/cron/seller-pages: built, but nothing calls it until web/vercel.json lists it, every minute. It may leave
+-- this list only once it has been seen running, because it alone notices a parent's link that ended.
 create or replace function horsegpt.seller_parts_missing()
 returns text[] language sql immutable set search_path = '' as $$
-  select array['refunds', 'payments the bank takes back', 'late payments', 'stopping Learn renewals'];
+  select array['refunds', 'payments the bank takes back', 'late payments', 'stopping Learn renewals', 'the timer that closes a stopped seller''s card pages'];
 $$;
 
 -- Why seller sign-up can't be switched on, or nothing when it can. Stripe can hold money for 31 days at most.
@@ -217,11 +219,13 @@ returns void language sql security definer set search_path = '' as $$
   update horsegpt.seller_charges set state = 'closed' where id = p_charge and state = 'open';
 $$;
 
--- Open pages that may not be paid any more. The server closes them at Stripe.
-create or replace function horsegpt.svc_seller_charges_to_close(p_most integer default 50)
+-- Open pages that may not be paid any more. The server closes them at Stripe, and asks again without the ones it has tried
+-- (p_skip) until none are left.
+create or replace function horsegpt.svc_seller_charges_to_close(p_most integer default 50, p_skip uuid[] default '{}')
 returns table (id uuid, session_id text) language sql stable security definer set search_path = '' as $$
   select c.id, c.session_id from horsegpt.seller_charges c
-   where c.state = 'open' and c.session_id is not null and c.expires_at > now() and not horsegpt.seller_charge_good(c) order by c.created_at limit p_most;
+   where c.state = 'open' and c.session_id is not null and c.expires_at > now() and c.id <> all (coalesce(p_skip, '{}')) and not horsegpt.seller_charge_good(c)
+   order by c.created_at, c.id limit p_most;
 $$;
 
 -- Stripe says a page was paid. Counted once, however often Stripe says it. Staff are told when the page, the amount or the seller
@@ -326,9 +330,9 @@ $$;
 
 revoke all on function horsegpt.seller_answer(text), horsegpt.seller_parts_missing(), horsegpt.seller_switch_problem(), horsegpt.guard_seller_switch(), horsegpt.guard_seller_answers(), horsegpt.seller_of_sale(text, uuid),
   horsegpt.seller_charge_good(horsegpt.seller_charges), horsegpt.seller_charge_view(horsegpt.seller_charges), horsegpt.svc_seller_charge_open(text, uuid, uuid, integer), horsegpt.svc_seller_charge_saved(uuid, text),
-  horsegpt.svc_seller_charge_closed(uuid), horsegpt.svc_seller_charges_to_close(integer), horsegpt.svc_seller_charge_paid(uuid, text, integer, text, text, text), horsegpt.svc_seller_wait_set(text, integer) from public, anon, authenticated;
+  horsegpt.svc_seller_charge_closed(uuid), horsegpt.svc_seller_charges_to_close(integer, uuid[]), horsegpt.svc_seller_charge_paid(uuid, text, integer, text, text, text), horsegpt.svc_seller_wait_set(text, integer) from public, anon, authenticated;
 grant execute on function horsegpt.svc_seller_charge_open(text, uuid, uuid, integer), horsegpt.svc_seller_charge_saved(uuid, text), horsegpt.svc_seller_charge_closed(uuid),
-  horsegpt.svc_seller_charges_to_close(integer), horsegpt.svc_seller_charge_paid(uuid, text, integer, text, text, text), horsegpt.svc_seller_wait_set(text, integer) to service_role;
+  horsegpt.svc_seller_charges_to_close(integer, uuid[]), horsegpt.svc_seller_charge_paid(uuid, text, integer, text, text, text), horsegpt.svc_seller_wait_set(text, integer) to service_role;
 
 insert into core.node_sources
   (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description)

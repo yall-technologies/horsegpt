@@ -23,6 +23,8 @@ export { stripeConnectWebhookRoute } from "./services/stripe-connect-webhook-rou
 export { sellerOpenRoute } from "./services/seller-open-route";
 export { saleTakesCards } from "./services/sale-takes-cards";
 export { openSellerCheckout } from "./services/open-seller-checkout";
+export { closeStoppedSalesSoon } from "./services/close-stopped-sales-soon";
+export { sellerPagesCronGet } from "./services/seller-pages-cron";
 export { sellerChargePaid } from "./services/seller-charge-paid";
 export { staffSellerView } from "./services/staff-seller-view";
 export { startSellerOver } from "./services/start-seller-over";

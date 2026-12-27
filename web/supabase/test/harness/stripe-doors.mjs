@@ -60,13 +60,14 @@ globalThis.stripeDoors = {
     return typeof answer === "function" ? answer(params, once) : answer;
   },
   me: null,
+  later: [],
   asMember: { rpc: (name, args = {}) => rpc(name, args, () => as("authenticated", globalThis.stripeDoors.me)) },
   setting: async (key) => (await ask("select value #>> '{}' v from horsegpt.system_settings where key = $1", [key], asOwner)).data[0].v,
 };
 
 const STAND_INS = {
   "server-only": "",
-  "next/server": "export const NextResponse = { json: (body, init) => Response.json(body, init), redirect: (url, status) => new Response(null, { status, headers: { location: String(url) } }) };",
+  "next/server": "export const NextResponse = { json: (body, init) => Response.json(body, init), redirect: (url, status) => new Response(null, { status, headers: { location: String(url) } }) }; export const after = (what) => { globalThis.stripeDoors.later.push(what); };",
   "@core/supabase/service": "export const supabaseService = () => globalThis.stripeDoors.db;",
   "@core/supabase/server": "export const getMe = async () => { const id = globalThis.stripeDoors.me; return id && { userId: id }; }; export const supabaseServer = async () => globalThis.stripeDoors.asMember;",
   "@core/policy/live": "export const liveText = (key) => globalThis.stripeDoors.setting(key);",

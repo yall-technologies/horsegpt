@@ -27971,7 +27971,8 @@
   "svc_seller_charges_to_close": [
    {
     "args": [
-     "p_most"
+     "p_most",
+     "p_skip"
     ],
     "required": [],
     "returns": "rows",

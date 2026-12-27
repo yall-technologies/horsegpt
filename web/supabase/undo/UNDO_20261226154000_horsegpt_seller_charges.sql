@@ -78,7 +78,7 @@ AS $function$
   where e.creator_id = (select auth.uid()) and horsegpt.is_member();
 $function$
 ;
-drop function if exists horsegpt.svc_seller_charge_open(text, uuid, uuid, integer), horsegpt.svc_seller_charge_saved(uuid, text), horsegpt.svc_seller_charge_closed(uuid), horsegpt.svc_seller_charges_to_close(integer),
+drop function if exists horsegpt.svc_seller_charge_open(text, uuid, uuid, integer), horsegpt.svc_seller_charge_saved(uuid, text), horsegpt.svc_seller_charge_closed(uuid), horsegpt.svc_seller_charges_to_close(integer, uuid[]),
   horsegpt.svc_seller_charge_paid(uuid, text, integer, text, text, text), horsegpt.svc_seller_wait_set(text, integer), horsegpt.seller_charge_view(horsegpt.seller_charges), horsegpt.seller_charge_good(horsegpt.seller_charges),
   horsegpt.seller_of_sale(text, uuid), horsegpt.guard_seller_switch(), horsegpt.guard_seller_answers(), horsegpt.seller_switch_problem(), horsegpt.seller_parts_missing(), horsegpt.seller_answer(text);
 drop index if exists horsegpt.creator_earnings_seller_charge;

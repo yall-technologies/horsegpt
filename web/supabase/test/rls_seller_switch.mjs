@@ -14,7 +14,7 @@ const set = (key, value) => q("update horsegpt.system_settings set value = $2::j
 await check("both questions start empty, and the parts that aren't built are named", async () => {
   const said = await q("select key, value from horsegpt.system_settings where key in ('seller_costs_paid_by', 'seller_creator_wait')");
   assert.deepEqual(said.map((s) => s.value), [null, null]);
-  assert.deepEqual((await one("select horsegpt.seller_parts_missing() p")).p, ["refunds", "payments the bank takes back", "late payments", "stopping Learn renewals"]);
+  assert.deepEqual((await one("select horsegpt.seller_parts_missing() p")).p, ["refunds", "payments the bank takes back", "late payments", "stopping Learn renewals", "the timer that closes a stopped seller's card pages"]);
 });
 
 await check("the switch stays off, for the owner in Admin and for the owner of the database, until each is settled", async () => {
@@ -23,7 +23,7 @@ await check("the switch stays off, for the owner in Admin and for the owner of t
   await set("seller_costs_paid_by", "seller");
   await refusedForAll(/HG_NOT_READY: first answer whether creators wait/, ON);
   await set("seller_creator_wait", "keep");
-  await refusedForAll(/HG_NOT_READY: not built yet: refunds, payments the bank takes back, late payments, stopping Learn renewals/, ON);
+  await refusedForAll(/HG_NOT_READY: not built yet: refunds, payments the bank takes back, late payments, stopping Learn renewals, the timer that closes a stopped seller's card pages/, ON);
   await run(owner, "admin_set_flag", "seller_signup", true, WHY);
   await nope(owner, /HG_NOT_READY: not built yet/, "admin_set_flag", "seller_signup", true, WHY);
   await refusedForAll(/HG_NOT_READY/, "insert into horsegpt.feature_flags (key, enabled, description) values ('seller_signup', true, 'Sample') on conflict (key) do update set enabled = true");
