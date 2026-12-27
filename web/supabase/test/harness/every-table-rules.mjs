@@ -3,12 +3,14 @@
 
 export const MEMBERS_READ = [
   // Lists the screens are built from.
-  "academy_explainers", "ai_assistants", "ai_runtime_settings", "ai_tool_registry", "area_helpers", "barnledger_categories",
+  "academy_explainers", "ai_assistants", "ai_runtime_settings", "ai_tool_registry", "area_helpers",
   "care_record_kinds", "commerce_rules", "features", "glossary_terms", "helper_rules", "lane2_rules",
   "lane3_app_homes", "lane3_circles", "management_areas", "match_coverage_register", "open_ag_tools",
   "papertrail_formats", "proactive_triggers", "record_types", "refresh_rules", "report_formats",
   "role_capabilities", "roles", "setup_lists", "setup_questions", "taxonomy_aliases", "trust_levels",
   "visibility_defaults",
+  // CrewPay's public rule lists: overtime rules by state and the papers an employer keeps. No member's data.
+  "crew_paper_kinds", "crew_pay_rules",
   // Plans and prices.
   "learn_creator_plans", "learn_prices", "plan_features", "plan_limits", "plan_quotas", "plans",
   "stablebook_dna_prices",

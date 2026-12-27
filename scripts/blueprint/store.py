@@ -118,6 +118,8 @@ _VISIBLE = {
                 "Cream stirrup and route arc", TEAL, "4+", ["location"], "/trails"),
     "prodesk": ("ProDesk", "Vet, farrier, trainer desk", "Business",
                 "Teal map pin and horseshoe", TEAL, "16+", [], "/pro"),
+    "crew-payroll": ("CrewPay", "Hire, check hours & pay crew", "Business",
+                     "Cream time card and gold coin", TEAL, "13+", [], "/crew"),
 }
 # Built-in account and settings screens, and internal plumbing: never listed in the store.
 _HIDDEN = {

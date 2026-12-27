@@ -70,6 +70,7 @@ export const FOUNDER_PILLARS: readonly FounderPillar[] = [
       { href: "/admin/invites", label: "Invites & Affiliates", keywords: "referrals downline codes" },
       { href: "/admin/members", label: "Members", keywords: "users accounts profiles" },
       { href: "/admin/phone-countries", label: "Phone Countries", keywords: "sms otp allowlist 10dlc" },
+      { href: "/admin/crew-pay", label: "Crew Pay Rules", keywords: "overtime wages payroll papers i-9 w-4 h-2a" },
     ],
   },
   {

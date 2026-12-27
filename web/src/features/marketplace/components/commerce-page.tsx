@@ -24,25 +24,6 @@ export async function CounterTopPage() {
   );
 }
 
-export async function CrewPayPage() {
-  const me = await getMe();
-  const sb = await supabaseServer();
-  const runs = ((await sb.from("crewpay_runs").select("id, amount_cents, status").limit(BARE_20)).data ?? []) as
-    { id: string; amount_cents: number; status: string }[];
-  return (
-    <div className="grid gap-4">
-      <PageHeader title="CrewPay" sub="Pay barn crew from held payouts after Gate 2." />
-      <EntityShell entityType="person" entityUuid={me?.userId ?? ""} title="Crew" role="Owner" claimed={Boolean(me)}>
-        <Card>
-          <p>Crew runs stay held until payout screens and dual-key signing pass.</p>
-          <ul className="mt-2 grid gap-1">{runs.map((r) => <li key={r.id}>{r.status}: {r.amount_cents}</li>)}</ul>
-          <ButtonLink href="/wallet">Wallet</ButtonLink>
-        </Card>
-      </EntityShell>
-    </div>
-  );
-}
-
 export async function StableCoverPage() {
   const me = await getMe();
   const sb = await supabaseServer();

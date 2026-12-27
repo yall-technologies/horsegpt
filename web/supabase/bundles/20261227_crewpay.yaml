@@ -1,0 +1,24 @@
+# CrewPay. Six change files, run in this order before the code of this branch. The Money app's files (bundle 20261226_money_app) have to be live first.
+bundle: 20261227_crewpay
+branch: claude/project-thread-hhrafi
+after_live_entry: "20261226000600"
+apply_in_order:
+  - file: migrations/20261227030000_horsegpt_crewpay_rules.sql
+    does: Adds the app's numbers, words and switches as Admin settings, a list of overtime rules by state with a source on each, and a list of papers to keep. Changes no saved row.
+    undo: undo/UNDO_20261227030000_horsegpt_crewpay_rules.sql
+  - file: migrations/20261227030100_horsegpt_crewpay_hiring.sql
+    does: Adds the people who asked about a job, their references and job offers, and a kept copy of clock times that were fixed and of words sent to an under-18 worker. An interview shows in Today and on the calendar. Changes no saved row.
+    undo: undo/UNDO_20261227030100_horsegpt_crewpay_hiring.sql
+  - file: migrations/20261227030200_horsegpt_crewpay_people.sql
+    does: Adds each place's set-up, each worker's own facts, papers on file, housing, working student agreements and lessons. Changes no saved row.
+    undo: undo/UNDO_20261227030200_horsegpt_crewpay_people.sql
+  - file: migrations/20261227030300_horsegpt_crewpay_runs.sql
+    does: Adds a yes on clocked hours and pay runs that add overtime by the state's rule. Marking a run paid writes the payment in Money. Moves no money.
+    undo: undo/UNDO_20261227030300_horsegpt_crewpay_runs.sql
+  - file: migrations/20261227030400_horsegpt_crewpay_worker.sql
+    does: Adds what a worker sees of their own job, and puts the crew's records in Download my data and in a parent's view. Replaces my_data_export and guardian_teen_activity, so both are rebuilt from what is live on the day. When a member's account is deleted, crew records they typed for a barn go to the barn's owner (a trigger on auth.users).
+    undo: undo/UNDO_20261227030400_horsegpt_crewpay_worker.sql
+  - file: migrations/20261227030500_horsegpt_crewpay_ai_lookup.sql
+    does: Adds one row to the AI tools list for unpaid crew hours. It starts off. Changes no saved row.
+    undo: undo/UNDO_20261227030500_horsegpt_crewpay_ai_lookup.sql
+undo_in_order: [20261227030500, 20261227030400, 20261227030300, 20261227030200, 20261227030100, 20261227030000]

@@ -1,5 +1,4 @@
-import type { Metadata } from "next";
-import { CrewPayPage } from "@features/marketplace/server";
+import { HomePage, homeMetadata } from "@features/crew-payroll/server";
 
-export const metadata: Metadata = { title: "CrewPay" };
-export default CrewPayPage;
+export const metadata = homeMetadata;
+export default HomePage;

@@ -64,6 +64,7 @@ import { manifest as video_ai } from "./video-ai";
 import { manifest as yallsify } from "./yallsify";
 import { manifest as posttime } from "./posttime";
 import { manifest as prodesk } from "./prodesk";
+import { manifest as crewPayroll } from "./crew-payroll";
 import { manifest as ridelog } from "./ridelog";
 import { manifest as rideout } from "./rideout";
 import { manifest as runclock } from "./runclock";
@@ -132,6 +133,7 @@ export const APPS: readonly AppManifest[] = [
   yallsify,
   posttime,
   prodesk,
+  crewPayroll,
   ridelog,
   rideout,
   runclock,
