@@ -46,7 +46,7 @@ test("replaces: differences are plain subtraction", () => {
   const line = replacesOneLiner();
   assert.ok(line.includes("$44.28 a month") && /everything in horsegpt is free/i.test(line) && /more ai/i.test(line), line);
   assert.ok(!/save|%|unlock|seamless/i.test(line + INVITE_EARN_TEXT));
-  assert.ok(INVITE_EARN_TEXT.includes("the invite program") && /coming soon/i.test(INVITE_EARN_TEXT));
+  assert.ok(INVITE_EARN_TEXT.includes("Yalls Affiliates") && /coming soon/i.test(INVITE_EARN_TEXT));
 });
 
 test("catalog: no rows means no plans (no copy of the numbers in code)", () => {
@@ -121,7 +121,7 @@ test("invite message: link, what it replaces, and the invite-earnings block", as
   assert.ok(m.startsWith("You're invited to HorseGPT. This link is just for you (pat@example.com) and works once: https://horsegpt.com/join/AbC123"));
   assert.ok(m.includes("$44.28 a month together (prices checked Dec 16, 2026)"));
   assert.ok(m.includes("Everything in HorseGPT is free; you pay only if you want more AI."));
-  assert.ok(m.includes("through the invite program. Earnings: coming soon."));
+  assert.ok(m.includes("through Yalls Affiliates. Earnings: coming soon."));
   assert.ok(m.includes("I may earn from subscriptions on HorseGPT."), "disclosure from /legal/invite-program");
   assert.ok(m.includes("https://horsegpt.com/legal/invite-program"));
   assert.ok(!/\$\d+(\.\d\d)? (earned|in earnings)/i.test(m), "no earnings amounts");

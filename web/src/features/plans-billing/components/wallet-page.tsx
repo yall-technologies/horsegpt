@@ -25,7 +25,7 @@ export async function WalletPage({ searchParams }: { searchParams: Promise<{ bef
   const stage = row ? gate2Stage(row, nowMs) : "pending";
   return (
     <div className="grid max-w-3xl gap-6">
-      <PageHeader title="Cash" sub="Ask for money, split a bill, and see what you've earned." />
+      <PageHeader title="Yalls Cash" sub="Ask for money, split a bill, and see what you've earned." />
       <CashSummary cash={cash} tz={tz} />
       <section aria-labelledby="waiting" className="grid gap-3">
         <h2 id="waiting">Waiting</h2>

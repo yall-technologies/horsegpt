@@ -92,4 +92,4 @@ export function replacesOneLiner(): string {
 
 /** The "Earn from invites" short block, as plain text (the invite message) — the page renders its own version. */
 export const INVITE_EARN_TEXT =
-  "HorseGPT members earn when people they invite pay for an AI plan, through the invite program. Earnings: coming soon.";
+  "HorseGPT members earn when people they invite pay for an AI plan, through Yalls Affiliates. Earnings: coming soon.";

@@ -55,7 +55,7 @@ export const FREE_FOR_EVERYONE: readonly { area: string; items: string }[] = [
   { area: "Buy and sell", items: "Marketplace listings, sales and auction results, breeding and stallions, incentives" },
   { area: "People", items: "Your profile, feed, posts, groups, messages, coaching and lessons" },
   { area: "Files", items: "Upload photos, videos and papers; download or export everything that's yours" },
-  { area: "Invites", items: "Invite people and earn when they pay for an AI plan (the invite program, coming soon)" },
+  { area: "Invites", items: "Invite people and earn when they pay for an AI plan (Yalls Affiliates, coming soon)" },
 ];
 
 const n = (v: number) => v.toLocaleString("en-US");

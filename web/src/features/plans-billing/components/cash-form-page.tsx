@@ -16,7 +16,7 @@ type Props = { searchParams: Promise<{ to?: string }> };
 function Shell({ title, sub, children }: { title: string; sub: string; children: ReactNode }) {
   return (
     <div className="max-w-xl">
-      <p className="mb-2"><Link href="/wallet" className="inline-flex min-h-11 items-center">Back to Cash</Link></p>
+      <p className="mb-2"><Link href="/wallet" className="inline-flex min-h-11 items-center">Back to Yalls Cash</Link></p>
       <PageHeader title={title} sub={sub} />
       {children}
     </div>

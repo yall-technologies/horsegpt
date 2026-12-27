@@ -30,7 +30,7 @@ export function CashDone({ text, again }: { text: string; again: { href: string;
     <Card className="grid justify-items-start gap-4">
       <p role="status" className="flex items-center gap-2 text-[19px] font-semibold"><Icon name="check" className="text-ok" />{text}</p>
       <div className="flex flex-wrap gap-2">
-        <ButtonLink href="/wallet" variant="primary">Back to Cash</ButtonLink>
+        <ButtonLink href="/wallet" variant="primary">Back to Yalls Cash</ButtonLink>
         {/* A full load, so the finished form starts empty. */}
         <a href={again.href} className="inline-flex min-h-12 items-center px-3 font-semibold">{again.label}</a>
       </div>

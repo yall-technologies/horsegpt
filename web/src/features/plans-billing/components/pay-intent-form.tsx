@@ -124,7 +124,7 @@ export function PayIntentForm() {
           </p>
           {state.intentId ? <p className="text-muted">Reference: {state.intentId}</p> : null}
           <div className="flex flex-wrap gap-3 pt-1">
-            <Link className="font-semibold underline" href="/wallet">View Cash</Link>
+            <Link className="font-semibold underline" href="/wallet">View Yalls Cash</Link>
             <button
               type="button"
               className="font-semibold underline"

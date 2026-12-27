@@ -15,7 +15,7 @@ async function signedIn(browser: Browser, who: typeof SEED_MEMBER, baseURL: stri
   await page.getByLabel("Email").fill(who.email);
   await page.getByLabel("Password").fill(who.password);
   await page.getByRole("button", { name: "Sign in" }).click();
-  await expect(page.getByRole("heading", { name: "Cash", level: 1 })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Yalls Cash", level: 1 })).toBeVisible();
   return page;
 }
 
@@ -44,7 +44,7 @@ test("ask for money, say no, mark one paid", async ({ browser, baseURL }) => {
   await expect(casey.getByText("Not open yet")).toBeVisible();
   await expect(casey.getByText("No history yet")).toBeVisible();
   await expect(casey.getByText(/USDC|Gate 2|dual-key|W-9|telemetry/i)).toHaveCount(0);
-  await checkA11y(casey, "Cash");
+  await checkA11y(casey, "Yalls Cash");
 
   await casey.getByRole("link", { name: "Request", exact: true }).click();
   await pick(casey, "Jordan");
@@ -54,7 +54,7 @@ test("ask for money, say no, mark one paid", async ({ browser, baseURL }) => {
   await expect(casey.getByText("The most you can put here is $1,000.00.")).toBeVisible();
   await expect(casey.getByLabel(/What it.s for/)).toHaveValue("Hay for March");
   await casey.getByLabel("How much?").fill("45.50");
-  await checkA11y(casey, "Cash");
+  await checkA11y(casey, "Yalls Cash");
   await casey.getByRole("button", { name: "Ask for $45.50" }).click();
   await expect(casey.getByText("Your request was sent.")).toBeVisible();
   await casey.goto(`/wallet/request?to=${ids.Jordan!.handle}`);
@@ -72,7 +72,7 @@ test("ask for money, say no, mark one paid", async ({ browser, baseURL }) => {
   await twenty.getByRole("button", { name: "Tap again to say no" }).click();
   await expect(jordan.getByRole("region", { name: "History" }).getByText("Said no")).toBeVisible();
 
-  await casey.getByRole("link", { name: "Back to Cash" }).first().click();
+  await casey.getByRole("link", { name: "Back to Yalls Cash" }).first().click();
   await expect(casey.getByText(/You can remind them/)).toBeVisible();
   await sql("update horsegpt.cash_requests set created_at = now() - interval '3 days' where asker_id = $1 and status = 'open'", [ids.Casey!.id]);
   await casey.reload();
@@ -96,10 +96,10 @@ test("split a bill, change one share, call one off", async ({ browser, baseURL }
   await expect(casey.getByText(/more than the bill/)).toBeVisible();
   await expect(casey.getByRole("button", { name: "Ask 2 people" })).toBeDisabled();
   await casey.getByLabel("Jordan W.'s share").fill("40");
-  await checkA11y(casey, "Cash");
+  await checkA11y(casey, "Yalls Cash");
   await casey.getByRole("button", { name: "Ask 2 people" }).click();
   await expect(casey.getByText("2 requests were sent.")).toBeVisible();
-  await casey.getByRole("link", { name: "Back to Cash" }).last().click();
+  await casey.getByRole("link", { name: "Back to Yalls Cash" }).last().click();
   await expect(casey.getByText("Split of $90.00")).toBeVisible();
   await expect(casey.getByText("$0.00 of $70.00 paid back")).toBeVisible();
   const drews = casey.getByRole("listitem").filter({ hasText: "You asked Drew W." }).last();
