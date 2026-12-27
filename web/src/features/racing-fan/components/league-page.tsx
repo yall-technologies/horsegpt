@@ -1,5 +1,4 @@
 import { notFound } from "next/navigation";
-import { todayIn } from "@/lib/care-dates";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { Badge } from "@core/ui/badge";
 import { EmptyState } from "@core/ui/empty-state";
@@ -7,6 +6,7 @@ import { ErrorState } from "@core/ui/error-state";
 import { oneLeague } from "../data/leagues";
 import { LEAGUE_PHASES, leaguePhase } from "../domain/league";
 import { KINDS, datesWords } from "../domain/league-words";
+import { todayThere } from "../domain/today-there";
 import { ClubRaces } from "./club-races";
 import { LeagueJoin } from "./league-join";
 import { LeagueLinks } from "./league-links";
@@ -28,7 +28,7 @@ export async function LeaguePage({ params, searchParams }: { params: Promise<{ i
       <EmptyState icon="ribbon" title="This is switched off right now" body="The group and its chat are still there." action={{ label: "Open the group", href: `/groups/${l.slug}` }} />
     </RaceFrame>
   );
-  const today = todayIn(l.tz), phase = leaguePhase(l, today);
+  const today = todayThere(l.tz), phase = leaguePhase(l, today);
   return (
     <RaceFrame title={l.name} tab="leagues" sub={[KINDS[l.kind], datesWords(l)].filter(Boolean).join(" · ")}>
       {l.starts_on && <p><Badge tone={LEAGUE_PHASES[phase].tone}>{LEAGUE_PHASES[phase].label}</Badge></p>}

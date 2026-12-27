@@ -55,9 +55,11 @@ grant update (user_id, shows, hide_results, tell_scored, tell_scratched, tell_en
 grant all on horsegpt.race_players to service_role;
 
 -- The time zone a race's or a league's days are counted in: the one given, or Central time when that isn't a real one.
+-- Only place names (and UTC): Postgres also knows names a phone or browser can't read, like Factory or posix/America/Chicago.
 create or replace function horsegpt.race_tz(p_tz text)
 returns text language sql stable set search_path = '' as $$
-  select coalesce((select z.name from pg_catalog.pg_timezone_names z where z.name = p_tz), 'America/Chicago');
+  select coalesce((select z.name from pg_catalog.pg_timezone_names z where z.name = p_tz
+    and (z.name = 'UTC' or z.name ~ '^(Africa|America|Antarctica|Arctic|Asia|Atlantic|Australia|Canada|Etc|Europe|Indian|Pacific|US)/')), 'America/Chicago');
 $$;
 -- The day it is there now. The server's own day turns over in the early evening in America, so no race day and no league day goes by it.
 create or replace function horsegpt.race_today(p_tz text)

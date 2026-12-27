@@ -1,8 +1,8 @@
 import { Card } from "@core/ui/card";
 import { ActionForm } from "@/components/community/action-form";
-import { todayIn } from "@/lib/care-dates";
 import { deleteRace } from "../actions/delete-race";
 import { runnerLabel, type Race, type Runner } from "../domain/race";
+import { todayThere } from "../domain/today-there";
 import { AddRunnerForm } from "./add-runner-form";
 import { clockValue } from "./clock-value";
 import { RaceDetailsForm } from "./race-details-form";
@@ -16,7 +16,7 @@ export function RunRace({ race, runners, open, hidden, line, tz }: Props) {
   const running = runners.filter((e) => !e.scratched);
   const official = race.status === "official";
   // The database takes results only after post time, or with none, once the day has come where the race is.
-  const results = !hidden && running.length > 0 && (!open || (!race.starts_at && race.race_date <= todayIn(race.tz)));
+  const results = !hidden && running.length > 0 && (!open || (!race.starts_at && race.race_date <= todayThere(race.tz)));
   return (
     <section aria-labelledby="owner-h" className="grid gap-4">
       <h2 id="owner-h" className="text-[19px]">Run this race</h2>

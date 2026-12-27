@@ -2,6 +2,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { matchTable, matches, players, pointsTable, standingTable, weekDates, weekOf } from "../../src/features/racing-fan/domain/league.ts";
+import { todayThere } from "../../src/features/racing-fan/domain/today-there.ts";
 
 const START = "2026-06-01";
 const row = (id, race_date, points = 0, safe = null, joined_on = START) => ({ seat: id, name: `Member ${id}`, handle: null, is_me: id === "a", gone: false, spans: [{ from: joined_on, to: null }], race_date, points, winners: 0, safe });
@@ -82,4 +83,10 @@ test("last one standing: a day only somebody who left raced on still counts", ()
   const rows = [row("a", START, 0, true), row("b", "2026-06-02", 0, true)];
   const left = rows.map((r) => (r.seat === "b" ? { ...r, gone: true, spans: [{ from: START, to: "2026-06-03" }] } : r));
   assert.deepEqual(standingTable(players(left), 1).map((l) => [l.id, l.note]), [["a", "Out since 2026-06-02"]]);
+});
+
+test("today there: an odd or missing time zone counts as Central and never throws", () => {
+  const central = todayThere("America/Chicago");
+  for (const tz of ["Factory", "posixrules", "localtime", "posix/America/Chicago", "", null, undefined]) assert.equal(todayThere(tz), central);
+  assert.notEqual(todayThere("Pacific/Kiritimati"), todayThere("Pacific/Pago_Pago"));
 });

@@ -70,6 +70,9 @@ await check("days are the race's and the league's own, never the server's: resul
     return { ...c, e: (await one(`insert into horsegpt.race_entries (card_id, program_no, horse_name) values ($1, '1', 'Sample Dancer') returning id`, [c.id])).id }; };
   const [here, there, odd] = [await add(1, EARLY), await add(2, LATE), await add(3, "Sample/Nowhere")];
   same(odd.tz, "America/Chicago", "made-up zone");
+  const kept = (await rows(`select name from pg_timezone_names where horsegpt.race_tz(name) = name`)).map((r) => r.name);
+  assert(kept.length > 300, `only ${kept.length} zones kept`); for (const tz of kept) new Intl.DateTimeFormat("en-US", { timeZone: tz });
+  for (const tz of ["Factory", "posixrules", "localtime", "posix/America/Chicago", "right/America/Chicago"]) same((await one(`select horsegpt.race_tz($1) tz`, [tz])).tz, "America/Chicago", tz);
   await mustFail(`select horsegpt.race_card_results('${there.id}', '{"${there.e}": 1}')`, [], /HG_NOT_RUN/);
   await mustFail(`update horsegpt.race_cards set tz = '${EARLY}' where id = '${there.id}'`, [], /HG_RACE_FIXED/);
   await results(A, here.id, { [here.e]: 1 });
@@ -99,6 +102,7 @@ await check("download my data: every table of this app is in it, with my own gam
   const sizes = (x) => KEYS.map((k) => x[k].length), [a, b, x] = [await mine(A), await mine(B), await mine(X)];
   same(sizes(a), [0, 1, 1, 0, 0, 1, 1, 1], "who runs it"); same(sizes(b), [1, 1, 1, 1, 1, 0, 0, 1], "who plays"); same(sizes(x), [0, 0, 0, 0, 0, 0, 0, 0], "a stranger");
   same(b.race_picks[0].horses, { [c.e[0]]: "Sample Dancer" }, "horses"); same([a.races_added[0].horses.length, a.race_leagues_started[0].name, b.race_league_seats[0].name], [4, "Sample Pairs", "Sample Pairs"], "names");
+  same(a.races_added[0].horses.map((h) => h.horse_name ?? null), ["Sample Dancer", null, "Sample Dust", "Sample Moon"], "a name taken down is out of the races I added too");
   for (const [who, other, text] of [[a, B, "note of B"], [b, A, "note of A"]]) assert(!JSON.stringify(KEYS.map((k) => who[k])).includes(other) && !JSON.stringify(who).includes(text), "another member is in it");
 });
 
