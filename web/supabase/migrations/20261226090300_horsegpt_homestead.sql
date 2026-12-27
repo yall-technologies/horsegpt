@@ -534,7 +534,8 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('homestead_rows_per_day', '400', false, false, 'Counts lists, items, meals, chores, dates and rides together.', 'integer', 1, 10000, null, false, 'Household records a member can add in a day', 'Homestead', 'rows'),
   ('homestead_people_max', '20', false, false, 'The most people one household can have.', 'integer', 1, 200, null, false, 'People in one household', 'Homestead', 'people'),
   ('homestead_soon_days', '14', false, false, 'How far ahead dates, bills and rides show.', 'integer', 1, 365, null, false, 'Days ahead shown on the household page', 'Homestead', 'days'),
-  ('homestead_aisles', '"Produce;Meat;Dairy;Bakery;Frozen;Pantry;Drinks;Household;Pets;Other"', false, false, 'Separated by semicolons, in the order you walk the store.', 'text', null, null, 1000, false, 'Aisles a grocery item can go in', 'Homestead', null);
+  ('homestead_aisles', '"Produce;Meat;Dairy;Bakery;Frozen;Pantry;Drinks;Household;Pets;Other"', false, false, 'Separated by semicolons, in the order you walk the store.', 'text', null, null, 1000, false, 'Aisles a grocery item can go in', 'Homestead', null)
+  on conflict (key) do nothing;
 
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
   select key, 'homestead', category, value_kind, jsonb_strip_nulls(jsonb_build_object('min', min_value, 'max', max_value, 'max_length', max_length)), unit, label, description, 'low'

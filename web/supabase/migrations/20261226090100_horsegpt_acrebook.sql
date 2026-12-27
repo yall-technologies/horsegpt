@@ -334,7 +334,8 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('acrebook_renew_days', '60', false, false, 'Fills the renewal date on a new lease. The member can change it.', 'integer', 1, 730, null, false, 'Days before a lease ends to bring up renewal', 'AcreBook', 'days'),
   ('acrebook_soon_days', '45', false, false, 'How far ahead the AcreBook home page looks for rent, tax and renewal dates.', 'integer', 1, 365, null, false, 'Days ahead shown as coming up', 'AcreBook', 'days'),
   ('acrebook_sales_needed', '3', false, false, 'With fewer sales the page shows them but gives no estimate.', 'integer', 1, 20, null, false, 'Sales nearby needed for a land estimate', 'AcreBook', 'sales'),
-  ('acrebook_sales_years', '3', false, false, 'Sales older than this are listed and left out of the estimate.', 'integer', 1, 30, null, false, 'Oldest sale used in a land estimate', 'AcreBook', 'years');
+  ('acrebook_sales_years', '3', false, false, 'Sales older than this are listed and left out of the estimate.', 'integer', 1, 30, null, false, 'Oldest sale used in a land estimate', 'AcreBook', 'years')
+  on conflict (key) do nothing;
 
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
   select key, 'acrebook', category, value_kind, jsonb_strip_nulls(jsonb_build_object('min', min_value, 'max', max_value, 'max_length', max_length)), unit, label, description, 'low'

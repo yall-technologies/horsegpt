@@ -4,10 +4,6 @@ export function meterOk(dailyUsed: number, cap: number, enabled: boolean): boole
   return enabled && dailyUsed < cap;
 }
 
-export function connectionJoin(code: string, circles: readonly { connection_code: string; status: string }[]) {
-  return circles.find((c) => c.connection_code === code && c.status === "active") ?? null;
-}
-
 export function persistVerifiedFind(verified: boolean, sourceUrl: string) {
   if (!verified) return false;
   try {

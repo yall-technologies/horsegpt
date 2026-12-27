@@ -369,7 +369,8 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('hayfield_wind_high', '10', false, false, 'Above this the day is marked too windy. The product label always wins.', 'integer', 0, 50, null, false, 'Highest wind for spraying', 'HayField', 'mph'),
   ('hayfield_dry_days', '3', false, false, 'How many dry days the forecast needs before a day is marked good for cutting.', 'integer', 1, 10, null, false, 'Dry days in a row to cut hay', 'HayField', 'days'),
   ('hayfield_rain_pct', '20', false, false, 'Days above this do not count as dry.', 'integer', 0, 100, null, false, 'Chance of rain that still counts as dry', 'HayField', '%'),
-  ('hayfield_bale_wet_pct', '18', false, false, 'Bales wetter than this can heat and catch fire; the page says to check them.', 'integer', 5, 60, null, false, 'Bale moisture that brings up a heat warning', 'HayField', '%');
+  ('hayfield_bale_wet_pct', '18', false, false, 'Bales wetter than this can heat and catch fire; the page says to check them.', 'integer', 5, 60, null, false, 'Bale moisture that brings up a heat warning', 'HayField', '%')
+  on conflict (key) do nothing;
 
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
   select key, 'hayfield', category, value_kind, jsonb_strip_nulls(jsonb_build_object('min', min_value, 'max', max_value, 'max_length', max_length)), unit, label, description, 'low'

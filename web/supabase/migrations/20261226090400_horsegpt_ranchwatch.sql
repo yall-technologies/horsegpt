@@ -283,7 +283,8 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('ranchwatch_gadget_per_hour', '60', false, false, 'More than this are refused until the hour passes.', 'integer', 1, 3600, null, false, 'Readings one gadget can send in an hour', 'RanchWatch', 'readings'),
   ('ranchwatch_shown', '60', false, false, 'The newest ones, on the device page and its line.', 'integer', 10, 1000, null, false, 'Readings shown for one device', 'RanchWatch', 'readings'),
   ('ranchwatch_fence_volts', '3000', false, false, 'A starting point. The member sets their own for their stock and fence.', 'integer', 100, 20000, null, false, 'Low voltage filled in for a new fence', 'RanchWatch', 'volts'),
-  ('ranchwatch_tank_low_pct', '25', false, false, 'Share of the tank left when it counts as low.', 'integer', 1, 99, null, false, 'Low level filled in for a new tank', 'RanchWatch', '%');
+  ('ranchwatch_tank_low_pct', '25', false, false, 'Share of the tank left when it counts as low.', 'integer', 1, 99, null, false, 'Low level filled in for a new tank', 'RanchWatch', '%')
+  on conflict (key) do nothing;
 
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
   select key, 'ranchwatch', category, value_kind, jsonb_strip_nulls(jsonb_build_object('min', min_value, 'max', max_value, 'max_length', max_length)), unit, label, description, 'low'

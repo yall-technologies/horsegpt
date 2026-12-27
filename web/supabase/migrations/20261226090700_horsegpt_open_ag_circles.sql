@@ -228,7 +228,8 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('open_ag_circle_people_max', '50', false, false, 'The code stops working when a circle is full.', 'integer', 2, 1000, null, false, 'People in one circle', 'Open Ag', 'people'),
   ('open_ag_shares_per_day', '50', false, false, 'Counts every circle together.', 'integer', 1, 1000, null, false, 'Things a member can share in circles in a day', 'Open Ag', 'shares'),
   ('open_ag_tries_per_day', '20', false, false, 'Stops guessing. A right code counts too.', 'integer', 1, 500, null, false, 'Circle codes a member can try in a day', 'Open Ag', 'tries'),
-  ('open_ag_key_asks_per_day', '2', false, false, 'Staff answer each one.', 'integer', 1, 20, null, false, 'Partner key asks a member can send in a day', 'Open Ag', 'asks');
+  ('open_ag_key_asks_per_day', '2', false, false, 'Staff answer each one.', 'integer', 1, 20, null, false, 'Partner key asks a member can send in a day', 'Open Ag', 'asks')
+  on conflict (key) do nothing;
 
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
   select key, 'open-ag', category, value_kind, jsonb_strip_nulls(jsonb_build_object('min', min_value, 'max', max_value, 'max_length', max_length)), unit, label, description, 'low'

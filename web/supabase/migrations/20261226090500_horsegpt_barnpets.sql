@@ -252,7 +252,8 @@ insert into horsegpt.system_settings (key, value, is_public, owner_only, descrip
   ('barnpets_sit_days', '120', false, false, 'The care sheet closes by itself after the last day.', 'integer', 1, 730, null, false, 'Longest a sitter can be given the care sheet', 'BarnPets', 'days'),
   ('barnpets_soon_days', '30', false, false, 'Used on the pets page.', 'integer', 1, 365, null, false, 'Days ahead pet care shows as coming up', 'BarnPets', 'days'),
   ('barnpets_lost_days', '60', false, false, 'The owner can mark it lost again to start over.', 'integer', 1, 730, null, false, 'Days a lost pet stays on the lost list', 'BarnPets', 'days'),
-  ('barnpets_kinds', '"Dog;Cat;Goat;Chicken;Rabbit;Donkey;Pig;Bird;Other"', false, false, 'Separated by semicolons.', 'text', null, null, 500, false, 'Kinds of pet to pick from', 'BarnPets', null);
+  ('barnpets_kinds', '"Dog;Cat;Goat;Chicken;Rabbit;Donkey;Pig;Bird;Other"', false, false, 'Separated by semicolons.', 'text', null, null, 500, false, 'Kinds of pet to pick from', 'BarnPets', null)
+  on conflict (key) do nothing;
 
 insert into horsegpt.setting_definitions (key, app_id, category, value_type, bounds_json, unit, label, help_text, risk_level)
   select key, 'barnpets', category, value_kind, jsonb_strip_nulls(jsonb_build_object('min', min_value, 'max', max_value, 'max_length', max_length)), unit, label, description, 'low'
