@@ -6630,6 +6630,14 @@
   ]
  },
  "functions": {
+  "_account_going": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "_active": [
    {
     "args": [
@@ -6757,6 +6765,14 @@
    }
   ],
   "_child_taken_off_stays": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "_cross_keeps_horse": [
    {
     "args": [],
     "required": [],
@@ -6913,6 +6929,22 @@
     ]
    }
   ],
+  "_only_link_emptied": [
+   {
+    "args": [
+     "p_old",
+     "p_new",
+     "p_col"
+    ],
+    "required": [
+     "p_old",
+     "p_new",
+     "p_col"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "_pair_blocked": [
    {
     "args": [
@@ -7024,6 +7056,14 @@
     ],
     "returns": "value",
     "type": "smallint"
+   }
+  ],
+  "_records_stay": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "_teen_follow_locked": [
