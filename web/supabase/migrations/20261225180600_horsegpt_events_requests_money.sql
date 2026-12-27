@@ -157,14 +157,14 @@ create trigger entries_request_back before update of status on horsegpt.entries 
   when (old.status in ('scratched', 'cancelled') and new.status not in ('scratched', 'cancelled')) execute function horsegpt.entry_back_in();
 
 -- The office marks an entry paid. When the member's own payments here already cover it, it stays on those payments: written down as new office money, the fee would count twice.
--- An entry that was on them before (scratched and brought back in, say) is still covered unless that money went back or other entries now stand on it. Any other entry has to fit in what is left after everything they owe.
+-- An entry that was on them before (scratched and brought back in, say) is still covered unless other entries now stand on that money. Any other entry, also one whose money once went back, has to fit in what is left after everything they owe.
 create or replace function horsegpt.entry_already_paid()
 returns trigger language plpgsql security definer set search_path = '' as $$
 declare o record; v_fees bigint; v_office bigint;
 begin
-  if new.fee_cents = 0 or exists (select 1 from horsegpt.entry_requests r where r.entry_id = new.id and r.from_user = new.entrant_id and r.kind in ('credit', 'refund') and r.status = 'yes') then return new; end if;
+  if new.fee_cents = 0 then return new; end if;
   select * into o from horsegpt.event_owed_by(new.event_id, new.entrant_id);
-  if old.paid_how = 'card' then
+  if old.paid_how = 'card' and not exists (select 1 from horsegpt.entry_requests r where r.entry_id = new.id and r.from_user = new.entrant_id and r.kind in ('credit', 'refund') and r.status = 'yes') then
     select coalesce(sum(n.fee_cents) filter (where n.paid_how = 'card'), 0), coalesce(sum(n.fee_cents) filter (where n.paid_how = 'office'), 0) into v_fees, v_office
       from horsegpt.entries n where n.event_id = new.event_id and n.entrant_id = new.entrant_id and n.id <> new.id and n.status not in ('scratched', 'cancelled');
     if v_fees + new.fee_cents <= o.paid_cents - v_office then new.paid_how := 'card'; end if;

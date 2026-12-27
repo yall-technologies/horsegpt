@@ -119,6 +119,27 @@ await check("an entry already paid by card counts its fee once when the office m
   const r = await request("credit"); await signIn(s.owner); await db.query(...answer(r.id, true));
   await put(v, "paid"); same(await owed(d, s), [5000, 5000], "paid again, once"); must(await how(v) === "office", "from the office");
 });
+await check("an entry whose money once went back, and was then paid again, counts its fee once", async () => {
+  const s = await show(); const [a, b, c] = [await member(), await member(), await member()];
+  const put = async (id, status) => { await signIn(s.owner); await db.query(`update horsegpt.entries set status = $2 where id = $1`, [id, status]); };
+  const credited = async (who, id) => { await scratch(who, id); await signIn(who); await db.query(...ask(id, "credit")); const r = await request("credit"); await signIn(s.owner); await db.query(...answer(r.id, true)); };
+  const [x] = await send(a, s, [line(s, "Credit used")]);
+  await card(a, s, 5000, "used"); await credited(a, x); await put(x, "entered");
+  await signIn(a); await db.query(`select horsegpt.event_credit_use($1)`, [s.event]);
+  await put(x, "checked_in"); await put(x, "paid");
+  same(await owed(a, s), [5000, 5000], "paid with the credit");
+  const [y] = await send(b, s, [line(s, "Second card")]);
+  await card(b, s, 5000, "one"); await credited(b, y); await put(y, "entered"); await card(b, s, 5000, "two");
+  await scratch(b, y); await put(y, "paid");
+  same(await owed(b, s), [5000, 5000], "paid by card a second time");
+  // they still hold the credit, and the rest of their card money paid for something else: paid means the office took new money
+  const [z] = await send(c, s, [line(s, "Credit kept")]);
+  await asOwner();
+  const extra = await one(`insert into horsegpt.event_extras (event_id, kind, label, price_cents) values ($1, 'other', 'Sample extra', 5000) returning id`, [s.event]);
+  await db.query(`insert into horsegpt.entry_extras (event_id, entrant_id, event_extra_id, qty) values ($1, $2, $3, 1)`, [s.event, c, extra.id]);
+  await card(c, s, 10000, "both"); await credited(c, z); await put(z, "paid");
+  same(await owed(c, s), [10000, 10000], "the office's money counts");
+});
 await check("something else still unpaid doesn't turn a card-paid entry into office money", async () => {
   const s = await show(); const a = await member();
   const [x] = await send(a, s, [line(s, "Card")]);
