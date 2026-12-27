@@ -1,0 +1,10 @@
+playbook: setting-change
+playbook_hash: 00249cd21a4f216aa8f855eeb6f79bfeab6699a31519d5b996a03488339c2a5f
+subject:
+  kind: pr
+  ref: claude/timed-jobs-live
+roadmap_item: S-1-01-09
+steps:
+  ST-1: {"status": "done", "evidence": [{"kind": "commit", "ref": "web/src/core/policy/settings.ts"}, {"kind": "gate_log", "ref": "Eight new keys, each with its row in the change files: member_emails on, notice_emails_start_on at messages, safety, account, notice_email_wait_minutes 5, email_give_up_hours 24, upload_reader_wait_minutes 30, upload_reader_give_up_hours 72, job_late_minutes 15 and job_tell_again_hours 24. The settings list check in the gate shows 0 problems"}]}
+  ST-2: {"status": "done", "evidence": [{"kind": "gate_log", "ref": "The dead ends check finds 0 settings with no editor. The new rows were not opened by hand in Admin"}]}
+  ST-4: {"status": "done", "evidence": [{"kind": "inspector_verdict", "ref": "cmsg_01XzXiq49e3ecnLuVyYxHkZSEQkmgudjXrVwfhAjVtnopZ", "by": "session_016NssW8bN9PMZkPSkoPR3pc", "verdict": "VERIFIED for commit bab5bc7a17265362aa1f585eafbdf1e6802567a0", "signs": ["scripts/backup_restore_test.py", "web/supabase/test/rls_my_data_export.mjs", "web/tests/unit/api-guard.test.mjs", "web/tests/unit/today-reminders.test.mjs", "web/supabase/migrations/20261225139910_horsegpt_site_jobs.sql"]}]}
