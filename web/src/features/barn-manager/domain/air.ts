@@ -15,16 +15,16 @@ const FILL_STRENGTH = 0.18;
 const LINE_WIDTH = 2;
 const DOT_SIZE = 6;
 
-// Rough boxes as south, west, north, east. Alaska's far islands cross to the other side of the date line.
+// Rough boxes in degrees. Alaska's far islands cross to the other side of the date line.
 const US_BOXES = [
-  [24.4, -125, 49.5, -66.9],
-  [51, -180, 71.5, -129.9],
-  [51, 172, 53.5, 180],
-  [18.8, -160.6, 22.4, -154.7],
+  { south: 24.4, west: -125, north: 49.5, east: -66.9 },
+  { south: 51, west: -180, north: 71.5, east: -129.9 },
+  { south: 51, west: 172, north: 53.5, east: 180 },
+  { south: 18.8, west: -160.6, north: 22.4, east: -154.7 },
 ] as const;
 
 export const inUnitedStates = (lat: number, lng: number): boolean =>
-  US_BOXES.some(([south, west, north, east]) => lat >= south && lat <= north && lng >= west && lng <= east);
+  US_BOXES.some(({ south, west, north, east }) => lat >= south && lat <= north && lng >= west && lng <= east);
 
 /** West-south and east-north corners around the points, or nothing when there are none. */
 export function boundsOf(points: readonly Point[]): [[number, number], [number, number]] | null {

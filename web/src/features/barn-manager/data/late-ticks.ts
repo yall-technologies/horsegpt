@@ -13,6 +13,7 @@ export const GONE: Sent = { ok: false, error: "That isn't there any more." };
 const sent = (r: Saved): Sent => (r.ok ? { ok: true, data: null } : { ok: false, error: r.error ?? "That didn't save." });
 const ITEM = /^[A-Za-z0-9_-]{1,40}$/;
 const NOTE_MAX = 480;
+const LABEL_MAX = 80;
 
 export async function lateFeed(a: Args, day: string): Promise<Sent> {
   const plan = wordsOf(a, "plan");
@@ -45,5 +46,5 @@ export async function lateCheckHorse(a: Args, day: string): Promise<Sent> {
   const r = await tickHorse(list, key, a.on === true, day, { problem: wrong, note: wrong ? withPhotoFlag(note, photo) || null : null });
   if (!r.ok || !wrong || a.on !== true) return sent(r);
   const barn = wordsOf(a, "barn");
-  return sent(await reportProblem({ animalId: horse, round: wordsOf(a, "round").slice(0, 80), item: wordsOf(a, "item").slice(0, 80), note, photo, barnId: isId(barn) ? barn : null, date: day }));
+  return sent(await reportProblem({ animalId: horse, round: wordsOf(a, "round").slice(0, LABEL_MAX), item: wordsOf(a, "item").slice(0, LABEL_MAX), note, photo, barnId: isId(barn) ? barn : null, date: day }));
 }

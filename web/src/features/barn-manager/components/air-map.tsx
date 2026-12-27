@@ -8,7 +8,7 @@ import { airData, airStyle, boundsOf, inUnitedStates, middleOf, type Dot, type S
 const NEAR = 17;
 const CLOSEST = 20;
 const EDGE = 40;
-const BELOW_DOT: [number, number] = [0, 8];
+const BELOW_DOT = 8;
 const WORDS = {
   "CooperativeGesturesHandler.WindowsHelpText": "Hold Ctrl and scroll to zoom the picture",
   "CooperativeGesturesHandler.MacHelpText": "Hold ⌘ and scroll to zoom the picture",
@@ -75,7 +75,7 @@ export function AirMap({ center, shapes = [], spots = [], line = [], onTap, labe
         el.setAttribute("role", "img");
         el.setAttribute("aria-label", text);
         el.className = "pointer-events-none rounded-[6px] border border-line bg-card px-1.5 text-[13px] font-semibold";
-        return new ml.Marker({ element: el, anchor: below ? "top" : "center", offset: below ? BELOW_DOT : [0, 0] }).setLngLat([spot.lng, spot.lat]).addTo(map);
+        return new ml.Marker({ element: el, anchor: below ? "top" : "center", offset: [0, below ? BELOW_DOT : 0] }).setLngLat([spot.lng, spot.lat]).addTo(map);
       };
       tags = [
         ...now.shapes.flatMap((s) => { const mid = middleOf(s.points); return mid ? [name(s.name, mid, false)] : []; }),
