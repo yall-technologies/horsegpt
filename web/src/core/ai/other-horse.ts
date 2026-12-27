@@ -36,8 +36,8 @@ export function ofAnotherHorse(words: readonly string[], from: number, i: number
   const isSibling = SIBLING.test(words[noun]!);
   if (!isSibling && !HORSE.test(words[noun]!)) return false;
   for (let at = noun - 1; at >= Math.max(from, noun - LOOKS); at -= 1) {
-    if (OWNERS.has(words[at]!)) return at > from ? !IS.test(words[at - 1]!) && !isYearOf(words, from, at, NOTHING) : isSibling || !isNamed;
-    if (ARTICLES.has(words[at]!)) return at > from && !IS_THAT_HORSE.test(words[at - 1]!) && !isYearOf(words, from, at, FOALED);
+    if (OWNERS.has(words[at]!)) return at > from ? !IS.test(words[at - 1]!) && !(isNamed && isYearOf(words, from, at, NOTHING)) : isSibling || !isNamed;
+    if (ARTICLES.has(words[at]!)) return at > from && !IS_THAT_HORSE.test(words[at - 1]!) && !(isNamed && isYearOf(words, from, at, FOALED));
   }
   return false;
 }

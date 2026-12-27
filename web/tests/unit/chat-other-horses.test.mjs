@@ -72,3 +72,11 @@ test("a year before \"her first foal\" makes it the horse's own sire only right 
   ]) all(BY_KITE, page, true);
   for (const page of ["SAMPLE ECHO in 2015, her son by SAMPLE KITE.", "SAMPLE ECHO, 2015, a colt by SAMPLE KITE.", "SAMPLE ECHO, foaled in 2015, a colt by SAMPLE KITE.", "SAMPLE ECHO (bay, 2015), a colt by SAMPLE KITE."]) all(BY_KITE, page, false);
 });
+
+test("a year that opens a new sentence says nothing of the horse named before it", () => {
+  for (const page of [
+    "SAMPLE ECHO retired in 2016. In 2018 her first foal by SAMPLE KITE won.", "SAMPLE ECHO won the futurity. In 2018, her colt by SAMPLE KITE sold.", "SAMPLE ECHO won. 2018: her filly by SAMPLE KITE.",
+    "SAMPLE ECHO won. In 2018 her colt by SAMPLE KITE, SAMPLE FOX, won.", "SAMPLE ECHO was retired. In 2018 a filly by SAMPLE KITE was born.", "SAMPLE ECHO retired in 2016. In 2018 a colt by SAMPLE KITE won.",
+  ]) all(BY_KITE, page, true);
+  for (const page of ["SAMPLE ECHO, 2015, her son by SAMPLE KITE.", "SAMPLE ECHO, foaled in 2015, a colt by SAMPLE KITE.", "SAMPLE LADY won. In 2015 her son by SAMPLE KITE, SAMPLE ECHO, was born."]) all(BY_KITE, page, false);
+});
