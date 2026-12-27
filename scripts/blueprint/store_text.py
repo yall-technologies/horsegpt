@@ -66,7 +66,7 @@ DESCRIPTION: dict[str, str] = {
     "homestead": "Keep ranch house and home places on the graph.",
     "barnpets": "Barn dogs, cats and other companions on the same animal UUID.",
     "safehaven": "Rescue intake, holds and placement for horses that need a home.",
-    "ranchwatch": "Gate, camera and ranch alerts in one list.",
+    "ranchwatch": "Tanks, fences, gates, power and fuel, with one list of what needs a look.",
     "barnkit": "Tack, tools and barn gear checked in and out.",
     "brandbook": "Brand marks, inspections and haul papers for branded stock.",
 }

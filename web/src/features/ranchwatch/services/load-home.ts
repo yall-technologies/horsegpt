@@ -1,42 +1,28 @@
 import "server-only";
-import { getMe, supabaseServer } from "@core/supabase/server";
+import { me } from "@/lib/data/barn-team";
+import { mineOnly } from "@/lib/data/land-rights";
+import { getTz } from "@core/config/tz";
+import { db } from "@core/data/db";
+import { runDoor } from "@core/data/rows";
+import { loadRows } from "@core/data/safe";
 import { LIST } from "../config/limits";
+import { farmPeople } from "./farm-people";
+import { COLS, type Alert, type Device } from "./rows";
 
-export type HomeRow = { id: string; label: string };
-export type HomeData = {
-  animalUuid: string; title: string; claimed: boolean; claimToken: string | null; rows: HomeRow[];
-  edges: number; error: string | null;
-};
-
-export async function loadHome(): Promise<HomeData> {
-  const me = await getMe();
-  const empty: HomeData = {
-    animalUuid: "", title: "Nothing filed yet", claimed: false, claimToken: null, rows: [], edges: 0, error: null,
-  };
-  if (!me) return empty;
-  const sb = await supabaseServer();
-  const [rows, edges] = await Promise.all([
-    sb.from("ranchwatch_alerts").select("id, title, status, created_at").eq("owner_id", me.userId).order("created_at", { ascending: false }).limit(LIST.rows),
-    sb.from("graph_edges").select("edge_uuid").limit(LIST.rows),
+/** Every device, what needs a look, and what was handled lately. Devices gone quiet are found first, so they are in the list. */
+export async function loadHome() {
+  const [{ sb }, userId, tz, mine] = await Promise.all([db(), me(), getTz(), mineOnly()]);
+  if (!userId) return null;
+  const quiet = await runDoor("ranch_quiet_check", {});
+  const [devices, open, handled] = await Promise.all([
+    loadRows<Device>(sb.from("ranchwatch_devices").select(COLS.device).order("name").limit(LIST.devices)),
+    loadRows<Alert>(sb.from("ranchwatch_alerts").select(COLS.alert).or(mine).eq("status", "open").order("created_at", { ascending: false }).limit(LIST.alerts)),
+    loadRows<Alert>(sb.from("ranchwatch_alerts").select(COLS.alert).or(mine).eq("status", "acked").order("handled_at", { ascending: false, nullsFirst: false }).limit(LIST.handled)),
   ]);
-  const readError = rows.error || edges.error;
-  if (readError) {
-    return { ...empty, error: readError.message };
-  }
-  
-  const list = ((rows.data ?? []) as Record<string, string | number | null>[]).map((r) => ({
-    id: String(r.id),
-    label: [r.title, r.status].filter((v) => v !== null && v !== undefined && v !== "").join(" · "),
-  }));
-  const entityId = list[0]?.id ?? "";
   return {
-    animalUuid: entityId,
-    title: list[0]?.label || "Nothing filed yet",
-    claimed: list.length > 0,
-    
-    claimToken: null,
-    rows: list,
-    edges: (edges.data ?? []).length,
-    error: null,
+    me: userId, tz, now: Date.now(), people: await farmPeople(open.rows), open: open.rows, handled: handled.rows,
+    devices: devices.rows.filter((d) => d.status === "active"), retired: devices.rows.filter((d) => d.status !== "active"),
+    failed: !quiet.ok || [devices, open, handled].some((r) => r.state === "error"),
   };
 }
+export type Home = NonNullable<Awaited<ReturnType<typeof loadHome>>>;

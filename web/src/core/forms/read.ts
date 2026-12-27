@@ -42,3 +42,8 @@ export const typedButBad = (f: FormData, k: string, read: unknown): boolean => t
 
 export const say = (ok: boolean, message: string): FormResult => ({ ok, message });
 export const LOST = "That wasn't found. Refresh the page.";
+/** A number that may be below zero, like a freezer's temperature. */
+export function signed(f: FormData, k: string): number | null {
+  const raw = text(f, k, TEXT.short).replace(/[,\s]/g, ""), n = Number(raw);
+  return raw && Number.isFinite(n) ? n : null;
+}

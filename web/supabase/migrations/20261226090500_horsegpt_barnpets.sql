@@ -49,6 +49,7 @@ create table horsegpt.barnpets_sits (
   house_notes text check (char_length(house_notes) <= 3000),
   reach_me text check (char_length(reach_me) <= 300),
   stopped_at timestamptz,
+  tz text not null default 'America/Chicago' check (char_length(tz) between 1 and 60),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -60,16 +61,16 @@ create index barnpets_sits_sitter_id_idx on horsegpt.barnpets_sits (sitter_id);
 alter table horsegpt.barnpets_sits enable row level security;
 alter table horsegpt.barnpets_sits force row level security;
 
-create policy barnpets_sits_see on horsegpt.barnpets_sits for select to authenticated using (owner_id = (select auth.uid()) or (sitter_id = (select auth.uid()) and stopped_at is null and current_date <= ends_on));
+create policy barnpets_sits_see on horsegpt.barnpets_sits for select to authenticated using (owner_id = (select auth.uid()) or (sitter_id = (select auth.uid()) and stopped_at is null and (now() at time zone tz)::date <= ends_on));
 
-create policy barnpets_sits_add on horsegpt.barnpets_sits for insert to authenticated with check (owner_id = (select auth.uid()) and owner_id = (select auth.uid()));
 
 create policy barnpets_sits_change on horsegpt.barnpets_sits for update to authenticated using (owner_id = (select auth.uid())) with check (owner_id = (select auth.uid()));
 
 create policy barnpets_sits_remove on horsegpt.barnpets_sits for delete to authenticated using (owner_id = (select auth.uid()));
 
 revoke all on horsegpt.barnpets_sits from public, anon, authenticated;
-grant select, insert, update, delete on horsegpt.barnpets_sits to authenticated;
+-- A sit starts only through pet_sit_start, which checks who the sitter is; after that only its notes and its end can change.
+grant select, delete, update (house_notes, reach_me, stopped_at) on horsegpt.barnpets_sits to authenticated;
 grant all on horsegpt.barnpets_sits to service_role;
 
 create trigger barnpets_sits_guard before insert or update on horsegpt.barnpets_sits for each row execute function horsegpt.land_row_guard('barnpets_rows_per_day');
@@ -79,12 +80,12 @@ create trigger barnpets_sits_node after delete on horsegpt.barnpets_sits for eac
 create function horsegpt.pet_can(p_pet uuid, p_need text) returns boolean language sql stable security definer set search_path = '' as $$
   select exists (select 1 from horsegpt.barnpets_animals a where a.id = p_pet and (horsegpt.land_can(a.owner_id, a.farm_id, case when p_need = 'edit' then 'edit' else 'team' end)
     or (p_need = 'care' and horsegpt.is_member() and exists (select 1 from horsegpt.barnpets_sits s where s.sitter_id = (select auth.uid()) and s.owner_id = a.owner_id and a.id = any (s.pet_ids)
-        and s.stopped_at is null and current_date between s.starts_on and s.ends_on))));
+        and s.stopped_at is null and (now() at time zone s.tz)::date between s.starts_on and s.ends_on))));
 $$;
 revoke all on function horsegpt.pet_can(uuid, text) from public, anon, authenticated;
 grant execute on function horsegpt.pet_can(uuid, text) to authenticated, service_role;
 
-create policy barnpets_animals_page on horsegpt.barnpets_animals for select to authenticated using (horsegpt.pet_can(id, 'care') or (visibility = 'members' and status = 'active' and name is not null and horsegpt.is_member() and not horsegpt.blocked_either(owner_id)));
+create policy barnpets_animals_page on horsegpt.barnpets_animals for select to authenticated using (horsegpt.pet_can(id, 'care') or ((visibility = 'members' or (lost_at is not null and found_at is null)) and status = 'active' and name is not null and horsegpt.is_member() and not horsegpt.blocked_either(owner_id)));
 
 create policy barnpets_animals_farm_change on horsegpt.barnpets_animals for update to authenticated using (farm_id is not null and horsegpt.land_can(owner_id, farm_id, 'edit')) with check (farm_id is not null and horsegpt.land_can(owner_id, farm_id, 'edit'));
 
@@ -137,7 +138,6 @@ create table horsegpt.barnpets_care (
   every_days integer check (every_days between 1 and 3650),
   dose text check (char_length(dose) <= 80),
   weight_lb numeric check (weight_lb between 0 and 1000),
-  cost_cents bigint check (cost_cents between 0 and 100000000000),
   clinic text check (char_length(clinic) <= 120),
   notes text check (char_length(notes) <= 1000),
   closed_at timestamptz,
@@ -176,12 +176,13 @@ create trigger barnpets_care_node after delete on horsegpt.barnpets_care for eac
 create trigger barnpets_care_due after insert or update or delete on horsegpt.barnpets_care for each row execute function horsegpt.land_due_sync('title', 'next_due_on', 'closed_at', 'calendar', 'private', '');
 
 create function horsegpt.pet_care_next(p_care uuid, p_by uuid) returns uuid language plpgsql volatile security definer set search_path = '' as $$
-declare c horsegpt.barnpets_care; v_id uuid;
+declare c horsegpt.barnpets_care; v_id uuid; v_today date;
 begin
   select * into c from horsegpt.barnpets_care where id = p_care and closed_at is null for update;
   if not found then return null; end if;
+  v_today := (now() at time zone c.tz)::date;
   insert into horsegpt.barnpets_care (owner_id, logged_by, pet_id, kind, title, done_on, next_due_on, every_days, dose, clinic, notes, tz)
-  values (c.owner_id, p_by, c.pet_id, c.kind, c.title, current_date, current_date + c.every_days, c.every_days, c.dose, c.clinic, c.notes, c.tz) returning id into v_id;
+  values (c.owner_id, p_by, c.pet_id, c.kind, c.title, v_today, v_today + c.every_days, c.every_days, c.dose, c.clinic, c.notes, c.tz) returning id into v_id;
   update horsegpt.barnpets_care set closed_at = now() where id = c.id;
   return v_id;
 end;
@@ -204,17 +205,17 @@ grant execute on function horsegpt.pet_care_done(uuid) to authenticated, service
 
 -- What a sitter writes down goes in the owner records, with the sitter name on it.
 
-create function horsegpt.pet_care_log(p_pet uuid, p_kind text, p_title text, p_notes text) returns uuid language plpgsql volatile security definer set search_path = '' as $$
+create function horsegpt.pet_care_log(p_pet uuid, p_kind text, p_title text, p_notes text, p_tz text) returns uuid language plpgsql volatile security definer set search_path = '' as $$
 declare v_owner uuid; v_id uuid;
 begin
   if not horsegpt.pet_can(p_pet, 'care') then raise exception 'HG_NOT_FOUND: pet' using errcode = '22023'; end if;
   select a.owner_id into v_owner from horsegpt.barnpets_animals a where a.id = p_pet;
-  insert into horsegpt.barnpets_care (owner_id, logged_by, pet_id, kind, title, done_on, notes) values (v_owner, (select auth.uid()), p_pet, p_kind, btrim(p_title), current_date, nullif(btrim(p_notes), '')) returning id into v_id;
+  insert into horsegpt.barnpets_care (owner_id, logged_by, pet_id, kind, title, done_on, notes, tz) values (v_owner, (select auth.uid()), p_pet, p_kind, btrim(p_title), (now() at time zone p_tz)::date, nullif(btrim(p_notes), ''), p_tz) returning id into v_id;
   return v_id;
 end;
 $$;
-revoke all on function horsegpt.pet_care_log(uuid, text, text, text) from public, anon, authenticated;
-grant execute on function horsegpt.pet_care_log(uuid, text, text, text) to authenticated, service_role;
+revoke all on function horsegpt.pet_care_log(uuid, text, text, text, text) from public, anon, authenticated;
+grant execute on function horsegpt.pet_care_log(uuid, text, text, text, text) to authenticated, service_role;
 
 create function horsegpt.pet_calendar_done() returns trigger language plpgsql volatile security definer set search_path = '' as $$
 begin
@@ -228,21 +229,21 @@ revoke all on function horsegpt.pet_calendar_done() from public, anon, authentic
 create trigger pet_calendar_done after update of status on horsegpt.calendar_events for each row
   when (new.status = 'done' and old.status = 'open' and new.source_table in ('barnpets_care')) execute function horsegpt.pet_calendar_done();
 
-create function horsegpt.pet_sit_start(p_handle text, p_pets uuid[], p_from date, p_to date, p_house text, p_reach text) returns uuid language plpgsql volatile security definer set search_path = '' as $$
+create function horsegpt.pet_sit_start(p_handle text, p_pets uuid[], p_from date, p_to date, p_house text, p_reach text, p_tz text) returns uuid language plpgsql volatile security definer set search_path = '' as $$
 declare v_me uuid := (select auth.uid()); v_who uuid := horsegpt.land_member_by_handle(p_handle); v_id uuid;
 begin
   if v_who is null or v_who = v_me then raise exception 'HG_NO_MEMBER: nobody by that name' using errcode = '22023'; end if;
   if horsegpt.is_minor_account(v_who) <> horsegpt.is_minor_account(v_me) and not horsegpt.is_linked_parent(v_me, v_who) and not horsegpt.is_linked_parent(v_who, v_me) then
     raise exception 'HG_PARENT: this needs their linked parent' using errcode = '42501'; end if;
-  if p_to < current_date or p_to - p_from > horsegpt.setting_int('barnpets_sit_days') then raise exception 'HG_BAD_VALUE: dates' using errcode = '22023'; end if;
+  if p_to < (now() at time zone p_tz)::date or p_to - p_from > horsegpt.setting_int('barnpets_sit_days') then raise exception 'HG_BAD_VALUE: dates' using errcode = '22023'; end if;
   if (select count(*) from horsegpt.barnpets_animals a where a.id = any (p_pets) and a.owner_id = v_me) <> cardinality(p_pets) then raise exception 'HG_NOT_YOURS: pets' using errcode = '42501'; end if;
-  insert into horsegpt.barnpets_sits (owner_id, sitter_id, pet_ids, starts_on, ends_on, house_notes, reach_me) values (v_me, v_who, p_pets, p_from, p_to, nullif(btrim(p_house), ''), nullif(btrim(p_reach), '')) returning id into v_id;
+  insert into horsegpt.barnpets_sits (owner_id, sitter_id, pet_ids, starts_on, ends_on, house_notes, reach_me, tz) values (v_me, v_who, p_pets, p_from, p_to, nullif(btrim(p_house), ''), nullif(btrim(p_reach), ''), p_tz) returning id into v_id;
   perform horsegpt.notify(v_who, 'calendar', 'pet_sit', horsegpt.display_name(v_me) || ' shared a pet care sheet with you', 'It opens on the first day and closes after the last.', '/pets/sitting', v_me, 'barnpets_sits', v_id);
   return v_id;
 end;
 $$;
-revoke all on function horsegpt.pet_sit_start(text, uuid[], date, date, text, text) from public, anon, authenticated;
-grant execute on function horsegpt.pet_sit_start(text, uuid[], date, date, text, text) to authenticated, service_role;
+revoke all on function horsegpt.pet_sit_start(text, uuid[], date, date, text, text, text) from public, anon, authenticated;
+grant execute on function horsegpt.pet_sit_start(text, uuid[], date, date, text, text, text) to authenticated, service_role;
 
 revoke insert on horsegpt.barnpets_sits from authenticated;
 

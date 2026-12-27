@@ -1,5 +1,6 @@
 -- Undo for migrations/20261226090400_horsegpt_ranchwatch.sql: takes out only what that file added.
 drop trigger if exists ranchwatch_alerts_guard on horsegpt.ranchwatch_alerts;
+drop trigger if exists ranchwatch_alerts_device on horsegpt.ranchwatch_alerts;
 drop policy if exists ranchwatch_alerts_farm_see on horsegpt.ranchwatch_alerts;
 drop policy if exists ranchwatch_alerts_farm_change on horsegpt.ranchwatch_alerts;
 drop table if exists horsegpt.ranchwatch_readings, horsegpt.ranchwatch_devices cascade;
@@ -10,6 +11,9 @@ drop function if exists horsegpt.ranch_alert_give(uuid, uuid);
 drop function if exists horsegpt.ranch_alert_handle(uuid, text);
 drop function if exists horsegpt.ranch_quiet_check();
 drop function if exists horsegpt.ranch_reading_took();
+drop function if exists horsegpt.ranch_reading_gone();
+drop function if exists horsegpt.ranch_device_moved();
+drop function if exists horsegpt.ranch_alert_guard();
 drop function if exists horsegpt.ranch_alert_open(uuid, text, text, numeric);
 drop function if exists horsegpt.ranch_can(uuid, text);
 delete from core.node_sources where home_table in ('ranchwatch_devices', 'ranchwatch_readings');

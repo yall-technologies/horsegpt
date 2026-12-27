@@ -38,3 +38,10 @@ export async function openFiles(paths: (string | null)[]): Promise<Map<string, s
   const { data } = await store.from(BUCKET).createSignedUrls(wanted, OPEN_SECONDS);
   return new Map((data ?? []).flatMap((d) => (d.path && d.signedUrl ? [[d.path, d.signedUrl] as const] : [])));
 }
+
+/** Takes removed files out of the member's own folder. Somebody else's file stays with them. */
+export async function dropFiles(paths: (string | null | undefined)[]): Promise<void> {
+  const { sb, userId } = await db();
+  const mine = paths.filter((p): p is string => Boolean(userId && p?.startsWith(`${userId}/`)));
+  if (mine.length) await sb.storage.from(BUCKET).remove(mine);
+}

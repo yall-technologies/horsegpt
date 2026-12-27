@@ -131,7 +131,30 @@ alter table horsegpt.ranchwatch_alerts add column handled_note text check (char_
 
 alter table horsegpt.ranchwatch_alerts add column updated_at timestamptz not null default now();
 
-create trigger ranchwatch_alerts_guard before insert or update on horsegpt.ranchwatch_alerts for each row execute function horsegpt.land_row_guard('ranchwatch_rows_per_day');
+create trigger ranchwatch_alerts_guard before insert or update on horsegpt.ranchwatch_alerts for each row when (new.device_id is null) execute function horsegpt.land_row_guard('ranchwatch_rows_per_day');
+
+-- An alert about a device always has the device's owner and farm, whoever's reading opened it.
+
+create function horsegpt.ranch_alert_guard() returns trigger language plpgsql volatile security definer set search_path = '' as $$
+begin
+  new.updated_at := now();
+  select d.owner_id, d.farm_id into strict new.owner_id, new.farm_id from horsegpt.ranchwatch_devices d where d.id = new.device_id;
+  return new;
+end;
+$$;
+revoke all on function horsegpt.ranch_alert_guard() from public, anon, authenticated;
+
+create trigger ranchwatch_alerts_device before insert or update on horsegpt.ranchwatch_alerts for each row when (new.device_id is not null) execute function horsegpt.ranch_alert_guard();
+
+create function horsegpt.ranch_device_moved() returns trigger language plpgsql volatile security definer set search_path = '' as $$
+begin
+  update horsegpt.ranchwatch_alerts set assigned_to = null where device_id = new.id;
+  return null;
+end;
+$$;
+revoke all on function horsegpt.ranch_device_moved() from public, anon, authenticated;
+
+create trigger ranchwatch_devices_moved after update of farm_id on horsegpt.ranchwatch_devices for each row when (new.farm_id is distinct from old.farm_id) execute function horsegpt.ranch_device_moved();
 
 create policy ranchwatch_alerts_farm_see on horsegpt.ranchwatch_alerts for select to authenticated using (farm_id is not null and horsegpt.land_can(owner_id, farm_id, 'team'));
 
@@ -170,13 +193,30 @@ revoke all on function horsegpt.ranch_reading_took() from public, anon, authenti
 
 create trigger ranchwatch_readings_took after insert on horsegpt.ranchwatch_readings for each row execute function horsegpt.ranch_reading_took();
 
--- Opens an alert for each device the member can see that has been silent longer than it should. Runs when the page opens, so it needs no timer.
+-- A reading taken away as a mistake: the device goes back to the newest one left.
+
+create function horsegpt.ranch_reading_gone() returns trigger language plpgsql volatile security definer set search_path = '' as $$
+begin
+  update horsegpt.ranchwatch_devices d set
+    last_value = (select r.value from horsegpt.ranchwatch_readings r where r.device_id = d.id and r.value is not null order by r.read_at desc limit 1),
+    last_state = (select r.state from horsegpt.ranchwatch_readings r where r.device_id = d.id and r.state is not null order by r.read_at desc limit 1),
+    last_at = (select max(r.read_at) from horsegpt.ranchwatch_readings r where r.device_id = d.id)
+   where d.id = old.device_id;
+  return null;
+end;
+$$;
+revoke all on function horsegpt.ranch_reading_gone() from public, anon, authenticated;
+
+create trigger ranchwatch_readings_gone after delete on horsegpt.ranchwatch_readings for each row execute function horsegpt.ranch_reading_gone();
+
+-- Opens an alert for each device the member can see that has been silent longer than it should, once for each silence. Runs when the page opens, so it needs no timer.
 
 create function horsegpt.ranch_quiet_check() returns integer language plpgsql volatile security definer set search_path = '' as $$
 declare d record; v_n integer := 0;
 begin
   if not horsegpt.is_member() then return 0; end if;
-  for d in select x.id, x.name, x.last_at from horsegpt.ranchwatch_devices x where x.status = 'active' and x.quiet_hours is not null and x.last_at < now() - make_interval(hours => x.quiet_hours) and horsegpt.land_can(x.owner_id, x.farm_id, 'team') loop
+  for d in select x.id, x.name, x.last_at from horsegpt.ranchwatch_devices x where x.status = 'active' and x.quiet_hours is not null and x.last_at < now() - make_interval(hours => x.quiet_hours) and horsegpt.land_can(x.owner_id, x.farm_id, 'team')
+    and not exists (select 1 from horsegpt.ranchwatch_alerts a where a.device_id = x.id and a.kind = 'quiet' and a.created_at > x.last_at) loop
     perform horsegpt.ranch_alert_open(d.id, 'quiet', d.name || ' has gone quiet', null); v_n := v_n + 1;
   end loop;
   return v_n;

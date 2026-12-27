@@ -1012,7 +1012,6 @@
    "every_days",
    "dose",
    "weight_lb",
-   "cost_cents",
    "clinic",
    "notes",
    "closed_at",
@@ -1045,6 +1044,7 @@
    "house_notes",
    "reach_me",
    "stopped_at",
+   "tz",
    "created_at",
    "updated_at"
   ],
@@ -21620,13 +21620,15 @@
      "p_pet",
      "p_kind",
      "p_title",
-     "p_notes"
+     "p_notes",
+     "p_tz"
     ],
     "required": [
      "p_pet",
      "p_kind",
      "p_title",
-     "p_notes"
+     "p_notes",
+     "p_tz"
     ],
     "returns": "value",
     "type": "uuid"
@@ -21654,7 +21656,8 @@
      "p_from",
      "p_to",
      "p_house",
-     "p_reach"
+     "p_reach",
+     "p_tz"
     ],
     "required": [
      "p_handle",
@@ -21662,7 +21665,8 @@
      "p_from",
      "p_to",
      "p_house",
-     "p_reach"
+     "p_reach",
+     "p_tz"
     ],
     "returns": "value",
     "type": "uuid"
@@ -22859,6 +22863,14 @@
     "type": "void"
    }
   ],
+  "ranch_alert_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "ranch_alert_handle": [
    {
     "args": [
@@ -22905,6 +22917,14 @@
     "type": "boolean"
    }
   ],
+  "ranch_device_moved": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "ranch_gadget_key": [
    {
     "args": [
@@ -22941,6 +22961,14 @@
     "required": [],
     "returns": "value",
     "type": "integer"
+   }
+  ],
+  "ranch_reading_gone": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
    }
   ],
   "ranch_reading_took": [
