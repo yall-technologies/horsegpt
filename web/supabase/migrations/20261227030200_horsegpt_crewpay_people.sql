@@ -34,7 +34,7 @@ create table horsegpt.crew_terms (
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   check (ended_on >= started_on),
-  check (not no_overtime or char_length(btrim(no_overtime_why)) >= 3)
+  check (not no_overtime or char_length(btrim(coalesce(no_overtime_why, ''))) >= 3)
 );
 create index crew_terms_by_idx on horsegpt.crew_terms (created_by);
 comment on table horsegpt.crew_terms is 'What differs for one worker: another state, no overtime and why, under 18, H-2A, working student. It never holds a tax, visa or bank number.';

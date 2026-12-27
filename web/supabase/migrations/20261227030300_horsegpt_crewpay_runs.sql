@@ -101,8 +101,8 @@ create table horsegpt.crew_run_lines (
   work_key text not null,
   paid_id uuid references horsegpt.crewpay_runs (id) on delete set null,
   unique (run_id, crew_id),
-  check (add_cents = 0 or char_length(btrim(add_why)) >= 2),
-  check (off_cents = 0 or char_length(btrim(off_why)) >= 2)
+  check (add_cents = 0 or char_length(btrim(coalesce(add_why, ''))) >= 2),
+  check (off_cents = 0 or char_length(btrim(coalesce(off_why, ''))) >= 2)
 );
 create index crew_run_lines_crew_idx on horsegpt.crew_run_lines (crew_id);
 create index crew_run_lines_paid_idx on horsegpt.crew_run_lines (paid_id) where paid_id is not null;
