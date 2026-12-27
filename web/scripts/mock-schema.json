@@ -4684,6 +4684,7 @@
    "id",
    "set_id",
    "user_id",
+   "said",
    "added_at"
   ],
   "post_sets": [
@@ -16154,6 +16155,25 @@
     ]
    }
   ],
+  "guardian_feed_activity": [
+   {
+    "args": [
+     "p_teen",
+     "p_limit"
+    ],
+    "required": [
+     "p_teen"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "kind",
+     "at",
+     "ref",
+     "detail"
+    ]
+   }
+  ],
   "guardian_my_teens": [
    {
     "args": [],
@@ -19927,6 +19947,20 @@
     ]
    }
   ],
+  "live_ages_ok": [
+   {
+    "args": [
+     "p_post",
+     "p_user"
+    ],
+    "required": [
+     "p_post",
+     "p_user"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "live_class_board": [
    {
     "args": [
@@ -19999,11 +20033,13 @@
   "live_stream_set": [
    {
     "args": [
+     "p_user",
      "p_post",
      "p_stream",
      "p_watch"
     ],
     "required": [
+     "p_user",
      "p_post",
      "p_stream",
      "p_watch"
@@ -21680,6 +21716,18 @@
      "note",
      "updated_at"
     ]
+   }
+  ],
+  "note_ok": [
+   {
+    "args": [
+     "p"
+    ],
+    "required": [
+     "p"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "note_set": [
@@ -25991,6 +26039,7 @@
      "owner_id",
      "owner_name",
      "mine",
+     "asked",
      "posts",
      "people"
     ]
@@ -26034,6 +26083,18 @@
     ],
     "returns": "value",
     "type": "boolean"
+   }
+  ],
+  "set_part": [
+   {
+    "args": [
+     "p_set"
+    ],
+    "required": [
+     "p_set"
+    ],
+    "returns": "value",
+    "type": "text"
    }
   ],
   "set_payee": [

@@ -3,7 +3,7 @@
 # Four change files, run in this order before the code and after 20261225_first_four_apps. No saved post changes who can see it.
 # Groups for paying members, live from a phone and AI writing help start OFF.
 bundle: 20261226_social_feed_more
-branch: claude/project-thread-l2z05e
+branch: claude/social-feed-two-fixes-179832813024541
 apply_in_order:
   - file: migrations/20261226140000_horsegpt_social_more_rules.sql
     does: Twenty Admin settings at their starting values and eleven switches.

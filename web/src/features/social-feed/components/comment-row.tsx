@@ -21,7 +21,7 @@ import { RichText } from "./rich-text";
 const SMALL = "inline-flex min-h-12 cursor-pointer items-center gap-1.5 rounded-[12px] px-3 text-[15px] font-semibold text-ink hover:bg-soft";
 const QUOTE_MAX = 160;
 const quoted = (c: Comment) => `${c.author_name} wrote: "${c.body.length > QUOTE_MAX ? `${c.body.slice(0, QUOTE_MAX).trimEnd()}…` : c.body}"\n`;
-type Setting = { postId: string; myPost: boolean; canReply: boolean; max: number; now: Date };
+type Setting = { postId: string; myPost: boolean; helps: boolean; canReply: boolean; max: number; now: Date };
 
 const Do = ({ id, what, children, pressed }: { id: string; what: string; children: React.ReactNode; pressed?: boolean }) => (
   <QuickForm action={commentDo} hidden={{ comment: id, what }}><button type="submit" aria-pressed={pressed} className={SMALL}>{children}</button></QuickForm>
@@ -75,6 +75,7 @@ export function CommentRow({ c, s, reply }: { c: Comment; s: Setting; reply?: bo
           {s.canReply && !reply && <Disclose label="Quote" className={SMALL}><CommentForm postId={s.postId} max={s.max} quote={quoted(c)} /></Disclose>}
           {s.myPost && !reply && <Do id={c.id} what={c.pinned ? "unpin" : "pin"}>{c.pinned ? "Unpin" : "Pin"}</Do>}
           {s.myPost && !c.mine && <Do id={c.id} what={c.tucked ? "untuck" : "tuck"}>{c.tucked ? "Show to everyone" : "Hide from others"}</Do>}
+          {!s.myPost && s.helps && !c.mine && !c.poster && <Do id={c.id} what="tuck">Hide from others</Do>}
           {c.mine ? <MyTools c={c} s={s} /> : <ReportSheet kind="comment" id={c.id} what="this comment" compact />}
         </div>
         {c.replies.length > 0 && <ul className="mt-2 grid gap-3 border-l-2 border-line pl-3">{c.replies.map((r) => <CommentRow key={r.id} c={r} s={s} reply />)}</ul>}

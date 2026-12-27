@@ -18,7 +18,7 @@ function Spot({ x, set, place }: Pick<Props, "x" | "set"> & { place: string }) {
     <div className="grid gap-1">
       {x.spot ? <p className="flex flex-wrap items-center gap-2"><Icon name="pin" size={18} />Checked in here{place ? ` (${place})` : ""}<Button size="sm" variant="ghost" onClick={() => set({ spot: null })}>Take it off</Button></p>
         : <Button size="sm" icon="pin" className="justify-self-start" onClick={find}>Check in where I am</Button>}
-      <p className="text-[14.5px] text-muted">A check-in puts the post on the map for people who can see it. Write the place&rsquo;s name under Place, comments and timing.</p>
+      <p className="text-[14.5px] text-muted">A check-in puts the post on the map for people who can see it, to about a mile, never the exact spot. Its name goes in the box called Where.</p>
       {said && <p role="alert" className="error-box">{said}</p>}
     </div>
   );

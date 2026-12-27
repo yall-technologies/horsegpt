@@ -209,7 +209,7 @@ begin
   update horsegpt.site_leads l set person_id = a.id where l.person_id = b.id;
   delete from horsegpt.crm_people k where k.id = b.id;
   update horsegpt.crm_people k set phone = case when k.member_id is null then coalesce(k.phone, b.phone) end, email = case when k.member_id is null then coalesce(k.email, b.email) end,
-     tags = (select coalesce(array_agg(t), '{}') from (select distinct unnest(k.tags || b.tags) as t limit 20) x), about = left(concat_ws(E'\n', k.about, b.about), 1000),
+     tags = (select coalesce(array_agg(t), '{}') from (select distinct unnest(k.tags || b.tags) as t limit 20) x), about = left(concat_ws(chr(10), k.about, b.about), 1000),
      do_not_contact = k.do_not_contact or b.do_not_contact, next_on = coalesce(k.next_on, b.next_on), next_what = coalesce(k.next_what, b.next_what), updated_at = now() where k.id = a.id;
 end $$;
 

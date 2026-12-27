@@ -33,6 +33,8 @@ create table if not exists horsegpt.post_set_people (
   id uuid primary key default gen_random_uuid(),
   set_id uuid not null references horsegpt.post_sets (id) on delete cascade,
   user_id uuid not null references auth.users (id) on delete cascade,
+  -- 'left' and 'no' are their own answer: they are asked once before they are back on it. 'out' was the owner's.
+  said text not null default 'yes' check (said in ('yes', 'left', 'asked', 'no', 'out')),
   added_at timestamptz not null default now(),
   unique (set_id, user_id)
 );
@@ -105,6 +107,8 @@ create table if not exists horsegpt.post_people (
   unique (post_id, user_id, part)
 );
 create index if not exists post_people_user_idx on horsegpt.post_people (user_id, part);
+-- One stream belongs to one person on one live.
+create unique index if not exists post_people_stream_uidx on horsegpt.post_people (stream_id) where stream_id is not null;
 
 create table if not exists horsegpt.friend_asks (
   id uuid primary key default gen_random_uuid(),

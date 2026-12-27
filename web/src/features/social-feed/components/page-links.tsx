@@ -11,6 +11,7 @@ const LABEL_MAX = 40, URL_MAX = 400;
 function LinkForm({ rows, most, page }: { rows: PageLink[]; most: number; page: string | null }) {
   return (
     <ActionForm action={saveLinks} hidden={page ? { page } : undefined} submit="Save links" className="pb-4">
+      <p className="text-[14.5px] text-muted">Every member can see these, phone numbers too.</p>
       {Array.from({ length: Math.max(most, rows.length) }, (_, i) => rows[i]).map((l, i) => (
         <fieldset key={l?.id ?? i} className="grid gap-2 sm:grid-cols-[9rem_1fr_1.4fr]"><legend className="sr-only">Link {i + 1}</legend>
           <select name="kind" aria-label={`What link ${i + 1} is`} defaultValue={l?.kind ?? "link"} className="input min-h-12">{LINK_KINDS.map((k) => <option key={k.key} value={k.key}>{k.label}</option>)}</select>

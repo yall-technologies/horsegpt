@@ -357,7 +357,7 @@ begin
   select k.area_code into v_area from horsegpt.care_record_kinds k where k.kind = v_kind;
   insert into horsegpt.care_records (animal_id, area_code, kind, occurred_on, title, details, next_due_on, created_by)
   values (h.animal_id, v_area, v_kind, v.visited_on, left(coalesce(nullif(array_to_string(v.work, ', '), ''), 'Visit') || ' by ' || d.name, 200),
-          jsonb_strip_nulls(jsonb_build_object('notes', nullif(concat_ws(E'\n', 'Found: ' || v.found, 'What it means: ' || v.means, 'Next: ' || v.plan), ''), 'from', d.name, 'from_page', v.page_id)), v.next_on, h.owner_id)
+          jsonb_strip_nulls(jsonb_build_object('notes', nullif(concat_ws(chr(10), 'Found: ' || v.found, 'What it means: ' || v.means, 'Next: ' || v.plan), ''), 'from', d.name, 'from_page', v.page_id)), v.next_on, h.owner_id)
   returning id into v_rec;
   if v.next_on is not null then
     insert into horsegpt.calendar_events (created_by, animal_id, area_code, kind, title, starts_at, all_day, record_kind, source_table, source_id)

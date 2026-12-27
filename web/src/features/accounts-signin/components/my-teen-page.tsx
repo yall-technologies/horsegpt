@@ -11,8 +11,9 @@ const when = (s: string) => new Date(s).toLocaleString("en-US", { month: "short"
 const KIND: Record<TeenActivity["kind"], string> = {
   follows: "Follows", followed_by: "Followed by", post: "Post", group_message: "Group message sent", group_message_received: "Group message received", comment: "Comment written", comment_received: "Comment on their post", direct_message: "Message sent", direct_message_received: "Message received",
   money_request: "Asked for money", money_request_received: "Was asked for money", money_sent: "Sent money", money_received: "Got money",
+  friend_request: "Asked to be friends", friend_request_received: "Friend request", folder: "Shared a folder", folder_received: "Folder shared with them", part: "Asked somebody", part_received: "Was asked", note: "Note they added to a post", note_received: "Note on their post",
 };
-const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["comment", "Comments"], ["group_message", "Group messages"], ["money", "Money"]] as const;
+const TABS = [["all", "Everything"], ["follows", "Follows"], ["followed_by", "Followers"], ["post", "Posts"], ["comment", "Comments"], ["group_message", "Group messages"], ["friend_request", "Friend requests"], ["folder", "Shared folders"], ["part", "Lives"], ["note", "Notes"], ["money", "Money"]] as const;
 
 export async function MyTeenPage({ params, searchParams }: { params: Promise<{ teen: string }>; searchParams: Promise<{ show?: string }> }) {
   const { teen } = await params;
@@ -28,7 +29,7 @@ export async function MyTeenPage({ params, searchParams }: { params: Promise<{ t
   return (
     <div className="max-w-3xl">
       <p className="mb-2"><Link href="/parent" className="inline-flex min-h-11 items-center">Back to my kids</Link></p>
-      <PageHeader title={t.display_name} sub="Messages, follows, followers, posts, comments, group messages and money. This look is recorded." />
+      <PageHeader title={t.display_name} sub="Messages, follows, friend requests, posts, comments, group messages, shared folders, lives, notes and money. This look is recorded." />
 
       <section aria-labelledby="msgs" className="mb-6 grid gap-3">
         <h2 id="msgs">Messages</h2>
