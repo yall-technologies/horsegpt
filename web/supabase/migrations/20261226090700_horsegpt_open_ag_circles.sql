@@ -142,7 +142,7 @@ revoke all on function horsegpt.ag_circle_change(uuid, text) from public, anon, 
 grant execute on function horsegpt.ag_circle_change(uuid, text) to authenticated, service_role;
 
 create function horsegpt.ag_circle_names(p_circle uuid) returns table (user_id uuid, name text, role text, joined_at timestamptz) language sql stable security definer set search_path = '' as $$
-  select p.owner_id, horsegpt.display_name(p.owner_id), p.role, p.created_at from horsegpt.open_ag_circle_people p where p.circle_id = p_circle and horsegpt.ag_circle_in(p_circle) order by p.created_at;
+  select p.owner_id, horsegpt.safe_name(p.owner_id), p.role, p.created_at from horsegpt.open_ag_circle_people p where p.circle_id = p_circle and horsegpt.ag_circle_in(p_circle) order by p.created_at;
 $$;
 revoke all on function horsegpt.ag_circle_names(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.ag_circle_names(uuid) to authenticated, service_role;

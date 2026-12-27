@@ -1,0 +1,33 @@
+# The land and ranch apps: AcreBook, HayField, Homestead, RanchWatch, BarnPets, SafeHaven and Open Ag. Nine change files, run in this order before the code of this branch.
+bundle: 20261226_land_ranch
+branch: claude/project-thread-y9jn6u
+after_live_entry: "20261224199500"
+apply_in_order:
+  - file: migrations/20261226090000_horsegpt_land_base.sql
+    does: Adds what the seven apps share, who may use a farm's row, a daily limit on saves, due dates in Today, and one Admin switch for each app. Changes no saved row.
+    undo: undo/UNDO_20261226090000_horsegpt_land_base.sql
+  - file: migrations/20261226090100_horsegpt_acrebook.sql
+    does: Adds land facts, leases with rent, tax dates, what land is worth and photos to AcreBook. Changes no saved row.
+    undo: undo/UNDO_20261226090100_horsegpt_acrebook.sql
+  - file: migrations/20261226090200_horsegpt_hayfield.sql
+    does: Adds fields, field work, hay, grazing and water to HayField. Changes no saved row.
+    undo: undo/UNDO_20261226090200_horsegpt_hayfield.sql
+  - file: migrations/20261226090300_horsegpt_homestead.sql
+    does: Adds a household's people, lists, meals, chores, dates and rides to Homestead. Each household already saved gets its owner as its first person.
+    undo: undo/UNDO_20261226090300_horsegpt_homestead.sql
+  - file: migrations/20261226090400_horsegpt_ranchwatch.sql
+    does: Adds tanks, fences, gates and their readings to RanchWatch, with one alert list. Readings from a gadget stay switched off. Changes no saved row.
+    undo: undo/UNDO_20261226090400_horsegpt_ranchwatch.sql
+  - file: migrations/20261226090500_horsegpt_barnpets.sql
+    does: Adds pet pages, private health notes, a sitter's care sheet and lost pets to BarnPets. Changes no saved row.
+    undo: undo/UNDO_20261226090500_horsegpt_barnpets.sql
+  - file: migrations/20261226090600_horsegpt_safehaven.sql
+    does: Adds foster homes, adoption agreements, retired horses and a list of programs that help owners to SafeHaven. Changes no saved row.
+    undo: undo/UNDO_20261226090600_horsegpt_safehaven.sql
+  - file: migrations/20261226090700_horsegpt_open_ag_circles.sql
+    does: Adds circles people join with a code, sharing inside them, and asking for a partner key to Open Ag. Changes no saved row.
+    undo: undo/UNDO_20261226090700_horsegpt_open_ag_circles.sql
+  - file: migrations/20261226090800_horsegpt_land_family_and_download.sql
+    does: A linked parent sees what a teen writes in these apps, Download my data holds what they keep, and a retired horse moves when two copies of a horse are put together. Adds lines to four functions; changes no saved row.
+    undo: undo/UNDO_20261226090800_horsegpt_land_family_and_download.sql
+undo_in_order: [20261226090800, 20261226090700, 20261226090600, 20261226090500, 20261226090400, 20261226090300, 20261226090200, 20261226090100, 20261226090000]

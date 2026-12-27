@@ -403,5 +403,5 @@ insert into core.node_sources (home_table, id_column, key_columns, entity_type, 
   ('safehaven_agreements', 'id', '{id}', 'contract_legal_waiver', 'adoption_agreement', null, 'horse_name', 'owner_id', 'belongs_to', true, true, 'An adoption agreement a rescue sent and the answer it got'),
   ('safehaven_retirees', 'id', '{id}', 'document_artifact', 'retired_horse', null, 'horse_name', 'owner_id', 'belongs_to', true, true, 'A retired horse, where it lives and when board is due'),
   ('safehaven_help', 'id', '{id}', 'document_artifact', 'help_request', null, null, 'owner_id', 'belongs_to', true, true, 'A private request for help with horses. Only the person who wrote it can read it'),
-  ('safehaven_programs', 'id', '{id}', 'organization', 'help_program', null, 'name', 'None', 'belongs_to', true, true, 'A program that helps horse owners, with its source and the day it was checked')
+  ('safehaven_programs', 'id', '{id}', 'organization', 'help_program', null, 'name', null, 'belongs_to', true, true, 'A program that helps horse owners, with its source and the day it was checked')
   on conflict (home_table) do nothing;

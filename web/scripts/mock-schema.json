@@ -5883,6 +5883,7 @@
    "place_contact",
    "month_cents",
    "next_board_on",
+   "board_day",
    "started_on",
    "last_visit_on",
    "notes",
@@ -9179,6 +9180,18 @@
     ],
     "returns": "value",
     "type": "uuid"
+   }
+  ],
+  "ag_key_stop": [
+   {
+    "args": [
+     "p_key"
+    ],
+    "required": [
+     "p_key"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "agent_actions_guard": [
@@ -17574,6 +17587,18 @@
     "type": "uuid"
    }
   ],
+  "land_my_data": [
+   {
+    "args": [
+     "p_me"
+    ],
+    "required": [
+     "p_me"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
   "land_row_guard": [
    {
     "args": [],
@@ -24372,6 +24397,20 @@
     ],
     "returns": "value",
     "type": "text"
+   }
+  ],
+  "safe_next_board": [
+   {
+    "args": [
+     "p_on",
+     "p_day"
+    ],
+    "required": [
+     "p_on",
+     "p_day"
+    ],
+    "returns": "value",
+    "type": "date"
    }
   ],
   "safe_program_save": [

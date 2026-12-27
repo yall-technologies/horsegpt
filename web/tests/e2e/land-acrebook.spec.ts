@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { checkA11y, pageAlert, sql } from "./helpers";
 import { dayFrom, farmFor, fits, landMember, open, removeTwice, shot, unfold } from "./land-helpers";
@@ -186,7 +187,24 @@ test("a photo is kept and laid on the map, a hay field is put on the land, and t
   await expect(page.getByRole("heading", { name: "Heno disponible" })).toBeVisible();
 });
 
-test("a farm's helper sees the land and not its money, a stranger sees nothing, and the Admin switch closes it", async ({ browser }) => {
+test("an iPhone photo is kept as a JPG every browser can show, without the place it was taken", async ({ browser }) => {
+  const { page, id: me } = await landMember(browser, "acreheic");
+  const [{ id }] = await sql<{ id: string }>("insert into horsegpt.acrebook_parcels (owner_id, parcel_label, kind) values ($1, 'Sample Phone Land', 'ranch') returning id", [me]);
+  await open(page, `/acres/${id}`);
+  const form = await unfold(page, "Add a photo or paper");
+  await form.getByLabel("Photo or paper").setInputFiles({ name: "IMG_0001.heic", mimeType: "image/heic", buffer: await readFile("tests/fixtures/iphone-photo.heic") });
+  await form.getByLabel("What it shows").fill("Sample from my phone");
+  await form.getByRole("button", { name: "Save photo" }).click();
+  const img = page.getByRole("listitem").filter({ hasText: "Sample from my phone" }).locator("img");
+  await expect.poll(() => img.evaluate((el) => (el as HTMLImageElement).naturalWidth)).toBe(64);
+  const [kept] = await sql<{ file_path: string }>("select file_path from horsegpt.acrebook_photos where parcel_id = $1", [id]);
+  expect(kept!.file_path).toMatch(/IMG_0001\.jpg$/);
+  const bytes = Buffer.from(await (await page.request.get((await img.getAttribute("src"))!)).body());
+  expect(bytes.subarray(0, 2).toString("hex")).toBe("ffd8");
+  expect(bytes.includes("Exif")).toBe(false);
+});
+
+test("a farm's helper sees the land and not its money, and a stranger sees nothing", async ({ browser }) => {
   const owner = await landMember(browser, "acreowner"), hand = await landMember(browser, "acrehand"), other = await landMember(browser, "acreother");
   const farm = await farmFor(owner.id, hand.id, { edit: false, money: false });
   const [{ id }] = await sql<{ id: string }>("insert into horsegpt.acrebook_parcels (owner_id, parcel_label, kind, farm_id) values ($1, 'Sample Shared Land', 'ranch', $2) returning id", [owner.id, farm]);
@@ -208,11 +226,13 @@ test("a farm's helper sees the land and not its money, a stranger sees nothing, 
   await expect(hand.page.getByText("Leases and rent")).toHaveCount(0);
   await open(other.page, `/acres/${id}`);
   await expect(other.page.getByRole("heading", { name: "Sample Shared Land" })).toHaveCount(0);
-  await sql("update horsegpt.feature_flags set enabled = false where key = 'app_acrebook'");
+});
+
+test("AcreBook can be switched off, and the words say so", async ({ browser }) => {
+  const { page } = await landMember(browser, "acreoff");
+  const flag = (on: boolean) => sql("update horsegpt.feature_flags set enabled = $1 where key = 'app_acrebook'", [on]);
   try {
-    await expect(async () => {
-      await open(owner.page, "/acres");
-      await expect(owner.page.getByRole("heading", { name: "AcreBook is off right now" })).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 90_000 });
-  } finally { await sql("update horsegpt.feature_flags set enabled = true where key = 'app_acrebook'"); }
+    await flag(false);
+    await expect(async () => { await open(page, "/acres"); await expect(page.getByRole("heading", { name: "AcreBook is off right now" })).toBeVisible({ timeout: 2_000 }); }).toPass({ timeout: 90_000 });
+  } finally { await flag(true); }
 });
