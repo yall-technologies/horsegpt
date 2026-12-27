@@ -14,6 +14,6 @@ export async function loadRetired() {
   if (!userId) return null;
   const all = await loadRows<Retiree>(sb.from("safehaven_retirees").select(COLS.retiree).or(mine).order("horse_name").limit(LIST.retired));
   const living = all.rows.filter((r) => r.status === "living");
-  return { today: todayIn(tz), living, before: all.rows.filter((r) => r.status !== "living"), month: living.reduce((t, r) => t + Number(r.month_cents ?? 0), 0), may: rights.may, animals: choices.animals, failed: all.state === "error" };
+  return { today: todayIn(tz), me: userId, living, before: all.rows.filter((r) => r.status !== "living"), month: living.reduce((t, r) => t + Number(r.month_cents ?? 0), 0), may: rights.may, animals: choices.animals, failed: all.state === "error" };
 }
 export type Retired = NonNullable<Awaited<ReturnType<typeof loadRetired>>>;

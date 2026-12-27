@@ -25,6 +25,11 @@ export default async function RescuePage({ searchParams }: { searchParams: Promi
     <>
       <PageHeader title="Rescue and rehoming" sub="Horses looking for a new home, from rescues and from owners. Ask about one, or list yours."
         action={<ButtonLink href="/community/rescue/new" variant="primary" icon="plus">List a horse</ButtonLink>} />
+      <p className="mb-2 flex flex-wrap gap-x-5">
+        <Link href="/rescue/office" className="inline-flex min-h-12 items-center font-semibold">Run a rescue</Link>
+        <Link href="/rescue/retired" className="inline-flex min-h-12 items-center font-semibold">Retired horses</Link>
+        <Link href="/rescue/help" className="inline-flex min-h-12 items-center font-semibold">Get help with a horse</Link>
+      </p>
       <Saved show={sp.deleted === "1"}>Listing removed.</Saved>
       <Tabs label="Listings" current={show} items={[
         { key: "available", label: "Looking for a home", href: "/community/rescue" },

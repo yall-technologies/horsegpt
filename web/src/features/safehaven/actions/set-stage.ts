@@ -11,6 +11,6 @@ export async function setStage(_: FormResult, f: FormData): Promise<FormResult> 
   const row = id(f, "id"), stage = pick(f, "stage", PICK_STAGE);
   if (!row || !stage) return say(false, LOST);
   return after(await saveRow("safehaven_cases", row, {
-    stage, status: statusFor(stage), adopted_on: stage === "adopted" ? todayIn(await getTz()) : null, ...(stage === "passed" && { next_check_on: null }),
+    stage, status: statusFor(stage), ...(stage !== f.get("was") && { adopted_on: stage === "adopted" ? todayIn(await getTz()) : null }), ...(stage === "passed" && { next_check_on: null }),
   }), "Saved.", "/rescue/office", "/rescue/office/[id]");
 }
