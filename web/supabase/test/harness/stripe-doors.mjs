@@ -33,19 +33,23 @@ async function rpc(name, args, who = asService) {
   const got = await ask(many ? `select * from ${call}` : `select ${call} as r`, Object.values(args), who);
   return many || got.error ? got : { data: got.data[0].r, error: null };
 }
+/** A question or a change with its filters; it runs when it is awaited, as in the real client. */
+function ready(begin, args, end = "") {
+  const where = [];
+  const go = () => ask(`${begin} ${where.length ? `where ${where.join(" and ")}` : ""} ${end}`, args);
+  const step = {
+    eq: (col, v) => { where.push(`${col} = $${args.push(v)}`); return step; },
+    in: (col, list) => { where.push(`${col} = any($${args.push(list)})`); return step; },
+    select: () => { end = "returning *"; return step; },
+    maybeSingle: async () => { const got = await go(); return got.error ? got : { data: got.data[0] ?? null, error: null }; },
+    then: (done, failed) => go().then(done, failed),
+  };
+  return step;
+}
 const from = (table) => ({
-  select: () => ({
-    eq: (col, v) => ({
-      maybeSingle: async () => {
-        const got = await ask(`select * from horsegpt.${table} where ${col} = $1`, [v]);
-        return got.error ? got : { data: got.data[0] ?? null, error: null };
-      },
-    }),
-  }),
+  select: () => ready(`select * from horsegpt.${table}`, []),
   insert: (row) => ask(`insert into horsegpt.${table} (${Object.keys(row).join(", ")}) values (${holes(Object.keys(row))})`, Object.values(row)),
-  update: (row) => ({
-    eq: (col, v) => ask(`update horsegpt.${table} set ${Object.keys(row).map((k, i) => k + " = $" + (i + 2)).join(", ")} where ${col} = $1`, [v, ...Object.values(row)]),
-  }),
+  update: (row) => ready(`update horsegpt.${table} set ${Object.keys(row).map((k, i) => k + " = $" + (i + 1)).join(", ")}`, Object.values(row)),
 });
 globalThis.stripeDoors = {
   db: { rpc, from },
