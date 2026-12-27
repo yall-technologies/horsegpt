@@ -1,5 +1,5 @@
 -- Bills to pay with due dates on the calendar, budgets, and savings goals. Copies the repeating bills and budgets members already saved; the old copies stay where they are.
--- Additive. Undo: supabase/undo/UNDO_20261226000200_horsegpt_money_plan.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226211200_horsegpt_money_plan.sql
 
 create table if not exists horsegpt.money_bills (
   id uuid primary key default gen_random_uuid(),

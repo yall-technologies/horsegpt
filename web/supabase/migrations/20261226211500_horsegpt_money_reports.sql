@@ -1,5 +1,5 @@
 -- One report over everything in a set of books, one searchable list, and costs found elsewhere in the app that aren't in the books yet.
--- Additive. Undo: supabase/undo/UNDO_20261226000500_horsegpt_money_reports.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226211500_horsegpt_money_reports.sql
 
 create table if not exists horsegpt.money_skips (
   id uuid primary key default gen_random_uuid(),
@@ -47,13 +47,16 @@ language sql stable security definer set search_path = '' as $$
    where x.part <> 0;
 $$;
 
+-- Somebody who may only look, like an accountant, gets a kept-private cost (money_kept) without its horse here, and without its words in the list below.
 create or replace function horsegpt.money_totals(p_owner uuid, p_barn uuid, p_from date, p_to date)
 returns table (month date, direction text, category_id uuid, category_key text, category text, tax_line text, animal_id uuid, cents bigint, business_cents bigint, n bigint)
 language plpgsql stable security definer set search_path = '' as $$
+declare v_write boolean := horsegpt.money_can(p_owner, p_barn, true);
 begin
   if not horsegpt.money_can(p_owner, p_barn) then raise exception 'HG_NOT_ALLOWED: these books are not shared with you' using errcode = '42501'; end if;
   return query
-    select date_trunc('month', x.on_day)::date, x.direction, x.category_id, c.category_key, c.label, c.tax_line, x.animal_id, sum(x.cents)::bigint, sum(x.business_cents)::bigint, count(distinct x.ref_id)
+    select date_trunc('month', x.on_day)::date, x.direction, x.category_id, c.category_key, c.label, c.tax_line,
+           case when v_write or x.ref_table <> 'expenses' or not horsegpt.money_kept(x.ref_id) then x.animal_id end, sum(x.cents)::bigint, sum(x.business_cents)::bigint, count(distinct x.ref_id)
       from horsegpt.money_all_lines(p_owner, p_barn, p_from, p_to) x left join horsegpt.barnledger_categories c on c.id = x.category_id
      group by 1, 2, 3, 4, 5, 6, 7 order by 1, 2, 5;
 end $$;
@@ -68,12 +71,14 @@ begin
   return query
     with g as (
       select x.ref_table, x.ref_id, x.on_day, x.direction, min(x.kind) kind, (array_agg(x.category_id))[1] category_id, sum(x.cents)::bigint cents,
-             coalesce(jsonb_agg(jsonb_build_object('animal_id', x.animal_id, 'cents', x.cents) order by x.animal_id) filter (where x.animal_id is not null), '[]'::jsonb) parts
+             coalesce(jsonb_agg(jsonb_build_object('animal_id', x.animal_id, 'cents', x.cents) order by x.animal_id) filter (where x.animal_id is not null), '[]'::jsonb) parts,
+             not v_write and x.ref_table = 'expenses' and horsegpt.money_kept(x.ref_id) hush
         from horsegpt.money_all_lines(p_owner, p_barn, p_from, p_to) x
        where (p_direction is null or x.direction = p_direction) group by 1, 2, 3, 4),
     d as (
-      select g.*, c.label, coalesce(e.vendor, b.payer, (select coalesce(mc.name, horsegpt.display_name(i.client_user_id)) from horsegpt.client_invoices i left join horsegpt.money_clients mc on mc.id = i.client_id where i.id = p.invoice_id)) who,
-             coalesce(e.notes, b.memo, p.note) notes, coalesce(e.business_pct, 100::smallint) business_pct, coalesce(e.paid_how, b.paid_how, p.paid_how) paid_how, e.receipt_path,
+      select g.ref_table, g.ref_id, g.on_day, g.direction, g.kind, g.category_id, g.cents, case when g.hush then '[]'::jsonb else g.parts end parts, c.label,
+             coalesce(case when not g.hush then e.vendor end, b.payer, (select coalesce(mc.name, horsegpt.display_name(i.client_user_id)) from horsegpt.client_invoices i left join horsegpt.money_clients mc on mc.id = i.client_id where i.id = p.invoice_id)) who,
+             coalesce(case when not g.hush then e.notes end, b.memo, p.note) notes, coalesce(e.business_pct, 100::smallint) business_pct, coalesce(e.paid_how, b.paid_how, p.paid_how) paid_how, e.receipt_path,
              coalesce(e.source_table, b.source_table, case when b.source_order_id is not null then 'tradingpost_orders' end) source_table, coalesce(e.created_at, b.created_at, p.created_at) made
         from g left join horsegpt.barnledger_categories c on c.id = g.category_id
         left join horsegpt.expenses e on g.ref_table = 'expenses' and e.id = g.ref_id

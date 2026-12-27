@@ -1,5 +1,5 @@
 -- Invoices the way a barn really bills: clients without an account, own lines, estimates, part payments, late fees, reminders and a private link.
--- Additive. Undo: supabase/undo/UNDO_20261226000300_horsegpt_money_invoices.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226211300_horsegpt_money_invoices.sql
 
 create table if not exists horsegpt.money_clients (
   id uuid primary key default gen_random_uuid(),

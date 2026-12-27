@@ -3373,6 +3373,26 @@
    "care_record_id",
    "created_at"
   ],
+  "invoice_links": [
+   "id",
+   "invoice_id",
+   "created_by",
+   "code_hash",
+   "ends_at",
+   "opened_at",
+   "created_at"
+  ],
+  "invoice_payments": [
+   "id",
+   "invoice_id",
+   "amount_cents",
+   "paid_on",
+   "paid_how",
+   "note",
+   "card_ref",
+   "created_by",
+   "created_at"
+  ],
   "invoices": [
    "id",
    "account_id",
@@ -4330,6 +4350,178 @@
    "upload_id",
    "created_at",
    "updated_at"
+  ],
+  "money_assets": [
+   "id",
+   "created_by",
+   "barn_id",
+   "side",
+   "kind",
+   "name",
+   "animal_id",
+   "value_cents",
+   "cost_cents",
+   "bought_on",
+   "payment_cents",
+   "rate_pct",
+   "notes",
+   "created_at",
+   "updated_at"
+  ],
+  "money_bill_horses": [
+   "id",
+   "bill_id",
+   "animal_id"
+  ],
+  "money_bills": [
+   "id",
+   "created_by",
+   "barn_id",
+   "series_id",
+   "payee",
+   "category_id",
+   "amount_cents",
+   "due_on",
+   "repeats",
+   "due_day",
+   "repeat_until",
+   "remind_days",
+   "autopay",
+   "notes",
+   "status",
+   "paid_on",
+   "expense_id",
+   "policy_id",
+   "old_key",
+   "created_at",
+   "updated_at"
+  ],
+  "money_budgets": [
+   "id",
+   "created_by",
+   "barn_id",
+   "animal_id",
+   "category_id",
+   "period",
+   "amount_cents",
+   "created_at",
+   "updated_at"
+  ],
+  "money_claims": [
+   "id",
+   "policy_id",
+   "created_by",
+   "happened_on",
+   "what",
+   "asked_cents",
+   "paid_cents",
+   "status",
+   "created_at",
+   "updated_at"
+  ],
+  "money_clients": [
+   "id",
+   "barn_id",
+   "created_by",
+   "name",
+   "email",
+   "phone",
+   "address",
+   "notes",
+   "archived_at",
+   "created_at",
+   "updated_at"
+  ],
+  "money_crew": [
+   "id",
+   "created_by",
+   "barn_id",
+   "user_id",
+   "name",
+   "worker_type",
+   "pay_by",
+   "rate_cents",
+   "phone",
+   "notes",
+   "form_on_file",
+   "archived_at",
+   "created_at",
+   "updated_at"
+  ],
+  "money_goal_adds": [
+   "id",
+   "goal_id",
+   "created_by",
+   "amount_cents",
+   "added_on",
+   "created_at"
+  ],
+  "money_goals": [
+   "id",
+   "created_by",
+   "barn_id",
+   "animal_id",
+   "name",
+   "target_cents",
+   "by_on",
+   "done_at",
+   "created_at",
+   "updated_at"
+  ],
+  "money_locks": [
+   "id",
+   "created_by",
+   "barn_id",
+   "through_on",
+   "created_at",
+   "updated_at"
+  ],
+  "money_shares": [
+   "id",
+   "expense_id",
+   "animal_id",
+   "created_by",
+   "user_id",
+   "party_name",
+   "share_pct",
+   "amount_cents",
+   "status",
+   "settled_on",
+   "created_at",
+   "updated_at"
+  ],
+  "money_skips": [
+   "id",
+   "created_by",
+   "source_table",
+   "source_id",
+   "created_at"
+  ],
+  "money_viewers": [
+   "id",
+   "created_by",
+   "barn_id",
+   "viewer_id",
+   "role",
+   "label",
+   "code_hash",
+   "code_ends_at",
+   "accepted_at",
+   "ended_at",
+   "created_at"
+  ],
+  "money_work": [
+   "id",
+   "crew_id",
+   "created_by",
+   "worked_on",
+   "qty",
+   "rate_cents",
+   "amount_cents",
+   "what",
+   "time_entry_id",
+   "run_id",
+   "created_at"
   ],
   "muted_places": [
    "id",
@@ -7099,198 +7291,6 @@
    "title",
    "stallion_uuid",
    "published",
-   "created_at"
-  ],
-  "invoice_links": [
-   "id",
-   "invoice_id",
-   "created_by",
-   "code_hash",
-   "ends_at",
-   "opened_at",
-   "created_at"
-  ],
-  "invoice_payments": [
-   "id",
-   "invoice_id",
-   "amount_cents",
-   "paid_on",
-   "paid_how",
-   "note",
-   "card_ref",
-   "created_by",
-   "created_at"
-  ],
-  "money_assets": [
-   "id",
-   "created_by",
-   "barn_id",
-   "side",
-   "kind",
-   "name",
-   "animal_id",
-   "value_cents",
-   "cost_cents",
-   "bought_on",
-   "payment_cents",
-   "rate_pct",
-   "notes",
-   "created_at",
-   "updated_at"
-  ],
-  "money_bill_horses": [
-   "id",
-   "bill_id",
-   "animal_id"
-  ],
-  "money_bills": [
-   "id",
-   "created_by",
-   "barn_id",
-   "series_id",
-   "payee",
-   "category_id",
-   "amount_cents",
-   "due_on",
-   "repeats",
-   "due_day",
-   "repeat_until",
-   "remind_days",
-   "autopay",
-   "notes",
-   "status",
-   "paid_on",
-   "expense_id",
-   "policy_id",
-   "old_key",
-   "created_at",
-   "updated_at"
-  ],
-  "money_budgets": [
-   "id",
-   "created_by",
-   "barn_id",
-   "animal_id",
-   "category_id",
-   "period",
-   "amount_cents",
-   "created_at",
-   "updated_at"
-  ],
-  "money_claims": [
-   "id",
-   "policy_id",
-   "created_by",
-   "happened_on",
-   "what",
-   "asked_cents",
-   "paid_cents",
-   "status",
-   "created_at",
-   "updated_at"
-  ],
-  "money_clients": [
-   "id",
-   "barn_id",
-   "created_by",
-   "name",
-   "email",
-   "phone",
-   "address",
-   "notes",
-   "archived_at",
-   "created_at",
-   "updated_at"
-  ],
-  "money_crew": [
-   "id",
-   "created_by",
-   "barn_id",
-   "user_id",
-   "name",
-   "worker_type",
-   "pay_by",
-   "rate_cents",
-   "phone",
-   "notes",
-   "form_on_file",
-   "archived_at",
-   "created_at",
-   "updated_at"
-  ],
-  "money_goal_adds": [
-   "id",
-   "goal_id",
-   "created_by",
-   "amount_cents",
-   "added_on",
-   "created_at"
-  ],
-  "money_goals": [
-   "id",
-   "created_by",
-   "barn_id",
-   "animal_id",
-   "name",
-   "target_cents",
-   "by_on",
-   "done_at",
-   "created_at",
-   "updated_at"
-  ],
-  "money_locks": [
-   "id",
-   "created_by",
-   "barn_id",
-   "through_on",
-   "created_at",
-   "updated_at"
-  ],
-  "money_shares": [
-   "id",
-   "expense_id",
-   "animal_id",
-   "created_by",
-   "user_id",
-   "party_name",
-   "share_pct",
-   "amount_cents",
-   "status",
-   "settled_on",
-   "created_at",
-   "updated_at"
-  ],
-  "money_skips": [
-   "id",
-   "created_by",
-   "source_table",
-   "source_id",
-   "created_at"
-  ],
-  "money_viewers": [
-   "id",
-   "created_by",
-   "barn_id",
-   "viewer_id",
-   "role",
-   "label",
-   "code_hash",
-   "code_ends_at",
-   "accepted_at",
-   "ended_at",
-   "created_at"
-  ],
-  "money_work": [
-   "id",
-   "crew_id",
-   "created_by",
-   "worked_on",
-   "qty",
-   "rate_cents",
-   "amount_cents",
-   "what",
-   "time_entry_id",
-   "run_id",
    "created_at"
   ]
  },
@@ -15454,6 +15454,20 @@
     "type": "void"
    }
   ],
+  "estimate_answer": [
+   {
+    "args": [
+     "p_invoice",
+     "p_yes"
+    ],
+    "required": [
+     "p_invoice",
+     "p_yes"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "event_can": [
    {
     "args": [
@@ -19152,6 +19166,88 @@
     "type": "text"
    }
   ],
+  "invoice_balance": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "invoice_by_link": [
+   {
+    "args": [
+     "p_code",
+     "p_visitor"
+    ],
+    "required": [
+     "p_code",
+     "p_visitor"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "invoice_card_paid": [
+   {
+    "args": [
+     "p_invoice",
+     "p_cents",
+     "p_paid_on",
+     "p_ref"
+    ],
+    "required": [
+     "p_invoice",
+     "p_cents",
+     "p_paid_on",
+     "p_ref"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "invoice_copy": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "invoice_late_fee": [
+   {
+    "args": [
+     "p_invoice",
+     "p_cents"
+    ],
+    "required": [
+     "p_invoice",
+     "p_cents"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "invoice_link_make": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
   "invoice_mark_paid": [
    {
     "args": [
@@ -19163,6 +19259,97 @@
     ],
     "returns": "void",
     "type": "void"
+   }
+  ],
+  "invoice_mine": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "row",
+    "type": "horsegpt.client_invoices"
+   }
+  ],
+  "invoice_paid_row": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "invoice_pay_add": [
+   {
+    "args": [
+     "p_invoice",
+     "p_amount_cents",
+     "p_paid_on",
+     "p_paid_how",
+     "p_note"
+    ],
+    "required": [
+     "p_invoice",
+     "p_amount_cents"
+    ],
+    "returns": "value",
+    "type": "bigint"
+   }
+  ],
+  "invoice_pay_drop": [
+   {
+    "args": [
+     "p_payment"
+    ],
+    "required": [
+     "p_payment"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "invoice_pay_notes": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "note"
+    ]
+   }
+  ],
+  "invoice_remind": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "invoice_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
    }
   ],
   "invoice_send": [
@@ -22358,6 +22545,344 @@
     "type": "void"
    }
   ],
+  "money_all_lines": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "ref_table",
+     "ref_id",
+     "on_day",
+     "direction",
+     "category_id",
+     "kind",
+     "animal_id",
+     "cents",
+     "business_cents"
+    ]
+   }
+  ],
+  "money_barn_handover": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_barn_reminders": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_bill_calendar": [
+   {
+    "args": [
+     "p_bill"
+    ],
+    "required": [
+     "p_bill"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_bill_done": [
+   {
+    "args": [
+     "p_id",
+     "p_paid",
+     "p_paid_on",
+     "p_amount_cents",
+     "p_paid_how"
+    ],
+    "required": [
+     "p_id",
+     "p_paid"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "money_bill_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_bill_reopen": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_bill_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "money_can": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_write"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_category_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_category_room": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_close": [
+   {
+    "args": [
+     "p_barn",
+     "p_through"
+    ],
+    "required": [
+     "p_barn",
+     "p_through"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_crew_clock": [
+   {
+    "args": [
+     "p_crew",
+     "p_tz"
+    ],
+    "required": [
+     "p_crew"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "money_crew_cost_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_crew_pay": [
+   {
+    "args": [
+     "p_crew",
+     "p_through",
+     "p_paid_on",
+     "p_paid_how",
+     "p_flat_cents"
+    ],
+    "required": [
+     "p_crew",
+     "p_through"
+    ],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "money_crew_unpay": [
+   {
+    "args": [
+     "p_run"
+    ],
+    "required": [
+     "p_run"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_estimate_never_late": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_found": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "source_table",
+     "source_id",
+     "on_day",
+     "who",
+     "what",
+     "cents",
+     "animal_id",
+     "category_key"
+    ]
+   }
+  ],
+  "money_found_add": [
+   {
+    "args": [
+     "p_table",
+     "p_id",
+     "p_category"
+    ],
+    "required": [
+     "p_table",
+     "p_id"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "money_handover_row": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_horse_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_horse_names": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "animal_id",
+     "name"
+    ]
+   }
+  ],
+  "money_horse_ok": [
+   {
+    "args": [
+     "p_animal",
+     "p_barn"
+    ],
+    "required": [
+     "p_animal",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_invoice_line_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_invoice_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_keeper": [
+   {
+    "args": [
+     "p_user",
+     "p_barn"
+    ],
+    "required": [
+     "p_user",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "money_kept": [
+   {
+    "args": [
+     "p_expense"
+    ],
+    "required": [
+     "p_expense"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "money_lines": [
    {
     "args": [
@@ -22418,6 +22943,151 @@
     ]
    }
   ],
+  "money_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_locked": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_on"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn",
+     "p_on"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_my_books": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "owner_id",
+     "barn_id",
+     "name",
+     "can_change",
+     "role",
+     "share_id",
+     "closed_through"
+    ]
+   }
+  ],
+  "money_my_data": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "jsonb"
+   }
+  ],
+  "money_next_due": [
+   {
+    "args": [
+     "p_due",
+     "p_repeats",
+     "p_day"
+    ],
+    "required": [
+     "p_due",
+     "p_repeats",
+     "p_day"
+    ],
+    "returns": "value",
+    "type": "date"
+   }
+  ],
+  "money_notice_needs_person": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_on_team": [
+   {
+    "args": [
+     "p_user",
+     "p_barn"
+    ],
+    "required": [
+     "p_user",
+     "p_barn"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_paid_in_closed": [
+   {
+    "args": [
+     "p_invoice"
+    ],
+    "required": [
+     "p_invoice"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_payment_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_policy_calendar": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_policy_drop": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_policy_save": [
+   {
+    "args": [
+     "p_id",
+     "p"
+    ],
+    "required": [
+     "p_id",
+     "p"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
   "money_report": [
    {
     "args": [
@@ -22435,6 +23105,147 @@
      "expense_cents",
      "income_cents"
     ]
+   }
+  ],
+  "money_share_mark": [
+   {
+    "args": [
+     "p_id",
+     "p_status"
+    ],
+    "required": [
+     "p_id",
+     "p_status"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
+  "money_share_out": [
+   {
+    "args": [
+     "p_expense"
+    ],
+    "required": [
+     "p_expense"
+    ],
+    "returns": "value",
+    "type": "integer"
+   }
+  ],
+  "money_share_runs": [
+   {
+    "args": [
+     "p_expense"
+    ],
+    "required": [
+     "p_expense"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
+  "money_shares_list": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "id",
+     "expense_id",
+     "mine",
+     "other_id",
+     "other_name",
+     "animal_id",
+     "animal_name",
+     "kind",
+     "vendor",
+     "spent_on",
+     "bill_cents",
+     "share_pct",
+     "amount_cents",
+     "status",
+     "settled_on"
+    ]
+   }
+  ],
+  "money_split_lock_guard": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
+  "money_totals": [
+   {
+    "args": [
+     "p_owner",
+     "p_barn",
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_owner",
+     "p_barn",
+     "p_from",
+     "p_to"
+    ],
+    "returns": "rows",
+    "type": "record",
+    "columns": [
+     "month",
+     "direction",
+     "category_id",
+     "category_key",
+     "category",
+     "tax_line",
+     "animal_id",
+     "cents",
+     "business_cents",
+     "n"
+    ]
+   }
+  ],
+  "money_viewer_accept": [
+   {
+    "args": [
+     "p_code"
+    ],
+    "required": [
+     "p_code"
+    ],
+    "returns": "value",
+    "type": "uuid"
+   }
+  ],
+  "money_viewer_code": [
+   {
+    "args": [
+     "p_barn",
+     "p_role",
+     "p_label"
+    ],
+    "required": [
+     "p_barn",
+     "p_role",
+     "p_label"
+    ],
+    "returns": "value",
+    "type": "text"
+   }
+  ],
+  "money_viewer_end": [
+   {
+    "args": [
+     "p_id"
+    ],
+    "required": [
+     "p_id"
+    ],
+    "returns": "void",
+    "type": "void"
    }
   ],
   "msg_close_poll": [
@@ -31295,797 +32106,6 @@
     ],
     "returns": "value",
     "type": "text"
-   }
-  ],
-  "estimate_answer": [
-   {
-    "args": [
-     "p_invoice",
-     "p_yes"
-    ],
-    "required": [
-     "p_invoice",
-     "p_yes"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "invoice_balance": [
-   {
-    "args": [
-     "p_invoice"
-    ],
-    "required": [
-     "p_invoice"
-    ],
-    "returns": "value",
-    "type": "bigint"
-   }
-  ],
-  "invoice_by_link": [
-   {
-    "args": [
-     "p_code",
-     "p_visitor"
-    ],
-    "required": [
-     "p_code",
-     "p_visitor"
-    ],
-    "returns": "value",
-    "type": "jsonb"
-   }
-  ],
-  "invoice_card_paid": [
-   {
-    "args": [
-     "p_invoice",
-     "p_cents",
-     "p_paid_on",
-     "p_ref"
-    ],
-    "required": [
-     "p_invoice",
-     "p_cents",
-     "p_paid_on",
-     "p_ref"
-    ],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
-  "invoice_copy": [
-   {
-    "args": [
-     "p_invoice"
-    ],
-    "required": [
-     "p_invoice"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
-  "invoice_late_fee": [
-   {
-    "args": [
-     "p_invoice",
-     "p_cents"
-    ],
-    "required": [
-     "p_invoice",
-     "p_cents"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "invoice_link_make": [
-   {
-    "args": [
-     "p_invoice"
-    ],
-    "required": [
-     "p_invoice"
-    ],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
-  "invoice_mine": [
-   {
-    "args": [
-     "p_invoice"
-    ],
-    "required": [
-     "p_invoice"
-    ],
-    "returns": "row",
-    "type": "horsegpt.client_invoices"
-   }
-  ],
-  "invoice_paid_row": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "invoice_pay_add": [
-   {
-    "args": [
-     "p_invoice",
-     "p_amount_cents",
-     "p_paid_on",
-     "p_paid_how",
-     "p_note"
-    ],
-    "required": [
-     "p_invoice",
-     "p_amount_cents"
-    ],
-    "returns": "value",
-    "type": "bigint"
-   }
-  ],
-  "invoice_pay_drop": [
-   {
-    "args": [
-     "p_payment"
-    ],
-    "required": [
-     "p_payment"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "invoice_pay_notes": [
-   {
-    "args": [
-     "p_invoice"
-    ],
-    "required": [
-     "p_invoice"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "id",
-     "note"
-    ]
-   }
-  ],
-  "invoice_remind": [
-   {
-    "args": [
-     "p_invoice"
-    ],
-    "required": [
-     "p_invoice"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "invoice_save": [
-   {
-    "args": [
-     "p_id",
-     "p"
-    ],
-    "required": [
-     "p_id",
-     "p"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
-  "money_all_lines": [
-   {
-    "args": [
-     "p_owner",
-     "p_barn",
-     "p_from",
-     "p_to"
-    ],
-    "required": [
-     "p_owner",
-     "p_barn",
-     "p_from",
-     "p_to"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "ref_table",
-     "ref_id",
-     "on_day",
-     "direction",
-     "category_id",
-     "kind",
-     "animal_id",
-     "cents",
-     "business_cents"
-    ]
-   }
-  ],
-  "money_barn_handover": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_barn_reminders": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_bill_calendar": [
-   {
-    "args": [
-     "p_bill"
-    ],
-    "required": [
-     "p_bill"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "money_bill_done": [
-   {
-    "args": [
-     "p_id",
-     "p_paid",
-     "p_paid_on",
-     "p_amount_cents",
-     "p_paid_how"
-    ],
-    "required": [
-     "p_id",
-     "p_paid"
-    ],
-    "returns": "value",
-    "type": "jsonb"
-   }
-  ],
-  "money_bill_drop": [
-   {
-    "args": [
-     "p_id"
-    ],
-    "required": [
-     "p_id"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "money_bill_reopen": [
-   {
-    "args": [
-     "p_id"
-    ],
-    "required": [
-     "p_id"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "money_bill_save": [
-   {
-    "args": [
-     "p_id",
-     "p"
-    ],
-    "required": [
-     "p_id",
-     "p"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
-  "money_can": [
-   {
-    "args": [
-     "p_owner",
-     "p_barn",
-     "p_write"
-    ],
-    "required": [
-     "p_owner",
-     "p_barn"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "money_category_guard": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_category_room": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "money_close": [
-   {
-    "args": [
-     "p_barn",
-     "p_through"
-    ],
-    "required": [
-     "p_barn",
-     "p_through"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "money_crew_clock": [
-   {
-    "args": [
-     "p_crew",
-     "p_tz"
-    ],
-    "required": [
-     "p_crew"
-    ],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "money_crew_cost_guard": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_crew_pay": [
-   {
-    "args": [
-     "p_crew",
-     "p_through",
-     "p_paid_on",
-     "p_paid_how",
-     "p_flat_cents"
-    ],
-    "required": [
-     "p_crew",
-     "p_through"
-    ],
-    "returns": "value",
-    "type": "jsonb"
-   }
-  ],
-  "money_crew_unpay": [
-   {
-    "args": [
-     "p_run"
-    ],
-    "required": [
-     "p_run"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "money_estimate_never_late": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_found": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "source_table",
-     "source_id",
-     "on_day",
-     "who",
-     "what",
-     "cents",
-     "animal_id",
-     "category_key"
-    ]
-   }
-  ],
-  "money_found_add": [
-   {
-    "args": [
-     "p_table",
-     "p_id",
-     "p_category"
-    ],
-    "required": [
-     "p_table",
-     "p_id"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
-  "money_handover_row": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_horse_guard": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_horse_names": [
-   {
-    "args": [
-     "p_owner",
-     "p_barn"
-    ],
-    "required": [
-     "p_owner",
-     "p_barn"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "animal_id",
-     "name"
-    ]
-   }
-  ],
-  "money_horse_ok": [
-   {
-    "args": [
-     "p_animal",
-     "p_barn"
-    ],
-    "required": [
-     "p_animal",
-     "p_barn"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "money_invoice_line_lock_guard": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_invoice_lock_guard": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_keeper": [
-   {
-    "args": [
-     "p_user",
-     "p_barn"
-    ],
-    "required": [
-     "p_user",
-     "p_barn"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
-  "money_lock_guard": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_locked": [
-   {
-    "args": [
-     "p_owner",
-     "p_barn",
-     "p_on"
-    ],
-    "required": [
-     "p_owner",
-     "p_barn",
-     "p_on"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "money_my_books": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "owner_id",
-     "barn_id",
-     "name",
-     "can_change",
-     "role",
-     "share_id",
-     "closed_through"
-    ]
-   }
-  ],
-  "money_next_due": [
-   {
-    "args": [
-     "p_due",
-     "p_repeats",
-     "p_day"
-    ],
-    "required": [
-     "p_due",
-     "p_repeats",
-     "p_day"
-    ],
-    "returns": "value",
-    "type": "date"
-   }
-  ],
-  "money_notice_needs_person": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_on_team": [
-   {
-    "args": [
-     "p_user",
-     "p_barn"
-    ],
-    "required": [
-     "p_user",
-     "p_barn"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "money_paid_in_closed": [
-   {
-    "args": [
-     "p_invoice"
-    ],
-    "required": [
-     "p_invoice"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "money_payment_lock_guard": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_policy_calendar": [
-   {
-    "args": [
-     "p_id"
-    ],
-    "required": [
-     "p_id"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "money_policy_drop": [
-   {
-    "args": [
-     "p_id"
-    ],
-    "required": [
-     "p_id"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "money_policy_save": [
-   {
-    "args": [
-     "p_id",
-     "p"
-    ],
-    "required": [
-     "p_id",
-     "p"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
-  "money_share_mark": [
-   {
-    "args": [
-     "p_id",
-     "p_status"
-    ],
-    "required": [
-     "p_id",
-     "p_status"
-    ],
-    "returns": "void",
-    "type": "void"
-   }
-  ],
-  "money_share_out": [
-   {
-    "args": [
-     "p_expense"
-    ],
-    "required": [
-     "p_expense"
-    ],
-    "returns": "value",
-    "type": "integer"
-   }
-  ],
-  "money_share_runs": [
-   {
-    "args": [
-     "p_expense"
-    ],
-    "required": [
-     "p_expense"
-    ],
-    "returns": "value",
-    "type": "boolean"
-   }
-  ],
-  "money_shares_list": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "id",
-     "expense_id",
-     "mine",
-     "other_id",
-     "other_name",
-     "animal_id",
-     "animal_name",
-     "kind",
-     "vendor",
-     "spent_on",
-     "bill_cents",
-     "share_pct",
-     "amount_cents",
-     "status",
-     "settled_on"
-    ]
-   }
-  ],
-  "money_split_lock_guard": [
-   {
-    "args": [],
-    "required": [],
-    "returns": "value",
-    "type": "trigger"
-   }
-  ],
-  "money_totals": [
-   {
-    "args": [
-     "p_owner",
-     "p_barn",
-     "p_from",
-     "p_to"
-    ],
-    "required": [
-     "p_owner",
-     "p_barn",
-     "p_from",
-     "p_to"
-    ],
-    "returns": "rows",
-    "type": "record",
-    "columns": [
-     "month",
-     "direction",
-     "category_id",
-     "category_key",
-     "category",
-     "tax_line",
-     "animal_id",
-     "cents",
-     "business_cents",
-     "n"
-    ]
-   }
-  ],
-  "money_viewer_accept": [
-   {
-    "args": [
-     "p_code"
-    ],
-    "required": [
-     "p_code"
-    ],
-    "returns": "value",
-    "type": "uuid"
-   }
-  ],
-  "money_viewer_code": [
-   {
-    "args": [
-     "p_barn",
-     "p_role",
-     "p_label"
-    ],
-    "required": [
-     "p_barn",
-     "p_role",
-     "p_label"
-    ],
-    "returns": "value",
-    "type": "text"
-   }
-  ],
-  "money_viewer_end": [
-   {
-    "args": [
-     "p_id"
-    ],
-    "required": [
-     "p_id"
-    ],
-    "returns": "void",
-    "type": "void"
    }
   ]
  }

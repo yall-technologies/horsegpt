@@ -1,5 +1,5 @@
 -- Money between people around the horses: co-owners' parts of a bill, crew hours and pay, insurance policies and claims, and what a member owns and owes.
--- Nothing here moves money: it writes down what was agreed and paid. Additive. Undo: supabase/undo/UNDO_20261226000400_horsegpt_money_people.sql
+-- Nothing here moves money: it writes down what was agreed and paid. Additive. Undo: supabase/undo/UNDO_20261226211400_horsegpt_money_people.sql
 
 -- ---------- Co-owners' parts ----------
 create table if not exists horsegpt.money_shares (
@@ -75,13 +75,24 @@ begin
   return n;
 end $$;
 
+-- A cost that came from a health record its owner keeps to themselves, also after that record was taken off. Horse Health keeps the record private;
+-- this keeps its words, its vendor and its horse out of what the books show anybody else. The amount and the category stay, so the totals hold.
+create or replace function horsegpt.money_kept(p_expense uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from horsegpt.expenses e join horsegpt.care_records r on r.id = e.care_record_id
+                  where e.id = p_expense and horsegpt.health_kept(r.animal_id, r.area_code, r.kind, r.only_me))
+      or exists (select 1 from horsegpt.expenses e join horsegpt.care_record_history h on h.animal_id = e.animal_id and h.action = 'removed'
+                  where e.id = p_expense and e.care_record_id is null and h.linked -> 'expenses' ? e.id::text
+                    and horsegpt.health_kept(h.animal_id, h.area_code, h.before ->> 'kind', (h.before ->> 'only_me')::boolean));
+$$;
+
 -- What the two sides see: the bill's day, kind and total, the horse and the part. Never the receipt, the notes or the rest of the books.
 create or replace function horsegpt.money_shares_list()
 returns table (id uuid, expense_id uuid, mine boolean, other_id uuid, other_name text, animal_id uuid, animal_name text, kind text, vendor text, spent_on date, bill_cents bigint, share_pct numeric, amount_cents bigint, status text, settled_on date)
 language sql stable security definer set search_path = '' as $$
   select s.id, s.expense_id, s.mine, case when s.mine then s.user_id else s.created_by end,
          case when s.mine then s.party_name else horsegpt.display_name(s.created_by) end,
-         s.animal_id, (select coalesce(nullif(btrim(a.barn_name), ''), a.name) from horsegpt.animals a where a.id = s.animal_id), e.kind, e.vendor, e.spent_on, e.amount_cents, s.share_pct, s.amount_cents, s.status, s.settled_on
+         s.animal_id, (select coalesce(nullif(btrim(a.barn_name), ''), a.name) from horsegpt.animals a where a.id = s.animal_id), e.kind, case when s.mine or not horsegpt.money_kept(e.id) then e.vendor end, e.spent_on, e.amount_cents, s.share_pct, s.amount_cents, s.status, s.settled_on
     from (select x.*, x.user_id is distinct from (select auth.uid()) mine from horsegpt.money_shares x
            where x.user_id = (select auth.uid()) or horsegpt.money_share_runs(x.expense_id)) s join horsegpt.expenses e on e.id = s.expense_id
    where horsegpt.is_member()
@@ -458,7 +469,7 @@ begin
 end $$;
 create trigger horsegpt_money_handover before delete on auth.users for each row execute function horsegpt.money_barn_handover();
 
-revoke all on function horsegpt.money_share_runs(uuid), horsegpt.money_policy_calendar(uuid), horsegpt.money_barn_reminders(), horsegpt.money_handover_row(), horsegpt.money_barn_handover(), horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_cost_guard(), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
+revoke all on function horsegpt.money_share_runs(uuid), horsegpt.money_kept(uuid), horsegpt.money_policy_calendar(uuid), horsegpt.money_barn_reminders(), horsegpt.money_handover_row(), horsegpt.money_barn_handover(), horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_cost_guard(), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
   horsegpt.money_policy_save(uuid, jsonb), horsegpt.money_policy_drop(uuid) from public, anon, authenticated;
 grant execute on function horsegpt.money_share_runs(uuid), horsegpt.money_share_out(uuid), horsegpt.money_shares_list(), horsegpt.money_share_mark(uuid, text), horsegpt.money_crew_pay(uuid, date, date, text, bigint), horsegpt.money_crew_unpay(uuid), horsegpt.money_crew_clock(uuid, text), horsegpt.money_on_team(uuid, uuid),
   horsegpt.money_policy_save(uuid, jsonb), horsegpt.money_policy_drop(uuid) to authenticated;

@@ -1,4 +1,4 @@
--- Undo of 20261226000500_horsegpt_money_reports.sql. Put the older web version back first.
+-- Undo of 20261226211500_horsegpt_money_reports.sql. Put the older web version back first.
 delete from core.node_sources where home_table = 'money_skips';
 drop function if exists horsegpt.money_horse_names(uuid, uuid);
 drop function if exists horsegpt.money_found_add(text, uuid, uuid);

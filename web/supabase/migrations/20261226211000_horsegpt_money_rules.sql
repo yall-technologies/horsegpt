@@ -1,5 +1,5 @@
 -- Every number, list and switch the Money app goes by, as Admin settings at their starting values, and the words the receipt reader follows. Adds rows only.
--- Undo: supabase/undo/UNDO_20261226000000_horsegpt_money_rules.sql
+-- Undo: supabase/undo/UNDO_20261226211000_horsegpt_money_rules.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('money_list_shown', '200'::jsonb, false, false, 'How many expenses the Money page lists before "Show more".', 'integer', 20, 1000, null, false, 'Expenses listed at first', 'Money', 'expenses'),
   ('money_bill_ahead_days', '30'::jsonb, false, false, 'How far ahead the Money page looks for bills coming due.', 'integer', 1, 365, null, false, 'Days ahead for bills coming due', 'Money', 'days'),

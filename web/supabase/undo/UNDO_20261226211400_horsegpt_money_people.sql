@@ -1,4 +1,4 @@
--- Undo of 20261226000400_horsegpt_money_people.sql. Put the older web version back first. Expenses already written stay.
+-- Undo of 20261226211400_horsegpt_money_people.sql. Put the older web version back first. Expenses already written stay.
 delete from core.node_sources where home_table in ('money_shares', 'money_crew', 'money_work', 'money_claims', 'money_assets');
 delete from horsegpt.calendar_events where source_table = 'stablecover_policies';
 drop trigger if exists horsegpt_money_handover on auth.users;
@@ -19,6 +19,7 @@ drop function if exists horsegpt.money_crew_unpay(uuid);
 drop function if exists horsegpt.money_crew_pay(uuid, date, date, text, bigint);
 drop function if exists horsegpt.money_share_mark(uuid, text);
 drop function if exists horsegpt.money_shares_list();
+drop function if exists horsegpt.money_kept(uuid);
 drop function if exists horsegpt.money_share_out(uuid);
 drop index if exists horsegpt.money_bills_policy_idx;
 alter table horsegpt.money_bills drop constraint if exists money_bills_policy_fk;

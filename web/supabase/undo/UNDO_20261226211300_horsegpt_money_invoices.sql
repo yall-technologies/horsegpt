@@ -1,4 +1,4 @@
--- Undo of 20261226000300_horsegpt_money_invoices.sql. Put the older web version back first.
+-- Undo of 20261226211300_horsegpt_money_invoices.sql. Put the older web version back first.
 -- Stops when an invoice is made out to a client without an account: the older version can't show those. Cancel and delete them by hand first.
 delete from core.node_sources where home_table in ('money_clients', 'invoice_payments', 'invoice_links');
 drop trigger if exists client_invoices_outside_check on horsegpt.client_invoices;

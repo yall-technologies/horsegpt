@@ -1,4 +1,4 @@
--- Undo of 20261226000100_horsegpt_money_books.sql. Put the older web version back first. Undo the later Money files before this one.
+-- Undo of 20261226211100_horsegpt_money_books.sql. Put the older web version back first. Undo the later Money files before this one.
 delete from core.node_sources where home_table in ('money_viewers', 'money_locks');
 drop trigger if exists expenses_lock on horsegpt.expenses;
 drop trigger if exists expenses_horse on horsegpt.expenses;

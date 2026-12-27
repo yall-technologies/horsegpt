@@ -1,5 +1,5 @@
 -- One set of books for a member and one for each barn: categories with tax lines, money in, business share, a locked month, people who may look, and one report.
--- Additive. Undo: supabase/undo/UNDO_20261226000100_horsegpt_money_books.sql
+-- Additive. Undo: supabase/undo/UNDO_20261226211100_horsegpt_money_books.sql
 
 -- ---------- Who may look, who may change ----------
 create table if not exists horsegpt.money_viewers (
