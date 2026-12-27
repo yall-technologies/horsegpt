@@ -193,7 +193,7 @@ test("hay is counted, tested, warned about and used up; water turns run on and r
   await shot(page, "hay-weather");
 });
 
-test("a farm's helper sees the fields and not the money, a stranger sees nothing, and the Admin switch closes it", async ({ browser }) => {
+test("a farm's helper sees the fields and not the money, and a stranger sees nothing", async ({ browser }) => {
   const owner = await landMember(browser, "hayowner"), hand = await landMember(browser, "hayhand"), other = await landMember(browser, "hayother");
   await farmFor(owner.id, hand.id, { edit: false, money: false });
   await open(owner.page, "/hay/fields/new");
@@ -216,11 +216,13 @@ test("a farm's helper sees the fields and not the money, a stranger sees nothing
   await expect(hand.page.getByText("The cost was not saved: only people who handle this farm's money can add one.")).toBeVisible();
   await open(other.page, path);
   await expect(other.page.getByRole("heading", { name: "Sample Shared" })).toHaveCount(0);
-  await sql("update horsegpt.feature_flags set enabled = false where key = 'app_hayfield'");
+});
+
+test("HayField can be switched off, and the words say so", async ({ browser }) => {
+  const { page } = await landMember(browser, "hayoff");
+  const flag = (on: boolean) => sql("update horsegpt.feature_flags set enabled = $1 where key = 'app_hayfield'", [on]);
   try {
-    await expect(async () => {
-      await open(owner.page, "/hay");
-      await expect(owner.page.getByRole("heading", { name: "HayField is off right now" })).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 90_000 });
-  } finally { await sql("update horsegpt.feature_flags set enabled = true where key = 'app_hayfield'"); }
+    await flag(false);
+    await expect(async () => { await open(page, "/hay"); await expect(page.getByRole("heading", { name: "HayField is off right now" })).toBeVisible({ timeout: 2_000 }); }).toPass({ timeout: 90_000 });
+  } finally { await flag(true); }
 });

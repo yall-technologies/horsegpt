@@ -18,7 +18,7 @@ async function Body({ field }: { field: string | undefined }) {
   const { spots, at, sky, days, rules } = await loadSky(field);
   return (
     <div className="mx-auto grid max-w-3xl gap-5">
-      <div><PageHeader title="Spray and cut days" sub={at ? `The next days at ${at.label}.` : "The next days at your field."} /><HayTabs current="weather" /></div>
+      <div className="min-w-0"><PageHeader title="Spray and cut days" sub={at ? `The next days at ${at.label}.` : "The next days at your field."} /><HayTabs current="weather" /></div>
       {spots.length > 1 && <form className="flex flex-wrap items-end gap-3"><Box label="Field" htmlFor="sky-field"><Select id="sky-field" name="field" defaultValue={at?.id}>{spots.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}</Select></Box><button type="submit" className="btn btn-secondary">Show</button></form>}
       {!at ? <EmptyState icon="sun" title="Where are your fields?" body="Draw a field on the map, and its forecast shows here." action={{ label: "Add a field", href: "/hay/fields/new" }} />
         : !sky?.ok ? <p role="alert" className="error-box">{sky?.reason === "not_us" ? "The forecast covers US places only." : "The forecast isn't answering. Try again in a few minutes."}</p>

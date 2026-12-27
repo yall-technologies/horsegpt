@@ -21,7 +21,7 @@ export function PartnerPart({ h }: { h: AgHome }) {
           <p className="font-semibold long-text">{a.app_name}</p>
           <p className="text-[15px] text-muted">{ASKED[a.status as keyof typeof ASKED]}</p>
           {a.answer_note && <p className="long-text">{a.answer_note}</p>}
-          {a.status === "yes" && <ActionForm action={makeKey} submit="Make my key" hidden={{ id: a.id }} className="long-text" />}
+          {a.status === "yes" && <div className="min-w-0 long-text"><ActionForm action={makeKey} submit="Make my key" hidden={{ id: a.id }} /></div>}
         </li>
       ))}</ul>}
       {h.keys.length > 0 && <ul className="grid gap-3" aria-label="Your keys">{h.keys.map((k) => (
@@ -33,7 +33,7 @@ export function PartnerPart({ h }: { h: AgHome }) {
       ))}</ul>}
       {h.keys.some((k) => k.enabled) && <MoreBox title="How to use your key">
         <div className="grid gap-3"><p>Have your program send a POST to this address, with your key.</p>
-          <pre className="overflow-x-auto rounded-[10px] bg-soft p-3 text-[14px]" translate="no" tabIndex={0} aria-label="How to send a question">{'https://horsegpt.com/api/v1/chat\nAuthorization: Bearer YOUR_KEY\nContent-Type: application/json'}</pre></div>
+          <pre className="overflow-x-auto rounded-[10px] bg-soft p-3 text-[14px]" translate="no" tabIndex={0} aria-label="How to send a question">{'https://horsegpt.com/api/v1/chat\nAuthorization: Bearer YOUR_KEY\nContent-Type: application/json\n\n{"message": "How much hay does a horse eat a day?"}'}</pre></div>
       </MoreBox>}
       <MoreBox title="Ask for a key">
         <ActionForm action={askKey} submit="Send it" className="gap-4">

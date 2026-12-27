@@ -74,7 +74,7 @@ async function Body() {
   const { waters, logs, failed, fields, today } = await loadWater();
   return (
     <div className="mx-auto grid max-w-3xl gap-5">
-      <div><PageHeader title="Water" sub="Wells, ditches, ponds and pivots, with their turns and meter readings." /><HayTabs current="water" /></div>
+      <div className="min-w-0"><PageHeader title="Water" sub="Wells, ditches, ponds and pivots, with their turns and meter readings." /><HayTabs current="water" /></div>
       {failed && <p role="alert" className="error-box">Your water didn&apos;t load. Reload to try again.</p>}
       <MoreBox title="Add water"><WaterForm fields={fields} /></MoreBox>
       {!failed && waters.length === 0 && <EmptyState icon="calendar" title="No water yet" body="Add a well or a ditch. Give it a turn and it shows in Today when it's due." />}

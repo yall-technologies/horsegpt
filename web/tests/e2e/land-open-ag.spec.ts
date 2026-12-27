@@ -69,6 +69,7 @@ test("a circle starts, a friend joins with the code, both share, and a stranger 
 
 test("a checked find goes to a circle; a partner key is asked for, answered by an admin, made once and stopped", async ({ browser }) => {
   const { page, id } = await landMember(browser, "agkey"), admin = await landMember(browser, "agadm");
+  const site = `Sample barn site ${id.slice(0, 6)}`; // its own name: both sizes may run at once, and an admin sees every ask
   const [{ id: find }] = await sql<{ id: string }>("insert into horsegpt.open_ag_web_finds (thing_uuid, source_url, fact_key, verified) values (gen_random_uuid(), 'https://example.org/rule', 'sample_hay_rule', true) returning id");
   await open(page, HOME);
   let form = await unfold(page, "Start a circle");
@@ -83,7 +84,7 @@ test("a checked find goes to a circle; a partner key is asked for, answered by a
   await expect(form.getByText("Shared with the circle.")).toBeVisible();
 
   form = await unfold(page, "Ask for a key");
-  await form.getByLabel("Your program's name").fill("Sample barn site");
+  await form.getByLabel("Your program's name").fill(site);
   await form.getByLabel("What it will do").fill("Answers feed questions for my boarders.");
   await form.getByRole("button", { name: "Send it" }).click();
   await expect(page.getByRole("list", { name: "Your asks" })).toContainText("Waiting for an answer");
@@ -91,7 +92,7 @@ test("a checked find goes to a circle; a partner key is asked for, answered by a
 
   await sql("insert into horsegpt.admins (user_id) values ($1) on conflict do nothing", [admin.id]);
   await open(admin.page, HOME);
-  const ask = admin.page.getByRole("region", { name: "Admin: asks for a partner key" }).getByRole("listitem").filter({ has: admin.page.getByText("Sample barn site") }).last();
+  const ask = admin.page.getByRole("region", { name: "Admin: asks for a partner key" }).getByRole("listitem").filter({ has: admin.page.getByText(site) }).last();
   await look(admin.page, "ag-admin");
   await ask.getByLabel("Why").fill("Sample reason for the click test");
   await ask.getByRole("button", { name: "Say yes" }).click();

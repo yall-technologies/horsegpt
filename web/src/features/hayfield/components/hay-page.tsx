@@ -55,7 +55,7 @@ async function Body({ head }: { head: number }) {
   const here = hayOnHand(lots), days = hayDays(here.tons, head, rules.grass);
   return (
     <div className="mx-auto grid max-w-3xl gap-5">
-      <div><PageHeader title="Hay" sub="Every cutting, what it tested and what's left." /><HayTabs current="stock" /></div>
+      <div className="min-w-0"><PageHeader title="Hay" sub="Every cutting, what it tested and what's left." /><HayTabs current="stock" /></div>
       {failed && <p role="alert" className="error-box">Your hay didn&apos;t load. Reload to try again.</p>}
       {here.lots > 0 && (
         <section className="grid gap-3 rounded-[16px] border border-line bg-side p-4" aria-label="Hay on hand">
