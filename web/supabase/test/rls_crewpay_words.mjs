@@ -12,7 +12,7 @@ const owner = (w) => as("authenticated", w.O.id);
 const draft = async (c, duties = `${OWN} duties`) => (await one(`insert into horsegpt.crew_agreements (crew_id, starts_on, duties, gets, parent_name) values ($1, '2026-12-01', $2, $3, 'A Parent') returning id`, [c, duties, `${OWN} gets`])).id;
 const parentReads = async (parent, teen, kind) => {
   await as("authenticated", parent);
-  return (await rows(`select detail from horsegpt.guardian_teen_activity($1, 50) where kind = $2 order by detail`, [teen, kind])).map((r) => r.detail);
+  return (await rows(`select detail from horsegpt.guardian_teen_activity($1, 50) where kind = $2 order by detail collate "C"`, [teen, kind])).map((r) => r.detail);
 };
 async function teenOn(age = 15) {
   const w = await place("TX", "other");
