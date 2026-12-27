@@ -1,8 +1,16 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
+import { heicAsJpeg } from "@core/photos/heic-as-jpeg";
 import { withoutLocation } from "@core/photos/strip-location";
 import { supabaseService } from "@core/supabase/service";
 import { db, SAVE_FAILED } from "./db";
+
+/** iPhone photos are kept as JPG, because most browsers can't show HEIC. */
+async function showable(file: File): Promise<File | null> {
+  if (file.type !== "image/heic") return file;
+  const bytes = await heicAsJpeg(new Uint8Array(await file.arrayBuffer()));
+  return bytes ? new File([Uint8Array.from(bytes)], file.name.replace(/\.[^.]*$/, "") + ".jpg", { type: "image/jpeg" }) : null;
+}
 
 // A photo or paper saved with a record: it goes in the member's own private folder, without the place the photo was taken.
 const BUCKET = "records", MOST_MB = 15, MB = 1_048_576, NAME_MAX = 80, OPEN_SECONDS = 600;
@@ -15,8 +23,10 @@ export async function keepFile(file: FormDataEntryValue | null, folder: string):
   if (!KINDS.has(file.type)) return { path: null, error: "Use a photo (JPG, PNG, WEBP, HEIC) or a PDF." };
   const { sb, userId } = await db();
   if (!userId) return { path: null, error: "Sign in again to save." };
-  const path = `${userId}/${folder}/${randomUUID()}-${file.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-NAME_MAX) || "file"}`;
-  const { error } = await sb.storage.from(BUCKET).upload(path, await withoutLocation(file), { contentType: file.type });
+  const kept = await showable(file);
+  if (!kept) return { path: null, error: "That photo couldn't be read. Save it as a JPG and try again." };
+  const path = `${userId}/${folder}/${randomUUID()}-${kept.name.replace(/[^A-Za-z0-9._-]+/g, "-").slice(-NAME_MAX) || "file"}`;
+  const { error } = await sb.storage.from(BUCKET).upload(path, await withoutLocation(kept), { contentType: kept.type });
   return error ? { path: null, error: SAVE_FAILED } : { path, error: null };
 }
 
