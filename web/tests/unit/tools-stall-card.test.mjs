@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  CARD_MOST, QR_TEXT_LIMIT, buildCard, cardText, feedLine, knownChoices, medLine, phoneChoices, qrValue, sameChoices, startChoices,
+  CARD_MOST, QR_TEXT_LIMIT, buildCard, cardText, feedLine, isCardCut, knownChoices, medLine, phoneChoices, qrValue, sameChoices, startChoices,
 } from "../../src/features/tools/domain/stall-card.ts";
 
 const source = {
@@ -69,4 +69,24 @@ test("QR code: the card's text, the horse's page, or none", () => {
   assert.equal(qrValue({ ...c, qr: "page" }, card, "", true), null);
   assert.equal(qrValue({ ...c, qr: "none" }, card, url, true), null);
   assert.equal(qrValue(c, card, url, false), null); // switched off by Admin
+});
+
+test("QR text: allergies and medicines come before feeding, and a cut card says so", () => {
+  const card = {
+    callName: "Pepper", contacts: [{ name: "Sam", phone: "555-0100" }], notes: "No penicillin", medications: ["Bute 1 g, twice a day", "Omeprazole, once a day"],
+    feeding: Array.from({ length: 40 }, (_, i) => `Morning: hay number ${i} from the far barn, 2 flakes`),
+  };
+  const t = cardText(card);
+  assert.ok(isCardCut(card)); assert.ok(t.length <= QR_TEXT_LIMIT);
+  for (const must of ["No penicillin", "Bute 1 g, twice a day", "Omeprazole, once a day", "Sam: 555-0100"]) assert.ok(t.includes(must), must);
+  assert.ok(t.indexOf("MEDICATIONS") < t.indexOf("FEEDING"));
+  assert.match(t, /\nNOT EVERYTHING FITS IN THIS CODE\. Read the printed card for the rest\.$/);
+  for (const line of t.split("\n").filter((l) => l.startsWith("- Morning"))) assert.match(line, /2 flakes$/); // never cut inside a line
+  const short = { ...card, feeding: card.feeding.slice(0, 2) };
+  assert.ok(!isCardCut(short)); assert.doesNotMatch(cardText(short), /NOT EVERYTHING FITS/);
+});
+
+test("QR text: a list too long to start leaves no heading on its own", () => {
+  const t = cardText({ callName: "X", contacts: [], medications: ["Bute"], feeding: ["a".repeat(3000)] });
+  assert.match(t, /Bute/); assert.doesNotMatch(t, /FEEDING/); assert.match(t, /NOT EVERYTHING FITS/);
 });

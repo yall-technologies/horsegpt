@@ -26,8 +26,9 @@ export async function StallCardPage({ params }: { params: Promise<{ horseId: str
     <>
       <BackLink href="/tools/stall-card" label="Stall cards" />
       <PageHeader title={`Stall card: ${callName(horse)}`} sub="Pick what goes on it, save it, then print it. Feeding and medications come from the horse's health and schedule." />
-      {failed && <div className="mb-4"><ErrorState title="Some details didn't load." body="Saving is off so your saved card isn't changed. Reload the page to try again before you print." /></div>}
-      <StallCard key={horse.id} horseId={horse.id} path={path} source={source} saved={choices.cards[horse.id] ?? null} canSave={!failed} />
+      {failed && <div className="mb-4"><ErrorState title="Some details didn't load." body="Saving and printing are off so no card is changed or comes out with things missing. Reload the page to try again." /></div>}
+      {!failed && extras.cut && <div className="mb-4"><ErrorState title="Not everything on record fits." body="Saving and printing are off because a medicine, feeding or a vet may be missing here. End or remove what the horse no longer gets in its health and schedule, then come back." /></div>}
+      <StallCard key={horse.id} horseId={horse.id} path={path} source={source} saved={choices.cards[horse.id] ?? null} ready={!failed && !extras.cut} />
     </>
   );
 }

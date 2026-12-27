@@ -20,8 +20,8 @@ const BOX = "flex min-h-11 items-center gap-3 rounded-[12px] border border-line 
 const TICK = "h-5 w-5 shrink-0 accent-[#095751]";
 
 /** One horse's stall card: pick what goes on it, save the choices to the account, print what is on the screen. */
-export function StallCard({ horseId, path, source, saved, canSave }: {
-  horseId: string; path: string; source: CardSource; saved: StallCardChoices | null; canSave: boolean;
+export function StallCard({ horseId, path, source, saved, ready }: {
+  horseId: string; path: string; source: CardSource; saved: StallCardChoices | null; ready: boolean;
 }) {
   const id = useId();
   const rules = useToolsRules();
@@ -36,7 +36,7 @@ export function StallCard({ horseId, path, source, saved, canSave }: {
   const forget = () => { try { localStorage.removeItem(oldKey); } catch { /* private mode */ } };
   // Choices an older version kept only on this phone: start from them until the account has a card.
   useOnHydrated(() => {
-    if (saved) { if (canSave) forget(); return; }
+    if (saved) { if (ready) forget(); return; }
     let raw: string | null = null;
     try { raw = localStorage.getItem(oldKey); } catch { /* private mode */ }
     const old = phoneChoices(raw, picks);
@@ -96,9 +96,9 @@ export function StallCard({ horseId, path, source, saved, canSave }: {
             : stored === null ? <p className="text-muted">This card isn&rsquo;t saved to your account yet.</p> : null}
         </div>
         <div className="flex flex-wrap gap-2">
-          <Button variant="primary" onClick={save} disabled={saving || !canSave}>{saving ? "Saving…" : "Save card"}</Button>
-          <Button icon="file" onClick={() => window.print()}>Print the card</Button>
-          {value && <DownloadQr text={value} fileName={`stall-card-${card.callName}`} level="L" />}
+          <Button variant="primary" onClick={save} disabled={saving || !ready}>{saving ? "Saving…" : "Save card"}</Button>
+          <Button icon="file" disabled={!ready} onClick={() => window.print()}>Print the card</Button>
+          {value && ready && <DownloadQr text={value} fileName={`stall-card-${card.callName}`} level="L" />}
         </div>
         <FormNote result={result ? { ok: result.ok, message: result.message } : null} />
       </div>

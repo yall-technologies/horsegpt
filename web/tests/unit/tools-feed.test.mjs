@@ -41,6 +41,18 @@ test("dewormer: rounds UP to the next mark and counts tubes", () => {
   assert.equal(dewormerDose(1000, 0), null);
 });
 
+test("dewormer: a whole tube that covers the horse is enough, and the ring always sits on a mark", () => {
+  assert.deepEqual(dewormerDose(1120, 1150), { tubes: 1, fullTubes: 1, ringAt: null, setFor: 1150, fraction: 1 });
+  assert.equal(dewormerDose(1150, 1150).tubes, 1);
+  const two = dewormerDose(1400, 1150);
+  assert.equal(two.fullTubes, 1); assert.equal(two.ringAt, 250); assert.equal(two.setFor, 1400); assert.equal(two.tubes, 2);
+  for (let w = 200; w <= 2500; w += 7) for (const tube of [1000, 1100, 1150, 1250, 1320]) {
+    const d = dewormerDose(w, tube);
+    assert.ok(d.setFor >= w, `${w} lb with a ${tube} lb tube is under-dosed`);
+    assert.ok(d.ringAt === null || (d.ringAt % 250 === 0 && d.ringAt < tube), `${w}/${tube}: ring at ${d.ringAt}`);
+  }
+});
+
 test("trailer check: over, tight and ok, with tongue weight", () => {
   const base = { horses: [1100, 1000], trailerLb: 4500, tackLb: 300, waterGal: 20, otherLb: 0, hitch: "bumper" };
   const r = trailerCheck({ ...base, towRatingLb: 10000 });

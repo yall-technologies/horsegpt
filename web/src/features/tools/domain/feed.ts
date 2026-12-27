@@ -35,9 +35,12 @@ const TUBE = { step: TUBE_MARK.lb, most: 3000, hair: 1e-9 };
 export function dewormerDose(weightLb: number, tubeTreatsLb: number, markStepLb = TUBE.step) {
   if (!isHorseWeight(weightLb) || !positive(tubeTreatsLb) || tubeTreatsLb > TUBE.most) return null;
   const step = positive(markStepLb) ? markStepLb : TUBE.step;
-  const setFor = Math.ceil(weightLb / step - TUBE.hair) * step;
-  const fraction = setFor / tubeTreatsLb;
-  const fullTubes = Math.floor(fraction + TUBE.hair);
-  const rest = setFor - fullTubes * tubeTreatsLb;
-  return { tubes: Math.ceil(fraction - TUBE.hair), fullTubes, ringAt: rest > TUBE.hair ? rest : null, setFor, fraction };
+  // Whole tubes first, then the next mark on one more tube. When that mark is past the end of the tube, the whole tube already covers the horse.
+  const whole = Math.floor(weightLb / tubeTreatsLb + TUBE.hair);
+  const mark = Math.ceil((weightLb - whole * tubeTreatsLb) / step - TUBE.hair) * step;
+  const wholeCovers = mark >= tubeTreatsLb - TUBE.hair;
+  const fullTubes = wholeCovers ? whole + 1 : whole;
+  const ringAt = !wholeCovers && mark > TUBE.hair ? mark : null;
+  const setFor = fullTubes * tubeTreatsLb + (ringAt ?? 0);
+  return { tubes: fullTubes + (ringAt ? 1 : 0), fullTubes, ringAt, setFor, fraction: setFor / tubeTreatsLb };
 }

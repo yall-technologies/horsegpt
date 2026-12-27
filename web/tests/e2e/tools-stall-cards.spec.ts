@@ -90,6 +90,43 @@ test("stall card: take over choices from the phone, save them, then print many",
   await expect(page.getByRole("button", { name: "Print the cards" })).toBeHidden();
 });
 
+/** `n` medicines of one horse, started a day apart. `ends`: the last day as SQL, or null while the horse is still on them. */
+const addMeds = (horse: string, drug: string, n: number, starts: string, ends: string) => sql(
+  `insert into horsegpt.medication_plans (animal_id, created_by, drug, every_hours, starts_at, ends_on)
+   select a.id, a.owner_id, $2 || ' ' || g, 24, ${starts} + g * interval '1 minute', ${ends} from horsegpt.animals a, generate_series(1, $3::int) g where a.id = $1`, [horse, drug, n]);
+
+test("stall cards: a long history never hides what a horse is on now, and too much to show turns printing off", async ({ page }) => {
+  const email = await signUpMember(page, "tools-meds");
+  const old = await addHorse(email, "Oldtimer"), young = await addHorse(email, "Youngster");
+  await addMeds(old, "Finished course", 60, "now() - interval '2 years'", "current_date - 300");
+  await addMeds(old, "Joint shot", 1, "now() - interval '3 days'", "null");
+  await addMeds(young, "Stomach paste", 1, "now() - interval '1 day'", "current_date + 5");
+  await sql(`with p as (insert into horsegpt.feed_plans (animal_id, created_by, feeding_time) select id, owner_id, 'morning' from horsegpt.animals where id = $1 returning id, created_by)
+    insert into horsegpt.feed_items (plan_id, created_by, kind, product, stops_on) select p.id, p.created_by, 'hay', x.product, x.stops from p, (values ('Old hay', current_date - 30), ('New hay', null::date)) x(product, stops)`, [young]);
+
+  await page.goto(`/tools/stall-card/${old}`);
+  await expect(page.getByTestId("stall-card")).toContainText("Joint shot 1");
+  await expect(page.getByTestId("stall-card")).not.toContainText("Finished course");
+  await expect(page.getByRole("button", { name: "Print the card" })).toBeEnabled();
+
+  await page.goto("/tools/stall-card/print");
+  await expect(page.getByLabel("Stall card for Oldtimer")).toContainText("Joint shot 1");
+  await expect(page.getByLabel("Stall card for Youngster")).toContainText("Stomach paste 1");
+  await expect(page.getByLabel("Stall card for Youngster")).toContainText("New hay");
+  await expect(page.getByTestId("stall-print")).not.toContainText(/Finished course|Old hay/);
+  await expect(page.getByRole("button", { name: "Print the cards" })).toBeEnabled();
+
+  await addMeds(old, "Never ended", 1000, "now() - interval '1 year'", "null");
+  await page.reload();
+  await expect(page.getByText("Not everything on record fits.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print the cards" })).toBeDisabled();
+  await page.goto(`/tools/stall-card/${old}`);
+  await expect(page.getByText("Not everything on record fits.")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Print the card" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Save card" })).toBeDisabled();
+  await page.screenshot({ path: test.info().outputPath("stall-card-too-much.png") });
+});
+
 test("QR codes refuse text that is too long", async ({ page }) => {
   await signUpMember(page, "tools-qrlong");
   await page.goto("/tools/qr");

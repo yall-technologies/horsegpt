@@ -1,4 +1,4 @@
-import type { CardData, StallCardChoices } from "../domain/stall-card";
+import { isCardCut, type CardData, type StallCardChoices } from "../domain/stall-card";
 import { QrSvg } from "./qr";
 
 const QR_SIZE = 140;
@@ -6,6 +6,7 @@ const QR_SIZE = 140;
 /** The card itself, as it prints. Used on one horse's page and when printing many. */
 export function StallCardFace({ card, qr, value, className = "" }: { card: CardData; qr: StallCardChoices["qr"]; value: string | null; className?: string }) {
   const about = [card.color, card.breed, card.sex].filter(Boolean).join(" · ");
+  const scanWords = isCardCut(card) ? "Scan to read the first part of this card, even with no signal. Not everything fits in the code, so read the rest here." : "Scan with a phone camera to read this card, even with no signal.";
   const heading = "text-[15px] font-bold uppercase tracking-wide";
   return (
     <article data-testid="stall-card" aria-label={`Stall card for ${card.callName}`} className={`grid content-start gap-3 rounded-[16px] border-2 border-ink bg-white p-5 text-ink long-text ${className}`}>
@@ -33,7 +34,7 @@ export function StallCardFace({ card, qr, value, className = "" }: { card: CardD
       {value && (
         <footer className="flex items-center gap-3 border-t-2 border-ink pt-3">
           <QrSvg text={value} label={qr === "page" ? `QR code linking to ${card.callName}'s page` : `QR code with this card's text for ${card.callName}`} size={QR_SIZE} level="L" />
-          <p className="text-[14px]">{qr === "page" ? "Scan to open this horse's page in HorseGPT. You need to be signed in." : "Scan with a phone camera to read this card, even with no signal."}</p>
+          <p className="text-[14px]">{qr === "page" ? "Scan to open this horse's page in HorseGPT. You need to be signed in." : scanWords}</p>
         </footer>
       )}
     </article>

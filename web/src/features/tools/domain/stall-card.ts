@@ -70,24 +70,40 @@ export function qrValue(c: StallCardChoices, card: CardData, pageUrl: string, on
   return c.qr === "page" ? pageUrl || null : cardText(card);
 }
 
-export function cardText(d: CardData): string {
-  const lines: string[] = [];
-  lines.push(`HORSE: ${d.callName}${d.registeredName && d.registeredName !== d.callName ? ` (${d.registeredName})` : ""}`);
+/** Ends the QR text when the whole card doesn't fit in it. */
+const LEFT_OUT = "NOT EVERYTHING FITS IN THIS CODE. Read the printed card for the rest.";
+
+/** The card in the order that matters most to somebody standing at the stall: what is cut off first comes last. */
+function cardLines(d: CardData): string[] {
   const about = [d.color, d.breed, d.sex, d.foalYear ? `foaled ${d.foalYear}` : null].filter(Boolean).join(", ");
-  if (about) lines.push(about);
-  if (d.contacts.length) {
-    lines.push("IN AN EMERGENCY CALL:");
-    for (const c of d.contacts) lines.push(`- ${c.name}${c.relation ? ` (${c.relation})` : ""}: ${c.phone}`);
+  // A heading stays on the same line group as its first entry, so it is never left standing alone.
+  const list = (heading: string, items: string[]) => items.map((x, i) => (i ? `- ${x}` : `${heading}:\n- ${x}`));
+  const v = d.vet;
+  return [
+    `HORSE: ${d.callName}${d.registeredName && d.registeredName !== d.callName ? ` (${d.registeredName})` : ""}`,
+    ...(about ? [about] : []),
+    ...(d.notes?.trim() ? [`ALLERGIES / NOTES: ${d.notes.trim()}`] : []),
+    ...list("MEDICATIONS", d.medications),
+    ...list("IN AN EMERGENCY CALL", d.contacts.map((c) => `${c.name}${c.relation ? ` (${c.relation})` : ""}: ${c.phone}`)),
+    ...(v ? [`VET: ${v.name}${v.business ? `, ${v.business}` : ""}${v.phone ? ` ${v.phone}` : ""}${v.afterHours ? `; after hours ${v.afterHours}` : ""}`] : []),
+    ...list("FEEDING", d.feeding),
+  ];
+}
+/** True when the QR text can't hold the whole card. */
+export const isCardCut = (d: CardData) => cardLines(d).join("\n").length > QR_TEXT_LIMIT;
+
+/** The card as text, only ever cut between lines (never inside a dose or a phone number), and it says so when it is. */
+export function cardText(d: CardData): string {
+  const lines = cardLines(d);
+  if (!isCardCut(d)) return lines.join("\n");
+  const kept: string[] = [];
+  let left = QR_TEXT_LIMIT - LEFT_OUT.length;
+  for (const line of lines) {
+    left -= line.length + 1;
+    if (left < 0) break;
+    kept.push(line);
   }
-  if (d.vet) {
-    const v = d.vet;
-    lines.push(`VET: ${v.name}${v.business ? `, ${v.business}` : ""}${v.phone ? ` ${v.phone}` : ""}${v.afterHours ? `; after hours ${v.afterHours}` : ""}`);
-  }
-  if (d.feeding.length) { lines.push("FEEDING:"); for (const f of d.feeding) lines.push(`- ${f}`); }
-  if (d.medications.length) { lines.push("MEDICATIONS:"); for (const m of d.medications) lines.push(`- ${m}`); }
-  if (d.notes?.trim()) lines.push(`ALLERGIES / NOTES: ${d.notes.trim()}`);
-  const text = lines.join("\n");
-  return text.length > QR_TEXT_LIMIT ? `${text.slice(0, QR_TEXT_LIMIT - 1)}…` : text;
+  return [...kept, LEFT_OUT].join("\n");
 }
 
 /** "Strategy 2 lb" or "Hay 2 flakes (soaked)". */
