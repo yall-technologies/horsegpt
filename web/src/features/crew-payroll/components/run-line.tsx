@@ -12,6 +12,9 @@ import type { NamedLine } from "../services/load-run";
 import { hoursWords, Name, Row } from "./bits";
 import { SumLines } from "./sum-lines";
 
+/** Days from the first day of a work week to its last. */
+const LAST_OF_WEEK = 6;
+
 function AdjustForm({ l }: { l: NamedLine }) {
   const at = l.id;
   return (
@@ -39,7 +42,7 @@ export function RunLineRow({ l, canChange, back, person }: { l: NamedLine; canCh
       {l.weeks.length > 0 && <MoreBox title="Week by week">
         <ul className="grid gap-3">{l.weeks.map((w) => (
           <li key={w.week} className="grid gap-1">
-            <p className="font-semibold">Week of {dayShort(w.week)}{w.through < addDays(w.week, 6) && `, through ${dayShort(w.through)}`}</p>
+            <p className="font-semibold">Week of {dayShort(w.week)}{w.through < addDays(w.week, LAST_OF_WEEK) && `, through ${dayShort(w.through)}`}</p>
             <p>{facts(hoursWords(w.hours), Number(w.overtime) > 0 && `${Number(w.overtime)} overtime`, Number(w.double) > 0 && `${Number(w.double)} double`, w.extra_cents > 0 && `${dollars(w.extra_cents)} extra`)}</p>
             <p className="text-[15px] text-muted">{ruleWords(w)}</p>
             {w.both_ways && <p className="text-[15px] text-muted">Your work week starts on a new day here. The days in between were counted both ways, and the higher pay is used.</p>}

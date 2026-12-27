@@ -10,7 +10,7 @@ import { Options } from "./bits";
 const dayName = (n: number) => WEEK_DAY[n as keyof typeof WEEK_DAY];
 /** Once pay went by one first day, a new one counts from a later day, so no week is paid twice. */
 function weekHint(setup?: Setup) {
-  const list = setup?.week_changes ?? [], now = list.at(-1), before = list.at(-2);
+  const [now, before] = [...(setup?.week_changes ?? [])].reverse();
   if (!setup) return undefined;
   return now && before ? <>{dayName(now.starts)} counts from {longDate(now.from)}. Weeks before that start on {dayName(before.starts)}.</> : "If you change this after a pay run was paid, the new day counts from the next full week. Weeks you already paid stay as they are.";
 }
