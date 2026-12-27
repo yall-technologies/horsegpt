@@ -54,7 +54,7 @@ test("a half brother to the horse, its stablemate or its nephew has another sire
 });
 
 test("his son by the stallion, said of the horse itself, gives it that sire", () => {
-  for (const page of ["SAMPLE ECHO, his son by SAMPLE KITE, won.", "SAMPLE ECHO is his son by SAMPLE KITE.", "SAMPLE LADY raced SAMPLE ECHO, her son by SAMPLE KITE.", "SAMPLE LADY produced SAMPLE ECHO in 2015, her son by SAMPLE KITE.", "SAMPLE LADY won. Her son by SAMPLE KITE, SAMPLE ECHO, did too."]) all(BY_KITE, page, false);
+  for (const page of ["SAMPLE ECHO, his son by SAMPLE KITE, won.", "SAMPLE ECHO is his son by SAMPLE KITE.", "SAMPLE LADY raced SAMPLE ECHO, her son by SAMPLE KITE.", "SAMPLE LADY produced SAMPLE ECHO in 2015, her son by SAMPLE KITE.", "SAMPLE LADY's best is SAMPLE ECHO, 2015, her son by SAMPLE KITE.", "SAMPLE LADY won. Her son by SAMPLE KITE, SAMPLE ECHO, did too."]) all(BY_KITE, page, false);
   for (const page of ["SAMPLE ECHO and her son by SAMPLE KITE won.", "SAMPLE ECHO won. Her son by SAMPLE KITE did too.", "SAMPLE ECHO won. Her son by SAMPLE KITE, SAMPLE FOX, did too."]) all(BY_KITE, page, true);
 });
 
@@ -63,4 +63,12 @@ test("a daughter of two horses, neither called a mare or a stallion, has the sir
   for (const said of [...LADY, "Sample Echo is by Sample Kite, out of Sample Lady"]) all(said, page, false);
   for (const said of ["Sire: Sample Lady", "Dam: Sample Kite", "Sample Echo is by Sample Lady, out of Sample Kite"]) all(said, page, true, [null]);
   for (const other of ["SAMPLE ECHO is a daughter of SAMPLE KITE and SAMPLE LADY ran second.", "SAMPLE ECHO beat a daughter of SAMPLE KITE and SAMPLE LADY.", "SAMPLE ECHO is a daughter of SAMPLE KITE, sister to SAMPLE FOX and SAMPLE LADY."]) all("Dam: Sample Lady", other, true, [null]);
+});
+
+test("a year before \"her first foal\" makes it the horse's own sire only right after the horse's name", () => {
+  for (const page of [
+    "SAMPLE ECHO produced in 2018 her first foal by SAMPLE KITE.", "SAMPLE ECHO foaled in 2018 her son by SAMPLE KITE.", "SAMPLE ECHO retired in 2016; in 2018, her daughter by SAMPLE KITE sold.",
+    "SAMPLE ECHO produced SAMPLE FOX in 2018, her first foal by SAMPLE KITE.", "SAMPLE ECHO produced in 2018 a colt by SAMPLE KITE.", "SAMPLE ECHO had in 2018 a filly by SAMPLE KITE.",
+  ]) all(BY_KITE, page, true);
+  for (const page of ["SAMPLE ECHO in 2015, her son by SAMPLE KITE.", "SAMPLE ECHO, 2015, a colt by SAMPLE KITE.", "SAMPLE ECHO, foaled in 2015, a colt by SAMPLE KITE.", "SAMPLE ECHO (bay, 2015), a colt by SAMPLE KITE."]) all(BY_KITE, page, false);
 });

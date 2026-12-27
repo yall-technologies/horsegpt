@@ -8,7 +8,7 @@ import { countParts } from "@/lib/run-words";
 import { money } from "../domain/chat-tools-shared";
 import { ASSOCIATIONS } from "@/lib/rules/associations";
 import { onlyNamedBooks } from "../domain/named-books";
-import { pastShows } from "../domain/past-shows";
+import { MAY_MISS_NOTE, pastShows } from "../domain/past-shows";
 import { tool, type ToolSet } from "@core/ai/sdk-types";
 import type { ToolCtx } from "../domain/tool-ctx";
 
@@ -94,9 +94,10 @@ export function toolsResults({ sb, cite, keep }: ToolCtx): ToolSet {
     execute: async ({ q, year, state, discipline }) => {
       const r = await pastShows(findEvents, { q, year, state, discipline }, BARE_15, new Date().toISOString().slice(0, BARE_10));
       if (!r.ok) return { error: r.error };
-      if (!r.data.length) return { found: 0, note: "No event like that in our published results. Try web_search." };
-      return r.data.map((e) => ({ src: e.src, ref: e.ref, name: e.name, start: e.start_date, city: e.city, state: e.state, discipline: e.discipline, results: e.results,
+      if (!r.data.length) return { found: 0, note: r.mayMiss ? MAY_MISS_NOTE : "No event like that in our published results. Try web_search." };
+      const events = r.data.map((e) => ({ src: e.src, ref: e.ref, name: e.name, start: e.start_date, city: e.city, state: e.state, discipline: e.discipline, results: e.results,
         source: cite(`${e.name}, published results`, `/results/event/${e.src}/${encodeURIComponent(e.ref)}`) }));
+      return r.mayMiss ? { events, note: MAY_MISS_NOTE } : events;
     },
   }),
   event_placings: tool({

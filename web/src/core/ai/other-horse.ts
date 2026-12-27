@@ -6,8 +6,10 @@ const HORSE = /^(?:colt|filly|mare|gelding|stallion|horse|foal|son|daughter)$/;
 const HORSES = /^(?:colts|fillies|mares|geldings|stallions|horses|foals|sons|daughters|brothers|sisters|siblings|stablemates|nephews|nieces|uncles|aunts|cousins)$/;
 const ARTICLES = new Set(["a", "an", "the", "another"]);
 const OWNERS = new Set(["his", "her", "its", "their"]);
-const IS_THAT_HORSE = /^(?:is|was|and|as|\d+)$/; // "ECHO is a colt by KITE", "ECHO, 2015, a colt by KITE"
-const IS = /^(?:is|was|as|\d+)$/; // "ECHO is her first foal by KITE", "ECHO, 2015, her son by KITE"
+const IS_THAT_HORSE = /^(?:is|was|and|as)$/; // "ECHO is a colt by KITE", "ECHO, 2015, a colt by KITE"
+const IS = /^(?:is|was|as)$/; // "ECHO is her first foal by KITE"
+const YEAR = /^\d+$/, IN = "in"; // "ECHO, 2015, her son by KITE", "ECHO in 2015, her son", but not "ECHO produced in 2018 her first foal"
+const FOALED = /^(?:foaled|born|bay|brown|black|chestnut|sorrel|gray|grey|roan|palomino|buckskin|dun|and|is|was|\d+)$/; // "ECHO, foaled in 2015, a colt by KITE"
 const PARENT = new Set(["sire", "dam", "by", "out"]);
 const OF_THE_NEXT = /^(?:(?:is|was|a|the) )*(?:sire|dam|sired|produced) /; // "KITE is the sire of ..."
 const LOOKS = 4; // words: "a big young bay colt"
@@ -17,6 +19,11 @@ const SAME_PARENTS = new Set(["full", "own"]);
 const TELLS_MORE = /^(?:whose|who (?:is|was)) /; // "a half brother to ECHO, who is by KITE" speaks of ECHO
 
 type Name = readonly string[];
+
+const NOTHING = /^$/;
+/** Do the words from the foal's name up to `at` end in its year and say nothing else, but for the words `allowed`? */
+const isYearOf = (words: readonly string[], from: number, at: number, allowed: RegExp): boolean =>
+  YEAR.test(words[at - 1]!) && words.slice(from, at - 1).every((word) => word === IN || allowed.test(word));
 
 /** "ECHO beat a colt by KITE", "ECHO and his half brother by KITE": the colt and the brother are other horses. `i` is where
  *  "by", "out", "son" or "daughter" stands, `from` where the words about the foal begin.
@@ -29,8 +36,8 @@ export function ofAnotherHorse(words: readonly string[], from: number, i: number
   const isSibling = SIBLING.test(words[noun]!);
   if (!isSibling && !HORSE.test(words[noun]!)) return false;
   for (let at = noun - 1; at >= Math.max(from, noun - LOOKS); at -= 1) {
-    if (OWNERS.has(words[at]!)) return at > from ? !IS.test(words[at - 1]!) : isSibling || !isNamed;
-    if (ARTICLES.has(words[at]!)) return at > from && !IS_THAT_HORSE.test(words[at - 1]!);
+    if (OWNERS.has(words[at]!)) return at > from ? !IS.test(words[at - 1]!) && !isYearOf(words, from, at, NOTHING) : isSibling || !isNamed;
+    if (ARTICLES.has(words[at]!)) return at > from && !IS_THAT_HORSE.test(words[at - 1]!) && !isYearOf(words, from, at, FOALED);
   }
   return false;
 }
