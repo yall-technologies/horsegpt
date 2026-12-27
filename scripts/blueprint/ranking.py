@@ -278,7 +278,7 @@ for _name, _kind, _k, _d, _r, _n, _top, _count, _why in (
     ("posttime", "member", 3, 2, 4, 1, "Race picks", 10, "Lane 2 picks."),
     ("rideout", "member", 2, 2, 1, 1, "Trail rides", 10, "Lane 2 trails."),
     ("prodesk", "member", 3, 3, 2, 2, "Pro desk", 15, "Lane 2 desk."),
-    ("feed-tack-store", "member", 3, 3, 3, 2, "Feed store", 15, "Feed and tack store counter, accounts and deliveries."),
+    ("feed-tack-store", "member", 3, 3, 3, 2, "Feed store", 15, "Feed and tack store counter and deliveries."),
 ):
     APPS[_name] = dict(
         kind=_kind, kinnon=_k, demand=_d, risk=_r, needed=_n, top=(_top, _count), why=_why

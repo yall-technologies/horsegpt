@@ -48,7 +48,7 @@ export const CATALOG: readonly CatalogEntry[] = [
   {"id": "posttime", "kind": "member", "phase": "5 Business and sport", "built": true, "status": "not refactored", "why": "Lane 2 picks.", "notes": []},
   {"id": "rideout", "kind": "member", "phase": "5 Business and sport", "built": true, "status": "not refactored", "why": "Lane 2 trails.", "notes": []},
   {"id": "prodesk", "kind": "member", "phase": "5 Business and sport", "built": true, "status": "not refactored", "why": "Lane 2 desk.", "notes": []},
-  {"id": "feed-tack-store", "kind": "member", "phase": "5 Business and sport", "built": false, "status": "not refactored", "why": "Feed and tack store counter, accounts and deliveries.", "notes": []},
+  {"id": "feed-tack-store", "kind": "member", "phase": "5 Business and sport", "built": true, "status": "not refactored", "why": "Feed and tack store counter and deliveries.", "notes": []},
   {"id": "learn", "kind": "member", "phase": "5 Business and sport", "built": false, "status": "not refactored", "why": "Courses, creators selling lessons (14-day hold, PAY-1), news, rulebooks.", "notes": []},
   {"id": "racing-fan", "kind": "member", "phase": "5 Business and sport", "built": false, "status": "not refactored", "why": "Race picks for fun and points only (BET-1); fan games; day one, not cut.", "notes": []},
   {"id": "crm", "kind": "member", "phase": "5 Business and sport", "built": true, "status": "not refactored", "why": "Lane 1 CRM.", "notes": []},
