@@ -48,6 +48,7 @@ const WORDS: [RegExp, string][] = [
   [/HG_NO_SHIP/, "This shop doesn't ship. Pick it up instead."],
   [/HG_NO_PICKUP/, "This shop only ships."],
   [/HG_PICK_ONE/, "Say how people get their order: pickup, shipping or both."],
+  [/HG_NO_CARDS/, "This shop can't take cards right now. Pay the shop directly."],
   [/HG_CLOSED/, "The shop is closed right now."],
   [/HG_NOT_IN_GROUP/, "Join the group first."],
   [/HG_NOT_LIVE/, "Put the ad up first."],

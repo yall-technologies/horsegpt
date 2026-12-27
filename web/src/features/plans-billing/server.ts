@@ -20,6 +20,8 @@ export { portalRoute } from "./services/portal-route";
 export { invoiceCheckoutRoute } from "./services/invoice-checkout-route";
 export { stripeWebhookRoute } from "./services/stripe-webhook-route";
 export { stripeConnectWebhookRoute } from "./services/stripe-connect-webhook-route";
+export { sellerOpenRoute } from "./services/seller-open-route";
+export { SellerPage } from "./components/seller-page";
 export { payIntentRoute } from "./services/pay-intent-route";
 export { walletReleaseRoute } from "./services/wallet-release-route";
 export { walletReverseRoute } from "./services/wallet-reverse-route";

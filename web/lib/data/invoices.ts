@@ -60,6 +60,14 @@ export async function getMyBill(id: string): Promise<Invoice | null> {
   return toInvoice(data[0] as unknown as InvRow);
 }
 
+/** Which of these barns and practices can be paid by card. A failed read means no card. */
+export async function pagesTakingCards(ids: string[]): Promise<Set<string>> {
+  const { sb, userId } = await db();
+  const want = userId ? [...new Set(ids)].filter(isUuid) : [];
+  const answers = await Promise.all(want.map((id) => sb.rpc("bill_takes_cards", { p_page: id })));
+  return new Set(want.filter((_, i) => answers[i]!.data === true));
+}
+
 /** Names of the barns and practices that sent bills (profiles are public to members; a hidden page reads as "Your barn"). */
 export async function pageNames(ids: string[]): Promise<Map<string, string>> {
   const { sb, userId } = await db();

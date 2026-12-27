@@ -35,6 +35,13 @@ export async function getShop(id: string): Promise<{ shop: Shop | null; failed: 
   return { shop: (data as Shop | null) ?? null, failed: Boolean(error) };
 }
 
+/** True when Stripe has cleared the shop's owner and card payments are switched on. A failed read means no card. */
+export async function shopTakesCards(id: string): Promise<boolean> {
+  const { sb, userId } = await db();
+  if (!userId) return false;
+  return (await sb.rpc("shop_takes_cards", { p_shop: id })).data === true;
+}
+
 /** The member's own shop, or one of a business page they help run. */
 export async function myShop(): Promise<{ shop: Shop | null; failed: boolean; userId: string | null }> {
   const { sb, userId } = await db();

@@ -285,4 +285,8 @@ export const SETTINGS = {
   market_bill_words: { table: S, kind: "text", owner: "marketplace", maxLength: 4000 },
   market_trial_words: { table: S, kind: "text", owner: "marketplace", maxLength: 4000 },
   market_fee_kinds: { table: S, kind: "text", owner: "marketplace", maxLength: 1000 },
+  seller_opens_per_day: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 500 },
+  seller_recheck_seconds: { table: S, kind: "integer", owner: "plans-billing", min: 5, max: 86_400 },
+  seller_ask_parent_hours: { table: S, kind: "integer", owner: "plans-billing", min: 1, max: 720 },
+  seller_country: { table: S, kind: "text", owner: "plans-billing", maxLength: 2 },
 } as const satisfies Record<string, PolicySpec>;

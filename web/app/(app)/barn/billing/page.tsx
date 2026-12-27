@@ -42,7 +42,8 @@ export default async function BarnBilling() {
       <BarnTabs current="billing" />
       <Card tone="cream" className="mb-6">
         <p className="font-semibold">Online payments are in test mode.</p>
-        <p className="text-[15px]">Card payments run through HorseGPT&apos;s own Stripe test account, so no real money moves and nothing reaches your bank yet. Paying barn owners directly needs Stripe Connect, which isn&apos;t built. Until then, use &quot;Mark paid (cash or check)&quot; for money you actually receive.</p>
+        <p className="text-[15px]">Card payments run through HorseGPT&apos;s own Stripe test account, so no real money moves and nothing reaches your bank yet. Sending it to your own bank isn&apos;t open yet. Until then, use &quot;Mark paid (cash or check)&quot; for money you actually receive.</p>
+        <p><Link href="/pay/seller" className="inline-flex min-h-11 items-center font-semibold">See my card payments</Link></p>
       </Card>
       {mine.state === "missing" ? <NotSwitchedOn what="Billing" /> : mine.state === "error" ? <ErrorState title="Your barns didn't load." body="It may be a weak signal. Reload the page to try again." /> : !barn ? (
         <EmptyState icon="farm" title="No barn with billing yet" body={<>Billing is for the owner of a farm or business page, or a manager with money access. Set one up on your <Link href="/profiles">profiles page</Link>.</>} />

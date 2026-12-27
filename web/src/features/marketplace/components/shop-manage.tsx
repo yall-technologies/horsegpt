@@ -136,6 +136,12 @@ export async function ShopManagePage({ searchParams }: { searchParams: Promise<Q
       <Numbers shop={shop.id} span={span} products={products.rows} />
       {products.failed ? <Failed what="your products" href="/shop/manage" /> : <ProductList products={products.rows} />}
       <Section id="codes" title="Discount codes"><Codes shop={shop.id} codes={codes} tz={tz} /></Section>
+      <Section id="cards" title="Card payments">
+        <Box>
+          {shop.owner_id === userId ? <><p>Buyers can pay by card once you&rsquo;ve signed up with Stripe and Stripe has cleared you.</p><p><Link href="/pay/seller" className={`${linkClass} inline-flex min-h-11 items-center`}>See my card payments</Link></p></>
+            : <p>The person who owns this shop sets up card payments from their own account.</p>}
+        </Box>
+      </Section>
       <Section id="details" title="Shop details"><ShopSettings userId={userId} shop={shop} /></Section>
     </ShopFrame>
   );

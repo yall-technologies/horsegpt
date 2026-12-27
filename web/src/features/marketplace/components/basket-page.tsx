@@ -4,7 +4,7 @@ import { EmptyState } from "@core/ui";
 import { db } from "@core/data/db";
 import { readLiveFlag } from "@core/policy/live-flag";
 import { Failed } from "@/components/market/bits";
-import { getShop, iAmUnder18 } from "../data/shop-read";
+import { getShop, iAmUnder18, shopTakesCards } from "../data/shop-read";
 import { isUuid } from "../domain/form";
 import { BasketView } from "./basket-view";
 import { linkClass } from "./section";
@@ -23,7 +23,7 @@ export async function BasketPage({ searchParams }: { searchParams: Promise<{ sho
     );
   }
   const me = (await db()).userId ?? "guest";
-  const [minor, card] = await Promise.all([iAmUnder18(), readLiveFlag("market_card_pay")]);
+  const [minor, card] = await Promise.all([iAmUnder18(), shopTakesCards(shop.id)]);
   return (
     <ShopFrame title="Basket" sub={<Link href={`/shop/${shop.id}`} className={`${linkClass} inline-flex min-h-11 items-center`}>{shop.name}</Link>}>
       <BasketView member={me} shop={{ id: shop.id, open: shop.open, pickup: shop.pickup, ships: shop.ships, pickupNote: shop.pickup_note, howToPay: shop.how_to_pay }} minor={minor} card={card} />

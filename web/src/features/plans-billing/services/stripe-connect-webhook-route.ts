@@ -8,6 +8,7 @@ import { isConnectEvent, webhookDedupeKey } from "../domain/lane4-webhook";
 import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../domain/lane4-backoff";
 import { stripe } from "./stripe-request";
 import { stripeReady } from "./stripe-ready";
+import { syncSeller } from "./sync-seller";
 import { rememberIdempotency } from "@core/idempotency";
 
 const DEFAULT_BACKOFF_BASE_SECONDS = 2;
@@ -23,6 +24,9 @@ async function refuseUnknownSeller(svc: NonNullable<ReturnType<typeof supabaseSe
   if (known.error) throw new Error(known.error.message);
   if (known.data !== true) throw new Error("unknown seller account");
 }
+
+/** Notices that only say a seller's account changed. What they say isn't used: Stripe is asked how the account stands now. */
+const ACCOUNT_CHANGED: ReadonlySet<string> = new Set(["account.updated", "capability.updated", "account.application.deauthorized"]);
 
 // Canonical signed Stripe webhook for Platform and Connect. Dedupes webhook_events, dead-letters via event_dlq.
 export async function stripeConnectWebhookRoute(req: Request) {
@@ -69,9 +73,19 @@ export async function stripeConnectWebhookRoute(req: Request) {
   }
 
   try {
+    // First, because the very first notice can arrive before we have saved the account it is about.
+    const early = ACCOUNT_CHANGED.has(claimed.type ?? "");
+    if (seller && early) await syncSeller(seller);
     if (seller) await refuseUnknownSeller(svc, seller);
+    // Once a seller is disconnected, Stripe no longer hands over their notices, and there is nothing in this one to count.
+    if (seller && claimed.type === "account.application.deauthorized") {
+      const done = await svc.from("webhook_events").update({ status: "processed" }).eq("event_id", claimed.id);
+      if (done.error) throw new Error(done.error.message);
+      return NextResponse.json({ received: true, result: "connect" });
+    }
     const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`, {}, undefined, seller);
     if (event.livemode && !allowLive) return NextResponse.json({ received: true, result: "refused_live" });
+    if (seller && !early && ACCOUNT_CHANGED.has(event.type)) await syncSeller(seller); // run again by staff, who only name the notice
     const connect = isConnectEvent(event.type, event.account ?? seller);
     const checkout = checkoutSale(event);
     const tell = commissionMessage(event, event.account ?? seller);

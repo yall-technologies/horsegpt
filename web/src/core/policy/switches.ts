@@ -99,4 +99,5 @@ export const SWITCHES = {
   market_group_boards: { table: F, kind: B, owner: "marketplace", whenOff: "Ads are not shown on group boards" },
   market_minors: { table: F, kind: B, owner: "marketplace", whenOff: "Members under 18 can look and save, not post or offer" },
   market_card_pay: { table: F, kind: B, owner: "marketplace", whenOff: "No card button; buyer pays the seller directly" },
+  seller_signup: { table: F, kind: B, owner: "plans-billing", whenOff: "Sellers can't start Stripe's sign-up; the page says it isn't open yet, and barn bills are paid as before" },
 } as const satisfies Record<string, PolicySpec>;

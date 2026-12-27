@@ -2,7 +2,7 @@
 // Nothing leaves this computer: Stripe is a list of made-up objects, and the commission system is a list of what it was sent.
 import { createHmac, randomUUID } from "node:crypto";
 import { registerHooks } from "node:module";
-import { asOwner, db } from "./rls-harness.mjs";
+import { as, asOwner, db } from "./rls-harness.mjs";
 import { asService } from "./billing_admin-helpers.mjs";
 
 const WEB = new URL("../../../", import.meta.url).href;
@@ -10,12 +10,12 @@ const SECRET = "whsec_made_up", CRON = "made_up_cron";
 Object.assign(process.env, { STRIPE_WEBHOOK_SECRET: SECRET, STRIPE_MODE: "test", STRIPE_SECRET_KEY: "sk_test_x" });
 
 const stripeObjects = new Map();
-/** What a question to Stripe about this address answers. A seller's things are found only by asking as that seller, as at Stripe. */
+/** What a question to Stripe about this address answers: an object, an Error to throw, or a function of what was sent. A seller's things are found only by asking as that seller, as at Stripe. */
 export const stripeHas = (path, answer, seller = "us") => stripeObjects.set(`${seller} ${path}`, answer);
 
-/** Runs one database call as the server. A failed call is undone alone, so the rest of the check goes on. */
-async function ask(sql, params) {
-  await asService();
+/** Runs one database call as the server, or as whoever `who` makes us. A failed call is undone alone, so the rest of the check goes on. */
+async function ask(sql, params, who = asService) {
+  await who();
   await db.query("savepoint door");
   try {
     return { data: (await db.query(sql, params)).rows, error: null };
@@ -49,16 +49,26 @@ const from = (table) => ({
 });
 globalThis.stripeDoors = {
   db: { rpc, from },
-  stripe: async (_method, path, _params, _once, seller = "us") => {
+  stripe: async (_method, path, params, once, seller = "us") => {
     if (!stripeObjects.has(`${seller} ${path}`)) throw new Error(`Stripe has no ${path} for ${seller}`);
-    return stripeObjects.get(`${seller} ${path}`);
+    const answer = stripeObjects.get(`${seller} ${path}`);
+    if (answer instanceof Error) throw answer;
+    return typeof answer === "function" ? answer(params, once) : answer;
   },
+  me: null,
+  asMember: { rpc: async (name, args = {}) => {
+    const got = await ask(`select horsegpt.${name}(${Object.keys(args).map((k, i) => k + " => $" + (i + 1)).join(", ")}) as r`, Object.values(args), () => as("authenticated", globalThis.stripeDoors.me));
+    return got.error ? got : { data: got.data[0].r, error: null };
+  } },
+  setting: async (key) => (await ask("select value #>> '{}' v from horsegpt.system_settings where key = $1", [key], asOwner)).data[0].v,
 };
 
 const STAND_INS = {
   "server-only": "",
-  "next/server": "export const NextResponse = { json: (body, init) => Response.json(body, init) };",
+  "next/server": "export const NextResponse = { json: (body, init) => Response.json(body, init), redirect: (url, status) => new Response(null, { status, headers: { location: String(url) } }) };",
   "@core/supabase/service": "export const supabaseService = () => globalThis.stripeDoors.db;",
+  "@core/supabase/server": "export const getMe = async () => { const id = globalThis.stripeDoors.me; return id && { userId: id }; }; export const supabaseServer = async () => globalThis.stripeDoors.asMember;",
+  "@core/policy/live": "export const liveText = (key) => globalThis.stripeDoors.setting(key);",
   "./stripe-request": "export const stripe = (...a) => globalThis.stripeDoors.stripe(...a);",
   "@core/idempotency": "export const rememberIdempotency = async () => {};",
 };
@@ -72,6 +82,23 @@ registerHooks({
 });
 const { stripeWebhookRoute } = await import("../../../src/features/plans-billing/services/stripe-webhook-route.ts");
 const { stripeConnectWebhookRoute } = await import("../../../src/features/plans-billing/services/stripe-connect-webhook-route.ts");
+
+const { sellerOpenRoute } = await import("../../../src/features/plans-billing/services/seller-open-route.ts");
+const { sellerView } = await import("../../../src/features/plans-billing/services/seller-view.ts");
+export { StripeError } from "../../../src/features/plans-billing/domain/stripe-error.ts";
+
+/** Runs something as a signed-in member (null: signed out). */
+async function asMe(uid, what) {
+  globalThis.stripeDoors.me = uid;
+  try { return await what(); } finally { globalThis.stripeDoors.me = null; await asOwner(); }
+}
+/** The member presses the sign-up button, or (again) Stripe sends them back for a fresh link. Answers the address they are sent to. */
+export const openSignUp = (uid, { child, again = false } = {}) => asMe(uid, async () => {
+  const at = `http://localhost/pay/seller/open${again && child ? `?child=${child}` : ""}`;
+  const res = await sellerOpenRoute(new Request(at, again ? {} : { method: "POST", body: new URLSearchParams(child ? { child } : {}) }));
+  return res.headers.get("location");
+});
+export const seeSeller = (uid, child = null) => asMe(uid, () => sellerView(child));
 
 async function knock(door, event) {
   stripeHas(`/events/${event.id}`, event, event.account);
