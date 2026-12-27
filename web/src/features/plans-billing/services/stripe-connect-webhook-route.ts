@@ -2,6 +2,7 @@ import "server-only";
 import { NextResponse } from "next/server";
 import { supabaseService } from "@core/supabase/service";
 import { verifyStripeSignature } from "../domain/billing-rules";
+import { checkoutSale } from "../domain/checkout-sale";
 import { isConnectEvent, webhookDedupeKey } from "../domain/lane4-webhook";
 import { webhookBackoffSeconds, webhookShouldDeadLetter } from "../domain/lane4-backoff";
 import { stripe } from "./stripe-request";
@@ -59,12 +60,13 @@ export async function stripeConnectWebhookRoute(req: Request) {
     const event = await stripe<StripeEvent>("GET", `/events/${claimed.id}`);
     if (event.livemode && !allowLive) return NextResponse.json({ received: true, result: "refused_live" });
     const connect = isConnectEvent(event.type, event.account ?? claimed.account);
-    if (event.type === "checkout.session.completed" || event.type === "invoice.paid") {
-      const enq = await svc.rpc("lane4_enqueue_outbox", {
-        p_kind: event.type === "invoice.paid" ? "subscription_renewed" : "sale_paid",
-        p_dedupe: dedupe,
-        p_payload: { stripe_id: event.id, connect },
-      });
+    const checkout = checkoutSale(event);
+    if (checkout && typeof checkout === "object") {
+      const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "sale_paid", p_dedupe: webhookDedupeKey("stripe", checkout.sale), p_payload: { stripe_id: event.id, connect } });
+      if (enq.error) throw new Error(enq.error.message);
+    }
+    if (event.type === "invoice.paid") {
+      const enq = await svc.rpc("lane4_enqueue_outbox", { p_kind: "subscription_renewed", p_dedupe: dedupe, p_payload: { stripe_id: event.id, connect } });
       if (enq.error) throw new Error(enq.error.message);
     }
     if (event.type === "charge.refunded") {
@@ -78,7 +80,7 @@ export async function stripeConnectWebhookRoute(req: Request) {
     const upd = await svc.from("webhook_events").update({ status: "processed" }).eq("event_id", claimed.id);
     if (upd.error) throw new Error(upd.error.message);
     await rememberIdempotency(dedupe, "/api/webhooks/stripe", null);
-    return NextResponse.json({ received: true, result: connect ? "connect" : "platform" });
+    return NextResponse.json({ received: true, result: connect ? "connect" : "platform", ...(typeof checkout === "string" ? { payment: checkout } : {}) });
   } catch (e) {
     const row = await svc.from("webhook_events").select("id, attempts").eq("event_id", claimed.id).maybeSingle();
     if (row.data?.id) {
