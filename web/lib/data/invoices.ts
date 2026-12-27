@@ -68,6 +68,12 @@ export async function pagesTakingCards(ids: string[]): Promise<Set<string>> {
   return new Set(want.filter((_, i) => answers[i]!.data === true));
 }
 
+const NOBODY = "00000000-0000-0000-0000-000000000000";
+/** Do card payments on bills go to HorseGPT's own test account? Yes until seller sign-up is on: then a page that isn't there takes no cards. A failed read says no. */
+export async function billsPayHorseGpt(): Promise<boolean> {
+  return (await (await db()).sb.rpc("bill_takes_cards", { p_page: NOBODY })).data === true;
+}
+
 /** Names of the barns and practices that sent bills (profiles are public to members; a hidden page reads as "Your barn"). */
 export async function pageNames(ids: string[]): Promise<Map<string, string>> {
   const { sb, userId } = await db();

@@ -115,6 +115,10 @@ test("a membership, a bill and a gift pay the seller's own Stripe account, and e
   expect(await notice(member.card)).toBe("learn_duplicate");
 
   await b.goto("/money/bills", { waitUntil: "networkidle" });
+  await expect(b.getByText("Use the Stripe test card 4242 4242 4242 4242. No real money moves.", { exact: true })).toBeVisible();
+  await page.goto("/barn/billing", { waitUntil: "networkidle" });
+  await expect(page.getByText(/^No real money moves, so nothing reaches your bank yet/)).toBeVisible();
+  await page.screenshot(picture("barn-billing"));
   const bill = await pay(() => b.getByRole("button", { name: /^Pay \$400\.00 to/ }).click());
   await bill.finish();
   await expect(b.getByText(/^Thank you. Your payment went through/)).toBeVisible();

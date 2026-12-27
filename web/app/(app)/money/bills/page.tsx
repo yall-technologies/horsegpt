@@ -11,7 +11,7 @@ import { Icon } from "@core/ui/icons";
 import { PageHeader } from "@core/ui/page-header";
 import { longDate, todayIn } from "@/lib/care-dates";
 import { stripeReady } from "@features/plans-billing/server";
-import { listMyBills, pageNames, pagesTakingCards, type Invoice } from "@/lib/data/invoices";
+import { billsPayHorseGpt, listMyBills, pageNames, pagesTakingCards, type Invoice } from "@/lib/data/invoices";
 import { dueWords, isOpen, money, shownStatus, STATUS_WORDS } from "@/lib/invoices";
 import { getTz } from "@core/config/tz";
 
@@ -30,7 +30,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
   const today = todayIn(tz);
   const bills = await listMyBills();
   const open = bills.rows.filter((b) => isOpen(b.status));
-  const [names, cards] = await Promise.all([pageNames(bills.rows.map((b) => b.barnId)), pagesTakingCards(open.map((b) => b.barnId))]);
+  const [names, cards, toUs] = await Promise.all([pageNames(bills.rows.map((b) => b.barnId)), pagesTakingCards(open.map((b) => b.barnId)), billsPayHorseGpt()]);
   const paid = bills.rows.filter((b) => b.status === "paid");
   const online = stripeReady();
   const from = (b: Invoice) => names.get(b.barnId) ?? "Your barn";
@@ -43,7 +43,7 @@ export default async function BillsPage({ searchParams }: { searchParams: Promis
       {sp.problem && <p role="alert" className="mb-4 flex items-start gap-2 rounded-[12px] border border-[#E7B8B1] bg-error-soft px-3 py-2"><Icon name="alert" className="mt-0.5 text-error" />{PROBLEM[sp.problem] ?? "That didn't work."}</p>}
       <Card tone="cream" className="mb-6">
         <p className="font-semibold">Card payments are in test mode.</p>
-        <p className="text-[15px]">Use the Stripe test card 4242 4242 4242 4242. No real money moves, and the payment goes to HorseGPT&apos;s own Stripe test account, not to your barn&apos;s bank. Sending it to your barn&apos;s own bank isn&apos;t open yet.</p>
+        <p className="text-[15px]">{toUs ? <>Use the Stripe test card 4242 4242 4242 4242. No real money moves, and the payment goes to HorseGPT&apos;s own Stripe test account, not to your barn&apos;s bank. Sending it to your barn&apos;s own bank isn&apos;t open yet.</> : <>Use the Stripe test card 4242 4242 4242 4242. No real money moves.</>}</p>
       </Card>
       {bills.state === "missing" ? <NotSwitchedOn what="Bills" /> : bills.state === "error" ? <ErrorState title="Your bills didn't load." body="It may be a weak signal. Reload the page to try again." /> : bills.rows.length === 0 ? (
         <EmptyState icon="doc" title="No bills" body="When a barn or vet sends you a bill, it shows up here, and you can pay it by card." />
