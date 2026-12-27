@@ -153,6 +153,10 @@ create index hayfield_lots_inventory_item_id_idx on horsegpt.hayfield_lots (inve
 
 alter table horsegpt.hayfield_lots add column notes text check (char_length(notes) <= 2000);
 
+alter table horsegpt.hayfield_lots add column gone_on date;
+
+alter table horsegpt.hayfield_lots add column gone_how text check (gone_how in ('fed', 'sold', 'other'));
+
 alter table horsegpt.hayfield_lots add column updated_at timestamptz not null default now();
 
 create trigger hayfield_lots_guard before insert or update on horsegpt.hayfield_lots for each row execute function horsegpt.land_row_guard('hayfield_rows_per_day');
