@@ -156,3 +156,5 @@ grant execute on function horsegpt.admin_crew_pay_rule(uuid, jsonb, text), horse
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
   ('crew_pay_rules', 'id', '{id}', 'financial_ledger_entry', 'crew_pay_rule', null, 'state', null, 'belongs_to', true, true, 'One overtime rule of a state, made a node when first looked up'),
   ('crew_paper_kinds', 'id', '{id}', 'contract_legal_waiver', 'crew_paper_kind', null, 'label', null, 'belongs_to', true, true, 'One kind of paper an employer keeps, made a node when first looked up');
+create trigger crew_pay_rules_node after delete on horsegpt.crew_pay_rules for each row execute function core.sync_node_trigger();
+create trigger crew_paper_kinds_node after delete on horsegpt.crew_paper_kinds for each row execute function core.sync_node_trigger();

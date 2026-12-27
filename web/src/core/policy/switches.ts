@@ -95,6 +95,8 @@ export const SWITCHES = {
   money_split_owners: { table: F, kind: B, owner: "money", whenOff: "Expenses aren't split with co-owners" },
   money_viewers: { table: F, kind: B, owner: "money", whenOff: "Nobody new can look at the books" },
   money_crew: { table: F, kind: B, owner: "money", whenOff: "The crew page is hidden" },
+  app_crewpay: { table: F, kind: B, owner: "crew-payroll", whenOff: "CrewPay is hidden; saved rows stay" },
+  crew_partner_pay: { table: F, kind: B, owner: "crew-payroll", whenOff: "Pay runs only write down what was paid" },
   money_policies: { table: F, kind: B, owner: "money", whenOff: "The insurance page is hidden" },
   money_lender_packet: { table: F, kind: B, owner: "money", whenOff: "The lender packet is hidden" },
   money_receipt_read: { table: F, kind: B, owner: "money", whenOff: "Receipts are typed in by hand" },

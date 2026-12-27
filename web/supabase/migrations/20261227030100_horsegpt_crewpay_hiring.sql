@@ -231,3 +231,6 @@ insert into core.node_sources (home_table, id_column, key_columns, entity_type, 
   ('crew_applicants', 'id', '{id}', 'listing_offer_order', 'crew_applicant', null, null, 'created_by', 'belongs_to', true, true, 'Somebody who asked about a job, made a node when first looked up'),
   ('crew_references', 'id', '{id}', 'listing_offer_order', 'crew_reference', null, null, 'created_by', 'belongs_to', true, true, 'A reference called about a job, made a node when first looked up'),
   ('crew_offers', 'id', '{id}', 'listing_offer_order', 'crew_offer', null, null, 'created_by', 'belongs_to', true, true, 'A job offer, made a node when first looked up');
+create trigger crew_applicants_node after delete on horsegpt.crew_applicants for each row execute function core.sync_node_trigger();
+create trigger crew_references_node after delete on horsegpt.crew_references for each row execute function core.sync_node_trigger();
+create trigger crew_offers_node after delete on horsegpt.crew_offers for each row execute function core.sync_node_trigger();

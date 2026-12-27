@@ -248,3 +248,10 @@ insert into core.node_sources (home_table, id_column, key_columns, entity_type, 
   ('crew_stays', 'id', '{id}', 'place_venue', 'crew_stay', null, null, 'created_by', 'belongs_to', true, true, 'Who lives in crew housing, made a node when first looked up'),
   ('crew_agreements', 'id', '{id}', 'contract_legal_waiver', 'crew_agreement', null, null, 'created_by', 'belongs_to', true, true, 'A working student agreement, made a node when first looked up'),
   ('crew_credits', 'id', '{id}', 'financial_ledger_entry', 'crew_credit', null, null, 'created_by', 'belongs_to', true, true, 'Lessons earned or used, made a node when first looked up');
+create trigger crew_setup_node after delete on horsegpt.crew_setup for each row execute function core.sync_node_trigger();
+create trigger crew_terms_node after delete on horsegpt.crew_terms for each row execute function core.sync_node_trigger();
+create trigger crew_paper_marks_node after delete on horsegpt.crew_paper_marks for each row execute function core.sync_node_trigger();
+create trigger crew_housing_node after delete on horsegpt.crew_housing for each row execute function core.sync_node_trigger();
+create trigger crew_stays_node after delete on horsegpt.crew_stays for each row execute function core.sync_node_trigger();
+create trigger crew_agreements_node after delete on horsegpt.crew_agreements for each row execute function core.sync_node_trigger();
+create trigger crew_credits_node after delete on horsegpt.crew_credits for each row execute function core.sync_node_trigger();

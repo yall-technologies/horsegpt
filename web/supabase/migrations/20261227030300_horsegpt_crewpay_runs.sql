@@ -283,3 +283,5 @@ grant execute on function horsegpt.crew_hours(uuid, date, date, text), horsegpt.
 insert into core.node_sources (home_table, id_column, key_columns, entity_type, kind, kind_column, label_column, owner_column, owner_relation, private_links, on_demand, description) values
   ('crew_runs', 'id', '{id}', 'financial_ledger_entry', 'crew_run', null, null, 'created_by', 'belongs_to', true, true, 'One payday, made a node when first looked up'),
   ('crew_run_lines', 'id', '{id}', 'financial_ledger_entry', 'crew_run_line', null, null, null, 'belongs_to', true, true, 'One worker''s pay on one payday, made a node when first looked up');
+create trigger crew_runs_node after delete on horsegpt.crew_runs for each row execute function core.sync_node_trigger();
+create trigger crew_run_lines_node after delete on horsegpt.crew_run_lines for each row execute function core.sync_node_trigger();

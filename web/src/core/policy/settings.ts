@@ -264,4 +264,10 @@ export const SETTINGS = {
   money_tax_note: { table: S, kind: "text", owner: "money", maxLength: 500 },
   money_income_lines: { table: S, kind: "text", owner: "money", maxLength: 2000 },
   money_expense_lines: { table: S, kind: "text", owner: "money", maxLength: 4000 },
+  // CrewPay (change file 20261227030000). The row wins live.
+  crewpay_note: { table: S, kind: "text", owner: "crew-payroll", maxLength: 500 },
+  crewpay_run_days: { table: S, kind: "integer", owner: "crew-payroll", min: 1, max: 62 },
+  crewpay_rows_per_day: { table: S, kind: "integer", owner: "crew-payroll", min: 1, max: 10_000 },
+  crewpay_soon_days: { table: S, kind: "integer", owner: "crew-payroll", min: 1, max: 365 },
+  crewpay_shown: { table: S, kind: "integer", owner: "crew-payroll", min: 20, max: 1000 },
 } as const satisfies Record<string, PolicySpec>;
