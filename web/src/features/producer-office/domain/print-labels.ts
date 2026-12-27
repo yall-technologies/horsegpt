@@ -32,3 +32,13 @@ export function backNumbers(entries: { back_number: string | null; rider_name: s
   }
   return [...by].map(([number, rider]) => ({ number, rider })).sort((a, b) => a.number.localeCompare(b.number, "en", { numeric: true }));
 }
+
+// Bold width of one character against its height, with a little to spare: digits, and anything wider (letters, dashes).
+const WIDE = { digit: 0.66, other: 1 };
+const WHOLE_BOX = 100;
+
+/** The number at its full size, or as big as its own box lets the whole number show: on a phone, on a label, or when it is a long one. */
+export function backNumberSize(px: number, number: string): string {
+  const ems = [...number].reduce((sum, c) => sum + (/\d/.test(c) ? WIDE.digit : WIDE.other), 0);
+  return `min(${px}px, ${(WHOLE_BOX / Math.max(1, ems)).toFixed(2)}cqw)`;
+}

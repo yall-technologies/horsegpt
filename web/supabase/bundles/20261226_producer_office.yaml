@@ -1,6 +1,6 @@
 # The Producer Office app. Eight change files, run in this order before the code of this branch, and after the Events and Entries app.
 bundle: 20261226_producer_office
-branch: claude/project-thread-ehfwxz
+branch: claude/project-thread-67o6d0
 after_live_entry: "20261226202950"
 apply_in_order:
   - file: migrations/20261226203000_horsegpt_producer_rules.sql

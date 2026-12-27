@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { problemsCsv, rowProblems } from "../../src/features/producer-office/domain/sheet-words.ts";
 import { resultChanges } from "../../src/features/producer-office/domain/sheet-fix.ts";
-import { backNumbers, pages, paperKey, perSheet } from "../../src/features/producer-office/domain/print-labels.ts";
+import { backNumberSize, backNumbers, pages, paperKey, perSheet } from "../../src/features/producer-office/domain/print-labels.ts";
 import { missingFacts, requiredLines } from "../../src/features/producer-office/domain/flyer-lines.ts";
 
 const row = (over) => ({ row_no: 1, class_name: "Open", division: "2D", place: 1, back_number: "7", rider_name: "Sample Rider", horse_name: "Sample Horse", time_text: "15.234", no_time_code: null, money_cents: 0, issues: [], match_status: "matched", ...over });
@@ -25,6 +25,13 @@ test("a fix sends only what was typed, and a no-time code clears the time", () =
   assert.deepEqual(resultChanges({ ...empty, rider: "Sample Right" }), { rider_name: "Sample Right", same_rider: true });
   assert.deepEqual(resultChanges({ ...empty, rider: "Sample Other", sameRider: false }), { rider_name: "Sample Other", same_rider: false });
   assert.deepEqual(resultChanges({ ...empty, code: "DQ", place: 3 }), { no_time_code: "DQ", time_seconds: null, time_text: "DQ", place: null });
+});
+
+test("a back number is never sized wider than its own box", () => {
+  assert.equal(backNumberSize(220, "101"), "min(220px, 50.51cqw)");
+  assert.equal(backNumberSize(220, "1"), "min(220px, 100.00cqw)");
+  assert.equal(backNumberSize(56, "1234567890"), "min(56px, 15.15cqw)");
+  assert.equal(backNumberSize(110, "A-12"), "min(110px, 30.12cqw)");
 });
 
 test("label paging", () => {

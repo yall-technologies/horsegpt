@@ -43,6 +43,35 @@ async function another(browser: Browser, tag: string) {
   return { page, uid: await uidOf(await signUpMember(page, tag)) };
 }
 
+/** Every back number shows whole in its own box, on the screen and on paper, short or as long as the office can type. */
+async function wholeBackNumbers(page: Page, uid: string, event: string) {
+  const size = page.viewportSize()!;
+  const [first] = await sql<{ id: string; back_number: string }>(`select id, back_number from horsegpt.entries where event_id = $1 and back_number is not null and status not in ('scratched', 'cancelled') order by back_number limit 1`, [event]);
+  await asUser(uid, `update horsegpt.entries set back_number = '9876543210' where id = '${first.id}'`);
+  const papers = [["letter", 1, 768], ["letter", 2, 768], ["letter", 4, 768], ["label4x6", 1, 355], ["labelSmall", 1, 206]] as const;
+  for (const [paper, per, wide] of papers) {
+    await page.goto(`/print/backs/${event}?size=${paper}&per=${per}`);
+    await expect(page.getByTestId("back-number").filter({ hasText: "9876543210" })).toBeVisible();
+    for (const print of [false, true]) {
+      await page.emulateMedia({ media: print ? "print" : "screen" });
+      await page.setViewportSize(print ? { width: wide, height: 1000 } : size);
+      const cut = await page.getByTestId("back-number").evaluateAll((all) => all.filter((p) => {
+        const [n, box] = [p.getBoundingClientRect(), p.parentElement!.getBoundingClientRect()];
+        return !n.width || n.left < box.left || n.right > box.right || n.top < box.top || n.bottom > box.bottom || box.right > document.documentElement.clientWidth;
+      }).map((p) => p.textContent));
+      expect(cut, `cut off: ${paper}, ${per} on a sheet, ${print ? "printed" : "on the screen"}`).toEqual([]);
+    }
+    await page.emulateMedia({ media: null });
+    await page.setViewportSize(size);
+    // One page of paper for each sheet, and no blank one after the last.
+    const sheets = Math.ceil((await page.getByTestId("back-number").count()) / per);
+    const printed = (await page.pdf({ preferCSSPageSize: true })).toString("latin1").match(/\/Type\s*\/Page\b/g) ?? [];
+    expect(printed.length, `pages of paper: ${paper}, ${per} on a sheet`).toBe(sheets);
+    if (paper === "letter") await shot(page, `print-backs-${per}`);
+  }
+  await asUser(uid, `update horsegpt.entries set back_number = '${first.back_number}' where id = '${first.id}'`);
+}
+
 test("the day: numbers, scratch, friends, draw, side pot, runs, announcer, big screen, ties, checks, settlement", async ({ page }) => {
   test.setTimeout(240_000);
   const o = await office(page);
@@ -124,6 +153,7 @@ test("the day: numbers, scratch, friends, draw, side pot, runs, announcer, big s
     await expect(page.locator("h1").first()).toBeVisible();
     await shot(page, `print-${p}`);
   }
+  await wholeBackNumbers(page, o.uid, o.event);
   await page.goto(`/print/judges/${o.cls}`);
   await shot(page, "print-judges");
   await page.goto("/producer/taxes");
