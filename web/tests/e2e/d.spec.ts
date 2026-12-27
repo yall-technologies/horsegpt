@@ -163,6 +163,7 @@ test("weather: save the barn by ZIP, see now, 3 days and care tips on Weather an
   await page.goto("/weather");
   await expect(page.getByRole("link", { name: "Set barn location" })).toBeVisible();
   await page.getByRole("link", { name: "Set barn location" }).click();
+  await page.waitForURL(/\/settings/); // the Weather page has a town box of its own
   await page.getByLabel("US ZIP code or town").fill("76086");
   await page.getByRole("button", { name: "Save barn location" }).click();
   await expect(page.getByText(/Barn location saved: 76086/)).toBeVisible();
