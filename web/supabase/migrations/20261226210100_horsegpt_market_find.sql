@@ -322,6 +322,14 @@ returns boolean language sql stable security definer set search_path = '' as $$
     from (select q, '%' || q || '%' like_q, extract(year from now())::int y from (select left(btrim(translate(coalesce(f ->> 'q', ''), '%_\', '')), 80) q) q0) x;
 $$;
 
+-- The same question horsegpt.muted_by_me answers for the person signed in, for the job that sends notices and has nobody signed in.
+-- A muted seller's ads stay out of lists and notices only: a direct link still opens, so this is not part of listing_open_to.
+create or replace function horsegpt.market_muted(p_user uuid, p_member uuid, p_profile uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select horsegpt.starter_switch_on('mute_everywhere') and exists (select 1 from horsegpt.mutes m where m.muter = p_user
+    and ((m.target_kind = 'member' and m.target_id = p_member) or (m.target_kind = 'profile' and m.target_id = p_profile)));
+$$;
+
 create or replace function horsegpt.market_find(p jsonb)
 returns table (id uuid, kind text, title text, price_cents bigint, price_mode text, breed text, sex text, color text, foal_year integer, city text, state text, photo_path text, featured boolean, saved boolean,
                seller_label text, created_at timestamptz, category text, was_cents bigint, sold_at timestamptz, has_video boolean, shares_records boolean, miles integer, total_count bigint)
@@ -335,7 +343,7 @@ language sql stable security definer set search_path = '' as $$
     from horsegpt.listings l cross join f
    where horsegpt.is_member() and l.status = case when f.sold then 'sold' else 'active' end and l.hidden_at is null and l.held_at is null and horsegpt.ad_cleared(l.seller_id, l.parent_ok)
      and (f.sold or l.expires_at > now()) and (not f.sold or horsegpt.flag_on('market_sold_prices'))
-     and horsegpt.listing_open_to(l.id, f.me)
+     and horsegpt.listing_open_to(l.id, f.me) and not horsegpt.muted_by_me(l.seller_id, l.profile_id)
      and (coalesce(p ->> 'group', '') = '' or exists (select 1 from horsegpt.group_members m where m.group_id::text = p ->> 'group' and m.user_id = f.me and m.status = 'active'))
      and horsegpt.market_ad_fits(l, p, f.me)
    order by case when f.sort = 'featured' then coalesce(l.featured_until > now(), false) end desc nulls last,
@@ -556,7 +564,7 @@ create or replace function horsegpt.wants_find(p jsonb)
 returns table (id uuid, title text, body text, filters jsonb, state text, status text, mine boolean, by_label text, created_at timestamptz, closes_at timestamptz, my_ads integer, ads integer) language sql stable security definer set search_path = '' as $$
   select w.id, w.title, w.body, w.filters, w.state, w.status, w.user_id = (select auth.uid()), horsegpt.member_label(w.user_id, null), w.created_at, w.closes_at,
          (select count(*)::int from horsegpt.listings l where l.seller_id = (select auth.uid()) and l.status = 'active' and w.user_id <> l.seller_id and horsegpt.market_ad_fits(l, w.filters, w.user_id)),
-         case when w.user_id = (select auth.uid()) then (select count(*)::int from horsegpt.listings l where l.status = 'active' and l.seller_id <> w.user_id and horsegpt.market_ad_fits(l, w.filters, w.user_id) and horsegpt.listing_open_to(l.id, w.user_id)) end
+         case when w.user_id = (select auth.uid()) then (select count(*)::int from horsegpt.listings l where l.status = 'active' and l.seller_id <> w.user_id and horsegpt.market_ad_fits(l, w.filters, w.user_id) and horsegpt.listing_open_to(l.id, w.user_id) and not horsegpt.muted_by_me(l.seller_id, l.profile_id)) end
     from horsegpt.market_wants w
    where horsegpt.is_member() and horsegpt.flag_on('market_wants')
      and (w.user_id = (select auth.uid()) or (coalesce(p ->> 'mine', '') <> 'true' and w.status = 'open' and w.closes_at > now() and horsegpt.account_active(w.user_id) and horsegpt.test_row_visible(w.user_id) and not horsegpt.blocked_either(w.user_id)))
@@ -614,7 +622,7 @@ begin
             order by coalesce(s.last_sent_at, s.created_at) limit v_max for update skip locked loop
     v_since := coalesce(a.last_sent_at, a.created_at);
     select count(*)::int, (array_agg(l.id order by l.live_at desc))[1] into v_new, v_first from horsegpt.listings l
-     where l.status = 'active' and l.live_at > v_since and l.seller_id <> a.owner_id and horsegpt.market_ad_fits(l, a.filters, a.owner_id) and horsegpt.listing_open_to(l.id, a.owner_id);
+     where l.status = 'active' and l.live_at > v_since and l.seller_id <> a.owner_id and horsegpt.market_ad_fits(l, a.filters, a.owner_id) and horsegpt.listing_open_to(l.id, a.owner_id) and not horsegpt.market_muted(a.owner_id, l.seller_id, l.profile_id);
     update horsegpt.listing_alerts set last_sent_at = now() where id = a.id;
     if v_new > 0 then
       perform horsegpt.notify(a.owner_id, 'messages', 'ad_match', case when v_new = 1 then 'A new ad fits your search' else v_new || ' new ads fit your search' end, a.label,
@@ -625,7 +633,7 @@ begin
   -- wanted ads
   for a in select w.* from horsegpt.market_wants w where w.status = 'open' and w.closes_at > now() and coalesce(w.last_sent_at, w.created_at) < now() - interval '1 minute' order by coalesce(w.last_sent_at, w.created_at) limit v_max for update skip locked loop
     select count(*)::int, (array_agg(l.id order by l.live_at desc))[1] into v_new, v_first from horsegpt.listings l
-     where l.status = 'active' and l.live_at > coalesce(a.last_sent_at, a.created_at) and l.seller_id <> a.user_id and horsegpt.market_ad_fits(l, a.filters, a.user_id) and horsegpt.listing_open_to(l.id, a.user_id);
+     where l.status = 'active' and l.live_at > coalesce(a.last_sent_at, a.created_at) and l.seller_id <> a.user_id and horsegpt.market_ad_fits(l, a.filters, a.user_id) and horsegpt.listing_open_to(l.id, a.user_id) and not horsegpt.market_muted(a.user_id, l.seller_id, l.profile_id);
     update horsegpt.market_wants set last_sent_at = now() where id = a.id;
     if v_new > 0 then
       perform horsegpt.notify(a.user_id, 'messages', 'ad_match', 'A new ad fits what you are looking for', a.title, '/market/' || v_first, null, 'market_want', a.id);
@@ -634,7 +642,7 @@ begin
   end loop;
   -- price drops on saved ads, once for each new price
   for r in select s.user_id, l.id, l.title, l.price_cents, l.drop_from_cents from horsegpt.listings l join horsegpt.listing_saves s on s.listing_id = l.id
-            where l.status = 'active' and l.dropped_at > now() - interval '1 day' and l.dropped_at < now() - interval '5 minutes' and s.created_at < l.dropped_at and horsegpt.listing_open_to(l.id, s.user_id)
+            where l.status = 'active' and l.dropped_at > now() - interval '1 day' and l.dropped_at < now() - interval '5 minutes' and s.created_at < l.dropped_at and horsegpt.listing_open_to(l.id, s.user_id) and not horsegpt.market_muted(s.user_id, l.seller_id, l.profile_id)
               and not exists (select 1 from horsegpt.market_notices n where n.user_id = s.user_id and n.kind = 'price_drop' and n.about = l.id and n.detail = l.price_cents::text) limit v_max loop
     insert into horsegpt.market_notices (user_id, kind, about, detail) values (r.user_id, 'price_drop', r.id, r.price_cents::text) on conflict do nothing;
     if found then
@@ -672,7 +680,7 @@ AS $$
   limit 500;
 $$;
 
-revoke all on function horsegpt.ad_cleared(uuid, text), horsegpt.ad_content(horsegpt.listings), horsegpt.market_quiet(uuid, uuid), horsegpt.market_quiet_me(uuid, uuid), horsegpt.market_acts_for(uuid, uuid), horsegpt.market_quiet_line(), horsegpt.inquiry_quiet(uuid, uuid) from public, anon, authenticated;
+revoke all on function horsegpt.market_muted(uuid, uuid, uuid), horsegpt.ad_cleared(uuid, text), horsegpt.ad_content(horsegpt.listings), horsegpt.market_quiet(uuid, uuid), horsegpt.market_quiet_me(uuid, uuid), horsegpt.market_acts_for(uuid, uuid), horsegpt.market_quiet_line(), horsegpt.inquiry_quiet(uuid, uuid) from public, anon, authenticated;
 grant execute on function horsegpt.market_quiet_me(uuid, uuid), horsegpt.inquiry_quiet(uuid, uuid) to authenticated;
 revoke all on function horsegpt.is_my_child(uuid), horsegpt.listing_open_to(uuid, uuid), horsegpt.market_tell_parents(uuid, text, text, uuid, text), horsegpt.guard_listing_minor(), horsegpt.note_price_change(), horsegpt.listing_parent_answer(uuid, boolean), horsegpt.market_ad_fits(horsegpt.listings, jsonb, uuid),
   horsegpt.ad_up_days(), horsegpt.market_num(text), horsegpt.listing_section(text, jsonb), horsegpt.market_miles(double precision, double precision, double precision, double precision),

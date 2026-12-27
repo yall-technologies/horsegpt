@@ -1,7 +1,8 @@
-// The Marketplace beside the apps before it (20261226210900): records an owner keeps private, putting two copies of a horse together, and Download my data.
+// The Marketplace beside the apps before it (20261226210900): records an owner keeps private, putting two copies of a horse together, Download my data, and muted sellers.
 // Usage: DATABASE_URL=postgres://... node supabase/test/rls_market_joined.mjs
 import { check, finish } from "./harness/rls-harness.mjs";
-import { ad, assert, call, deal, enter, family, member, offer, one, product, q, run, save, shop, val, lines } from "./harness/market-helpers.mjs";
+import { ad, assert, call, deal, enter, family, find, flag, member, nope, offer, one, product, q, run, save, shop, tick, told, val, lines } from "./harness/market-helpers.mjs";
+import { page } from "./harness/profiles_social-helpers.mjs";
 
 const horse = async (uid) => { await enter(uid); return val("insert into horsegpt.animals (name, visibility) values ('Sample Dusty Echo', 'members') returning id"); };
 const mine = (uid) => run(uid, "my_data_export");
@@ -77,6 +78,47 @@ await check("Download my data: a shop has its orders, the buyer has theirs, and 
   await run(parent, "shop_order_parent", (await one("select id from horsegpt.shop_orders where buyer_id = $1", [teen])).id, true);
   s = (await mine(owner)).shops[0];
   assert(waiting && s.orders.length === 2, "after the yes");
+});
+
+const mute = (who, kind, id) => q("insert into horsegpt.mutes (muter, target_kind, target_id) values ($1, $2, $3)", [who, kind, id]);
+await check("a muted seller's ads, or a muted page's, leave my marketplace list and nobody else's; a direct link still opens", async () => {
+  const [seller, me, other] = [await member(), await member(), await member()];
+  const id = await ad(seller);
+  assert((await find(me)).includes(id), "there before");
+  await mute(me, "member", seller);
+  assert(!(await find(me)).includes(id), "gone for me");
+  assert((await find(other)).includes(id) && (await find(seller)).includes(id), "there for others and the seller");
+  assert(await run(me, "can_view_listing", id), "a direct link still opens");
+  await flag("mute_everywhere", false);
+  assert((await find(me)).includes(id), "back while the switch is off");
+  await flag("mute_everywhere", true);
+  await q("delete from horsegpt.mutes where muter = $1", [me]);
+  assert((await find(me)).includes(id), "back when unmuted");
+  const farm = await page(seller);
+  await q("update horsegpt.listings set profile_id = $2 where id = $1", [id, farm.id ?? farm]);
+  await mute(me, "profile", farm.id ?? farm);
+  assert(!(await find(me)).includes(id), "gone when I mute the page it was posted from");
+});
+
+await check("a muted seller's ads send me no saved search, wanted ad or price drop notice, and aren't counted on my wanted ad", async () => {
+  const [seller, me, other] = [await member(), await member(), await member()];
+  await mute(me, "member", seller);
+  const id = await ad(seller);
+  const wants = {};
+  for (const who of [me, other]) {
+    await q("insert into horsegpt.listing_alerts (owner_id, label, filters, how_often, created_at) values ($1, 'any', '{}', 'now', now() - interval '1 hour')", [who]);
+    wants[who] = await run(who, "want_save", null, { title: "Sample gelding wanted", kind: "horse_sale", filters: { kind: "horse_sale" } });
+    await save(who, id);
+  }
+  await q("update horsegpt.market_wants set created_at = now() - interval '1 hour' where user_id = any ($1::uuid[])", [[me, other]]);
+  await q("update horsegpt.listings set live_at = now() - interval '5 minutes', price_cents = 400000 where id = $1", [id]);
+  await q("update horsegpt.listings set dropped_at = now() - interval '10 minutes' where id = $1", [id]);
+  await tick();
+  same([await told(other, "ad_match"), await told(other, "ad_price_drop")], [2, 1], "the member who muted nobody is told");
+  same([await told(me, "ad_match"), await told(me, "ad_price_drop")], [0, 0], "I am not");
+  const count = async (who) => (await call(who, "select ads from horsegpt.wants_find($1) where id = $2", [{ mine: "true" }, wants[who]]))[0].ads;
+  same([await count(other), await count(me)], [1, 0], "ads that fit");
+  await nope(me, /permission denied/, "market_muted", other, seller, null);
 });
 
 await finish();

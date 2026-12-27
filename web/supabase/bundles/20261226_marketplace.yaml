@@ -2,7 +2,7 @@
 # Six change files, run in this order before the code of this branch. No saved data is removed.
 # It goes after Horse Health, Messages and Directory are live (20261226190000). Card payment starts off.
 bundle: 20261226_marketplace
-branch: claude/project-thread-au2ck3
+branch: claude/project-thread-tn5lnz
 after_live_entry: "20261226190000"
 apply_in_order:
   - file: migrations/20261226210000_horsegpt_market_rules.sql

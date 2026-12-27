@@ -22545,6 +22545,22 @@
     "type": "integer"
    }
   ],
+  "market_muted": [
+   {
+    "args": [
+     "p_user",
+     "p_member",
+     "p_profile"
+    ],
+    "required": [
+     "p_user",
+     "p_member",
+     "p_profile"
+    ],
+    "returns": "value",
+    "type": "boolean"
+   }
+  ],
   "market_my_data": [
    {
     "args": [],
