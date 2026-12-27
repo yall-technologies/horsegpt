@@ -1,6 +1,6 @@
 -- Alerts that always ring. A moved date rings again, an alert set too late rings at once, a snoozed alert comes back without moving the date, and an alert can
 -- repeat until the job is done. Alerts also show in the bell, wait out quiet hours, and a morning summary lists the day. Runs inside care_tick, which the
--- database already runs every 5 minutes. Additive. Undo: supabase/undo/UNDO_20261225150200_horsegpt_alerts_ring.sql
+-- database already runs every 5 minutes. Additive. Undo: supabase/undo/UNDO_20261226200200_horsegpt_alerts_ring.sql
 alter table horsegpt.care_notifications add column if not exists rings integer not null default 1;
 comment on column horsegpt.care_notifications.rings is 'How many times this alert has rung.';
 

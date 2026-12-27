@@ -1,7 +1,7 @@
 -- One Done for every screen, the AI and a team member: it writes the care record for every horse on the date, books the usual next one, and can be
 -- undone. A date can be changed as a whole, from one day on, or for one day only. Dates missed in a row can be cleared in one go.
 -- Replaces calendar_complete and _calendar_range_core: same arguments and same answers, with record_ids added. Additive.
--- Undo: supabase/undo/UNDO_20261225150100_horsegpt_calendar_done.sql
+-- Undo: supabase/undo/UNDO_20261226200100_horsegpt_calendar_done.sql
 
 -- Which care record a calendar item writes when it is done. The words on the left are the ones the app's forms use.
 create or replace function horsegpt._record_kind_for(p_record_kind text, p_kind text)

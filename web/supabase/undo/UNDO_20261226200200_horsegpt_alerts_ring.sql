@@ -1,4 +1,4 @@
--- Undoes 20261225150200. Alerts work as before: not for a moved date, not in the bell, no quiet hours, no morning summary.
+-- Undoes 20261226200200. Alerts work as before: not for a moved date, not in the bell, no quiet hours, no morning summary.
 drop trigger if exists calendar_events_record_alert on horsegpt.calendar_events;
 drop function if exists horsegpt._record_date_alert();
 drop trigger if exists event_reminders_picked_wins on horsegpt.event_reminders;

@@ -1,4 +1,4 @@
--- Undoes 20261225150100. Done works as before: one horse's record, no Undo of what it wrote. Items changed or split keep their new form.
+-- Undoes 20261226200100. Done works as before: one horse's record, no Undo of what it wrote. Items changed or split keep their new form.
 CREATE OR REPLACE FUNCTION "horsegpt"."calendar_complete"("p_event" "uuid", "p_occurs_at" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_action" "text" DEFAULT 'done'::"text", "p_move_to" timestamp with time zone DEFAULT NULL::timestamp with time zone, "p_note" "text" DEFAULT NULL::"text", "p_details" "jsonb" DEFAULT '{}'::"jsonb", "p_client_ref" "uuid" DEFAULT NULL::"uuid") RETURNS "jsonb"
     LANGUAGE "plpgsql" SECURITY DEFINER
     SET "search_path" TO ''

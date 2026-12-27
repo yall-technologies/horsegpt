@@ -1,4 +1,4 @@
--- Undoes 20261225150300. Saved AI summaries are lost (a new one is written the next time); the add form goes back to a plain title. Earlier published versions of the
+-- Undoes 20261226200300. Saved AI summaries are lost (a new one is written the next time); the add form goes back to a plain title. Earlier published versions of the
 -- instructions go too.
 drop function if exists horsegpt.day_summary_finish(uuid, date, jsonb);
 drop function if exists horsegpt.day_summary_start(uuid, date, text);

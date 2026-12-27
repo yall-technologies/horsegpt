@@ -1,6 +1,6 @@
 -- The AI's own summary on Today: its switch (starts off), its numbers, its instructions, and one row per member with the newest one. Also the list of
 -- reminder types the add form offers. Additive.
--- Undo: supabase/undo/UNDO_20261225150300_horsegpt_today_summary.sql
+-- Undo: supabase/undo/UNDO_20261226200300_horsegpt_today_summary.sql
 insert into horsegpt.system_settings (key, value, is_public, owner_only, description, value_kind, min_value, max_value, max_length, nullable, label, category, unit) values
   ('daysheet_ai_summary_on', '"off"'::jsonb, false, true, 'on: Today opens with a short summary the AI writes from the member''s own due dates. off: no summary and no AI call. It also hides itself while no AI account is working.', 'text', null, null, 3, false, 'AI summary on Today', 'DaySheet', null),
   ('daysheet_ai_summary_per_day', '3'::jsonb, false, true, 'The most times a day the AI may write one member''s summary. Opening Today again shows the saved one.', 'integer', 1, 20, null, false, 'AI summaries a day', 'DaySheet', 'times'),

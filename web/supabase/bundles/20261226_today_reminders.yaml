@@ -8,13 +8,13 @@ apply_in_order:
   - file: migrations/20261226200000_horsegpt_alert_times.sql
     does: Adds a table of each member's quiet hours and morning summary, 17 Admin settings and five small functions. Changes no saved row.
     undo: undo/UNDO_20261226200000_horsegpt_alert_times.sql
-  - file: migrations/20261225150100_horsegpt_calendar_done.sql
+  - file: migrations/20261226200100_horsegpt_calendar_done.sql
     does: Done writes the record for every horse and books the next date, with Undo. Adds changing a date, clearing missed days, and one column on alerts. Changes no saved row.
-    undo: undo/UNDO_20261225150100_horsegpt_calendar_done.sql
-  - file: migrations/20261225150200_horsegpt_alerts_ring.sql
+    undo: undo/UNDO_20261226200100_horsegpt_calendar_done.sql
+  - file: migrations/20261226200200_horsegpt_alerts_ring.sql
     does: The 5-minute timer rings moved, late, snoozed and repeating alerts, shows them in the bell, waits out quiet hours and sends the morning summary. Adds one column on sent alerts. Changes no saved row.
-    undo: undo/UNDO_20261225150200_horsegpt_alerts_ring.sql
-  - file: migrations/20261225150300_horsegpt_today_summary.sql
+    undo: undo/UNDO_20261226200200_horsegpt_alerts_ring.sql
+  - file: migrations/20261226200300_horsegpt_today_summary.sql
     does: The AI's own summary on Today, switched off to start, with its limits and instructions in Admin, one small table and two functions. Also the list of reminder types. Changes no saved row.
-    undo: undo/UNDO_20261225150300_horsegpt_today_summary.sql
+    undo: undo/UNDO_20261226200300_horsegpt_today_summary.sql
 undo_in_order: [20261226200300, 20261226200200, 20261226200100, 20261226200000]
