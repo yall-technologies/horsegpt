@@ -181,7 +181,7 @@ test("problems, a card sale and a reported ad go to the staff desk", async ({ pa
     await expect.poll(async () => (await orderRow(card.order)).released_at).not.toBeNull();
 
     await staff.page.getByRole("link", { name: "Open the reports page" }).click();
-    const ad = staff.page.locator("#queue").getByRole("listitem").filter({ hasText: `Card mare ${tag}` });
+    const ad = staff.page.getByRole("region", { name: "Waiting for a decision" }).getByRole("listitem").filter({ hasText: `Card mare ${tag}` });
     await ad.getByLabel("Your reason (saved in the log)").fill("The ad checks out.");
     await ad.getByRole("button", { name: "Leave it up" }).click();
     await expect.poll(async () => (await sql<{ status: string }>("select status from horsegpt.reports where exact_kind = 'listing' and target_id = $1", [card.listing]))[0].status).toBe("no_action");

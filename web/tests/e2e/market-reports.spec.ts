@@ -25,7 +25,7 @@ async function report(page: Page, id: string, title: string) {
 // Every report on the ad is a line on the staff page; one decision closes them all.
 async function decide(page: Page, title: string, label: string, confirm?: string) {
   await page.goto("/admin/reports");
-  const line = page.locator("#queue").getByRole("listitem").filter({ hasText: title }).first();
+  const line = page.getByRole("region", { name: "Waiting for a decision" }).getByRole("listitem").filter({ hasText: title }).first();
   await line.getByLabel("Your reason (saved in the log)").fill("We read the ad and the reports.");
   await line.getByRole("button", { name: label, exact: true }).click();
   if (confirm) await line.getByRole("button", { name: confirm, exact: true }).click();

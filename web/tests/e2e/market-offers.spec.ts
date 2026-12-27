@@ -51,7 +51,7 @@ test("a question, a report and a trial on an ad", async ({ page, browser }) => {
   await page.getByLabel("Note for the admin (optional)").fill("The height is wrong.");
   await page.getByRole("button", { name: "Send report" }).click();
   await expect(page.getByText("Report sent.", { exact: false })).toBeVisible();
-  await expect.poll(async () => (await sql<{ reason: string; note: string }>("select reason, note from horsegpt.reports where exact_kind = 'listing' and target_id = $1", [ad]))[0]).toEqual({ reason: "other", note: "The height is wrong." });
+  await expect.poll(async () => (await sql<{ reason: string; note: string }>("select reason, note from horsegpt.reports where exact_kind = 'listing' and target_id = $1 and reporter is not null", [ad]))[0]).toEqual({ reason: "other", note: "The height is wrong." });
   await shot(page, "market-ad-buyer");
 
   await s.page.goto(`/market/${ad}`, { waitUntil: "networkidle" });
