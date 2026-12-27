@@ -1799,6 +1799,7 @@
    "to_rider",
    "to_reg_number",
    "to_rider_age",
+   "to_agreed_at",
    "reason",
    "amount_cents",
    "card_cents",
@@ -13418,6 +13419,14 @@
     "type": "uuid[]"
    }
   ],
+  "entry_back_in": [
+   {
+    "args": [],
+    "required": [],
+    "returns": "value",
+    "type": "trigger"
+   }
+  ],
   "entry_card_back": [
    {
     "args": [
@@ -13541,6 +13550,20 @@
      "to_me",
      "created_at"
     ]
+   }
+  ],
+  "entry_words_ok": [
+   {
+    "args": [
+     "p_from",
+     "p_to"
+    ],
+    "required": [
+     "p_from",
+     "p_to"
+    ],
+    "returns": "value",
+    "type": "boolean"
    }
   ],
   "event_can": [

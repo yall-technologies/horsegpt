@@ -12,6 +12,7 @@ create table if not exists horsegpt.entry_requests (
   to_rider text check (char_length(to_rider) <= 120),
   to_reg_number text check (char_length(to_reg_number) <= 60),
   to_rider_age integer check (to_rider_age between 0 and 120),
+  to_agreed_at timestamptz,
   reason text check (char_length(reason) <= 500),
   amount_cents bigint not null default 0 check (amount_cents >= 0),
   card_cents bigint not null default 0 check (card_cents >= 0),
@@ -69,7 +70,9 @@ create policy entry_requests_read on horsegpt.entry_requests for select to authe
 create policy event_credits_read on horsegpt.event_credits for select to authenticated using ((select auth.uid()) in (user_id, office_id));
 create policy event_office_payments_read on horsegpt.event_office_payments for select to authenticated using (payer_id = (select auth.uid()) or horsegpt.can_run_event(event_id));
 revoke all on horsegpt.entry_requests, horsegpt.event_credits, horsegpt.event_office_payments from public, anon, authenticated;
-grant select on horsegpt.entry_requests, horsegpt.event_credits, horsegpt.event_office_payments to authenticated;
+grant select on horsegpt.event_credits, horsegpt.event_office_payments to authenticated;
+-- What the other person typed about their horse and rider is not here: entry_requests_list says who may read it.
+grant select (id, entry_id, event_id, from_user, kind, to_user, reason, amount_cents, card_cents, card_back_cents, status, answer, decided_at, created_at) on horsegpt.entry_requests to authenticated;
 grant select, insert, update, delete on horsegpt.entry_requests, horsegpt.event_credits, horsegpt.event_office_payments to service_role;
 
 -- What is owed and paid, now with office money, credit used here, and money that left with a scratch or a handed-over entry.
@@ -137,6 +140,22 @@ end $$;
 create trigger entry_extras_keep before delete on horsegpt.entry_extras for each row execute function horsegpt.entry_extras_keep();
 
 -- ---------- Requests ----------
+-- An entry can be handed over between an adult and a teen, but it is not a way to write to each other: words go along only when these two may message.
+create or replace function horsegpt.entry_words_ok(p_from uuid, p_to uuid)
+returns boolean language sql stable security definer set search_path = '' as $$
+  select coalesce(horsegpt.youth_message_rule(p_from, p_to) = 'ok', false);
+$$;
+-- An entry the office brings back in is an entry again: an open ask for its money is closed, and money already given back for it doesn't count as paid.
+create or replace function horsegpt.entry_back_in()
+returns trigger language plpgsql security definer set search_path = '' as $$
+begin
+  update horsegpt.entry_requests r set status = 'taken_back', decided_at = now() where r.entry_id = new.id and r.kind in ('credit', 'refund') and r.status = 'asked';
+  if new.status <> 'paid' and exists (select 1 from horsegpt.entry_requests r where r.entry_id = new.id and r.kind in ('credit', 'refund') and r.status = 'yes') then new.paid_how := null; end if;
+  return new;
+end $$;
+create trigger entries_request_back before update of status on horsegpt.entries for each row
+  when (old.status in ('scratched', 'cancelled') and new.status not in ('scratched', 'cancelled')) execute function horsegpt.entry_back_in();
+
 -- How much of a refund can go back on the member's card: what they paid here by card, less what already went back. The rest is the office's own money to hand over.
 create or replace function horsegpt.entry_card_back(p_entry uuid)
 returns bigint language sql stable security definer set search_path = '' as $$
@@ -147,19 +166,35 @@ returns bigint language sql stable security definer set search_path = '' as $$
 $$;
 create or replace function horsegpt.entry_request_do(p_id uuid)
 returns void language plpgsql security definer set search_path = '' as $$
-declare r horsegpt.entry_requests%rowtype; n horsegpt.entries%rowtype; v_office uuid; v_name text; v_back bigint;
+declare r horsegpt.entry_requests%rowtype; n horsegpt.entries%rowtype; v_office uuid; v_name text; v_back bigint; v_to uuid; v_rider text; v_most integer;
 begin
   select * into r from horsegpt.entry_requests where id = p_id for update;
   select * into n from horsegpt.entries where id = r.entry_id for update;
   select e.owner_id into v_office from horsegpt.events e where e.id = r.event_id;
   v_name := coalesce(r.to_horse, (select a.name from horsegpt.animals a where a.id = r.to_animal));
+  if r.kind in ('credit', 'refund') then
+    if n.status not in ('scratched', 'cancelled') then raise exception 'HG_BACK_IN: the entry is in again' using errcode = '22023'; end if;
+  else
+    -- the same two rules as a new entry: one horse and rider once in a class, and the most horses for one rider
+    v_to := case when r.kind = 'pass' then r.to_user else n.entrant_id end;
+    v_rider := lower(btrim(case when r.kind = 'pass' then coalesce(r.to_rider, horsegpt.display_name(r.to_user)) else coalesce(n.rider_name, '') end));
+    if exists (select 1 from horsegpt.entries x where x.class_id = n.class_id and x.id <> n.id and x.entrant_id = v_to and x.status not in ('scratched', 'cancelled')
+               and (x.animal_id = r.to_animal or (r.to_animal is null and lower(x.horse_name) = lower(v_name))) and lower(btrim(coalesce(x.rider_name, ''))) = v_rider) then
+      raise exception 'HG_ALREADY_IN: % is already in that class', coalesce(v_name, 'that horse') using errcode = '22023';
+    end if;
+    select c.max_horses_per_rider into v_most from horsegpt.classes c where c.id = n.class_id;
+    if r.kind = 'pass' and (select count(*) from horsegpt.entries x where x.class_id = n.class_id and x.id <> n.id and x.status not in ('scratched', 'cancelled')
+         and coalesce(x.rider_profile_id::text, nullif(lower(btrim(x.rider_name)), ''), x.entrant_id::text) = coalesce(nullif(v_rider, ''), v_to::text)) >= v_most then
+      raise exception 'HG_MAX_HORSES: % horses per rider in this class', v_most using errcode = '22023';
+    end if;
+  end if;
   perform set_config('horsegpt.event_intake', 'on', true);
   if r.kind = 'horse' then
     update horsegpt.entries set animal_id = r.to_animal, registry_horse_id = null, horse_name = left(v_name, 120), horse_reg_number = r.to_reg_number where id = n.id;
   elsif r.kind = 'pass' then
     if n.paid_how = 'card' then update horsegpt.entry_requests set card_cents = n.fee_cents where id = r.id; end if;
     update horsegpt.entries set entrant_id = r.to_user, rider_profile_id = null, animal_id = r.to_animal, registry_horse_id = null, horse_name = left(v_name, 120), horse_reg_number = r.to_reg_number,
-           rider_name = coalesce(r.to_rider, horsegpt.display_name(r.to_user)), rider_age = r.to_rider_age, paid_how = case when paid_how is not null then 'office' end where id = n.id;
+           rider_name = coalesce(r.to_rider, horsegpt.display_name(r.to_user)), rider_age = r.to_rider_age, terms_agreed_at = r.to_agreed_at, paid_how = case when paid_how is not null then 'office' end where id = n.id;
     perform horsegpt.event_office_charge(r.event_id, r.to_user);
     -- the office charge goes with entries: it leaves with the last one, while entries are still open
     if not exists (select 1 from horsegpt.entries x where x.event_id = r.event_id and x.entrant_id = r.from_user and x.status not in ('scratched', 'cancelled'))
@@ -181,7 +216,7 @@ end $$;
 
 create or replace function horsegpt.entry_request(p_entry uuid, p_kind text, p jsonb default '{}'::jsonb)
 returns text language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); n record; v_id uuid; v_closed boolean; v_animal uuid := nullif(p ->> 'animal_id', '')::uuid; v_horse text := left(nullif(btrim(p ->> 'horse_name'), ''), 120); v_to uuid := nullif(p ->> 'to_user', '')::uuid;
+declare v_me uuid := (select auth.uid()); n record; v_id uuid; v_closed boolean; v_animal uuid := nullif(p ->> 'animal_id', '')::uuid; v_horse text := left(nullif(btrim(p ->> 'horse_name'), ''), 120); v_to uuid := nullif(p ->> 'to_user', '')::uuid; v_reason text := left(nullif(btrim(p ->> 'reason'), ''), 500); v_quiet boolean := false;
 begin
   if not horsegpt.is_member() then raise exception 'Sign in first' using errcode = '42501'; end if;
   if not horsegpt.flag_on('event_requests') then raise exception 'HG_OFF' using errcode = '22023'; end if;
@@ -204,10 +239,11 @@ begin
     if v_animal is null and v_horse is null then raise exception 'HG_NO_HORSE' using errcode = '22023'; end if;
   elsif p_kind = 'pass' and not exists (select 1 from horsegpt.event_people(n.event_id) x where x.user_id = v_to) then raise exception 'HG_NOT_FOUND' using errcode = '22023';
   end if;
+  if p_kind = 'pass' and v_reason is not null and not horsegpt.entry_words_ok(v_me, v_to) then v_reason := null; v_quiet := true; end if;
   update horsegpt.entry_requests x set status = 'taken_back', decided_at = now() where x.entry_id = p_entry and x.status in ('asked', 'agreed') and (x.kind = p_kind or (x.kind in ('credit', 'refund') and p_kind in ('credit', 'refund')));
   insert into horsegpt.entry_requests (entry_id, event_id, from_user, kind, to_user, to_animal, to_horse, to_reg_number, reason, amount_cents)
   values (p_entry, n.event_id, v_me, p_kind, case when p_kind = 'pass' then v_to end, case when p_kind = 'horse' then v_animal end, case when p_kind = 'horse' then v_horse end,
-          left(nullif(btrim(p ->> 'reg_number'), ''), 60), left(nullif(btrim(p ->> 'reason'), ''), 500), case when p_kind in ('credit', 'refund') then n.fee_cents else 0 end) returning id into v_id;
+          case when p_kind = 'horse' then left(nullif(btrim(p ->> 'reg_number'), ''), 60) end, v_reason, case when p_kind in ('credit', 'refund') then n.fee_cents else 0 end) returning id into v_id;
   if p_kind = 'horse' and not v_closed then -- before entries close it is simply the member's own change
     perform horsegpt.entry_request_do(v_id);
     update horsegpt.entry_requests set status = 'yes', decided_at = now() where id = v_id;
@@ -219,13 +255,13 @@ begin
     perform horsegpt.notify(n.office, 'reminders', 'event_entry_request', horsegpt.display_name(v_me) || case p_kind when 'horse' then ' asks to change a horse' when 'credit' then ' asks for credit' else ' asks for a refund' end,
       n.class_name || ' at ' || n.event_name, '/producer/events/' || n.event_id || '?tab=entries', v_me, 'event', n.event_id);
   end if;
-  return 'asked';
+  return case when v_quiet then 'asked_no_note' else 'asked' end;
 end $$;
 
 -- The person an entry is handed to says yes with their own horse; the office says the last word once entries are closed. Everything else is the office's answer.
 create or replace function horsegpt.entry_request_answer(p_id uuid, p_yes boolean, p jsonb default '{}'::jsonb)
 returns text language plpgsql security definer set search_path = '' as $$
-declare v_me uuid := (select auth.uid()); r horsegpt.entry_requests%rowtype; n record; v_office boolean; v_next text; v_animal uuid := nullif(p ->> 'animal_id', '')::uuid; v_horse text := left(nullif(btrim(p ->> 'horse_name'), ''), 120);
+declare v_me uuid := (select auth.uid()); r horsegpt.entry_requests%rowtype; n record; v_office boolean; v_next text; v_animal uuid := nullif(p ->> 'animal_id', '')::uuid; v_horse text := left(nullif(btrim(p ->> 'horse_name'), ''), 120); v_note text := left(nullif(btrim(p ->> 'note'), ''), 500);
 begin
   select * into r from horsegpt.entry_requests x where x.id = p_id and x.status in ('asked', 'agreed') for update;
   if not found then raise exception 'HG_NOT_FOUND' using errcode = '22023'; end if;
@@ -247,11 +283,12 @@ begin
     if v_animal is null and v_horse is null then raise exception 'HG_NO_HORSE' using errcode = '22023'; end if;
     if n.entry_terms is not null and coalesce((p ->> 'agreed')::boolean, false) is not true then raise exception 'HG_AGREE' using errcode = '22023'; end if;
     update horsegpt.entry_requests set to_animal = v_animal, to_horse = v_horse, to_rider = left(nullif(btrim(p ->> 'rider_name'), ''), 120), to_reg_number = left(nullif(btrim(p ->> 'reg_number'), ''), 60),
-           to_rider_age = nullif(p ->> 'rider_age', '')::int where id = p_id;
+           to_rider_age = nullif(p ->> 'rider_age', '')::int, to_agreed_at = case when (p ->> 'agreed')::boolean then now() end where id = p_id;
   end if;
+  if r.kind = 'pass' and r.status = 'asked' and not horsegpt.entry_words_ok(v_me, r.from_user) then v_note := null; end if;
   v_next := case when not p_yes then 'no' when r.kind = 'pass' and r.status = 'asked' and (n.class_status <> 'open' or n.event_status <> 'published' or coalesce(n.entries_close_at < now(), false)) then 'agreed' else 'yes' end;
   if v_next = 'yes' then perform horsegpt.entry_request_do(p_id); end if;
-  update horsegpt.entry_requests set status = v_next, answer = left(nullif(btrim(p ->> 'note'), ''), 500), decided_by = v_me, decided_at = now() where id = p_id;
+  update horsegpt.entry_requests set status = v_next, answer = v_note, decided_by = v_me, decided_at = now() where id = p_id;
   if v_next = 'agreed' then
     perform horsegpt.notify(n.office, 'reminders', 'event_entry_request', horsegpt.display_name(r.from_user) || ' hands an entry to ' || horsegpt.display_name(r.to_user), n.class_name || ' at ' || n.event_name, '/producer/events/' || r.event_id || '?tab=entries', v_me, 'event', r.event_id);
   else
@@ -267,9 +304,12 @@ end $$;
 create or replace function horsegpt.entry_requests_list(p_event uuid)
 returns table (id uuid, entry_id uuid, kind text, status text, class_name text, horse_name text, from_name text, to_name text, to_horse text, reason text, answer text, amount_cents bigint, fee_cents bigint, card_back_cents bigint, mine boolean, to_me boolean, created_at timestamptz)
 language sql stable security definer set search_path = '' as $$
-  select r.id, r.entry_id, r.kind, r.status, c.name, n.horse_name, horsegpt.display_name(r.from_user), horsegpt.display_name(r.to_user), coalesce(r.to_horse, (select a.name from horsegpt.animals a where a.id = r.to_animal)),
+  select r.id, r.entry_id, r.kind, r.status, c.name, case when k.ok or n.entrant_id = (select auth.uid()) then n.horse_name end, horsegpt.display_name(r.from_user), horsegpt.display_name(r.to_user),
+         case when k.ok or r.to_user = (select auth.uid()) then coalesce(r.to_horse, (select a.name from horsegpt.animals a where a.id = r.to_animal)) end,
          r.reason, r.answer, r.amount_cents, n.fee_cents, case when r.kind = 'refund' and r.status in ('asked', 'agreed') then horsegpt.entry_card_back(n.id) else r.card_back_cents end, r.from_user = (select auth.uid()), r.to_user = (select auth.uid()), r.created_at
     from horsegpt.entry_requests r join horsegpt.entries n on n.id = r.entry_id join horsegpt.classes c on c.id = n.class_id
+    -- the names either of them typed stay between that person and the office when the two may not message
+    cross join lateral (select r.kind <> 'pass' or horsegpt.can_staff_event(p_event) or horsegpt.entry_words_ok(r.from_user, r.to_user) ok) k
    where r.event_id = p_event and r.status <> 'taken_back' and ((select auth.uid()) in (r.from_user, r.to_user) or (horsegpt.can_staff_event(p_event) and not (r.kind = 'pass' and r.status = 'asked')))
    order by r.status in ('asked', 'agreed') desc, r.created_at desc limit 300;
 $$;
@@ -330,7 +370,7 @@ begin
 end $$;
 create trigger event_payments_refunded after update of status on horsegpt.event_payments for each row when (new.status = 'refunded' and old.status = 'paid') execute function horsegpt.event_payment_refunded();
 
-revoke all on function horsegpt.event_settle(uuid, uuid), horsegpt.event_office_charge(uuid, uuid), horsegpt.entry_office_charge(), horsegpt.entry_extras_keep(), horsegpt.entry_card_back(uuid), horsegpt.entry_request_do(uuid), horsegpt.entry_request(uuid, text, jsonb),
+revoke all on function horsegpt.event_settle(uuid, uuid), horsegpt.event_office_charge(uuid, uuid), horsegpt.entry_office_charge(), horsegpt.entry_extras_keep(), horsegpt.entry_card_back(uuid), horsegpt.entry_words_ok(uuid, uuid), horsegpt.entry_back_in(), horsegpt.entry_request_do(uuid), horsegpt.entry_request(uuid, text, jsonb),
   horsegpt.entry_request_answer(uuid, boolean, jsonb), horsegpt.entry_requests_list(uuid), horsegpt.event_credit_left(uuid), horsegpt.event_credit_use(uuid), horsegpt.event_owed_list(uuid),
   horsegpt.office_take_payment(uuid, uuid, bigint, text, text), horsegpt.event_payment_refunded() from public, anon, authenticated;
 grant execute on function horsegpt.entry_request(uuid, text, jsonb), horsegpt.entry_request_answer(uuid, boolean, jsonb), horsegpt.entry_requests_list(uuid), horsegpt.event_credit_left(uuid), horsegpt.event_credit_use(uuid),

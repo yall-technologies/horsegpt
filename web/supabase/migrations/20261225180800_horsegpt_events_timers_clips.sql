@@ -8,7 +8,7 @@ create table if not exists horsegpt.event_timers (
   name text not null check (char_length(btrim(name)) between 1 and 60),
   arena text check (char_length(arena) <= 60),
   key_hash text not null unique,
-  paired_by uuid not null references auth.users (id) on delete cascade,
+  paired_by uuid references auth.users (id) on delete set null, -- the timer and its readings are the event's, so they stay; saving runs needs a new pairing
   last_seen_at timestamptz,
   last_problem text check (char_length(last_problem) <= 200),
   stopped_at timestamptz,
@@ -16,7 +16,7 @@ create table if not exists horsegpt.event_timers (
 );
 create index if not exists event_timers_event_idx on horsegpt.event_timers (event_id, created_at);
 create index if not exists event_timers_class_idx on horsegpt.event_timers (class_id) where class_id is not null;
-create index if not exists event_timers_by_idx on horsegpt.event_timers (paired_by);
+create index if not exists event_timers_by_idx on horsegpt.event_timers (paired_by) where paired_by is not null;
 comment on table horsegpt.event_timers is 'Timers a show office paired. Only a fingerprint of the key is kept; the key itself is shown once.';
 
 create table if not exists horsegpt.timer_reads (

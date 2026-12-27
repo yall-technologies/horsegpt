@@ -15,6 +15,7 @@ test("requests: said to the member and to the office", () => {
   assert.equal(officeAsk({ kind: "refund", from_name: "Sample Rider", to_name: null }), "Sample Rider asks for a refund");
   assert.equal(askedWords("horse", "done"), "Horse changed.");
   assert.equal(askedWords("horse", "asked"), "Sent to the office.");
+  assert.match(askedWords("pass", "asked_no_note"), /without your note/);
   assert.equal(answeredWords("agreed"), "You said yes. The office has to agree too.");
   assert.equal(isRequestKind("pass"), true);
   assert.equal(isRequestKind("money"), false);

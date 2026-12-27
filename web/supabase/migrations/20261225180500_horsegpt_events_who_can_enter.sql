@@ -26,7 +26,7 @@ select s.key, 'events-entries', s.category, s.value_kind,
   from horsegpt.system_settings s where s.key in ('event_covers', 'event_grounds', 'event_groups', 'event_registries', 'event_enter_words', 'event_card_fee_percent', 'event_card_fee_cents', 'event_requests_per_day', 'event_find_confidence', 'event_find_searches', 'event_find_per_run', 'event_timer_reads_max', 'event_timer_longest_seconds', 'event_timers_per_event', 'event_clips_max', 'event_follows_max')
 on conflict (key) do nothing;
 insert into horsegpt.feature_flags (key, enabled, touches_money, description) values
-  ('event_finds_chat', true, false, 'Events the AI reads about while it searches the web for a member are kept for staff to check. Nothing shows to members until staff add it.'),
+  ('event_finds_chat', false, false, 'Events the AI reads about while it searches the web for a member are kept for staff to check. Nothing shows to members until staff add it. Off until staff turn it on: each search that finds event pages uses the AI once more.'),
   ('event_finds_job', false, false, 'The timed job searches the web for new events and keeps them for staff to check. Off until the timed job runs on the live site; each search uses the AI accounts.'),
   ('event_timers', true, false, 'An office can pair laser timers that send start, split and finish times.'),
   ('event_timer_saves', true, false, 'A finish time saves the run as unofficial at once. Off, the office only sees the time on the timer card.'),
@@ -56,7 +56,7 @@ $$;
 -- Runs after entries_guard. The office and staff can enter anyone; a member gets the reason in words.
 create or replace function horsegpt.entry_fits_class()
 returns trigger language plpgsql security definer set search_path = '' as $$
-declare c horsegpt.classes%rowtype; a record; v_office boolean := horsegpt.can_staff_event(new.event_id); v_age integer;
+declare c horsegpt.classes%rowtype; a record; v_office boolean := horsegpt.can_staff_event(new.event_id); v_age integer; v_horse boolean;
 begin
   select * into c from horsegpt.classes where id = new.class_id;
   select x.registered, x.registry_ref, coalesce(x.foal_year, extract(year from x.foaled_on)::int) foal_year into a from horsegpt.animals x where x.id = new.animal_id;
@@ -64,7 +64,9 @@ begin
   new.horse_registered := case when coalesce(a.registered, false) or nullif(btrim(coalesce(a.registry_ref, '')), '') is not null or new.horse_reg_number is not null then true when c.registered_only then false end;
   if tg_op = 'INSERT' and (select auth.uid()) is not null then new.words_key := horsegpt.event_words_key(); end if;
   if v_office then return new; end if;
-  if c.registered_only and not new.horse_registered then
+  -- a new rider's name or a note is not a new horse: an entry from before a horse rule can still change those
+  v_horse := tg_op = 'INSERT' or (new.animal_id, new.horse_name, new.horse_reg_number, new.class_id, new.entrant_id) is distinct from (old.animal_id, old.horse_name, old.horse_reg_number, old.class_id, old.entrant_id);
+  if v_horse and c.registered_only and not new.horse_registered then
     raise exception 'HG_NOT_REGISTERED: this class is for registered horses' using errcode = '22023';
   end if;
   -- asked again only when the rider or the person entering changes, so an entry from before ages were asked can still change its horse
@@ -72,14 +74,14 @@ begin
     if new.rider_age is null then raise exception 'HG_RIDER_AGE_MISSING: add the rider''s age' using errcode = '22023'; end if;
     if new.rider_age < coalesce(c.min_age, 0) or new.rider_age > coalesce(c.max_age, 200) then raise exception 'HG_RIDER_AGE: the rider is outside the ages for this class' using errcode = '22023'; end if;
   end if;
-  if a.foal_year is not null and (c.min_horse_age is not null or c.max_horse_age is not null) then
+  if v_horse and a.foal_year is not null and (c.min_horse_age is not null or c.max_horse_age is not null) then
     -- every horse turns a year older on January 1
     select extract(year from e.starts_on)::int - a.foal_year into v_age from horsegpt.events e where e.id = new.event_id;
     if v_age < coalesce(c.min_horse_age, 0) or v_age > coalesce(c.max_horse_age, 200) then raise exception 'HG_HORSE_AGE: the horse is % at this show, outside the ages for this class', v_age using errcode = '22023'; end if;
   end if;
   return new;
 end $$;
-create trigger entries_guard_fits before insert or update of animal_id, horse_name, horse_reg_number, rider_age, class_id on horsegpt.entries for each row execute function horsegpt.entry_fits_class();
+create trigger entries_guard_fits before insert or update of animal_id, horse_name, horse_reg_number, rider_name, rider_age, class_id on horsegpt.entries for each row execute function horsegpt.entry_fits_class();
 
 -- Several entries in one go, now with the rider's age and the horse's registration number.
 create or replace function horsegpt.entries_send(p_event uuid, p_lines jsonb, p_agreed boolean default false)

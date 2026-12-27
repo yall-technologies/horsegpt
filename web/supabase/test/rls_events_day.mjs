@@ -103,6 +103,16 @@ await check("a timer saves in the name of who paired it, and stops saving once t
   await signIn(s.riders[0]);
   await mustFail(`select horsegpt.timer_save_run($1, $2, 1, null, 'x')`, [s.ids[1], s.owner], /permission denied/);
 });
+await check("a timer and its readings stay with the event when the person who paired it deletes their account", async () => {
+  const s = await drawn(), help = await member();
+  await asOwner(); await db.query(`insert into horsegpt.event_staff (event_id, user_id, role, added_by) values ($1, $2, 'secretary', $3)`, [s.event, help, s.owner]);
+  await signIn(help); const key = (await one(`select horsegpt.timer_pair($1, 'Gate timer', null, $2) k`, [s.event, s.cls])).k;
+  await reads(key, [{ id: "1", kind: "start" }]);
+  await asOwner(); await db.query(`delete from auth.users where id = $1`, [help]);
+  must((await rows(`select 1 from horsegpt.event_timers t join horsegpt.timer_reads r on r.timer_id = t.id where t.paired_by is null`)).length === 1, "both kept");
+  const after = await reads(key, [{ id: "2", kind: "finish", seconds: 15 }]);
+  must(after.saved === 0 && /not saved/.test(after.problem), "but it saves nothing until it is paired again");
+});
 await check("a timer never writes over a run a person saved, and says when something is missing", async () => {
   const s = await drawn(); const key = await pair(s);
   await signIn(s.owner);

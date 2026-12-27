@@ -172,6 +172,8 @@ export async function papersFor(horseIds: string[]): Promise<Loaded<PaperRecord 
 
 const ENTRY_ERRORS: [RegExp, string][] = [
   [/HG_ENTRIES_CLOSED/, "Entries aren't open for that class right now."],
+  [/HG_RIDER_AGE_MISSING/, "This class goes by age. Add the rider's age on the day of the show."],
+  [/HG_RIDER_AGE/, "The rider is outside the ages for that class. Pick another class, or ask the office."],
   [/HG_MAX_HORSES: (\d+)/, "That rider already has the most horses allowed in this class."],
   [/HG_OFFICE_ONLY/, "Only the show office can change that. Ask them at the office."],
   [/row-level security/, "You can't enter that horse. Enter a horse you own or ride."],
@@ -196,7 +198,7 @@ export async function enterClass(i: { eventId: string; classId: string; animalId
   return { ok: true, id: (data as { id: string }).id };
 }
 
-export async function changeEntry(id: string, patch: { rider_name?: string | null; horse_name?: string | null; start_pref?: string; notes?: string | null; status?: "scratched" }): Promise<Saved> {
+export async function changeEntry(id: string, patch: { rider_name?: string | null; rider_age?: number; horse_name?: string | null; start_pref?: string; notes?: string | null; status?: "scratched" }): Promise<Saved> {
   const { sb, userId } = await db();
   if (!userId) return { ok: false, error: "Sign in again to save." };
   const { data, error } = await sb.from("entries").update(patch).eq("id", id).eq("entrant_id", userId).select("id");

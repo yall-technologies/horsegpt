@@ -13,6 +13,7 @@ const WORDS: [RegExp, string][] = [
   [/HG_ALREADY_RAN/, "That run is already done, so it can't be changed."],
   [/HG_MORE_THAN_OWED/, "That's more than they still owe. Refresh the page to see what's left."],
   [/HG_SCRATCH_FIRST/, "Scratch the entry first, then ask for credit or a refund."],
+  [/HG_BACK_IN/, "That entry is back in the class, so there's nothing to give back. Refresh the page."],
   [/HG_NOTHING_PAID/, "Nothing was paid for that entry, or it was already settled."],
   [/HG_NO_CREDIT/, "There's no credit to use here, or nothing left to pay."],
   [/HG_ENTRIES_CLOSED/, "Entries aren't open for that class right now."],

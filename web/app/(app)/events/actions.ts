@@ -40,9 +40,12 @@ export async function changeEntryAction(_: FormResult, f: FormData): Promise<For
   const id = uuid(f.get("entry"));
   const slug = slugOf(f);
   if (!id || !slug) return { ok: false, message: "That entry wasn't found." };
-  const pref = str(f, "start_pref", 10);
+  const pref = str(f, "start_pref", 10), rider = str(f, "rider_name", 120), age = str(f, "rider_age", 4);
+  if (age && !/^\d{1,3}$/.test(age)) return { ok: false, message: "Type the rider's age as a number." };
+  if (f.get("by_age") === "1" && !age && rider !== str(f, "rider_was", 120)) return { ok: false, message: "This class goes by age. Add the new rider's age on the day of the show." };
   const r = await changeEntry(id, {
-    rider_name: str(f, "rider_name", 120) || null, start_pref: ["early", "middle", "late"].includes(pref) ? pref : "none", notes: str(f, "notes", 500) || null,
+    ...(age ? { rider_age: Number(age) } : {}),
+    rider_name: rider || null, start_pref: ["early", "middle", "late"].includes(pref) ? pref : "none", notes: str(f, "notes", 500) || null,
   });
   if (!r.ok) return { ok: false, message: r.error };
   return done(slug, "Change saved.");

@@ -41,6 +41,7 @@ export function refundWords(r: { fee_cents: number; card_back_cents: number }): 
 /** What to say after asking. "done" means entries were still open, so the change is already made. */
 export function askedWords(kind: RequestKind, result: string): string {
   if (result === "done") return "Horse changed.";
+  if (result === "asked_no_note") return "Asked, without your note, because the two of you can't message each other here. They have to say yes first.";
   return kind === "pass" ? "Asked. They have to say yes first." : "Sent to the office.";
 }
 /** What to say after answering, from what the database says happened. */

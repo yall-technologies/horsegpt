@@ -39,6 +39,7 @@ export function EnterSection({ page, bits, tz, open, pre }: { page: EventPage; b
           <ul className="grid gap-2">
             {page.entries.map((x) => {
               const c = classById.get(x.class_id);
+              const rule = bits.more.rules.get(x.class_id), byAge = rule?.min_age != null || rule?.max_age != null;
               const myExtras = page.entryExtras.filter((y) => y.entry_id === x.id);
               return (
                 <li key={x.id} className="grid gap-2 rounded-[14px] border border-line bg-card p-4">
@@ -57,9 +58,10 @@ export function EnterSection({ page, bits, tz, open, pre }: { page: EventPage; b
                         submit={<>Scratch<span className="sr-only">: {c?.name} with {x.horse_name}</span></>} />
                       <details className="min-w-0 flex-1">
                         <summary className="inline-flex min-h-12 cursor-pointer items-center font-semibold text-teal-dark underline underline-offset-4">Change rider or note<span className="sr-only"> for {c?.name}</span></summary>
-                        <EventForm action={changeEntryAction} hidden={{ slug: page.event.slug, entry: x.id }} submit="Save change" variant="secondary" className="mt-2">
+                        <EventForm action={changeEntryAction} hidden={{ slug: page.event.slug, entry: x.id, ...(byAge ? { rider_was: x.rider_name ?? "", by_age: "1" } : {}) }} submit="Save change" variant="secondary" className="mt-2">
                           <div className="grid gap-3 md:grid-cols-3">
                             <Field label="Rider" htmlFor={`cr-${x.id}`}><TextInput id={`cr-${x.id}`} name="rider_name" defaultValue={x.rider_name ?? ""} maxLength={120} /></Field>
+                            {byAge && <Field label="New rider's age on show day" hint="This class goes by age." htmlFor={`ca-${x.id}`}><TextInput id={`ca-${x.id}`} name="rider_age" type="number" min={0} max={120} /></Field>}
                             <Field label="Start preference" htmlFor={`cp-${x.id}`}>
                               <Select id={`cp-${x.id}`} name="start_pref" defaultValue={x.start_pref}>
                                 <option value="none">No preference</option><option value="early">Early</option><option value="middle">Middle</option><option value="late">Late</option>

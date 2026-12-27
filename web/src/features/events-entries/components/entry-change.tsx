@@ -59,7 +59,7 @@ export async function EntryChange({ slug, eventId, entry, label, horses, people 
             <EventForm action={requestEntryAction} hidden={{ slug, entry: id, kind: "pass" }} submit={<>Ask them{about}</>} variant="secondary">
               <div className="grid gap-3 md:grid-cols-2">
                 <Field label="Who gets it" htmlFor={`ep-${id}`}><Select id={`ep-${id}`} name="to" defaultValue=""><option value="" disabled>Pick someone</option>{people.map((p) => <option key={p.user_id} value={p.user_id}>{p.name}</option>)}</Select></Field>
-                <Field label="Note (optional)" htmlFor={`eo-${id}`}><TextInput id={`eo-${id}`} name="reason" maxLength={500} /></Field>
+                <Field label="Note (optional)" hint="Goes along only if the two of you can message each other here." htmlFor={`eo-${id}`}><TextInput id={`eo-${id}`} name="reason" maxLength={500} /></Field>
               </div>
             </EventForm>
           ) : <p className="text-[15px]">Follow them on HorseGPT first, then hand it over here.</p>}

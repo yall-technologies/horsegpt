@@ -1,6 +1,7 @@
 -- Undo of 20261225180600_horsegpt_events_requests_money.sql. Put the older web version back first. Requests, credit and office payments made since are lost; the money book keeps its lines.
 delete from core.node_sources where home_table in ('entry_requests', 'event_credits', 'event_office_payments');
 drop trigger if exists entries_office_charge on horsegpt.entries;
+drop trigger if exists entries_request_back on horsegpt.entries;
 drop trigger if exists entry_extras_keep on horsegpt.entry_extras;
 drop trigger if exists event_payments_refunded on horsegpt.event_payments;
 drop function if exists horsegpt.event_payment_refunded();
@@ -13,6 +14,8 @@ drop function if exists horsegpt.entry_request_answer(uuid, boolean, jsonb);
 drop function if exists horsegpt.entry_request(uuid, text, jsonb);
 drop function if exists horsegpt.entry_request_do(uuid);
 drop function if exists horsegpt.entry_card_back(uuid);
+drop function if exists horsegpt.entry_back_in();
+drop function if exists horsegpt.entry_words_ok(uuid, uuid);
 drop function if exists horsegpt.entry_extras_keep();
 drop function if exists horsegpt.entry_office_charge();
 drop function if exists horsegpt.event_office_charge(uuid, uuid);
