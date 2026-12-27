@@ -1,6 +1,7 @@
 import { EventForm } from "@/components/events/event-form";
 import { Field, Select } from "@/components/care/fields";
 import { clock, when } from "@/lib/events-core";
+import { fmtTime } from "@/lib/producer-core";
 import { getTz } from "@core/config/tz";
 import { siteUrl } from "@core/email/send";
 import { readLiveFlag } from "@core/policy/live-flag";
@@ -16,7 +17,7 @@ const EXAMPLE = `{"reads":[
  {"id":"run-12-split-1","kind":"split","split":1,"seconds":5.123},
  {"id":"run-12-finish","kind":"finish","seconds":15.234}
 ]}`;
-const reading = (r: TimerReading) => [KIND[r.kind] ?? r.kind, r.split_no, r.seconds == null ? null : `${Number(r.seconds).toFixed(3)} seconds`].filter(Boolean).join(" ");
+const reading = (r: TimerReading) => [KIND[r.kind] ?? r.kind, r.split_no, r.seconds == null ? null : `${fmtTime(r.seconds)} seconds`].filter(Boolean).join(" ");
 
 /** Show office: laser timers, what each one is timing, and what came in last. */
 export async function TimerCard({ eventId, classes }: { eventId: string; classes: { id: string; name: string }[] }) {

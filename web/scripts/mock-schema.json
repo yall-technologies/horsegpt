@@ -27736,6 +27736,26 @@
     "type": "text"
    }
   ],
+  "timer_save_run": [
+   {
+    "args": [
+     "p_entry",
+     "p_by",
+     "p_seconds",
+     "p_read",
+     "p_device"
+    ],
+    "required": [
+     "p_entry",
+     "p_by",
+     "p_seconds",
+     "p_read",
+     "p_device"
+    ],
+    "returns": "void",
+    "type": "void"
+   }
+  ],
   "timer_set": [
    {
     "args": [

@@ -1,7 +1,9 @@
 // What a timer sends us, checked before it reaches the database, and what we say when a reading had trouble.
 import { eventProblem } from "./problems.ts";
 
-export const TIMER_BODY_MAX_BYTES = 64 * 1024;
+const BYTES_PER_KB = 1024;
+const TIMER_BODY_MAX_KB = 64;
+export const TIMER_BODY_MAX_BYTES = TIMER_BODY_MAX_KB * BYTES_PER_KB;
 /** The show office page, read again after a timer or video change. */
 export const OFFICE_PAGE = "/producer/events/[id]";
 export const READ_KINDS = ["start", "split", "finish", "reset"] as const;
