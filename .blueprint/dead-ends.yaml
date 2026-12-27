@@ -88,7 +88,6 @@ known:
     - "competition_record"
     - "confirm_upload_rights"
     - "contract_sign"
-    - "create_team_invite"
     - "dm_requests"
     - "doc_delete"
     - "doc_get"
