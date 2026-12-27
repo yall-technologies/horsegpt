@@ -6,6 +6,9 @@ import { listGoals } from "@/lib/data/riding";
 import { myEntries } from "@/lib/data/events";
 import { listThreads } from "@/lib/data/messages";
 import type { Occurrence } from "../data/calendar-types";
+import { itemHref } from "../domain/item-href";
+import { foldMissed, isFolded } from "../domain/missed";
+import { ClearMissedButton, DoneButton } from "./item-buttons";
 
 const ASSIGNED_AHEAD_DAYS = 7;
 const JOBS_SHOWN = 5;
@@ -22,7 +25,7 @@ export async function MeToday({ today, tz, mine }: { today: string; tz: string; 
   const shows = entries.rows.filter((e) => e.status !== "scratched" && e.status !== "cancelled" && e.starts_on >= today).sort((a, b) => a.starts_on.localeCompare(b.starts_on)).slice(0, SHOWS_SHOWN);
   const waiting = threads.rows.filter((t) => t.unread > 0);
   const unread = waiting.reduce((n, t) => n + t.unread, 0);
-  const myItems = mine.filter((o) => o.on <= today).slice(0, REMINDERS_SHOWN);
+  const myItems = foldMissed(mine.filter((o) => o.on <= today)).slice(0, REMINDERS_SHOWN);
   const nextMine = mine.find((o) => o.on > today) ?? null;
   const empty = !myItems.length && !jobs.length && !shows.length && !waiting.length;
 
@@ -34,7 +37,7 @@ export async function MeToday({ today, tz, mine }: { today: string; tz: string; 
       </div>
       {empty && (
         <p className="text-muted">
-          Nothing for you today.{nextMine ? <> Next: <Link href={`/calendar?view=list&d=${nextMine.on}`}>{nextMine.title}</Link>, {dueWords(nextMine.on, today).toLowerCase()}.</> : <> <Link href="/reminders">Add a reminder for yourself</Link> and it shows here.</>}
+          Nothing for you today.{nextMine ? <> Next: <Link href={itemHref(nextMine.id, nextMine.occursAt)}>{nextMine.title}</Link>, {dueWords(nextMine.on, today).toLowerCase()}.</> : <> <Link href="/reminders">Add a reminder for yourself</Link> and it shows here.</>}
         </p>
       )}
       {myItems.length > 0 && (
@@ -42,10 +45,11 @@ export async function MeToday({ today, tz, mine }: { today: string; tz: string; 
           <p className="font-bold">My reminders</p>
           <ul className="mt-1 grid gap-1">
             {myItems.map((o) => (
-              <li key={`${o.id}-${o.on}`} className="flex items-start gap-2">
+              <li key={`${o.id}-${o.on}`} className="flex flex-wrap items-center gap-2">
                 <Icon name={o.on < today ? "alert" : "bell"} size={18} className={o.on < today ? "mt-0.5 shrink-0 text-error" : "mt-0.5 shrink-0 text-teal"} />
-                {/* 2.90: tapping a reminder opens it on its day in the calendar. */}
-                <Link href={`/calendar?view=list&d=${o.on}`} className="long-text min-h-11 content-center">{o.title} <span className="text-[15px] font-normal text-muted">{o.on < today ? `was ${dayShort(o.on)}` : "today"}</span></Link>
+                {/* Tapping a reminder opens it, with everything you can do about it. */}
+                <Link href={itemHref(o.id, o.occursAt)} className="long-text min-h-11 min-w-0 flex-1 basis-40 content-center">{o.title} <span className="text-[15px] font-normal text-muted">{o.on < today ? `${isFolded(o) ? `missed ${o.missed} times since` : "was"} ${dayShort(o.on)}` : "today"}</span></Link>
+                {isFolded(o) ? <ClearMissedButton id={o.id} at={o.occursAt} title={o.title} /> : <DoneButton id={o.id} at={o.occursAt} title={o.title} />}
               </li>
             ))}
           </ul>
@@ -56,7 +60,7 @@ export async function MeToday({ today, tz, mine }: { today: string; tz: string; 
         <div>
           <p className="font-bold">Jobs for me</p>
           <ul className="mt-1 grid gap-1">
-            {jobs.map((a) => <li key={`${a.eventId}-${a.occursAt}`} className="long-text"><Link href={`/calendar?view=list&d=${ymdIn(a.occursAt, tz)}`}>{a.title}</Link>{a.animalName ? <span className="text-[15px] text-muted"> · {a.animalName}</span> : null}</li>)}
+            {jobs.map((a) => <li key={`${a.eventId}-${a.occursAt}`} className="flex flex-wrap items-center gap-2"><span className="min-w-0 flex-1 basis-40 long-text"><Link href={itemHref(a.eventId, a.occursAt)}>{a.title}</Link>{a.animalName ? <span className="text-[15px] text-muted"> · {a.animalName}</span> : null}</span><DoneButton id={a.eventId} at={a.plannedAt} title={a.title} /></li>)}
           </ul>
           <Link href="/barn" className="text-[15px]">Open the barn</Link>
         </div>

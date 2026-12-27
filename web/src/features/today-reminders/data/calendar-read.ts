@@ -5,9 +5,11 @@ import { getTz } from "@core/config/tz";
 import { db, type Loaded } from "@core/data/db";
 import { eventDetails, horsesOf, range } from "./calendar-range";
 import {
-  EVENT_COLS, HI_PAD_DAYS, LOOKAHEAD_DAYS, LOOKBACK_DAYS, TIME_SLICE, UUID_RX, areaOf, matchesFilter, sourceKind, statusOf, toRule,
+  EVENT_COLS, HI_PAD_DAYS, LOOKAHEAD_DAYS, LOOKBACK_DAYS, TIME_SLICE, UUID_RX, areaOf, matchesFilter, planOf, sourceKind, statusOf, toRule,
   type CalendarFilter, type CalendarItem, type EventRow, type Occurrence,
 } from "./calendar-types";
+import { planWords } from "../domain/repeat-plan";
+import { lastDay } from "../domain/when";
 
 export async function listCalendar(from: string, to: string, tz: string, f: CalendarFilter = {}, opts: { includeOverdue?: boolean; limit?: number } = {}): Promise<Loaded<Occurrence>> {
   const { userId } = await db();
@@ -27,13 +29,13 @@ export async function listCalendar(from: string, to: string, tz: string, f: Cale
     const first = !seen.has(r.event_id);
     seen.add(r.event_id);
     const on = ymdIn(r.occurs_at, tz);
-    if (on > to || (on < from && !opts.includeOverdue)) continue;
+    if (on > to || (on < from && !opts.includeOverdue && lastDay(r.occurs_at, r.ends_at ?? null, tz) < from)) continue;
     const e = details.get(r.event_id);
     out.push({
       id: r.event_id, animalId: r.animal_id, animalIds: horses.get(r.event_id) ?? [], area: areaOf(r.area_code), kind: r.kind, title: r.title, notes: r.notes,
       startsAt: r.occurs_at, allDay: r.all_day, repeatRule: e ? toRule(e) : null, seriesEnd: e?.repeat_until ?? null,
       sourceKind: sourceKind(e?.source_table ?? null), sourceId: e?.source_id ?? null, status: "open", occursAt: r.original_at,
-      on, next: first,
+      on, next: first, endsOn: lastDay(r.occurs_at, r.ends_at ?? null, tz), planWords: e ? planWords(planOf(e), today) : null, mine: (r.assignees ?? []).includes(userId),
     });
   }
   out.sort((x, y) => x.on.localeCompare(y.on) || (x.allDay === y.allDay ? x.startsAt.slice(TIME_SLICE).localeCompare(y.startsAt.slice(TIME_SLICE)) : x.allDay ? -1 : 1));
