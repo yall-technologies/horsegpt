@@ -1,7 +1,7 @@
 # How much of a Coggins PDF is read, as Admin settings. Goes on before the web version that reads them.
 # Not run live. Waits for the owner's go by name.
 bundle: 20261226_coggins_pdf_limits
-branch: claude/project-thread-xmniiy
+branch: claude/project-thread-ry4juz
 after_live_entry: "20261225139920"
 apply_in_order:
   - file: migrations/20261226090000_horsegpt_coggins_pdf_limits.sql
