@@ -73,6 +73,7 @@ test("ride progress and the hauling form fit their boxes", async ({ page }) => {
   expect(await page.evaluate(() => { const m = document.getElementById("main")!; return m.scrollWidth - m.clientWidth; })).toBeLessThanOrEqual(1);
   await checkA11y(page, "ride progress");
   await page.goto("/travel/haul");
+  await expect(page.getByLabel("Leaving on")).toBeVisible();
   const [date, spaces] = await Promise.all(["Leaving on", "Spaces open (optional)"].map((l) => page.getByLabel(l).boundingBox()));
   const apart = date!.x + date!.width <= spaces!.x || date!.y + date!.height <= spaces!.y;
   expect(apart).toBe(true);
