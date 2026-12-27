@@ -34,7 +34,7 @@ const arc = (cx: number, cy: number, r: number, from: number, to: number, steps 
 async function seedRide(uid: string, animal: string | null, pts: Pt[]) {
   const [r] = await sql<{ id: string }>(
     `insert into horsegpt.training_logs (rider_id, animal_id, kind, on_date, minutes, source, distance_m, route, visibility)
-     values ($1, $2, 'ride', current_date, 5, 'gps', 500, $3, 'private') returning id`,
+     values ($1, $2, 'ride', (now() at time zone 'America/Chicago')::date, 5, 'gps', 500, $3, 'private') returning id`,
     [uid, animal, JSON.stringify({ type: "LineString", coordinates: pts })]);
   return r!.id;
 }

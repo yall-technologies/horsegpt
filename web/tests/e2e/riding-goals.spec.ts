@@ -10,7 +10,7 @@ test("goals from both places in one list, other apps kept apart, duplicates noti
   const email = await signUpMember(page, "ridegoals");
   const me = await userId(email);
   await addHorse(email, "Tumbleweed");
-  await sql(`insert into horsegpt.goals (user_id, title, counts, target, period, source, starts_on) values ($1, 'Practice the pattern (test)', 'times', 3, 'week', 'manual', current_date - 7)`, [me]);
+  await sql(`insert into horsegpt.goals (user_id, title, counts, target, period, source, starts_on) values ($1, 'Practice the pattern (test)', 'times', 3, 'week', 'manual', (now() at time zone 'America/Chicago')::date - 7)`, [me]);
   await page.goto("/ride/goals", SLOW);
   const open = page.getByRole("list", { name: "Open goals" });
   await expect(open.getByRole("listitem").filter({ hasText: "Practice the pattern (test)" })).toBeVisible(SLOW);
@@ -76,7 +76,7 @@ test("badges, rest-day streak, records, pinned charts and the year, from saved r
   await expect(page.getByRole("heading", { name: "No rides to add up yet" })).toBeVisible(SLOW);
   // Ten rides, every other day: a streak with rest days, never two days in a row.
   await sql(`insert into horsegpt.training_logs (rider_id, animal_id, kind, on_date, minutes, distance_m)
-    select $1, $2, 'ride', current_date - (n * 2), 30 + n, 3000 + n * 100 from generate_series(0, 9) n`, [me, horse]);
+    select $1, $2, 'ride', (now() at time zone 'America/Chicago')::date - (n * 2), 30 + n, 3000 + n * 100 from generate_series(0, 9) n`, [me, horse]);
   await sql(`insert into horsegpt.ride_prefs (user_id, rest_days) values ($1, 4)`, [me]);
 
   await page.goto("/ride/goals", SLOW);

@@ -6,7 +6,8 @@ import { checkA11y, addHorse, userId } from "./wave6-ride-helpers";
 test.describe.configure({ timeout: 300_000 });
 const SLOW = { timeout: 60_000 };
 const tag = () => Math.random().toString(36).slice(2, 7);
-const mondayDay = () => (new Date().getDay() + 6) % 7;
+// The day it is for a member in the tests' time zone, also in the evening when it is already tomorrow in UTC.
+const mondayDay = () => (new Date(new Date().toLocaleString("en-US", { timeZone: "America/Chicago" })).getDay() + 6) % 7;
 const DAYS = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 async function open(page: Page, path: string, heading: string) {
@@ -139,7 +140,7 @@ test("build, change and remove a timed session, and see the horse's workload", a
   await expect(card).toHaveCount(0, SLOW);
   expect(await saved()).toEqual([]);
 
-  await sql(`insert into horsegpt.training_logs (rider_id, animal_id, kind, on_date, minutes) values ($1, $2, 'ride', current_date - 1, 45)`, [me, horse]);
+  await sql(`insert into horsegpt.training_logs (rider_id, animal_id, kind, on_date, minutes) values ($1, $2, 'ride', (now() at time zone 'America/Chicago')::date - 1, 45)`, [me, horse]);
   await open(page, "/ride/fitness", "Fitness");
   await expect(page.getByText("Clover: 45 minutes", { exact: false })).toBeVisible();
   await checkA11y(page, "fitness-workload");
@@ -149,7 +150,7 @@ test("the riding home shows today's planned training and marks it done", async (
   const email = await signUpMember(page, "rtoday");
   const uid = await userId(email);
   const items = [0, 1, 2, 3, 4, 5, 6].map((day) => ({ day, exercise: `Lane walk ${DAYS[day]}`, minutes: 20 }));
-  await sql(`insert into horsegpt.training_plans (user_id, title, subject, weeks, starts_on, items) values ($1, 'Every day', 'rider', 2, current_date - 3, $2), ($1, 'Paused one', 'rider', 2, current_date - 3, $2)`, [uid, JSON.stringify(items)]);
+  await sql(`insert into horsegpt.training_plans (user_id, title, subject, weeks, starts_on, items) values ($1, 'Every day', 'rider', 2, (now() at time zone 'America/Chicago')::date - 3, $2), ($1, 'Paused one', 'rider', 2, (now() at time zone 'America/Chicago')::date - 3, $2)`, [uid, JSON.stringify(items)]);
   await sql(`update horsegpt.training_plans set active = false where user_id = $1 and title = 'Paused one'`, [uid]);
   await open(page, "/ride", "Riding and training");
   const today = page.getByRole("region", { name: "Planned for today" });
