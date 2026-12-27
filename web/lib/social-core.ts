@@ -93,7 +93,6 @@ export function mediaName(path: string): string {
 export const POST_MEDIA_TYPES = ["image/jpeg", "image/png", "image/webp", "video/mp4", "video/quicktime"];
 export const isPostMediaType = (t: string) => POST_MEDIA_TYPES.includes(t);
 
-export const MESSAGE_MAX = 2000;
 export const NOTE_MAX = 4000;
 
 export function initials(name: string) {
