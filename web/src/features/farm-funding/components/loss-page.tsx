@@ -16,7 +16,7 @@ import { amount, Fact, Own } from "./facts";
 import { Failed, FundFrame, FundGate } from "./frame";
 import { LossSheet, PhotoAdd } from "./loss-forms";
 
-const Num = ({ n }: { n: number | null }) => (n === null ? null : <span className="num">{n}</span>);
+const Num = ({ n }: { n: number }) => <span className="num">{n}</span>;
 const Day = ({ d }: { d: string }) => <span className="num">{longDate(d)}</span>;
 
 function Photos({ photos, failed, lossId }: { photos: LossPhoto[]; failed: boolean; lossId: string }) {
@@ -59,7 +59,7 @@ async function One({ params }: { params: Promise<{ id: string }> }) {
       <dl className="grid gap-1">
         <Fact label="Day it happened"><Day d={l.day} /></Fact><Fact label="Last day">{l.until && <Day d={l.until} />}</Fact>
         <Fact label="Horse">{l.horseId && <Own>{choices.horses.find((h) => h.id === l.horseId)?.name}</Own>}</Fact>
-        <Fact label="How many"><Num n={l.howMany} /></Fact><Fact label="Weight of each (lb)">{l.weightLb !== null && <Num n={l.weightLb} />}</Fact><Fact label="What it was worth">{amount(l.worthCents)}</Fact>
+        <Fact label="How many">{l.howMany !== null && <Num n={l.howMany} />}</Fact><Fact label="Weight of each (lb)">{l.weightLb !== null && <Num n={l.weightLb} />}</Fact><Fact label="What it was worth">{amount(l.worthCents)}</Fact>
         <Fact label="Where">{l.place && <Own>{l.place}</Own>}</Fact><Fact label="Who saw it">{l.witness && <Own>{l.witness}</Own>}</Fact>
         <Fact label="Program">{program?.name}</Fact><Fact label="Report it by">{due && <Day d={due} />}</Fact><Fact label="You told the office">{l.toldOn && <Day d={l.toldOn} />}</Fact>
         <Fact label="Notes">{l.notes && <Own>{l.notes}</Own>}</Fact>
