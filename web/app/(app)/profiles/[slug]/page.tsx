@@ -1,3 +1,4 @@
+import { MessagePageButton } from "@features/messages/server";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -94,6 +95,7 @@ export default async function ProfileView({ params, searchParams }: { params: Pr
             ) : (
               <>
                 {(!pst.state.claimed || pst.state.frozen) && <ButtonLink href={`/profiles/${p.slug}/claim`} variant="secondary">{pst.state.frozen ? "Upload proof" : "Is this yours? Claim it"}</ButtonLink>}
+                <MessagePageButton page={p.id} />
                 <FollowButton profileId={p.id} following={follow.following} label={kindWord} />
               </>
             )}
