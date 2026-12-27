@@ -209,8 +209,8 @@ begin
                 left(btrim(e.horse_name), 120), left(nullif(btrim(e.rider_name), ''), 80), e.animal_id, e.id);
       end if;
     else
-      update horsegpt.race_entries x set horse_name = left(btrim(e.horse_name), 120), jockey = left(nullif(btrim(e.rider_name), ''), 80), scratched = e.gone
-       where x.id = e.line and (x.horse_name, x.jockey, x.scratched) is distinct from (left(btrim(e.horse_name), 120), left(nullif(btrim(e.rider_name), ''), 80), e.gone);
+      update horsegpt.race_entries x set horse_name = left(btrim(e.horse_name), 120), jockey = left(nullif(btrim(e.rider_name), ''), 80), animal_id = e.animal_id, scratched = e.gone
+       where x.id = e.line and (x.horse_name, x.jockey, x.animal_id, x.scratched) is distinct from (left(btrim(e.horse_name), 120), left(nullif(btrim(e.rider_name), ''), 80), e.animal_id, e.gone);
     end if;
   end loop;
   select string_agg(x.id::text || ':' || x.finish_pos, ',' order by x.id) into v_before from horsegpt.race_entries x where x.card_id = p_card and x.finish_pos is not null;

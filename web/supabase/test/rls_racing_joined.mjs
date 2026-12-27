@@ -17,6 +17,14 @@ await check("race notices stay in the app: none waits to be emailed, even for a 
     [{ kind: "race_scored", email_state: "none" }, { kind: "result_follow", email_state: "pending" }], "only the followed result is emailed");
 });
 
+await check("a show changes the horse on an entry: the race shows the new horse, linked to the new horse's page", async () => {
+  const P = await member(), A = await member(), { cls } = await showWithField(P), old = await horse(P, "Sample Gold Chip"), next = await horse(P, "Sample New Chip");
+  await asOwner(); await db.query(`update horsegpt.entries set animal_id = $2 where class_id = $1 and horse_name = 'Sample Gold Chip'`, [cls, old]);
+  await as_(A); const { id } = await one(`select horsegpt.race_open_class($1) id`, [cls]);
+  await asOwner(); await db.query(`update horsegpt.entries set animal_id = $2, horse_name = 'Sample New Chip' where class_id = $1 and animal_id = $3`, [cls, next, old]);
+  same(await rows(`select horse_name, animal_id from horsegpt.race_entries where card_id = $1 and animal_id is not null`, [id]), [{ horse_name: "Sample New Chip", animal_id: next }], "the line");
+});
+
 await check("a copy of a horse named in a race stays as it is", async () => {
   const A = await member(), kept = await horse(A, "Sample Dusty Echo"), copy = await horse(A, "Sample Dusty Echo"), c = await race(A);
   await asOwner(); await db.query(`update horsegpt.race_entries set animal_id = $2 where id = $1`, [c.e[0], copy]);
